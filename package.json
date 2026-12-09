@@ -9,6 +9,8 @@
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
     "dev": "turbo run dev",
+    "db:up": "docker compose up -d",
+    "db:migrate": "pnpm --filter @polaris/api db:migrate",
     "check": "prettier --write . --log-level warn && turbo run typecheck lint test --affected && pnpm check:repo",
     "check:repo": "node scripts/check-repo.ts",
     "loop:notify": "node scripts/loop/notify-discord.ts"

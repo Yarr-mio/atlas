@@ -8,3 +8,6 @@ coverage/
 .env.*
 !.env.example
 .vitest/
+
+# Prisma 생성 코드 (pnpm install 때 prisma generate)
+apps/api/src/infra/prisma/generated/

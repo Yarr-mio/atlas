@@ -1,0 +1,195 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/infra/prisma/generated"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+  previewFeatures     = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AuthProvider {
+  google
+  github
+  email
+  chatgpt
+
+  @@map("auth_provider")
+}
+
+enum WorkspaceRole {
+  owner
+  admin
+  member
+
+  @@map("workspace_role")
+}
+
+enum InviteKind {
+  email
+  link
+
+  @@map("invite_kind")
+}
+
+enum InviteRole {
+  admin
+  member
+
+  @@map("invite_role")
+}
+
+// ◇ 전역 테이블: user · auth_identity · session · workspace
+
+model User {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  email     String   @unique
+  name      String
+  avatarUrl String?  @map("avatar_url")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  identities        AuthIdentity[]
+  sessions          Session[]
+  memberships       WorkspaceMember[]
+  agentGuideUpdates Workspace[]       @relation("AgentGuideUpdatedBy")
+  invitesSent       WorkspaceInvite[] @relation("InvitedBy")
+  invitesAccepted   WorkspaceInvite[] @relation("AcceptedBy")
+  auditLogs         AuditLog[]
+
+  @@map("user")
+}
+
+model AuthIdentity {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  provider       AuthProvider
+  providerUserId String       @map("provider_user_id")
+  email          String
+  emailVerified  Boolean      @default(false) @map("email_verified")
+  lastLoginAt    DateTime?    @map("last_login_at") @db.Timestamptz
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+  @@map("auth_identity")
+}
+
+model Session {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  idHash     String   @unique @map("id_hash")
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz
+  userAgent  String?  @map("user_agent")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Workspace {
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  slug                String    @unique
+  name                String
+  agentGuide          String?   @map("agent_guide")
+  agentGuideUpdatedBy String?   @map("agent_guide_updated_by") @db.Uuid
+  agentGuideUpdatedAt DateTime? @map("agent_guide_updated_at") @db.Timestamptz
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  agentGuideEditor User?             @relation("AgentGuideUpdatedBy", fields: [agentGuideUpdatedBy], references: [id], onDelete: Restrict)
+  members          WorkspaceMember[]
+  invites          WorkspaceInvite[]
+  projects         Project[]
+  auditLogs        AuditLog[]
+
+  @@map("workspace")
+}
+
+// 테넌트 테이블: workspace_id NOT NULL. 쓰기는 src/infra/prisma의 테넌트 범위 클라이언트로만 (ERD E-2)
+
+model WorkspaceMember {
+  workspaceId String        @map("workspace_id") @db.Uuid
+  userId      String        @map("user_id") @db.Uuid
+  role        WorkspaceRole
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, userId])
+  @@index([userId])
+  @@map("workspace_member")
+}
+
+/// CHECK: kind = email이면 email 필수 (마이그레이션 SQL)
+model WorkspaceInvite {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  workspaceId String     @map("workspace_id") @db.Uuid
+  kind        InviteKind
+  email       String?
+  role        InviteRole
+  tokenHash   String     @unique @map("token_hash")
+  expiresAt   DateTime   @map("expires_at") @db.Timestamptz
+  maxUses     Int?       @map("max_uses")
+  useCount    Int        @default(0) @map("use_count")
+  invitedBy   String     @map("invited_by") @db.Uuid
+  revokedAt   DateTime?  @map("revoked_at") @db.Timestamptz
+  acceptedBy  String?    @map("accepted_by") @db.Uuid
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  inviter   User      @relation("InvitedBy", fields: [invitedBy], references: [id], onDelete: Restrict)
+  acceptor  User?     @relation("AcceptedBy", fields: [acceptedBy], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@map("workspace_invite")
+}
+
+model Project {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  key         String
+  name        String
+  issueSeq    Int       @default(0) @map("issue_seq")
+  settings    Json      @default("{}")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, key], where: raw("deleted_at IS NULL"))
+  @@map("project")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  viaClient   String?  @map("via_client")
+  action      String
+  targetType  String   @map("target_type")
+  targetId    String?  @map("target_id")
+  targetLabel String   @map("target_label")
+  metadata    Json     @default("{}")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  actor     User?     @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, createdAt(sort: Desc)])
+  @@map("audit_log")
+}
