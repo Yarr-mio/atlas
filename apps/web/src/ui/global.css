@@ -1,0 +1,8 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@layer base {
+  body {
+    @apply bg-surface-subtle font-sans text-body text-text;
+  }
+}
