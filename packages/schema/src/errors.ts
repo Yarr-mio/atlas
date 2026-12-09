@@ -5,6 +5,13 @@ export const ErrorCode = {
   RequestFailed: 'request.failed',
   AuthUnauthenticated: 'auth.unauthenticated',
   AuthForbidden: 'auth.forbidden',
+  AuthStateMismatch: 'auth.state_mismatch',
+  AuthProviderUnavailable: 'auth.provider_unavailable',
+  AuthProviderFailed: 'auth.provider_failed',
+  AuthLastIdentity: 'auth.last_identity',
+  AuthIdentityIsAccountEmail: 'auth.identity_is_account_email',
+  AuthEmailNotVerified: 'auth.email_not_verified',
+  AuthEmailTaken: 'auth.email_taken',
   TenantWorkspaceMismatch: 'tenant.workspace_mismatch',
   ServerInternal: 'server.internal',
 } as const;

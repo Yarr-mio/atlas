@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { decideLogin, type LoginFacts } from '@/modules/auth/login-decision.ts';
+
+const NONE: LoginFacts = {
+  verifiedEmail: 'a@example.com',
+  identityOwnerId: null,
+  linkingUserId: null,
+  emailOwnerId: null,
+  hasInvite: false,
+  allowlisted: false,
+};
+
+describe('decideLogin (로그인 판정 순서)', () => {
+  it('인증된 이메일이 없으면 무엇보다 먼저 거부한다 (AC-4)', () => {
+    expect(
+      decideLogin({ ...NONE, verifiedEmail: null, identityOwnerId: 'u1' }),
+    ).toEqual({ kind: 'reject', reason: 'verified_email_required' });
+  });
+
+  it('이미 있는 수단이면 그 user로 로그인한다 (AC-1)', () => {
+    expect(
+      decideLogin({ ...NONE, identityOwnerId: 'u1', emailOwnerId: 'u2' }),
+    ).toEqual({ kind: 'login', userId: 'u1' });
+  });
+
+  it('연결 흐름이면 이메일이 달라도 현재 user에 연결한다 (AC-3)', () => {
+    expect(
+      decideLogin({ ...NONE, linkingUserId: 'u1', emailOwnerId: 'u2' }),
+    ).toEqual({
+      kind: 'link',
+      userId: 'u1',
+      email: 'a@example.com',
+      alreadyLinked: false,
+    });
+  });
+
+  it('연결하려는 수단이 다른 계정 것이면 거부한다 (AC-3)', () => {
+    expect(
+      decideLogin({ ...NONE, linkingUserId: 'u1', identityOwnerId: 'u2' }),
+    ).toEqual({ kind: 'reject', reason: 'identity_taken' });
+  });
+
+  it('이미 내 수단이면 연결된 것으로 본다', () => {
+    expect(
+      decideLogin({ ...NONE, linkingUserId: 'u1', identityOwnerId: 'u1' }),
+    ).toEqual({
+      kind: 'link',
+      userId: 'u1',
+      email: 'a@example.com',
+      alreadyLinked: true,
+    });
+  });
+
+  it('같은 이메일의 다른 수단은 합치지 않고 거부한다 (AC-2)', () => {
+    expect(
+      decideLogin({ ...NONE, emailOwnerId: 'u1', allowlisted: true }),
+    ).toEqual({ kind: 'reject', reason: 'email_taken' });
+  });
+
+  it('초대가 있으면 가입 후 초대 수락으로 간다', () => {
+    expect(
+      decideLogin({ ...NONE, hasInvite: true, allowlisted: true }),
+    ).toEqual({
+      kind: 'signup',
+      email: 'a@example.com',
+      next: 'accept_invite',
+    });
+  });
+
+  it('허용 목록이면 가입 후 팀 만들기로 간다 (AC-8)', () => {
+    expect(decideLogin({ ...NONE, allowlisted: true })).toEqual({
+      kind: 'signup',
+      email: 'a@example.com',
+      next: 'create_team',
+    });
+  });
+
+  it('그 외는 초대가 필요하다 (AC-8)', () => {
+    expect(decideLogin(NONE)).toEqual({
+      kind: 'reject',
+      reason: 'invite_required',
+    });
+  });
+});

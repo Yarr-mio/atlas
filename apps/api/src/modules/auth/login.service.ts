@@ -1,0 +1,235 @@
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  LoginProvider,
+  LoginRejection,
+  type LoginNotice,
+  type OAuthProvider,
+} from '@polaris/schema';
+import { ENV } from '@/common/env/env.module.ts';
+import type { Env } from '@/common/env/env.ts';
+import { Database } from '@/infra/prisma/index.ts';
+import {
+  DecisionKind,
+  decideLogin,
+  type LoginDecision,
+  type LoginFacts,
+  type SignupNext,
+} from '@/modules/auth/login-decision.ts';
+import type { ProviderProfile } from '@/modules/auth/oauth/oauth-client.ts';
+import { SessionService } from '@/modules/auth/session.service.ts';
+
+export interface LoginContext {
+  linkingUserId: string | null;
+  hasInvite: boolean;
+  userAgent: string | null;
+}
+
+export const LoginResultKind = {
+  Rejected: 'rejected',
+  SignedIn: 'signed_in',
+  Linked: 'linked',
+} as const;
+
+export type LoginResult =
+  | { kind: typeof LoginResultKind.Rejected; notice: LoginNotice }
+  | {
+      kind: typeof LoginResultKind.SignedIn;
+      sessionToken: string;
+      next: SignupNext | null;
+    }
+  | { kind: typeof LoginResultKind.Linked };
+
+interface Attempt {
+  provider: OAuthProvider;
+  profile: ProviderProfile;
+  email: string | null;
+}
+
+const EMAIL_LOCAL_SEPARATOR = '@';
+
+/** 제공자 콜백 뒤 로그인 판정을 내리고 그대로 반영한다 (계정 노트 "로그인 판정 순서") */
+@Injectable()
+export class LoginService {
+  private readonly db: Database;
+  private readonly sessions: SessionService;
+  private readonly allowlist: ReadonlySet<string>;
+
+  constructor(
+    @Inject(Database) db: Database,
+    @Inject(SessionService) sessions: SessionService,
+    @Inject(ENV) env: Pick<Env, 'SIGNUP_ALLOWLIST'>,
+  ) {
+    this.db = db;
+    this.sessions = sessions;
+    this.allowlist = new Set(env.SIGNUP_ALLOWLIST);
+  }
+
+  async complete(
+    provider: OAuthProvider,
+    profile: ProviderProfile,
+    context: LoginContext,
+  ): Promise<LoginResult> {
+    const attempt: Attempt = {
+      provider,
+      profile,
+      email: profile.verifiedEmail?.toLowerCase() ?? null,
+    };
+    const facts = await this.gatherFacts(attempt, context);
+    const decision = decideLogin(facts);
+    return this.apply(decision, attempt, context);
+  }
+
+  private async gatherFacts(
+    attempt: Attempt,
+    context: LoginContext,
+  ): Promise<LoginFacts> {
+    const identity = await this.db.global.authIdentity.findUnique({
+      where: {
+        provider_providerUserId: {
+          provider: attempt.provider,
+          providerUserId: attempt.profile.providerUserId,
+        },
+      },
+      select: { userId: true },
+    });
+    const emailOwner = attempt.email
+      ? await this.db.global.user.findUnique({
+          where: { email: attempt.email },
+          select: { id: true },
+        })
+      : null;
+    return {
+      verifiedEmail: attempt.email,
+      identityOwnerId: identity?.userId ?? null,
+      linkingUserId: context.linkingUserId,
+      emailOwnerId: emailOwner?.id ?? null,
+      hasInvite: context.hasInvite,
+      allowlisted: attempt.email !== null && this.allowlist.has(attempt.email),
+    };
+  }
+
+  private async apply(
+    decision: LoginDecision,
+    attempt: Attempt,
+    context: LoginContext,
+  ): Promise<LoginResult> {
+    switch (decision.kind) {
+      case DecisionKind.Reject:
+        return this.reject(decision.reason, attempt);
+      case DecisionKind.Login:
+        await this.refreshIdentity(attempt);
+        return this.signIn(decision.userId, context, null);
+      case DecisionKind.Link:
+        await this.link(decision, attempt);
+        return { kind: LoginResultKind.Linked };
+      case DecisionKind.Signup:
+        return this.signIn(
+          await this.signUp(decision.email, attempt),
+          context,
+          decision.next,
+        );
+    }
+  }
+
+  private async reject(
+    reason: LoginRejection,
+    attempt: Attempt,
+  ): Promise<LoginResult> {
+    const existingProviders =
+      reason === LoginRejection.enum.email_taken && attempt.email
+        ? await this.providersOf(attempt.email)
+        : [];
+    return {
+      kind: LoginResultKind.Rejected,
+      notice: {
+        reason,
+        provider: attempt.provider,
+        email: attempt.email,
+        existingProviders,
+      },
+    };
+  }
+
+  private async providersOf(email: string): Promise<LoginProvider[]> {
+    const identities = await this.db.global.authIdentity.findMany({
+      where: { user: { email } },
+      select: { provider: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    return identities.flatMap(({ provider }) =>
+      isLoginProvider(provider) ? [provider] : [],
+    );
+  }
+
+  private async signIn(
+    userId: string,
+    context: LoginContext,
+    next: SignupNext | null,
+  ): Promise<LoginResult> {
+    const sessionToken = await this.sessions.create(userId, context.userAgent);
+    return { kind: LoginResultKind.SignedIn, sessionToken, next };
+  }
+
+  /** AC-1: 로그인할 때마다 그 수단의 이메일 · 인증 여부를 갱신한다 */
+  private async refreshIdentity(attempt: Attempt): Promise<void> {
+    await this.db.global.authIdentity.update({
+      where: {
+        provider_providerUserId: {
+          provider: attempt.provider,
+          providerUserId: attempt.profile.providerUserId,
+        },
+      },
+      data: {
+        ...(attempt.email ? { email: attempt.email } : {}),
+        emailVerified: true,
+        lastLoginAt: new Date(),
+      },
+    });
+  }
+
+  private async link(
+    decision: Extract<LoginDecision, { kind: typeof DecisionKind.Link }>,
+    attempt: Attempt,
+  ): Promise<void> {
+    if (decision.alreadyLinked) {
+      await this.refreshIdentity(attempt);
+      return;
+    }
+    await this.db.global.authIdentity.create({
+      data: {
+        userId: decision.userId,
+        ...identityData(attempt, decision.email),
+      },
+    });
+  }
+
+  private async signUp(email: string, attempt: Attempt): Promise<string> {
+    const user = await this.db.global.user.create({
+      data: {
+        email,
+        name:
+          attempt.profile.name ??
+          email.split(EMAIL_LOCAL_SEPARATOR)[0] ??
+          email,
+        avatarUrl: attempt.profile.avatarUrl,
+        identities: { create: identityData(attempt, email) },
+      },
+      select: { id: true },
+    });
+    return user.id;
+  }
+}
+
+function identityData(attempt: Attempt, email: string) {
+  return {
+    provider: attempt.provider,
+    providerUserId: attempt.profile.providerUserId,
+    email,
+    emailVerified: true,
+    lastLoginAt: new Date(),
+  };
+}
+
+function isLoginProvider(provider: string): provider is LoginProvider {
+  return LoginProvider.safeParse(provider).success;
+}

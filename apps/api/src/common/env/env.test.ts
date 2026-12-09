@@ -6,10 +6,20 @@ const DATABASE_URL = 'postgresql://polaris:polaris@localhost:5432/polaris';
 describe('parseEnv', () => {
   it('기본값을 채운다', () => {
     expect(parseEnv({ DATABASE_URL })).toEqual({
+      NODE_ENV: 'development',
       PORT: 3000,
       LOG_LEVEL: 'info',
       DATABASE_URL,
+      APP_ORIGIN: 'http://localhost:5173',
+      SIGNUP_ALLOWLIST: [],
     });
+  });
+
+  it('SIGNUP_ALLOWLIST를 소문자 배열로 바꾼다', () => {
+    expect(
+      parseEnv({ DATABASE_URL, SIGNUP_ALLOWLIST: ' A@x.com, ,b@y.com' })
+        .SIGNUP_ALLOWLIST,
+    ).toEqual(['a@x.com', 'b@y.com']);
   });
 
   it('PORT 문자열을 숫자로 바꾼다', () => {
