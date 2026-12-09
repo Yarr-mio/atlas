@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>W01-08 CodeMirror 6 + y-codemirror 한글 IME</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 16px;
+      }
+      .editors {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .editors > div {
+        border: 1px solid #ccc;
+        min-height: 200px;
+      }
+      .cm-editor {
+        height: 200px;
+        font-size: 16px;
+      }
+      #status[data-ok='false'] {
+        color: #dc2626;
+        font-weight: bold;
+      }
+      #log {
+        background: #f4f4f5;
+        padding: 8px;
+        height: 240px;
+        overflow: auto;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      <button id="bot">원격 봇 시작 (B가 0.4초마다 x 입력)</button>
+      위치
+      <select id="bot-where">
+        <option value="start">문서 처음</option>
+        <option value="line-start">A 커서가 있는 줄 처음</option>
+        <option value="composition-start">A 조합 중인 글자 바로 앞</option>
+        <option value="caret">A 커서 위치</option>
+        <option value="end">문서 끝</option>
+      </select>
+      <button id="pause">동기화 멈춤</button>
+      <button id="flush">동기화 재개</button>
+      <label
+        ><input type="checkbox" id="hold" /> 조합 중 원격 반영
+        보류(완화안)</label
+      >
+      <span id="status"></span>
+    </p>
+    <div class="editors">
+      <div>
+        <b>A</b>
+        <div id="editor-A"></div>
+      </div>
+      <div>
+        <b>B</b>
+        <div id="editor-B"></div>
+      </div>
+    </div>
+    <pre id="log"></pre>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
