@@ -10,7 +10,8 @@
     "prepare": "git config core.hooksPath .githooks",
     "dev": "turbo run dev",
     "check": "prettier --write . --log-level warn && turbo run typecheck lint test --affected && pnpm check:repo",
-    "check:repo": "node scripts/check-repo.ts"
+    "check:repo": "node scripts/check-repo.ts",
+    "loop:notify": "node scripts/loop/notify-discord.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.0.0",
