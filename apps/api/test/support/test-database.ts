@@ -12,6 +12,7 @@ const POSTGRES_IMAGE = 'postgres:17';
 const API_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 export interface TestDatabase {
+  databaseUrl: string;
   db: Database;
   prisma: PrismaService;
   stop(): Promise<void>;
@@ -34,6 +35,7 @@ export async function startTestDatabase(): Promise<TestDatabase> {
   migrate(databaseUrl);
   const prisma = new PrismaService({ DATABASE_URL: databaseUrl });
   return {
+    databaseUrl,
     db: new Database(prisma),
     prisma,
     async stop() {

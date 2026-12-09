@@ -1,0 +1,58 @@
+/** 웹 주소 아래 API 경로 (개발 서버 프록시 · 운영 리버스 프록시) */
+export const API_BASE = '/api';
+
+const NO_CONTENT = 204;
+const JSON_TYPE = 'application/json';
+
+/** problem 응답(RFC 9457)을 담은 에러 */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string | null;
+
+  constructor(status: number, code: string | null, detail: string) {
+    super(detail);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+interface ProblemBody {
+  code?: unknown;
+  detail?: unknown;
+}
+
+async function toApiError(response: Response): Promise<ApiError> {
+  const body = (await response.json().catch(() => ({}))) as ProblemBody;
+  return new ApiError(
+    response.status,
+    typeof body.code === 'string' ? body.code : null,
+    typeof body.detail === 'string' ? body.detail : response.statusText,
+  );
+}
+
+interface Parser<T> {
+  parse(value: unknown): T;
+}
+
+/** 세션 쿠키를 싣고 API를 부른다. 응답은 @polaris/schema 스키마로 검증한다 */
+export async function apiRequest<T>(
+  path: string,
+  schema: Parser<T>,
+  init: RequestInit = {},
+): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    credentials: 'same-origin',
+    headers: { 'content-type': JSON_TYPE, ...init.headers },
+  });
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  return schema.parse(
+    response.status === NO_CONTENT ? undefined : await response.json(),
+  );
+}
+
+/** 본문 없는 응답(204)용 */
+export const NoContent: Parser<void> = { parse: () => undefined };
