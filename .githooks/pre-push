@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# main 직접 push · force push 거부 (루프 운영 노트 3절). GitHub Free 비공개 레포라 서버 보호 규칙 대신 이 훅이 막는다.
+# main에는 scripts/loop/merge.sh의 squash 머지로만 들어간다.
+set -euo pipefail
+
+ZERO=0000000000000000000000000000000000000000
+status=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [[ "$remote_ref" == refs/heads/main ]]; then
+    echo "pre-push: main으로 직접 push할 수 없다. 브랜치를 push하고 PR → scripts/loop/merge.sh로 머지하라." >&2
+    status=1
+    continue
+  fi
+  [[ "$local_sha" == "$ZERO" || "$remote_sha" == "$ZERO" ]] && continue
+  if ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+    echo "pre-push: $remote_ref 에 force push할 수 없다(원격 커밋을 덮어씀). git pull 또는 git merge origin/main으로 합친 뒤 push하라." >&2
+    status=1
+  fi
+done
+
+exit "$status"

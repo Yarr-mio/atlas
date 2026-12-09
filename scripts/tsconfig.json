@@ -1,0 +1,5 @@
+{
+  "extends": "@polaris/config/tsconfig/node.json",
+  "include": ["**/*.ts", "*.config.js"],
+  "exclude": ["node_modules"]
+}

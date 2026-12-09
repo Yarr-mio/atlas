@@ -1,0 +1,11 @@
+{
+  "extends": "@polaris/config/tsconfig/node.json",
+  "compilerOptions": {
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "test", "*.config.ts", "*.config.js"]
+}

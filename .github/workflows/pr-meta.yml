@@ -1,0 +1,38 @@
+name: pr-meta
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-meta-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-meta:
+    name: pr-meta
+    runs-on: ubuntu-latest
+    steps:
+      - name: branch name
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          pattern='^(feat|fix|refactor|chore|docs|test|remove)/W[0-9]{2}(-2)?-([0-9]{2}b?(-fix[0-9]+)?|fix[0-9]+)-[a-z0-9-]+$'
+          if [[ ! "$BRANCH" =~ $pattern ]]; then
+            echo "브랜치 이름 '$BRANCH'이 <type>/<작업 키>-<slug> 형식이 아니다(G-1). 예: feat/W04-02-canvas-base, fix/W04-fix1-red-main"
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter polaris
+      - name: PR title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$TITLE" | pnpm commitlint --verbose
