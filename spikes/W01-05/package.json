@@ -1,0 +1,15 @@
+{
+  "name": "spike-w01-05-collab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "all": "node 01-direct-connection.ts && node 02-undo-skip.ts && node 03-update-authors.ts && node 04-validation-reject.ts && node 05-copy-validate-diff.ts"
+  },
+  "dependencies": {
+    "@hocuspocus/provider": "4.9.0",
+    "@hocuspocus/server": "4.9.0",
+    "lib0": "0.2.120",
+    "y-protocols": "1.0.6",
+    "yjs": "13.6.33"
+  }
+}

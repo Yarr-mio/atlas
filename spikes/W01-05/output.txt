@@ -1,0 +1,123 @@
+# 01-direct-connection.ts
+
+## 1-1. 열린 문서에 openDirectConnection으로 쓰기
+- [OK] 이미 열린 문서는 다시 로드하지 않음 — onLoadDocument 1회
+- [OK] 두 클라이언트에 전달 — transact 0.75ms, 클라이언트 도착 6.0ms
+- [OK] onChange transactionOrigin = { source: 'local', context } — {"source":"local","context":{"user":"agent:tok1"}}
+
+## 1-2. 저장 훅: debounce로 묶임
+- [OK] transact 10번 → onStoreDocument — 1회, 첫 저장까지 102ms
+- [OK] onStoreDocument는 lastTransactionOrigin만 받음(누가 바꿨는지 목록 없음) — lastTransactionOrigin={"source":"local","context":{"user":"agent:tok1"}}
+
+## 1-3. disconnect는 즉시 저장을 부름
+- [OK] disconnect 시 저장 — 1회, 0.2ms
+
+## 1-4. 열려 있지 않은 문서: 로드 → 쓰기 → 저장 → 언로드
+- [OK] onLoadDocument 호출
+- [OK] 저장 후 메모리에서 내려감
+
+## 1-5. origin을 직접 정하고 싶을 때: document.transact(fn, 'agent:<tokenId>')
+- [OK] 문자열 origin도 브로드캐스트 — 5.4ms
+- [OK] 문자열 origin도 저장 훅 호출 — onChange origin="agent:tok2"
+
+## 1-6. 서버 UndoManager로 '에이전트 마지막 수정 되돌리기'
+- [OK] 서버 쪽 undo가 클라이언트에 반영
+
+# 02-undo-skip.ts
+
+## 2-1. 속성 덮어쓰기: A가 title을 바꾼 뒤 B가 다시 바꿈 → A undo
+- [OK] B의 값이 남음(건너뜀) — title=by-B
+
+## 2-2. 대조군: 충돌 없음 → A undo는 원래 값으로
+- [OK] 원래 값 복원 — title=t-b1
+
+## 2-3. 같은 Y.Text: A 입력 후 B 입력 → A undo
+- [OK] A 글자만 지워짐 — body="BBB body-b1"
+
+## 2-4. A가 블록 추가 → B가 그 블록 본문 수정 → A undo
+- [NG] B가 고친 블록은 건너뜀(남아 있음) — has(b4)=false, order=b1,b2,b3
+
+## 2-5. A가 블록 삭제 + 동시에 B가 그 블록 본문 수정 → A undo
+- [NG] 블록 복원 + B의 동시 수정 보존 — 삭제 직후 has=false, undo 후 body="body-b2", order=b1,b2,b3
+
+## 2-6. 동시 이동: A와 B가 같은 블록을 다른 자리로 옮김 (undo 전)
+- [NG] 순서 배열에 중복 없음 — order=b3,b1,b3,b2
+- [NG] A undo 후 중복 없음 — order=b1,b3,b2,b3
+
+## 2-7. 순차 이동: A가 b3를 맨 앞으로 → B가 그 b3를 맨 뒤로 → A undo
+- [NG] B의 이동은 건너뜀(b3 하나만) — order=b1,b2,b3,b3
+
+## 2-8. 속성 삭제 후 B가 다시 설정 → A undo
+- [OK] B의 값이 남음 — title=by-B
+
+## 2-9. 원격 변경은 A의 스택에 쌓이지 않음 (trackedOrigins)
+- [OK] undoStack 비어 있음 — length=0
+
+## 2-10. 보완: deleteFilter — 다른 사람이 손댄 블록은 undo가 지우지 않음 (2-4 재시험)
+- [OK] 블록 데이터는 남음 — has(b4)=true, order=b1,b2,b3
+- [NG] 순서 배열의 id도 남음(화면에 보임) — order=b1,b2,b3
+
+## 2-11. 대안: 순서 = 블록 속성 pos — 동시 이동
+- [OK] 중복 없음, 한쪽 이동만 이김(LWW) — order=b3,b1,b2
+
+## 2-12. 대안: 순서 = 블록 속성 pos — A 이동 → B 다시 이동 → A undo
+- [OK] B의 이동이 남음(건너뜀), 중복 없음 — order=b1,b2,b3
+
+## 2-13. 대안: 소프트 삭제 — A 삭제 + 동시에 B 본문 수정 → A undo (2-5 재시험)
+- [OK] 블록 복원 + B의 동시 수정 보존 — body="B concurrent body-b2"
+
+## 2-14. 대안: 소프트 삭제 — A 추가 → B 본문 수정 → A undo (2-4 재시험, deleteFilter 함께)
+- [OK] B가 고친 블록은 남음 — order=b1,b2,b3,b4
+
+# 03-update-authors.ts
+
+## 3-1. 한 저장 구간에 세 명(사람 2 + 에이전트)이 수정
+- [OK] 저장 1번에 세 명 모두 — ["agent:tok1","user:kang","user:kim"]
+- [OK] anchor별 작성자 — {"FR-02":["agent:tok1","user:kang"],"FR-01":["user:kim"]}
+
+## 3-2. 다음 구간에는 이전 작성자가 섞이지 않음
+- [OK] kim만 — {"authors":["user:kim"],"byAnchor":{"FR-03":["user:kim"]}}
+
+## 3-3. 저장(느림) 도중 들어온 수정은 다음 저장으로
+- [OK] 두 번 저장, 각각 자기 작성자만 — [["user:kim"],["user:kang"]]
+
+## 3-4. 저장 실패 → 다음 저장에 작성자 포함
+- [OK] 실패 후 Hocuspocus는 자동 재시도하지 않음 — 다음 변경 때 저장되며 작성자 보존 — [["user:kang","user:kim"]]
+
+# 04-validation-reject.ts
+
+## 4-1. 저장 훅에서 검증 실패 → broadcastStateless로 알림
+- [OK] 모든 클라이언트가 이유를 받음 — 108ms(저장 debounce 포함), payload={"type":"store-rejected","field":"title","max":20}
+- [OK] 저장 안 됨, 하지만 잘못된 값은 이미 모두에게 퍼짐 — b.title 길이=21
+
+## 4-2. beforeHandleMessage에서 거부(throw) → 연결 끊김
+- [OK] 서버·다른 사람에게는 적용 안 됨 — server.title=""
+- [OK] 보낸 사람은 로컬에 잘못된 값이 남아 갈라짐 — 6000ms 동안 close 1회, 서버 거부 1회, 소켓 status=connected
+- [OK] 거부 뒤 보낸 정상 수정은 전달되지 않음(문서 연결만 닫히고 자동 재참여 없음) — other.note=undefined, provider.isSynced=false
+
+## 4-3. readOnly 연결의 쓰기
+- [OK] 서버가 조용히 버림, 보낸 쪽만 값이 남음 — viewer.unsyncedChanges=1, closes=0
+
+## 4-4. 서버 보정 트랜잭션(onChange) + 보낸 사람에게만 알림
+- [OK] 모두 마지막 정상 값으로 수렴 — 6ms, a 알림={"type":"repaired","field":"title","max":20}, b 알림 0건
+- [OK] 다른 사람에게는 잘못된 값이 보이지 않음(같은 flush에 합쳐짐) — bSawInvalid=false
+- [OK] 저장된 값은 항상 정상 — ["good","good"]
+
+# 05-copy-validate-diff.ts
+
+## 5-1. 정상 연산은 적용, 검증 실패 연산은 라이브 문서에 닿지 않음
+- [OK] 정상 연산 → 클라이언트 도착 — origin={"source":"local","context":{"user":"agent:tok1"}}
+- [OK] 중복 id 연산 → 거부, onChange 없음 — duplicate id in order
+
+## 5-2. 큰 문서에서 비용 (블록 2000개 × 본문 200자, 그중 1000개 건너뛰며 삭제)
+- [OK] 사본 만들기·직렬화 비용 — 문서 261KB, 사본 10.1ms, toJSON 2.1ms
+- [OK] encodeStateAsUpdate(사본, 라이브 sv)는 삭제 집합 전체를 포함 → 캡처한 update가 훨씬 작음 — 상태 벡터 차이 4990B vs 캡처 25B
+
+## 5-3. 사본을 만든 뒤 검증 사이에 await가 있으면 동시 수정과 합쳐져 규칙이 깨짐
+- [OK] 사본 기준 검증은 통과
+- [NG] 합친 라이브 문서도 규칙을 지킴 — live: more than 5 blocks, 블록 6개
+
+## 5-4. 사본 clientID: 매번 새로 vs 문서별 고정
+- [OK] 연산 200번 후 상태 벡터 크기 — 매번 새 clientID 1186B vs 고정 8B
+- [NG] 고정 clientID 사본 두 개를 동시에 쓰면 둘 다 적용 — has(x)=true, has(y)=false
+
