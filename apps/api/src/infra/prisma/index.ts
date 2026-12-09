@@ -1,0 +1,15 @@
+export { Database } from '@/infra/prisma/database.ts';
+export type { GlobalClient } from '@/infra/prisma/database.ts';
+export type { TenantClient } from '@/infra/prisma/tenant-client.ts';
+export { PrismaModule } from '@/infra/prisma/prisma.module.ts';
+export * from '@/infra/prisma/generated/enums.ts';
+export type {
+  AuditLog,
+  AuthIdentity,
+  Project,
+  Session,
+  User,
+  Workspace,
+  WorkspaceInvite,
+  WorkspaceMember,
+} from '@/infra/prisma/generated/client.ts';
