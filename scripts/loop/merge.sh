@@ -109,7 +109,8 @@ main() {
       continue
     fi
     # 4. 확인한 sha 그대로 squash 머지. -R을 주면 gh가 로컬 브랜치를 건드리지 않는다(worktree 안전).
-    gh pr merge "$PR" -R "$REPO" --squash --match-head-commit "$sha" --delete-branch
+    #    원격 브랜치는 레포 설정 delete_branch_on_merge가 지운다(gh의 브랜치 삭제 옵션을 함께 쓰면 404로 실패한다).
+    gh pr merge "$PR" -R "$REPO" --squash --match-head-commit "$sha"
     log "머지 완료 (sha ${sha:0:7})"
     return 0
   done
