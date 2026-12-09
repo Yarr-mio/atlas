@@ -1,6 +1,7 @@
 {
   "extends": "@polaris/config/tsconfig/react.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "paths": {
       "@/*": ["./src/*"]
     }
