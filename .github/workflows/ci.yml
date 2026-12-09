@@ -29,6 +29,9 @@ jobs:
       - run: pnpm prettier --check .
       # PR은 main 대비 바뀐 패키지만, main push는 전체(main 빨간불 감시)
       - run: pnpm turbo run typecheck lint test ${{ github.event_name == 'pull_request' && '--affected' || '' }}
+        env:
+          # checkout은 로컬 main 브랜치를 만들지 않아 turbo 기본값 'main'을 못 찾는다
+          TURBO_SCM_BASE: origin/${{ github.base_ref }}
       - run: pnpm check:repo
 
   gitleaks:
