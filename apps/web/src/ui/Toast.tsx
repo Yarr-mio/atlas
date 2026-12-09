@@ -1,7 +1,7 @@
 import { CircleCheck, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cx } from '@/ui/cx';
-import { FOCUS_RING } from '@/ui/focus';
+import { FOCUS_RING_INVERSE } from '@/ui/focus';
 
 export type ToastTone = 'default' | 'danger';
 
@@ -44,7 +44,7 @@ export function Toast({
     <div
       role={toneConfig.role}
       className={cx(
-        'inline-flex h-11 items-center gap-2.5 rounded-control bg-surface-inverse px-4 text-body text-text-inverse shadow-popover',
+        'inline-flex h-11 items-center gap-3 rounded-control bg-surface-inverse px-4 text-body-sm text-text-inverse shadow-popover',
         className,
       )}
     >
@@ -57,8 +57,8 @@ export function Toast({
           type="button"
           onClick={action.onAction}
           className={cx(
-            'ml-2 rounded-sm font-medium text-accent-subtle-hover hover:underline',
-            FOCUS_RING,
+            'rounded-sm font-medium text-text-accent-inverse hover:underline',
+            FOCUS_RING_INVERSE,
           )}
         >
           {action.label}
