@@ -1,0 +1,22 @@
+{
+  "name": "polaris",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.25.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
+    "dev": "turbo run dev",
+    "check": "prettier --write . --log-level warn && turbo run typecheck lint test --affected && pnpm check:repo",
+    "check:repo": "node scripts/check-repo.ts"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.0.0",
+    "@commitlint/config-conventional": "^21.0.0",
+    "@polaris/config": "workspace:*",
+    "prettier": "^3.6.0",
+    "turbo": "^2.6.0"
+  }
+}
