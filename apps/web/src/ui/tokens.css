@@ -80,6 +80,7 @@
   --color-text-disabled: var(--palette-gray-400);
   --color-text-inverse: var(--palette-gray-0);
   --color-text-accent: var(--palette-blue-600);
+  --color-text-accent-inverse: var(--palette-blue-300);
   --color-text-danger: var(--palette-red-600);
   --color-text-success: var(--palette-green-700);
 

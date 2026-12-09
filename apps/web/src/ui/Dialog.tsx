@@ -2,7 +2,7 @@ import { X } from 'lucide-react';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { cx } from '@/ui/cx';
-import { IconButton } from '@/ui/IconButton';
+import { FOCUS_RING } from '@/ui/focus';
 import { useModalDialog } from '@/ui/useModalDialog';
 
 export type DialogSize = 'default' | 'large';
@@ -28,23 +28,29 @@ function DialogHeader({
   onClose,
 }: DialogHeaderProps) {
   return (
-    <header className="flex items-start gap-3 px-6 pt-5 pb-1">
-      <div className="flex flex-1 flex-col gap-1">
-        <h2 id={titleId} className="text-h2 font-bold">
+    <header className="flex flex-col gap-1 px-6 pt-5 pb-1">
+      <div className="flex items-center gap-3">
+        <h2 id={titleId} className="flex-1 text-h2 font-bold">
           {title}
         </h2>
-        {description && (
-          <p id={descriptionId} className="text-body text-text-secondary">
-            {description}
-          </p>
-        )}
+        <button
+          type="button"
+          aria-label="닫기"
+          title="닫기"
+          onClick={onClose}
+          className={cx(
+            'flex size-5 shrink-0 rounded-sm text-icon hover:text-text [&_svg]:size-5',
+            FOCUS_RING,
+          )}
+        >
+          <X aria-hidden />
+        </button>
       </div>
-      <IconButton
-        label="닫기"
-        size="sm"
-        icon={<X aria-hidden />}
-        onClick={onClose}
-      />
+      {description && (
+        <p id={descriptionId} className="text-body-sm text-text-secondary">
+          {description}
+        </p>
+      )}
     </header>
   );
 }

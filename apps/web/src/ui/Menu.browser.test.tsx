@@ -1,4 +1,4 @@
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal, Trash2 } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -87,5 +87,27 @@ describe('Menu', () => {
     const screen = await renderMenu();
     await screen.getByRole('button', { name: '더 보기' }).click();
     await expect.element(screen.getByRole('separator')).toBeInTheDocument();
+  });
+
+  it('항목 글자는 13이고 danger 항목은 아이콘도 빨강이다', async () => {
+    const screen = await render(
+      <Menu
+        label="문서 메뉴"
+        trigger={(props) => (
+          <IconButton label="더 보기" icon={<MoreHorizontal />} {...props} />
+        )}
+      >
+        <MenuItem onSelect={vi.fn()} tone="danger" icon={<Trash2 />}>
+          삭제
+        </MenuItem>
+      </Menu>,
+    );
+    await screen.getByRole('button', { name: '더 보기' }).click();
+    const item = screen.getByRole('menuitem', { name: '삭제' }).element();
+    const icon = item.querySelector('svg');
+    expect(getComputedStyle(item).fontSize).toBe('13px');
+    expect(icon && getComputedStyle(icon).color).toBe(
+      tokenColor('text-danger'),
+    );
   });
 });

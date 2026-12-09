@@ -43,6 +43,15 @@ describe('Badge', () => {
     );
   });
 
+  it('모서리는 알약 모양이다', async () => {
+    const screen = await render(<Badge>할 일</Badge>);
+    const badge = screen.getByText('할 일').element();
+    const radius = parseFloat(getComputedStyle(badge).borderTopLeftRadius);
+    expect(radius).toBeGreaterThanOrEqual(
+      badge.getBoundingClientRect().height / 2,
+    );
+  });
+
   it('dot이 없으면 점을 그리지 않는다', async () => {
     const screen = await render(<Badge>할 일</Badge>);
     expect(screen.getByTestId('badge-dot').elements()).toHaveLength(0);
