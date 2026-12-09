@@ -52,6 +52,11 @@ export function Menu({ trigger, label, className, children }: MenuProps) {
 
 export type MenuItemTone = 'default' | 'danger';
 
+const TONE_CLASS: Record<MenuItemTone, string> = {
+  default: 'text-text',
+  danger: 'text-text-danger',
+};
+
 export interface MenuItemProps {
   onSelect: () => void;
   tone?: MenuItemTone;
@@ -89,7 +94,7 @@ export function MenuItem({
       onClick={handleClick}
       className={cx(
         'flex h-8 w-full items-center gap-2 rounded-sm px-2 text-left text-body outline-none hover:bg-surface-hover focus-visible:bg-surface-hover disabled:cursor-not-allowed disabled:text-text-disabled [&_svg]:size-4',
-        tone === 'danger' ? 'text-text-danger' : 'text-text',
+        TONE_CLASS[tone],
         selected && 'text-text-accent',
       )}
     >

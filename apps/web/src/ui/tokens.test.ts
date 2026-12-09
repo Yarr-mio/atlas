@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 const css = readFileSync(join(import.meta.dirname, 'tokens.css'), 'utf8');
 const [palettePart = '', themePart = ''] = css.split('@theme');
 
+const COLOR_RESET = '--color-*';
 const HEX = /#[0-9a-fA-F]{3,8}\b/g;
 const DEFINED_PALETTE = new Set(
   [...palettePart.matchAll(/(--palette-[\w-]+):/g)].map((match) => match[1]),
@@ -14,7 +15,7 @@ const USED_PALETTE = [...themePart.matchAll(/var\((--palette-[\w-]+)\)/g)].map(
 );
 const COLOR_TOKENS = [
   ...themePart.matchAll(/(--color-[\w-]+):\s*([^;]+);/g),
-].filter(([, name]) => name !== '--color-*');
+].filter(([, name]) => name !== COLOR_RESET);
 
 describe('tokens.css', () => {
   it('hex 색은 팔레트에만 있다', () => {
@@ -35,6 +36,6 @@ describe('tokens.css', () => {
   });
 
   it('Tailwind 기본 색을 끈다', () => {
-    expect(themePart).toContain('--color-*: initial;');
+    expect(themePart).toContain(`${COLOR_RESET}: initial;`);
   });
 });

@@ -1,14 +1,16 @@
-export const MENU_NAVIGATION_KEYS = [
-  'ArrowDown',
-  'ArrowUp',
-  'Home',
-  'End',
-] as const;
+export const MENU_KEY = {
+  down: 'ArrowDown',
+  up: 'ArrowUp',
+  home: 'Home',
+  end: 'End',
+} as const;
 
-export type MenuNavigationKey = (typeof MENU_NAVIGATION_KEYS)[number];
+export type MenuNavigationKey = (typeof MENU_KEY)[keyof typeof MENU_KEY];
+
+const MENU_NAVIGATION_KEYS: readonly string[] = Object.values(MENU_KEY);
 
 export function isMenuNavigationKey(key: string): key is MenuNavigationKey {
-  return (MENU_NAVIGATION_KEYS as readonly string[]).includes(key);
+  return MENU_NAVIGATION_KEYS.includes(key);
 }
 
 /** 키에 따라 다음에 포커스할 항목 위치를 돌려준다. 끝에서는 반대쪽으로 돈다. current가 -1이면 아무 항목에도 포커스가 없다. */
@@ -21,13 +23,13 @@ export function nextMenuIndex(
     return -1;
   }
   switch (key) {
-    case 'Home':
+    case MENU_KEY.home:
       return 0;
-    case 'End':
+    case MENU_KEY.end:
       return count - 1;
-    case 'ArrowDown':
+    case MENU_KEY.down:
       return (current + 1) % count;
-    case 'ArrowUp':
+    case MENU_KEY.up:
       return current <= 0 ? count - 1 : current - 1;
   }
 }

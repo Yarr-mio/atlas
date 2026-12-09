@@ -2,6 +2,8 @@ import { useCallback, useId, useState } from 'react';
 import type { KeyboardEvent, ReactNode, ToggleEvent } from 'react';
 import { cx } from '@/ui/cx';
 
+const TOGGLE_STATE = { open: 'open', closed: 'closed' } as const;
+
 export interface PopoverTriggerProps {
   popoverTarget: string;
   'aria-expanded': boolean;
@@ -36,7 +38,7 @@ export function Popover({
   );
 
   const handleToggle = (event: ToggleEvent<HTMLDivElement>) => {
-    const isOpen = event.newState === 'open';
+    const isOpen = event.newState === TOGGLE_STATE.open;
     setOpen(isOpen);
     if (isOpen) {
       onOpen?.(event.currentTarget);
