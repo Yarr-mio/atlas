@@ -30,7 +30,7 @@ export interface IconButtonProps extends Omit<
 export function IconButton({
   label,
   icon,
-  variant = 'ghost',
+  variant = 'secondary',
   size = 'md',
   selected,
   className,

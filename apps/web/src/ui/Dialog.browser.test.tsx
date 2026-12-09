@@ -50,6 +50,17 @@ describe('Dialog', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('닫기 아이콘은 20이다', async () => {
+    const screen = await render(<DialogHarness />);
+    await screen.getByRole('button', { name: '열기' }).click();
+    const icon = screen
+      .getByRole('button', { name: '닫기' })
+      .element()
+      .querySelector('svg');
+    const rect = icon?.getBoundingClientRect();
+    expect([rect?.width, rect?.height]).toEqual([20, 20]);
+  });
+
   it('Esc로 닫히면 onClose가 불린다', async () => {
     const onClose = vi.fn();
     const screen = await render(<DialogHarness onClose={onClose} />);

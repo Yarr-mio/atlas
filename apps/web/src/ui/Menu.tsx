@@ -52,9 +52,9 @@ export function Menu({ trigger, label, className, children }: MenuProps) {
 
 export type MenuItemTone = 'default' | 'danger';
 
-const TONE_CLASS: Record<MenuItemTone, string> = {
-  default: 'text-text',
-  danger: 'text-text-danger',
+const TONE_CLASS: Record<MenuItemTone, { text: string; icon: string }> = {
+  default: { text: 'text-text', icon: 'text-icon' },
+  danger: { text: 'text-text-danger', icon: 'text-text-danger' },
 };
 
 export interface MenuItemProps {
@@ -93,12 +93,14 @@ export function MenuItem({
       tabIndex={-1}
       onClick={handleClick}
       className={cx(
-        'flex h-8 w-full items-center gap-2 rounded-sm px-2 text-left text-body outline-none hover:bg-surface-hover focus-visible:bg-surface-hover disabled:cursor-not-allowed disabled:text-text-disabled [&_svg]:size-4',
-        TONE_CLASS[tone],
+        'flex h-8 w-full items-center gap-2 rounded-sm px-2 text-left text-body-sm outline-none hover:bg-surface-hover focus-visible:bg-surface-hover disabled:cursor-not-allowed disabled:text-text-disabled [&_svg]:size-4',
+        TONE_CLASS[tone].text,
         selected && 'text-text-accent',
       )}
     >
-      {icon && <span className="flex text-icon">{icon}</span>}
+      {icon && (
+        <span className={cx('flex', TONE_CLASS[tone].icon)}>{icon}</span>
+      )}
       <span className="flex-1">{children}</span>
       {shortcut && (
         <span className="text-caption text-text-tertiary">{shortcut}</span>

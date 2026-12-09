@@ -40,6 +40,12 @@ describe('Button', () => {
     expect(heights).toEqual([28, 36, 44]);
   });
 
+  it('md 좌우 여백은 14다', async () => {
+    const screen = await render(<Button size="md">중간</Button>);
+    const style = getComputedStyle(screen.getByRole('button').element());
+    expect([style.paddingLeft, style.paddingRight]).toEqual(['14px', '14px']);
+  });
+
   it('비활성이면 누를 수 없고 흐린 글자다', async () => {
     const onClick = vi.fn();
     const screen = await render(
