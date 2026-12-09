@@ -1,0 +1,177 @@
+/* 디자인 토큰. 피그마 "디자인 시스템" 페이지 변수(Primitives · Color · Dimension)와 같다.
+   팔레트(--palette-*)는 직접 쓰지 않고 의미 토큰(--color-*)만 쓴다. hex는 이 파일의 팔레트에만 둔다. */
+
+:root {
+  --palette-gray-0: #ffffff;
+  --palette-gray-25: #fbfcfd;
+  --palette-gray-50: #f7f8fa;
+  --palette-gray-100: #f1f3f5;
+  --palette-gray-150: #eaecef;
+  --palette-gray-200: #e2e5ea;
+  --palette-gray-300: #cfd4db;
+  --palette-gray-400: #a2a9b4;
+  --palette-gray-500: #7a828f;
+  --palette-gray-600: #5a626f;
+  --palette-gray-700: #3e4551;
+  --palette-gray-800: #272c35;
+  --palette-gray-900: #16191f;
+
+  --palette-blue-50: #eff5ff;
+  --palette-blue-100: #dce8fe;
+  --palette-blue-200: #bfd5fd;
+  --palette-blue-300: #93b8fb;
+  --palette-blue-400: #6096f7;
+  --palette-blue-500: #3b78f0;
+  --palette-blue-600: #2563eb;
+  --palette-blue-700: #1d4fd7;
+  --palette-blue-800: #1e40af;
+  --palette-blue-900: #1e3a8a;
+
+  --palette-green-50: #ecfdf3;
+  --palette-green-100: #d1fadf;
+  --palette-green-300: #86e0a8;
+  --palette-green-500: #22a65a;
+  --palette-green-600: #16a34a;
+  --palette-green-700: #15803d;
+
+  --palette-red-50: #fef2f2;
+  --palette-red-100: #fee2e2;
+  --palette-red-300: #fca5a5;
+  --palette-red-500: #ef4444;
+  --palette-red-600: #dc2626;
+  --palette-red-700: #b91c1c;
+
+  --palette-amber-50: #fffbeb;
+  --palette-amber-100: #fef3c7;
+  --palette-amber-300: #fcd34d;
+  --palette-amber-500: #f59e0b;
+  --palette-amber-700: #b45309;
+
+  --palette-violet-50: #f5f3ff;
+  --palette-violet-100: #ede9fe;
+  --palette-violet-300: #c4b5fd;
+  --palette-violet-500: #8b5cf6;
+  --palette-violet-600: #7c3aed;
+  --palette-violet-700: #6d28d9;
+
+  --palette-black-alpha-40: #16191f66;
+  --palette-white-alpha-70: #ffffffb2;
+  --palette-shadow: #101828;
+}
+
+@theme {
+  --color-*: initial;
+
+  --color-surface: var(--palette-gray-0);
+  --color-surface-subtle: var(--palette-gray-50);
+  --color-surface-muted: var(--palette-gray-100);
+  --color-surface-hover: var(--palette-gray-100);
+  --color-surface-selected: var(--palette-blue-50);
+  --color-surface-proposal: var(--palette-amber-100);
+  --color-surface-canvas: var(--palette-gray-25);
+  --color-surface-inverse: var(--palette-gray-900);
+  --color-surface-overlay: var(--palette-black-alpha-40);
+  --color-surface-overlay-light: var(--palette-white-alpha-70);
+
+  --color-text: var(--palette-gray-900);
+  --color-text-secondary: var(--palette-gray-600);
+  --color-text-tertiary: var(--palette-gray-500);
+  --color-text-placeholder: var(--palette-gray-400);
+  --color-text-disabled: var(--palette-gray-400);
+  --color-text-inverse: var(--palette-gray-0);
+  --color-text-accent: var(--palette-blue-600);
+  --color-text-danger: var(--palette-red-600);
+  --color-text-success: var(--palette-green-700);
+
+  --color-icon: var(--palette-gray-600);
+  --color-icon-subtle: var(--palette-gray-400);
+  --color-icon-accent: var(--palette-blue-600);
+  --color-icon-inverse: var(--palette-gray-0);
+
+  --color-border: var(--palette-gray-200);
+  --color-border-subtle: var(--palette-gray-150);
+  --color-border-strong: var(--palette-gray-300);
+  --color-border-focus: var(--palette-blue-500);
+  --color-border-accent: var(--palette-blue-600);
+  --color-border-danger: var(--palette-red-500);
+
+  --color-accent: var(--palette-blue-600);
+  --color-accent-hover: var(--palette-blue-700);
+  --color-accent-pressed: var(--palette-blue-800);
+  --color-accent-subtle: var(--palette-blue-50);
+  --color-accent-subtle-hover: var(--palette-blue-100);
+
+  --color-danger: var(--palette-red-600);
+  --color-danger-hover: var(--palette-red-700);
+  --color-danger-subtle: var(--palette-red-50);
+
+  --color-status-neutral-bg: var(--palette-gray-100);
+  --color-status-neutral-fg: var(--palette-gray-600);
+  --color-status-neutral-dot: var(--palette-gray-400);
+  --color-status-info-bg: var(--palette-blue-100);
+  --color-status-info-fg: var(--palette-blue-700);
+  --color-status-info-dot: var(--palette-blue-500);
+  --color-status-review-bg: var(--palette-violet-50);
+  --color-status-review-fg: var(--palette-violet-700);
+  --color-status-review-dot: var(--palette-violet-500);
+  --color-status-success-bg: var(--palette-green-50);
+  --color-status-success-fg: var(--palette-green-700);
+  --color-status-success-dot: var(--palette-green-500);
+  --color-status-warning-bg: var(--palette-amber-50);
+  --color-status-warning-fg: var(--palette-amber-700);
+  --color-status-warning-dot: var(--palette-amber-500);
+  --color-status-danger-bg: var(--palette-red-50);
+  --color-status-danger-fg: var(--palette-red-700);
+  --color-status-danger-dot: var(--palette-red-500);
+
+  --color-canvas-grid-dot: var(--palette-gray-300);
+  --color-canvas-selection: var(--palette-blue-500);
+  --color-canvas-connector: var(--palette-gray-500);
+  --color-canvas-connector-selected: var(--palette-blue-600);
+  --color-canvas-note-bg: var(--palette-amber-50);
+  --color-canvas-note-border: var(--palette-amber-300);
+  --color-canvas-proposal: var(--palette-amber-500);
+
+  --font-sans: 'Noto Sans KR', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --text-title: 24px;
+  --text-title--line-height: 32px;
+  --text-title--letter-spacing: -0.01em;
+  --text-h1: 20px;
+  --text-h1--line-height: 28px;
+  --text-h1--letter-spacing: -0.01em;
+  --text-h2: 18px;
+  --text-h2--line-height: 26px;
+  --text-h2--letter-spacing: -0.005em;
+  --text-h3: 16px;
+  --text-h3--line-height: 24px;
+  --text-body-lg: 15px;
+  --text-body-lg--line-height: 24px;
+  --text-body: 14px;
+  --text-body--line-height: 22px;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 20px;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-tiny: 11px;
+  --text-tiny--line-height: 14px;
+  --text-code: 13px;
+  --text-code--line-height: 20px;
+
+  --radius-sm: 4px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-modal: 16px;
+
+  --shadow-card: 0 1px 2px
+    color-mix(in srgb, var(--palette-shadow) 4%, transparent);
+  --shadow-popover:
+    0 2px 6px color-mix(in srgb, var(--palette-shadow) 6%, transparent),
+    0 8px 24px -4px color-mix(in srgb, var(--palette-shadow) 12%, transparent);
+  --shadow-modal:
+    0 4px 12px color-mix(in srgb, var(--palette-shadow) 8%, transparent),
+    0 20px 48px -8px color-mix(in srgb, var(--palette-shadow) 18%, transparent);
+  --shadow-focus: 0 0 0 3px
+    color-mix(in srgb, var(--palette-blue-500) 25%, transparent);
+}

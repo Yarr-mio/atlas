@@ -7,24 +7,30 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run --passWithNoTests"
+    "test": "playwright install chromium --only-shell && vitest run --passWithNoTests"
   },
   "dependencies": {
     "@polaris/doc-model": "workspace:*",
     "@polaris/policy": "workspace:*",
     "@polaris/schema": "workspace:*",
+    "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-router": "^1.140.0",
+    "lucide-react": "^1.86.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@polaris/config": "workspace:*",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.0",
+    "@vitest/browser-playwright": "^5.1.2",
     "eslint": "^10.0.0",
+    "playwright": "^1.65.2",
     "typescript": "~6.0.3",
     "vite": "^8.0.0",
-    "vitest": "^5.0.0"
+    "vitest": "^5.0.0",
+    "vitest-browser-react": "^2.3.0"
   }
 }
