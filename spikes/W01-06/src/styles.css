@@ -1,0 +1,91 @@
+:root {
+  --surface: #ffffff;
+  --canvas: #f4f5f7;
+  --border: #d0d4db;
+  --text: #1f2329;
+  --accent: #2f6fed;
+  --header: #eef1f6;
+  --edge: #8a93a3;
+}
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  font: 12px system-ui, sans-serif;
+  color: var(--text);
+}
+.card {
+  width: 220px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+.card.selected {
+  outline: 2px solid var(--accent);
+}
+.card-header {
+  height: 36px;
+  line-height: 36px;
+  padding: 0 10px;
+  background: var(--header);
+  font-weight: 600;
+  border-radius: 6px 6px 0 0;
+  cursor: grab;
+}
+.card-row {
+  position: relative;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--border);
+}
+.card-row input {
+  width: calc(100% - 26px);
+  margin-left: 6px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+}
+.port {
+  position: absolute;
+  right: 4px;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface);
+  cursor: crosshair;
+}
+.custom-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--canvas);
+}
+.custom-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.custom-card {
+  position: absolute;
+}
+.custom-edges {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+.custom-edges path {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.5;
+}
+.custom-marquee {
+  position: absolute;
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  pointer-events: none;
+}

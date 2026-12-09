@@ -1,0 +1,3 @@
+# 스파이크 전용 독립 루트(레포 워크스페이스에 넣지 않는다)
+packages: []
+minimumReleaseAge: 10080

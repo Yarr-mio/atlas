@@ -1,0 +1,479 @@
+{
+  "functional": [
+    {
+      "engine": "xyflow",
+      "results": [
+        {
+          "name": "휠 이동",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "name": "Ctrl+휠 확대",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "name": "클릭 선택",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "name": "범위 선택(빈 곳 끌기)",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "name": "끌어 옮기기 → Y.Doc",
+          "ok": true,
+          "note": "dx=90, Y 쓰기 10번"
+        },
+        {
+          "name": "Y.UndoManager 되돌리기 → 화면",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "name": "셀 입력 → Y.Doc",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "name": "행 연결점 → 행 연결선",
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "consoleErrors": []
+    },
+    {
+      "engine": "tldraw",
+      "results": [
+        {
+          "name": "휠 이동",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "name": "Ctrl+휠 확대",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "name": "클릭 선택",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "name": "범위 선택(빈 곳 끌기)",
+          "ok": false,
+          "note": "selection c0,c1,link-l0,link-l1"
+        },
+        {
+          "name": "끌어 옮기기 → Y.Doc",
+          "ok": true,
+          "note": "dx=100, Y 쓰기 5번"
+        },
+        {
+          "name": "Y.UndoManager 되돌리기 → 화면",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "name": "셀 입력 → Y.Doc",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "name": "행 연결점 → 행 연결선",
+          "ok": false,
+          "note": "행이 틀림: c0 행0 → c2 행0"
+        }
+      ],
+      "consoleErrors": []
+    },
+    {
+      "engine": "custom",
+      "results": [
+        {
+          "name": "휠 이동",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "name": "Ctrl+휠 확대",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "name": "클릭 선택",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "name": "범위 선택(빈 곳 끌기)",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "name": "끌어 옮기기 → Y.Doc",
+          "ok": true,
+          "note": "dx=100, Y 쓰기 10번"
+        },
+        {
+          "name": "Y.UndoManager 되돌리기 → 화면",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "name": "셀 입력 → Y.Doc",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "name": "행 연결점 → 행 연결선",
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "consoleErrors": []
+    }
+  ],
+  "perf": [
+    {
+      "engine": "xyflow",
+      "count": 100,
+      "importMs": 17,
+      "mountMs": 30,
+      "heapMb": 8.4,
+      "domNodes": 445,
+      "panActual": {
+        "zoom": 1,
+        "frameMs": {
+          "mean": 1.8,
+          "p95": 2.8,
+          "median": 1.7
+        }
+      },
+      "panFit": {
+        "zoom": 0.42100000000000004,
+        "frameMs": {
+          "mean": 3,
+          "p95": 4.8,
+          "median": 3
+        }
+      },
+      "remote": {
+        "mean": 2.2,
+        "p95": 3.5,
+        "median": 2.3
+      },
+      "errors": 0
+    },
+    {
+      "engine": "tldraw",
+      "count": 100,
+      "importMs": 97,
+      "mountMs": 124,
+      "heapMb": 18.1,
+      "domNodes": 2254,
+      "panActual": {
+        "zoom": 1,
+        "frameMs": {
+          "mean": 3,
+          "p95": 6.8,
+          "median": 2.4
+        }
+      },
+      "panFit": {
+        "zoom": 0.402,
+        "frameMs": {
+          "mean": 3.4,
+          "p95": 4.8,
+          "median": 3.4
+        }
+      },
+      "remote": {
+        "mean": 2.4,
+        "p95": 5.1,
+        "median": 2.2
+      },
+      "errors": 0
+    },
+    {
+      "engine": "custom",
+      "count": 100,
+      "importMs": 4,
+      "mountMs": 14,
+      "heapMb": 3.9,
+      "domNodes": 508,
+      "panActual": {
+        "zoom": 1,
+        "frameMs": {
+          "mean": 1.9,
+          "p95": 2.7,
+          "median": 1.7
+        }
+      },
+      "panFit": {
+        "zoom": 0.42200000000000004,
+        "frameMs": {
+          "mean": 3.1,
+          "p95": 4.5,
+          "median": 2.9
+        }
+      },
+      "remote": {
+        "mean": 1.9,
+        "p95": 2.6,
+        "median": 2
+      },
+      "errors": 0
+    },
+    {
+      "engine": "xyflow",
+      "count": 1000,
+      "importMs": 12,
+      "mountMs": 85,
+      "heapMb": 30.2,
+      "domNodes": 445,
+      "panActual": {
+        "zoom": 1,
+        "frameMs": {
+          "mean": 1.9,
+          "p95": 2.9,
+          "median": 1.8
+        }
+      },
+      "panFit": {
+        "zoom": 0.128,
+        "frameMs": {
+          "mean": 21.8,
+          "p95": 32.3,
+          "median": 23.7
+        }
+      },
+      "remote": {
+        "mean": 2.5,
+        "p95": 3.7,
+        "median": 2.7
+      },
+      "errors": 0
+    },
+    {
+      "engine": "tldraw",
+      "count": 1000,
+      "importMs": 90,
+      "mountMs": 2027,
+      "heapMb": 79,
+      "domNodes": 22054,
+      "panActual": {
+        "zoom": 1,
+        "frameMs": {
+          "mean": 7.4,
+          "p95": 10.7,
+          "median": 7.3
+        }
+      },
+      "panFit": {
+        "zoom": 0.122,
+        "frameMs": {
+          "mean": 25.1,
+          "p95": 32.7,
+          "median": 26.2
+        }
+      },
+      "remote": {
+        "mean": 15.3,
+        "p95": 21.6,
+        "median": 14
+      },
+      "errors": 0
+    },
+    {
+      "engine": "custom",
+      "count": 1000,
+      "importMs": 4,
+      "mountMs": 15,
+      "heapMb": 7.7,
+      "domNodes": 1408,
+      "panActual": {
+        "zoom": 1,
+        "frameMs": {
+          "mean": 1.9,
+          "p95": 2.5,
+          "median": 1.7
+        }
+      },
+      "panFit": {
+        "zoom": 0.128,
+        "frameMs": {
+          "mean": 20.9,
+          "p95": 31.6,
+          "median": 22.3
+        }
+      },
+      "remote": {
+        "mean": 2.3,
+        "p95": 3.7,
+        "median": 2
+      },
+      "errors": 0
+    },
+    {
+      "engine": "xyflow",
+      "count": 3000,
+      "importMs": 11,
+      "mountMs": 187,
+      "heapMb": 81.6,
+      "domNodes": 445,
+      "panActual": {
+        "zoom": 1,
+        "frameMs": {
+          "mean": 2.2,
+          "p95": 3,
+          "median": 2.1
+        }
+      },
+      "panFit": {
+        "zoom": 0.07400000000000001,
+        "frameMs": {
+          "mean": 56,
+          "p95": 78.1,
+          "median": 54.7
+        }
+      },
+      "remote": {
+        "mean": 3.7,
+        "p95": 5.1,
+        "median": 4.3
+      },
+      "errors": 0
+    },
+    {
+      "engine": "tldraw",
+      "count": 3000,
+      "importMs": 79,
+      "mountMs": 226,
+      "heapMb": 73.8,
+      "domNodes": 36064,
+      "panActual": {
+        "zoom": 1,
+        "frameMs": {
+          "mean": 1.9,
+          "p95": 3.8,
+          "median": 1.7
+        }
+      },
+      "panFit": {
+        "zoom": 0.071,
+        "frameMs": {
+          "mean": 58.2,
+          "p95": 85.2,
+          "median": 59.3
+        }
+      },
+      "remote": {
+        "mean": 2.8,
+        "p95": 10.5,
+        "median": 2.2
+      },
+      "errors": 0
+    },
+    {
+      "engine": "custom",
+      "count": 3000,
+      "importMs": 4,
+      "mountMs": 18,
+      "heapMb": 17,
+      "domNodes": 3408,
+      "panActual": {
+        "zoom": 1,
+        "frameMs": {
+          "mean": 1.9,
+          "p95": 2.4,
+          "median": 1.7
+        }
+      },
+      "panFit": {
+        "zoom": 0.07400000000000001,
+        "frameMs": {
+          "mean": 59.3,
+          "p95": 79.7,
+          "median": 62.5
+        }
+      },
+      "remote": {
+        "mean": 4.2,
+        "p95": 6.2,
+        "median": 4.1
+      },
+      "errors": 0
+    },
+    {
+      "engine": "xyflow",
+      "count": 5000,
+      "importMs": 17,
+      "mountMs": 308,
+      "heapMb": 123.5,
+      "domNodes": 445,
+      "panActual": {
+        "zoom": 1,
+        "frameMs": {
+          "mean": 2,
+          "p95": 2.9,
+          "median": 1.9
+        }
+      },
+      "panFit": {
+        "zoom": 0.057,
+        "frameMs": {
+          "mean": 99.9,
+          "p95": 140.2,
+          "median": 97.9
+        }
+      },
+      "remote": {
+        "mean": 4.3,
+        "p95": 6.4,
+        "median": 3.8
+      },
+      "errors": 0
+    },
+    {
+      "engine": "tldraw",
+      "count": 5000,
+      "error": "page.waitForFunction: Timeout 120000ms exceeded."
+    },
+    {
+      "engine": "custom",
+      "count": 5000,
+      "importMs": 4,
+      "mountMs": 42,
+      "heapMb": 25.7,
+      "domNodes": 5408,
+      "panActual": {
+        "zoom": 1,
+        "frameMs": {
+          "mean": 1.9,
+          "p95": 2.9,
+          "median": 1.7
+        }
+      },
+      "panFit": {
+        "zoom": 0.057,
+        "frameMs": {
+          "mean": 96.3,
+          "p95": 135.4,
+          "median": 98.1
+        }
+      },
+      "remote": {
+        "mean": 5.2,
+        "p95": 6.8,
+        "median": 5
+      },
+      "errors": 0
+    }
+  ]
+}
