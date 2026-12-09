@@ -1,3 +1,3 @@
-import { base } from '@polaris/config/eslint/base';
+import { schema } from '@polaris/config/eslint/schema';
 
-export default base(import.meta.dirname);
+export default schema(import.meta.dirname);

@@ -90,6 +90,10 @@ export function nest(appRoot) {
       },
     },
     {
+      files: ['**/*.controller.ts'],
+      rules: { 'polaris/controller-zod-dto': 'error' },
+    },
+    {
       files: ['**/*.service.ts'],
       rules: {
         'no-restricted-syntax': ['error', ...RAW_SQL, THROW_ERROR],

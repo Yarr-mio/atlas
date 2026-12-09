@@ -3,6 +3,7 @@ import js from '@eslint/js';
 import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
 import tseslint from 'typescript-eslint';
 import { PARENT_IMPORT, restrictedImports } from './restricted-imports.js';
+import { polaris } from './rules/index.js';
 
 const TEST_FILES = ['**/*.test.ts', '**/*.test.tsx', '**/test/**', 'e2e/**'];
 
@@ -66,6 +67,9 @@ const BASE_RULES = {
     { ignore: ['eslint-enable'] },
   ],
   '@eslint-community/eslint-comments/no-unlimited-disable': 'error',
+  'polaris/no-magic-string-compare': 'error',
+  'polaris/no-commented-code': 'error',
+  'polaris/no-sensitive-log': 'error',
 };
 
 /**
@@ -79,6 +83,7 @@ export function base(tsconfigRootDir) {
     tseslint.configs.recommendedTypeChecked,
     comments.recommended,
     {
+      plugins: { polaris },
       languageOptions: {
         parserOptions: { projectService: true, tsconfigRootDir },
       },
