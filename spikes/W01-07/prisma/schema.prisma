@@ -1,0 +1,65 @@
+// W01-07 스파이크: ERD E-2 복합 외래키를 모델 4개로 시험한다
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ◇ 전역 테이블 (테넌트 아님)
+model Workspace {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  slug      String     @unique
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  projects  Project[]
+  documents Document[]
+  links     Link[]
+
+  @@map("workspace")
+}
+
+model Project {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  workspaceId String     @map("workspace_id") @db.Uuid
+  key         String
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  documents   Document[]
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, key])
+  @@map("project")
+}
+
+model Document {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  projectId   String    @map("project_id") @db.Uuid
+  title       String
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  // E-2: 같은 워크스페이스의 프로젝트만 가리킬 수 있다
+  project     Project   @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+  linksFrom   Link[]    @relation("LinkSource")
+  linksTo     Link[]    @relation("LinkTarget")
+
+  @@unique([workspaceId, id])
+  @@map("document")
+}
+
+// E-7: 링크 대상은 SET NULL + target_label 사본
+model Link {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  workspaceId      String    @map("workspace_id") @db.Uuid
+  sourceDocumentId String    @map("source_document_id") @db.Uuid
+  targetDocumentId String?   @map("target_document_id") @db.Uuid
+  targetLabel      String    @map("target_label")
+  workspace        Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  source           Document  @relation("LinkSource", fields: [workspaceId, sourceDocumentId], references: [workspaceId, id], onDelete: Cascade)
+  target           Document? @relation("LinkTarget", fields: [workspaceId, targetDocumentId], references: [workspaceId, id], onDelete: SetNull)
+
+  @@unique([workspaceId, id])
+  @@map("link")
+}

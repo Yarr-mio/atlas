@@ -1,0 +1,34 @@
+{
+  "name": "spike-w01-07",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "db:up": "docker run -d --name w01-07-pg -e POSTGRES_PASSWORD=spike -e POSTGRES_DB=spike -p 55432:5432 postgres:17",
+    "db:down": "docker rm -f w01-07-pg",
+    "prisma:migrate": "DATABASE_URL=postgresql://postgres:spike@localhost:55432/spike prisma migrate dev --name init",
+    "a": "DATABASE_URL=postgresql://postgres:spike@localhost:55432/spike tsx src/a-composite-fk.ts",
+    "b": "tsx src/b-mcp-nest.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/node": "2.1.2",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/server": "2.4.0",
+    "@nestjs/common": "12.6.3",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/platform-express": "12.6.3",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "zod": "4.2.1"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.3",
+    "@types/node": "24.10.1",
+    "prisma": "7.10.1",
+    "tsx": "4.20.6",
+    "typescript": "6.0.3"
+  }
+}

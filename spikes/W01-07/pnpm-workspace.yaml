@@ -1,0 +1,6 @@
+# 루트 워크스페이스와 분리된 스파이크 전용 루트. 공급망 규칙(S-4)은 그대로 적용
+packages: []
+minimumReleaseAge: 10080
+onlyBuiltDependencies:
+  - prisma
+  - '@prisma/engines'
