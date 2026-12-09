@@ -34,9 +34,19 @@ describe('IconButton', () => {
     ]);
   });
 
+  it('기본 변형은 Secondary라 흰 배경 · 테두리다', async () => {
+    const screen = await render(<IconButton label="추가" icon={<Plus />} />);
+    const style = getComputedStyle(
+      screen.getByRole('button', { name: '추가' }).element(),
+    );
+    expect(style.backgroundColor).toBe(tokenColor('surface'));
+    expect(style.borderTopWidth).toBe('1px');
+    expect(style.borderTopColor).toBe(tokenColor('border'));
+  });
+
   it('selected면 눌린 상태 · 선택 배경이다', async () => {
     const screen = await render(
-      <IconButton label="선택" icon={<Plus />} selected />,
+      <IconButton label="선택" variant="ghost" icon={<Plus />} selected />,
     );
     const button = screen.getByRole('button', { name: '선택' });
     await expect.element(button).toHaveAttribute('aria-pressed', 'true');

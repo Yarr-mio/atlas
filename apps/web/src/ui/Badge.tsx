@@ -51,7 +51,7 @@ export function Badge({
   return (
     <span
       className={cx(
-        'inline-flex h-5 items-center gap-1 rounded-sm px-1.5 text-caption font-medium whitespace-nowrap',
+        'inline-flex h-5 items-center gap-1 rounded-full px-1.5 text-caption font-medium whitespace-nowrap',
         toneClass.body,
         className,
       )}
