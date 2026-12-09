@@ -1,1 +1,1 @@
-export {};
+export { ErrorCode } from './errors.ts';
