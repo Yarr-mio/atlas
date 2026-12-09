@@ -3,9 +3,21 @@ import react from '@vitejs/plugin-react';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
+/** 개발 서버: /api를 NestJS(apps/api)로 넘긴다. 쿠키가 웹 주소에 붙도록 같은 출처로 둔다 */
+const API_DEV_TARGET = 'http://localhost:3000';
+const API_PREFIX = /^\/api/;
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { tsconfigPaths: true },
+  server: {
+    proxy: {
+      '/api': {
+        target: API_DEV_TARGET,
+        rewrite: (path) => path.replace(API_PREFIX, ''),
+      },
+    },
+  },
   test: {
     projects: [
       {

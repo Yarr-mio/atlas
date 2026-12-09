@@ -1,0 +1,101 @@
+import type { LoginRejection, Me } from '@polaris/schema';
+import { User } from 'lucide-react';
+import { type ReactNode, useCallback } from 'react';
+import { cx } from '@/ui';
+import { FOCUS_RING } from '@/ui/focus';
+import { accountApi } from '@/features/account-settings/api';
+import { DevicesSection } from '@/features/account-settings/DevicesSection';
+import { LoginMethodsSection } from '@/features/account-settings/LoginMethodsSection';
+import { ProfileSection } from '@/features/account-settings/ProfileSection';
+import {
+  SETTINGS_TAB_LABEL,
+  SETTINGS_TABS,
+  type SettingsTab,
+} from '@/features/account-settings/settings-search';
+import { useResource } from '@/features/account-settings/useResource';
+
+export interface AccountSettingsPageProps {
+  tab: SettingsTab;
+  linkError?: LoginRejection;
+  onTabChange: (tab: SettingsTab) => void;
+}
+
+interface TabBodyProps {
+  tab: SettingsTab;
+  me: Me;
+  linkError?: LoginRejection;
+  onChanged: () => void;
+}
+
+function TabBody({ tab, me, linkError, onChanged }: TabBodyProps) {
+  const bodies: Record<SettingsTab, () => ReactNode> = {
+    profile: () => <ProfileSection key={me.name} me={me} onSaved={onChanged} />,
+    login: () => (
+      <LoginMethodsSection
+        accountEmail={me.email}
+        linkError={linkError}
+        onAccountChanged={onChanged}
+      />
+    ),
+    devices: () => <DevicesSection />,
+  };
+  return bodies[tab]();
+}
+
+/** 개인 설정 (K01 · F03 + 프로필). 머리 · 탭 · 탭 본문 */
+export function AccountSettingsPage({
+  tab,
+  linkError,
+  onTabChange,
+}: AccountSettingsPageProps) {
+  const load = useCallback(() => accountApi.me(), []);
+  const me = useResource(load);
+  if (!me.data) {
+    return null;
+  }
+  return (
+    <div className="flex min-h-screen flex-col bg-surface-subtle">
+      <header className="flex flex-col gap-4 border-b border-border bg-surface px-7 pt-6">
+        <div className="flex items-center gap-3">
+          <span className="flex size-8 items-center justify-center rounded-control bg-surface-muted text-icon">
+            <User aria-hidden className="size-4" />
+          </span>
+          <div className="flex flex-col">
+            <h1 className="text-h1 font-semibold text-text">개인 설정</h1>
+            <span className="text-caption text-text-tertiary">
+              {me.data.name} · {me.data.email}
+            </span>
+          </div>
+        </div>
+        <div role="tablist" className="flex gap-6">
+          {SETTINGS_TABS.map((key) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={key === tab}
+              onClick={() => onTabChange(key)}
+              className={cx(
+                'border-b-2 px-2.5 pb-2.5 text-body',
+                key === tab
+                  ? 'border-border-accent font-medium text-text-accent'
+                  : 'border-transparent text-text-secondary hover:text-text',
+                FOCUS_RING,
+              )}
+            >
+              {SETTINGS_TAB_LABEL[key]}
+            </button>
+          ))}
+        </div>
+      </header>
+      <section role="tabpanel" className="max-w-206 p-7">
+        <TabBody
+          tab={tab}
+          me={me.data}
+          linkError={linkError}
+          onChanged={me.reload}
+        />
+      </section>
+    </div>
+  );
+}
