@@ -34,17 +34,11 @@ import {
   OAuthCallbackQueryDto,
   OAuthProviderParamDto,
 } from '@/modules/auth/dto.ts';
-import { LoginResultKind } from '@/modules/auth/login.service.ts';
-import {
-  decodeNotice,
-  encodeNotice,
-} from '@/modules/auth/login-notice-cookie.ts';
+import { writeLoginResultCookies } from '@/modules/auth/login-result-cookies.ts';
+import { decodeNotice } from '@/modules/auth/login-notice-cookie.ts';
 import { encodeFlow, FlowMode } from '@/modules/auth/oauth-flow.ts';
 import { SessionGuard } from '@/modules/auth/session.guard.ts';
-import {
-  SESSION_TTL_MS,
-  SessionService,
-} from '@/modules/auth/session.service.ts';
+import { SessionService } from '@/modules/auth/session.service.ts';
 import { redirectPathOf } from '@/modules/auth/web-redirects.ts';
 
 interface RedirectTarget {
@@ -104,20 +98,7 @@ export class AuthController {
       sessionToken: readAuthCookie(request, AuthCookie.Session),
       userAgent: headerOf(request, 'user-agent'),
     });
-    if (result.kind === LoginResultKind.SignedIn) {
-      response.cookie(
-        AuthCookie.Session,
-        result.sessionToken,
-        cookieOptions(this.secure, SESSION_TTL_MS),
-      );
-    }
-    if (result.kind === LoginResultKind.Rejected) {
-      response.cookie(
-        AuthCookie.LoginNotice,
-        encodeNotice(result.notice),
-        cookieOptions(this.secure, SHORT_COOKIE_MS),
-      );
-    }
+    writeLoginResultCookies(response, result, this.secure);
     return this.toWeb(redirectPathOf(mode, result));
   }
 

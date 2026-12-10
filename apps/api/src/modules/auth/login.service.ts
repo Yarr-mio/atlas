@@ -3,7 +3,6 @@ import {
   LoginProvider,
   LoginRejection,
   type LoginNotice,
-  type OAuthProvider,
 } from '@polaris/schema';
 import { ENV } from '@/common/env/env.module.ts';
 import type { Env } from '@/common/env/env.ts';
@@ -40,14 +39,14 @@ export type LoginResult =
   | { kind: typeof LoginResultKind.Linked };
 
 interface Attempt {
-  provider: OAuthProvider;
+  provider: LoginProvider;
   profile: ProviderProfile;
   email: string | null;
 }
 
 const EMAIL_LOCAL_SEPARATOR = '@';
 
-/** 제공자 콜백 뒤 로그인 판정을 내리고 그대로 반영한다 (계정 노트 "로그인 판정 순서") */
+/** 제공자 콜백 · 이메일 인증번호 확인 뒤 로그인 판정을 내리고 그대로 반영한다 (계정 노트 "로그인 판정 순서") */
 @Injectable()
 export class LoginService {
   private readonly db: Database;
@@ -65,7 +64,7 @@ export class LoginService {
   }
 
   async complete(
-    provider: OAuthProvider,
+    provider: LoginProvider,
     profile: ProviderProfile,
     context: LoginContext,
   ): Promise<LoginResult> {

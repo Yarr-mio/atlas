@@ -95,6 +95,22 @@ model Session {
   @@map("session")
 }
 
+/// 이메일 인증번호 로그인 (AC-9). 번호는 해시만 둔다. 주소 · IP별 시간당 발송 횟수도 이 행으로 센다
+model EmailLoginCode {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  email      String
+  codeHash   String    @map("code_hash")
+  ipAddress  String?   @map("ip_address")
+  attempts   Int       @default(0)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([email, createdAt(sort: Desc)])
+  @@index([ipAddress, createdAt])
+  @@map("email_login_code")
+}
+
 model Workspace {
   id                  String    @id @default(uuid(7)) @db.Uuid
   slug                String    @unique
