@@ -12,7 +12,20 @@ describe('parseEnv', () => {
       DATABASE_URL,
       APP_ORIGIN: 'http://localhost:5173',
       SIGNUP_ALLOWLIST: [],
+      MAIL_TRANSPORT: 'mailpit',
+      MAIL_FROM: 'no-reply@polaris.local',
+      MAIL_FROM_NAME: 'Polaris Atlas',
+      MAILPIT_URL: 'http://localhost:8025',
     });
+  });
+
+  it('MAIL_TRANSPORT는 ses · mailpit만 받는다', () => {
+    expect(
+      parseEnv({ DATABASE_URL, MAIL_TRANSPORT: 'ses' }).MAIL_TRANSPORT,
+    ).toBe('ses');
+    expect(() => parseEnv({ DATABASE_URL, MAIL_TRANSPORT: 'smtp' })).toThrow(
+      /MAIL_TRANSPORT/,
+    );
   });
 
   it('SIGNUP_ALLOWLIST를 소문자 배열로 바꾼다', () => {
