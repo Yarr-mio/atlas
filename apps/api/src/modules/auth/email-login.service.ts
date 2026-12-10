@@ -26,6 +26,8 @@ const EXPIRED_DETAIL = '인증번호가 만료됐습니다. 다시 보내 주세
 export interface VerifyInput {
   email: string;
   code: string;
+  /** 로그인 전에 연 초대 토큰 (AC-7) */
+  inviteToken: string | null;
   userAgent: string | null;
 }
 
@@ -117,7 +119,11 @@ export class EmailLoginService {
         name: null,
         avatarUrl: null,
       },
-      { linkingUserId: null, hasInvite: false, userAgent: input.userAgent },
+      {
+        linkingUserId: null,
+        inviteToken: input.inviteToken,
+        userAgent: input.userAgent,
+      },
     );
   }
 

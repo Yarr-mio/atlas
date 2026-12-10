@@ -11,6 +11,7 @@ import {
   startTestDatabase,
   type TestDatabase,
 } from './support/test-database.ts';
+import { INVITE, WorkspaceFixture } from './support/workspace-fixture.ts';
 
 const CONTAINER_TIMEOUT_MS = 120_000;
 const SESSION = 'polaris_session';
@@ -38,20 +39,21 @@ beforeEach(async () => {
 
 const newEmail = () => `${randomUUID()}@example.com`;
 
-function post(path: string, body: unknown): Promise<Response> {
+function post(path: string, body: unknown, cookie = ''): Promise<Response> {
   return fetch(`${auth.baseUrl}${path}`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
       'user-agent': 'Mozilla/5.0 (Macintosh) Chrome/131.0',
+      cookie,
     },
     body: JSON.stringify(body),
   });
 }
 
 const sendCode = (email: string) => post('/auth/email/code', { email });
-const verify = (email: string, code: string) =>
-  post('/auth/email/verify', { email, code });
+const verify = (email: string, code: string, cookie?: string) =>
+  post('/auth/email/verify', { email, code }, cookie);
 
 /** 지난 발송을 과거로 옮긴다 (재발송 간격 · 시간당 한도 확인용) */
 async function shiftSends(email: string, ms: number): Promise<void> {
@@ -88,7 +90,7 @@ describe('이메일 인증번호 로그인 (AC-9, API 통합)', () => {
 
     const res = await verify(ALLOWED_EMAIL, code);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ redirectTo: '/' });
+    expect(await res.json()).toEqual({ redirectTo: '/w/new' });
     expect(cookiesOf(res).get(SESSION)).toBeTruthy();
     const user = await testDb.prisma.user.findUniqueOrThrow({
       where: { email: ALLOWED_EMAIL },
@@ -279,5 +281,21 @@ describe('이메일 인증번호 로그인 (AC-9, API 통합)', () => {
     expect(await problemCode(await verify(newEmail(), '12345'))).toBe(
       'request.invalid',
     );
+  });
+
+  /** 허용 목록 owner가 팀을 남기므로 마지막에 둔다 (beforeEach가 owner를 지우지 못함) */
+  it('초대를 연 채 이메일로 가입하면 초대 수락으로 간다 (AC-7)', async () => {
+    const team = new WorkspaceFixture(testDb, auth, 'email-invite');
+    await team.createOwnerTeam();
+    const email = newEmail();
+    const token = await team.inviteEmail(email);
+    await sendCode(email);
+    const res = await verify(
+      email,
+      auth.mailer.lastCodeTo(email),
+      cookieHeader({ [INVITE]: token }),
+    );
+    expect(await res.json()).toEqual({ redirectTo: '/invite' });
+    expect(cookiesOf(res).get(SESSION)).toBeTruthy();
   });
 });

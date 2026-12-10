@@ -16,7 +16,11 @@ import {
   headerOf,
   type HttpRequest,
 } from '@/common/http/http-types.ts';
-import { useSecureCookies } from '@/modules/auth/auth-cookies.ts';
+import {
+  AuthCookie,
+  readAuthCookie,
+  useSecureCookies,
+} from '@/modules/auth/auth-cookies.ts';
 import { SendEmailCodeDto, VerifyEmailCodeDto } from '@/modules/auth/dto.ts';
 import { EmailLoginService } from '@/modules/auth/email-login.service.ts';
 import { writeLoginResultCookies } from '@/modules/auth/login-result-cookies.ts';
@@ -57,6 +61,7 @@ export class EmailLoginController {
     const result = await this.emailLogin.verify({
       email: body.email,
       code: body.code,
+      inviteToken: readAuthCookie(request, AuthCookie.Invite),
       userAgent: headerOf(request, 'user-agent'),
     });
     writeLoginResultCookies(

@@ -8,6 +8,7 @@ import { MailModule } from '@/infra/mail/index.ts';
 import { PrismaModule } from '@/infra/prisma/index.ts';
 import { AccountModule } from '@/modules/account/account.module.ts';
 import { AuthModule } from '@/modules/auth/auth.module.ts';
+import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
 import { ProjectModule } from '@/modules/project/project.module.ts';
 
 @Module({
@@ -18,6 +19,7 @@ import { ProjectModule } from '@/modules/project/project.module.ts';
     MailModule,
     AuthModule,
     AccountModule,
+    WorkspaceModule,
     ProjectModule,
   ],
   providers: [

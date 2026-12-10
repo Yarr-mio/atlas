@@ -1,0 +1,298 @@
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import {
+  AuditAction,
+  type CreatedInviteLink,
+  type CreateEmailInvitesInput,
+  type CreateInviteLinkInput,
+  ErrorCode,
+  type InviteLink,
+  type InviteOverview,
+} from '@polaris/schema';
+import { ENV } from '@/common/env/env.module.ts';
+import type { Env } from '@/common/env/env.ts';
+import { AppError } from '@/common/errors/app-error.ts';
+import {
+  Database,
+  InviteKind,
+  type TenantClient,
+  type WorkspaceInvite,
+} from '@/infra/prisma/index.ts';
+import { AuditService } from '@/modules/workspace/audit.service.ts';
+import {
+  INVITE_MAILER,
+  type InviteMail,
+  type InviteMailer,
+} from '@/modules/workspace/invite-mailer.ts';
+import {
+  daysFrom,
+  EMAIL_INVITE_DAYS,
+  hashInviteToken,
+  inviteUrl,
+  newInviteToken,
+} from '@/modules/workspace/invite-token.ts';
+import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
+
+const INVITE_TARGET = 'invite';
+
+interface Inviter {
+  actor: WorkspaceActor;
+  name: string;
+}
+
+type InviteClient = Pick<TenantClient, 'workspaceInvite' | 'auditLog'>;
+
+function toLink(row: WorkspaceInvite): InviteLink {
+  return {
+    id: row.id,
+    role: row.role,
+    useCount: row.useCount,
+    maxUses: row.maxUses,
+    expiresAt: row.expiresAt.toISOString(),
+  };
+}
+
+function linkLabel(input: CreateInviteLinkInput): string {
+  return input.maxUses === null
+    ? input.role
+    : `${input.role} · 최대 ${input.maxUses}회`;
+}
+
+/** 팀 설정 > 초대: 이메일 초대 · 다시 보내기 · 취소, 초대 링크 만들기 · 끄기 (AC-5~7, F05 · H04 · K04) */
+@Injectable()
+export class InvitesService {
+  private readonly db: Database;
+  private readonly audit: AuditService;
+  private readonly mailer: InviteMailer;
+  private readonly appOrigin: string;
+
+  constructor(
+    @Inject(Database) db: Database,
+    @Inject(AuditService) audit: AuditService,
+    @Inject(INVITE_MAILER) mailer: InviteMailer,
+    @Inject(ENV) env: Pick<Env, 'APP_ORIGIN'>,
+  ) {
+    this.db = db;
+    this.audit = audit;
+    this.mailer = mailer;
+    this.appOrigin = env.APP_ORIGIN;
+  }
+
+  /** 대기 중인 이메일 초대(수락 · 취소 전) + 켜진 링크 */
+  async overview(actor: WorkspaceActor): Promise<InviteOverview> {
+    const rows = await this.db
+      .tenant(actor.workspaceId)
+      .workspaceInvite.findMany({
+        where: { revokedAt: null, acceptedBy: null },
+        orderBy: { createdAt: 'desc' },
+        include: { inviter: { select: { name: true } } },
+      });
+    return {
+      emails: rows.flatMap((row) =>
+        row.kind === InviteKind.email && row.email !== null
+          ? [
+              {
+                id: row.id,
+                email: row.email,
+                role: row.role,
+                invitedBy: row.inviter.name,
+                expiresAt: row.expiresAt.toISOString(),
+              },
+            ]
+          : [],
+      ),
+      links: rows.filter((row) => row.kind === InviteKind.link).map(toLink),
+    };
+  }
+
+  /** 같은 주소의 대기 중 초대는 끄고 새로 만든다(이전 토큰 무효). 이미 멤버인 주소는 건너뛴다 */
+  async inviteEmails(
+    actor: WorkspaceActor,
+    input: CreateEmailInvitesInput,
+  ): Promise<void> {
+    const emails = [...new Set(input.emails.map((e) => e.toLowerCase()))];
+    const members = await this.db
+      .tenant(actor.workspaceId)
+      .workspaceMember.findMany({
+        where: { user: { email: { in: emails } } },
+        select: { user: { select: { email: true } } },
+      });
+    const memberEmails = new Set(members.map((m) => m.user.email));
+    const inviter = await this.inviterOf(actor);
+    const mails: InviteMail[] = [];
+    await this.db.tenant(actor.workspaceId).$transaction(async (tx) => {
+      for (const email of emails.filter((e) => !memberEmails.has(e))) {
+        mails.push(
+          await this.createEmailInvite(tx, inviter, email, input.role),
+        );
+      }
+    });
+    await this.send(mails);
+  }
+
+  async resend(actor: WorkspaceActor, inviteId: string): Promise<void> {
+    const inviter = await this.inviterOf(actor);
+    const mail = await this.db
+      .tenant(actor.workspaceId)
+      .$transaction(async (tx) => {
+        const invite = await this.pendingInvite(tx, inviteId);
+        if (invite.kind !== InviteKind.email || invite.email === null) {
+          throw this.notFound();
+        }
+        const token = newInviteToken();
+        await tx.workspaceInvite.updateMany({
+          where: { id: invite.id },
+          data: {
+            tokenHash: hashInviteToken(token),
+            expiresAt: daysFrom(new Date(), EMAIL_INVITE_DAYS),
+          },
+        });
+        await this.audit.record(tx, {
+          workspaceId: actor.workspaceId,
+          actorUserId: actor.userId,
+          action: AuditAction.InviteResend,
+          targetType: INVITE_TARGET,
+          targetId: invite.id,
+          targetLabel: invite.email,
+        });
+        return this.mailOf(inviter, invite.email, token);
+      });
+    await this.send([mail]);
+  }
+
+  /** 이메일 초대 취소 · 초대 링크 끄기 */
+  async revoke(actor: WorkspaceActor, inviteId: string): Promise<void> {
+    await this.db.tenant(actor.workspaceId).$transaction(async (tx) => {
+      const invite = await this.pendingInvite(tx, inviteId);
+      await tx.workspaceInvite.updateMany({
+        where: { id: invite.id },
+        data: { revokedAt: new Date() },
+      });
+      const isLink = invite.kind === InviteKind.link;
+      await this.audit.record(tx, {
+        workspaceId: actor.workspaceId,
+        actorUserId: actor.userId,
+        action: isLink
+          ? AuditAction.InviteLinkRevoke
+          : AuditAction.InviteRevoke,
+        targetType: INVITE_TARGET,
+        targetId: invite.id,
+        targetLabel: invite.email ?? invite.role,
+      });
+    });
+  }
+
+  async createLink(
+    actor: WorkspaceActor,
+    input: CreateInviteLinkInput,
+  ): Promise<CreatedInviteLink> {
+    const token = newInviteToken();
+    const row = await this.db
+      .tenant(actor.workspaceId)
+      .$transaction(async (tx) => {
+        const created = await tx.workspaceInvite.create({
+          data: {
+            workspaceId: actor.workspaceId,
+            kind: InviteKind.link,
+            role: input.role,
+            tokenHash: hashInviteToken(token),
+            expiresAt: daysFrom(new Date(), input.expiresInDays),
+            maxUses: input.maxUses,
+            invitedBy: actor.userId,
+          },
+        });
+        await this.audit.record(tx, {
+          workspaceId: actor.workspaceId,
+          actorUserId: actor.userId,
+          action: AuditAction.InviteLinkCreate,
+          targetType: INVITE_TARGET,
+          targetId: created.id,
+          targetLabel: linkLabel(input),
+        });
+        return created;
+      });
+    return { link: toLink(row), url: inviteUrl(this.appOrigin, token) };
+  }
+
+  private async createEmailInvite(
+    tx: InviteClient,
+    inviter: Inviter,
+    email: string,
+    role: CreateEmailInvitesInput['role'],
+  ): Promise<InviteMail> {
+    const { actor } = inviter;
+    await tx.workspaceInvite.updateMany({
+      where: {
+        kind: InviteKind.email,
+        email,
+        revokedAt: null,
+        acceptedBy: null,
+      },
+      data: { revokedAt: new Date() },
+    });
+    const token = newInviteToken();
+    const invite = await tx.workspaceInvite.create({
+      data: {
+        workspaceId: actor.workspaceId,
+        kind: InviteKind.email,
+        email,
+        role,
+        tokenHash: hashInviteToken(token),
+        expiresAt: daysFrom(new Date(), EMAIL_INVITE_DAYS),
+        invitedBy: actor.userId,
+      },
+    });
+    await this.audit.record(tx, {
+      workspaceId: actor.workspaceId,
+      actorUserId: actor.userId,
+      action: AuditAction.InviteCreate,
+      targetType: INVITE_TARGET,
+      targetId: invite.id,
+      targetLabel: `${email} · ${role}`,
+    });
+    return this.mailOf(inviter, email, token);
+  }
+
+  private async pendingInvite(
+    tx: InviteClient,
+    inviteId: string,
+  ): Promise<WorkspaceInvite> {
+    const invite = await tx.workspaceInvite.findFirst({
+      where: { id: inviteId, revokedAt: null, acceptedBy: null },
+    });
+    if (!invite) {
+      throw this.notFound();
+    }
+    return invite;
+  }
+
+  private async inviterOf(actor: WorkspaceActor): Promise<Inviter> {
+    const user = await this.db.global.user.findUniqueOrThrow({
+      where: { id: actor.userId },
+      select: { name: true },
+    });
+    return { actor, name: user.name };
+  }
+
+  private mailOf(inviter: Inviter, email: string, token: string): InviteMail {
+    return {
+      to: email,
+      workspaceName: inviter.actor.name,
+      inviterName: inviter.name,
+      url: inviteUrl(this.appOrigin, token),
+    };
+  }
+
+  private async send(mails: InviteMail[]): Promise<void> {
+    for (const mail of mails) {
+      await this.mailer.sendInvite(mail);
+    }
+  }
+
+  private notFound(): AppError {
+    return new AppError(
+      ErrorCode.RequestNotFound,
+      HttpStatus.NOT_FOUND,
+      '대기 중인 초대를 찾을 수 없습니다.',
+    );
+  }
+}

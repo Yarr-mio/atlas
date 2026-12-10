@@ -5,15 +5,25 @@ import {
 } from '@tanstack/react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
+import type { ShellData } from '@/features/app-shell';
 import { routeTree } from '@/routes/route-tree';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import { stubApi } from '@/shared/testing/stub-api';
 
 const PROJECT_PATH = '/w/polaris/p/ATLAS';
 
-async function renderAt(path: string) {
+const SHELL: ShellData = {
+  me: { name: '민석', email: 'minseok@example.com' },
+  workspaces: [
+    { slug: 'polaris', name: 'Polaris 팀', role: 'owner' },
+    { slug: 'side', name: 'Side 팀', role: 'member' },
+  ],
+};
+
+async function renderAt(path: string, shell: ShellData | null = SHELL) {
   const router = createRouter({
     routeTree,
+    context: { loadShell: () => Promise.resolve(shell) },
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   const screen = await render(<RouterProvider router={router} />);
@@ -175,5 +185,31 @@ describe('앱 틀', () => {
     await screen.getByRole('button', { name: '민석' }).click();
     await screen.getByRole('menuitem', { name: '개인 설정' }).click();
     await expect.poll(() => pathname(router)).toBe('/me/settings');
+  });
+
+  it('팀 메뉴에서 팀 설정 · 새 팀 만들기로 간다', async () => {
+    const { screen, router } = await renderAt(`${PROJECT_PATH}/planning/prd`);
+    await screen.getByRole('button', { name: /Polaris 팀/ }).click();
+    await screen.getByRole('menuitem', { name: '팀 설정 · 멤버' }).click();
+    await expect.poll(() => pathname(router)).toBe('/w/polaris/settings');
+
+    await router.navigate({ href: PROJECT_PATH });
+    await screen.getByRole('button', { name: /Polaris 팀/ }).click();
+    await screen.getByRole('menuitem', { name: '새 팀 만들기' }).click();
+    await expect.poll(() => pathname(router)).toBe('/w/new');
+  });
+
+  it('처음 주소는 첫 팀의 프로젝트 목록, 팀이 없으면 팀 만들기로 간다', async () => {
+    const first = await renderAt('/');
+    await expect.poll(() => pathname(first.router)).toBe('/w/polaris/projects');
+    await first.screen.unmount();
+
+    const empty = await renderAt('/', { ...SHELL, workspaces: [] });
+    await expect.poll(() => pathname(empty.router)).toBe('/w/new');
+  });
+
+  it('로그인 안 한 채 앱 경로에 오면 /login으로 보낸다', async () => {
+    const { router } = await renderAt(`${PROJECT_PATH}/docs`, null);
+    await expect.poll(() => pathname(router)).toBe('/login');
   });
 });

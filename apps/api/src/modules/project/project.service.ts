@@ -16,7 +16,7 @@ import {
   type TenantClient,
 } from '@/infra/prisma/index.ts';
 import { readProjectSettings } from '@/modules/project/project-settings.ts';
-import { WorkspaceAccess } from '@/modules/project/workspace-access.service.ts';
+import { WorkspaceAccess } from '@/modules/workspace/workspace-access.service.ts';
 
 const PLANNING_ORDER: readonly PlanningKind[] = PlanningKind.options;
 
@@ -53,7 +53,7 @@ export class ProjectService {
   }
 
   async list(userId: string, ws: string): Promise<Project[]> {
-    const actor = await this.access.member(userId, ws);
+    const actor = await this.access.actorFor(ws, userId);
     const rows = await this.db.tenant(actor.workspaceId).project.findMany({
       where: { deletedAt: null },
       orderBy: { createdAt: 'asc' },
@@ -67,7 +67,7 @@ export class ProjectService {
     ws: string,
     input: CreateProjectInput,
   ): Promise<Project> {
-    const actor = await this.access.authorize(userId, ws, 'project.create');
+    const actor = await this.access.authorize(ws, userId, 'project.create');
     try {
       const row = await this.db
         .tenant(actor.workspaceId)
@@ -98,7 +98,7 @@ export class ProjectService {
   }
 
   async get(userId: string, ws: string, key: string): Promise<Project> {
-    const actor = await this.access.member(userId, ws);
+    const actor = await this.access.actorFor(ws, userId);
     return toProject(await this.find(actor, key));
   }
 
@@ -108,7 +108,7 @@ export class ProjectService {
     key: string,
     input: UpdateProjectInput,
   ): Promise<Project> {
-    const actor = await this.access.authorize(userId, ws, 'project.manage');
+    const actor = await this.access.authorize(ws, userId, 'project.manage');
     const current = await this.find(actor, key);
     const settings = readProjectSettings(current.settings);
     const row = await this.tenant(actor).project.update({
@@ -126,7 +126,7 @@ export class ProjectService {
 
   /** 소프트 삭제(ERD E-4). 같은 키는 다시 쓸 수 있다 */
   async remove(userId: string, ws: string, key: string): Promise<void> {
-    const actor = await this.access.authorize(userId, ws, 'project.manage');
+    const actor = await this.access.authorize(ws, userId, 'project.manage');
     const current = await this.find(actor, key);
     await this.tenant(actor).project.update({
       where: { id: current.id },
@@ -139,7 +139,7 @@ export class ProjectService {
     ws: string,
     key: string,
   ): Promise<PlanningDocument[]> {
-    const actor = await this.access.member(userId, ws);
+    const actor = await this.access.actorFor(ws, userId);
     const project = await this.find(actor, key);
     const rows = await this.tenant(actor).document.findMany({
       where: { projectId: project.id, deletedAt: null },

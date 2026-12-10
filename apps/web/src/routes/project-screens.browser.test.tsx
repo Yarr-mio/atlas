@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
+import type { ShellData } from '@/features/app-shell';
 import { routeTree } from '@/routes/route-tree';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import {
@@ -69,9 +70,15 @@ function projectApi(takenKeys: string[] = []) {
   return stubApi((call) => write(call) ?? read(call));
 }
 
+const SHELL: ShellData = {
+  me: { name: '민석', email: 'minseok@example.com' },
+  workspaces: [{ slug: 'polaris', name: 'Polaris 팀', role: 'owner' }],
+};
+
 async function renderAt(path: string) {
   const router = createRouter({
     routeTree,
+    context: { loadShell: () => Promise.resolve(SHELL) },
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   const screen = await render(<RouterProvider router={router} />);

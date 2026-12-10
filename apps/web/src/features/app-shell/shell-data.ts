@@ -1,4 +1,7 @@
 import type { Role } from '@polaris/policy';
+import { Me, WorkspaceList } from '@polaris/schema';
+import { createContext, useContext } from 'react';
+import { ApiError, apiRequest } from '@/shared/api-client';
 
 export interface ShellWorkspace {
   slug: string;
@@ -16,25 +19,42 @@ export interface ShellData {
   workspaces: ShellWorkspace[];
 }
 
-const FAKE_SHELL_DATA: ShellData = {
-  me: { name: '민석', email: 'minseok@example.com' },
-  workspaces: [
-    {
-      slug: 'polaris',
-      name: 'Polaris 팀',
-      role: 'owner',
-    },
-    {
-      slug: 'side',
-      name: 'Side 팀',
-      role: 'member',
-    },
-  ],
-};
+const UNAUTHORIZED = 401;
 
-/** API가 생길 때까지 쓰는 가짜 데이터(W02-05에서 팀 API로 바꾼다). 프로젝트는 features/project가 API로 읽는다 */
+/** 로그인한 사람과 그 사람의 팀. 로그인 안 했으면 null. 프로젝트는 features/project가 읽는다 */
+export async function loadShellData(): Promise<ShellData | null> {
+  try {
+    const [me, workspaces] = await Promise.all([
+      apiRequest('/me', Me),
+      apiRequest('/workspaces', WorkspaceList),
+    ]);
+    return {
+      me: { name: me.name, email: me.email },
+      workspaces: workspaces.items.map((item) => ({
+        slug: item.slug,
+        name: item.name,
+        role: item.role,
+      })),
+    };
+  } catch (cause) {
+    if (cause instanceof ApiError && cause.status === UNAUTHORIZED) {
+      return null;
+    }
+    throw cause;
+  }
+}
+
+const ShellDataContext = createContext<ShellData | null>(null);
+
+/** 로그인 가드 라우트가 읽어 둔 값을 앱 틀 아래로 내린다 */
+export const ShellDataProvider = ShellDataContext.Provider;
+
 export function useShellData(): ShellData {
-  return FAKE_SHELL_DATA;
+  const data = useContext(ShellDataContext);
+  if (!data) {
+    throw new Error('useShellData는 ShellDataProvider 안에서만 쓴다.');
+  }
+  return data;
 }
 
 /** 팀 이름. 모르는 팀이면 slug */

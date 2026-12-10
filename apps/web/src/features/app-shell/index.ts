@@ -7,3 +7,9 @@ export {
   isPlanningKind,
 } from '@/features/app-shell/areas';
 export type { AppArea, PlanningKind } from '@/features/app-shell/areas';
+export {
+  loadShellData,
+  ShellDataProvider,
+} from '@/features/app-shell/shell-data';
+export type { ShellData } from '@/features/app-shell/shell-data';
+export { homeLinkOf } from '@/features/app-shell/team-links';

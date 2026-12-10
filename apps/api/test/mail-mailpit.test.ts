@@ -77,6 +77,6 @@ describe('메일 발송 모듈 → Mailpit (AC-9)', () => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ email: ALLOWED_EMAIL, code }),
     });
-    expect(await verified.json()).toEqual({ redirectTo: '/' });
+    expect(await verified.json()).toEqual({ redirectTo: '/w/new' });
   });
 });

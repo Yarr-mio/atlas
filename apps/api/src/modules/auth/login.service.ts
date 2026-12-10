@@ -12,14 +12,20 @@ import {
   decideLogin,
   type LoginDecision,
   type LoginFacts,
-  type SignupNext,
+  SignupNext,
 } from '@/modules/auth/login-decision.ts';
 import type { ProviderProfile } from '@/modules/auth/oauth/oauth-client.ts';
 import { SessionService } from '@/modules/auth/session.service.ts';
+import { findInviteByToken } from '@/modules/workspace/invite-lookup.ts';
+import {
+  InviteState,
+  inviteStateOf,
+} from '@/modules/workspace/invite-state.ts';
 
 export interface LoginContext {
   linkingUserId: string | null;
-  hasInvite: boolean;
+  /** 로그인 전에 연 초대 토큰 (AC-7) */
+  inviteToken: string | null;
   userAgent: string | null;
 }
 
@@ -75,7 +81,7 @@ export class LoginService {
     };
     const facts = await this.gatherFacts(attempt, context);
     const decision = decideLogin(facts);
-    return this.apply(decision, attempt, context);
+    return this.apply(decision, attempt, context, facts.hasInvite);
   }
 
   private async gatherFacts(
@@ -102,22 +108,36 @@ export class LoginService {
       identityOwnerId: identity?.userId ?? null,
       linkingUserId: context.linkingUserId,
       emailOwnerId: emailOwner?.id ?? null,
-      hasInvite: context.hasInvite,
+      hasInvite: await this.hasOpenInvite(context.inviteToken),
       allowlisted: attempt.email !== null && this.allowlist.has(attempt.email),
     };
+  }
+
+  /** 판정의 "세션에 초대 토큰 있음": 보관한 토큰이 지금도 쓸 수 있는 초대여야 한다 */
+  private async hasOpenInvite(token: string | null): Promise<boolean> {
+    const found = token ? await findInviteByToken(this.db, token) : null;
+    return (
+      found !== null &&
+      inviteStateOf(found.invite, new Date()) === InviteState.Open
+    );
   }
 
   private async apply(
     decision: LoginDecision,
     attempt: Attempt,
     context: LoginContext,
+    hasInvite: boolean,
   ): Promise<LoginResult> {
     switch (decision.kind) {
       case DecisionKind.Reject:
         return this.reject(decision.reason, attempt);
       case DecisionKind.Login:
         await this.refreshIdentity(attempt);
-        return this.signIn(decision.userId, context, null);
+        return this.signIn(
+          decision.userId,
+          context,
+          hasInvite ? SignupNext.AcceptInvite : null,
+        );
       case DecisionKind.Link:
         await this.link(decision, attempt);
         return { kind: LoginResultKind.Linked };

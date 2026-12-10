@@ -1,0 +1,200 @@
+import type { EmailInvite, InviteLink } from '@polaris/schema';
+import { Link2 } from 'lucide-react';
+import { useCallback } from 'react';
+import { Button } from '@/ui';
+import { workspaceApi } from '@/features/workspace-settings/api';
+import { expiryLabel } from '@/features/workspace-settings/format';
+import { RoleBadge } from '@/features/workspace-settings/RoleBadge';
+import {
+  EmptyRow,
+  SettingsTable,
+} from '@/features/workspace-settings/SettingsTable';
+import { useAction } from '@/shared/use-action';
+import { useResource } from '@/shared/use-resource';
+
+const EMAIL_COLUMNS = ['이메일', '역할', '보낸 사람', '만료', ''];
+const LINK_COLUMNS = ['역할', '사용', '만료', ''];
+
+export interface InvitesViewProps {
+  emails: EmailInvite[];
+  links: InviteLink[];
+  now: Date;
+  busy?: boolean;
+  onResend: (id: string) => void;
+  onRevoke: (id: string) => void;
+  onCreateLink: () => void;
+}
+
+function usage(link: InviteLink): string {
+  return link.maxUses === null
+    ? `${link.useCount}`
+    : `${link.useCount} / ${link.maxUses}`;
+}
+
+interface EmailTableProps {
+  emails: EmailInvite[];
+  now: Date;
+  busy?: boolean;
+  onResend: (id: string) => void;
+  onRevoke: (id: string) => void;
+}
+
+function EmailInvitesTable({
+  emails,
+  now,
+  busy,
+  onResend,
+  onRevoke,
+}: EmailTableProps) {
+  return (
+    <SettingsTable label="대기 중인 이메일 초대" columns={EMAIL_COLUMNS}>
+      {emails.length === 0 && (
+        <EmptyRow span={EMAIL_COLUMNS.length}>
+          대기 중인 초대가 없습니다.
+        </EmptyRow>
+      )}
+      {emails.map((invite) => (
+        <tr key={invite.id}>
+          <td className="font-medium text-text">{invite.email}</td>
+          <td>
+            <RoleBadge role={invite.role} />
+          </td>
+          <td className="text-text-secondary">{invite.invitedBy}</td>
+          <td className="text-text-secondary">
+            {expiryLabel(invite.expiresAt, now)}
+          </td>
+          <td className="text-right">
+            <RowButton disabled={busy} onClick={() => onResend(invite.id)}>
+              다시 보내기
+            </RowButton>
+            <RowButton disabled={busy} onClick={() => onRevoke(invite.id)}>
+              취소
+            </RowButton>
+          </td>
+        </tr>
+      ))}
+    </SettingsTable>
+  );
+}
+
+interface LinkTableProps {
+  links: InviteLink[];
+  now: Date;
+  busy?: boolean;
+  onRevoke: (id: string) => void;
+}
+
+function InviteLinksTable({ links, now, busy, onRevoke }: LinkTableProps) {
+  return (
+    <SettingsTable label="초대 링크" columns={LINK_COLUMNS}>
+      {links.length === 0 && (
+        <EmptyRow span={LINK_COLUMNS.length}>
+          켜진 초대 링크가 없습니다.
+        </EmptyRow>
+      )}
+      {links.map((link) => (
+        <tr key={link.id}>
+          <td>
+            <RoleBadge role={link.role} />
+          </td>
+          <td className="text-text-secondary">{usage(link)}</td>
+          <td className="text-text-secondary">
+            {expiryLabel(link.expiresAt, now)}
+          </td>
+          <td className="text-right">
+            <RowButton disabled={busy} onClick={() => onRevoke(link.id)}>
+              끄기
+            </RowButton>
+          </td>
+        </tr>
+      ))}
+    </SettingsTable>
+  );
+}
+
+function RowButton(props: {
+  disabled?: boolean;
+  onClick: () => void;
+  children: string;
+}) {
+  return <Button variant="ghost" size="sm" {...props} />;
+}
+
+/** F05 팀 설정 > 초대: 대기 중인 이메일 초대 · 초대 링크 */
+export function InvitesView({
+  emails,
+  links,
+  now,
+  busy,
+  onResend,
+  onRevoke,
+  onCreateLink,
+}: InvitesViewProps) {
+  return (
+    <div className="flex flex-col gap-8">
+      <section className="flex flex-col gap-3">
+        <h2 className="text-h3 font-semibold text-text">
+          대기 중인 이메일 초대
+        </h2>
+        <EmailInvitesTable
+          emails={emails}
+          now={now}
+          busy={busy}
+          onResend={onResend}
+          onRevoke={onRevoke}
+        />
+      </section>
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-h3 font-semibold text-text">초대 링크</h2>
+          <Button
+            variant="secondary"
+            leadingIcon={<Link2 aria-hidden />}
+            onClick={onCreateLink}
+          >
+            초대 링크 만들기
+          </Button>
+        </div>
+        <InviteLinksTable
+          links={links}
+          now={now}
+          busy={busy}
+          onRevoke={onRevoke}
+        />
+      </section>
+    </div>
+  );
+}
+
+export interface InvitesSectionProps {
+  ws: string;
+  onCreateLink: () => void;
+}
+
+export function InvitesSection({ ws, onCreateLink }: InvitesSectionProps) {
+  const load = useCallback(() => workspaceApi.invites(ws), [ws]);
+  const invites = useResource(load);
+  const action = useAction(invites.reload);
+  return (
+    <div className="flex flex-col gap-3">
+      {action.message && (
+        <p role="alert" className="text-body-sm text-text-danger">
+          {action.message}
+        </p>
+      )}
+      <InvitesView
+        emails={invites.data?.emails ?? []}
+        links={invites.data?.links ?? []}
+        now={new Date()}
+        busy={action.busy}
+        onResend={(id) =>
+          void action.run(() => workspaceApi.resendInvite(ws, id))
+        }
+        onRevoke={(id) =>
+          void action.run(() => workspaceApi.revokeInvite(ws, id))
+        }
+        onCreateLink={onCreateLink}
+      />
+    </div>
+  );
+}
