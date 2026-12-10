@@ -16,6 +16,7 @@ export const ErrorCode = {
   AuthCodeExpired: 'auth.code_expired',
   AuthCodeRateLimited: 'auth.code_rate_limited',
   MailSendFailed: 'mail.send_failed',
+  ProjectKeyTaken: 'project.key_taken',
   TenantWorkspaceMismatch: 'tenant.workspace_mismatch',
   ServerInternal: 'server.internal',
 } as const;

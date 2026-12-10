@@ -8,6 +8,7 @@ import { MailModule } from '@/infra/mail/index.ts';
 import { PrismaModule } from '@/infra/prisma/index.ts';
 import { AccountModule } from '@/modules/account/account.module.ts';
 import { AuthModule } from '@/modules/auth/auth.module.ts';
+import { ProjectModule } from '@/modules/project/project.module.ts';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { AuthModule } from '@/modules/auth/auth.module.ts';
     MailModule,
     AuthModule,
     AccountModule,
+    ProjectModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ProblemFilter },

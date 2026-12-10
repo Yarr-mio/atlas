@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { ChevronsUpDown, Plus, Settings } from 'lucide-react';
-import { projectHomeLink } from '@/features/app-shell/project-links';
+import { projectListLink } from '@/features/app-shell/project-links';
 import { ROLE_LABEL } from '@/features/app-shell/role-label';
 import type { ShellWorkspace } from '@/features/app-shell/shell-data';
 import { useShellData } from '@/features/app-shell/shell-data';
@@ -41,12 +41,7 @@ export function TeamMenu() {
   const navigate = useNavigate();
 
   const selectTeam = (target: ShellWorkspace) => {
-    const [firstProject] = target.projects;
-    if (firstProject) {
-      void navigate(
-        projectHomeLink({ ws: target.slug, projectKey: firstProject.key }),
-      );
-    }
+    void navigate(projectListLink(target.slug));
   };
 
   return (
@@ -73,7 +68,6 @@ export function TeamMenu() {
           icon={<TeamMark name={item.name} />}
           shortcut={ROLE_LABEL[item.role]}
           selected={item.slug === ws}
-          disabled={item.projects.length === 0}
           onSelect={() => selectTeam(item)}
         >
           {item.name}

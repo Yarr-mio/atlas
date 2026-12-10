@@ -27,6 +27,17 @@ enum WorkspaceRole {
   @@map("workspace_role")
 }
 
+/// 기획 문서 다섯 종류(명세 C-1). 개발 문서 종류는 W03에서 넓힌다
+enum DocumentType {
+  prd
+  ia
+  policy
+  flow
+  screens
+
+  @@map("document_type")
+}
+
 enum InviteKind {
   email
   link
@@ -125,6 +136,7 @@ model Workspace {
   members          WorkspaceMember[]
   invites          WorkspaceInvite[]
   projects         Project[]
+  documents        Document[]
   auditLogs        AuditLog[]
 
   @@map("workspace")
@@ -183,11 +195,30 @@ model Project {
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  documents Document[]
 
   @@unique([workspaceId, id])
   @@unique([workspaceId, key], where: raw("deleted_at IS NULL"))
   @@map("project")
+}
+
+/// ERD B절의 최소 칸만(W02-06). 담당 · 버전 · 개발 문서 칸은 W03에서 넓힌다
+model Document {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  workspaceId String       @map("workspace_id") @db.Uuid
+  projectId   String       @map("project_id") @db.Uuid
+  type        DocumentType
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt   DateTime?    @map("deleted_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project   @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, projectId, type], where: raw("deleted_at IS NULL"))
+  @@map("document")
 }
 
 model AuditLog {

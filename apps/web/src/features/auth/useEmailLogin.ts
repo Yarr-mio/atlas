@@ -1,6 +1,6 @@
 import { EmailLoginResult } from '@polaris/schema';
 import { useCallback, useState } from 'react';
-import { ApiError, apiRequest, NoContent } from '@/features/auth/api-client';
+import { ApiError, apiRequest, NoContent } from '@/shared/api-client';
 
 const SEND_PATH = '/auth/email/code';
 const VERIFY_PATH = '/auth/email/verify';

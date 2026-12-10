@@ -1,15 +1,9 @@
 import type { Role } from '@polaris/policy';
 
-export interface ShellProject {
-  key: string;
-  name: string;
-}
-
 export interface ShellWorkspace {
   slug: string;
   name: string;
   role: Role;
-  projects: ShellProject[];
 }
 
 export interface ShellMe {
@@ -29,22 +23,22 @@ const FAKE_SHELL_DATA: ShellData = {
       slug: 'polaris',
       name: 'Polaris 팀',
       role: 'owner',
-      projects: [
-        { key: 'ATLAS', name: 'Polaris Atlas' },
-        { key: 'MIO', name: 'mio app' },
-        { key: 'WEB', name: '랜딩 사이트' },
-      ],
     },
     {
       slug: 'side',
       name: 'Side 팀',
       role: 'member',
-      projects: [{ key: 'TOY', name: '토이 프로젝트' }],
     },
   ],
 };
 
-/** API가 생길 때까지 쓰는 가짜 데이터(W02-05 · 06에서 Query 훅으로 바꾼다) */
+/** API가 생길 때까지 쓰는 가짜 데이터(W02-05에서 팀 API로 바꾼다). 프로젝트는 features/project가 API로 읽는다 */
 export function useShellData(): ShellData {
   return FAKE_SHELL_DATA;
+}
+
+/** 팀 이름. 모르는 팀이면 slug */
+export function useTeamName(ws: string): string {
+  const { workspaces } = useShellData();
+  return workspaces.find((item) => item.slug === ws)?.name ?? ws;
 }

@@ -3,7 +3,7 @@ import { type FormEvent, useState } from 'react';
 import { Avatar, Button, Input } from '@/ui';
 import { accountApi } from '@/features/account-settings/api';
 import { SettingsCard } from '@/features/account-settings/SettingsCard';
-import { useAction } from '@/features/account-settings/useAction';
+import { useAction } from '@/shared/use-action';
 
 export interface ProfileSectionProps {
   me: Me;

@@ -1,8 +1,8 @@
 import { useCallback } from 'react';
 import { accountApi } from '@/features/account-settings/api';
 import { DevicesView } from '@/features/account-settings/DevicesView';
-import { useAction } from '@/features/account-settings/useAction';
-import { useResource } from '@/features/account-settings/useResource';
+import { useAction } from '@/shared/use-action';
+import { useResource } from '@/shared/use-resource';
 
 /** 로그인 기기 탭: 세션 목록을 읽고 끊는다 */
 export function DevicesSection() {
