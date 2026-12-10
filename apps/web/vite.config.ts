@@ -7,6 +7,21 @@ import { defineConfig } from 'vitest/config';
 const API_DEV_TARGET = 'http://localhost:3000';
 const API_PREFIX = /^\/api/;
 
+/**
+ * 브라우저 테스트가 쓰는 의존성을 시작할 때 미리 번들한다. CI처럼 캐시가 없을 때 테스트 도중
+ * 새 의존성을 찾아 다시 번들하면 진행 중이던 테스트 파일 import가 실패한다.
+ * zod는 web의 직접 의존성이 아니라 @polaris/schema를 거쳐 찾는다.
+ */
+const BROWSER_TEST_DEPS = [
+  'react',
+  'react/jsx-dev-runtime',
+  'react-dom/client',
+  '@tanstack/react-router',
+  'lucide-react',
+  'vitest-browser-react',
+  '@polaris/schema > zod',
+];
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { tsconfigPaths: true },
@@ -30,6 +45,7 @@ export default defineConfig({
       },
       {
         extends: true,
+        optimizeDeps: { include: BROWSER_TEST_DEPS },
         test: {
           name: 'browser',
           include: ['src/**/*.browser.test.tsx'],
