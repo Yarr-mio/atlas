@@ -49,7 +49,7 @@ export default defineConfig({
         test: {
           name: 'browser',
           include: ['src/**/*.browser.test.tsx'],
-          setupFiles: ['src/ui/global.css'],
+          setupFiles: ['src/ui/global.css', 'src/ui/testing/reset-pointer.ts'],
           browser: {
             enabled: true,
             headless: true,
