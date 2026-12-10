@@ -12,7 +12,7 @@ import {
   SETTINGS_TABS,
   type SettingsTab,
 } from '@/features/account-settings/settings-search';
-import { useResource } from '@/features/account-settings/useResource';
+import { useResource } from '@/shared/use-resource';
 
 export interface AccountSettingsPageProps {
   tab: SettingsTab;

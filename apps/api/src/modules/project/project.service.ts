@@ -1,0 +1,172 @@
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import type { Actor } from '@polaris/policy';
+import {
+  type CreateProjectInput,
+  ErrorCode,
+  PlanningKind,
+  type PlanningDocument,
+  type Project,
+  type UpdateProjectInput,
+} from '@polaris/schema';
+import { AppError } from '@/common/errors/app-error.ts';
+import {
+  Database,
+  isUniqueViolation,
+  type Project as ProjectRow,
+  type TenantClient,
+} from '@/infra/prisma/index.ts';
+import { readProjectSettings } from '@/modules/project/project-settings.ts';
+import { WorkspaceAccess } from '@/modules/project/workspace-access.service.ts';
+
+const PLANNING_ORDER: readonly PlanningKind[] = PlanningKind.options;
+
+function toProject(row: ProjectRow): Project {
+  return {
+    id: row.id,
+    key: row.key,
+    name: row.name,
+    agentDirectEdit: readProjectSettings(row.settings).agentDirectEdit,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+function keyTaken(): AppError {
+  return new AppError(
+    ErrorCode.ProjectKeyTaken,
+    HttpStatus.CONFLICT,
+    '이 팀에서 이미 쓰는 키입니다.',
+  );
+}
+
+/** 프로젝트 만들기(A05) · 목록(B01) · 설정 일반(F08) · 기획 문서 자리(명세 C-1) */
+@Injectable()
+export class ProjectService {
+  private readonly db: Database;
+  private readonly access: WorkspaceAccess;
+
+  constructor(
+    @Inject(Database) db: Database,
+    @Inject(WorkspaceAccess) access: WorkspaceAccess,
+  ) {
+    this.db = db;
+    this.access = access;
+  }
+
+  async list(userId: string, ws: string): Promise<Project[]> {
+    const actor = await this.access.member(userId, ws);
+    const rows = await this.db.tenant(actor.workspaceId).project.findMany({
+      where: { deletedAt: null },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map(toProject);
+  }
+
+  /** 프로젝트와 기획 문서 다섯 개를 한 트랜잭션으로 만든다 */
+  async create(
+    userId: string,
+    ws: string,
+    input: CreateProjectInput,
+  ): Promise<Project> {
+    const actor = await this.access.authorize(userId, ws, 'project.create');
+    try {
+      const row = await this.db
+        .tenant(actor.workspaceId)
+        .$transaction(async (tx) => {
+          const project = await tx.project.create({
+            data: {
+              workspaceId: actor.workspaceId,
+              key: input.key,
+              name: input.name,
+            },
+          });
+          await tx.document.createMany({
+            data: PLANNING_ORDER.map((type) => ({
+              workspaceId: actor.workspaceId,
+              projectId: project.id,
+              type,
+            })),
+          });
+          return project;
+        });
+      return toProject(row);
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw keyTaken();
+      }
+      throw error;
+    }
+  }
+
+  async get(userId: string, ws: string, key: string): Promise<Project> {
+    const actor = await this.access.member(userId, ws);
+    return toProject(await this.find(actor, key));
+  }
+
+  async update(
+    userId: string,
+    ws: string,
+    key: string,
+    input: UpdateProjectInput,
+  ): Promise<Project> {
+    const actor = await this.access.authorize(userId, ws, 'project.manage');
+    const current = await this.find(actor, key);
+    const settings = readProjectSettings(current.settings);
+    const row = await this.tenant(actor).project.update({
+      where: { id: current.id },
+      data: {
+        name: input.name,
+        settings: {
+          ...settings,
+          agentDirectEdit: input.agentDirectEdit ?? settings.agentDirectEdit,
+        },
+      },
+    });
+    return toProject(row);
+  }
+
+  /** 소프트 삭제(ERD E-4). 같은 키는 다시 쓸 수 있다 */
+  async remove(userId: string, ws: string, key: string): Promise<void> {
+    const actor = await this.access.authorize(userId, ws, 'project.manage');
+    const current = await this.find(actor, key);
+    await this.tenant(actor).project.update({
+      where: { id: current.id },
+      data: { deletedAt: new Date() },
+    });
+  }
+
+  async planningDocuments(
+    userId: string,
+    ws: string,
+    key: string,
+  ): Promise<PlanningDocument[]> {
+    const actor = await this.access.member(userId, ws);
+    const project = await this.find(actor, key);
+    const rows = await this.tenant(actor).document.findMany({
+      where: { projectId: project.id, deletedAt: null },
+    });
+    return rows
+      .map((row) => ({ id: row.id, kind: row.type }))
+      .sort(
+        (a, b) =>
+          PLANNING_ORDER.indexOf(a.kind) - PLANNING_ORDER.indexOf(b.kind),
+      );
+  }
+
+  private tenant(actor: Actor): TenantClient {
+    return this.db.tenant(actor.workspaceId);
+  }
+
+  private async find(actor: Actor, key: string): Promise<ProjectRow> {
+    const row = await this.tenant(actor).project.findFirst({
+      where: { key, deletedAt: null },
+    });
+    if (!row) {
+      throw new AppError(
+        ErrorCode.RequestNotFound,
+        HttpStatus.NOT_FOUND,
+        '프로젝트를 찾을 수 없습니다.',
+      );
+    }
+    return row;
+  }
+}

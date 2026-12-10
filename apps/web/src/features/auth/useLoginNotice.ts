@@ -1,6 +1,6 @@
 import { type LoginNotice, LoginNoticeResponse } from '@polaris/schema';
 import { useCallback, useEffect, useState } from 'react';
-import { apiRequest, NoContent } from '@/features/auth/api-client';
+import { apiRequest, NoContent } from '@/shared/api-client';
 
 const NOTICE_PATH = '/auth/notice';
 

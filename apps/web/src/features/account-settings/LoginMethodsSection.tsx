@@ -3,8 +3,8 @@ import { useCallback } from 'react';
 import { accountApi } from '@/features/account-settings/api';
 import { LINK_ERROR_MESSAGE } from '@/features/account-settings/link-errors';
 import { LoginMethodsView } from '@/features/account-settings/LoginMethodsView';
-import { useAction } from '@/features/account-settings/useAction';
-import { useResource } from '@/features/account-settings/useResource';
+import { useAction } from '@/shared/use-action';
+import { useResource } from '@/shared/use-resource';
 
 export interface LoginMethodsSectionProps {
   accountEmail: string;

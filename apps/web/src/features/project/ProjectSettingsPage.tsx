@@ -1,0 +1,80 @@
+import { Settings } from 'lucide-react';
+import { AgentSection } from '@/features/project/AgentSection';
+import { BasicInfoSection } from '@/features/project/BasicInfoSection';
+import { DeleteProjectSection } from '@/features/project/DeleteProjectSection';
+import { useProject } from '@/features/project/use-projects';
+
+export interface ProjectSettingsPageProps {
+  ws: string;
+  projectKey: string;
+  teamName: string;
+  onDeleted: () => void;
+}
+
+function SettingsHeader({
+  projectKey,
+  teamName,
+}: Pick<ProjectSettingsPageProps, 'projectKey' | 'teamName'>) {
+  return (
+    <header className="flex flex-col gap-4 border-b border-border-subtle bg-surface px-8 pt-6">
+      <div className="flex items-center gap-3">
+        <span className="flex size-8 items-center justify-center rounded-control bg-surface-muted text-icon [&_svg]:size-5">
+          <Settings aria-hidden />
+        </span>
+        <div className="flex flex-col">
+          <h1 className="text-h1 font-semibold text-text">프로젝트 설정</h1>
+          <p className="text-caption text-text-tertiary">
+            {projectKey} · {teamName}
+          </p>
+        </div>
+      </div>
+      <nav aria-label="설정 탭" className="flex gap-6">
+        <span
+          aria-current="page"
+          className="border-b-2 border-accent pb-2 text-body font-medium text-text-accent"
+        >
+          일반
+        </span>
+      </nav>
+    </header>
+  );
+}
+
+/** F08 프로젝트 설정 · 일반. GitHub · 브랜치 폴더 탭은 W11, 기획 문서 승인자는 W09-05 */
+export function ProjectSettingsPage({
+  ws,
+  projectKey,
+  teamName,
+  onDeleted,
+}: ProjectSettingsPageProps) {
+  const { data: project, error, reload } = useProject(ws, projectKey);
+
+  return (
+    <div className="flex min-h-full flex-col bg-surface-subtle">
+      <SettingsHeader projectKey={projectKey} teamName={teamName} />
+      <div className="flex max-w-240 flex-col gap-4 p-8">
+        {error && (
+          <p role="alert" className="text-body-sm text-text-danger">
+            {error.message}
+          </p>
+        )}
+        {project && (
+          <>
+            <BasicInfoSection
+              key={project.name}
+              ws={ws}
+              project={project}
+              onSaved={reload}
+            />
+            <AgentSection ws={ws} project={project} onSaved={reload} />
+            <DeleteProjectSection
+              ws={ws}
+              project={project}
+              onDeleted={onDeleted}
+            />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

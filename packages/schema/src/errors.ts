@@ -12,6 +12,7 @@ export const ErrorCode = {
   AuthIdentityIsAccountEmail: 'auth.identity_is_account_email',
   AuthEmailNotVerified: 'auth.email_not_verified',
   AuthEmailTaken: 'auth.email_taken',
+  ProjectKeyTaken: 'project.key_taken',
   TenantWorkspaceMismatch: 'tenant.workspace_mismatch',
   ServerInternal: 'server.internal',
 } as const;

@@ -14,6 +14,7 @@ const TENANT_SCALARS: Readonly<Record<string, ReadonlySet<string>>> = {
     Object.values(Prisma.WorkspaceInviteScalarFieldEnum),
   ),
   Project: new Set(Object.values(Prisma.ProjectScalarFieldEnum)),
+  Document: new Set(Object.values(Prisma.DocumentScalarFieldEnum)),
   AuditLog: new Set(Object.values(Prisma.AuditLogScalarFieldEnum)),
 };
 
