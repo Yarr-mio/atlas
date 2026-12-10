@@ -9,7 +9,9 @@ export interface CurrentProject {
 }
 
 export function useCurrentProject(): CurrentProject {
-  const { ws, projectKey } = useParams({ from: '/w/$ws/p/$projectKey' });
+  const { ws, projectKey } = useParams({
+    from: '/_authed/w/$ws/p/$projectKey',
+  });
   const { workspaces } = useShellData();
   const workspace = workspaces.find((item) => item.slug === ws);
   return { ws, projectKey, workspace };

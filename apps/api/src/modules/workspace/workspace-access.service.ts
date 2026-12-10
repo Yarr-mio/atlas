@@ -1,0 +1,66 @@
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { type Action, type Actor, can } from '@polaris/policy';
+import { ErrorCode } from '@polaris/schema';
+import { AppError } from '@/common/errors/app-error.ts';
+import { Database } from '@/infra/prisma/index.ts';
+
+/** 요청 URL의 팀에서 요청한 사람의 멤버십 */
+export interface WorkspaceActor extends Actor {
+  userId: string;
+  slug: string;
+  name: string;
+}
+
+/** URL의 팀 주소 + 세션 사용자 → actor 확정, can() 판정 (테넌시 B-3 · B-4) */
+@Injectable()
+export class WorkspaceAccess {
+  private readonly db: Database;
+
+  constructor(@Inject(Database) db: Database) {
+    this.db = db;
+  }
+
+  /** 팀이 없거나 구성원이 아니면 같은 404 (다른 팀의 존재를 드러내지 않는다) */
+  async actorFor(slug: string, userId: string): Promise<WorkspaceActor> {
+    const workspace = await this.db.global.workspace.findUnique({
+      where: { slug },
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        members: { where: { userId }, select: { role: true } },
+      },
+    });
+    const membership = workspace?.members[0];
+    if (!workspace || !membership) {
+      throw new AppError(
+        ErrorCode.RequestNotFound,
+        HttpStatus.NOT_FOUND,
+        '팀을 찾을 수 없습니다.',
+      );
+    }
+    return {
+      workspaceId: workspace.id,
+      role: membership.role,
+      userId,
+      slug: workspace.slug,
+      name: workspace.name,
+    };
+  }
+
+  async authorize(
+    slug: string,
+    userId: string,
+    action: Action,
+  ): Promise<WorkspaceActor> {
+    const actor = await this.actorFor(slug, userId);
+    if (!can(actor, action, { workspaceId: actor.workspaceId })) {
+      throw new AppError(
+        ErrorCode.AuthForbidden,
+        HttpStatus.FORBIDDEN,
+        '이 팀에서 이 작업을 할 권한이 없습니다.',
+      );
+    }
+    return actor;
+  }
+}

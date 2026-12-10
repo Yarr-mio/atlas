@@ -1,13 +1,11 @@
 import { useNavigate } from '@tanstack/react-router';
 import { Bot, Settings } from 'lucide-react';
 import { useShellData } from '@/features/app-shell/shell-data';
+import { logout } from '@/features/auth';
 import { Avatar, cx, Menu, MenuItem, MenuSeparator } from '@/ui';
 import { FOCUS_RING } from '@/ui/focus';
 
-/** 개인 설정 화면(W02-02)의 경로. 그 라우트가 머지되면 타입이 있는 to로 바꾼다 */
-const ACCOUNT_SETTINGS_HREF = '/me/settings';
-
-/** G05 계정 메뉴. 연결된 앱은 웨이브 15, 로그아웃은 W02-02에서 연결한다 */
+/** G05 계정 메뉴. 연결된 앱은 웨이브 15 */
 export function AccountMenu() {
   const { me } = useShellData();
   const navigate = useNavigate();
@@ -44,7 +42,9 @@ export function AccountMenu() {
       <MenuSeparator />
       <MenuItem
         icon={<Settings />}
-        onSelect={() => void navigate({ href: ACCOUNT_SETTINGS_HREF })}
+        onSelect={() =>
+          void navigate({ to: '/me/settings', search: { tab: 'profile' } })
+        }
       >
         개인 설정
       </MenuItem>
@@ -52,7 +52,11 @@ export function AccountMenu() {
         연결된 앱
       </MenuItem>
       <MenuSeparator />
-      <MenuItem disabled onSelect={() => undefined}>
+      <MenuItem
+        onSelect={() =>
+          void logout().then(() => navigate({ to: '/login', search: {} }))
+        }
+      >
         로그아웃
       </MenuItem>
     </Menu>

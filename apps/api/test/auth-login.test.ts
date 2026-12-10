@@ -102,13 +102,13 @@ function api(path: string, session: string, init: RequestInit = {}) {
 }
 
 describe('로그인 판정 순서 (API 통합)', () => {
-  it('새 사용자: 허용 목록이면 가입하고 세션 쿠키를 준다 (AC-8)', async () => {
+  it('새 사용자: 허용 목록이면 가입하고 세션 쿠키를 준 뒤 팀 만들기로 보낸다 (AC-8)', async () => {
     const res = await signInWith(
       'google',
       profile({ verifiedEmail: ALLOWED_EMAIL }),
     );
     expect(res.status).toBe(302);
-    expect(res.headers.get('location')).toBe(`${APP_ORIGIN}/`);
+    expect(res.headers.get('location')).toBe(`${APP_ORIGIN}/w/new`);
     expect(cookiesOf(res).get(SESSION)).toBeTruthy();
     const user = await testDb.prisma.user.findUniqueOrThrow({
       where: { email: ALLOWED_EMAIL },

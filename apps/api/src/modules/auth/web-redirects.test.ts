@@ -20,6 +20,16 @@ describe('redirectPathOf', () => {
     ).toBe('/');
   });
 
+  it('초대를 열어 둔 로그인 · 가입은 초대 수락, 허용 목록 가입은 팀 만들기로', () => {
+    const signedIn = { kind: 'signed_in', sessionToken: 't' } as const;
+    expect(
+      redirectPathOf('login', { ...signedIn, next: 'accept_invite' }),
+    ).toBe('/invite');
+    expect(redirectPathOf('login', { ...signedIn, next: 'create_team' })).toBe(
+      '/w/new',
+    );
+  });
+
   it('연결은 로그인 방법 탭으로', () => {
     expect(redirectPathOf('link', { kind: 'linked' })).toBe(
       '/me/settings?tab=login',

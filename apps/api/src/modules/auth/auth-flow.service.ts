@@ -32,6 +32,7 @@ export interface CallbackInput {
   query: OAuthCallbackQuery;
   flowCookie: string | null;
   sessionToken: string | null;
+  inviteToken: string | null;
   userAgent: string | null;
 }
 
@@ -88,7 +89,7 @@ export class AuthFlowService {
     );
     const result = await this.login.complete(input.provider, profile, {
       linkingUserId,
-      hasInvite: false,
+      inviteToken: input.inviteToken,
       userAgent: input.userAgent,
     });
     return { mode: flow.mode, result };

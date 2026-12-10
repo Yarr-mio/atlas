@@ -7,6 +7,7 @@ import { ZodValidationPipe } from '@/common/validation/zod-validation.pipe.ts';
 import { PrismaModule } from '@/infra/prisma/index.ts';
 import { AccountModule } from '@/modules/account/account.module.ts';
 import { AuthModule } from '@/modules/auth/auth.module.ts';
+import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
 import { ProjectModule } from '@/modules/project/project.module.ts';
 
 @Module({
@@ -16,6 +17,7 @@ import { ProjectModule } from '@/modules/project/project.module.ts';
     PrismaModule,
     AuthModule,
     AccountModule,
+    WorkspaceModule,
     ProjectModule,
   ],
   providers: [

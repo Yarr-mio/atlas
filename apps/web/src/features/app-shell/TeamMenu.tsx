@@ -1,9 +1,13 @@
 import { useNavigate } from '@tanstack/react-router';
 import { ChevronsUpDown, Plus, Settings } from 'lucide-react';
-import { projectListLink } from '@/features/app-shell/project-links';
 import { ROLE_LABEL } from '@/features/app-shell/role-label';
 import type { ShellWorkspace } from '@/features/app-shell/shell-data';
 import { useShellData } from '@/features/app-shell/shell-data';
+import { projectListLink } from '@/features/app-shell/project-links';
+import {
+  CREATE_TEAM_LINK,
+  teamSettingsLink,
+} from '@/features/app-shell/team-links';
 import { TeamMark } from '@/features/app-shell/TeamMark';
 import { useCurrentProject } from '@/features/app-shell/use-current-project';
 import { cx, Menu, MenuItem, MenuSeparator } from '@/ui';
@@ -34,15 +38,11 @@ function TeamTrigger({
   );
 }
 
-/** G01 팀 선택. 새 팀 · 팀 설정은 W02-05에서 연결한다 */
+/** G01 팀 선택 · 새 팀 만들기(A04) · 팀 설정(F04) */
 export function TeamMenu() {
   const { workspaces } = useShellData();
   const { ws, workspace } = useCurrentProject();
   const navigate = useNavigate();
-
-  const selectTeam = (target: ShellWorkspace) => {
-    void navigate(projectListLink(target.slug));
-  };
 
   return (
     <Menu
@@ -68,16 +68,22 @@ export function TeamMenu() {
           icon={<TeamMark name={item.name} />}
           shortcut={ROLE_LABEL[item.role]}
           selected={item.slug === ws}
-          onSelect={() => selectTeam(item)}
+          onSelect={() => void navigate(projectListLink(item.slug))}
         >
           {item.name}
         </MenuItem>
       ))}
       <MenuSeparator />
-      <MenuItem icon={<Plus />} disabled onSelect={() => undefined}>
+      <MenuItem
+        icon={<Plus />}
+        onSelect={() => void navigate(CREATE_TEAM_LINK)}
+      >
         새 팀 만들기
       </MenuItem>
-      <MenuItem icon={<Settings />} disabled onSelect={() => undefined}>
+      <MenuItem
+        icon={<Settings />}
+        onSelect={() => void navigate(teamSettingsLink(ws))}
+      >
         팀 설정 · 멤버
       </MenuItem>
     </Menu>

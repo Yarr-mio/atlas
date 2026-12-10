@@ -1,12 +1,13 @@
-import { createRoute } from '@tanstack/react-router';
-import { rootRoute } from '@/routes/root';
-
-function HomePage() {
-  return <h1>Polaris</h1>;
-}
+import { createRoute, redirect } from '@tanstack/react-router';
+import { homeLinkOf } from '@/features/app-shell';
+import { authedRoute } from '@/routes/authed';
 
 export const indexRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => authedRoute,
   path: '/',
-  component: HomePage,
+  beforeLoad: ({ context }) => {
+    if (context.shell) {
+      redirect({ throw: true, ...homeLinkOf(context.shell), replace: true });
+    }
+  },
 });
