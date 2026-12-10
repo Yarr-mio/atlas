@@ -1,5 +1,5 @@
 import type { LoginProvider, OAuthProvider } from '@polaris/schema';
-import { API_BASE } from '@/features/auth/api-client';
+import { API_BASE } from '@/shared/api-client';
 
 export const PROVIDER_LABEL: Record<LoginProvider, string> = {
   google: 'Google',

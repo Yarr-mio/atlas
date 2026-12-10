@@ -1,0 +1,50 @@
+import { AuditAction } from '@polaris/schema';
+
+const DAY_MS = 86_400_000;
+const PAD = 2;
+
+/** F05 만료 칸: "6일 후" · "오늘" · "만료됨" */
+export function expiryLabel(expiresAt: string, now: Date): string {
+  const left = new Date(expiresAt).getTime() - now.getTime();
+  if (left <= 0) {
+    return '만료됨';
+  }
+  const days = Math.floor(left / DAY_MS);
+  return days === 0 ? '오늘' : `${days}일 후`;
+}
+
+const pad = (value: number) => String(value).padStart(PAD, '0');
+
+/** F07 시각 칸: "11-24 10:12" (보는 사람의 시간대) */
+export function auditTime(at: string): string {
+  const date = new Date(at);
+  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+const AUDIT_ACTION_LABEL: Record<string, string> = {
+  [AuditAction.MemberRoleChange]: '팀 역할 변경',
+  [AuditAction.MemberRemove]: '멤버 내보내기',
+  [AuditAction.InviteCreate]: '이메일 초대',
+  [AuditAction.InviteResend]: '초대 다시 보내기',
+  [AuditAction.InviteRevoke]: '초대 취소',
+  [AuditAction.InviteAccept]: '초대 수락',
+  [AuditAction.InviteLinkCreate]: '초대 링크 만들기',
+  [AuditAction.InviteLinkRevoke]: '초대 링크 끄기',
+  [AuditAction.AgentGuideUpdate]: '에이전트 지침 변경',
+};
+
+/** 모르는 동작(뒤 웨이브에서 늘어남)은 코드 그대로 */
+export function auditActionLabel(action: string): string {
+  return AUDIT_ACTION_LABEL[action] ?? action;
+}
+
+const SLUG_MAX = 40;
+
+/** 팀 이름 → 주소 제안. 영문 · 숫자만 남기고, 남는 게 없으면 빈 값 */
+export function suggestSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, SLUG_MAX);
+}

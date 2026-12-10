@@ -1,4 +1,7 @@
-export { ApiError, apiRequest, NoContent } from '@/features/auth/api-client';
+export { ApiError, apiRequest, NoContent } from '@/shared/api-client';
+export { AuthCard } from '@/features/auth/AuthCard';
+export type { AuthCardProps } from '@/features/auth/AuthCard';
+export { logout } from '@/features/auth/logout';
 export { LoginScreen } from '@/features/auth/LoginScreen';
 export type { LoginScreenProps } from '@/features/auth/LoginScreen';
 export { parseLoginSearch } from '@/features/auth/login-search';

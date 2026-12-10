@@ -1,9 +1,9 @@
 import { createRoute, redirect } from '@tanstack/react-router';
 import { AppShell, DEFAULT_PLANNING_KIND } from '@/features/app-shell';
-import { rootRoute } from '@/routes/root';
+import { authedRoute } from '@/routes/authed';
 
 export const projectRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => authedRoute,
   path: 'w/$ws/p/$projectKey',
   component: AppShell,
 });

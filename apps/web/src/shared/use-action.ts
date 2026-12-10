@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ApiError } from '@/features/auth';
+import { ApiError } from '@/shared/api-client';
 
 const FALLBACK_MESSAGE = '요청을 처리하지 못했습니다. 다시 시도해 주세요.';
 
