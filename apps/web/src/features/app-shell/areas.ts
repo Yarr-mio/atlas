@@ -1,3 +1,5 @@
+import { PlanningKind as PlanningKindSchema } from '@polaris/schema';
+
 export const APP_AREAS = ['planning', 'dev', 'qa'] as const;
 export type AppArea = (typeof APP_AREAS)[number];
 
@@ -15,13 +17,7 @@ export const AREA_TITLE: Record<AppArea, string> = {
   qa: 'QA',
 };
 
-export const PLANNING_KINDS = [
-  'prd',
-  'ia',
-  'policy',
-  'flow',
-  'screens',
-] as const;
+export const PLANNING_KINDS = PlanningKindSchema.options;
 export type PlanningKind = (typeof PLANNING_KINDS)[number];
 
 export const DEFAULT_PLANNING_KIND: PlanningKind = 'prd';

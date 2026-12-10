@@ -1,43 +1,67 @@
-import { useNavigate } from '@tanstack/react-router';
+import { type LinkProps, useNavigate } from '@tanstack/react-router';
 import { ChevronsUpDown, LayoutGrid, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
-import { projectHomeLink } from '@/features/app-shell/project-links';
+import {
+  newProjectLink,
+  projectHomeLink,
+  projectListLink,
+} from '@/features/app-shell/project-links';
 import { matchesProject } from '@/features/app-shell/project-search';
-import type { ShellProject } from '@/features/app-shell/shell-data';
 import { useCurrentProject } from '@/features/app-shell/use-current-project';
+import { useProjects } from '@/features/project';
 import { cx, Input, MenuItem, MenuSeparator, Popover } from '@/ui';
 import { FOCUS_RING } from '@/ui/focus';
 
 interface ProjectListProps {
-  projects: ShellProject[];
+  ws: string;
+  query: string;
   current: string;
-  onSelect: (project: ShellProject) => void;
+  onSelect: (projectKey: string) => void;
 }
 
-function ProjectList({ projects, current, onSelect }: ProjectListProps) {
+/** 메뉴를 열 때마다 팀의 프로젝트 목록을 새로 읽는다 */
+function ProjectList({ ws, query, current, onSelect }: ProjectListProps) {
+  const { data: projects = [] } = useProjects(ws);
   return (
     <div role="group" aria-label="프로젝트 목록">
-      {projects.map((project) => (
-        <MenuItem
-          key={project.key}
-          selected={project.key === current}
-          onSelect={() => onSelect(project)}
-        >
-          {project.key} · {project.name}
-        </MenuItem>
-      ))}
+      {projects
+        .filter((project) => matchesProject(project, query))
+        .map((project) => (
+          <MenuItem
+            key={project.key}
+            selected={project.key === current}
+            onSelect={() => onSelect(project.key)}
+          >
+            {project.key} · {project.name}
+          </MenuItem>
+        ))}
     </div>
   );
 }
 
-/** G02 프로젝트 선택. 모든 프로젝트 · 새 프로젝트는 W02-06에서 연결한다 */
+function ProjectMenuFooter({ ws, close }: { ws: string; close: () => void }) {
+  const navigate = useNavigate();
+  const go = (link: LinkProps) => {
+    close();
+    void navigate(link);
+  };
+  return (
+    <>
+      <MenuItem icon={<LayoutGrid />} onSelect={() => go(projectListLink(ws))}>
+        모든 프로젝트
+      </MenuItem>
+      <MenuItem icon={<Plus />} onSelect={() => go(newProjectLink(ws))}>
+        새 프로젝트
+      </MenuItem>
+    </>
+  );
+}
+
+/** G02 프로젝트 선택 */
 export function ProjectMenu() {
   const { ws, projectKey, workspace } = useCurrentProject();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
-  const projects = (workspace?.projects ?? []).filter((project) =>
-    matchesProject(project, query),
-  );
 
   return (
     <Popover
@@ -71,20 +95,16 @@ export function ProjectMenu() {
             {workspace?.name ?? ws}
           </p>
           <ProjectList
-            projects={projects}
+            ws={ws}
+            query={query}
             current={projectKey}
-            onSelect={(project) => {
+            onSelect={(key) => {
               close();
-              void navigate(projectHomeLink({ ws, projectKey: project.key }));
+              void navigate(projectHomeLink({ ws, projectKey: key }));
             }}
           />
           <MenuSeparator />
-          <MenuItem icon={<LayoutGrid />} disabled onSelect={() => undefined}>
-            모든 프로젝트
-          </MenuItem>
-          <MenuItem icon={<Plus />} disabled onSelect={() => undefined}>
-            새 프로젝트
-          </MenuItem>
+          <ProjectMenuFooter ws={ws} close={close} />
         </>
       )}
     </Popover>

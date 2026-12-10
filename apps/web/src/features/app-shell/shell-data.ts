@@ -3,16 +3,10 @@ import { Me, WorkspaceList } from '@polaris/schema';
 import { createContext, useContext } from 'react';
 import { ApiError, apiRequest } from '@/shared/api-client';
 
-export interface ShellProject {
-  key: string;
-  name: string;
-}
-
 export interface ShellWorkspace {
   slug: string;
   name: string;
   role: Role;
-  projects: ShellProject[];
 }
 
 export interface ShellMe {
@@ -27,7 +21,7 @@ export interface ShellData {
 
 const UNAUTHORIZED = 401;
 
-/** 로그인한 사람과 그 사람의 팀. 로그인 안 했으면 null. 프로젝트 목록은 W02-06에서 채운다 */
+/** 로그인한 사람과 그 사람의 팀. 로그인 안 했으면 null. 프로젝트는 features/project가 읽는다 */
 export async function loadShellData(): Promise<ShellData | null> {
   try {
     const [me, workspaces] = await Promise.all([
@@ -40,7 +34,6 @@ export async function loadShellData(): Promise<ShellData | null> {
         slug: item.slug,
         name: item.name,
         role: item.role,
-        projects: [],
       })),
     };
   } catch (cause) {
@@ -62,4 +55,10 @@ export function useShellData(): ShellData {
     throw new Error('useShellData는 ShellDataProvider 안에서만 쓴다.');
   }
   return data;
+}
+
+/** 팀 이름. 모르는 팀이면 slug */
+export function useTeamName(ws: string): string {
+  const { workspaces } = useShellData();
+  return workspaces.find((item) => item.slug === ws)?.name ?? ws;
 }

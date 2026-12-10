@@ -38,6 +38,14 @@ export function projectSettingsLink(params: ProjectParams): LinkProps {
   return { to: '/w/$ws/p/$projectKey/settings', params };
 }
 
+export function projectListLink(ws: string): LinkProps {
+  return { to: '/w/$ws/projects', params: { ws } };
+}
+
+export function newProjectLink(ws: string): LinkProps {
+  return { to: '/w/$ws/projects/new', params: { ws } };
+}
+
 export function projectHomeLink(params: ProjectParams): LinkProps {
   return { to: '/w/$ws/p/$projectKey', params };
 }

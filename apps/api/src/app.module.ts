@@ -8,6 +8,7 @@ import { PrismaModule } from '@/infra/prisma/index.ts';
 import { AccountModule } from '@/modules/account/account.module.ts';
 import { AuthModule } from '@/modules/auth/auth.module.ts';
 import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
+import { ProjectModule } from '@/modules/project/project.module.ts';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     AuthModule,
     AccountModule,
     WorkspaceModule,
+    ProjectModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ProblemFilter },

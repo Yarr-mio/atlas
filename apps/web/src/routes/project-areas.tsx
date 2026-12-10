@@ -1,5 +1,11 @@
-import { createRoute, notFound } from '@tanstack/react-router';
-import { AREA_TITLE, isPlanningKind, OnHoldNotice } from '@/features/app-shell';
+import { createRoute, notFound, useNavigate } from '@tanstack/react-router';
+import {
+  AREA_TITLE,
+  isPlanningKind,
+  OnHoldNotice,
+  useTeamName,
+} from '@/features/app-shell';
+import { ProjectSettingsPage } from '@/features/project';
 import { projectRoute } from '@/routes/project';
 
 function EmptyBody() {
@@ -40,9 +46,25 @@ export const trashRoute = createRoute({
   component: EmptyBody,
 });
 
+function ProjectSettingsRoute() {
+  const { ws, projectKey } = projectSettingsRoute.useParams();
+  const navigate = useNavigate();
+  return (
+    <ProjectSettingsPage
+      ws={ws}
+      projectKey={projectKey}
+      teamName={useTeamName(ws)}
+      onDeleted={() =>
+        void navigate({ to: '/w/$ws/projects', params: { ws }, replace: true })
+      }
+    />
+  );
+}
+
+/** F08 */
 export const projectSettingsRoute = createRoute({
   getParentRoute: () => projectRoute,
   path: 'settings',
   staticData: { crumb: '프로젝트 설정' },
-  component: EmptyBody,
+  component: ProjectSettingsRoute,
 });

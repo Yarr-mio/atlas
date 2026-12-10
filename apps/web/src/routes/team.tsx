@@ -14,9 +14,8 @@ function CreateTeamRoute() {
       onCreated={(slug) => {
         void router.invalidate();
         void navigate({
-          to: '/w/$ws/settings',
+          to: '/w/$ws/projects',
           params: { ws: slug },
-          search: { tab: 'members' },
         });
       }}
     />

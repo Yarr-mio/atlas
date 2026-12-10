@@ -3,9 +3,9 @@ import { ChevronsUpDown, Plus, Settings } from 'lucide-react';
 import { ROLE_LABEL } from '@/features/app-shell/role-label';
 import type { ShellWorkspace } from '@/features/app-shell/shell-data';
 import { useShellData } from '@/features/app-shell/shell-data';
+import { projectListLink } from '@/features/app-shell/project-links';
 import {
   CREATE_TEAM_LINK,
-  teamHomeLink,
   teamSettingsLink,
 } from '@/features/app-shell/team-links';
 import { TeamMark } from '@/features/app-shell/TeamMark';
@@ -68,7 +68,7 @@ export function TeamMenu() {
           icon={<TeamMark name={item.name} />}
           shortcut={ROLE_LABEL[item.role]}
           selected={item.slug === ws}
-          onSelect={() => void navigate(teamHomeLink(item))}
+          onSelect={() => void navigate(projectListLink(item.slug))}
         >
           {item.name}
         </MenuItem>

@@ -10,9 +10,8 @@ function InviteRoute() {
       onLogin={() => void navigate({ to: '/login', search: {} })}
       onAccepted={(slug) =>
         void navigate({
-          to: '/w/$ws/settings',
+          to: '/w/$ws/projects',
           params: { ws: slug },
-          search: { tab: 'members' },
         })
       }
       onDeclined={() => void navigate({ to: '/' })}

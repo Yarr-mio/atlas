@@ -1,5 +1,4 @@
 export { ApiError, apiRequest, NoContent } from '@/shared/api-client';
-export { AuthCard } from '@/features/auth/AuthCard';
 export type { AuthCardProps } from '@/features/auth/AuthCard';
 export { logout } from '@/features/auth/logout';
 export { LoginScreen } from '@/features/auth/LoginScreen';
@@ -12,3 +11,4 @@ export {
   OAUTH_PROVIDERS,
   PROVIDER_LABEL,
 } from '@/features/auth/providers';
+export { AuthCard } from '@/features/auth/AuthCard';

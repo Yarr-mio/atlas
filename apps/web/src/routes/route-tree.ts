@@ -4,6 +4,7 @@ import { holdInviteRoute, inviteRoute } from '@/routes/invite';
 import { loginRoute } from '@/routes/login';
 import { meSettingsRoute } from '@/routes/me-settings';
 import { projectIndexRoute, projectRoute } from '@/routes/project';
+import { createProjectRoute, projectListRoute } from '@/routes/projects';
 import {
   devDocsRoute,
   planningRoute,
@@ -23,6 +24,8 @@ export const routeTree = rootRoute.addChildren([
     indexRoute,
     createTeamRoute,
     teamSettingsRoute,
+    projectListRoute,
+    createProjectRoute,
     projectRoute.addChildren([
       projectIndexRoute,
       planningRoute,
