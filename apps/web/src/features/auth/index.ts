@@ -9,3 +9,4 @@ export {
   OAUTH_PROVIDERS,
   PROVIDER_LABEL,
 } from '@/features/auth/providers';
+export { AuthCard } from '@/features/auth/AuthCard';
