@@ -4,6 +4,7 @@ import { EnvModule } from '@/common/env/env.module.ts';
 import { ProblemFilter } from '@/common/errors/problem.filter.ts';
 import { LoggingModule } from '@/common/logging/logging.module.ts';
 import { ZodValidationPipe } from '@/common/validation/zod-validation.pipe.ts';
+import { MailModule } from '@/infra/mail/index.ts';
 import { PrismaModule } from '@/infra/prisma/index.ts';
 import { AccountModule } from '@/modules/account/account.module.ts';
 import { AuthModule } from '@/modules/auth/auth.module.ts';
@@ -15,6 +16,7 @@ import { ProjectModule } from '@/modules/project/project.module.ts';
     EnvModule,
     LoggingModule,
     PrismaModule,
+    MailModule,
     AuthModule,
     AccountModule,
     WorkspaceModule,

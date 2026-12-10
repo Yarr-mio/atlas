@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 const DEFAULT_PORT = 3000;
 const DEFAULT_APP_ORIGIN = 'http://localhost:5173';
+const DEFAULT_MAILPIT_URL = 'http://localhost:8025';
+const DEFAULT_MAIL_FROM = 'no-reply@polaris.local';
+const DEFAULT_MAIL_FROM_NAME = 'Polaris Atlas';
 const LIST_SEPARATOR = ',';
 
 /** 쉼표로 나눈 이메일 목록 → 소문자 배열 (빈 값은 버림) */
@@ -24,6 +27,10 @@ const OptionalText = z
 export const NodeEnv = z.enum(['development', 'test', 'production']);
 export type NodeEnv = z.infer<typeof NodeEnv>;
 
+/** 메일 발송 경로. 운영은 SES, 로컬 · 테스트는 Mailpit (AC-9 세부) */
+export const MailTransport = z.enum(['ses', 'mailpit']);
+export type MailTransport = z.infer<typeof MailTransport>;
+
 /** 서버 시작 시 검증하는 환경 변수 (API 계약 R-9) */
 export const EnvSchema = z.object({
   NODE_ENV: NodeEnv.default('development'),
@@ -40,6 +47,12 @@ export const EnvSchema = z.object({
   GITHUB_CLIENT_SECRET: OptionalText,
   /** 공개 가입 전 초대 없이 가입할 수 있는 이메일 (AC-8) */
   SIGNUP_ALLOWLIST: EmailList,
+  MAIL_TRANSPORT: MailTransport.default(MailTransport.enum.mailpit),
+  MAIL_FROM: z.email().default(DEFAULT_MAIL_FROM),
+  MAIL_FROM_NAME: z.string().min(1).default(DEFAULT_MAIL_FROM_NAME),
+  /** 비우면 AWS SDK 기본 설정(AWS_REGION 등)을 따른다 */
+  SES_REGION: OptionalText,
+  MAILPIT_URL: z.url().default(DEFAULT_MAILPIT_URL),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

@@ -9,7 +9,12 @@ import {
 /** 워크스페이스 밖 전역 테이블 */
 export type GlobalClient = Pick<
   PrismaClient,
-  'user' | 'authIdentity' | 'session' | 'workspace' | '$transaction'
+  | 'user'
+  | 'authIdentity'
+  | 'session'
+  | 'emailLoginCode'
+  | 'workspace'
+  | '$transaction'
 >;
 
 /** 모듈 서비스가 쓰는 유일한 DB 입구 (ERD E-2, R-8) */

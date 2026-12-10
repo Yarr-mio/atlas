@@ -32,7 +32,7 @@ export type LoginRejection = z.infer<typeof LoginRejection>;
 /** 막힌 로그인을 로그인 화면에 알리는 내용 (K02 · K05 · 초대 필요) */
 export const LoginNotice = z.object({
   reason: LoginRejection,
-  provider: OAuthProvider,
+  provider: LoginProvider,
   email: z.string().nullable(),
   existingProviders: z.array(LoginProvider),
 });
@@ -85,3 +85,31 @@ export type DeviceSession = z.infer<typeof DeviceSession>;
 
 export const DeviceSessionList = z.object({ items: z.array(DeviceSession) });
 export type DeviceSessionList = z.infer<typeof DeviceSessionList>;
+
+/** 이메일 인증번호 규칙 (AC-9 세부) */
+export const EmailCodePolicy = {
+  length: 6,
+  ttlMinutes: 10,
+  maxAttempts: 5,
+  resendSeconds: 60,
+  perEmailPerHour: 5,
+  perIpPerHour: 20,
+} as const;
+
+const EMAIL_CODE_PATTERN = new RegExp(`^\\d{${EmailCodePolicy.length}}$`);
+
+/** 앞뒤 공백을 빼고 소문자로 맞춘 이메일 (AC-9 provider_user_id) */
+const NormalizedEmail = z.string().trim().toLowerCase().pipe(z.email());
+
+export const SendEmailCodeInput = z.object({ email: NormalizedEmail });
+export type SendEmailCodeInput = z.infer<typeof SendEmailCodeInput>;
+
+export const VerifyEmailCodeInput = z.object({
+  email: NormalizedEmail,
+  code: z.string().regex(EMAIL_CODE_PATTERN),
+});
+export type VerifyEmailCodeInput = z.infer<typeof VerifyEmailCodeInput>;
+
+/** 인증번호 확인 뒤 웹이 이동할 경로 (로그인됨 · 막힌 로그인 안내) */
+export const EmailLoginResult = z.object({ redirectTo: z.string() });
+export type EmailLoginResult = z.infer<typeof EmailLoginResult>;

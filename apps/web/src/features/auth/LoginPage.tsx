@@ -4,8 +4,13 @@ import { AuthCard } from '@/features/auth/AuthCard';
 import { ProviderButton } from '@/features/auth/ProviderButton';
 import { OAUTH_PROVIDERS } from '@/features/auth/providers';
 
-/** A01 로그인. 이메일 인증번호(AC-9)는 W02-04에서 붙여 지금은 자리만 둔다 */
-export function LoginPage() {
+export interface LoginPageProps {
+  /** 이메일로 계속하기 → A02 */
+  onEmail: () => void;
+}
+
+/** A01 로그인 */
+export function LoginPage({ onEmail }: LoginPageProps) {
   return (
     <AuthCard title="로그인">
       {OAUTH_PROVIDERS.map((provider) => (
@@ -19,7 +24,7 @@ export function LoginPage() {
       <Button
         variant="secondary"
         size="lg"
-        disabled
+        onClick={onEmail}
         leadingIcon={<Inbox aria-hidden />}
       >
         이메일로 계속하기

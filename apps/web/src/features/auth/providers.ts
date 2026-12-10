@@ -1,4 +1,4 @@
-import type { LoginProvider, OAuthProvider } from '@polaris/schema';
+import { type LoginProvider, OAuthProvider } from '@polaris/schema';
 import { API_BASE } from '@/shared/api-client';
 
 export const PROVIDER_LABEL: Record<LoginProvider, string> = {
@@ -20,8 +20,10 @@ export function linkUrl(provider: OAuthProvider): string {
 }
 
 /** 다른 제공자 (K05의 "다른 방법으로 계속") */
-export function otherProvider(provider: OAuthProvider): OAuthProvider {
-  return OAUTH_PROVIDERS.find((p) => p !== provider) ?? provider;
+export function otherProvider(provider: LoginProvider): OAuthProvider {
+  return (
+    OAUTH_PROVIDERS.find((p) => p !== provider) ?? OAuthProvider.enum.google
+  );
 }
 
 export const GITHUB_EMAIL_SETTINGS_URL = 'https://github.com/settings/emails';

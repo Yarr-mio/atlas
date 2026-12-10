@@ -1,6 +1,8 @@
 /** express 타입 없이 쓰는 최소 요청 · 응답 모양 */
 export interface HttpRequest {
   headers: Record<string, string | string[] | undefined>;
+  /** 요청한 쪽 IP (express req.ip) */
+  ip?: string;
 }
 
 export interface CookieOptions {
