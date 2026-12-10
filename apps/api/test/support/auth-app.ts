@@ -10,6 +10,11 @@ import {
   type OAuthClients,
   type ProviderProfile,
 } from '@/modules/auth/oauth/oauth-client.ts';
+import {
+  INVITE_MAILER,
+  type InviteMail,
+  type InviteMailer,
+} from '@/modules/workspace/invite-mailer.ts';
 
 export const APP_ORIGIN = 'http://app.test';
 export const ALLOWED_EMAIL = 'owner@example.com';
@@ -31,10 +36,21 @@ class FakeOAuthClient implements OAuthClient {
   }
 }
 
+/** 보낸 초대 메일을 모아 두는 가짜 발송 */
+class FakeInviteMailer implements InviteMailer {
+  readonly sent: InviteMail[] = [];
+
+  sendInvite(mail: InviteMail): Promise<void> {
+    this.sent.push(mail);
+    return Promise.resolve();
+  }
+}
+
 export interface AuthApp {
   app: INestApplication;
   baseUrl: string;
   fakes: Record<OAuthProvider, FakeOAuthClient>;
+  mails: InviteMail[];
 }
 
 export async function startAuthApp(databaseUrl: string): Promise<AuthApp> {
@@ -47,13 +63,16 @@ export async function startAuthApp(databaseUrl: string): Promise<AuthApp> {
     github: new FakeOAuthClient(),
   };
   const clients: OAuthClients = fakes;
+  const mailer = new FakeInviteMailer();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(OAUTH_CLIENTS)
     .useValue(clients)
+    .overrideProvider(INVITE_MAILER)
+    .useValue(mailer)
     .compile();
   const app = moduleRef.createNestApplication({ logger: false });
   await app.listen(0);
-  return { app, baseUrl: await app.getUrl(), fakes };
+  return { app, baseUrl: await app.getUrl(), fakes, mails: mailer.sent };
 }
 
 /** Set-Cookie에서 이름=값만 모은다 (빈 값은 지운 쿠키) */

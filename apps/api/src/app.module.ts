@@ -7,9 +7,17 @@ import { ZodValidationPipe } from '@/common/validation/zod-validation.pipe.ts';
 import { PrismaModule } from '@/infra/prisma/index.ts';
 import { AccountModule } from '@/modules/account/account.module.ts';
 import { AuthModule } from '@/modules/auth/auth.module.ts';
+import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
 
 @Module({
-  imports: [EnvModule, LoggingModule, PrismaModule, AuthModule, AccountModule],
+  imports: [
+    EnvModule,
+    LoggingModule,
+    PrismaModule,
+    AuthModule,
+    AccountModule,
+    WorkspaceModule,
+  ],
   providers: [
     { provide: APP_FILTER, useClass: ProblemFilter },
     { provide: APP_PIPE, useClass: ZodValidationPipe },

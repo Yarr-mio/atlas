@@ -102,6 +102,7 @@ export class AuthController {
       query,
       flowCookie: readAuthCookie(request, AuthCookie.OAuthFlow),
       sessionToken: readAuthCookie(request, AuthCookie.Session),
+      inviteToken: readAuthCookie(request, AuthCookie.Invite),
       userAgent: headerOf(request, 'user-agent'),
     });
     if (result.kind === LoginResultKind.SignedIn) {
