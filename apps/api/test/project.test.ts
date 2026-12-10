@@ -129,7 +129,7 @@ describe('권한', () => {
     expect(response.status).toBe(401);
   });
 
-  it('팀 구성원이 아니면 목록 · 만들기 · 설정 모두 403', async () => {
+  it('팀 구성원이 아니면 목록 · 만들기 · 설정 모두 팀이 없는 것처럼 404', async () => {
     const key = uniqueKey();
     await call('', memberCookie, {
       method: 'POST',
@@ -148,8 +148,10 @@ describe('권한', () => {
       call(`/${key}`, outsiderCookie, { method: 'DELETE' }),
     ]);
     for (const response of responses) {
-      expect(response.status).toBe(403);
-      expect(await response.json()).toMatchObject({ code: 'auth.forbidden' });
+      expect(response.status).toBe(404);
+      expect(await response.json()).toMatchObject({
+        code: 'request.not_found',
+      });
     }
   });
 
