@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { IconButton } from '@/ui/IconButton';
 import { tokenColor } from '@/ui/testing/token-color';
@@ -36,9 +37,9 @@ describe('IconButton', () => {
 
   it('기본 변형은 Secondary라 흰 배경 · 테두리다', async () => {
     const screen = await render(<IconButton label="추가" icon={<Plus />} />);
-    const style = getComputedStyle(
-      screen.getByRole('button', { name: '추가' }).element(),
-    );
+    const button = screen.getByRole('button', { name: '추가' });
+    await userEvent.unhover(button);
+    const style = getComputedStyle(button.element());
     expect(style.backgroundColor).toBe(tokenColor('surface'));
     expect(style.borderTopWidth).toBe('1px');
     expect(style.borderTopColor).toBe(tokenColor('border'));
