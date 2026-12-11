@@ -128,11 +128,13 @@ describe('F05 초대', () => {
     useCount: 3,
     maxUses: 10,
     expiresAt: '2026-12-15T12:00:00',
+    url: 'https://atlas.example/invite/token',
   };
 
-  it('대기 중 초대를 다시 보내고, 링크를 끈다', async () => {
+  it('대기 중 초대를 다시 보내고, 링크를 복사하고 끈다', async () => {
     const onResend = vi.fn();
     const onRevoke = vi.fn();
+    const onCopy = vi.fn();
     const screen = await render(
       <InvitesView
         emails={[email]}
@@ -140,6 +142,7 @@ describe('F05 초대', () => {
         now={now}
         onResend={onResend}
         onRevoke={onRevoke}
+        onCopy={onCopy}
         onCreateLink={vi.fn()}
       />,
     );
@@ -147,8 +150,30 @@ describe('F05 초대', () => {
     await expect.element(screen.getByText('3 / 10')).toBeVisible();
     await screen.getByRole('button', { name: '다시 보내기' }).click();
     expect(onResend).toHaveBeenCalledWith(email.id);
+    await screen.getByRole('button', { name: '복사' }).click();
+    expect(onCopy).toHaveBeenCalledWith(link.url);
     await screen.getByRole('button', { name: '끄기' }).click();
     expect(onRevoke).toHaveBeenCalledWith(link.id);
+  });
+
+  it('암호문이 없는 옛 링크는 복사 없이 끄기만 보인다', async () => {
+    const screen = await render(
+      <InvitesView
+        emails={[]}
+        links={[{ ...link, url: null }]}
+        now={now}
+        onResend={vi.fn()}
+        onRevoke={vi.fn()}
+        onCopy={vi.fn()}
+        onCreateLink={vi.fn()}
+      />,
+    );
+    await expect
+      .element(screen.getByRole('button', { name: '끄기' }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole('button', { name: '복사' }))
+      .not.toBeInTheDocument();
   });
 });
 

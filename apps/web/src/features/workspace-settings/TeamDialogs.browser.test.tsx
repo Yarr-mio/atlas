@@ -89,6 +89,7 @@ describe('K04 초대 링크', () => {
         useCount: 0,
         maxUses: 10,
         expiresAt: '2026-12-12T12:00:00.000Z',
+        url: 'https://atlas.example/invite/token',
       },
       url: 'https://atlas.example/invite/token',
     };

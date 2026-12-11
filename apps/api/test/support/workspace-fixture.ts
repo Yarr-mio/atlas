@@ -203,6 +203,53 @@ export class WorkspaceFixture {
     return user.id;
   }
 
+  /** owner가 초대 링크(K04)를 만든다 */
+  async createLink(maxUses: number | null = null): Promise<{
+    url: string;
+    link: { id: string; url: string | null };
+  }> {
+    const res = await this.post(
+      `/workspaces/${this.ws}/invite-links`,
+      { session: this.owner },
+      { role: 'member', expiresInDays: 7, maxUses },
+    );
+    expect(res.status).toBe(201);
+    return (await res.json()) as {
+      url: string;
+      link: { id: string; url: string | null };
+    };
+  }
+
+  /** 팀 설정 초대 목록(F05)의 그 링크 */
+  async listedLink(
+    id: string,
+  ): Promise<{ id: string; url: string | null } | undefined> {
+    const overview = await this.api(`/workspaces/${this.ws}/invites`, {
+      session: this.owner,
+    });
+    const { links } = (await overview.json()) as {
+      links: { id: string; url: string | null }[];
+    };
+    return links.find((link) => link.id === id);
+  }
+
+  /** DB에 저장된 초대 행의 모든 칸을 글자로(평문 토큰 검사용) */
+  async rawInviteRows(): Promise<string> {
+    return JSON.stringify(await this.db.prisma.workspaceInvite.findMany());
+  }
+
+  inviteRow(id: string) {
+    return this.db.prisma.workspaceInvite.findUniqueOrThrow({ where: { id } });
+  }
+
+  /** 암호문 칸이 생기기 전에 만든 링크(해시만 있음)처럼 만든다 */
+  dropLinkCiphertext(id: string) {
+    return this.db.prisma.workspaceInvite.update({
+      where: { id },
+      data: { tokenCiphertext: null },
+    });
+  }
+
   expireInvites(email: string) {
     return this.db.prisma.workspaceInvite.updateMany({
       where: { email },

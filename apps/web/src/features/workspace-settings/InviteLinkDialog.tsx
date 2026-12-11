@@ -177,7 +177,7 @@ export interface InviteLinkDialogProps {
   onChanged: () => void;
 }
 
-/** K04 초대 링크 만들기 → K04-1 만든 링크(이때 한 번만 보인다) · 끄기 */
+/** K04 초대 링크 만들기 → K04-1 만든 링크 · 끄기 (뒤에는 F05 목록에서 다시 복사) */
 export function InviteLinkDialog({
   ws,
   open,

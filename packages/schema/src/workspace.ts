@@ -119,6 +119,8 @@ export const InviteLink = z.object({
   useCount: z.number().int(),
   maxUses: z.number().int().nullable(),
   expiresAt: z.iso.datetime(),
+  /** F05 복사할 링크. 암호문이 없는 옛 링크 · 키가 바뀐 링크는 null */
+  url: z.string().nullable(),
 });
 export type InviteLink = z.infer<typeof InviteLink>;
 
@@ -128,7 +130,7 @@ export const InviteOverview = z.object({
 });
 export type InviteOverview = z.infer<typeof InviteOverview>;
 
-/** K04-1: 만든 링크는 이때 한 번만 받는다(토큰은 해시만 저장, AC-7) */
+/** K04-1 만든 링크. 뒤에는 F05 목록의 link.url로 다시 복사한다 */
 export const CreatedInviteLink = z.object({
   link: InviteLink,
   url: z.string(),
