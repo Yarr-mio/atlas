@@ -3,13 +3,16 @@ import { AuditAction } from '@polaris/schema';
 const DAY_MS = 86_400_000;
 const PAD = 2;
 
-/** F05 만료 칸: "6일 후" · "오늘" · "만료됨" */
+const startOfDay = (date: Date) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+
+/** F05 만료 칸: "7일 후" · "오늘" · "만료됨". 보는 사람의 달력 날짜로 센다 */
 export function expiryLabel(expiresAt: string, now: Date): string {
-  const left = new Date(expiresAt).getTime() - now.getTime();
-  if (left <= 0) {
+  const expires = new Date(expiresAt);
+  if (expires.getTime() <= now.getTime()) {
     return '만료됨';
   }
-  const days = Math.floor(left / DAY_MS);
+  const days = Math.round((startOfDay(expires) - startOfDay(now)) / DAY_MS);
   return days === 0 ? '오늘' : `${days}일 후`;
 }
 

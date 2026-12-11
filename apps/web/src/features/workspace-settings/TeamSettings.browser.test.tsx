@@ -1,10 +1,12 @@
 import type { EmailInvite, InviteLink, Member } from '@polaris/schema';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { AgentGuideEditor } from '@/features/workspace-settings/AgentGuideSection';
 import { CreateTeamForm } from '@/features/workspace-settings/CreateTeamPage';
 import { InvitesView } from '@/features/workspace-settings/InvitesSection';
+import { MembersSection } from '@/features/workspace-settings/MembersSection';
 import { MembersTable } from '@/features/workspace-settings/MembersTable';
+import { HttpMethod, stubApi } from '@/shared/testing/stub-api';
 
 const OWNER: Member = {
   userId: '0193a000-0000-7000-8000-000000000001',
@@ -20,6 +22,12 @@ const MEMBER: Member = {
   avatarUrl: null,
   role: 'member',
 };
+
+const NO_CONTENT = 204;
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('F04 멤버', () => {
   it('owner 줄에는 관리 메뉴가 없고, 다른 멤버의 역할을 바꾸거나 내보낸다', async () => {
@@ -42,7 +50,38 @@ describe('F04 멤버', () => {
 
     await screen.getByRole('button', { name: '준호 관리' }).click();
     await screen.getByRole('menuitem', { name: '팀에서 내보내기' }).click();
-    expect(onRemove).toHaveBeenCalledWith(MEMBER.userId);
+    expect(onRemove).toHaveBeenCalledWith(MEMBER);
+  });
+
+  it('내보내기는 확인 창을 거친다', async () => {
+    const calls = stubApi((call) =>
+      call.method === HttpMethod.Delete
+        ? { status: NO_CONTENT }
+        : { body: { items: [OWNER, MEMBER] } },
+    );
+    const screen = await render(<MembersSection ws="polaris" manageable />);
+    await screen.getByRole('button', { name: '준호 관리' }).click();
+    await screen.getByRole('menuitem', { name: '팀에서 내보내기' }).click();
+
+    const dialog = screen.getByRole('dialog', {
+      name: '준호님을 팀에서 내보낼까요?',
+    });
+    await expect.element(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: '취소' }).click();
+    await expect.element(dialog).not.toBeInTheDocument();
+    expect(calls.some((call) => call.method === HttpMethod.Delete)).toBe(false);
+
+    await screen.getByRole('button', { name: '준호 관리' }).click();
+    await screen.getByRole('menuitem', { name: '팀에서 내보내기' }).click();
+    await dialog.getByRole('button', { name: '내보내기' }).click();
+    await expect.element(dialog).not.toBeInTheDocument();
+    expect(calls.filter((call) => call.method === HttpMethod.Delete)).toEqual([
+      {
+        method: HttpMethod.Delete,
+        path: `/workspaces/polaris/members/${MEMBER.userId}`,
+        body: undefined,
+      },
+    ]);
   });
 
   it('권한이 없으면 표만 보인다', async () => {
@@ -62,20 +101,20 @@ describe('F04 멤버', () => {
 });
 
 describe('F05 초대', () => {
-  const now = new Date('2026-12-10T00:00:00Z');
+  const now = new Date('2026-12-10T09:00:00');
   const email: EmailInvite = {
     id: '0193a000-0000-7000-8000-000000000010',
     email: 'partner@example.com',
     role: 'member',
     invitedBy: '민석',
-    expiresAt: '2026-12-16T12:00:00Z',
+    expiresAt: '2026-12-16T12:00:00',
   };
   const link: InviteLink = {
     id: '0193a000-0000-7000-8000-000000000011',
     role: 'member',
     useCount: 3,
     maxUses: 10,
-    expiresAt: '2026-12-15T12:00:00Z',
+    expiresAt: '2026-12-15T12:00:00',
   };
 
   it('대기 중 초대를 다시 보내고, 링크를 끈다', async () => {
