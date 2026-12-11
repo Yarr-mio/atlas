@@ -101,20 +101,20 @@ describe('F04 멤버', () => {
 });
 
 describe('F05 초대', () => {
-  const now = new Date('2026-12-10T00:00:00Z');
+  const now = new Date('2026-12-10T09:00:00');
   const email: EmailInvite = {
     id: '0193a000-0000-7000-8000-000000000010',
     email: 'partner@example.com',
     role: 'member',
     invitedBy: '민석',
-    expiresAt: '2026-12-16T12:00:00Z',
+    expiresAt: '2026-12-16T12:00:00',
   };
   const link: InviteLink = {
     id: '0193a000-0000-7000-8000-000000000011',
     role: 'member',
     useCount: 3,
     maxUses: 10,
-    expiresAt: '2026-12-15T12:00:00Z',
+    expiresAt: '2026-12-15T12:00:00',
   };
 
   it('대기 중 초대를 다시 보내고, 링크를 끈다', async () => {
