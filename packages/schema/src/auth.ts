@@ -26,15 +26,18 @@ export const LoginRejection = z.enum([
   'email_taken',
   'invite_required',
   'identity_taken',
+  'invite_email_mismatch',
 ]);
 export type LoginRejection = z.infer<typeof LoginRejection>;
 
-/** 막힌 로그인을 로그인 화면에 알리는 내용 (K02 · K05 · 초대 필요) */
+/** 막힌 로그인을 로그인 화면에 알리는 내용 (K02 · K03 · K05 · 초대 필요) */
 export const LoginNotice = z.object({
   reason: LoginRejection,
   provider: LoginProvider,
   email: z.string().nullable(),
   existingProviders: z.array(LoginProvider),
+  /** 초대 이메일 불일치(K03)일 때만: 보관한 이메일 초대의 주소 */
+  invitedEmail: z.string().optional(),
 });
 export type LoginNotice = z.infer<typeof LoginNotice>;
 

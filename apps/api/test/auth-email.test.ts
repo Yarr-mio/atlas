@@ -284,17 +284,28 @@ describe('이메일 인증번호 로그인 (AC-9, API 통합)', () => {
   });
 
   /** 허용 목록 owner가 팀을 남기므로 마지막에 둔다 (beforeEach가 owner를 지우지 못함) */
-  it('초대를 연 채 이메일로 가입하면 초대 수락으로 간다 (AC-7)', async () => {
+  it('이메일 초대를 연 채 초대받은 주소로 가입하면 초대 수락으로 가고, 다른 주소는 가입하지 않는다 (AC-7 · K03)', async () => {
     const team = new WorkspaceFixture(testDb, auth, 'email-invite');
     await team.createOwnerTeam();
     const email = newEmail();
     const token = await team.inviteEmail(email);
-    await sendCode(email);
-    const res = await verify(
-      email,
-      auth.mailer.lastCodeTo(email),
-      cookieHeader({ [INVITE]: token }),
+    const invite = cookieHeader({ [INVITE]: token });
+
+    const stranger = newEmail();
+    await sendCode(stranger);
+    const blocked = await verify(
+      stranger,
+      auth.mailer.lastCodeTo(stranger),
+      invite,
     );
+    expect(await blocked.json()).toEqual({ redirectTo: '/login?notice=1' });
+    expect(cookiesOf(blocked).get(SESSION)).toBeFalsy();
+    expect(await testDb.prisma.user.count({ where: { email: stranger } })).toBe(
+      0,
+    );
+
+    await sendCode(email);
+    const res = await verify(email, auth.mailer.lastCodeTo(email), invite);
     expect(await res.json()).toEqual({ redirectTo: '/invite' });
     expect(cookiesOf(res).get(SESSION)).toBeTruthy();
   });

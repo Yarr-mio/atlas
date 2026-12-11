@@ -10,6 +10,7 @@ import { Database } from '@/infra/prisma/index.ts';
 import {
   DecisionKind,
   decideLogin,
+  type HeldInvite,
   type LoginDecision,
   type LoginFacts,
   SignupNext,
@@ -81,7 +82,7 @@ export class LoginService {
     };
     const facts = await this.gatherFacts(attempt, context);
     const decision = decideLogin(facts);
-    return this.apply(decision, attempt, context, facts.hasInvite);
+    return this.apply(decision, attempt, context, facts.invite);
   }
 
   private async gatherFacts(
@@ -108,35 +109,38 @@ export class LoginService {
       identityOwnerId: identity?.userId ?? null,
       linkingUserId: context.linkingUserId,
       emailOwnerId: emailOwner?.id ?? null,
-      hasInvite: await this.hasOpenInvite(context.inviteToken),
+      invite: await this.heldInvite(context.inviteToken),
       allowlisted: attempt.email !== null && this.allowlist.has(attempt.email),
     };
   }
 
   /** 판정의 "세션에 초대 토큰 있음": 보관한 토큰이 지금도 쓸 수 있는 초대여야 한다 */
-  private async hasOpenInvite(token: string | null): Promise<boolean> {
+  private async heldInvite(token: string | null): Promise<HeldInvite | null> {
     const found = token ? await findInviteByToken(this.db, token) : null;
-    return (
-      found !== null &&
-      inviteStateOf(found.invite, new Date()) === InviteState.Open
-    );
+    if (
+      found === null ||
+      inviteStateOf(found.invite, new Date()) !== InviteState.Open
+    ) {
+      return null;
+    }
+    return { email: found.invite.email };
   }
 
   private async apply(
     decision: LoginDecision,
     attempt: Attempt,
     context: LoginContext,
-    hasInvite: boolean,
+    invite: HeldInvite | null,
   ): Promise<LoginResult> {
     switch (decision.kind) {
       case DecisionKind.Reject:
-        return this.reject(decision.reason, attempt);
+        return this.reject(decision.reason, attempt, invite);
       case DecisionKind.Login:
         await this.refreshIdentity(attempt);
         return this.signIn(
           decision.userId,
           context,
-          hasInvite ? SignupNext.AcceptInvite : null,
+          invite ? SignupNext.AcceptInvite : null,
         );
       case DecisionKind.Link:
         await this.link(decision, attempt);
@@ -153,11 +157,16 @@ export class LoginService {
   private async reject(
     reason: LoginRejection,
     attempt: Attempt,
+    invite: HeldInvite | null,
   ): Promise<LoginResult> {
     const existingProviders =
       reason === LoginRejection.enum.email_taken && attempt.email
         ? await this.providersOf(attempt.email)
         : [];
+    const invitedEmail =
+      reason === LoginRejection.enum.invite_email_mismatch
+        ? invite?.email
+        : null;
     return {
       kind: LoginResultKind.Rejected,
       notice: {
@@ -165,6 +174,7 @@ export class LoginService {
         provider: attempt.provider,
         email: attempt.email,
         existingProviders,
+        ...(invitedEmail ? { invitedEmail } : {}),
       },
     };
   }
