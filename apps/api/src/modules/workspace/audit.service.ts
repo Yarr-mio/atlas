@@ -1,8 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { AuditAction, AuditEntry } from '@polaris/schema';
+import type { AuditAction, AuditList, AuditLogQuery } from '@polaris/schema';
+import {
+  decodePageCursor,
+  encodePageCursor,
+} from '@/common/http/page-cursor.ts';
 import { Database, type TenantClient } from '@/infra/prisma/index.ts';
 
-const AUDIT_PAGE = 100;
+/** 커서 행 자신은 건너뛴다 */
+const SKIP_CURSOR_ROW = 1;
 
 export interface AuditRecord {
   workspaceId: string;
@@ -33,18 +38,36 @@ export class AuditService {
     });
   }
 
-  async list(workspaceId: string): Promise<AuditEntry[]> {
+  /** 최신순. 커서 비교는 Prisma cursor(커서 행의 정렬 키를 DB가 읽음)로 한다 */
+  async list(workspaceId: string, query: AuditLogQuery): Promise<AuditList> {
+    const cursorId =
+      query.cursor === undefined ? undefined : decodePageCursor(query.cursor);
     const rows = await this.db.tenant(workspaceId).auditLog.findMany({
-      orderBy: { createdAt: 'desc' },
-      take: AUDIT_PAGE,
+      where: {
+        actorUserId: query.actor,
+        action: query.action,
+        createdAt: { gte: query.from, lt: query.to },
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: query.limit + 1,
+      ...(cursorId !== undefined && {
+        cursor: { workspaceId_id: { workspaceId, id: cursorId } },
+        skip: SKIP_CURSOR_ROW,
+      }),
       include: { actor: { select: { name: true } } },
     });
-    return rows.map((row) => ({
-      id: row.id,
-      at: row.createdAt.toISOString(),
-      actorName: row.actor?.name ?? null,
-      action: row.action,
-      targetLabel: row.targetLabel,
-    }));
+    const page = rows.slice(0, query.limit);
+    const last = page.at(-1);
+    return {
+      items: page.map((row) => ({
+        id: row.id,
+        at: row.createdAt.toISOString(),
+        actorName: row.actor?.name ?? null,
+        action: row.action,
+        targetLabel: row.targetLabel,
+      })),
+      nextCursor:
+        rows.length > query.limit && last ? encodePageCursor(last.id) : null,
+    };
   }
 }

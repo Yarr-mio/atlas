@@ -1,7 +1,13 @@
-import type { EmailInvite, InviteLink, Member } from '@polaris/schema';
+import type {
+  AuditEntry,
+  EmailInvite,
+  InviteLink,
+  Member,
+} from '@polaris/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { AgentGuideEditor } from '@/features/workspace-settings/AgentGuideSection';
+import { AuditSection } from '@/features/workspace-settings/AuditSection';
 import { CreateTeamForm } from '@/features/workspace-settings/CreateTeamPage';
 import { InvitesView } from '@/features/workspace-settings/InvitesSection';
 import { MembersSection } from '@/features/workspace-settings/MembersSection';
@@ -181,5 +187,86 @@ describe('A04 팀 만들기', () => {
       .toHaveValue('polaris');
     await screen.getByRole('button', { name: '만들기' }).click();
     expect(onSubmit).toHaveBeenCalledWith('Polaris 팀', 'polaris');
+  });
+});
+
+describe('F07 감사 로그', () => {
+  const AUDIT_PATH = '/workspaces/polaris/audit-logs';
+  const searchOf = (path: string) =>
+    new URL(path, window.location.origin).search.slice(1);
+  const NEXT_CURSOR = 'next';
+  const entry = (id: number, actorName: string, action: string) =>
+    ({
+      id: `0193a000-0000-7000-8000-00000000010${id}`,
+      at: '2026-12-11T01:00:00.000Z',
+      actorName,
+      action,
+      targetLabel: `대상 ${id}`,
+    }) satisfies AuditEntry;
+  const ROLE = entry(1, '민석', 'member.role_change');
+  const GUIDE = entry(2, '민석', 'workspace.agent_guide_update');
+  const ACCEPT = entry(3, '준호', 'invite.accept');
+
+  function stubAudit() {
+    return stubApi((call) => {
+      if (!call.path.startsWith(AUDIT_PATH)) {
+        return { body: { items: [OWNER, MEMBER] } };
+      }
+      const search = new URLSearchParams(searchOf(call.path));
+      if (search.get('actor') === MEMBER.userId) {
+        return { body: { items: [ACCEPT], nextCursor: null } };
+      }
+      return search.get('cursor') === NEXT_CURSOR
+        ? { body: { items: [ACCEPT], nextCursor: null } }
+        : { body: { items: [ROLE, GUIDE], nextCursor: NEXT_CURSOR } };
+    });
+  }
+  const auditCalls = (calls: { path: string }[]) =>
+    calls
+      .filter((call) => call.path.startsWith(AUDIT_PATH))
+      .map((call) => searchOf(call.path));
+
+  it('더 보기는 nextCursor로 다음 쪽을 이어 붙인다', async () => {
+    const calls = stubAudit();
+    const screen = await render(<AuditSection ws="polaris" />);
+    await expect.element(screen.getByText('대상 2')).toBeVisible();
+    await screen.getByRole('button', { name: '더 보기' }).click();
+    await expect.element(screen.getByText('대상 3')).toBeVisible();
+    await expect.element(screen.getByText('대상 1')).toBeVisible();
+    await expect
+      .element(screen.getByRole('button', { name: '더 보기' }))
+      .not.toBeInTheDocument();
+    expect(auditCalls(calls)).toEqual(['', 'cursor=next']);
+  });
+
+  it('필터: 사람 · 동작 · 기간을 고르면 그 조건으로 첫 쪽부터 다시 읽고, 초기화한다', async () => {
+    const calls = stubAudit();
+    const screen = await render(<AuditSection ws="polaris" />);
+    await expect.element(screen.getByText('대상 1')).toBeVisible();
+
+    await screen.getByRole('button', { name: '필터' }).click();
+    const panel = screen.getByRole('dialog', { name: '감사 로그 필터' });
+    await expect.element(panel).toBeVisible();
+    await panel.getByLabelText('사람').selectOptions('준호');
+    await expect.element(screen.getByText('대상 1')).not.toBeInTheDocument();
+    await expect.element(screen.getByText('대상 3')).toBeVisible();
+    await expect
+      .element(screen.getByRole('button', { name: '필터 1' }))
+      .toBeVisible();
+
+    await panel.getByLabelText('동작').selectOptions('초대 수락');
+    await panel.getByLabelText('기간').selectOptions('최근 7일');
+    await expect
+      .element(screen.getByRole('button', { name: '필터 3' }))
+      .toBeVisible();
+    const lastSearch = () => new URLSearchParams(auditCalls(calls).at(-1));
+    await expect
+      .poll(() => Object.fromEntries(lastSearch()))
+      .toMatchObject({ actor: MEMBER.userId, action: 'invite.accept' });
+    expect(Date.parse(lastSearch().get('from') ?? '')).toBeLessThan(Date.now());
+
+    await panel.getByRole('button', { name: '초기화' }).click();
+    await expect.element(screen.getByText('대상 1')).toBeVisible();
+    await expect.poll(() => auditCalls(calls).at(-1)).toBe('');
   });
 });

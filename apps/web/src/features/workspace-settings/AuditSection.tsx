@@ -1,7 +1,12 @@
 import type { AuditEntry } from '@polaris/schema';
-import { useCallback } from 'react';
-import { Avatar } from '@/ui';
+import { useCallback, useState } from 'react';
+import { Avatar, Button } from '@/ui';
 import { workspaceApi } from '@/features/workspace-settings/api';
+import {
+  type AuditFilter,
+  NO_AUDIT_FILTER,
+} from '@/features/workspace-settings/audit-filter';
+import { AuditFilterPopover } from '@/features/workspace-settings/AuditFilterPopover';
 import {
   auditActionLabel,
   auditTime,
@@ -10,6 +15,7 @@ import {
   EmptyRow,
   SettingsTable,
 } from '@/features/workspace-settings/SettingsTable';
+import { useAuditLog } from '@/features/workspace-settings/use-audit-log';
 import { useResource } from '@/shared/use-resource';
 
 const COLUMNS = ['시각', '사람', '동작', '대상'];
@@ -42,7 +48,36 @@ export function AuditTable({ items }: { items: AuditEntry[] }) {
 }
 
 export function AuditSection({ ws }: { ws: string }) {
-  const load = useCallback(() => workspaceApi.auditLogs(ws), [ws]);
-  const logs = useResource(load);
-  return <AuditTable items={logs.data?.items ?? []} />;
+  const [filter, setFilter] = useState<AuditFilter>(NO_AUDIT_FILTER);
+  const log = useAuditLog(ws, filter);
+  const loadMembers = useCallback(() => workspaceApi.members(ws), [ws]);
+  const members = useResource(loadMembers);
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center">
+        <AuditFilterPopover
+          filter={filter}
+          members={members.data?.items ?? []}
+          onChange={setFilter}
+        />
+      </div>
+      <AuditTable items={log.items} />
+      {log.failed && (
+        <p role="alert" className="text-body-sm text-text-danger">
+          감사 로그를 불러오지 못했습니다.
+        </p>
+      )}
+      {log.hasMore && (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="self-center"
+          disabled={log.loadingMore}
+          onClick={log.loadMore}
+        >
+          더 보기
+        </Button>
+      )}
+    </div>
+  );
 }

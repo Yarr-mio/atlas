@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PageQuery, pageOf } from './pagination.ts';
 
 /** 팀(워크스페이스) 역할 (테넌시 "역할") */
 export const WorkspaceRole = z.enum(['owner', 'admin', 'member']);
@@ -190,5 +191,14 @@ export const AuditEntry = z.object({
 });
 export type AuditEntry = z.infer<typeof AuditEntry>;
 
-export const AuditList = z.object({ items: z.array(AuditEntry) });
+export const AuditList = pageOf(AuditEntry);
 export type AuditList = z.infer<typeof AuditList>;
+
+/** F07 감사 로그 필터: 사람 · 동작 · 기간(from 이상 · to 미만) */
+export const AuditLogQuery = PageQuery.extend({
+  actor: z.uuid().optional(),
+  action: z.enum(AuditAction).optional(),
+  from: z.iso.datetime().optional(),
+  to: z.iso.datetime().optional(),
+});
+export type AuditLogQuery = z.infer<typeof AuditLogQuery>;
