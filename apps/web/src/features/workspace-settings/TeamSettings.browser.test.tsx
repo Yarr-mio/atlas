@@ -5,7 +5,7 @@ import type {
   Member,
 } from '@polaris/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { type Locator, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { AgentGuideEditor } from '@/features/workspace-settings/AgentGuideSection';
 import { AuditSection } from '@/features/workspace-settings/AuditSection';
@@ -255,6 +255,11 @@ describe('F07 감사 로그', () => {
         : { body: { items: [ROLE, GUIDE], nextCursor: NEXT_CURSOR } };
     });
   }
+  /** src/ui Select: 칸을 열고 항목을 고른다 */
+  async function pick(panel: Locator, label: string, option: string) {
+    await panel.getByRole('combobox', { name: label }).click();
+    await page.getByRole('option', { name: option }).click();
+  }
   const auditCalls = (calls: { path: string }[]) =>
     calls
       .filter((call) => call.path.startsWith(AUDIT_PATH))
@@ -281,15 +286,15 @@ describe('F07 감사 로그', () => {
     await screen.getByRole('button', { name: '필터' }).click();
     const panel = screen.getByRole('dialog', { name: '감사 로그 필터' });
     await expect.element(panel).toBeVisible();
-    await panel.getByLabelText('사람').selectOptions('준호');
+    await pick(panel, '사람', '준호');
     await expect.element(screen.getByText('대상 1')).not.toBeInTheDocument();
     await expect.element(screen.getByText('대상 3')).toBeVisible();
     await expect
       .element(screen.getByRole('button', { name: '필터 1' }))
       .toBeVisible();
 
-    await panel.getByLabelText('동작').selectOptions('초대 수락');
-    await panel.getByLabelText('기간').selectOptions('최근 7일');
+    await pick(panel, '동작', '초대 수락');
+    await pick(panel, '기간', '최근 7일');
     await expect
       .element(screen.getByRole('button', { name: '필터 3' }))
       .toBeVisible();
