@@ -28,8 +28,9 @@ interface RowMenuProps {
   onRemove: MembersTableProps['onRemove'];
 }
 
-/** 역할 변경 · 내보내기. owner는 소유권 이전으로만 바뀌어 메뉴가 없다 */
+/** 역할 변경 · 내보내기. owner는 소유권 이전으로만 바뀌어 항목이 모두 비활성이다 */
 function RowMenu({ member, busy, onChangeRole, onRemove }: RowMenuProps) {
+  const locked = member.role === WorkspaceRole.enum.owner;
   return (
     <Menu
       label={`${member.name} 관리`}
@@ -49,13 +50,18 @@ function RowMenu({ member, busy, onChangeRole, onRemove }: RowMenuProps) {
         <MenuItem
           key={role}
           selected={member.role === role}
+          disabled={locked}
           onSelect={() => onChangeRole(member.userId, role)}
         >
           {role}
         </MenuItem>
       ))}
       <MenuSeparator />
-      <MenuItem tone="danger" onSelect={() => onRemove(member)}>
+      <MenuItem
+        tone="danger"
+        disabled={locked}
+        onSelect={() => onRemove(member)}
+      >
         팀에서 내보내기
       </MenuItem>
     </Menu>
@@ -85,7 +91,7 @@ export function MembersTable({
             <RoleBadge role={member.role} />
           </td>
           <td className="w-12 text-right">
-            {manageable && member.role !== WorkspaceRole.enum.owner && (
+            {manageable && (
               <RowMenu
                 member={member}
                 busy={busy}
