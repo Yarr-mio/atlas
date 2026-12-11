@@ -31,6 +31,16 @@ export function visibleTabs(role: Role): TeamSettingsTab[] {
     : [...TEAM_SETTINGS_TABS];
 }
 
+/** 머리의 `초대하기`는 멤버 · 초대 탭에만 보인다 (W2-D7) */
+const INVITE_ACTION_TABS: ReadonlySet<TeamSettingsTab> = new Set([
+  'members',
+  'invites',
+]);
+
+export function showsInviteAction(tab: TeamSettingsTab): boolean {
+  return INVITE_ACTION_TABS.has(tab);
+}
+
 export interface TeamSettingsSearch {
   tab: TeamSettingsTab;
 }

@@ -1,5 +1,6 @@
 import type { EmailInvite, InviteLink, Member } from '@polaris/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { AgentGuideEditor } from '@/features/workspace-settings/AgentGuideSection';
 import { CreateTeamForm } from '@/features/workspace-settings/CreateTeamPage';
@@ -30,7 +31,7 @@ afterEach(() => {
 });
 
 describe('F04 멤버', () => {
-  it('owner 줄에는 관리 메뉴가 없고, 다른 멤버의 역할을 바꾸거나 내보낸다', async () => {
+  it('owner 줄 메뉴는 항목이 모두 비활성이고, 다른 멤버의 역할을 바꾸거나 내보낸다', async () => {
     const onChangeRole = vi.fn();
     const onRemove = vi.fn();
     const screen = await render(
@@ -41,9 +42,15 @@ describe('F04 멤버', () => {
         onRemove={onRemove}
       />,
     );
+    await screen.getByRole('button', { name: '민석 관리' }).click();
     await expect
-      .element(screen.getByRole('button', { name: '민석 관리' }))
-      .not.toBeInTheDocument();
+      .element(screen.getByRole('menuitemradio', { name: 'admin' }))
+      .toBeDisabled();
+    await expect
+      .element(screen.getByRole('menuitem', { name: '팀에서 내보내기' }))
+      .toBeDisabled();
+    await userEvent.keyboard('{Escape}');
+
     await screen.getByRole('button', { name: '준호 관리' }).click();
     await screen.getByRole('menuitemradio', { name: 'admin' }).click();
     expect(onChangeRole).toHaveBeenCalledWith(MEMBER.userId, 'admin');
@@ -148,9 +155,11 @@ describe('F06 에이전트 지침', () => {
         onSave={vi.fn()}
       />,
     );
-    await expect
-      .element(screen.getByRole('textbox', { name: '에이전트 지침' }))
-      .toHaveAttribute('readonly');
+    const editor = screen.getByRole('textbox', { name: '에이전트 지침' });
+    await expect.element(editor).toHaveAttribute('readonly');
+    expect(getComputedStyle(editor.element()).fontFamily).toMatch(
+      /^"JetBrains Mono"/,
+    );
     await expect
       .element(screen.getByRole('button', { name: '저장' }))
       .not.toBeInTheDocument();
