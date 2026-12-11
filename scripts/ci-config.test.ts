@@ -15,6 +15,15 @@ describe('CI 설정', () => {
     );
   });
 
+  it('api 테스트(컨테이너)는 웹 브라우저 테스트와 같은 turbo 실행에서 겹쳐 돌지 않는다', () => {
+    const turboRuns = readRepoFile('.github/workflows/ci.yml')
+      .split('\n')
+      .filter((line) => line.includes('turbo run'));
+    expect(turboRuns).toHaveLength(2);
+    expect(turboRuns[0]).toContain('--filter=!@polaris/api');
+    expect(turboRuns[1]).toContain('--filter=@polaris/api');
+  });
+
   it('스파이크 폴더는 prettier 검사에서 뺀다', () => {
     const ignored = readRepoFile('.prettierignore').split('\n');
     expect(ignored).toContain('spikes/');
