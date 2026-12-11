@@ -202,6 +202,35 @@ describe('막힌 로그인 안내', () => {
       .toBeVisible();
   });
 
+  it('K03: 이메일 초대와 다른 주소면 두 주소를 보여 주고 다른 계정을 안내한다', async () => {
+    const onUseOtherAccount = vi.fn();
+    const screen = await render(
+      <LoginNoticeCard
+        notice={notice({
+          reason: 'invite_email_mismatch',
+          provider: 'google',
+          email: 'stranger@example.com',
+          existingProviders: [],
+          invitedEmail: 'jieun@example.com',
+        })}
+        onUseOtherAccount={onUseOtherAccount}
+      />,
+    );
+    await expect
+      .element(
+        screen.getByRole('heading', {
+          name: '이 초대는 다른 이메일로 보낸 것입니다',
+        }),
+      )
+      .toBeVisible();
+    await expect.element(screen.getByText('jieun@example.com')).toBeVisible();
+    await expect
+      .element(screen.getByText('stranger@example.com'))
+      .toBeVisible();
+    await screen.getByRole('button', { name: '다른 계정으로 로그인' }).click();
+    expect(onUseOtherAccount).toHaveBeenCalledOnce();
+  });
+
   it('초대 없는 첫 로그인은 초대가 필요하다고 알린다 (AC-8)', async () => {
     const screen = await render(
       <LoginNoticeCard

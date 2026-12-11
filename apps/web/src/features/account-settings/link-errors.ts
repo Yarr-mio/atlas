@@ -8,4 +8,5 @@ export const LINK_ERROR_MESSAGE: Record<LoginRejection, string> = {
     '그 로그인 수단에 인증된 이메일이 없어 연결하지 않았습니다.',
   email_taken: '연결하지 못했습니다. 다시 시도해 주세요.',
   invite_required: '연결하지 못했습니다. 다시 시도해 주세요.',
+  invite_email_mismatch: '연결하지 못했습니다. 다시 시도해 주세요.',
 };

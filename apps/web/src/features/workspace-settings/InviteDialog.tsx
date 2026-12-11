@@ -11,7 +11,8 @@ export interface InviteDialogProps {
   ws: string;
   open: boolean;
   onClose: () => void;
-  onSent: () => void;
+  /** 보낸 주소 수 */
+  onSent: (count: number) => void;
   onCreateLink: () => void;
 }
 
@@ -29,7 +30,7 @@ export function InviteDialog({
   const [role, setRole] = useState<InviteRole>(DEFAULT_ROLE);
   const action = useAction(() => {
     setEmails([]);
-    onSent();
+    onSent(emails.length);
   });
 
   return (

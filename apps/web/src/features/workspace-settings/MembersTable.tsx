@@ -15,7 +15,8 @@ export interface MembersTableProps {
   manageable: boolean;
   busy?: boolean;
   onChangeRole: (userId: string, role: InviteRole) => void;
-  onRemove: (userId: string) => void;
+  /** 확인 창을 띄울 멤버 */
+  onRemove: (member: Member) => void;
 }
 
 const COLUMNS = ['이름', '이메일', '팀 역할', ''];
@@ -54,7 +55,7 @@ function RowMenu({ member, busy, onChangeRole, onRemove }: RowMenuProps) {
         </MenuItem>
       ))}
       <MenuSeparator />
-      <MenuItem tone="danger" onSelect={() => onRemove(member.userId)}>
+      <MenuItem tone="danger" onSelect={() => onRemove(member)}>
         팀에서 내보내기
       </MenuItem>
     </Menu>

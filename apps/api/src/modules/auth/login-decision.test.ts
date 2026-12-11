@@ -6,7 +6,7 @@ const NONE: LoginFacts = {
   identityOwnerId: null,
   linkingUserId: null,
   emailOwnerId: null,
-  hasInvite: false,
+  invite: null,
   allowlisted: false,
 };
 
@@ -57,14 +57,44 @@ describe('decideLogin (로그인 판정 순서)', () => {
     ).toEqual({ kind: 'reject', reason: 'email_taken' });
   });
 
-  it('초대가 있으면 가입 후 초대 수락으로 간다', () => {
+  it('초대 링크가 있으면 이메일과 상관없이 가입 후 초대 수락으로 간다 (AC-6)', () => {
     expect(
-      decideLogin({ ...NONE, hasInvite: true, allowlisted: true }),
+      decideLogin({ ...NONE, invite: { email: null }, allowlisted: true }),
     ).toEqual({
       kind: 'signup',
       email: 'a@example.com',
       next: 'accept_invite',
     });
+  });
+
+  it('이메일 초대는 초대받은 주소(대소문자 무시)일 때만 가입한다 (AC-5)', () => {
+    expect(
+      decideLogin({ ...NONE, invite: { email: 'A@Example.com' } }),
+    ).toEqual({
+      kind: 'signup',
+      email: 'a@example.com',
+      next: 'accept_invite',
+    });
+  });
+
+  it('이메일 초대와 다른 주소면 가입하지 않고 K03으로 막는다', () => {
+    expect(
+      decideLogin({
+        ...NONE,
+        invite: { email: 'b@example.com' },
+        allowlisted: true,
+      }),
+    ).toEqual({ kind: 'reject', reason: 'invite_email_mismatch' });
+  });
+
+  it('이미 있는 수단이면 이메일 초대 주소가 달라도 로그인한다 (수락 단계에서 K03)', () => {
+    expect(
+      decideLogin({
+        ...NONE,
+        identityOwnerId: 'u1',
+        invite: { email: 'b@example.com' },
+      }),
+    ).toEqual({ kind: 'login', userId: 'u1' });
   });
 
   it('허용 목록이면 가입 후 팀 만들기로 간다 (AC-8)', () => {

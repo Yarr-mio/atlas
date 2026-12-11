@@ -1,9 +1,8 @@
 import { ErrorCode, type InvitePreview, type Me } from '@polaris/schema';
 import { useCallback, useState } from 'react';
-import { logout } from '@/features/auth';
+import { EmailMismatchCard, logout } from '@/features/auth';
 import { inviteApi } from '@/features/invite/api';
 import {
-  EmailMismatchCard,
   InviteCard,
   InviteUnavailableCard,
 } from '@/features/invite/InviteCards';

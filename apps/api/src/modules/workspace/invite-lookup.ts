@@ -8,7 +8,7 @@ export interface FoundInvite {
 
 /**
  * 토큰 → 초대. 토큰만으로는 팀을 모르므로 전역 workspace에서 팀 id만 찾고, 초대 행은 그 팀 범위로 읽는다.
- * 로그인 판정(hasInvite)과 초대 수락이 함께 쓴다.
+ * 로그인 판정(보관한 초대)과 초대 수락이 함께 쓴다.
  */
 export async function findInviteByToken(
   db: Database,

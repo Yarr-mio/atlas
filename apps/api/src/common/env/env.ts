@@ -32,28 +32,38 @@ export const MailTransport = z.enum(['ses', 'mailpit']);
 export type MailTransport = z.infer<typeof MailTransport>;
 
 /** 서버 시작 시 검증하는 환경 변수 (API 계약 R-9) */
-export const EnvSchema = z.object({
-  NODE_ENV: NodeEnv.default('development'),
-  PORT: z.coerce.number().int().positive().default(DEFAULT_PORT),
-  LOG_LEVEL: z
-    .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
-    .default('info'),
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-  /** 사용자가 여는 웹 주소. API는 그 아래 /api로 프록시된다 */
-  APP_ORIGIN: z.url().default(DEFAULT_APP_ORIGIN),
-  GOOGLE_CLIENT_ID: OptionalText,
-  GOOGLE_CLIENT_SECRET: OptionalText,
-  GITHUB_CLIENT_ID: OptionalText,
-  GITHUB_CLIENT_SECRET: OptionalText,
-  /** 공개 가입 전 초대 없이 가입할 수 있는 이메일 (AC-8) */
-  SIGNUP_ALLOWLIST: EmailList,
-  MAIL_TRANSPORT: MailTransport.default(MailTransport.enum.mailpit),
-  MAIL_FROM: z.email().default(DEFAULT_MAIL_FROM),
-  MAIL_FROM_NAME: z.string().min(1).default(DEFAULT_MAIL_FROM_NAME),
-  /** 비우면 AWS SDK 기본 설정(AWS_REGION 등)을 따른다 */
-  SES_REGION: OptionalText,
-  MAILPIT_URL: z.url().default(DEFAULT_MAILPIT_URL),
-});
+export const EnvSchema = z
+  .object({
+    NODE_ENV: NodeEnv.default('development'),
+    PORT: z.coerce.number().int().positive().default(DEFAULT_PORT),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+    /** 사용자가 여는 웹 주소. API는 그 아래 /api로 프록시된다 */
+    APP_ORIGIN: z.url().default(DEFAULT_APP_ORIGIN),
+    GOOGLE_CLIENT_ID: OptionalText,
+    GOOGLE_CLIENT_SECRET: OptionalText,
+    GITHUB_CLIENT_ID: OptionalText,
+    GITHUB_CLIENT_SECRET: OptionalText,
+    /** 공개 가입 전 초대 없이 가입할 수 있는 이메일 (AC-8) */
+    SIGNUP_ALLOWLIST: EmailList,
+    MAIL_TRANSPORT: MailTransport.default(MailTransport.enum.mailpit),
+    MAIL_FROM: z.email().default(DEFAULT_MAIL_FROM),
+    MAIL_FROM_NAME: z.string().min(1).default(DEFAULT_MAIL_FROM_NAME),
+    /** 비우면 AWS SDK 기본 설정(AWS_REGION 등)을 따른다 */
+    SES_REGION: OptionalText,
+    MAILPIT_URL: z.url().default(DEFAULT_MAILPIT_URL),
+  })
+  .refine(
+    (env) =>
+      env.NODE_ENV !== NodeEnv.enum.production ||
+      env.MAIL_TRANSPORT === MailTransport.enum.ses,
+    {
+      path: ['MAIL_TRANSPORT'],
+      message: '운영(NODE_ENV=production)에서는 MAIL_TRANSPORT=ses여야 한다.',
+    },
+  );
 
 export type Env = z.infer<typeof EnvSchema>;
 

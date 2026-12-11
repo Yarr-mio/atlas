@@ -12,3 +12,6 @@ export {
   PROVIDER_LABEL,
 } from '@/features/auth/providers';
 export { AuthCard } from '@/features/auth/AuthCard';
+export { EmailMismatchCard } from '@/features/auth/EmailMismatchCard';
+export type { EmailMismatchCardProps } from '@/features/auth/EmailMismatchCard';
+export { InfoList, InfoListRow } from '@/features/auth/InfoList';

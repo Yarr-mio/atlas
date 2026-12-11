@@ -1,4 +1,11 @@
 import { LoginRejection } from '@polaris/schema';
+import { matchesInviteEmail } from '@/modules/workspace/invite-state.ts';
+
+/** 로그인 전에 열어 둔, 지금도 쓸 수 있는 초대 (AC-7) */
+export interface HeldInvite {
+  /** 이메일 초대의 주소. 초대 링크면 null (AC-6) */
+  email: string | null;
+}
 
 /** 로그인 판정에 필요한 사실. DB · 세션 · 설정에서 모은다 */
 export interface LoginFacts {
@@ -10,8 +17,8 @@ export interface LoginFacts {
   linkingUserId: string | null;
   /** 인증된 이메일과 같은 user.email을 가진 user */
   emailOwnerId: string | null;
-  /** 로그인 전에 연 초대가 세션에 있음 (W02-05에서 채운다) */
-  hasInvite: boolean;
+  /** 로그인 전에 연 초대. 없거나 쓸 수 없으면 null */
+  invite: HeldInvite | null;
   /** SIGNUP_ALLOWLIST에 있음 (AC-8) */
   allowlisted: boolean;
 }
@@ -62,13 +69,21 @@ function decideLink(
   };
 }
 
+/** 초대로 가입: 이메일 초대는 초대받은 주소일 때만, 초대 링크는 누구나 (AC-5 · AC-6) */
+function decideInviteSignup(email: string, invite: HeldInvite): LoginDecision {
+  if (invite.email !== null && !matchesInviteEmail(invite.email, [email])) {
+    return reject(LoginRejection.enum.invite_email_mismatch);
+  }
+  return { kind: DecisionKind.Signup, email, next: SignupNext.AcceptInvite };
+}
+
 /** 처음 보는 수단으로 가입 (AC-2 · AC-8) */
 function decideSignup(email: string, facts: LoginFacts): LoginDecision {
   if (facts.emailOwnerId) {
     return reject(LoginRejection.enum.email_taken);
   }
-  if (facts.hasInvite) {
-    return { kind: DecisionKind.Signup, email, next: SignupNext.AcceptInvite };
+  if (facts.invite) {
+    return decideInviteSignup(email, facts.invite);
   }
   if (facts.allowlisted) {
     return { kind: DecisionKind.Signup, email, next: SignupNext.CreateTeam };
