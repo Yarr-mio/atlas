@@ -93,6 +93,50 @@ describe('초대 수락 판정 (AC-5 · AC-6 · AC-7)', () => {
     expect(await again.json()).toEqual({ workspaceSlug: WS });
   });
 
+  it('이메일 불일치 가입: 계정을 만들지 않고 K03 안내를 남긴다 (제품 판단 1)', async () => {
+    const invited = 'mina@example.com';
+    const stranger = 'stranger@example.com';
+    const token = await t.inviteEmail(invited);
+
+    const res = await t.signInWith('google', profile(stranger), token);
+    expect(res.headers.get('location')).toBe(`${APP_ORIGIN}/login?notice=1`);
+    expect(cookiesOf(res).get(SESSION)).toBeFalsy();
+    expect(await t.userCount(stranger)).toBe(0);
+    expect(await t.notice(res)).toEqual({
+      notice: {
+        reason: 'invite_email_mismatch',
+        provider: 'google',
+        email: stranger,
+        existingProviders: [],
+        invitedEmail: invited,
+      },
+    });
+
+    const github = await t.signInWith('github', profile(stranger), token);
+    expect(github.headers.get('location')).toBe(`${APP_ORIGIN}/login?notice=1`);
+    expect(await t.userCount(stranger)).toBe(0);
+  });
+
+  it('초대 링크 가입: 아무 주소로나 가입하고 수락한다 (AC-6)', async () => {
+    const created = await t.post(
+      `/workspaces/${WS}/invite-links`,
+      { session: t.owner },
+      { role: 'member', expiresInDays: 7, maxUses: null },
+    );
+    const token = tokenOf(((await created.json()) as { url: string }).url);
+    const email = 'anyone@example.com';
+
+    const signup = await t.signInWith('github', profile(email), token);
+    expect(signup.headers.get('location')).toBe(`${APP_ORIGIN}/invite`);
+    const session = cookiesOf(signup).get(SESSION) ?? '';
+    const accepted = await t.post('/invites/current/accept', {
+      session,
+      invite: token,
+    });
+    expect(accepted.status).toBe(201);
+    expect(await t.memberRole(email)).toBe('member');
+  });
+
   it('초대 없는 가입은 여전히 막힌다 (AC-8)', async () => {
     const res = await t.signInWith('google', profile('stranger@example.com'));
     expect(res.headers.get('location')).toBe(`${APP_ORIGIN}/login?notice=1`);

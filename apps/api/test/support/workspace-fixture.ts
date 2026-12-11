@@ -18,6 +18,7 @@ import type { TestDatabase } from './test-database.ts';
 export const SESSION = 'polaris_session';
 export const INVITE = 'polaris_invite';
 const FLOW = 'polaris_oauth';
+const NOTICE = 'polaris_login_notice';
 const DAY_MS = 86_400_000;
 const INVITE_PREFIX = `${APP_ORIGIN}/invite/`;
 
@@ -179,6 +180,20 @@ export class WorkspaceFixture {
       orderBy: { createdAt: 'asc' },
     });
     return rows.map((row) => row.action);
+  }
+
+  userCount(email: string): Promise<number> {
+    return this.db.prisma.user.count({ where: { email } });
+  }
+
+  /** 막힌 로그인 응답이 남긴 안내(GET /auth/notice) */
+  async notice(rejected: Response): Promise<unknown> {
+    const res = await fetch(`${this.auth.baseUrl}/auth/notice`, {
+      headers: {
+        cookie: cookieHeader({ [NOTICE]: cookiesOf(rejected).get(NOTICE) }),
+      },
+    });
+    return res.json();
   }
 
   async userId(email: string): Promise<string> {
