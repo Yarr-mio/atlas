@@ -34,29 +34,6 @@ jobs:
           TURBO_SCM_BASE: origin/${{ github.base_ref }}
       - run: pnpm check:repo
 
-  diag:
-    name: diag-${{ matrix.n }}
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        n: [1, 2, 3, 4, 5, 6]
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: nproc && free -m
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm turbo run typecheck lint test --env-mode=loose --log-order=stream
-        env:
-          DEBUG: vite:deps,vitest:browser:playwright
-          VITEST_PW_DEBUG: '1'
-
   gitleaks:
     name: gitleaks
     runs-on: ubuntu-latest
