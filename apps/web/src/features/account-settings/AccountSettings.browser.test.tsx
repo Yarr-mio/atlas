@@ -57,6 +57,31 @@ describe('K01 로그인 방법', () => {
   });
 });
 
+describe('K01 로그인 수단 순서', () => {
+  it('연결 여부와 관계없이 Google → GitHub → 이메일 순서다', async () => {
+    const email: Identity = {
+      id: '0193a000-0000-7000-8000-000000000003',
+      provider: 'email',
+      email: 'minseok@example.com',
+      emailVerified: true,
+    };
+    const screen = await render(
+      <LoginMethodsView
+        identities={[email, GITHUB]}
+        accountEmail={email.email}
+        onUnlink={vi.fn()}
+        onChangeEmail={vi.fn()}
+      />,
+    );
+    const rows = screen.getByRole('listitem').elements();
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Google'),
+      expect.stringContaining('GitHub'),
+      expect.stringContaining('이메일'),
+    ]);
+  });
+});
+
 describe('F03 로그인 기기', () => {
   const now = new Date('2026-12-10T12:00:00Z');
   const sessions: DeviceSession[] = [

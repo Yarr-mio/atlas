@@ -128,14 +128,11 @@ function AccountEmailCard(props: AccountEmailCardProps) {
   );
 }
 
-/** K01 개인 설정 > 로그인 방법: 연결 · 해제(마지막 1개 불가) · 계정 이메일 선택 */
+/** K01 개인 설정 > 로그인 방법: 수단은 LoginProvider 순서(Google → GitHub → 이메일)로 고정. 연결 · 해제(마지막 1개 불가) · 계정 이메일 선택 */
 export function LoginMethodsView(props: LoginMethodsViewProps) {
   const { identities, accountEmail, message, busy, onUnlink, onChangeEmail } =
     props;
   const unlinkable = identities.length > 1;
-  const missing = LoginProvider.options.filter(
-    (p) => !identities.some((i) => i.provider === p),
-  );
   return (
     <div className="flex flex-col gap-4">
       {message && (
@@ -145,20 +142,29 @@ export function LoginMethodsView(props: LoginMethodsViewProps) {
       )}
       <SettingsCard title="로그인 수단">
         <ul>
-          {identities.map((identity) => (
-            <IdentityRow
-              key={identity.id}
-              identity={identity}
-              unlinkable={unlinkable}
-              busy={busy}
-              onUnlink={onUnlink}
-            />
-          ))}
-          {missing.map((provider) => (
-            <MethodRow key={provider} provider={provider} detail="연결 안 됨">
-              <ConnectAction provider={provider} />
-            </MethodRow>
-          ))}
+          {LoginProvider.options.flatMap((provider) => {
+            const linked = identities.filter((i) => i.provider === provider);
+            if (linked.length === 0) {
+              return (
+                <MethodRow
+                  key={provider}
+                  provider={provider}
+                  detail="연결 안 됨"
+                >
+                  <ConnectAction provider={provider} />
+                </MethodRow>
+              );
+            }
+            return linked.map((identity) => (
+              <IdentityRow
+                key={identity.id}
+                identity={identity}
+                unlinkable={unlinkable}
+                busy={busy}
+                onUnlink={onUnlink}
+              />
+            ));
+          })}
         </ul>
       </SettingsCard>
       <AccountEmailCard
