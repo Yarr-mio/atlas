@@ -10,6 +10,7 @@ import {
   MemberList,
   WorkspaceSummary,
 } from '@polaris/schema';
+import type { AuditLogSearch } from '@/features/workspace-settings/audit-filter';
 import { apiRequest, NoContent } from '@/shared/api-client';
 
 const base = (ws: string) => `/workspaces/${encodeURIComponent(ws)}`;
@@ -52,5 +53,9 @@ export const workspaceApi = {
   agentGuide: (ws: string) => apiRequest(`${base(ws)}/agent-guide`, AgentGuide),
   saveAgentGuide: (ws: string, content: string) =>
     apiRequest(`${base(ws)}/agent-guide`, AgentGuide, send('PUT', { content })),
-  auditLogs: (ws: string) => apiRequest(`${base(ws)}/audit-logs`, AuditList),
+  auditLogs: (ws: string, search: AuditLogSearch) =>
+    apiRequest(
+      `${base(ws)}/audit-logs?${new URLSearchParams(search).toString()}`,
+      AuditList,
+    ),
 };

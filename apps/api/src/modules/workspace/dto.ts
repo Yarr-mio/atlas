@@ -1,4 +1,5 @@
 import {
+  AuditLogQuery,
   CreateEmailInvitesInput,
   CreateInviteLinkInput,
   CreateWorkspaceInput,
@@ -24,3 +25,4 @@ export class CreateEmailInvitesDto extends createZodDto(
 export class CreateInviteLinkDto extends createZodDto(CreateInviteLinkInput) {}
 export class HoldInviteDto extends createZodDto(HoldInviteInput) {}
 export class UpdateAgentGuideDto extends createZodDto(UpdateAgentGuideInput) {}
+export class AuditLogQueryDto extends createZodDto(AuditLogQuery) {}

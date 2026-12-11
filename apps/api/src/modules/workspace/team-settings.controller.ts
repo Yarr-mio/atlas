@@ -5,6 +5,7 @@ import {
   Inject,
   Param,
   Put,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import type { AgentGuide, AuditList } from '@polaris/schema';
@@ -13,6 +14,7 @@ import type { ActiveSession } from '@/modules/auth/session.service.ts';
 import { AgentGuideService } from '@/modules/workspace/agent-guide.service.ts';
 import { AuditService } from '@/modules/workspace/audit.service.ts';
 import {
+  AuditLogQueryDto,
   UpdateAgentGuideDto,
   WorkspaceSlugParamDto,
 } from '@/modules/workspace/dto.ts';
@@ -63,12 +65,13 @@ export class TeamSettingsController {
   async auditLogs(
     @CurrentSession() session: ActiveSession,
     @Param() params: WorkspaceSlugParamDto,
+    @Query() query: AuditLogQueryDto,
   ): Promise<AuditList> {
     const actor = await this.access.authorize(
       params.ws,
       session.userId,
       'audit.read',
     );
-    return { items: await this.audit.list(actor.workspaceId) };
+    return this.audit.list(actor.workspaceId, query);
   }
 }
