@@ -8,10 +8,13 @@ import { AgentGuideSection } from '@/features/workspace-settings/AgentGuideSecti
 import { workspaceApi } from '@/features/workspace-settings/api';
 import { AuditSection } from '@/features/workspace-settings/AuditSection';
 import { GeneralSection } from '@/features/workspace-settings/GeneralSection';
-import { InviteDialog } from '@/features/workspace-settings/InviteDialog';
-import { InviteLinkDialog } from '@/features/workspace-settings/InviteLinkDialog';
 import { InvitesSection } from '@/features/workspace-settings/InvitesSection';
 import { MembersSection } from '@/features/workspace-settings/MembersSection';
+import {
+  TeamDialog,
+  TeamDialogs,
+  useTeamDialog,
+} from '@/features/workspace-settings/TeamDialogs';
 import {
   TEAM_SETTINGS_TAB_LABEL,
   type TeamSettingsTab,
@@ -26,9 +29,6 @@ export interface TeamSettingsPageProps {
   /** 팀 이름이 바뀌어 사이드바 팀 목록을 다시 읽어야 할 때 */
   onTeamChanged: () => void;
 }
-
-const TeamDialog = { Invite: 'invite', Link: 'link' } as const;
-type TeamDialog = (typeof TeamDialog)[keyof typeof TeamDialog];
 
 function allowed(
   workspace: WorkspaceSummary,
@@ -117,37 +117,6 @@ function Tabs({
   );
 }
 
-interface TeamDialogsProps {
-  ws: string;
-  open: TeamDialog | null;
-  onOpen: (dialog: TeamDialog | null) => void;
-  onChanged: () => void;
-}
-
-/** H04 팀 초대 · K04 초대 링크 */
-function TeamDialogs({ ws, open, onOpen, onChanged }: TeamDialogsProps) {
-  return (
-    <>
-      <InviteDialog
-        ws={ws}
-        open={open === TeamDialog.Invite}
-        onClose={() => onOpen(null)}
-        onSent={() => {
-          onOpen(null);
-          onChanged();
-        }}
-        onCreateLink={() => onOpen(TeamDialog.Link)}
-      />
-      <InviteLinkDialog
-        ws={ws}
-        open={open === TeamDialog.Link}
-        onClose={() => onOpen(null)}
-        onChanged={onChanged}
-      />
-    </>
-  );
-}
-
 interface HeaderProps {
   name: string;
   /** 초대 권한이 없으면 버튼을 숨긴다 */
@@ -187,7 +156,7 @@ export function TeamSettingsPage({
 }: TeamSettingsPageProps) {
   const load = useCallback(() => workspaceApi.get(ws), [ws]);
   const workspace = useResource(load);
-  const [dialog, setDialog] = useState<TeamDialog | null>(null);
+  const dialog = useTeamDialog();
   const [version, setVersion] = useState(0);
 
   if (!workspace.data) {
@@ -202,7 +171,7 @@ export function TeamSettingsPage({
     <div className="flex min-h-screen flex-col bg-surface-subtle">
       <TeamSettingsHeader
         name={team.name}
-        onInvite={canInvite ? () => setDialog(TeamDialog.Invite) : undefined}
+        onInvite={canInvite ? () => dialog.show(TeamDialog.Invite) : undefined}
       >
         <Tabs tabs={tabs} current={current} onChange={onTabChange} />
       </TeamSettingsHeader>
@@ -215,14 +184,13 @@ export function TeamSettingsPage({
             workspace.reload();
             onTeamChanged();
           }}
-          onCreateLink={() => setDialog(TeamDialog.Link)}
+          onCreateLink={() => dialog.show(TeamDialog.Link)}
         />
       </section>
       {canInvite && (
         <TeamDialogs
           ws={ws}
-          open={dialog}
-          onOpen={setDialog}
+          dialog={dialog}
           onChanged={() => setVersion((v) => v + 1)}
         />
       )}
