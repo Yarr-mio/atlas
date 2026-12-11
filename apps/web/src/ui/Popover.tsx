@@ -4,16 +4,18 @@ import { cx } from '@/ui/cx';
 
 const TOGGLE_STATE = { open: 'open', closed: 'closed' } as const;
 
+export type PopoverRole = 'menu' | 'dialog' | 'listbox';
+
 export interface PopoverTriggerProps {
   popoverTarget: string;
   'aria-expanded': boolean;
-  'aria-haspopup'?: 'menu' | 'dialog';
+  'aria-haspopup'?: PopoverRole;
 }
 
 export interface PopoverProps {
   trigger: (props: PopoverTriggerProps) => ReactNode;
   children: ReactNode | ((close: () => void) => ReactNode);
-  role?: 'menu' | 'dialog';
+  role?: PopoverRole;
   label?: string;
   className?: string;
   onOpen?: (panel: HTMLDivElement) => void;

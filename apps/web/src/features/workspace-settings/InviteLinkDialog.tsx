@@ -3,8 +3,8 @@ import {
   INVITE_LINK_EXPIRY_DAYS,
   type InviteRole,
 } from '@polaris/schema';
-import { useId, useState } from 'react';
-import { Button, Dialog, Input } from '@/ui';
+import { useState } from 'react';
+import { Button, Dialog, Input, Select } from '@/ui';
 import { workspaceApi } from '@/features/workspace-settings/api';
 import { RoleSelect } from '@/features/workspace-settings/RoleSelect';
 import { useAction } from '@/shared/use-action';
@@ -24,6 +24,11 @@ const DEFAULT_SETTINGS: LinkSettings = {
   expiry: DEFAULT_EXPIRY,
   maxUses: '10',
 };
+
+const EXPIRY_OPTIONS = INVITE_LINK_EXPIRY_DAYS.map((days) => ({
+  value: String(days),
+  label: `${days}일`,
+}));
 
 function toExpiry(value: string): ExpiryDays {
   return (
@@ -45,43 +50,31 @@ function ExpirySelect({
   value: ExpiryDays;
   onChange: (days: ExpiryDays) => void;
 }) {
-  const id = useId();
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-body-sm font-medium text-text">
-        만료
-      </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => onChange(toExpiry(event.target.value))}
-        className="h-9 rounded-control border border-border bg-surface px-3 text-body text-text"
-      >
-        {INVITE_LINK_EXPIRY_DAYS.map((days) => (
-          <option key={days} value={days}>
-            {days}일
-          </option>
-        ))}
-      </select>
-    </div>
+    <Select
+      label="만료"
+      value={String(value)}
+      options={EXPIRY_OPTIONS}
+      onChange={(days) => onChange(toExpiry(days))}
+    />
   );
 }
 
 interface MaxUsesInputProps {
   value: string;
-  disabled: boolean;
+  readOnly: boolean;
   onChange: (value: string) => void;
 }
 
-/** 숫자만 받는다. 비우면 제한 없음 */
-function MaxUsesInput({ value, disabled, onChange }: MaxUsesInputProps) {
+/** 숫자만 받는다. 비우면 제한 없음. 만든 뒤에는 읽기 전용이지만 보통 모양(K04-1) */
+function MaxUsesInput({ value, readOnly, onChange }: MaxUsesInputProps) {
   return (
     <Input
       label="최대 사용 횟수"
       inputMode="numeric"
       placeholder="제한 없음"
       value={value}
-      disabled={disabled}
+      readOnly={readOnly}
       onChange={(event) => onChange(event.target.value.replace(/\D/g, ''))}
     />
   );
@@ -112,7 +105,7 @@ function LinkSettingsFields({
       />
       <MaxUsesInput
         value={value.maxUses}
-        disabled={locked}
+        readOnly={locked}
         onChange={(maxUses) => onChange({ maxUses })}
       />
     </div>

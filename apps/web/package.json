@@ -10,6 +10,8 @@
     "test": "playwright install chromium --only-shell && vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@fontsource-variable/noto-sans-kr": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.0",
     "@polaris/doc-model": "workspace:*",
     "@polaris/policy": "workspace:*",
     "@polaris/schema": "workspace:*",

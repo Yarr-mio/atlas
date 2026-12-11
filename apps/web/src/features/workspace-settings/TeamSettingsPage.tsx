@@ -17,6 +17,7 @@ import {
 } from '@/features/workspace-settings/TeamDialogs';
 import {
   TEAM_SETTINGS_TAB_LABEL,
+  showsInviteAction,
   type TeamSettingsTab,
   visibleTabs,
 } from '@/features/workspace-settings/settings-search';
@@ -171,7 +172,11 @@ export function TeamSettingsPage({
     <div className="flex min-h-full flex-col bg-surface-subtle">
       <TeamSettingsHeader
         name={team.name}
-        onInvite={canInvite ? () => dialog.show(TeamDialog.Invite) : undefined}
+        onInvite={
+          canInvite && showsInviteAction(current)
+            ? () => dialog.show(TeamDialog.Invite)
+            : undefined
+        }
       >
         <Tabs tabs={tabs} current={current} onChange={onTabChange} />
       </TeamSettingsHeader>

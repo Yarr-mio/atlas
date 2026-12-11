@@ -19,5 +19,7 @@ export { Menu, MenuItem, MenuSeparator } from '@/ui/Menu';
 export type { MenuItemProps, MenuItemTone, MenuProps } from '@/ui/Menu';
 export { Popover } from '@/ui/Popover';
 export type { PopoverProps, PopoverTriggerProps } from '@/ui/Popover';
+export { Select } from '@/ui/Select';
+export type { SelectOption, SelectProps, SelectSize } from '@/ui/Select';
 export { Toast } from '@/ui/Toast';
 export type { ToastAction, ToastProps, ToastTone } from '@/ui/Toast';
