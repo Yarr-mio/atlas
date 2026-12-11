@@ -1,0 +1,3 @@
+/* 웹 폰트 자체 호스팅(Fontsource). unicode-range 서브셋이라 화면에 쓰인 글자 묶음만 받는다. 본문은 가변 글꼴 하나로 모든 굵기 */
+@import '@fontsource-variable/noto-sans-kr/wght.css';
+@import '@fontsource/jetbrains-mono/400.css';

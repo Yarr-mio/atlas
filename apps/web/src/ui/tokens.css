@@ -133,8 +133,9 @@
   --color-canvas-note-border: var(--palette-amber-300);
   --color-canvas-proposal: var(--palette-amber-500);
 
-  --font-sans: 'Noto Sans KR', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-sans: 'Noto Sans KR Variable', 'Noto Sans KR', system-ui, sans-serif;
+  --font-mono:
+    'JetBrains Mono', 'Noto Sans KR Variable', ui-monospace, monospace;
 
   --text-title: 24px;
   --text-title--line-height: 32px;
