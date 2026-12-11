@@ -4,10 +4,6 @@ import { AgentGuideService } from '@/modules/workspace/agent-guide.service.ts';
 import { AuditService } from '@/modules/workspace/audit.service.ts';
 import { InviteAcceptanceController } from '@/modules/workspace/invite-acceptance.controller.ts';
 import { InviteAcceptanceService } from '@/modules/workspace/invite-acceptance.service.ts';
-import {
-  INVITE_MAILER,
-  PendingInviteMailer,
-} from '@/modules/workspace/invite-mailer.ts';
 import { InvitesController } from '@/modules/workspace/invites.controller.ts';
 import { InvitesService } from '@/modules/workspace/invites.service.ts';
 import { MembersController } from '@/modules/workspace/members.controller.ts';
@@ -27,7 +23,6 @@ import { WorkspacesController } from '@/modules/workspace/workspaces.controller.
     TeamSettingsController,
   ],
   providers: [
-    { provide: INVITE_MAILER, useClass: PendingInviteMailer },
     WorkspaceAccess,
     WorkspaceService,
     MembersService,
