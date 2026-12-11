@@ -151,8 +151,19 @@ export class WorkspaceFixture {
     return this.lastMailToken();
   }
 
+  /** 팀 설정 초대 목록(F05)에서 그 주소의 대기 중 초대 id */
+  async pendingInviteId(email: string): Promise<string> {
+    const overview = await this.api(`/workspaces/${this.ws}/invites`, {
+      session: this.owner,
+    });
+    const { emails } = (await overview.json()) as {
+      emails: { id: string; email: string }[];
+    };
+    return emails.find((item) => item.email === email)?.id ?? '';
+  }
+
   lastMailToken(): string {
-    return tokenOf(this.auth.mails.at(-1)?.url ?? '');
+    return tokenOf(this.auth.mailer.lastInviteUrl());
   }
 
   async memberRole(email: string): Promise<string | undefined> {

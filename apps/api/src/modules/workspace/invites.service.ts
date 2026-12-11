@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import {
   AuditAction,
   type CreatedInviteLink,
@@ -7,10 +7,12 @@ import {
   ErrorCode,
   type InviteLink,
   type InviteOverview,
+  type InviteRole,
 } from '@polaris/schema';
 import { ENV } from '@/common/env/env.module.ts';
 import type { Env } from '@/common/env/env.ts';
 import { AppError } from '@/common/errors/app-error.ts';
+import { MAILER, type Mailer, type MailMessage } from '@/infra/mail/index.ts';
 import {
   Database,
   InviteKind,
@@ -18,11 +20,7 @@ import {
   type WorkspaceInvite,
 } from '@/infra/prisma/index.ts';
 import { AuditService } from '@/modules/workspace/audit.service.ts';
-import {
-  INVITE_MAILER,
-  type InviteMail,
-  type InviteMailer,
-} from '@/modules/workspace/invite-mailer.ts';
+import { inviteMail } from '@/modules/workspace/invite-mail.ts';
 import {
   daysFrom,
   EMAIL_INVITE_DAYS,
@@ -60,15 +58,16 @@ function linkLabel(input: CreateInviteLinkInput): string {
 /** 팀 설정 > 초대: 이메일 초대 · 다시 보내기 · 취소, 초대 링크 만들기 · 끄기 (AC-5~7, F05 · H04 · K04) */
 @Injectable()
 export class InvitesService {
+  private readonly logger = new Logger(InvitesService.name);
   private readonly db: Database;
   private readonly audit: AuditService;
-  private readonly mailer: InviteMailer;
+  private readonly mailer: Mailer;
   private readonly appOrigin: string;
 
   constructor(
     @Inject(Database) db: Database,
     @Inject(AuditService) audit: AuditService,
-    @Inject(INVITE_MAILER) mailer: InviteMailer,
+    @Inject(MAILER) mailer: Mailer,
     @Inject(ENV) env: Pick<Env, 'APP_ORIGIN'>,
   ) {
     this.db = db;
@@ -118,7 +117,7 @@ export class InvitesService {
       });
     const memberEmails = new Set(members.map((m) => m.user.email));
     const inviter = await this.inviterOf(actor);
-    const mails: InviteMail[] = [];
+    const mails: MailMessage[] = [];
     await this.db.tenant(actor.workspaceId).$transaction(async (tx) => {
       for (const email of emails.filter((e) => !memberEmails.has(e))) {
         mails.push(
@@ -154,7 +153,7 @@ export class InvitesService {
           targetId: invite.id,
           targetLabel: invite.email,
         });
-        return this.mailOf(inviter, invite.email, token);
+        return this.mailOf(inviter, invite.email, invite.role, token);
       });
     await this.send([mail]);
   }
@@ -218,7 +217,7 @@ export class InvitesService {
     inviter: Inviter,
     email: string,
     role: CreateEmailInvitesInput['role'],
-  ): Promise<InviteMail> {
+  ): Promise<MailMessage> {
     const { actor } = inviter;
     await tx.workspaceInvite.updateMany({
       where: {
@@ -249,7 +248,7 @@ export class InvitesService {
       targetId: invite.id,
       targetLabel: `${email} · ${role}`,
     });
-    return this.mailOf(inviter, email, token);
+    return this.mailOf(inviter, email, role, token);
   }
 
   private async pendingInvite(
@@ -273,18 +272,38 @@ export class InvitesService {
     return { actor, name: user.name };
   }
 
-  private mailOf(inviter: Inviter, email: string, token: string): InviteMail {
-    return {
+  private mailOf(
+    inviter: Inviter,
+    email: string,
+    role: InviteRole,
+    token: string,
+  ): MailMessage {
+    return inviteMail({
       to: email,
       workspaceName: inviter.actor.name,
       inviterName: inviter.name,
+      role,
       url: inviteUrl(this.appOrigin, token),
-    };
+    });
   }
 
-  private async send(mails: InviteMail[]): Promise<void> {
+  /** 초대는 이미 저장됐으므로 한 통이 실패해도 나머지는 보내고, 실패가 있으면 다시 보내기를 안내한다 */
+  private async send(mails: MailMessage[]): Promise<void> {
+    let failed = 0;
     for (const mail of mails) {
-      await this.mailer.sendInvite(mail);
+      try {
+        await this.mailer.send(mail);
+      } catch (error) {
+        failed += 1;
+        this.logger.error({ err: error }, '초대 메일 발송 실패');
+      }
+    }
+    if (failed > 0) {
+      throw new AppError(
+        ErrorCode.MailSendFailed,
+        HttpStatus.BAD_GATEWAY,
+        `초대 메일 ${failed}통을 보내지 못했습니다. 초대 목록에서 다시 보내 주세요.`,
+      );
     }
   }
 

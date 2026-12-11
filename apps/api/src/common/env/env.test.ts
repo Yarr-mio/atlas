@@ -28,6 +28,23 @@ describe('parseEnv', () => {
     );
   });
 
+  it('운영에서 MAIL_TRANSPORT가 ses가 아니면 시작을 막는다', () => {
+    expect(() => parseEnv({ DATABASE_URL, NODE_ENV: 'production' })).toThrow(
+      /MAIL_TRANSPORT/,
+    );
+    expect(() =>
+      parseEnv({
+        DATABASE_URL,
+        NODE_ENV: 'production',
+        MAIL_TRANSPORT: 'mailpit',
+      }),
+    ).toThrow(/MAIL_TRANSPORT/);
+    expect(
+      parseEnv({ DATABASE_URL, NODE_ENV: 'production', MAIL_TRANSPORT: 'ses' })
+        .MAIL_TRANSPORT,
+    ).toBe('ses');
+  });
+
   it('SIGNUP_ALLOWLIST를 소문자 배열로 바꾼다', () => {
     expect(
       parseEnv({ DATABASE_URL, SIGNUP_ALLOWLIST: ' A@x.com, ,b@y.com' })
