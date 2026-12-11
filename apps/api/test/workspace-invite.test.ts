@@ -131,13 +131,7 @@ describe('초대 수락 판정 (AC-5 · AC-6 · AC-7)', () => {
   it('재발송: 이전 토큰은 무효, 새 토큰으로 수락한다', async () => {
     const email = 'resend@example.com';
     const first = await t.inviteEmail(email);
-    const overview = await t.api(`/workspaces/${WS}/invites`, {
-      session: t.owner,
-    });
-    const { emails } = (await overview.json()) as {
-      emails: { id: string; email: string }[];
-    };
-    const id = emails.find((item) => item.email === email)?.id ?? '';
+    const id = await t.pendingInviteId(email);
     const resent = await t.post(`/workspaces/${WS}/invites/${id}/resend`, {
       session: t.owner,
     });
@@ -199,5 +193,55 @@ describe('초대 수락 판정 (AC-5 · AC-6 · AC-7)', () => {
         AuditAction.InviteLinkRevoke,
       ]),
     );
+  });
+});
+
+describe('초대 메일 (F19)', () => {
+  it('초대 · 다시 보내기마다 그 주소로 메일을 보내고, 메일의 링크로 초대 수락(A03)을 연다', async () => {
+    const email = 'mail@example.com';
+    const before = auth.mailer.sent.length;
+    const token = await t.inviteEmail(email);
+    const created = auth.mailer.sent.slice(before);
+    expect(created).toHaveLength(1);
+    expect(created[0]?.to).toBe(email);
+    expect(created[0]?.subject).toMatch(/에 초대했습니다$/);
+    expect(created[0]?.text).toContain('팀: Acme 팀');
+    expect(created[0]?.text).toContain('팀 역할: member');
+
+    const held = await t.post('/invites/hold', {}, { token });
+    expect(held.status).toBe(201);
+    expect(await held.json()).toMatchObject({
+      workspaceName: 'Acme 팀',
+      email,
+    });
+
+    const resent = await t.post(
+      `/workspaces/${WS}/invites/${await t.pendingInviteId(email)}/resend`,
+      { session: t.owner },
+    );
+    expect(resent.status).toBe(204);
+    expect(auth.mailer.sent.slice(before)).toHaveLength(2);
+    expect(auth.mailer.sent.at(-1)?.to).toBe(email);
+    expect(t.lastMailToken()).not.toBe(token);
+  });
+
+  it('발송이 실패하면 mail.send_failed로 알리고, 남은 초대는 다시 보낼 수 있다', async () => {
+    const email = 'bounce@example.com';
+    auth.mailer.failNext = true;
+    const res = await t.post(
+      `/workspaces/${WS}/invites`,
+      { session: t.owner },
+      { emails: [email], role: 'member' },
+    );
+    expect(res.status).toBe(502);
+    expect(await res.json()).toMatchObject({ code: 'mail.send_failed' });
+
+    const id = await t.pendingInviteId(email);
+    expect(id).not.toBe('');
+    const resent = await t.post(`/workspaces/${WS}/invites/${id}/resend`, {
+      session: t.owner,
+    });
+    expect(resent.status).toBe(204);
+    expect(auth.mailer.sent.at(-1)?.to).toBe(email);
   });
 });

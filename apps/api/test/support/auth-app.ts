@@ -11,11 +11,6 @@ import {
   type OAuthClients,
   type ProviderProfile,
 } from '@/modules/auth/oauth/oauth-client.ts';
-import {
-  INVITE_MAILER,
-  type InviteMail,
-  type InviteMailer,
-} from '@/modules/workspace/invite-mailer.ts';
 
 export const APP_ORIGIN = 'http://app.test';
 export const ALLOWED_EMAIL = 'owner@example.com';
@@ -60,15 +55,11 @@ export class FakeMailer implements Mailer {
     }
     return code;
   }
-}
 
-/** 보낸 초대 메일을 모아 두는 가짜 발송 */
-class FakeInviteMailer implements InviteMailer {
-  readonly sent: InviteMail[] = [];
-
-  sendInvite(mail: InviteMail): Promise<void> {
-    this.sent.push(mail);
-    return Promise.resolve();
+  /** 마지막에 보낸 메일의 초대 수락 링크 */
+  lastInviteUrl(): string {
+    const text = this.sent.at(-1)?.text ?? '';
+    return /http\S+\/invite\/\S+/.exec(text)?.[0] ?? '';
   }
 }
 
@@ -77,7 +68,6 @@ export interface AuthApp {
   baseUrl: string;
   fakes: Record<OAuthProvider, FakeOAuthClient>;
   mailer: FakeMailer;
-  mails: InviteMail[];
 }
 
 export interface AuthAppOptions {
@@ -99,12 +89,9 @@ export async function startAuthApp(
   };
   const clients: OAuthClients = fakes;
   const mailer = new FakeMailer();
-  const inviteMailer = new FakeInviteMailer();
   const builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(OAUTH_CLIENTS)
-    .useValue(clients)
-    .overrideProvider(INVITE_MAILER)
-    .useValue(inviteMailer);
+    .useValue(clients);
   const moduleRef = await (
     realMailer ? builder : builder.overrideProvider(MAILER).useValue(mailer)
   ).compile();
@@ -115,7 +102,6 @@ export async function startAuthApp(
     baseUrl: await app.getUrl(),
     fakes,
     mailer,
-    mails: inviteMailer.sent,
   };
 }
 
