@@ -39,28 +39,6 @@ jobs:
           TURBO_SCM_BASE: origin/${{ github.base_ref }}
       - run: pnpm check:repo
 
-  verify:
-    name: verify-${{ matrix.n }}
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        n: [1, 2, 3, 4, 5, 6]
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm turbo typecheck lint test --filter=!@polaris/api --env-mode=loose
-        env:
-          VITEST_PW_DEBUG: '1'
-      - run: pnpm turbo typecheck lint test --filter=@polaris/api
-
   gitleaks:
     name: gitleaks
     runs-on: ubuntu-latest
