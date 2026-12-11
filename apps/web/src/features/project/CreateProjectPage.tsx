@@ -21,6 +21,8 @@ export interface CreateProjectPageProps {
 export function CreateProjectPage({ ws, onCreated }: CreateProjectPageProps) {
   const [name, setName] = useState('');
   const [key, setKey] = useState('');
+  /** 서버 오류는 그 키를 보낸 때의 것이라, 키를 고치면 지우고 형식 안내로 돌아간다 */
+  const [submittedKey, setSubmittedKey] = useState<string>();
   const done = useCallback(() => onCreated(key), [onCreated, key]);
   const action = useAction(done);
   const trimmed = name.trim();
@@ -28,6 +30,7 @@ export function CreateProjectPage({ ws, onCreated }: CreateProjectPageProps) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    setSubmittedKey(key);
     void action.run(() => projectApi.create(ws, { name: trimmed, key }));
   };
 
@@ -47,7 +50,7 @@ export function CreateProjectPage({ ws, onCreated }: CreateProjectPageProps) {
           value={key}
           suffix={firstIssueLabel(key)}
           help={key && !keyValid ? KEY_RULE : undefined}
-          error={action.message}
+          error={key === submittedKey ? action.message : undefined}
           onChange={(event) => setKey(normalizeKeyInput(event.target.value))}
         />
         <Button
