@@ -62,19 +62,19 @@ function ExpirySelect({
 
 interface MaxUsesInputProps {
   value: string;
-  disabled: boolean;
+  readOnly: boolean;
   onChange: (value: string) => void;
 }
 
-/** 숫자만 받는다. 비우면 제한 없음 */
-function MaxUsesInput({ value, disabled, onChange }: MaxUsesInputProps) {
+/** 숫자만 받는다. 비우면 제한 없음. 만든 뒤에는 읽기 전용이지만 보통 모양(K04-1) */
+function MaxUsesInput({ value, readOnly, onChange }: MaxUsesInputProps) {
   return (
     <Input
       label="최대 사용 횟수"
       inputMode="numeric"
       placeholder="제한 없음"
       value={value}
-      disabled={disabled}
+      readOnly={readOnly}
       onChange={(event) => onChange(event.target.value.replace(/\D/g, ''))}
     />
   );
@@ -105,7 +105,7 @@ function LinkSettingsFields({
       />
       <MaxUsesInput
         value={value.maxUses}
-        disabled={locked}
+        readOnly={locked}
         onChange={(maxUses) => onChange({ maxUses })}
       />
     </div>
