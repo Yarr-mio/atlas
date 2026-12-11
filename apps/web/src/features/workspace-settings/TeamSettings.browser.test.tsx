@@ -5,7 +5,7 @@ import type {
   Member,
 } from '@polaris/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { type Locator, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { AgentGuideEditor } from '@/features/workspace-settings/AgentGuideSection';
 import { AuditSection } from '@/features/workspace-settings/AuditSection';
@@ -128,11 +128,13 @@ describe('F05 초대', () => {
     useCount: 3,
     maxUses: 10,
     expiresAt: '2026-12-15T12:00:00',
+    url: 'https://atlas.example/invite/token',
   };
 
-  it('대기 중 초대를 다시 보내고, 링크를 끈다', async () => {
+  it('대기 중 초대를 다시 보내고, 링크를 복사하고 끈다', async () => {
     const onResend = vi.fn();
     const onRevoke = vi.fn();
+    const onCopy = vi.fn();
     const screen = await render(
       <InvitesView
         emails={[email]}
@@ -140,6 +142,7 @@ describe('F05 초대', () => {
         now={now}
         onResend={onResend}
         onRevoke={onRevoke}
+        onCopy={onCopy}
         onCreateLink={vi.fn()}
       />,
     );
@@ -147,8 +150,30 @@ describe('F05 초대', () => {
     await expect.element(screen.getByText('3 / 10')).toBeVisible();
     await screen.getByRole('button', { name: '다시 보내기' }).click();
     expect(onResend).toHaveBeenCalledWith(email.id);
+    await screen.getByRole('button', { name: '복사' }).click();
+    expect(onCopy).toHaveBeenCalledWith(link.url);
     await screen.getByRole('button', { name: '끄기' }).click();
     expect(onRevoke).toHaveBeenCalledWith(link.id);
+  });
+
+  it('암호문이 없는 옛 링크는 복사 없이 끄기만 보인다', async () => {
+    const screen = await render(
+      <InvitesView
+        emails={[]}
+        links={[{ ...link, url: null }]}
+        now={now}
+        onResend={vi.fn()}
+        onRevoke={vi.fn()}
+        onCopy={vi.fn()}
+        onCreateLink={vi.fn()}
+      />,
+    );
+    await expect
+      .element(screen.getByRole('button', { name: '끄기' }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole('button', { name: '복사' }))
+      .not.toBeInTheDocument();
   });
 });
 
@@ -230,6 +255,11 @@ describe('F07 감사 로그', () => {
         : { body: { items: [ROLE, GUIDE], nextCursor: NEXT_CURSOR } };
     });
   }
+  /** src/ui Select: 칸을 열고 항목을 고른다 */
+  async function pick(panel: Locator, label: string, option: string) {
+    await panel.getByRole('combobox', { name: label }).click();
+    await page.getByRole('option', { name: option }).click();
+  }
   const auditCalls = (calls: { path: string }[]) =>
     calls
       .filter((call) => call.path.startsWith(AUDIT_PATH))
@@ -256,15 +286,15 @@ describe('F07 감사 로그', () => {
     await screen.getByRole('button', { name: '필터' }).click();
     const panel = screen.getByRole('dialog', { name: '감사 로그 필터' });
     await expect.element(panel).toBeVisible();
-    await panel.getByLabelText('사람').selectOptions('준호');
+    await pick(panel, '사람', '준호');
     await expect.element(screen.getByText('대상 1')).not.toBeInTheDocument();
     await expect.element(screen.getByText('대상 3')).toBeVisible();
     await expect
       .element(screen.getByRole('button', { name: '필터 1' }))
       .toBeVisible();
 
-    await panel.getByLabelText('동작').selectOptions('초대 수락');
-    await panel.getByLabelText('기간').selectOptions('최근 7일');
+    await pick(panel, '동작', '초대 수락');
+    await pick(panel, '기간', '최근 7일');
     await expect
       .element(screen.getByRole('button', { name: '필터 3' }))
       .toBeVisible();

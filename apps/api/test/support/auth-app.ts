@@ -1,9 +1,11 @@
 import 'reflect-metadata';
+import { randomBytes } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { OAuthProvider } from '@polaris/schema';
 import { vi } from 'vitest';
 import { AppModule } from '@/app.module.ts';
+import { INVITE_LINK_KEY_BYTES } from '@/common/env/env.ts';
 import { MAILER, type Mailer, type MailMessage } from '@/infra/mail/index.ts';
 import {
   OAUTH_CLIENTS,
@@ -83,6 +85,10 @@ export async function startAuthApp(
   vi.stubEnv('LOG_LEVEL', 'silent');
   vi.stubEnv('APP_ORIGIN', APP_ORIGIN);
   vi.stubEnv('SIGNUP_ALLOWLIST', ALLOWED_EMAIL);
+  vi.stubEnv(
+    'INVITE_LINK_KEY',
+    randomBytes(INVITE_LINK_KEY_BYTES).toString('base64'),
+  );
   const fakes = {
     google: new FakeOAuthClient(),
     github: new FakeOAuthClient(),

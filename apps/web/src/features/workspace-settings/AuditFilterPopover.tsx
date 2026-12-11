@@ -1,7 +1,6 @@
 import { AuditAction, type Member } from '@polaris/schema';
 import { Funnel } from 'lucide-react';
-import { type ReactNode, useId } from 'react';
-import { Button, Popover } from '@/ui';
+import { Button, Popover, Select } from '@/ui';
 import {
   activeAuditFilterCount,
   type AuditFilter,
@@ -11,42 +10,30 @@ import {
 } from '@/features/workspace-settings/audit-filter';
 import { auditActionLabel } from '@/features/workspace-settings/format';
 
-/** select의 "전체" 값. 필터에서는 null */
+/** Select의 "전체" 값. 필터에서는 null */
 const ALL = '';
 const ACTIONS = Object.values(AuditAction);
 const PERIODS = Object.values(AuditPeriod);
 const isAction = (value: string): value is AuditAction =>
   ACTIONS.some((action) => action === value);
-const isPeriod = (value: string): value is AuditPeriod =>
-  PERIODS.some((period) => period === value);
 
-function FilterField({
-  label,
-  value,
-  onChange,
-  children,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  children: ReactNode;
-}) {
-  const id = useId();
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-body-sm font-medium text-text">
-        {label}
-      </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-9 rounded-control border border-border bg-surface px-3 text-body text-text"
-      >
-        {children}
-      </select>
-    </div>
-  );
+const ACTION_OPTIONS = [
+  { value: ALL, label: '모든 동작' },
+  ...ACTIONS.map((action) => ({
+    value: action,
+    label: auditActionLabel(action),
+  })),
+];
+const PERIOD_OPTIONS = PERIODS.map((period) => ({
+  value: period,
+  label: AUDIT_PERIOD_LABEL[period],
+}));
+
+function actorOptions(members: Member[]) {
+  return [
+    { value: ALL, label: '모든 사람' },
+    ...members.map((member) => ({ value: member.userId, label: member.name })),
+  ];
 }
 
 export interface AuditFilterPopoverProps {
@@ -62,50 +49,28 @@ function AuditFilterFields({
 }: AuditFilterPopoverProps) {
   return (
     <>
-      <FilterField
+      <Select
         label="사람"
         value={filter.actor ?? ALL}
+        options={actorOptions(members)}
         onChange={(value) =>
           onChange({ ...filter, actor: value === ALL ? null : value })
         }
-      >
-        <option value={ALL}>모든 사람</option>
-        {members.map((member) => (
-          <option key={member.userId} value={member.userId}>
-            {member.name}
-          </option>
-        ))}
-      </FilterField>
-      <FilterField
+      />
+      <Select
         label="동작"
         value={filter.action ?? ALL}
+        options={ACTION_OPTIONS}
         onChange={(value) =>
           onChange({ ...filter, action: isAction(value) ? value : null })
         }
-      >
-        <option value={ALL}>모든 동작</option>
-        {ACTIONS.map((action) => (
-          <option key={action} value={action}>
-            {auditActionLabel(action)}
-          </option>
-        ))}
-      </FilterField>
-      <FilterField
+      />
+      <Select
         label="기간"
         value={filter.period}
-        onChange={(value) =>
-          onChange({
-            ...filter,
-            period: isPeriod(value) ? value : AuditPeriod.All,
-          })
-        }
-      >
-        {PERIODS.map((period) => (
-          <option key={period} value={period}>
-            {AUDIT_PERIOD_LABEL[period]}
-          </option>
-        ))}
-      </FilterField>
+        options={PERIOD_OPTIONS}
+        onChange={(period) => onChange({ ...filter, period })}
+      />
     </>
   );
 }

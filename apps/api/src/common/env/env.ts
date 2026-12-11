@@ -7,6 +7,9 @@ const DEFAULT_MAIL_FROM = 'no-reply@polaris.local';
 const DEFAULT_MAIL_FROM_NAME = 'Polaris Atlas';
 const LIST_SEPARATOR = ',';
 
+/** AES-256 키 길이. INVITE_LINK_KEY는 이 길이를 base64로 적은 값 */
+export const INVITE_LINK_KEY_BYTES = 32;
+
 /** 쉼표로 나눈 이메일 목록 → 소문자 배열 (빈 값은 버림) */
 const EmailList = z
   .string()
@@ -54,6 +57,15 @@ export const EnvSchema = z
     /** 비우면 AWS SDK 기본 설정(AWS_REGION 등)을 따른다 */
     SES_REGION: OptionalText,
     MAILPIT_URL: z.url().default(DEFAULT_MAILPIT_URL),
+    /** 초대 링크 토큰 암호화 키(AES-256-GCM, 32바이트 base64). F05 복사용 */
+    INVITE_LINK_KEY: z
+      .base64()
+      .refine(
+        (key) => Buffer.from(key, 'base64').length === INVITE_LINK_KEY_BYTES,
+        {
+          message: `${INVITE_LINK_KEY_BYTES}바이트를 base64로 적은 값이어야 한다.`,
+        },
+      ),
   })
   .refine(
     (env) =>

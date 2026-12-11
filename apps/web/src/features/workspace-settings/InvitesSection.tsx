@@ -22,6 +22,7 @@ export interface InvitesViewProps {
   busy?: boolean;
   onResend: (id: string) => void;
   onRevoke: (id: string) => void;
+  onCopy: (url: string) => void;
   onCreateLink: () => void;
 }
 
@@ -82,9 +83,16 @@ interface LinkTableProps {
   now: Date;
   busy?: boolean;
   onRevoke: (id: string) => void;
+  onCopy: (url: string) => void;
 }
 
-function InviteLinksTable({ links, now, busy, onRevoke }: LinkTableProps) {
+function InviteLinksTable({
+  links,
+  now,
+  busy,
+  onRevoke,
+  onCopy,
+}: LinkTableProps) {
   return (
     <SettingsTable label="초대 링크" columns={LINK_COLUMNS}>
       {links.length === 0 && (
@@ -102,6 +110,7 @@ function InviteLinksTable({ links, now, busy, onRevoke }: LinkTableProps) {
             {expiryLabel(link.expiresAt, now)}
           </td>
           <td className="text-right">
+            <CopyButton url={link.url} onCopy={onCopy} />
             <RowButton disabled={busy} onClick={() => onRevoke(link.id)}>
               끄기
             </RowButton>
@@ -110,6 +119,20 @@ function InviteLinksTable({ links, now, busy, onRevoke }: LinkTableProps) {
       ))}
     </SettingsTable>
   );
+}
+
+/** 복사는 다시 꺼낼 수 있는 링크만(암호문이 없는 옛 링크는 url이 null) */
+function CopyButton({
+  url,
+  onCopy,
+}: {
+  url: string | null;
+  onCopy: (url: string) => void;
+}) {
+  if (url === null) {
+    return null;
+  }
+  return <RowButton onClick={() => onCopy(url)}>복사</RowButton>;
 }
 
 function RowButton(props: {
@@ -128,6 +151,7 @@ export function InvitesView({
   busy,
   onResend,
   onRevoke,
+  onCopy,
   onCreateLink,
 }: InvitesViewProps) {
   return (
@@ -160,6 +184,7 @@ export function InvitesView({
           now={now}
           busy={busy}
           onRevoke={onRevoke}
+          onCopy={onCopy}
         />
       </section>
     </div>
@@ -193,6 +218,7 @@ export function InvitesSection({ ws, onCreateLink }: InvitesSectionProps) {
         onRevoke={(id) =>
           void action.run(() => workspaceApi.revokeInvite(ws, id))
         }
+        onCopy={(url) => void navigator.clipboard.writeText(url)}
         onCreateLink={onCreateLink}
       />
     </div>

@@ -5,7 +5,6 @@ import {
   type CreateEmailInvitesInput,
   type CreateInviteLinkInput,
   ErrorCode,
-  type InviteLink,
   type InviteOverview,
   type InviteRole,
 } from '@polaris/schema';
@@ -20,6 +19,11 @@ import {
   type WorkspaceInvite,
 } from '@/infra/prisma/index.ts';
 import { AuditService } from '@/modules/workspace/audit.service.ts';
+import { sealInviteToken } from '@/modules/workspace/invite-link-cipher.ts';
+import {
+  linkCopyUrl,
+  toInviteLink,
+} from '@/modules/workspace/invite-link-view.ts';
 import { inviteMail } from '@/modules/workspace/invite-mail.ts';
 import {
   daysFrom,
@@ -39,16 +43,6 @@ interface Inviter {
 
 type InviteClient = Pick<TenantClient, 'workspaceInvite' | 'auditLog'>;
 
-function toLink(row: WorkspaceInvite): InviteLink {
-  return {
-    id: row.id,
-    role: row.role,
-    useCount: row.useCount,
-    maxUses: row.maxUses,
-    expiresAt: row.expiresAt.toISOString(),
-  };
-}
-
 function linkLabel(input: CreateInviteLinkInput): string {
   return input.maxUses === null
     ? input.role
@@ -63,17 +57,19 @@ export class InvitesService {
   private readonly audit: AuditService;
   private readonly mailer: Mailer;
   private readonly appOrigin: string;
+  private readonly linkKey: Buffer;
 
   constructor(
     @Inject(Database) db: Database,
     @Inject(AuditService) audit: AuditService,
     @Inject(MAILER) mailer: Mailer,
-    @Inject(ENV) env: Pick<Env, 'APP_ORIGIN'>,
+    @Inject(ENV) env: Pick<Env, 'APP_ORIGIN' | 'INVITE_LINK_KEY'>,
   ) {
     this.db = db;
     this.audit = audit;
     this.mailer = mailer;
     this.appOrigin = env.APP_ORIGIN;
+    this.linkKey = Buffer.from(env.INVITE_LINK_KEY, 'base64');
   }
 
   /** 대기 중인 이메일 초대(수락 · 취소 전) + 켜진 링크 */
@@ -99,7 +95,11 @@ export class InvitesService {
             ]
           : [],
       ),
-      links: rows.filter((row) => row.kind === InviteKind.link).map(toLink),
+      links: rows
+        .filter((row) => row.kind === InviteKind.link)
+        .map((row) =>
+          toInviteLink(row, linkCopyUrl(this.linkKey, this.appOrigin, row)),
+        ),
     };
   }
 
@@ -158,13 +158,13 @@ export class InvitesService {
     await this.send([mail]);
   }
 
-  /** 이메일 초대 취소 · 초대 링크 끄기 */
+  /** 이메일 초대 취소 · 초대 링크 끄기. 끈 링크는 암호문도 지워 다시 꺼낼 수 없게 한다 */
   async revoke(actor: WorkspaceActor, inviteId: string): Promise<void> {
     await this.db.tenant(actor.workspaceId).$transaction(async (tx) => {
       const invite = await this.pendingInvite(tx, inviteId);
       await tx.workspaceInvite.updateMany({
         where: { id: invite.id },
-        data: { revokedAt: new Date() },
+        data: { revokedAt: new Date(), tokenCiphertext: null },
       });
       const isLink = invite.kind === InviteKind.link;
       await this.audit.record(tx, {
@@ -185,6 +185,7 @@ export class InvitesService {
     input: CreateInviteLinkInput,
   ): Promise<CreatedInviteLink> {
     const token = newInviteToken();
+    const sealed = sealInviteToken(this.linkKey, token, actor.workspaceId);
     const row = await this.db
       .tenant(actor.workspaceId)
       .$transaction(async (tx) => {
@@ -194,6 +195,7 @@ export class InvitesService {
             kind: InviteKind.link,
             role: input.role,
             tokenHash: hashInviteToken(token),
+            tokenCiphertext: sealed,
             expiresAt: daysFrom(new Date(), input.expiresInDays),
             maxUses: input.maxUses,
             invitedBy: actor.userId,
@@ -209,7 +211,8 @@ export class InvitesService {
         });
         return created;
       });
-    return { link: toLink(row), url: inviteUrl(this.appOrigin, token) };
+    const url = inviteUrl(this.appOrigin, token);
+    return { link: toInviteLink(row, url), url };
   }
 
   private async createEmailInvite(
