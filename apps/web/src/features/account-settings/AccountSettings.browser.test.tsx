@@ -50,9 +50,8 @@ describe('K01 로그인 방법', () => {
     );
     await screen.getByRole('button', { name: '해제' }).nth(1).click();
     expect(onUnlink).toHaveBeenCalledWith(GITHUB.id);
-    await screen
-      .getByRole('combobox', { name: '계정 이메일' })
-      .selectOptions(GITHUB.email);
+    await screen.getByRole('combobox', { name: '계정 이메일' }).click();
+    await screen.getByRole('option', { name: GITHUB.email }).click();
     expect(onChangeEmail).toHaveBeenCalledWith(GITHUB.email);
     await expect.element(screen.getByRole('alert')).toBeVisible();
   });

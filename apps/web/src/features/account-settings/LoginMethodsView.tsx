@@ -1,6 +1,6 @@
 import { type Identity, LoginProvider, OAuthProvider } from '@polaris/schema';
 import type { ReactNode } from 'react';
-import { Badge, Button } from '@/ui';
+import { Badge, Button, Select } from '@/ui';
 import { linkUrl, PROVIDER_LABEL, ProviderGlyph } from '@/features/auth';
 import { SettingsCard } from '@/features/account-settings/SettingsCard';
 
@@ -112,19 +112,18 @@ function AccountEmailCard(props: AccountEmailCardProps) {
   const { identities, accountEmail, busy, onChangeEmail } = props;
   return (
     <SettingsCard title="계정 이메일">
-      <select
-        aria-label="계정 이메일"
+      <Select
+        label="계정 이메일"
+        hideLabel
         value={accountEmail}
+        options={verifiedEmails(identities).map((email) => ({
+          value: email,
+          label: email,
+        }))}
         disabled={busy}
-        onChange={(event) => onChangeEmail(event.target.value)}
-        className="h-9 w-fit rounded-control border border-border bg-surface px-3 text-body text-text"
-      >
-        {verifiedEmails(identities).map((email) => (
-          <option key={email} value={email}>
-            {email}
-          </option>
-        ))}
-      </select>
+        onChange={onChangeEmail}
+        className="w-fit"
+      />
     </SettingsCard>
   );
 }
