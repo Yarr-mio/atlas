@@ -148,9 +148,11 @@ describe('F06 에이전트 지침', () => {
         onSave={vi.fn()}
       />,
     );
-    await expect
-      .element(screen.getByRole('textbox', { name: '에이전트 지침' }))
-      .toHaveAttribute('readonly');
+    const editor = screen.getByRole('textbox', { name: '에이전트 지침' });
+    await expect.element(editor).toHaveAttribute('readonly');
+    expect(getComputedStyle(editor.element()).fontFamily).toMatch(
+      /^"JetBrains Mono"/,
+    );
     await expect
       .element(screen.getByRole('button', { name: '저장' }))
       .not.toBeInTheDocument();

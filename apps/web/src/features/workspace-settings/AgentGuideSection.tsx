@@ -58,7 +58,7 @@ export function AgentGuideEditor({
           readOnly={!editable}
           maxLength={AGENT_GUIDE_MAX}
           onChange={(event) => setDraft(event.target.value)}
-          className="min-h-80 resize-y bg-transparent p-4 font-mono text-body-sm text-text outline-none"
+          className="min-h-80 resize-y bg-transparent p-4 font-mono text-code text-text outline-none"
         />
         <span className="self-end px-4 pb-3 text-caption text-text-tertiary">
           {NUMBER_FORMAT.format(draft.length)} /{' '}
