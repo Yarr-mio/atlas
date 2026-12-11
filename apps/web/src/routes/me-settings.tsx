@@ -3,7 +3,7 @@ import {
   AccountSettingsPage,
   parseSettingsSearch,
 } from '@/features/account-settings';
-import { rootRoute } from '@/routes/root';
+import { shellRoute } from '@/routes/shell';
 
 function MeSettingsRoute() {
   const search = meSettingsRoute.useSearch();
@@ -20,8 +20,9 @@ function MeSettingsRoute() {
 }
 
 export const meSettingsRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/me/settings',
+  getParentRoute: () => shellRoute,
+  path: 'me/settings',
+  staticData: { crumb: '개인 설정' },
   validateSearch: parseSettingsSearch,
   component: MeSettingsRoute,
 });

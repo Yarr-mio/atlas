@@ -38,5 +38,7 @@ declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
     area?: AppArea;
     crumb?: string;
+    /** B01: 상단 바 프로젝트 전환 글자가 "모든 프로젝트" */
+    allProjects?: boolean;
   }
 }

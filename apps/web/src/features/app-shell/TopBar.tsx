@@ -1,6 +1,8 @@
 import { Bell, ChevronDown, Kanban, Search } from 'lucide-react';
 import { ProjectMenu } from '@/features/app-shell/ProjectMenu';
+import type { ShellScope } from '@/features/app-shell/shell-scope';
 import { useBreadcrumb } from '@/features/app-shell/use-breadcrumb';
+import { useSwitcherLabel } from '@/features/app-shell/use-switcher-label';
 import { Button, IconButton } from '@/ui';
 
 function Breadcrumb() {
@@ -56,11 +58,23 @@ function TopBarActions() {
   );
 }
 
-/** Atlas/TopBar */
-export function TopBar() {
+export interface TopBarProps {
+  scope: ShellScope;
+}
+
+/** Atlas/TopBar. 팀이 없으면 프로젝트 전환이 없다 */
+export function TopBar({ scope }: TopBarProps) {
+  const label = useSwitcherLabel(scope.project);
   return (
     <header className="flex h-13 shrink-0 items-center gap-3 border-b border-border-subtle bg-surface px-4">
-      <ProjectMenu />
+      {scope.ws && (
+        <ProjectMenu
+          ws={scope.ws}
+          teamName={scope.workspace?.name ?? scope.ws}
+          projectKey={scope.project?.projectKey}
+          label={label}
+        />
+      )}
       <Breadcrumb />
       <TopBarActions />
     </header>

@@ -8,7 +8,11 @@ import { render } from 'vitest-browser-react';
 import type { ShellData } from '@/features/app-shell';
 import { routeTree } from '@/routes/route-tree';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
-import { stubApi } from '@/shared/testing/stub-api';
+import {
+  type ApiCall,
+  type ApiReply,
+  stubApi,
+} from '@/shared/testing/stub-api';
 
 const PROJECT_PATH = '/w/polaris/p/ATLAS';
 
@@ -180,13 +184,6 @@ describe('앱 틀', () => {
     expect(pathname(router)).toBe('/w/polaris/projects/new');
   });
 
-  it('계정 메뉴의 개인 설정은 /me/settings로 간다', async () => {
-    const { screen, router } = await renderAt(`${PROJECT_PATH}/planning/prd`);
-    await screen.getByRole('button', { name: '민석' }).click();
-    await screen.getByRole('menuitem', { name: '개인 설정' }).click();
-    await expect.poll(() => pathname(router)).toBe('/me/settings');
-  });
-
   it('팀 메뉴에서 팀 설정 · 새 팀 만들기로 간다', async () => {
     const { screen, router } = await renderAt(`${PROJECT_PATH}/planning/prd`);
     await screen.getByRole('button', { name: /Polaris 팀/ }).click();
@@ -211,5 +208,129 @@ describe('앱 틀', () => {
   it('로그인 안 한 채 앱 경로에 오면 /login으로 보낸다', async () => {
     const { router } = await renderAt(`${PROJECT_PATH}/docs`, null);
     await expect.poll(() => pathname(router)).toBe('/login');
+  });
+});
+
+const ME = {
+  id: '0193a000-0000-7000-8000-000000000001',
+  name: '민석',
+  email: 'minseok@example.com',
+  avatarUrl: null,
+};
+const TEAM = {
+  id: '0193a000-0000-7000-8000-0000000000aa',
+  slug: 'polaris',
+  name: 'Polaris 팀',
+  role: 'owner',
+};
+
+/** 프로젝트 읽기 + 개인 설정(/me) · 팀 설정(팀 · 멤버) */
+function outsideScreensApi() {
+  const projects = readProjects(fakeProjects());
+  const replies: Record<string, ApiReply> = {
+    '/me': { body: ME },
+    '/workspaces/polaris': { body: TEAM },
+    '/workspaces/polaris/members': { body: { items: [] } },
+  };
+  return stubApi((call: ApiCall) => replies[call.path] ?? projects(call));
+}
+
+describe('앱 틀 안의 B01 · 팀 설정 · 개인 설정', () => {
+  beforeEach(() => {
+    outsideScreensApi();
+  });
+
+  it('B01은 직전 프로젝트 사이드바와 함께 그리고, 사이드바로 프로젝트에 돌아간다', async () => {
+    const { screen, router } = await renderAt(`${PROJECT_PATH}/planning/ia`);
+    await screen.getByRole('button', { name: 'ATLAS' }).click();
+    await screen.getByRole('menuitem', { name: '모든 프로젝트' }).click();
+
+    await expect
+      .element(screen.getByRole('heading', { name: '프로젝트' }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole('button', { name: '모든 프로젝트' }))
+      .toBeVisible();
+    await screen.getByRole('link', { name: 'PRD' }).click();
+    expect(pathname(router)).toBe(`${PROJECT_PATH}/planning/prd`);
+  });
+
+  it('팀 설정은 경로에 팀 설정을 보이고, 상단 바 프로젝트 전환으로 돌아간다', async () => {
+    const { screen, router } = await renderAt(`${PROJECT_PATH}/planning/prd`);
+    await screen.getByRole('button', { name: /Polaris 팀/ }).click();
+    await screen.getByRole('menuitem', { name: '팀 설정 · 멤버' }).click();
+
+    await expect
+      .element(screen.getByRole('heading', { name: '팀 설정' }))
+      .toBeVisible();
+    expect(pathname(router)).toBe('/w/polaris/settings');
+    await expect
+      .element(screen.getByRole('navigation', { name: '경로' }))
+      .toHaveTextContent('/팀 설정');
+    await expect
+      .element(screen.getByRole('link', { name: '프로젝트 설정' }))
+      .toBeVisible();
+
+    await screen.getByRole('button', { name: 'ATLAS' }).click();
+    await screen.getByRole('menuitemradio', { name: /MIO/ }).click();
+    await expect
+      .poll(() => pathname(router))
+      .toBe('/w/polaris/p/MIO/planning/prd');
+  });
+
+  it('개인 설정은 경로에 개인 설정을 보이고, 사이드바로 프로젝트에 돌아간다', async () => {
+    const { screen, router } = await renderAt(`${PROJECT_PATH}/docs`);
+    await screen.getByRole('button', { name: '민석' }).click();
+    await screen.getByRole('menuitem', { name: '개인 설정' }).click();
+
+    await expect
+      .element(screen.getByRole('heading', { name: '개인 설정' }))
+      .toBeVisible();
+    expect(pathname(router)).toBe('/me/settings');
+    await expect
+      .element(screen.getByRole('navigation', { name: '경로' }))
+      .toHaveTextContent('/개인 설정');
+    await expect
+      .element(
+        screen
+          .getByRole('navigation', { name: '영역' })
+          .getByRole('link', { name: '개발' }),
+      )
+      .toHaveAttribute('aria-current', 'page');
+
+    await screen.getByRole('link', { name: '휴지통' }).click();
+    expect(pathname(router)).toBe(`${PROJECT_PATH}/trash`);
+  });
+
+  it('프로젝트를 거치지 않고 들어오면 팀 · 계정만 보이고, 프로젝트 전환으로 들어간다', async () => {
+    const { screen, router } = await renderAt('/w/polaris/settings');
+    await expect
+      .element(screen.getByRole('heading', { name: '팀 설정' }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole('navigation', { name: '영역' }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole('button', { name: /Polaris 팀/ }))
+      .toBeVisible();
+
+    await screen.getByRole('button', { name: '모든 프로젝트' }).click();
+    await screen.getByRole('menuitemradio', { name: /ATLAS/ }).click();
+    await expect
+      .poll(() => pathname(router))
+      .toBe(`${PROJECT_PATH}/planning/prd`);
+    await expect
+      .element(screen.getByRole('navigation', { name: '영역' }))
+      .toBeVisible();
+  });
+
+  it('바로 들어온 개인 설정은 첫 팀을 보인다', async () => {
+    const { screen } = await renderAt('/me/settings');
+    await expect
+      .element(screen.getByRole('heading', { name: '개인 설정' }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole('button', { name: /Polaris 팀/ }))
+      .toBeVisible();
   });
 });

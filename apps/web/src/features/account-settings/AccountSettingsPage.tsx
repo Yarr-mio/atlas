@@ -54,7 +54,7 @@ export function AccountSettingsPage({
     return null;
   }
   return (
-    <div className="flex min-h-screen flex-col bg-surface-subtle">
+    <div className="flex min-h-full flex-col bg-surface-subtle">
       <header className="flex flex-col gap-4 border-b border-border bg-surface px-7 pt-6">
         <div className="flex items-center gap-3">
           <span className="flex size-8 items-center justify-center rounded-control bg-surface-muted text-icon">

@@ -3,6 +3,7 @@ import {
   AREA_TITLE,
   isPlanningKind,
   OnHoldNotice,
+  useForgetProject,
   useTeamName,
 } from '@/features/app-shell';
 import { ProjectSettingsPage } from '@/features/project';
@@ -49,14 +50,16 @@ export const trashRoute = createRoute({
 function ProjectSettingsRoute() {
   const { ws, projectKey } = projectSettingsRoute.useParams();
   const navigate = useNavigate();
+  const forgetProject = useForgetProject();
   return (
     <ProjectSettingsPage
       ws={ws}
       projectKey={projectKey}
       teamName={useTeamName(ws)}
-      onDeleted={() =>
-        void navigate({ to: '/w/$ws/projects', params: { ws }, replace: true })
-      }
+      onDeleted={() => {
+        forgetProject({ ws, projectKey });
+        void navigate({ to: '/w/$ws/projects', params: { ws }, replace: true });
+      }}
     />
   );
 }

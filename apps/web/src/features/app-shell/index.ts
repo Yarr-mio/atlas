@@ -1,4 +1,5 @@
 export { AppShell } from '@/features/app-shell/AppShell';
+export { useForgetProject } from '@/features/app-shell/last-project';
 export { OnHoldNotice } from '@/features/app-shell/OnHoldNotice';
 export { useTeamName } from '@/features/app-shell/shell-data';
 export {

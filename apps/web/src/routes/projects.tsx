@@ -2,6 +2,7 @@ import { createRoute, useNavigate } from '@tanstack/react-router';
 import { useTeamName } from '@/features/app-shell';
 import { CreateProjectPage, ProjectListPage } from '@/features/project';
 import { authedRoute } from '@/routes/authed';
+import { shellRoute } from '@/routes/shell';
 
 function ProjectListRoute() {
   const { ws } = projectListRoute.useParams();
@@ -26,8 +27,9 @@ function CreateProjectRoute() {
 
 /** B01 */
 export const projectListRoute = createRoute({
-  getParentRoute: () => authedRoute,
+  getParentRoute: () => shellRoute,
   path: 'w/$ws/projects',
+  staticData: { allProjects: true },
   component: ProjectListRoute,
 });
 

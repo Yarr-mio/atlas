@@ -30,7 +30,7 @@ export function ProjectListPage({ ws, teamName }: ProjectListPageProps) {
   const { data: projects, error } = useProjects(ws);
 
   return (
-    <div className="flex min-h-screen flex-col bg-surface-subtle">
+    <div className="flex min-h-full flex-col bg-surface-subtle">
       <header className="flex items-center gap-3 border-b border-border-subtle bg-surface px-8 py-6">
         <span className="flex size-8 items-center justify-center rounded-control bg-surface-muted text-icon [&_svg]:size-5">
           <Layers aria-hidden />
@@ -44,7 +44,7 @@ export function ProjectListPage({ ws, teamName }: ProjectListPageProps) {
         </div>
         <NewProjectLink ws={ws} />
       </header>
-      <main className="p-8">
+      <div className="p-8">
         {error && (
           <p role="alert" className="text-body-sm text-text-danger">
             {error.message}
@@ -62,7 +62,7 @@ export function ProjectListPage({ ws, teamName }: ProjectListPageProps) {
             </li>
           ))}
         </ul>
-      </main>
+      </div>
     </div>
   );
 }
