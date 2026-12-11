@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { Badge, Button, cx } from '@/ui';
 import { FOCUS_RING } from '@/ui/focus';
 import { AuthCard } from '@/features/auth/AuthCard';
+import { EmailMismatchCard } from '@/features/auth/EmailMismatchCard';
 import { ProviderButton } from '@/features/auth/ProviderButton';
 import { ProviderGlyph } from '@/features/auth/ProviderGlyph';
 import {
@@ -111,6 +112,20 @@ function IdentityTaken({ onUseOtherAccount }: LoginNoticeCardProps) {
   );
 }
 
+/** K03: 이메일 초대를 연 채 다른 주소로 가입하려 함. 계정은 만들지 않았다 (제품 판단 1) */
+function InviteEmailMismatch({
+  notice,
+  onUseOtherAccount,
+}: LoginNoticeCardProps) {
+  return (
+    <EmailMismatchCard
+      invitedEmail={notice.invitedEmail ?? ''}
+      accountEmail={notice.email ?? ''}
+      onOtherAccount={onUseOtherAccount}
+    />
+  );
+}
+
 const VIEWS: Record<
   LoginRejection,
   (props: LoginNoticeCardProps) => ReactNode
@@ -119,9 +134,10 @@ const VIEWS: Record<
   verified_email_required: VerifiedEmailRequired,
   invite_required: InviteRequired,
   identity_taken: IdentityTaken,
+  invite_email_mismatch: InviteEmailMismatch,
 };
 
-/** 막힌 로그인 안내 (K02 · K05 · 초대 필요) */
+/** 막힌 로그인 안내 (K02 · K03 · K05 · 초대 필요) */
 export function LoginNoticeCard(props: LoginNoticeCardProps) {
   const View = VIEWS[props.notice.reason];
   return <View {...props} />;
