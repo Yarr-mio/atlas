@@ -13,26 +13,29 @@ import {
   trashRoute,
 } from '@/routes/project-areas';
 import { rootRoute } from '@/routes/root';
+import { shellRoute } from '@/routes/shell';
 import { createTeamRoute, teamSettingsRoute } from '@/routes/team';
 
 export const routeTree = rootRoute.addChildren([
   loginRoute,
-  meSettingsRoute,
   inviteRoute,
   holdInviteRoute,
   authedRoute.addChildren([
     indexRoute,
     createTeamRoute,
-    teamSettingsRoute,
-    projectListRoute,
     createProjectRoute,
-    projectRoute.addChildren([
-      projectIndexRoute,
-      planningRoute,
-      devDocsRoute,
-      qaRoute,
-      trashRoute,
-      projectSettingsRoute,
+    shellRoute.addChildren([
+      projectListRoute,
+      teamSettingsRoute,
+      meSettingsRoute,
+      projectRoute.addChildren([
+        projectIndexRoute,
+        planningRoute,
+        devDocsRoute,
+        qaRoute,
+        trashRoute,
+        projectSettingsRoute,
+      ]),
     ]),
   ]),
 ]);

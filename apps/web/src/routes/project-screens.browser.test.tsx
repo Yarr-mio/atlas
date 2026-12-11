@@ -188,7 +188,7 @@ describe('F08 프로젝트 설정 · 일반', () => {
     });
   });
 
-  it('확인 창을 거쳐 삭제하면 프로젝트 목록으로 간다', async () => {
+  it('확인 창을 거쳐 삭제하면 프로젝트 목록으로 가고 사이드바가 그 프로젝트를 잊는다', async () => {
     const calls = projectApi();
     const { screen, router } = await renderAt('/w/polaris/p/ATLAS/settings');
     await screen.getByRole('button', { name: '프로젝트 삭제…' }).click();
@@ -199,6 +199,9 @@ describe('F08 프로젝트 설정 · 일반', () => {
     await expect.poll(() => pathname(router)).toBe('/w/polaris/projects');
     await expect
       .element(screen.getByRole('link', { name: /Polaris Atlas/ }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole('link', { name: '프로젝트 설정' }))
       .not.toBeInTheDocument();
     expect(calls.some((call) => call.method === HttpMethod.Delete)).toBe(true);
   });

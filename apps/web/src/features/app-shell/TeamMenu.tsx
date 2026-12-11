@@ -9,7 +9,6 @@ import {
   teamSettingsLink,
 } from '@/features/app-shell/team-links';
 import { TeamMark } from '@/features/app-shell/TeamMark';
-import { useCurrentProject } from '@/features/app-shell/use-current-project';
 import { cx, Menu, MenuItem, MenuSeparator } from '@/ui';
 import { FOCUS_RING } from '@/ui/focus';
 
@@ -38,10 +37,14 @@ function TeamTrigger({
   );
 }
 
+export interface TeamMenuProps {
+  ws: string;
+  workspace: ShellWorkspace | undefined;
+}
+
 /** G01 팀 선택 · 새 팀 만들기(A04) · 팀 설정(F04) */
-export function TeamMenu() {
+export function TeamMenu({ ws, workspace }: TeamMenuProps) {
   const { workspaces } = useShellData();
-  const { ws, workspace } = useCurrentProject();
   const navigate = useNavigate();
 
   return (

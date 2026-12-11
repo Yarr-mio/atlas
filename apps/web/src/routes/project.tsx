@@ -1,11 +1,10 @@
 import { createRoute, redirect } from '@tanstack/react-router';
-import { AppShell, DEFAULT_PLANNING_KIND } from '@/features/app-shell';
-import { authedRoute } from '@/routes/authed';
+import { DEFAULT_PLANNING_KIND } from '@/features/app-shell';
+import { shellRoute } from '@/routes/shell';
 
 export const projectRoute = createRoute({
-  getParentRoute: () => authedRoute,
+  getParentRoute: () => shellRoute,
   path: 'w/$ws/p/$projectKey',
-  component: AppShell,
 });
 
 /** 프로젝트 첫 화면은 기획 문서(IA-5) */

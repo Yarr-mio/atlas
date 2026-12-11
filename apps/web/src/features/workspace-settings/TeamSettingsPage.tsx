@@ -168,7 +168,7 @@ export function TeamSettingsPage({
   const canInvite = allowed(team, 'member.invite');
 
   return (
-    <div className="flex min-h-screen flex-col bg-surface-subtle">
+    <div className="flex min-h-full flex-col bg-surface-subtle">
       <TeamSettingsHeader
         name={team.name}
         onInvite={canInvite ? () => dialog.show(TeamDialog.Invite) : undefined}

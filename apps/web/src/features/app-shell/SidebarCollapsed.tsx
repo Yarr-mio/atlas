@@ -17,8 +17,8 @@ import {
 } from '@/features/app-shell/project-links';
 import type { ProjectParams } from '@/features/app-shell/project-links';
 import { useShellData } from '@/features/app-shell/shell-data';
+import type { ShellScope } from '@/features/app-shell/shell-scope';
 import { TeamMark } from '@/features/app-shell/TeamMark';
-import { useCurrentProject } from '@/features/app-shell/use-current-project';
 import { Avatar, IconButton } from '@/ui';
 
 const AREA_ICON: Record<AppArea, ReactNode> = {
@@ -31,33 +31,15 @@ function Divider() {
   return <div className="h-px w-6 shrink-0 bg-border-subtle" />;
 }
 
-export interface SidebarCollapsedProps {
-  params: ProjectParams;
-  area: AppArea;
-  onExpand: () => void;
-}
-
-/** Atlas/Sidebar Collapsed (I06) */
-export function SidebarCollapsed({
+function ProjectIcons({
   params,
   area,
-  onExpand,
-}: SidebarCollapsedProps) {
-  const { me } = useShellData();
-  const { workspace, ws } = useCurrentProject();
-
+}: {
+  params: ProjectParams;
+  area: AppArea;
+}) {
   return (
-    <aside
-      aria-label="사이드바"
-      className="flex h-full w-14 shrink-0 flex-col items-center gap-2 border-r border-border-subtle bg-surface-subtle py-3"
-    >
-      <span
-        className="flex size-8 items-center justify-center"
-        title={workspace?.name ?? ws}
-      >
-        <TeamMark name={workspace?.name ?? ws} />
-      </span>
-      <Divider />
+    <>
       <nav aria-label="영역" className="flex flex-col gap-1">
         {APP_AREAS.map((item) => (
           <IconNavItem
@@ -80,6 +62,46 @@ export function SidebarCollapsed({
         icon={<Settings aria-hidden />}
         label="프로젝트 설정"
       />
+    </>
+  );
+}
+
+export interface SidebarCollapsedProps {
+  scope: ShellScope;
+  area: AppArea;
+  onExpand: () => void;
+}
+
+/** Atlas/Sidebar Collapsed (I06). 프로젝트가 정해지지 않은 화면은 팀 · 계정만 */
+export function SidebarCollapsed({
+  scope,
+  area,
+  onExpand,
+}: SidebarCollapsedProps) {
+  const { me } = useShellData();
+  const teamName = scope.workspace?.name ?? scope.ws;
+
+  return (
+    <aside
+      aria-label="사이드바"
+      className="flex h-full w-14 shrink-0 flex-col items-center gap-2 border-r border-border-subtle bg-surface-subtle py-3"
+    >
+      {teamName && (
+        <>
+          <span
+            className="flex size-8 items-center justify-center"
+            title={teamName}
+          >
+            <TeamMark name={teamName} />
+          </span>
+          <Divider />
+        </>
+      )}
+      {scope.project ? (
+        <ProjectIcons params={scope.project} area={area} />
+      ) : (
+        <div className="flex-1" />
+      )}
       <Divider />
       <Avatar name={me.name} size={24} />
       <IconButton

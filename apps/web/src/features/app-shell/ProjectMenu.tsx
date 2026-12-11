@@ -7,7 +7,6 @@ import {
   projectListLink,
 } from '@/features/app-shell/project-links';
 import { matchesProject } from '@/features/app-shell/project-search';
-import { useCurrentProject } from '@/features/app-shell/use-current-project';
 import { useProjects } from '@/features/project';
 import { cx, Input, MenuItem, MenuSeparator, Popover } from '@/ui';
 import { FOCUS_RING } from '@/ui/focus';
@@ -15,7 +14,7 @@ import { FOCUS_RING } from '@/ui/focus';
 interface ProjectListProps {
   ws: string;
   query: string;
-  current: string;
+  current: string | undefined;
   onSelect: (projectKey: string) => void;
 }
 
@@ -57,9 +56,22 @@ function ProjectMenuFooter({ ws, close }: { ws: string; close: () => void }) {
   );
 }
 
+export interface ProjectMenuProps {
+  ws: string;
+  teamName: string;
+  /** 사이드바가 보이는 프로젝트. 목록에서 선택 표시 */
+  projectKey: string | undefined;
+  /** 버튼 글자: 프로젝트 키, B01 · 프로젝트가 없으면 "모든 프로젝트" */
+  label: string;
+}
+
 /** G02 프로젝트 선택 */
-export function ProjectMenu() {
-  const { ws, projectKey, workspace } = useCurrentProject();
+export function ProjectMenu({
+  ws,
+  teamName,
+  projectKey,
+  label,
+}: ProjectMenuProps) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
 
@@ -77,7 +89,7 @@ export function ProjectMenu() {
           )}
           {...props}
         >
-          {projectKey}
+          {label}
           <ChevronsUpDown aria-hidden className="size-3.5 text-icon-subtle" />
         </button>
       )}
@@ -92,7 +104,7 @@ export function ProjectMenu() {
             onChange={(event) => setQuery(event.target.value)}
           />
           <p className="px-2 pt-2 pb-1 text-caption text-text-tertiary">
-            {workspace?.name ?? ws}
+            {teamName}
           </p>
           <ProjectList
             ws={ws}

@@ -5,6 +5,7 @@ import {
   TeamSettingsPage,
 } from '@/features/workspace-settings';
 import { authedRoute } from '@/routes/authed';
+import { shellRoute } from '@/routes/shell';
 
 function CreateTeamRoute() {
   const navigate = useNavigate();
@@ -52,8 +53,9 @@ function TeamSettingsRoute() {
 
 /** F04 ~ F07 팀 설정 */
 export const teamSettingsRoute = createRoute({
-  getParentRoute: () => authedRoute,
+  getParentRoute: () => shellRoute,
   path: 'w/$ws/settings',
+  staticData: { crumb: '팀 설정' },
   validateSearch: parseTeamSettingsSearch,
   component: TeamSettingsRoute,
 });
