@@ -1,6 +1,8 @@
-import { useCallback } from 'react';
+import type { Member } from '@polaris/schema';
+import { useCallback, useState } from 'react';
 import { workspaceApi } from '@/features/workspace-settings/api';
 import { MembersTable } from '@/features/workspace-settings/MembersTable';
+import { RemoveMemberDialog } from '@/features/workspace-settings/RemoveMemberDialog';
 import { useAction } from '@/shared/use-action';
 import { useResource } from '@/shared/use-resource';
 
@@ -9,11 +11,18 @@ export interface MembersSectionProps {
   manageable: boolean;
 }
 
-/** F04 팀 설정 > 멤버 */
+/** F04 팀 설정 > 멤버. 내보내기는 확인 창을 거친다 */
 export function MembersSection({ ws, manageable }: MembersSectionProps) {
   const load = useCallback(() => workspaceApi.members(ws), [ws]);
   const members = useResource(load);
-  const action = useAction(members.reload);
+  const { reload } = members;
+  const action = useAction(reload);
+  const [removing, setRemoving] = useState<Member>();
+  const removed = useCallback(() => {
+    setRemoving(undefined);
+    reload();
+  }, [reload]);
+  const removal = useAction(removed);
 
   return (
     <div className="flex flex-col gap-3">
@@ -29,8 +38,15 @@ export function MembersSection({ ws, manageable }: MembersSectionProps) {
         onChangeRole={(userId, role) =>
           void action.run(() => workspaceApi.changeRole(ws, userId, role))
         }
-        onRemove={(userId) =>
-          void action.run(() => workspaceApi.removeMember(ws, userId))
+        onRemove={setRemoving}
+      />
+      <RemoveMemberDialog
+        member={removing}
+        busy={removal.busy}
+        error={removal.message}
+        onCancel={() => setRemoving(undefined)}
+        onConfirm={(member) =>
+          void removal.run(() => workspaceApi.removeMember(ws, member.userId))
         }
       />
     </div>
