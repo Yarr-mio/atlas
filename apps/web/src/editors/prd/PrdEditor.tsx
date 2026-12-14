@@ -4,9 +4,11 @@ import { useEffect } from 'react';
 import type * as Y from 'yjs';
 import { routeEditorWrites } from '@/editors/prd/editor-origin';
 import { PrdInfoTable } from '@/editors/prd/PrdInfoTable';
+import { PrdSectionList } from '@/editors/prd/PrdSectionList';
 import { PrdToc } from '@/editors/prd/PrdToc';
-import { SectionEditor } from '@/editors/prd/SectionEditor';
+import { RequirementLinksPanel } from '@/editors/prd/RequirementLinksPanel';
 import { useImageInsert } from '@/editors/prd/use-image-insert';
+import { useRequirementSelection } from '@/editors/prd/use-requirement-selection';
 import type { AssetTarget } from '@/shared/asset-upload';
 import { useDocSelector } from '@/shared/collab';
 import type { UndoOrigin } from '@/shared/undo';
@@ -29,6 +31,7 @@ export function PrdEditor({ doc, undoOrigin, assets }: PrdEditorProps) {
   const sections = useDocSelector(doc, selectPrdSections);
   const { tools, fileInputRef, onPicked, message, clearMessage } =
     useImageInsert(assets);
+  const requirement = useRequirementSelection(doc);
 
   useEffect(() => routeEditorWrites(doc, undoOrigin), [doc, undoOrigin]);
 
@@ -45,12 +48,13 @@ export function PrdEditor({ doc, undoOrigin, assets }: PrdEditorProps) {
         <PrdInfoTable doc={doc} undoOrigin={undoOrigin} />
         <hr className="border-border-subtle" />
         <PrdToc sections={sections} />
-        {sections.map((section) => (
-          <div key={section.id} className="flex flex-col gap-8">
-            <hr className="border-border-subtle" />
-            <SectionEditor doc={doc} section={section} tools={tools} />
-          </div>
-        ))}
+        <PrdSectionList
+          doc={doc}
+          undoOrigin={undoOrigin}
+          sections={sections}
+          tools={tools}
+          requirement={requirement}
+        />
       </article>
       <input
         ref={fileInputRef}
@@ -63,6 +67,13 @@ export function PrdEditor({ doc, undoOrigin, assets }: PrdEditorProps) {
           event.target.value = '';
         }}
       />
+      {requirement.selectedId && (
+        <RequirementLinksPanel
+          doc={doc}
+          rowId={requirement.selectedId}
+          onClose={requirement.clear}
+        />
+      )}
       {message && (
         <div className="fixed bottom-6 left-1/2 z-20 -translate-x-1/2">
           <Toast tone="danger" onDismiss={clearMessage}>
