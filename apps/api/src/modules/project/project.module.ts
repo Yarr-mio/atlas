@@ -8,5 +8,6 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
   imports: [AuthModule, WorkspaceModule],
   controllers: [ProjectController],
   providers: [ProjectService],
+  exports: [ProjectService],
 })
 export class ProjectModule {}
