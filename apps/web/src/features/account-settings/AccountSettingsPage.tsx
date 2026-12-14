@@ -1,18 +1,19 @@
 import type { LoginRejection, Me } from '@polaris/schema';
 import { User } from 'lucide-react';
-import { type ReactNode, useCallback } from 'react';
+import type { ReactNode } from 'react';
 import { cx } from '@/ui';
 import { FOCUS_RING } from '@/ui/focus';
-import { accountApi } from '@/features/account-settings/api';
 import { DevicesSection } from '@/features/account-settings/DevicesSection';
 import { LoginMethodsSection } from '@/features/account-settings/LoginMethodsSection';
 import { ProfileSection } from '@/features/account-settings/ProfileSection';
+import { useMe } from '@/features/account-settings/queries';
 import {
   SETTINGS_TAB_LABEL,
   SETTINGS_TABS,
   type SettingsTab,
 } from '@/features/account-settings/settings-search';
-import { useResource } from '@/shared/use-resource';
+import { meKeys } from '@/shared/query/keys';
+import { useInvalidate } from '@/shared/query/query-client';
 
 export interface AccountSettingsPageProps {
   tab: SettingsTab;
@@ -48,8 +49,8 @@ export function AccountSettingsPage({
   linkError,
   onTabChange,
 }: AccountSettingsPageProps) {
-  const load = useCallback(() => accountApi.me(), []);
-  const me = useResource(load);
+  const me = useMe();
+  const invalidate = useInvalidate();
   if (!me.data) {
     return null;
   }
@@ -93,7 +94,7 @@ export function AccountSettingsPage({
           tab={tab}
           me={me.data}
           linkError={linkError}
-          onChanged={me.reload}
+          onChanged={() => invalidate(meKeys.profile)}
         />
       </section>
     </div>

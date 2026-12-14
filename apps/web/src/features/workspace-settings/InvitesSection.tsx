@@ -1,16 +1,17 @@
 import type { EmailInvite, InviteLink } from '@polaris/schema';
 import { Link2 } from 'lucide-react';
-import { useCallback } from 'react';
 import { Button } from '@/ui';
 import { workspaceApi } from '@/features/workspace-settings/api';
 import { expiryLabel } from '@/features/workspace-settings/format';
+import { useInvites } from '@/features/workspace-settings/queries';
 import { RoleBadge } from '@/features/workspace-settings/RoleBadge';
 import {
   EmptyRow,
   SettingsTable,
 } from '@/features/workspace-settings/SettingsTable';
+import { wsKeys } from '@/shared/query/keys';
+import { useInvalidate } from '@/shared/query/query-client';
 import { useAction } from '@/shared/use-action';
-import { useResource } from '@/shared/use-resource';
 
 const EMAIL_COLUMNS = ['이메일', '역할', '보낸 사람', '만료', ''];
 const LINK_COLUMNS = ['역할', '사용', '만료', ''];
@@ -197,9 +198,9 @@ export interface InvitesSectionProps {
 }
 
 export function InvitesSection({ ws, onCreateLink }: InvitesSectionProps) {
-  const load = useCallback(() => workspaceApi.invites(ws), [ws]);
-  const invites = useResource(load);
-  const action = useAction(invites.reload);
+  const invites = useInvites(ws);
+  const invalidate = useInvalidate();
+  const action = useAction(() => invalidate(wsKeys.invites(ws)));
   return (
     <div className="flex flex-col gap-3">
       {action.message && (

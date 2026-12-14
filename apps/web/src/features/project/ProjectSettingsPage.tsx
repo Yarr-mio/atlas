@@ -3,6 +3,8 @@ import { AgentSection } from '@/features/project/AgentSection';
 import { BasicInfoSection } from '@/features/project/BasicInfoSection';
 import { DeleteProjectSection } from '@/features/project/DeleteProjectSection';
 import { useProject } from '@/features/project/use-projects';
+import { wsKeys } from '@/shared/query/keys';
+import { useInvalidate } from '@/shared/query/query-client';
 
 export interface ProjectSettingsPageProps {
   ws: string;
@@ -47,7 +49,9 @@ export function ProjectSettingsPage({
   teamName,
   onDeleted,
 }: ProjectSettingsPageProps) {
-  const { data: project, error, reload } = useProject(ws, projectKey);
+  const { data: project, error } = useProject(ws, projectKey);
+  const invalidate = useInvalidate();
+  const reload = () => invalidate(wsKeys.projects(ws));
 
   return (
     <div className="flex min-h-full flex-col bg-surface-subtle">

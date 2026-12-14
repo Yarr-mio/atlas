@@ -3,8 +3,10 @@ import { useCallback } from 'react';
 import { accountApi } from '@/features/account-settings/api';
 import { LINK_ERROR_MESSAGE } from '@/features/account-settings/link-errors';
 import { LoginMethodsView } from '@/features/account-settings/LoginMethodsView';
+import { useIdentities } from '@/features/account-settings/queries';
+import { meKeys } from '@/shared/query/keys';
+import { useInvalidate } from '@/shared/query/query-client';
 import { useAction } from '@/shared/use-action';
-import { useResource } from '@/shared/use-resource';
 
 export interface LoginMethodsSectionProps {
   accountEmail: string;
@@ -18,13 +20,12 @@ export function LoginMethodsSection({
   linkError,
   onAccountChanged,
 }: LoginMethodsSectionProps) {
-  const load = useCallback(() => accountApi.identities(), []);
-  const identities = useResource(load);
-  const { reload } = identities;
+  const identities = useIdentities();
+  const invalidate = useInvalidate();
   const done = useCallback(() => {
-    reload();
+    invalidate(meKeys.identities);
     onAccountChanged();
-  }, [reload, onAccountChanged]);
+  }, [invalidate, onAccountChanged]);
   const action = useAction(done);
 
   if (!identities.data) {

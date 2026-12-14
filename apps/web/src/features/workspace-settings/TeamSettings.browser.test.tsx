@@ -13,6 +13,7 @@ import { CreateTeamForm } from '@/features/workspace-settings/CreateTeamPage';
 import { InvitesView } from '@/features/workspace-settings/InvitesSection';
 import { MembersSection } from '@/features/workspace-settings/MembersSection';
 import { MembersTable } from '@/features/workspace-settings/MembersTable';
+import { renderWithQuery } from '@/shared/testing/render-with-query';
 import { HttpMethod, stubApi } from '@/shared/testing/stub-api';
 
 const OWNER: Member = {
@@ -72,7 +73,9 @@ describe('F04 멤버', () => {
         ? { status: NO_CONTENT }
         : { body: { items: [OWNER, MEMBER] } },
     );
-    const screen = await render(<MembersSection ws="polaris" manageable />);
+    const screen = await renderWithQuery(
+      <MembersSection ws="polaris" manageable />,
+    );
     await screen.getByRole('button', { name: '준호 관리' }).click();
     await screen.getByRole('menuitem', { name: '팀에서 내보내기' }).click();
 
@@ -267,7 +270,7 @@ describe('F07 감사 로그', () => {
 
   it('더 보기는 nextCursor로 다음 쪽을 이어 붙인다', async () => {
     const calls = stubAudit();
-    const screen = await render(<AuditSection ws="polaris" />);
+    const screen = await renderWithQuery(<AuditSection ws="polaris" />);
     await expect.element(screen.getByText('대상 2')).toBeVisible();
     await screen.getByRole('button', { name: '더 보기' }).click();
     await expect.element(screen.getByText('대상 3')).toBeVisible();
@@ -280,7 +283,7 @@ describe('F07 감사 로그', () => {
 
   it('필터: 사람 · 동작 · 기간을 고르면 그 조건으로 첫 쪽부터 다시 읽고, 초기화한다', async () => {
     const calls = stubAudit();
-    const screen = await render(<AuditSection ws="polaris" />);
+    const screen = await renderWithQuery(<AuditSection ws="polaris" />);
     await expect.element(screen.getByText('대상 1')).toBeVisible();
 
     await screen.getByRole('button', { name: '필터' }).click();
