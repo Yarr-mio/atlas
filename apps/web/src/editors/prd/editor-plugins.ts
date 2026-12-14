@@ -19,6 +19,7 @@ import type { RefObject } from 'react';
 import { ySyncPlugin } from 'y-prosemirror';
 import type { Awareness } from 'y-protocols/awareness';
 import type * as Y from 'yjs';
+import { resetBlockAtStart } from '@/editors/prd/block-backspace';
 import { markdownShortcuts } from '@/editors/prd/markdown-shortcuts';
 import { undoActionOf } from '@/shared/undo';
 import { prdMarks, prdNodes } from '@/editors/prd/prd-schema';
@@ -100,7 +101,7 @@ function prdKeymap(): Plugin {
       );
       return true;
     }),
-    Backspace: undoInputRule,
+    Backspace: chainCommands(undoInputRule, resetBlockAtStart),
   });
 }
 
