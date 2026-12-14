@@ -5,6 +5,7 @@ export * from './history.ts';
 export * from './link.ts';
 export * from './pagination.ts';
 export * from './prd.ts';
+export * from './prd-table.ts';
 export * from './project.ts';
 export * from './trash.ts';
 export { ErrorCode } from './errors.ts';

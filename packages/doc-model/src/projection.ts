@@ -2,11 +2,11 @@ import type {
   AnchorKind,
   DocLink,
   DocumentContent,
-  PlanningKind,
   PrdContent,
 } from '@polaris/schema';
-import { PRD_SECTIONS } from '@polaris/schema';
+import { PlanningKind, PRD_SECTIONS } from '@polaris/schema';
 import { prdAssetIds } from './prd.ts';
+import { isPrdAnchorItem } from './prd-table.ts';
 import { ItemKey, MANAGED_ITEM_KEYS } from './structure.ts';
 
 /** 문서 종류 → 항목이 투영되는 anchor 종류(저장 노트 "문서 타입별 데이터 위치") */
@@ -123,9 +123,12 @@ export function projectDocument(
   const kind = ANCHOR_KIND_OF[documentType];
   return {
     anchors: [
-      ...Object.entries(content.items).map(([itemKey, item]) =>
-        projectAnchor(itemKey, item, kind),
-      ),
+      ...Object.entries(content.items)
+        .filter(
+          ([, item]) =>
+            documentType !== PlanningKind.enum.prd || isPrdAnchorItem(item),
+        )
+        .map(([itemKey, item]) => projectAnchor(itemKey, item, kind)),
       ...projectPrdSections(content.prd),
     ],
     links: Object.entries(content.links).map(([linkKey, link]) => ({
