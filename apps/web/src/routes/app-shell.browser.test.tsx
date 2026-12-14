@@ -5,18 +5,15 @@ import {
 } from '@tanstack/react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
-import type { ShellData } from '@/features/app-shell';
 import { routeTree } from '@/routes/route-tree';
+import { createQueryClient } from '@/shared/query/query-client';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
-import {
-  type ApiCall,
-  type ApiReply,
-  stubApi,
-} from '@/shared/testing/stub-api';
+import { type FakeShell, stubShellApi } from '@/shared/testing/fake-shell';
+import { type ApiReply } from '@/shared/testing/stub-api';
 
 const PROJECT_PATH = '/w/polaris/p/ATLAS';
 
-const SHELL: ShellData = {
+const SHELL: FakeShell = {
   me: { name: '민석', email: 'minseok@example.com' },
   workspaces: [
     { slug: 'polaris', name: 'Polaris 팀', role: 'owner' },
@@ -24,10 +21,10 @@ const SHELL: ShellData = {
   ],
 };
 
-async function renderAt(path: string, shell: ShellData | null = SHELL) {
+async function renderAt(path: string) {
   const router = createRouter({
     routeTree,
-    context: { loadShell: () => Promise.resolve(shell) },
+    context: { queryClient: createQueryClient() },
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   const screen = await render(<RouterProvider router={router} />);
@@ -39,7 +36,7 @@ function pathname(router: { state: { location: { pathname: string } } }) {
 }
 
 beforeEach(() => {
-  stubApi(readProjects(fakeProjects()));
+  stubShellApi(SHELL, readProjects(fakeProjects()));
 });
 
 afterEach(() => {
@@ -201,12 +198,14 @@ describe('앱 틀', () => {
     await expect.poll(() => pathname(first.router)).toBe('/w/polaris/projects');
     await first.screen.unmount();
 
-    const empty = await renderAt('/', { ...SHELL, workspaces: [] });
+    stubShellApi({ ...SHELL, workspaces: [] }, readProjects(fakeProjects()));
+    const empty = await renderAt('/');
     await expect.poll(() => pathname(empty.router)).toBe('/w/new');
   });
 
   it('로그인 안 한 채 앱 경로에 오면 /login으로 보낸다', async () => {
-    const { router } = await renderAt(`${PROJECT_PATH}/docs`, null);
+    stubShellApi(null, readProjects(fakeProjects()));
+    const { router } = await renderAt(`${PROJECT_PATH}/docs`);
     await expect.poll(() => pathname(router)).toBe('/login');
   });
 });
@@ -232,7 +231,7 @@ function outsideScreensApi() {
     '/workspaces/polaris': { body: TEAM },
     '/workspaces/polaris/members': { body: { items: [] } },
   };
-  return stubApi((call: ApiCall) => replies[call.path] ?? projects(call));
+  return stubShellApi(SHELL, (call) => replies[call.path] ?? projects(call));
 }
 
 describe('앱 틀 안의 B01 · 팀 설정 · 개인 설정', () => {

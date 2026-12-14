@@ -4,12 +4,8 @@ import {
   HideRouteScopeProvider,
   useVisibleRouteScope,
 } from '@/features/app-shell/hide-route-scope';
-import {
-  ForgetProjectProvider,
-  useLastProjectMemory,
-} from '@/features/app-shell/last-project';
-import { useShellData } from '@/features/app-shell/shell-data';
-import { resolveShellScope } from '@/features/app-shell/shell-scope';
+import { ForgetProjectProvider } from '@/features/app-shell/last-project';
+import { useShellScope } from '@/features/app-shell/shell-scope';
 import { Sidebar } from '@/features/app-shell/Sidebar';
 import { SidebarCollapsed } from '@/features/app-shell/SidebarCollapsed';
 import { TopBar } from '@/features/app-shell/TopBar';
@@ -30,9 +26,7 @@ function useTeamEvents(ws: string | undefined) {
 /** 앱 틀: 사이드바 · 상단 바 · 본문(IA-1). 프로젝트 화면과 프로젝트 밖 화면(B01 · 팀 설정 · 개인 설정)이 함께 쓴다 */
 export function AppShell() {
   const { route, hide } = useVisibleRouteScope();
-  const { last, forget } = useLastProjectMemory(route.project);
-  const { workspaces } = useShellData();
-  const scope = resolveShellScope(route, last, workspaces);
+  const { scope, forget } = useShellScope(route);
   useTeamEvents(scope.workspace?.slug);
   const area = useSidebarArea();
   const [collapsed, setCollapsed] = useState(false);

@@ -1,13 +1,16 @@
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import { projectApi } from '@/features/project/api';
 import { ApiError } from '@/shared/api-client';
 import { wsKeys } from '@/shared/query/keys';
 
-/** 팀의 프로젝트 목록 (B01 · G02) */
-export function useProjects(ws: string) {
+/** 팀의 프로젝트 목록 (B01 · G02). 팀이 없으면 읽지 않는다 */
+export function useProjects(ws: string | undefined) {
   return useQuery({
-    queryKey: wsKeys.projects(ws),
-    queryFn: async () => (await projectApi.list(ws)).items,
+    queryKey: wsKeys.projects(ws ?? ''),
+    queryFn:
+      ws === undefined
+        ? skipToken
+        : async () => (await projectApi.list(ws)).items,
   });
 }
 

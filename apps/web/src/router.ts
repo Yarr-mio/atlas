@@ -1,10 +1,10 @@
 import { createRouter } from '@tanstack/react-router';
-import { loadShellData } from '@/features/app-shell';
 import { routeTree } from '@/routes/route-tree';
+import { createQueryClient } from '@/shared/query/query-client';
 
 export const router = createRouter({
   routeTree,
-  context: { loadShell: loadShellData },
+  context: { queryClient: createQueryClient() },
 });
 
 declare module '@tanstack/react-router' {
