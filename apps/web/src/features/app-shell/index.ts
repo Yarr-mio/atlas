@@ -8,7 +8,9 @@ export {
   AREA_TITLE,
   DEFAULT_PLANNING_KIND,
   isPlanningKind,
+  PLANNING_KIND_LABEL,
 } from '@/features/app-shell/areas';
+export { PLANNING_KIND_ICON } from '@/features/app-shell/planning-kind-icon';
 export type { AppArea, PlanningKind } from '@/features/app-shell/areas';
 export { loadShellData } from '@/features/app-shell/shell-data';
 export type { ShellData } from '@/features/app-shell/shell-data';

@@ -1,0 +1,49 @@
+import { type RefObject, useEffect, useMemo } from 'react';
+import type * as Y from 'yjs';
+import {
+  createDocUndoManager,
+  type UndoOrigin,
+} from '@/shared/undo/doc-undo-manager';
+import {
+  isOutsideTextField,
+  UndoAction,
+  undoActionOf,
+} from '@/shared/undo/undo-shortcut';
+
+/**
+ * 문서를 여는 동안 ⌘Z / ⌘⇧Z로 내 변경을 되돌린다(C-10, 버튼 없음).
+ * 돌려준 origin을 doc-model 명령에 넘긴 변경만 되돌린다. scope 밖 입력칸의 단축키는 건드리지 않는다
+ */
+export function useDocUndo(
+  doc: Y.Doc,
+  scope: RefObject<Element | null>,
+): UndoOrigin {
+  const origin = useMemo<UndoOrigin>(() => ({ doc: doc.guid }), [doc]);
+
+  useEffect(() => {
+    const manager = createDocUndoManager(doc, origin);
+    const onKeyDown = (event: KeyboardEvent) => {
+      const action = undoActionOf(event);
+      if (
+        action === null ||
+        event.defaultPrevented ||
+        isOutsideTextField(event.target, scope.current)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      if (action === UndoAction.Undo) {
+        manager.undo();
+      } else {
+        manager.redo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      manager.destroy();
+    };
+  }, [doc, origin, scope]);
+
+  return origin;
+}
