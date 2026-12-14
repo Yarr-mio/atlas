@@ -38,3 +38,9 @@ export {
   projectDocument,
 } from './projection.ts';
 export { diffItems } from './diff.ts';
+export {
+  type CanvasNodeView,
+  type CanvasRect,
+  selectCanvasNodes,
+  setCanvasRect,
+} from './canvas.ts';

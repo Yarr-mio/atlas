@@ -4,6 +4,7 @@ import {
   ItemKey,
   type ItemMap,
   type ItemValue,
+  MANAGED_ITEM_KEYS,
   metaOf,
   SCHEMA_VERSION_KEY,
 } from './structure.ts';
@@ -18,7 +19,7 @@ export interface ItemView {
 function toView(id: string, item: ItemMap): ItemView {
   const fields: Record<string, ItemValue> = {};
   for (const [key, value] of item.entries()) {
-    if (key !== ItemKey.Pos && key !== ItemKey.Deleted) {
+    if (!MANAGED_ITEM_KEYS.has(key)) {
       fields[key] = value;
     }
   }

@@ -4,7 +4,7 @@ import type {
   DocumentContent,
   PlanningKind,
 } from '@polaris/schema';
-import { ItemKey } from './structure.ts';
+import { ItemKey, MANAGED_ITEM_KEYS } from './structure.ts';
 
 /** 문서 종류 → 항목이 투영되는 anchor 종류(저장 노트 "문서 타입별 데이터 위치") */
 export const ANCHOR_KIND_OF: Readonly<Record<PlanningKind, AnchorKind>> = {
@@ -40,8 +40,6 @@ export interface DocumentProjection {
   links: LinkProjection[];
 }
 
-const POSITION_KEYS: ReadonlySet<string> = new Set(Object.values(ItemKey));
-
 /** 키를 정렬한 JSON. 객체 키 순서가 달라도 같은 문자열이 된다 */
 export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) {
@@ -65,12 +63,12 @@ function textField(
   return typeof value === 'string' ? value : null;
 }
 
-/** 순서 · 삭제를 뺀 항목 칸 */
+/** 순서 · 삭제 · 캔버스 배치를 뺀 항목 칸 */
 export function contentFields(
   item: Record<string, unknown>,
 ): Record<string, unknown> {
   return Object.fromEntries(
-    Object.entries(item).filter(([key]) => !POSITION_KEYS.has(key)),
+    Object.entries(item).filter(([key]) => !MANAGED_ITEM_KEYS.has(key)),
   );
 }
 
