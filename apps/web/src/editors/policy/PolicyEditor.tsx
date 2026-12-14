@@ -5,10 +5,12 @@ import {
 } from '@polaris/doc-model';
 import { POLICY_ROW_LIMIT } from '@polaris/schema';
 import { Download, Link2, Plus } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type * as Y from 'yjs';
 import { Canvas, type CanvasToolbarProps } from '@/editors/canvas';
 import { AddTableDialog } from '@/editors/policy/AddTableDialog';
+import { CsvImport } from '@/editors/policy/csv/CsvImport';
+import { useCsvChooser } from '@/editors/policy/csv/use-csv-chooser';
 import { PolicyEditorContext } from '@/editors/policy/policy-editor-context';
 import { PolicyEmptyState } from '@/editors/policy/PolicyEmptyState';
 import { PolicyTableCard } from '@/editors/policy/PolicyTableCard';
@@ -26,7 +28,6 @@ export interface PolicyEditorProps {
 }
 
 const renderTable = (id: string) => <PolicyTableCard tableId={id} />;
-const NOTHING = () => undefined;
 
 const countText = ({
   tableCount,
@@ -37,23 +38,20 @@ const countText = ({
 
 interface ToolbarInput {
   onAddTable: () => void;
+  onImportCsv: () => void;
   onLink: () => void;
   linking: boolean;
 }
 
 function toolbarOf({
   onAddTable,
+  onImportCsv,
   onLink,
   linking,
 }: ToolbarInput): CanvasToolbarProps {
   return {
     actions: [
-      {
-        label: 'CSV 가져오기',
-        icon: <Download />,
-        onClick: NOTHING,
-        disabled: true,
-      },
+      { label: 'CSV 가져오기', icon: <Download />, onClick: onImportCsv },
       {
         label: '관계 연결',
         icon: <Link2 />,
@@ -65,26 +63,37 @@ function toolbarOf({
   };
 }
 
+/** 도구 모음(POL-T): CSV 가져오기 · 관계 연결 | 표 추가 */
+function usePolicyToolbar({
+  onAddTable,
+  onImportCsv,
+  onLink,
+  linking,
+}: ToolbarInput): CanvasToolbarProps {
+  return useMemo(
+    () => toolbarOf({ onAddTable, onImportCsv, onLink, linking }),
+    [onAddTable, onImportCsv, onLink, linking],
+  );
+}
+
 /** 정책 정의표 편집기(POL-1 · POL-T): 공통 캔버스 위 표 카드들과 관계선 */
 export function PolicyEditor({ doc, undoOrigin }: PolicyEditorProps) {
   const summary = useDocSelector(doc, selectPolicySummary);
   const [naming, setNaming] = useState(false);
+  const openNaming = useCallback(() => setNaming(true), []);
   const rowLimitReached = summary.rowCount >= POLICY_ROW_LIMIT;
   const context = useMemo(
     () => ({ doc, undoOrigin, rowLimitReached }),
     [doc, undoOrigin, rowLimitReached],
   );
   const { selection, canvas, link } = useRelationEditing(doc, undoOrigin);
-  const linking = link.linking !== null;
-  const toolbar = useMemo(
-    () =>
-      toolbarOf({
-        onAddTable: () => setNaming(true),
-        onLink: link.toggle,
-        linking,
-      }),
-    [link.toggle, linking],
-  );
+  const { inputRef: csvInput, choose: chooseCsv } = useCsvChooser();
+  const toolbar = usePolicyToolbar({
+    onAddTable: openNaming,
+    onImportCsv: chooseCsv,
+    onLink: link.toggle,
+    linking: link.linking !== null,
+  });
   const empty = summary.tableCount === 0;
 
   const createTable = (title: string) => {
@@ -113,7 +122,9 @@ export function PolicyEditor({ doc, undoOrigin }: PolicyEditorProps) {
             />
           </Canvas>
           <RelationLinkHint linking={link.linking} notice={link.notice} />
-          {empty && <PolicyEmptyState onAddTable={() => setNaming(true)} />}
+          {empty && (
+            <PolicyEmptyState onAddTable={openNaming} onImportCsv={chooseCsv} />
+          )}
         </div>
       </RelationLinkingContext>
       <AddTableDialog
@@ -121,6 +132,7 @@ export function PolicyEditor({ doc, undoOrigin }: PolicyEditorProps) {
         onClose={() => setNaming(false)}
         onSubmit={createTable}
       />
+      <CsvImport doc={doc} undoOrigin={undoOrigin} inputRef={csvInput} />
     </PolicyEditorContext>
   );
 }

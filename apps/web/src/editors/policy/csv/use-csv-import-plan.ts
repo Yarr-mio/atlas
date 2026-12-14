@@ -1,0 +1,111 @@
+import {
+  classifyPolicyImport,
+  importColumnTitles,
+  importPolicyCsv,
+  PolicyImportKind,
+  type PolicyImportStatus,
+  type PolicyImportTarget,
+  selectPolicySummary,
+} from '@polaris/doc-model';
+import { POLICY_ROW_LIMIT } from '@polaris/schema';
+import { useMemo, useState } from 'react';
+import type * as Y from 'yjs';
+import {
+  type PickedCsv,
+  toImportSource,
+} from '@/editors/policy/csv/read-csv-file';
+import { useImportTarget } from '@/editors/policy/csv/use-import-target';
+import { useOverwriteChoices } from '@/editors/policy/csv/use-overwrite-choices';
+import { nextTablePosition } from '@/editors/policy/table-placement';
+import { useDocSelector } from '@/shared/collab';
+import type { UndoOrigin } from '@/shared/undo';
+
+export interface CsvImportCounts {
+  readonly new: number;
+  readonly conflict: number;
+  readonly invalid: number;
+}
+
+function countOf(statuses: readonly PolicyImportStatus[]): CsvImportCounts {
+  const counts = { new: 0, conflict: 0, invalid: 0 };
+  for (const status of statuses) {
+    counts[status.kind] += 1;
+  }
+  return counts;
+}
+
+const conflictIndexes = (statuses: readonly PolicyImportStatus[]) =>
+  statuses.flatMap((status, index) =>
+    status.kind === PolicyImportKind.Conflict ? [index] : [],
+  );
+
+/**
+ * 고른 CSV 하나의 가져오기 계획(POL-10): 열 이름 사용 · 가져올 표 · 겹친 행 처리(기본 건너뛰기)와
+ * 그에 따른 판정 · 행 한도. 지운 표를 고르고 있으면 새 표로 본다
+ */
+export function useCsvImportPlan(
+  doc: Y.Doc,
+  undoOrigin: UndoOrigin,
+  csv: PickedCsv,
+) {
+  const [useHeader, setUseHeaderState] = useState(true);
+  const { table, target, setTarget: setPickedTarget } = useImportTarget(doc);
+  const { overwrite, setChoice, setOnly } = useOverwriteChoices();
+  const { rowCount } = useDocSelector(doc, selectPolicySummary);
+
+  const source = useMemo(
+    () => toImportSource(csv.rows, useHeader),
+    [csv.rows, useHeader],
+  );
+  const statuses = useMemo(
+    () => classifyPolicyImport(table, source),
+    [table, source],
+  );
+  const counts = countOf(statuses);
+  const overLimit = rowCount + counts.new > POLICY_ROW_LIMIT;
+  const canImport = !overLimit && (counts.new > 0 || overwrite.size > 0);
+
+  const setUseHeader = (value: boolean) => {
+    setUseHeaderState(value);
+    setOnly([]);
+  };
+  const setTarget = (value: string) => {
+    setPickedTarget(value);
+    setOnly([]);
+  };
+  const setAll = (value: boolean) =>
+    setOnly(value ? conflictIndexes(statuses) : []);
+
+  /** 가져온다. 실행 취소 한 번에 묶인다. 그 사이 한도를 넘었으면 false */
+  const apply = (): boolean => {
+    const importTarget: PolicyImportTarget = table
+      ? { tableId: table.id }
+      : { newTable: { title: csv.title, at: nextTablePosition(doc) } };
+    return (
+      importPolicyCsv(
+        doc,
+        { target: importTarget, source, overwrite },
+        undoOrigin,
+      ) !== null
+    );
+  };
+
+  return {
+    useHeader,
+    setUseHeader,
+    target,
+    setTarget,
+    rows: source.rows,
+    statuses,
+    columnTitles: importColumnTitles(table, source),
+    counts,
+    overwrite,
+    setChoice,
+    setAll,
+    overLimit,
+    canImport,
+    apply,
+  };
+}
+
+export type CsvImportPlan = ReturnType<typeof useCsvImportPlan>;

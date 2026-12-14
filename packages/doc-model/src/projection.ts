@@ -11,6 +11,7 @@ import {
   type AnchorSourceItem,
   policyAnchorItems,
 } from './policy-projection.ts';
+import { isPrdAnchorItem } from './prd-table.ts';
 import { ItemKey, MANAGED_ITEM_KEYS } from './structure.ts';
 
 /** 문서 종류 → 항목이 투영되는 anchor 종류(저장 노트 "문서 타입별 데이터 위치") */
@@ -135,6 +136,8 @@ const allItems: AnchorSource = (items) =>
 /** 종류별 anchor 고르기(저장 노트 "문서 타입별 데이터 위치"). 없으면 모든 항목 */
 const ANCHOR_SOURCES: Partial<Record<PlanningKind, AnchorSource>> = {
   policy: policyAnchorItems,
+  prd: (items) =>
+    allItems(items).filter((item) => isPrdAnchorItem(item.fields)),
 };
 
 /** 검증을 통과한 문서 JSON → anchor · 출발 링크 투영 입력(S-2 · S-3) */

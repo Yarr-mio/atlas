@@ -77,7 +77,7 @@ describe('PolicyDocumentContent', () => {
   it('정책 정의표만 정책 검증을 쓴다', () => {
     expect(PLANNING_CONTENT.policy).toBe(PolicyDocumentContent);
     expect(
-      PLANNING_CONTENT.prd.safeParse(content(POLICY_ROW_LIMIT + 1)).success,
+      PLANNING_CONTENT.ia.safeParse(content(POLICY_ROW_LIMIT + 1)).success,
     ).toBe(true);
   });
 });

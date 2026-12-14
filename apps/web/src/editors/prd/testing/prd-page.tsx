@@ -5,10 +5,11 @@ import {
   selectPrdSections,
 } from '@polaris/doc-model';
 import type { PrdNode } from '@polaris/schema';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import { PrdEditor } from '@/editors/prd/PrdEditor';
+import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
 
 export const ASSETS = { ws: 'acme', projectKey: 'ATLAS' };
@@ -17,13 +18,17 @@ export interface PrdPageProps {
   doc: Y.Doc;
 }
 
-/** 문서 화면처럼 공통 ⌘Z(useDocUndo) 안에 PRD 편집기를 둔다 */
+/** 문서 화면처럼 공통 ⌘Z(useDocUndo) · 오른쪽 패널 자리 안에 PRD 편집기를 둔다 */
 export function PrdPage({ doc }: PrdPageProps) {
   const scope = useRef<HTMLDivElement>(null);
   const undoOrigin = useDocUndo(doc, scope);
+  const [panelSlot, setPanelSlot] = useState<HTMLElement | null>(null);
   return (
     <div ref={scope}>
-      <PrdEditor doc={doc} undoOrigin={undoOrigin} assets={ASSETS} />
+      <RightPanelSlotProvider value={panelSlot}>
+        <PrdEditor doc={doc} undoOrigin={undoOrigin} assets={ASSETS} />
+      </RightPanelSlotProvider>
+      <div ref={setPanelSlot} />
     </div>
   );
 }
