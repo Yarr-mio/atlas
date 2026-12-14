@@ -3,6 +3,7 @@ import { projectDocument } from '@polaris/doc-model';
 import { projectionUpdated, RealtimeBus } from '@/infra/realtime/index.ts';
 import type {
   DocumentStoreStep,
+  StoreInput,
   StoreStepInput,
   StoreTx,
 } from '@/modules/document/document-store-steps.ts';
@@ -25,7 +26,7 @@ export class ProjectionStep implements DocumentStoreStep {
     await syncLinks(tx, target, projection.links, anchors);
   }
 
-  afterCommit({ target }: StoreStepInput): void {
+  afterCommit({ target }: StoreInput): void {
     this.bus.publish(
       target.workspaceId,
       projectionUpdated(target.projectId, target.documentId),

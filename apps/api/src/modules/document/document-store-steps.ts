@@ -8,13 +8,21 @@ export type StoreTx = Omit<
   '$transaction' | '$connect' | '$disconnect' | '$on' | '$extends'
 >;
 
-/** 검증을 통과한 저장 한 번의 입력 */
-export interface StoreStepInput {
+/** 검증을 통과한 저장 한 번의 입력. 다시 시도해도 같은 값이다 */
+export interface StoreInput {
   target: StoreTarget;
   /** Zod 검증을 통과한 JSON */
   content: DocumentContent;
   /** 방금 document_content에 쓴 Y.Doc 상태 */
   state: Uint8Array<ArrayBuffer>;
+  /** 직전 저장 뒤 업데이트를 보낸 사용자 ID(L2) */
+  authors: readonly string[];
+}
+
+/** 트랜잭션 안 단계의 입력 */
+export interface StoreStepInput extends StoreInput {
+  /** 이번 상태로 덮어쓰기 전에 저장돼 있던 Y.Doc 상태. 처음 저장이면 null */
+  previousState: Uint8Array | null;
 }
 
 /** 저장 트랜잭션에 끼우는 단계. 실패하면 트랜잭션 전체가 되돌아가고 다시 시도된다 */
@@ -22,7 +30,7 @@ export interface DocumentStoreStep {
   readonly name: string;
   run(input: StoreStepInput, tx: StoreTx): Promise<void>;
   /** 저장 트랜잭션이 커밋된 뒤 한 번 부른다. SSE 발행처럼 트랜잭션 밖에서 할 일(ST-11) */
-  afterCommit?(input: StoreStepInput): void;
+  afterCommit?(input: StoreInput): void;
 }
 
 /** 상태 저장 뒤 이 순서로 돈다: 투영(W03-04) → L2 변경 이력(W03-05) */

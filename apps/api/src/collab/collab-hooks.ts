@@ -8,11 +8,15 @@ import {
 } from '@polaris/schema';
 import * as Y from 'yjs';
 import { AppError } from '@/common/errors/app-error.ts';
-import type { CollabContext } from '@/modules/document/collab-context.ts';
+import type {
+  CollabContext,
+  StoreTarget,
+} from '@/modules/document/collab-context.ts';
 import type { DocumentAccessService } from '@/modules/document/document-access.service.ts';
 import type { DocumentContentService } from '@/modules/document/document-content.service.ts';
 import type { DocumentStoreService } from '@/modules/document/document-store.service.ts';
 import { pickPresenceColor, presenceUserOf } from '@/collab/presence.ts';
+import { unsavedDocuments } from '@/collab/unsaved-documents.ts';
 
 /** 서버가 문서에 낸 변경의 origin(구조 버전 적기 등) */
 const SERVER_ORIGIN = 'server';
@@ -30,9 +34,29 @@ function denyReason(error: unknown): CollabDenyReason {
     : 'not_found';
 }
 
-function targetOf(context: CollabContext) {
+function targetOf(context: CollabContext): StoreTarget {
   const { workspaceId, projectId, documentId, documentType } = context;
   return { workspaceId, projectId, documentId, documentType };
+}
+
+/** 업데이트를 보낸 사람을 모은다(L2). 서버가 낸 변경은 context에 사용자가 없다 */
+function noteAuthor(
+  store: DocumentStoreService,
+  documentName: string,
+  context: unknown,
+): void {
+  const { userId } = context as Partial<CollabContext>;
+  if (userId) {
+    store.noteAuthor(documentName, userId);
+  }
+}
+
+function rejectedSignal(paths: string[]): string {
+  const signal: CollabSignal = {
+    type: CollabSignalType.enum.store_rejected,
+    paths,
+  };
+  return JSON.stringify(signal);
 }
 
 /** Hocuspocus 훅 → 문서 모듈 서비스(어댑터는 서비스만 부른다, F-3) */
@@ -41,6 +65,7 @@ export function collabHooks({
   content,
   store,
 }: CollabServices): Extension {
+  const unsaved = unsavedDocuments(store);
   return {
     async onAuthenticate({ requestHeaders, documentName, connectionConfig }) {
       try {
@@ -83,18 +108,19 @@ export function collabHooks({
       }
       ensureSchemaVersion(document, SERVER_ORIGIN);
     },
+    onChange({ documentName, context }) {
+      noteAuthor(store, documentName, context);
+      return Promise.resolve();
+    },
     async onStoreDocument({ document, lastContext }) {
-      const result = await store.store(
-        targetOf(lastContext as CollabContext),
-        document,
-      );
+      const target = targetOf(lastContext as CollabContext);
+      const result = await unsaved.save(target, document);
       if (!result.ok) {
-        const signal: CollabSignal = {
-          type: CollabSignalType.enum.store_rejected,
-          paths: result.paths,
-        };
-        document.broadcastStateless(JSON.stringify(signal));
+        document.broadcastStateless(rejectedSignal(result.paths));
       }
+    },
+    beforeUnloadDocument({ document }) {
+      return unsaved.saveBeforeUnload(document);
     },
   };
 }
