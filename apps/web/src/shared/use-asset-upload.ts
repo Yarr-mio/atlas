@@ -15,8 +15,16 @@ const REJECTION_MESSAGES: Record<AssetImageRejection, string> = {
 };
 const FALLBACK_MESSAGE = '사진을 올리지 못했습니다. 다시 시도해 주세요.';
 
+export interface AssetUploadOptions {
+  /** 검사를 통과한 원본을 올리기 전에 바꾼다(예: 긴 변 줄이기). 크기 검사는 원본 기준이다(LB-4) */
+  prepare?: (file: File) => Promise<File>;
+}
+
 /** 이미지 업로드: 고를 때 형식 · 크기를 먼저 막고(LB-4) 통과하면 올린다. 실패하면 undefined와 안내 문구 */
-export function useAssetUpload(target: AssetTarget) {
+export function useAssetUpload(
+  target: AssetTarget,
+  { prepare }: AssetUploadOptions = {},
+) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string>();
   const { ws, projectKey } = target;
@@ -31,7 +39,8 @@ export function useAssetUpload(target: AssetTarget) {
       setBusy(true);
       setMessage(undefined);
       try {
-        return await uploadAsset({ ws, projectKey }, file);
+        const prepared = prepare ? await prepare(file) : file;
+        return await uploadAsset({ ws, projectKey }, prepared);
       } catch (cause) {
         setMessage(
           cause instanceof ApiError && cause.code
@@ -43,8 +52,10 @@ export function useAssetUpload(target: AssetTarget) {
         setBusy(false);
       }
     },
-    [ws, projectKey],
+    [ws, projectKey, prepare],
   );
 
-  return { busy, message, upload };
+  const clearMessage = useCallback(() => setMessage(undefined), []);
+
+  return { busy, message, upload, clearMessage };
 }

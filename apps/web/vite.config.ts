@@ -24,6 +24,17 @@ const BROWSER_TEST_DEPS = [
   '@hocuspocus/provider',
   'yjs',
   '@polaris/doc-model > fractional-indexing',
+  'y-prosemirror',
+  'prosemirror-commands',
+  'prosemirror-dropcursor',
+  'prosemirror-inputrules',
+  'prosemirror-keymap',
+  'prosemirror-model',
+  'prosemirror-schema-list',
+  'prosemirror-state',
+  'prosemirror-tables',
+  'prosemirror-transform',
+  'prosemirror-view',
 ];
 
 export default defineConfig({

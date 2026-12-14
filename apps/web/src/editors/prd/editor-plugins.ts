@@ -1,0 +1,109 @@
+import {
+  baseKeymap,
+  chainCommands,
+  exitCode,
+  toggleMark,
+} from 'prosemirror-commands';
+import { dropCursor } from 'prosemirror-dropcursor';
+import { undoInputRule } from 'prosemirror-inputrules';
+import { keymap } from 'prosemirror-keymap';
+import {
+  liftListItem,
+  sinkListItem,
+  splitListItem,
+} from 'prosemirror-schema-list';
+import { Plugin } from 'prosemirror-state';
+import { goToNextCell, tableEditing } from 'prosemirror-tables';
+import { Decoration, DecorationSet } from 'prosemirror-view';
+import type { RefObject } from 'react';
+import { ySyncPlugin } from 'y-prosemirror';
+import type * as Y from 'yjs';
+import { markdownShortcuts } from '@/editors/prd/markdown-shortcuts';
+import { prdMarks, prdNodes } from '@/editors/prd/prd-schema';
+
+/** 열린 `/` 메뉴가 방향키 · Enter · Esc를 먼저 받는다. 처리했으면 true */
+export type MenuKeyHandler = (event: KeyboardEvent) => boolean;
+
+export const EMPTY_CLASS = 'prd-empty';
+export const PLACEHOLDER_ATTR = 'data-placeholder';
+
+/** 본문이 빈 문단 하나뿐이면 회색 안내 문구(PRD-4 · C21) */
+function placeholder(text: string): Plugin {
+  return new Plugin({
+    props: {
+      decorations(state) {
+        const { doc } = state;
+        const first = doc.firstChild;
+        if (
+          doc.childCount !== 1 ||
+          first?.type !== prdNodes.paragraph ||
+          first.content.size > 0
+        ) {
+          return null;
+        }
+        return DecorationSet.create(doc, [
+          Decoration.node(0, first.nodeSize, {
+            class: EMPTY_CLASS,
+            [PLACEHOLDER_ATTR]: text,
+          }),
+        ]);
+      },
+    },
+  });
+}
+
+function menuKeys(handlerRef: RefObject<MenuKeyHandler | null>): Plugin {
+  return new Plugin({
+    props: {
+      handleKeyDown: (_view, event) => handlerRef.current?.(event) ?? false,
+    },
+  });
+}
+
+const PREVIOUS = -1;
+const NEXT = 1;
+
+/** ⌘Z는 여기 두지 않는다: 문서 화면의 공통 실행 취소(useDocUndo)가 받는다(C-10) */
+function prdKeymap(): Plugin {
+  return keymap({
+    'Mod-b': toggleMark(prdMarks.strong),
+    'Mod-i': toggleMark(prdMarks.em),
+    'Mod-Shift-x': toggleMark(prdMarks.strike),
+    'Mod-e': toggleMark(prdMarks.code),
+    Enter: splitListItem(prdNodes.list_item),
+    Tab: chainCommands(sinkListItem(prdNodes.list_item), goToNextCell(NEXT)),
+    'Shift-Tab': chainCommands(
+      liftListItem(prdNodes.list_item),
+      goToNextCell(PREVIOUS),
+    ),
+    'Shift-Enter': chainCommands(exitCode, (state, dispatch) => {
+      dispatch?.(
+        state.tr
+          .replaceSelectionWith(prdNodes.hard_break.create())
+          .scrollIntoView(),
+      );
+      return true;
+    }),
+    Backspace: undoInputRule,
+  });
+}
+
+export interface SectionPluginsInput {
+  body: Y.XmlFragment;
+  placeholderText: string;
+  menuKeysRef: RefObject<MenuKeyHandler | null>;
+}
+
+/** 절 편집기 하나의 플러그인. Y.XmlFragment가 원본이고 y-prosemirror가 화면과 맞춘다 */
+export function sectionPlugins(input: SectionPluginsInput): Plugin[] {
+  return [
+    ySyncPlugin(input.body) as Plugin,
+    menuKeys(input.menuKeysRef),
+    markdownShortcuts(),
+    prdKeymap(),
+    keymap(baseKeymap),
+    tableEditing(),
+    dropCursor(),
+    placeholder(input.placeholderText),
+  ];
+}
