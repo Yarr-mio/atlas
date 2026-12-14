@@ -65,3 +65,63 @@ export {
   selectCanvasNodes,
   setCanvasRect,
 } from './canvas.ts';
+export {
+  applyCellFormat,
+  CellBlock,
+  type CellFormat,
+  type CellFormatOption,
+  CellMark,
+  parseCellFormat,
+  serializeCellFormat,
+} from './policy-cell-format.ts';
+export {
+  applyPolicyCellFormat,
+  clearPolicyCells,
+  mergePolicyCells,
+  setPolicyCell,
+  unmergePolicyCells,
+} from './policy-cell-commands.ts';
+export {
+  addPolicyColumn,
+  deletePolicyColumns,
+  movePolicyColumn,
+  renamePolicyColumn,
+  setPolicyColumnWidth,
+} from './policy-column-commands.ts';
+export {
+  boxHasCodeColumn,
+  boxOf,
+  canMergeBox,
+  expandBox,
+  intersects,
+  isCodeColumn,
+  mergesIn,
+} from './policy-range.ts';
+export {
+  deletePolicyRows,
+  movePolicyRow,
+  setPolicyRowHeight,
+} from './policy-row-commands.ts';
+export {
+  type PolicySummary,
+  selectPolicySummary,
+  selectPolicyTable,
+} from './policy-selectors.ts';
+export type {
+  CellBox,
+  PolicyCellRange,
+  PolicyColumnView,
+  PolicyMergeView,
+  PolicyRowView,
+  PolicyTableStyle,
+  PolicyTableView,
+} from './policy-structure.ts';
+export {
+  addPolicyRow,
+  addPolicyTable,
+  type AddPolicyTableInput,
+  type AddedPolicyTable,
+  DEFAULT_POLICY_COLUMNS,
+  deletePolicyTable,
+  updatePolicyTable,
+} from './policy-table-commands.ts';

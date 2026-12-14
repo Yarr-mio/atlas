@@ -2,10 +2,15 @@ import type {
   AnchorKind,
   DocLink,
   DocumentContent,
+  PlanningKind,
   PrdContent,
 } from '@polaris/schema';
-import { PlanningKind, PRD_SECTIONS } from '@polaris/schema';
+import { PRD_SECTIONS } from '@polaris/schema';
 import { prdAssetIds } from './prd.ts';
+import {
+  type AnchorSourceItem,
+  policyAnchorItems,
+} from './policy-projection.ts';
 import { isPrdAnchorItem } from './prd-table.ts';
 import { ItemKey, MANAGED_ITEM_KEYS } from './structure.ts';
 
@@ -101,19 +106,39 @@ export function anchorNameOf(item: Record<string, unknown>): {
 }
 
 function projectAnchor(
-  itemKey: string,
-  item: Record<string, unknown>,
+  { itemKey, label, code, deleted, fields }: AnchorSourceItem,
   kind: AnchorKind,
 ): AnchorProjection {
-  const fields = contentFields(item);
   return {
     itemKey,
     kind,
-    ...anchorNameOf(fields),
-    deleted: item[ItemKey.Deleted] === true,
+    label,
+    code,
+    deleted,
     content: canonicalJson(fields),
   };
 }
+
+type AnchorSource = (items: DocumentContent['items']) => AnchorSourceItem[];
+
+/** 기본: 모든 항목이 anchor고 이름 · 코드는 title · code 칸 */
+const allItems: AnchorSource = (items) =>
+  Object.entries(items).map(([itemKey, item]) => {
+    const fields = contentFields(item);
+    return {
+      itemKey,
+      ...anchorNameOf(fields),
+      deleted: item[ItemKey.Deleted] === true,
+      fields,
+    };
+  });
+
+/** 종류별 anchor 고르기(저장 노트 "문서 타입별 데이터 위치"). 없으면 모든 항목 */
+const ANCHOR_SOURCES: Partial<Record<PlanningKind, AnchorSource>> = {
+  policy: policyAnchorItems,
+  prd: (items) =>
+    allItems(items).filter((item) => isPrdAnchorItem(item.fields)),
+};
 
 /** 검증을 통과한 문서 JSON → anchor · 출발 링크 투영 입력(S-2 · S-3) */
 export function projectDocument(
@@ -123,12 +148,9 @@ export function projectDocument(
   const kind = ANCHOR_KIND_OF[documentType];
   return {
     anchors: [
-      ...Object.entries(content.items)
-        .filter(
-          ([, item]) =>
-            documentType !== PlanningKind.enum.prd || isPrdAnchorItem(item),
-        )
-        .map(([itemKey, item]) => projectAnchor(itemKey, item, kind)),
+      ...(ANCHOR_SOURCES[documentType] ?? allItems)(content.items).map((item) =>
+        projectAnchor(item, kind),
+      ),
       ...projectPrdSections(content.prd),
     ],
     links: Object.entries(content.links).map(([linkKey, link]) => ({

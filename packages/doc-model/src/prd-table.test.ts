@@ -97,9 +97,9 @@ describe('저장 검증 · 투영 (S-6 · S-3)', () => {
     const doc = newDoc();
     seedPrd(doc, {});
     const fr = addPrdRow(doc, 'functional');
-    expect(checkDocument(doc).ok).toBe(true);
+    expect(checkDocument(doc, 'prd').ok).toBe(true);
     updateItem(doc, fr, { title: 1 });
-    const check = checkDocument(doc);
+    const check = checkDocument(doc, 'prd');
     expect(check.ok).toBe(false);
     expect(!check.ok && check.paths.some((path) => path.includes(fr))).toBe(
       true,
@@ -123,7 +123,7 @@ describe('저장 검증 · 투영 (S-6 · S-3)', () => {
     setPrdCell(doc, { rowId: fr, column: 'title' }, '공고 저장');
     addPrdRow(doc, 'users');
     addPrdRow(doc, 'risks');
-    const check = checkDocument(doc);
+    const check = checkDocument(doc, 'prd');
     if (!check.ok) {
       throw new Error(check.paths.join(','));
     }
