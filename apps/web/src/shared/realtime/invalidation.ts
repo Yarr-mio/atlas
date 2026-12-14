@@ -7,13 +7,17 @@ export type Invalidation = (event: SseEvent, ws: string) => QueryKey[];
 
 /**
  * 엔티티별 무효화 표 (ST-12). Record라서 enum에 엔티티를 더하면 행이 없을 때 타입 검사가 실패한다.
- * me.permissions(내 역할)는 팀 요약(detail)에 들어 있다.
+ * me.permissions(내 역할)는 팀 요약(detail)과 앱 틀의 내 팀 목록(me.workspaces)에 들어 있다.
  * project(P)는 화면이 프로젝트 키로 읽으므로 projects 앞부분으로 상세까지 무효화한다
  */
 export const INVALIDATION: Record<SseEntity, Invalidation> = {
   workspace: (_event, ws) => [wsKeys.detail(ws), meKeys.workspaces],
   workspace_agent_guide: (_event, ws) => [wsKeys.agentGuide(ws)],
-  membership: (_event, ws) => [wsKeys.members(ws), wsKeys.detail(ws)],
+  membership: (_event, ws) => [
+    wsKeys.members(ws),
+    wsKeys.detail(ws),
+    meKeys.workspaces,
+  ],
   invite: (_event, ws) => [wsKeys.invites(ws), wsKeys.members(ws)],
   project: (_event, ws) => [wsKeys.projects(ws)],
   audit_log: (_event, ws) => [wsKeys.audit(ws)],

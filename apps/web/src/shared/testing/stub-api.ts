@@ -33,8 +33,10 @@ function toResponse({ status = OK, body }: ApiReply): Response {
   });
 }
 
-/** 브라우저 테스트에서 /api 호출을 handler로 대신 답한다. 부른 순서대로 calls에 남는다(path는 쿼리 포함) */
-export function stubApi(handler: (call: ApiCall) => ApiReply) {
+/** 브라우저 테스트에서 /api 호출을 handler로 대신 답한다. 부른 순서대로 calls에 남는다(path는 쿼리 포함). 답을 미루려면 Promise를 돌려준다 */
+export function stubApi(
+  handler: (call: ApiCall) => ApiReply | Promise<ApiReply>,
+) {
   const calls: ApiCall[] = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const raw = input instanceof Request ? input.url : input;
@@ -47,7 +49,7 @@ export function stubApi(handler: (call: ApiCall) => ApiReply) {
       body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
     };
     calls.push(call);
-    return Promise.resolve(toResponse(handler(call)));
+    return Promise.resolve(handler(call)).then(toResponse);
   });
   return calls;
 }

@@ -6,20 +6,25 @@ import {
 } from '@tanstack/react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
-import type { ShellData } from '@/features/app-shell';
 import { routeTree } from '@/routes/route-tree';
+import { createQueryClient } from '@/shared/query/query-client';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
+import { type FakeShell, stubShellApi } from '@/shared/testing/fake-shell';
 import {
   type ApiCall,
   type ApiReply,
   HttpMethod,
-  stubApi,
 } from '@/shared/testing/stub-api';
 
 const CREATED = 201;
 const CONFLICT = 409;
 const NO_CONTENT = 204;
 const TEAM = '/workspaces/polaris/projects';
+
+const SHELL: FakeShell = {
+  me: { name: '민석', email: 'minseok@example.com' },
+  workspaces: [{ slug: 'polaris', name: 'Polaris 팀', role: 'owner' }],
+};
 
 /** 읽기는 fakeProjects, 만들기 · 고치기 · 지우기는 store를 바꾼다 */
 function projectApi(takenKeys: string[] = []) {
@@ -67,18 +72,13 @@ function projectApi(takenKeys: string[] = []) {
     return undefined;
   };
 
-  return stubApi((call) => write(call) ?? read(call));
+  return stubShellApi(SHELL, (call) => write(call) ?? read(call));
 }
-
-const SHELL: ShellData = {
-  me: { name: '민석', email: 'minseok@example.com' },
-  workspaces: [{ slug: 'polaris', name: 'Polaris 팀', role: 'owner' }],
-};
 
 async function renderAt(path: string) {
   const router = createRouter({
     routeTree,
-    context: { loadShell: () => Promise.resolve(SHELL) },
+    context: { queryClient: createQueryClient() },
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   const screen = await render(<RouterProvider router={router} />);

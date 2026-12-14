@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { useForgetProject } from '@/features/app-shell/last-project';
 import {
-  type RouteScope,
+  NO_ROUTE_SCOPE,
   useRouteScope,
 } from '@/features/app-shell/shell-scope';
 
@@ -37,8 +37,6 @@ export function useHideRouteScope(): void {
     return hide();
   }, [hide, forget, ws, projectKey]);
 }
-
-const NO_ROUTE_SCOPE: RouteScope = { ws: undefined, project: undefined };
 
 /** 본문이 볼 수 없는 문서(I05)라고 알리면 주소의 팀 · 프로젝트를 쓰지 않는다 */
 export function useVisibleRouteScope() {

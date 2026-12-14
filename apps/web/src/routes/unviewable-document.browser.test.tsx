@@ -6,10 +6,10 @@ import {
 } from '@tanstack/react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
-import type { ShellData } from '@/features/app-shell';
 import { routeTree } from '@/routes/route-tree';
+import { createQueryClient } from '@/shared/query/query-client';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
-import { stubApi } from '@/shared/testing/stub-api';
+import { type FakeShell, stubShellApi } from '@/shared/testing/fake-shell';
 
 const collab = vi.hoisted(() => ({
   denied: null as CollabDenyReason | null,
@@ -40,7 +40,7 @@ vi.mock('@hocuspocus/provider', async (importOriginal) => {
   return { ...original, HocuspocusProvider: FakeProvider };
 });
 
-const SHELL: ShellData = {
+const SHELL: FakeShell = {
   me: { name: '민석', email: 'minseok@example.com' },
   workspaces: [{ slug: 'polaris', name: 'Polaris 팀', role: 'owner' }],
 };
@@ -51,7 +51,7 @@ const BACK = '프로젝트 목록으로 돌아가기';
 async function renderAt(path: string) {
   const router = createRouter({
     routeTree,
-    context: { loadShell: () => Promise.resolve(SHELL) },
+    context: { queryClient: createQueryClient() },
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   const screen = await render(<RouterProvider router={router} />);
@@ -60,7 +60,7 @@ async function renderAt(path: string) {
 
 beforeEach(() => {
   collab.denied = null;
-  stubApi(readProjects(fakeProjects()));
+  stubShellApi(SHELL, readProjects(fakeProjects()));
 });
 
 afterEach(() => {
