@@ -4,8 +4,10 @@ import { EnvModule } from '@/common/env/env.module.ts';
 import { ProblemFilter } from '@/common/errors/problem.filter.ts';
 import { LoggingModule } from '@/common/logging/logging.module.ts';
 import { ZodValidationPipe } from '@/common/validation/zod-validation.pipe.ts';
+import { EventsModule } from '@/events/events.module.ts';
 import { MailModule } from '@/infra/mail/index.ts';
 import { PrismaModule } from '@/infra/prisma/index.ts';
+import { RealtimeModule } from '@/infra/realtime/index.ts';
 import { AccountModule } from '@/modules/account/account.module.ts';
 import { AuthModule } from '@/modules/auth/auth.module.ts';
 import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
@@ -17,10 +19,12 @@ import { ProjectModule } from '@/modules/project/project.module.ts';
     LoggingModule,
     PrismaModule,
     MailModule,
+    RealtimeModule,
     AuthModule,
     AccountModule,
     WorkspaceModule,
     ProjectModule,
+    EventsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ProblemFilter },
