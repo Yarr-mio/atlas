@@ -3,7 +3,7 @@ import { PRD_SECTIONS } from '@polaris/schema';
 import type { Node } from 'prosemirror-model';
 import { type EditorState, NodeSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import type * as Y from 'yjs';
 import { ImageToolbar } from '@/editors/prd/ImageToolbar';
 import {
@@ -85,10 +85,17 @@ export interface SectionEditorProps {
   doc: Y.Doc;
   section: PrdSectionView;
   tools: ImageTools;
+  /** 제목과 본문 사이(4 · 6 · 11절의 표) */
+  beforeBody?: ReactNode;
 }
 
 /** 절 하나: 제목 + 바로 편집하는 본문(PRD-5) + `/` 메뉴 · 이미지 · 표 도구 */
-export function SectionEditor({ doc, section, tools }: SectionEditorProps) {
+export function SectionEditor({
+  doc,
+  section,
+  tools,
+  beforeBody,
+}: SectionEditorProps) {
   const body = useMemo(
     () => prdSectionBody(doc, section.id),
     [doc, section.id],
@@ -101,6 +108,7 @@ export function SectionEditor({ doc, section, tools }: SectionEditorProps) {
       <h2 id={headingId} className="scroll-mt-4 text-h1 font-semibold">
         {title}
       </h2>
+      {beforeBody}
       {body && (
         <SectionBody
           body={body}

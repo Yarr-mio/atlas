@@ -1,0 +1,138 @@
+import { addPrdRow, selectPrdTable, setPrdCell } from '@polaris/doc-model';
+import { describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { openPrd, seededDoc } from '@/editors/prd/testing/prd-page';
+
+const PANEL = '연결된 항목';
+/** ProseMirror처럼 Mac이면 ⌘, 아니면 Ctrl */
+const MOD = /Mac/.test(navigator.platform) ? 'Meta' : 'Control';
+
+async function openTables(doc = seededDoc()) {
+  const opened = await openPrd(doc);
+  const { screen } = opened;
+  const table = (name: string) => screen.getByRole('table', { name });
+  const panel = screen.getByRole('complementary', { name: PANEL });
+  const linkButton = (row: number) =>
+    table('기능 요구사항')
+      .getByRole('row')
+      .nth(row)
+      .getByRole('button', { name: '연결' });
+  return { ...opened, table, panel, linkButton };
+}
+
+describe('표 행 추가 · 칸 입력 (PRD-8 · 9)', () => {
+  it('사용자 · 리스크 추가는 행을 더하고 첫 칸에 커서를 둔다', async () => {
+    const { doc, screen, table } = await openTables();
+    await screen.getByRole('button', { name: '사용자 추가' }).click();
+    const userType = table('대상 사용자').getByRole('textbox', {
+      name: '1행 사용자 유형',
+    });
+    await expect.element(userType).toHaveFocus();
+    await userEvent.keyboard('회원');
+    await expect
+      .poll(() => selectPrdTable(doc, 'users')[0]?.cells.userType)
+      .toBe('회원');
+
+    await screen.getByRole('button', { name: '리스크 추가' }).click();
+    await expect
+      .element(
+        table('리스크 및 대응').getByRole('textbox', { name: '1행 리스크' }),
+      )
+      .toHaveFocus();
+    await expect
+      .element(screen.getByRole('heading', { name: '체크리스트' }))
+      .toBeVisible();
+  });
+
+  it('요구사항 추가는 FR 번호를 잇고, 그 행을 고르며 연결 패널을 연다 (AC-PE-03 · PRD+1)', async () => {
+    const { doc, screen, table, panel, linkButton } = await openTables();
+    const add = screen.getByRole('button', { name: '요구사항 추가' });
+    await add.click();
+    await userEvent.keyboard('공고 저장');
+    await add.click();
+    await expect
+      .element(
+        table('기능 요구사항').getByRole('textbox', { name: '2행 기능' }),
+      )
+      .toHaveFocus();
+    expect(
+      selectPrdTable(doc, 'functional').map((row) => row.cells.code),
+    ).toEqual(['FR-01', 'FR-02']);
+    await expect.element(panel).toBeVisible();
+    await expect.element(panel.getByText('FR-02')).toBeVisible();
+    await expect.element(linkButton(2)).toHaveAttribute('aria-pressed', 'true');
+    await expect
+      .element(linkButton(1))
+      .toHaveAttribute('aria-pressed', 'false');
+  });
+});
+
+describe('행 삭제 확인 (PRD-10)', () => {
+  it('`×`를 누르면 확인을 묻고, 취소하면 남고 삭제하면 지운다. ⌘Z로 살아난다', async () => {
+    const seeded = seededDoc();
+    const row = addPrdRow(seeded, 'users');
+    setPrdCell(seeded, { rowId: row, column: 'userType' }, '비회원');
+    const { doc, screen, table } = await openTables(seeded);
+    const remove = table('대상 사용자').getByRole('button', {
+      name: '1행 삭제',
+    });
+    const dialog = screen.getByRole('dialog', { name: '행을 삭제할까요?' });
+
+    await remove.click();
+    await expect.element(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: '취소' }).click();
+    await expect.element(dialog).not.toBeInTheDocument();
+    expect(selectPrdTable(doc, 'users')).toHaveLength(1);
+
+    await remove.click();
+    await dialog.getByRole('button', { name: '삭제' }).click();
+    await expect.poll(() => selectPrdTable(doc, 'users')).toHaveLength(0);
+    await expect
+      .element(screen.getByRole('table', { name: '대상 사용자' }))
+      .not.toBeInTheDocument();
+
+    await userEvent.keyboard(`{${MOD}>}z{/${MOD}}`);
+    await expect
+      .poll(() => selectPrdTable(doc, 'users')[0]?.cells.userType)
+      .toBe('비회원');
+  });
+
+  it('고른 요구사항을 지우면 연결 패널도 닫힌다', async () => {
+    const { screen, table, panel } = await openTables();
+    await screen.getByRole('button', { name: '요구사항 추가' }).click();
+    await expect.element(panel).toBeVisible();
+    await table('기능 요구사항')
+      .getByRole('button', { name: '1행 삭제' })
+      .click();
+    await screen.getByRole('button', { name: '삭제' }).click();
+    await expect.element(panel).not.toBeInTheDocument();
+  });
+});
+
+describe('FR `연결` 선택 · 패널 (PRD-11)', () => {
+  it('다른 행의 `연결`이면 선택과 패널이 옮겨 가고, 패널 `×`로 닫으면 선택이 풀린다', async () => {
+    const { screen, panel, linkButton } = await openTables();
+    const add = screen.getByRole('button', { name: '요구사항 추가' });
+    await add.click();
+    await add.click();
+
+    await linkButton(1).click();
+    await expect.element(linkButton(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect
+      .element(linkButton(2))
+      .toHaveAttribute('aria-pressed', 'false');
+    await expect.element(panel.getByText('FR-01')).toBeVisible();
+
+    await linkButton(2).click();
+    await expect.element(panel.getByText('FR-02')).toBeVisible();
+    await expect
+      .element(linkButton(1))
+      .toHaveAttribute('aria-pressed', 'false');
+
+    await panel.getByRole('button', { name: '패널 닫기' }).click();
+    await expect.element(panel).not.toBeInTheDocument();
+    await expect
+      .element(linkButton(2))
+      .toHaveAttribute('aria-pressed', 'false');
+  });
+});
