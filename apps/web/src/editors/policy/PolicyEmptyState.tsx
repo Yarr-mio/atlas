@@ -15,7 +15,7 @@ export function PolicyEmptyState({
     <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
       <section
         aria-label="빈 정책 정의표"
-        className="pointer-events-auto flex w-80 flex-col items-center gap-2 rounded-card border border-border-subtle bg-surface px-6 py-8 text-center shadow-card"
+        className="pointer-events-auto flex w-90 flex-col items-center gap-2 rounded-card border border-dashed border-border bg-surface px-6 py-8 text-center shadow-card"
       >
         <span className="flex size-10 items-center justify-center rounded-control bg-accent-subtle text-icon-accent [&_svg]:size-5">
           <Shield aria-hidden />

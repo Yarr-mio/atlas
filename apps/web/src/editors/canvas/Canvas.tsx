@@ -10,7 +10,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
 } from '@xyflow/react';
-import { type ReactNode, useCallback, useMemo } from 'react';
+import { type ReactNode, type Ref, useCallback, useMemo } from 'react';
 import type * as Y from 'yjs';
 import {
   CANVAS_EDGE_TYPE,
@@ -38,6 +38,10 @@ import { CanvasNode } from '@/editors/canvas/CanvasNode';
 import { CanvasToolbar } from '@/editors/canvas/CanvasToolbar';
 import { CanvasZoomControls } from '@/editors/canvas/CanvasZoomControls';
 import { useCanvasFlow } from '@/editors/canvas/use-canvas-flow';
+import {
+  type CanvasView,
+  useCanvasView,
+} from '@/editors/canvas/use-canvas-view';
 
 const NODE_TYPES = { [CANVAS_NODE_TYPE]: CanvasNode };
 const EDGE_TYPES = { [CANVAS_EDGE_TYPE]: CanvasEdge };
@@ -69,11 +73,13 @@ export interface CanvasProps {
   count?: ReactNode;
   /** 문서 쓰기 트랜잭션 origin(실행 취소 L1) */
   origin?: unknown;
+  /** 캔버스 밖에서 보이는 영역을 읽고 화면을 옮길 손잡이(예: 새 표 자리) */
+  viewRef?: Ref<CanvasView>;
 }
 
 const NO_EDGES: readonly CanvasEdgeView[] = [];
 
-type CanvasFlowProps = Omit<CanvasProps, 'renderNode' | 'children'>;
+type CanvasFlowProps = Omit<CanvasProps, 'renderNode' | 'children' | 'viewRef'>;
 
 function useFlowProps(props: CanvasFlowProps) {
   const { selectedId, onSelectionChange, isValidConnection } = props;
@@ -107,6 +113,15 @@ function useFlowProps(props: CanvasFlowProps) {
     [select, props.onEdgeChange],
   );
   return { flow, validate, edgeActions };
+}
+
+function CanvasViewBinding({
+  viewRef,
+}: {
+  viewRef: Ref<CanvasView> | undefined;
+}) {
+  useCanvasView(viewRef);
+  return null;
 }
 
 function CanvasFlow(props: CanvasFlowProps) {
@@ -153,11 +168,17 @@ function CanvasFlow(props: CanvasFlowProps) {
  * 기획 캔버스 공통 틀(React Flow). 문서(Y.Doc)가 원본이고 화면은 controlled로 그린다.
  * 편집기는 노드 내용 · 선 · 도구 모음 · 개수 글자만 넘긴다
  */
-export function Canvas({ renderNode, children, ...props }: CanvasProps) {
+export function Canvas({
+  renderNode,
+  children,
+  viewRef,
+  ...props
+}: CanvasProps) {
   return (
     <CanvasRenderContext.Provider value={renderNode}>
       <ReactFlowProvider>
         <CanvasFlow {...props} />
+        <CanvasViewBinding viewRef={viewRef} />
         {children}
       </ReactFlowProvider>
     </CanvasRenderContext.Provider>
