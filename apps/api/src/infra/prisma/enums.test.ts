@@ -1,7 +1,18 @@
 import { ROLES } from '@polaris/policy';
-import { PlanningKind } from '@polaris/schema';
+import {
+  AnchorKind,
+  LinkKind,
+  LinkOrigin,
+  PlanningKind,
+} from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
-import { DocumentType, WorkspaceRole } from '@/infra/prisma/generated/enums.ts';
+import {
+  AnchorKind as AnchorKindEnum,
+  DocumentType,
+  LinkKind as LinkKindEnum,
+  LinkOrigin as LinkOriginEnum,
+  WorkspaceRole,
+} from '@/infra/prisma/generated/enums.ts';
 
 describe('Prisma enum ↔ 공유 상수 (ERD E-6)', () => {
   it('WorkspaceRole = policy ROLES', () => {
@@ -10,5 +21,11 @@ describe('Prisma enum ↔ 공유 상수 (ERD E-6)', () => {
 
   it('DocumentType = schema PlanningKind', () => {
     expect(Object.values(DocumentType)).toEqual(PlanningKind.options);
+  });
+
+  it('AnchorKind · LinkKind · LinkOrigin = schema', () => {
+    expect(Object.values(AnchorKindEnum)).toEqual(AnchorKind.options);
+    expect(Object.values(LinkKindEnum)).toEqual(LinkKind.options);
+    expect(Object.values(LinkOriginEnum)).toEqual(LinkOrigin.options);
   });
 });

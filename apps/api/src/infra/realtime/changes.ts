@@ -9,3 +9,17 @@ export function auditLogAdded(workspaceId: string): Change {
     id: workspaceId,
   };
 }
+
+/** 문서 저장 · 투영 완료. 받는 쪽은 그 프로젝트의 연결 · 재검토 · 검색을 무효화한다 */
+export function projectionUpdated(
+  projectId: string,
+  documentId: string,
+): Change {
+  return {
+    entity: SseEntity.enum.projection,
+    op: SseOp.enum.updated,
+    id: documentId,
+    projectId,
+    docId: documentId,
+  };
+}

@@ -5,10 +5,12 @@ export { isUniqueViolation } from '@/infra/prisma/errors.ts';
 export { PrismaModule } from '@/infra/prisma/prisma.module.ts';
 export * from '@/infra/prisma/generated/enums.ts';
 export type {
+  Anchor,
   Asset,
   AuditLog,
   AuthIdentity,
   Document,
+  Link,
   Project,
   Session,
   User,

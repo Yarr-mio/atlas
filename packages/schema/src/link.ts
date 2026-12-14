@@ -1,0 +1,23 @@
+import { z } from 'zod';
+
+/** 투영한 anchor 종류(저장 S-3). 지금은 기획 문서 종류마다 하나. 섹션 · 핀 · 개발 문서는 편집기 웨이브에서 더한다 */
+export const AnchorKind = z.enum([
+  'requirement',
+  'ia_node',
+  'policy_row',
+  'flow_step',
+  'screen',
+]);
+export type AnchorKind = z.infer<typeof AnchorKind>;
+
+/** 문서 간 링크 종류(ERD link.kind) */
+export const LinkKind = z.enum(['trace', 'wikilink']);
+export type LinkKind = z.infer<typeof LinkKind>;
+
+/** 링크 원본이 있는 곳(ADR-003). 문서 출발은 Y.Doc 투영본, 이슈 출발은 RDB 원본 */
+export const LinkOrigin = z.enum(['document', 'issue']);
+export type LinkOrigin = z.infer<typeof LinkOrigin>;
+
+/** 링크 판정(S-3): 대상이 없거나 지워지면 끊김, 확인값과 대상 해시가 다르면 재검토 필요 */
+export const LinkStatus = z.enum(['ok', 'needs_review', 'broken']);
+export type LinkStatus = z.infer<typeof LinkStatus>;

@@ -83,6 +83,7 @@ export class DocumentAccessService {
       userId,
       userName: member.user.name,
       workspaceId,
+      projectId: document.projectId,
       documentId,
       documentType: document.type,
       readOnly: !can(actor, 'document.edit', { workspaceId }),
