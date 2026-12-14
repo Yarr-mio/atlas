@@ -8,6 +8,7 @@ import {
   CanvasHandleSide,
 } from '@/editors/canvas';
 import { DeleteTableDialog } from '@/editors/policy/DeleteTableDialog';
+import { tableHeadHandles } from '@/editors/policy/relations/relation-connection';
 import { RelationPickButton } from '@/editors/policy/relations/RelationPickButton';
 import { TableSettings } from '@/editors/policy/TableSettings';
 import type { TableCommands } from '@/editors/policy/use-table-commands';
@@ -18,9 +19,28 @@ export interface TableHeaderProps {
   commands: TableCommands;
 }
 
+/** 표 관계 연결점(○) 한 쌍: 왼쪽은 들어오는 쪽, 오른쪽은 나가는 쪽(D11) */
+function TableHeadHandles({ table }: { table: PolicyTableView }) {
+  const handles = tableHeadHandles(table.id);
+  return (
+    <>
+      <CanvasHandle
+        id={handles.left}
+        side={CanvasHandleSide.Left}
+        label={`${table.title} 표 왼쪽 연결점`}
+      />
+      <CanvasHandle
+        id={handles.right}
+        side={CanvasHandleSide.Right}
+        label={`${table.title} 표 연결점`}
+      />
+    </>
+  );
+}
+
 /**
  * 표 머리: 제목(끌기 · 고른 뒤 방향키로 이동, POL-3) · `⋯` 표 설정(POL-5) ·
- * 표 관계 연결점(○, 연결점 id = 표 id, POL-7)
+ * 표 관계 연결점(○ 왼쪽 · 오른쪽 한 쌍, POL-7 · D11)
  */
 export function TableHeader({ table, commands }: TableHeaderProps) {
   const [confirming, setConfirming] = useState(false);
@@ -70,11 +90,7 @@ export function TableHeader({ table, commands }: TableHeaderProps) {
           commands.deleteTable();
         }}
       />
-      <CanvasHandle
-        id={table.id}
-        side={CanvasHandleSide.Right}
-        label={`${table.title} 표 연결점`}
-      />
+      <TableHeadHandles table={table} />
     </div>
   );
 }

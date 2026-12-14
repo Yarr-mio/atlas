@@ -3,10 +3,27 @@ import type {
   PolicyRelationView,
 } from '@polaris/doc-model';
 import { PolicyRelationKind } from '@polaris/schema';
-import type { CanvasConnection, CanvasEdgeView } from '@/editors/canvas';
+import type {
+  CanvasConnection,
+  CanvasEdgeView,
+  CanvasSideHandles,
+} from '@/editors/canvas';
+
+const TABLE_HEAD_LEFT_SUFFIX = ':left';
 
 /**
- * 두 연결점 → 관계 쌍. 표 머리 연결점 id는 표 id(= 노드 id)이고 행 연결점 id는 행 id다.
+ * 표 머리 연결점 한 쌍(D11): 오른쪽 id는 표 id(= 노드 id), 왼쪽은 표 id + `:left`.
+ * 표 관계선은 두 표의 가로 자리에 따라 상대 표를 향한 쪽을 쓴다
+ */
+export function tableHeadHandles(tableId: string): CanvasSideHandles {
+  return { left: `${tableId}${TABLE_HEAD_LEFT_SUFFIX}`, right: tableId };
+}
+
+const isTableHead = (node: string, handle: string) =>
+  handle === node || handle === tableHeadHandles(node).left;
+
+/**
+ * 두 연결점 → 관계 쌍. 표 머리 연결점은 표(노드)를 가리키고 행 연결점 id는 행 id다.
  * 표 머리 ↔ 행처럼 종류가 섞이면 null(POL-7)
  */
 export function relationPairOf(
@@ -16,18 +33,18 @@ export function relationPairOf(
   if (sourceHandle === null || targetHandle === null) {
     return null;
   }
-  const fromTable = sourceHandle === source;
-  const toTable = targetHandle === target;
+  const fromTable = isTableHead(source, sourceHandle);
+  const toTable = isTableHead(target, targetHandle);
   if (fromTable !== toTable) {
     return null;
   }
-  return {
-    kind: fromTable
-      ? PolicyRelationKind.enum.table
-      : PolicyRelationKind.enum.row,
-    from: sourceHandle,
-    to: targetHandle,
-  };
+  return fromTable
+    ? { kind: PolicyRelationKind.enum.table, from: source, to: target }
+    : {
+        kind: PolicyRelationKind.enum.row,
+        from: sourceHandle,
+        to: targetHandle,
+      };
 }
 
 /**
@@ -54,12 +71,15 @@ export function reconnectedEnds(
 
 /** 관계선 → 캔버스 선. 선은 표 카드(노드) 사이에 긋고 끝은 표 머리 · 행 연결점이다 */
 export function relationEdge(relation: PolicyRelationView): CanvasEdgeView {
+  const isTable = relation.kind === PolicyRelationKind.enum.table;
   return {
     id: relation.id,
     source: relation.from.table,
-    sourceHandle: relation.from.id,
+    sourceHandle: isTable
+      ? tableHeadHandles(relation.from.id)
+      : relation.from.id,
     target: relation.to.table,
-    targetHandle: relation.to.id,
+    targetHandle: isTable ? tableHeadHandles(relation.to.id) : relation.to.id,
     label: relation.title,
     ...(relation.bend ? { bend: relation.bend } : {}),
     ...(relation.labelAt === undefined ? {} : { labelAt: relation.labelAt }),
