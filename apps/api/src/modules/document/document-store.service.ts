@@ -45,6 +45,7 @@ export class DocumentStoreService {
       state: new Uint8Array(Y.encodeStateAsUpdate(doc)),
     };
     await this.withRetry(target, () => this.commit(input));
+    this.afterCommit(input);
     return { ok: true };
   }
 
@@ -83,6 +84,14 @@ export class DocumentStoreService {
       });
       await this.runSteps(input, tx);
     });
+  }
+
+  private afterCommit(input: StoreStepInput): void {
+    for (const slot of STORE_SLOTS) {
+      for (const step of this.steps[slot]) {
+        step.afterCommit?.(input);
+      }
+    }
   }
 
   private async runSteps(input: StoreStepInput, tx: StoreTx): Promise<void> {

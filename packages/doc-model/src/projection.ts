@@ -1,0 +1,101 @@
+import type {
+  AnchorKind,
+  DocLink,
+  DocumentContent,
+  PlanningKind,
+} from '@polaris/schema';
+import { ItemKey } from './structure.ts';
+
+/** 문서 종류 → 항목이 투영되는 anchor 종류(저장 노트 "문서 타입별 데이터 위치") */
+export const ANCHOR_KIND_OF: Readonly<Record<PlanningKind, AnchorKind>> = {
+  prd: 'requirement',
+  ia: 'ia_node',
+  policy: 'policy_row',
+  flow: 'flow_step',
+  screens: 'screen',
+};
+
+/** anchor 이름 · 코드로 읽는 항목 칸 */
+export const AnchorField = {
+  Label: 'title',
+  Code: 'code',
+} as const;
+
+export interface AnchorProjection {
+  itemKey: string;
+  kind: AnchorKind;
+  label: string;
+  code: string | null;
+  deleted: boolean;
+  /** content_hash 입력: 순서 · 삭제를 뺀 칸을 키 순으로 정규화한 JSON(같은 내용이면 같은 값) */
+  content: string;
+}
+
+export interface LinkProjection extends DocLink {
+  linkKey: string;
+}
+
+export interface DocumentProjection {
+  anchors: AnchorProjection[];
+  links: LinkProjection[];
+}
+
+const POSITION_KEYS: ReadonlySet<string> = new Set(Object.values(ItemKey));
+
+/** 키를 정렬한 JSON. 객체 키 순서가 달라도 같은 문자열이 된다 */
+export function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map(canonicalJson).join(',')}]`;
+  }
+  if (typeof value === 'object' && value !== null) {
+    const entries = Object.entries(value)
+      .filter(([, v]) => v !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`);
+    return `{${entries.join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function textField(
+  fields: Record<string, unknown>,
+  key: string,
+): string | null {
+  const value = fields[key];
+  return typeof value === 'string' ? value : null;
+}
+
+function projectAnchor(
+  itemKey: string,
+  item: Record<string, unknown>,
+  kind: AnchorKind,
+): AnchorProjection {
+  const fields = Object.fromEntries(
+    Object.entries(item).filter(([key]) => !POSITION_KEYS.has(key)),
+  );
+  return {
+    itemKey,
+    kind,
+    label: textField(fields, AnchorField.Label) ?? '',
+    code: textField(fields, AnchorField.Code),
+    deleted: item[ItemKey.Deleted] === true,
+    content: canonicalJson(fields),
+  };
+}
+
+/** 검증을 통과한 문서 JSON → anchor · 출발 링크 투영 입력(S-2 · S-3) */
+export function projectDocument(
+  content: DocumentContent,
+  documentType: PlanningKind,
+): DocumentProjection {
+  const kind = ANCHOR_KIND_OF[documentType];
+  return {
+    anchors: Object.entries(content.items).map(([itemKey, item]) =>
+      projectAnchor(itemKey, item, kind),
+    ),
+    links: Object.entries(content.links).map(([linkKey, link]) => ({
+      linkKey,
+      ...link,
+    })),
+  };
+}

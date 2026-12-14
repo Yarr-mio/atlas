@@ -209,8 +209,11 @@ describe('저장 트랜잭션 틀', () => {
     };
   }
 
-  function targetOf(documentId: string) {
-    return { workspaceId, documentId, documentType: 'prd' as const };
+  async function targetOf(documentId: string) {
+    const { projectId } = await testDb.db
+      .tenant(workspaceId)
+      .document.findUniqueOrThrow({ where: { id: documentId } });
+    return { workspaceId, projectId, documentId, documentType: 'prd' as const };
   }
 
   it('상태 저장 → 투영 → L2 순서로 한 트랜잭션에서 돈다', async () => {
@@ -219,7 +222,7 @@ describe('저장 트랜잭션 틀', () => {
       projection: [recorder('projection', log)],
       history: [recorder('history', log)],
     });
-    const target = targetOf(await newDocument());
+    const target = await targetOf(await newDocument());
     await expect(store.store(target, validDoc())).resolves.toEqual({
       ok: true,
     });
@@ -242,7 +245,7 @@ describe('저장 트랜잭션 틀', () => {
       projection: [flaky],
       history: [],
     });
-    await store.store(targetOf(documentId), validDoc());
+    await store.store(await targetOf(documentId), validDoc());
     expect(calls).toBe(2);
     expect(await storedState(documentId)).not.toBeNull();
   });
@@ -257,9 +260,8 @@ describe('저장 트랜잭션 틀', () => {
       projection: [],
       history: [broken],
     });
-    await expect(store.store(targetOf(documentId), validDoc())).rejects.toThrow(
-      '실패',
-    );
+    const target = await targetOf(documentId);
+    await expect(store.store(target, validDoc())).rejects.toThrow('실패');
     expect(await storedState(documentId)).toBeNull();
   });
 
@@ -269,7 +271,7 @@ describe('저장 트랜잭션 틀', () => {
       projection: [recorder('projection', log)],
       history: [],
     });
-    const target = targetOf(await newDocument());
+    const target = await targetOf(await newDocument());
     const result = await store.store(target, new Y.Doc());
     expect(result).toEqual({ ok: false, paths: ['meta.schemaVersion'] });
     expect(log).toEqual([]);

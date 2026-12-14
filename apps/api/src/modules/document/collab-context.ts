@@ -3,6 +3,7 @@ import type { PlanningKind, PresenceColor } from '@polaris/schema';
 /** 저장 대상 문서. 연결 인증에서 정하고 불러오기 · 저장이 쓴다 */
 export interface StoreTarget {
   workspaceId: string;
+  projectId: string;
   documentId: string;
   documentType: PlanningKind;
 }
