@@ -5,6 +5,7 @@ export type { ProjectListPageProps } from '@/features/project/ProjectListPage';
 export { ProjectSettingsPage } from '@/features/project/ProjectSettingsPage';
 export type { ProjectSettingsPageProps } from '@/features/project/ProjectSettingsPage';
 export {
+  usePlanningDocument,
   usePlanningDocuments,
   useProjects,
 } from '@/features/project/use-projects';
