@@ -64,7 +64,7 @@ describe('정책 정의표 편집기', () => {
   beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
   afterAll(() => page.viewport(original.width, original.height));
 
-  it('빈 문서(C23) → 표 추가(POL-2): 기본 열 · 빈 행 하나, 도구 모음의 CSV · 관계 연결은 꺼져 있다', async () => {
+  it('빈 문서(C23) → 표 추가(POL-2): 기본 열 · 빈 행 하나, 도구 모음의 CSV는 꺼져 있고 관계 연결은 켜져 있다', async () => {
     const doc = newDoc();
     const screen = await render(<Editor doc={doc} />);
     await expect
@@ -106,7 +106,7 @@ describe('정책 정의표 편집기', () => {
       .toBeDisabled();
     await expect
       .element(toolbar.getByRole('button', { name: '관계 연결' }))
-      .toBeDisabled();
+      .toBeEnabled();
   });
 
   it('셀을 눌러 바로 고치고, `/` 셀 서식에서 굵게를 고른다(POL-21)', async () => {
