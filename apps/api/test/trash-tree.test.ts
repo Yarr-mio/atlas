@@ -96,3 +96,36 @@ describe('링크 끊김 (W03-04 E-7)', () => {
     ).toMatchObject({ targetAnchorId: null, targetLabel: 'FR-02' });
   });
 });
+
+describe('변경 이력 (W03-05 L2)', () => {
+  it('영구 삭제하면 그 문서의 document_change · 작성자 행도 FK로 함께 지워진다', async () => {
+    const tenant = f.tenant();
+    const id = await f.createDocument('이력 있는 문서');
+    const user = await f.testDb.db.global.user.findFirstOrThrow({
+      where: { name: '민석' },
+    });
+    const change = await tenant.documentChange.create({
+      data: { workspaceId: f.workspaceId, documentId: id, summary: {} },
+    });
+    await tenant.documentChangeActor.create({
+      data: {
+        workspaceId: f.workspaceId,
+        changeId: change.id,
+        userId: user.id,
+      },
+    });
+
+    await f.move(id);
+    expect((await f.purge(id)).status).toBe(204);
+
+    expect(await f.documentRow(id)).toBeNull();
+    expect(
+      await tenant.documentChange.count({ where: { documentId: id } }),
+    ).toBe(0);
+    expect(
+      await tenant.documentChangeActor.count({
+        where: { changeId: change.id },
+      }),
+    ).toBe(0);
+  });
+});
