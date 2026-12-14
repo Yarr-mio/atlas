@@ -2,6 +2,7 @@ import { PRD_IMAGE_NODE } from '@polaris/schema';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import type { RefObject } from 'react';
+import type { Awareness } from 'y-protocols/awareness';
 import type * as Y from 'yjs';
 import {
   type MenuKeyHandler,
@@ -27,6 +28,8 @@ export interface SectionViewInput {
   label: string;
   placeholderText: string;
   menuKeysRef: RefObject<MenuKeyHandler | null>;
+  /** 팀원 커서 · 이름표(C-13)를 그릴 문서 awareness. 연결이 없으면 null */
+  awareness: Awareness | null;
   /** 화면을 만든 뒤 바뀔 수 있어 ref로 늘 최신 것을 부른다 */
   handlersRef: RefObject<SectionEditorHandlers>;
   onState: (state: EditorState) => void;
@@ -41,11 +44,23 @@ export function createSectionView(
   element: HTMLElement,
   input: SectionViewInput,
 ): EditorView {
-  const { body, placeholderText, menuKeysRef, handlersRef, onState } = input;
+  const {
+    body,
+    placeholderText,
+    menuKeysRef,
+    awareness,
+    handlersRef,
+    onState,
+  } = input;
   return new EditorView(element, {
     state: EditorState.create({
       schema: prdSchema,
-      plugins: sectionPlugins({ body, placeholderText, menuKeysRef }),
+      plugins: sectionPlugins({
+        body,
+        placeholderText,
+        menuKeysRef,
+        awareness,
+      }),
     }),
     attributes: {
       role: 'textbox',
@@ -75,8 +90,12 @@ export function createSectionView(
         filesOf(event.dataTransfer),
       );
     },
-    // 만드는 도중에도(y-prosemirror 첫 그리기) 불리므로 this로 화면을 받는다
+    // 만드는 도중에도(y-prosemirror 첫 그리기) 불리므로 this로 화면을 받는다.
+    // y-prosemirror는 awareness 다시 그리기를 다음 틱에 모아 보내므로 그새 닫힌 화면에도 올 수 있다
     dispatchTransaction(this: EditorView, tr) {
+      if (this.isDestroyed) {
+        return;
+      }
       this.updateState(this.state.apply(tr));
       onState(this.state);
     },

@@ -17,7 +17,7 @@ import { PlanningDocumentPage } from '@/features/planning-document';
 import { ProjectSettingsPage, usePlanningDocument } from '@/features/project';
 import { TrashPage } from '@/features/trash';
 import { UnviewableDocument } from '@/features/unviewable-document';
-import { useCollabDocument } from '@/shared/collab';
+import { CollabAwarenessProvider, useCollabDocument } from '@/shared/collab';
 import { projectRoute } from '@/routes/project';
 
 function EmptyBody() {
@@ -31,7 +31,8 @@ interface DocumentSessionProps {
 
 /** 기획 문서 연결 하나를 열어 접속자 · 연결 토스트와 문서 화면을 붙인다 */
 function DocumentSession({ documentId, kind }: DocumentSessionProps) {
-  const { doc, connection, presence } = useCollabDocument(documentId);
+  const { doc, connection, presence, awareness } =
+    useCollabDocument(documentId);
   if (connection.denied === CollabDenyReason.enum.not_found) {
     return <UnviewableDocument />;
   }
@@ -41,7 +42,9 @@ function DocumentSession({ documentId, kind }: DocumentSessionProps) {
         <PresenceAvatars others={presence.others} />
       </TopBarPresence>
       <ConnectionNotices connection={connection} />
-      <PlanningDocumentPage kind={kind} doc={doc} />
+      <CollabAwarenessProvider value={awareness}>
+        <PlanningDocumentPage kind={kind} doc={doc} />
+      </CollabAwarenessProvider>
     </>
   );
 }

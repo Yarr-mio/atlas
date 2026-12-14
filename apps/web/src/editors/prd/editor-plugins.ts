@@ -17,10 +17,12 @@ import { goToNextCell, tableEditing } from 'prosemirror-tables';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import type { RefObject } from 'react';
 import { ySyncPlugin } from 'y-prosemirror';
+import type { Awareness } from 'y-protocols/awareness';
 import type * as Y from 'yjs';
 import { markdownShortcuts } from '@/editors/prd/markdown-shortcuts';
 import { undoActionOf } from '@/shared/undo';
 import { prdMarks, prdNodes } from '@/editors/prd/prd-schema';
+import { remoteCursors } from '@/editors/prd/remote-cursors';
 import { hintSpots } from '@/editors/prd/section-hint';
 
 /** 열린 `/` 메뉴가 방향키 · Enter · Esc를 먼저 받는다. 처리했으면 true */
@@ -106,6 +108,8 @@ export interface SectionPluginsInput {
   body: Y.XmlFragment;
   placeholderText: string;
   menuKeysRef: RefObject<MenuKeyHandler | null>;
+  /** 있으면 팀원 커서 · 이름표(C-13)를 그린다 */
+  awareness: Awareness | null;
 }
 
 /** 절 편집기 하나의 플러그인. Y.XmlFragment가 원본이고 y-prosemirror가 화면과 맞춘다 */
@@ -120,5 +124,6 @@ export function sectionPlugins(input: SectionPluginsInput): Plugin[] {
     tableEditing(),
     dropCursor(),
     placeholder(input.placeholderText),
+    ...(input.awareness ? remoteCursors(input.awareness) : []),
   ];
 }
