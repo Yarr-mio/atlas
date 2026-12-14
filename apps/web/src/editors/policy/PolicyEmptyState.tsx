@@ -3,10 +3,14 @@ import { Button } from '@/ui';
 
 export interface PolicyEmptyStateProps {
   onAddTable: () => void;
+  onImportCsv: () => void;
 }
 
-/** 빈 정책 정의표(C23): 가운데 카드. `CSV 가져오기`는 W04-07이 켠다 */
-export function PolicyEmptyState({ onAddTable }: PolicyEmptyStateProps) {
+/** 빈 정책 정의표(C23): 가운데 카드 */
+export function PolicyEmptyState({
+  onAddTable,
+  onImportCsv,
+}: PolicyEmptyStateProps) {
   return (
     <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
       <section
@@ -24,7 +28,7 @@ export function PolicyEmptyState({ onAddTable }: PolicyEmptyStateProps) {
           <Button size="sm" leadingIcon={<Plus />} onClick={onAddTable}>
             표 추가
           </Button>
-          <Button size="sm" variant="secondary" disabled>
+          <Button size="sm" variant="secondary" onClick={onImportCsv}>
             CSV 가져오기
           </Button>
         </div>

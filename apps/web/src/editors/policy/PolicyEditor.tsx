@@ -5,6 +5,8 @@ import { useMemo, useState } from 'react';
 import type * as Y from 'yjs';
 import { Canvas, type CanvasToolbarProps } from '@/editors/canvas';
 import { AddTableDialog } from '@/editors/policy/AddTableDialog';
+import { CsvImport } from '@/editors/policy/csv/CsvImport';
+import { useCsvChooser } from '@/editors/policy/csv/use-csv-chooser';
 import { PolicyEditorContext } from '@/editors/policy/policy-editor-context';
 import { PolicyEmptyState } from '@/editors/policy/PolicyEmptyState';
 import { PolicyTableCard } from '@/editors/policy/PolicyTableCard';
@@ -23,15 +25,13 @@ const NOTHING = () => undefined;
 /** 관계 수는 W04-06 전까지 0이다 */
 const countText = (tables: number) => `표 ${tables} · 표 관계 0 · 행 관계 0`;
 
-function toolbarOf(onAddTable: () => void): CanvasToolbarProps {
+function toolbarOf(
+  onAddTable: () => void,
+  onImportCsv: () => void,
+): CanvasToolbarProps {
   return {
     actions: [
-      {
-        label: 'CSV 가져오기',
-        icon: <Download />,
-        onClick: NOTHING,
-        disabled: true,
-      },
+      { label: 'CSV 가져오기', icon: <Download />, onClick: onImportCsv },
       { label: '관계 연결', icon: <Link2 />, onClick: NOTHING, disabled: true },
     ],
     create: { label: '표 추가', icon: <Plus />, onClick: onAddTable },
@@ -47,7 +47,11 @@ export function PolicyEditor({ doc, undoOrigin }: PolicyEditorProps) {
     () => ({ doc, undoOrigin, rowLimitReached }),
     [doc, undoOrigin, rowLimitReached],
   );
-  const toolbar = useMemo(() => toolbarOf(() => setNaming(true)), []);
+  const { inputRef: csvInput, choose: chooseCsv } = useCsvChooser();
+  const toolbar = useMemo(
+    () => toolbarOf(() => setNaming(true), chooseCsv),
+    [chooseCsv],
+  );
   const empty = summary.tableCount === 0;
 
   const createTable = (title: string) => {
@@ -65,13 +69,19 @@ export function PolicyEditor({ doc, undoOrigin }: PolicyEditorProps) {
           toolbar={empty ? undefined : toolbar}
           origin={undoOrigin}
         />
-        {empty && <PolicyEmptyState onAddTable={() => setNaming(true)} />}
+        {empty && (
+          <PolicyEmptyState
+            onAddTable={() => setNaming(true)}
+            onImportCsv={chooseCsv}
+          />
+        )}
       </div>
       <AddTableDialog
         open={naming}
         onClose={() => setNaming(false)}
         onSubmit={createTable}
       />
+      <CsvImport doc={doc} undoOrigin={undoOrigin} inputRef={csvInput} />
     </PolicyEditorContext>
   );
 }
