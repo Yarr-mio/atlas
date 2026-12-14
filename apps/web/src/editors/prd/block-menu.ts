@@ -6,6 +6,7 @@ import type { EditorView } from 'prosemirror-view';
 import {
   HEADING_LEVELS,
   type HeadingLevel,
+  isEmptyParagraph,
   prdMarks,
   prdNodes,
 } from '@/editors/prd/prd-schema';
@@ -37,12 +38,12 @@ export interface BlockItem {
   label: string;
 }
 
-const HEADING_IDS: Readonly<Record<HeadingLevel, BlockId>> = {
+export const HEADING_IDS = {
   1: BlockId.Heading1,
   2: BlockId.Heading2,
   3: BlockId.Heading3,
   4: BlockId.Heading4,
-};
+} as const satisfies Readonly<Record<HeadingLevel, BlockId>>;
 
 export const BLOCK_ITEMS: readonly BlockItem[] = [
   { id: BlockId.Text, label: '텍스트' },
@@ -145,7 +146,30 @@ function run(view: EditorView, command: Command): void {
   command(view.state, view.dispatch);
 }
 
-/** 메뉴에서 고른 블록을 적용한다. `/검색어`는 지우고, 이미지는 고를 창을 연다 */
+/** 고르면 뒤에 빈 줄을 하나 만들어 두는 블록. 커서는 고른 블록 안에 남는다 */
+const NEEDS_NEXT_LINE: ReadonlySet<BlockId> = new Set([
+  ...Object.values(HEADING_IDS),
+  BlockId.BulletList,
+  BlockId.OrderedList,
+  BlockId.Quote,
+  BlockId.CodeBlock,
+]);
+
+/** 커서가 든 맨 위 블록 바로 뒤가 빈 문단이 아니면 빈 문단을 넣는다 */
+const ensureNextLine: Command = (state, dispatch) => {
+  const { $from } = state.selection;
+  if ($from.depth === 0) {
+    return false;
+  }
+  const after = $from.after(1);
+  if (isEmptyParagraph(state.doc.nodeAt(after))) {
+    return false;
+  }
+  dispatch?.(state.tr.insert(after, prdNodes.paragraph.create()));
+  return true;
+};
+
+/** 메뉴에서 고른 블록을 적용한다. `/검색어`는 지우고, 이미지는 고를 창을 연다. 블록 뒤에는 빈 줄을 둔다 */
 export function applyBlock(
   view: EditorView,
   id: BlockId,
@@ -157,6 +181,9 @@ export function applyBlock(
     onPickImage(view);
   } else {
     run(view, COMMANDS[id]());
+  }
+  if (NEEDS_NEXT_LINE.has(id)) {
+    run(view, ensureNextLine);
   }
   view.focus();
 }

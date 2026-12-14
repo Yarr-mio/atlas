@@ -1,9 +1,10 @@
-import { useId } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import type { SlashMenu } from '@/editors/prd/use-slash-menu';
 import { cx } from '@/ui';
 
 export const NO_MATCH_MESSAGE = '일치하는 블록이 없습니다';
 const MENU_LABEL = '블록 메뉴';
+const ACTIVE_OPTION = '[aria-selected="true"]';
 
 export interface SlashMenuListProps {
   menu: SlashMenu;
@@ -12,11 +13,20 @@ export interface SlashMenuListProps {
   left: number;
 }
 
-/** `/` 블록 메뉴(PRD-6). 포커스는 편집기에 두고 항목은 마우스 · 방향키로 고른다 */
+/** `/` 블록 메뉴(PRD-6). 포커스는 편집기에 두고 항목은 마우스 · 방향키로 고른다. 고른 항목은 늘 보이게 스크롤한다 */
 export function SlashMenuList({ menu, top, left }: SlashMenuListProps) {
   const id = useId();
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    listRef.current
+      ?.querySelector(ACTIVE_OPTION)
+      ?.scrollIntoView({ block: 'nearest' });
+  }, [menu.activeIndex]);
+
   return (
     <div
+      ref={listRef}
       role="listbox"
       id={id}
       aria-label={MENU_LABEL}
