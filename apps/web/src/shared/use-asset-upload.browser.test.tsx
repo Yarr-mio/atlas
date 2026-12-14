@@ -2,6 +2,7 @@ import {
   ASSET_IMAGE_MAX_BYTES,
   ASSET_TOO_LARGE_MESSAGE,
   ASSET_TYPE_UNSUPPORTED_MESSAGE,
+  ASSET_UNVERIFIED_MESSAGE,
 } from '@polaris/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from 'vitest-browser-react';
@@ -16,12 +17,18 @@ function imageFile(size: number, type: string): File {
   return new File([new Uint8Array(size)], 'photo', { type });
 }
 
+const COMPLETE_PATH = `/workspaces/acme/projects/ATLAS/assets/${ASSET_ID}/complete`;
+const ASSET = { id: ASSET_ID, mime: 'image/png', size: 4 };
+
 function reply(call: ApiCall) {
+  if (call.path === COMPLETE_PATH) {
+    return { body: ASSET };
+  }
   if (call.method === HttpMethod.Post) {
     return {
       status: 201,
       body: {
-        asset: { id: ASSET_ID, mime: 'image/png', size: 4 },
+        asset: ASSET,
         url: UPLOAD_URL,
         method: 'PUT',
         headers: { 'content-type': 'image/png' },
@@ -61,7 +68,7 @@ describe('useAssetUpload', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('통과하면 업로드 주소를 받아 그 주소로 PUT한다', async () => {
+  it('통과하면 업로드 주소를 받아 그 주소로 PUT하고 완료 확인을 받는다', async () => {
     const calls = stubApi(reply);
     const { result, act } = await renderHook(() => useAssetUpload(TARGET));
     let asset: unknown;
@@ -73,10 +80,52 @@ describe('useAssetUpload', () => {
     expect(calls.map((call) => call.method)).toEqual([
       HttpMethod.Post,
       HttpMethod.Put,
+      HttpMethod.Post,
     ]);
+    expect(calls[2]?.path).toBe(COMPLETE_PATH);
     expect(calls[0]).toMatchObject({
       path: '/workspaces/acme/projects/ATLAS/assets',
       body: { mime: 'image/png', size: 4 },
     });
+  });
+
+  it('완료 확인에 실패하면 자산을 돌려주지 않고 안내한다', async () => {
+    stubApi((call) =>
+      call.path === COMPLETE_PATH
+        ? {
+            status: 422,
+            body: {
+              code: 'asset.unverified',
+              detail: ASSET_UNVERIFIED_MESSAGE,
+            },
+          }
+        : reply(call),
+    );
+    const { result, act } = await renderHook(() => useAssetUpload(TARGET));
+    let asset: unknown;
+    await act(async () => {
+      asset = await result.current.upload(imageFile(4, 'image/png'));
+    });
+    expect(asset).toBeUndefined();
+    expect(result.current.message).toBe(ASSET_UNVERIFIED_MESSAGE);
+  });
+
+  it('크기 검사는 원본으로 하고, 올리는 것은 prepare를 거친 파일이다', async () => {
+    const calls = stubApi(reply);
+    const small = imageFile(2, 'image/png');
+    const prepare = vi.fn(() => Promise.resolve(small));
+    const { result, act } = await renderHook(() =>
+      useAssetUpload(TARGET, { prepare }),
+    );
+    await act(async () => {
+      await result.current.upload(
+        imageFile(ASSET_IMAGE_MAX_BYTES + 1, 'image/png'),
+      );
+    });
+    expect(prepare).not.toHaveBeenCalled();
+    await act(async () => {
+      await result.current.upload(imageFile(4, 'image/png'));
+    });
+    expect(calls[0]?.body).toMatchObject({ size: 2 });
   });
 });

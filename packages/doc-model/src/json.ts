@@ -1,5 +1,6 @@
 import { DocumentContent } from '@polaris/schema';
 import type * as Y from 'yjs';
+import { hasPrd, prdJson } from './prd.ts';
 import { itemsOf, linksOf, metaOf } from './structure.ts';
 
 export type ContentCheck =
@@ -11,6 +12,7 @@ export function toDocumentJson(doc: Y.Doc): unknown {
     meta: metaOf(doc).toJSON(),
     items: itemsOf(doc).toJSON(),
     links: linksOf(doc).toJSON(),
+    ...(hasPrd(doc) ? { prd: prdJson(doc) } : {}),
   };
 }
 

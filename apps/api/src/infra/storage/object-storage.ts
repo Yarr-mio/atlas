@@ -17,6 +17,8 @@ export interface UploadTarget {
 export interface ObjectStorage {
   presignUpload(target: UploadTarget): Promise<PresignedRequest>;
   presignDownload(key: string): Promise<PresignedRequest>;
+  /** 올라간 객체의 바이트(업로드 완료 확인). 없으면 null */
+  readObject(key: string): Promise<Uint8Array | null>;
 }
 
 export const OBJECT_STORAGE = Symbol('OBJECT_STORAGE');

@@ -3,7 +3,10 @@ import type {
   DocLink,
   DocumentContent,
   PlanningKind,
+  PrdContent,
 } from '@polaris/schema';
+import { PRD_SECTIONS } from '@polaris/schema';
+import { prdAssetIds } from './prd.ts';
 import { ItemKey, MANAGED_ITEM_KEYS } from './structure.ts';
 
 /** 문서 종류 → 항목이 투영되는 anchor 종류(저장 노트 "문서 타입별 데이터 위치") */
@@ -38,6 +41,20 @@ export interface LinkProjection extends DocLink {
 export interface DocumentProjection {
   anchors: AnchorProjection[];
   links: LinkProjection[];
+  /** 본문이 가리키는 asset_id(document_asset, ERD E-9) */
+  assets: string[];
+}
+
+/** PRD 절 → anchor(저장 노트 "문서 타입별 데이터 위치": 섹션) */
+function projectPrdSections(prd: PrdContent | undefined): AnchorProjection[] {
+  return Object.entries(prd?.sections ?? {}).map(([itemKey, section]) => ({
+    itemKey,
+    kind: 'section',
+    label: PRD_SECTIONS[section.key].title,
+    code: null,
+    deleted: false,
+    content: canonicalJson(section),
+  }));
 }
 
 /** 키를 정렬한 JSON. 객체 키 순서가 달라도 같은 문자열이 된다 */
@@ -105,12 +122,16 @@ export function projectDocument(
 ): DocumentProjection {
   const kind = ANCHOR_KIND_OF[documentType];
   return {
-    anchors: Object.entries(content.items).map(([itemKey, item]) =>
-      projectAnchor(itemKey, item, kind),
-    ),
+    anchors: [
+      ...Object.entries(content.items).map(([itemKey, item]) =>
+        projectAnchor(itemKey, item, kind),
+      ),
+      ...projectPrdSections(content.prd),
+    ],
     links: Object.entries(content.links).map(([linkKey, link]) => ({
       linkKey,
       ...link,
     })),
+    assets: content.prd ? prdAssetIds(content.prd) : [],
   };
 }

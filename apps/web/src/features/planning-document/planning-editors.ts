@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type * as Y from 'yjs';
 import type { PlanningKind } from '@/features/app-shell';
+import { PrdDocument } from '@/features/planning-document/PrdDocument';
 import type { UndoOrigin } from '@/shared/undo';
 
 /**
@@ -15,4 +16,6 @@ export interface PlanningEditorProps {
 /** 종류별 편집기 자리. 편집기 웨이브(PRD W04-03 · 정책 W04-04 …)가 한 줄씩 채운다 */
 export const PLANNING_EDITORS: Partial<
   Record<PlanningKind, ComponentType<PlanningEditorProps>>
-> = {};
+> = {
+  prd: PrdDocument,
+};

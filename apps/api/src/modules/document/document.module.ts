@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AuthModule } from '@/modules/auth/auth.module.ts';
 import { DocumentAccessService } from '@/modules/document/document-access.service.ts';
 import { DocumentContentService } from '@/modules/document/document-content.service.ts';
+import { DocumentSeedService } from '@/modules/document/document-seed.service.ts';
 import {
   DOCUMENT_STORE_STEPS,
   type DocumentStoreSteps,
@@ -17,6 +18,7 @@ import { ProjectionStep } from '@/modules/projection/projection.step.ts';
   providers: [
     DocumentAccessService,
     DocumentContentService,
+    DocumentSeedService,
     DocumentStoreService,
     {
       provide: DOCUMENT_STORE_STEPS,
@@ -33,6 +35,7 @@ import { ProjectionStep } from '@/modules/projection/projection.step.ts';
   exports: [
     DocumentAccessService,
     DocumentContentService,
+    DocumentSeedService,
     DocumentStoreService,
   ],
 })
