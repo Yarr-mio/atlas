@@ -1,7 +1,6 @@
 import type { AuditEntry } from '@polaris/schema';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Avatar, Button } from '@/ui';
-import { workspaceApi } from '@/features/workspace-settings/api';
 import {
   type AuditFilter,
   NO_AUDIT_FILTER,
@@ -15,8 +14,8 @@ import {
   EmptyRow,
   SettingsTable,
 } from '@/features/workspace-settings/SettingsTable';
+import { useMembers } from '@/features/workspace-settings/queries';
 import { useAuditLog } from '@/features/workspace-settings/use-audit-log';
-import { useResource } from '@/shared/use-resource';
 
 const COLUMNS = ['시각', '사람', '동작', '대상'];
 const SYSTEM_ACTOR = '시스템';
@@ -50,8 +49,7 @@ export function AuditTable({ items }: { items: AuditEntry[] }) {
 export function AuditSection({ ws }: { ws: string }) {
   const [filter, setFilter] = useState<AuditFilter>(NO_AUDIT_FILTER);
   const log = useAuditLog(ws, filter);
-  const loadMembers = useCallback(() => workspaceApi.members(ws), [ws]);
-  const members = useResource(loadMembers);
+  const members = useMembers(ws);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center">

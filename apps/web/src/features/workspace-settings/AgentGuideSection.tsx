@@ -1,9 +1,11 @@
 import { AGENT_GUIDE_MAX } from '@polaris/schema';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@/ui';
 import { workspaceApi } from '@/features/workspace-settings/api';
+import { useAgentGuide } from '@/features/workspace-settings/queries';
+import { wsKeys } from '@/shared/query/keys';
+import { useInvalidate } from '@/shared/query/query-client';
 import { useAction } from '@/shared/use-action';
-import { useResource } from '@/shared/use-resource';
 
 export interface AgentGuideEditorProps {
   saved: string;
@@ -75,9 +77,9 @@ export interface AgentGuideSectionProps {
 }
 
 export function AgentGuideSection({ ws, editable }: AgentGuideSectionProps) {
-  const load = useCallback(() => workspaceApi.agentGuide(ws), [ws]);
-  const guide = useResource(load);
-  const action = useAction(guide.reload);
+  const guide = useAgentGuide(ws);
+  const invalidate = useInvalidate();
+  const action = useAction(() => invalidate(wsKeys.agentGuide(ws)));
   if (!guide.data) {
     return null;
   }

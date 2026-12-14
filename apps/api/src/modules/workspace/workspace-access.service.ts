@@ -22,6 +22,22 @@ export class WorkspaceAccess {
 
   /** 팀이 없거나 구성원이 아니면 같은 404 (다른 팀의 존재를 드러내지 않는다) */
   async actorFor(slug: string, userId: string): Promise<WorkspaceActor> {
+    const actor = await this.findActor(slug, userId);
+    if (!actor) {
+      throw new AppError(
+        ErrorCode.RequestNotFound,
+        HttpStatus.NOT_FOUND,
+        '팀을 찾을 수 없습니다.',
+      );
+    }
+    return actor;
+  }
+
+  /** 팀이 없거나 구성원이 아니면 null */
+  async findActor(
+    slug: string,
+    userId: string,
+  ): Promise<WorkspaceActor | null> {
     const workspace = await this.db.global.workspace.findUnique({
       where: { slug },
       select: {
@@ -33,11 +49,7 @@ export class WorkspaceAccess {
     });
     const membership = workspace?.members[0];
     if (!workspace || !membership) {
-      throw new AppError(
-        ErrorCode.RequestNotFound,
-        HttpStatus.NOT_FOUND,
-        '팀을 찾을 수 없습니다.',
-      );
+      return null;
     }
     return {
       workspaceId: workspace.id,

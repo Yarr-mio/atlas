@@ -6,6 +6,8 @@ import {
   PlanningKind,
   type PlanningDocument,
   type Project,
+  SseEntity,
+  SseOp,
   type UpdateProjectInput,
 } from '@polaris/schema';
 import { AppError } from '@/common/errors/app-error.ts';
@@ -15,6 +17,7 @@ import {
   type Project as ProjectRow,
   type TenantClient,
 } from '@/infra/prisma/index.ts';
+import { RealtimeBus } from '@/infra/realtime/index.ts';
 import { readProjectSettings } from '@/modules/project/project-settings.ts';
 import { WorkspaceAccess } from '@/modules/workspace/workspace-access.service.ts';
 
@@ -43,13 +46,16 @@ function keyTaken(): AppError {
 export class ProjectService {
   private readonly db: Database;
   private readonly access: WorkspaceAccess;
+  private readonly events: RealtimeBus;
 
   constructor(
     @Inject(Database) db: Database,
     @Inject(WorkspaceAccess) access: WorkspaceAccess,
+    @Inject(RealtimeBus) events: RealtimeBus,
   ) {
     this.db = db;
     this.access = access;
+    this.events = events;
   }
 
   async list(userId: string, ws: string): Promise<Project[]> {
@@ -88,6 +94,7 @@ export class ProjectService {
           });
           return project;
         });
+      this.publish(actor, row.id, SseOp.enum.created);
       return toProject(row);
     } catch (error) {
       if (isUniqueViolation(error)) {
@@ -121,6 +128,7 @@ export class ProjectService {
         },
       },
     });
+    this.publish(actor, row.id, SseOp.enum.updated);
     return toProject(row);
   }
 
@@ -132,6 +140,7 @@ export class ProjectService {
       where: { id: current.id },
       data: { deletedAt: new Date() },
     });
+    this.publish(actor, current.id, SseOp.enum.deleted);
   }
 
   async planningDocuments(
@@ -150,6 +159,15 @@ export class ProjectService {
         (a, b) =>
           PLANNING_ORDER.indexOf(a.kind) - PLANNING_ORDER.indexOf(b.kind),
       );
+  }
+
+  private publish(actor: Actor, projectId: string, op: SseOp): void {
+    this.events.publish(actor.workspaceId, {
+      entity: SseEntity.enum.project,
+      op,
+      id: projectId,
+      projectId,
+    });
   }
 
   private tenant(actor: Actor): TenantClient {

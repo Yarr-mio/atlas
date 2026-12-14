@@ -4,6 +4,8 @@ import {
   AuditAction,
   ErrorCode,
   type InvitePreview,
+  SseEntity,
+  SseOp,
 } from '@polaris/schema';
 import { AppError } from '@/common/errors/app-error.ts';
 import {
@@ -12,6 +14,7 @@ import {
   type TenantClient,
   type WorkspaceInvite,
 } from '@/infra/prisma/index.ts';
+import { auditLogAdded, RealtimeBus } from '@/infra/realtime/index.ts';
 import { AuditService } from '@/modules/workspace/audit.service.ts';
 import {
   type FoundInvite,
@@ -62,13 +65,16 @@ function assertOpen(invite: WorkspaceInvite, now: Date): void {
 export class InviteAcceptanceService {
   private readonly db: Database;
   private readonly audit: AuditService;
+  private readonly events: RealtimeBus;
 
   constructor(
     @Inject(Database) db: Database,
     @Inject(AuditService) audit: AuditService,
+    @Inject(RealtimeBus) events: RealtimeBus,
   ) {
     this.db = db;
     this.audit = audit;
+    this.events = events;
   }
 
   async preview(token: string): Promise<InvitePreview> {
@@ -96,16 +102,33 @@ export class InviteAcceptanceService {
   /** 이미 멤버면 그냥 그 팀으로. 이메일 초대는 인증된 이메일이 같아야 한다 */
   async accept(token: string, userId: string): Promise<AcceptedInvite> {
     const found = await this.find(token);
-    return this.db
+    const { accepted, joined } = await this.db
       .tenant(found.workspaceId)
       .$transaction((tx) => this.acceptIn(tx, found, userId));
+    if (joined) {
+      this.events.publish(
+        found.workspaceId,
+        {
+          entity: SseEntity.enum.invite,
+          op: SseOp.enum.updated,
+          id: found.invite.id,
+        },
+        {
+          entity: SseEntity.enum.membership,
+          op: SseOp.enum.created,
+          id: userId,
+        },
+        auditLogAdded(found.workspaceId),
+      );
+    }
+    return accepted;
   }
 
   private async acceptIn(
     tx: AcceptClient,
     { workspaceId, invite }: FoundInvite,
     userId: string,
-  ): Promise<AcceptedInvite> {
+  ): Promise<{ accepted: AcceptedInvite; joined: boolean }> {
     const workspace = await tx.workspace.findUniqueOrThrow({
       where: { id: workspaceId },
       select: { slug: true },
@@ -116,7 +139,7 @@ export class InviteAcceptanceService {
       select: { userId: true },
     });
     if (membership) {
-      return accepted;
+      return { accepted, joined: false };
     }
     assertOpen(invite, new Date());
     const user = await tx.user.findUniqueOrThrow({
@@ -142,7 +165,7 @@ export class InviteAcceptanceService {
       targetLabel: `${user.email} · ${invite.role}`,
       metadata: { inviteId: invite.id, kind: invite.kind },
     });
-    return accepted;
+    return { accepted, joined: true };
   }
 
   private assertEmailMatches(

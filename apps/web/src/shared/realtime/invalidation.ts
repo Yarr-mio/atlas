@@ -1,0 +1,32 @@
+import type { SseEntity, SseEvent } from '@polaris/schema';
+import type { QueryKey } from '@tanstack/react-query';
+import { meKeys, wsKeys } from '@/shared/query/keys';
+
+/** 이벤트 하나 → 무효화할 키 앞부분 (ST-13). ws는 연결을 연 팀 주소 */
+export type Invalidation = (event: SseEvent, ws: string) => QueryKey[];
+
+/**
+ * 엔티티별 무효화 표 (ST-12). Record라서 enum에 엔티티를 더하면 행이 없을 때 타입 검사가 실패한다.
+ * me.permissions(내 역할)는 팀 요약(detail)에 들어 있다.
+ * project(P)는 화면이 프로젝트 키로 읽으므로 projects 앞부분으로 상세까지 무효화한다
+ */
+export const INVALIDATION: Record<SseEntity, Invalidation> = {
+  workspace: (_event, ws) => [wsKeys.detail(ws), meKeys.workspaces],
+  workspace_agent_guide: (_event, ws) => [wsKeys.agentGuide(ws)],
+  membership: (_event, ws) => [wsKeys.members(ws), wsKeys.detail(ws)],
+  invite: (_event, ws) => [wsKeys.invites(ws), wsKeys.members(ws)],
+  project: (_event, ws) => [wsKeys.projects(ws)],
+  audit_log: (_event, ws) => [wsKeys.audit(ws)],
+  user_preference: (_event, ws) => [wsKeys.preferences(ws)],
+  projection: ({ projectId }, ws) => [
+    ...(projectId === undefined
+      ? []
+      : [
+          wsKeys.links(ws, projectId),
+          wsKeys.review(ws, projectId),
+          wsKeys.devStatus(ws, projectId),
+        ]),
+    wsKeys.search(ws),
+  ],
+  trash: (_event, ws) => [wsKeys.trash(ws)],
+};
