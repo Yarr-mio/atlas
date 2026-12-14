@@ -7,6 +7,7 @@ import {
 } from '@polaris/schema';
 import * as Y from 'yjs';
 import { API_BASE } from '@/shared/api-client';
+import { CollabPresenceStore } from '@/shared/collab/collab-presence';
 
 /** connecting · connected · disconnected */
 export { WebSocketStatus as ConnectionStatus };
@@ -27,6 +28,8 @@ export interface CollabConnection {
   denied: CollabDenyReason | null;
   /** 마지막 저장 검증 실패 신호(D07). 다음 저장이 성공해도 남는다 */
   storeRejected: StoreRejected | null;
+  /** 서버가 아직 받지 않은 내 변경이 있다(LB-6a · 6b) */
+  pending: boolean;
 }
 
 const INITIAL: CollabConnection = {
@@ -34,6 +37,7 @@ const INITIAL: CollabConnection = {
   synced: false,
   denied: null,
   storeRejected: null,
+  pending: false,
 };
 
 /** 같은 출처의 API 아래 웹소켓 주소. 세션 쿠키가 함께 간다 */
@@ -55,6 +59,8 @@ function parseSignal(payload: string): CollabSignal | null {
 /** 문서 하나의 Y.Doc + Hocuspocus 연결. 연결 상태는 외부 스토어(useSyncExternalStore)로 읽는다 */
 export class CollabSession {
   readonly doc = new Y.Doc();
+  /** 같은 문서를 보는 사람들(awareness) */
+  readonly presence = new CollabPresenceStore();
   private readonly url: string;
   private readonly documentId: string;
   private provider: HocuspocusProvider | null = null;
@@ -91,20 +97,29 @@ export class CollabSession {
         const denied = CollabDenyReason.safeParse(reason);
         this.update({ denied: denied.success ? denied.data : 'not_found' });
       },
-      onStateless: ({ payload }) => {
-        const signal = parseSignal(payload);
-        if (signal?.type === CollabSignalType.enum.store_rejected) {
-          this.update({ storeRejected: signal });
-        }
-      },
+      onUnsyncedChanges: ({ number }) => this.update({ pending: number > 0 }),
+      onStateless: ({ payload }) => this.receive(payload),
     });
+    if (this.provider.awareness) {
+      this.presence.attach(this.provider.awareness);
+    }
   }
 
   /** 연결만 닫는다. Y.Doc은 남아 다시 connect하면 이어서 동기화한다 */
   disconnect(): void {
+    this.presence.detach();
     this.provider?.destroy();
     this.provider = null;
     this.update({ status: WebSocketStatus.Disconnected, synced: false });
+  }
+
+  private receive(payload: string): void {
+    const signal = parseSignal(payload);
+    if (signal?.type === CollabSignalType.enum.store_rejected) {
+      this.update({ storeRejected: signal });
+    } else if (signal?.type === CollabSignalType.enum.presence_self) {
+      this.presence.setSelf(signal.user);
+    }
   }
 
   private update(patch: Partial<CollabConnection>): void {

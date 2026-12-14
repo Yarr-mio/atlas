@@ -22,6 +22,8 @@ export const ErrorCode = {
   InviteExpired: 'invite.expired',
   InviteEmailMismatch: 'invite.email_mismatch',
   ProjectKeyTaken: 'project.key_taken',
+  AssetTooLarge: 'asset.too_large',
+  AssetTypeUnsupported: 'asset.type_unsupported',
   TenantWorkspaceMismatch: 'tenant.workspace_mismatch',
   ServerInternal: 'server.internal',
 } as const;

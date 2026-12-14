@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type * as Y from 'yjs';
+import type { CollabPresence } from '@/shared/collab/collab-presence';
 import {
   type CollabConnection,
   CollabSession,
@@ -9,6 +10,7 @@ import {
 export interface CollabDocument {
   doc: Y.Doc;
   connection: CollabConnection;
+  presence: CollabPresence;
 }
 
 /** 문서를 열어 두는 동안 Hocuspocus에 연결한다. 읽기는 useDocSelector, 쓰기는 doc-model 명령 */
@@ -28,5 +30,9 @@ export function useCollabDocument(
     session.subscribe,
     session.getSnapshot,
   );
-  return { doc: session.doc, connection };
+  const presence = useSyncExternalStore(
+    session.presence.subscribe,
+    session.presence.getSnapshot,
+  );
+  return { doc: session.doc, connection, presence };
 }

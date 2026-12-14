@@ -12,6 +12,7 @@ import {
 import { Sidebar } from '@/features/app-shell/Sidebar';
 import { SidebarCollapsed } from '@/features/app-shell/SidebarCollapsed';
 import { TopBar } from '@/features/app-shell/TopBar';
+import { PresenceSlotProvider } from '@/features/app-shell/top-bar-slot';
 import { useSidebarArea } from '@/features/app-shell/use-sidebar-area';
 import { useWorkspaceEvents } from '@/shared/realtime/use-workspace-events';
 
@@ -34,6 +35,7 @@ export function AppShell() {
   useTeamEvents(scope.workspace?.slug);
   const area = useSidebarArea();
   const [collapsed, setCollapsed] = useState(false);
+  const [presenceSlot, setPresenceSlot] = useState<HTMLElement | null>(null);
 
   return (
     <div className="flex h-screen">
@@ -51,10 +53,12 @@ export function AppShell() {
         />
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar scope={scope} />
+        <TopBar scope={scope} presenceSlotRef={setPresenceSlot} />
         <main className="min-h-0 flex-1 overflow-auto">
           <ForgetProjectProvider value={forget}>
-            <Outlet />
+            <PresenceSlotProvider value={presenceSlot}>
+              <Outlet />
+            </PresenceSlotProvider>
           </ForgetProjectProvider>
         </main>
       </div>

@@ -47,14 +47,30 @@ export type DocumentContent = z.infer<typeof DocumentContent>;
 export const CollabDenyReason = z.enum(['unauthenticated', 'not_found']);
 export type CollabDenyReason = z.infer<typeof CollabDenyReason>;
 
-/** 서버 → 웹 stateless 메시지 종류. store_rejected는 저장 검증 실패(D07) */
-export const CollabSignalType = z.enum(['store_rejected']);
+/** 접속자 이름표 색 키(C-13). Atlas 파랑(내 선택)과 겹치지 않는 색만 둔다. 웹이 테마 토큰으로 바꾼다 */
+export const PresenceColor = z.enum(['green', 'violet', 'amber']);
+export type PresenceColor = z.infer<typeof PresenceColor>;
+
+/** awareness `user` 필드. 서버가 연결 인증으로 정해 presence_self로 알려 준다 */
+export const PresenceUser = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  color: PresenceColor,
+});
+export type PresenceUser = z.infer<typeof PresenceUser>;
+
+/** 서버 → 웹 stateless 메시지 종류. store_rejected는 저장 검증 실패(D07), presence_self는 내 접속자 정보(C-13) */
+export const CollabSignalType = z.enum(['store_rejected', 'presence_self']);
 export type CollabSignalType = z.infer<typeof CollabSignalType>;
 
 export const CollabSignal = z.discriminatedUnion('type', [
   z.object({
     type: z.literal(CollabSignalType.enum.store_rejected),
     paths: z.array(z.string()),
+  }),
+  z.object({
+    type: z.literal(CollabSignalType.enum.presence_self),
+    user: PresenceUser,
   }),
 ]);
 export type CollabSignal = z.infer<typeof CollabSignal>;

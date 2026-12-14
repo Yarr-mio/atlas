@@ -1,4 +1,4 @@
-import type { PlanningKind } from '@polaris/schema';
+import type { PlanningKind, PresenceColor } from '@polaris/schema';
 
 /** 저장 대상 문서. 연결 인증에서 정하고 불러오기 · 저장이 쓴다 */
 export interface StoreTarget {
@@ -11,5 +11,9 @@ export interface StoreTarget {
 /** Hocuspocus 연결 context(onAuthenticate가 정함) */
 export interface CollabContext extends StoreTarget {
   userId: string;
+  /** 접속자 표시 이름(C-13) */
+  userName: string;
   readOnly: boolean;
+  /** 접속자 이름표 색. 연결이 붙을 때 정한다(collab presence) */
+  presenceColor?: PresenceColor;
 }
