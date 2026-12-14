@@ -21,6 +21,7 @@ import type * as Y from 'yjs';
 import { markdownShortcuts } from '@/editors/prd/markdown-shortcuts';
 import { undoActionOf } from '@/shared/undo';
 import { prdMarks, prdNodes } from '@/editors/prd/prd-schema';
+import { hintSpots } from '@/editors/prd/section-hint';
 
 /** 열린 `/` 메뉴가 방향키 · Enter · Esc를 먼저 받는다. 처리했으면 true */
 export type MenuKeyHandler = (event: KeyboardEvent) => boolean;
@@ -28,26 +29,24 @@ export type MenuKeyHandler = (event: KeyboardEvent) => boolean;
 export const EMPTY_CLASS = 'prd-empty';
 export const PLACEHOLDER_ATTR = 'data-placeholder';
 
-/** 본문이 빈 문단 하나뿐이면 회색 안내 문구(PRD-4 · C21) */
+/** 빈 본문 · 빈 소제목 아래 회색 안내 문구(PRD-4 · C21 · hintSpots) */
 function placeholder(text: string): Plugin {
   return new Plugin({
     props: {
       decorations(state) {
-        const { doc } = state;
-        const first = doc.firstChild;
-        if (
-          doc.childCount !== 1 ||
-          first?.type !== prdNodes.paragraph ||
-          first.content.size > 0
-        ) {
+        const spots = hintSpots(state.doc, text);
+        if (spots.length === 0) {
           return null;
         }
-        return DecorationSet.create(doc, [
-          Decoration.node(0, first.nodeSize, {
-            class: EMPTY_CLASS,
-            [PLACEHOLDER_ATTR]: text,
-          }),
-        ]);
+        return DecorationSet.create(
+          state.doc,
+          spots.map((spot) =>
+            Decoration.node(spot.from, spot.to, {
+              class: EMPTY_CLASS,
+              [PLACEHOLDER_ATTR]: spot.text,
+            }),
+          ),
+        );
       },
     },
   });

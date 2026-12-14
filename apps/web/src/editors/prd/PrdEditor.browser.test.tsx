@@ -1,15 +1,28 @@
 import { selectPrdInfo } from '@polaris/doc-model';
-import { PRD_SECTION_KEYS, PrdNodeType, type PrdNode } from '@polaris/schema';
-import { describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import {
+  PRD_SECTION_KEYS,
+  PrdNodeType,
+  type PrdNode,
+  PrdSectionKey,
+} from '@polaris/schema';
+import { afterEach, describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import { bodyOf, openPrd, textOf } from '@/editors/prd/testing/prd-page';
 
 const SECTION_COUNT = PRD_SECTION_KEYS.length;
 const LAST_SECTION = `${SECTION_COUNT}. 첨부`;
+/** 처음부터 비어 있는 절 번호(5절 범위는 소제목으로 시작한다) */
+const EMPTY_SECTION_NUMBERS = PRD_SECTION_KEYS.flatMap((key, index) =>
+  key === PrdSectionKey.enum.scope ? [] : [index + 1],
+);
 const BLOCK_COUNT = 16;
 const HEADING_COUNT = 4;
 const TABLE_ROWS = 3;
 const TABLE_COLUMNS = 2;
+const WIDE = { width: 1280, height: 800 };
+/** 피그마 C21 · C01 Document 폭과 위 여백(W4-D1) */
+const SHEET_WIDTH = 656;
+const SHEET_TOP = 24;
 /** ProseMirror처럼 Mac이면 ⌘, 아니면 Ctrl */
 const MOD = /Mac/.test(navigator.platform) ? 'Meta' : 'Control';
 
@@ -46,6 +59,43 @@ describe('PRD 틀 (PRD-1 · 2 · 3 · 4 · C21)', () => {
   });
 });
 
+function hintsIn(element: Element): (string | null)[] {
+  return Array.from(element.querySelectorAll('[data-placeholder]')).map(
+    (node) => node.getAttribute('data-placeholder'),
+  );
+}
+
+describe('문서 모양 (W4-D1 · D3 · D8)', () => {
+  afterEach(async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+  });
+
+  it('넓은 창에서 문서 카드는 폭 656, 위 여백 24다', async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    const { screen } = await openPrd();
+    const sheet = screen.getByRole('article').element();
+    const box = sheet.getBoundingClientRect();
+    const outer = sheet.parentElement!.getBoundingClientRect();
+    expect(box.width).toBe(SHEET_WIDTH);
+    expect(box.top - outer.top).toBe(SHEET_TOP);
+  });
+
+  it('빈 절 안내는 받침에 맞는 조사를 쓰고, 5절은 포함 · 제외 범위 소제목마다 안내한다', async () => {
+    const { editor } = await openPrd();
+    await expect.element(editor(6)).toBeInTheDocument();
+    expect(hintsIn(editor(6).element())).toEqual([
+      '기능 요구사항을 입력하세요. /로 블록 넣기',
+    ]);
+    expect(hintsIn(editor(8).element())).toEqual([
+      '사용자 흐름을 입력하세요. /로 블록 넣기',
+    ]);
+    expect(hintsIn(editor(5).element())).toEqual([
+      '포함 범위를 입력하세요. /로 블록 넣기',
+      '제외 범위를 입력하세요. /로 블록 넣기',
+    ]);
+  });
+});
+
 describe('본문 편집 (PRD-5 · 7)', () => {
   it('Markdown 단축이 서식으로 바뀐다', async () => {
     const { doc, editor } = await openPrd();
@@ -57,12 +107,15 @@ describe('본문 편집 (PRD-5 · 7)', () => {
       ['``` 코드', { type: 'code_block' }],
       ['--- ', { type: 'horizontal_rule' }],
     ];
+    const numbers = EMPTY_SECTION_NUMBERS.slice(0, typed.length);
     for (const [index, [text]] of typed.entries()) {
-      await editor(index + 1).click();
+      await editor(numbers[index]!).click();
       await userEvent.keyboard(text);
     }
     for (const [index, [, expected]] of typed.entries()) {
-      await expect.poll(() => bodyOf(doc, index)[0]).toMatchObject(expected);
+      await expect
+        .poll(() => bodyOf(doc, numbers[index]! - 1)[0])
+        .toMatchObject(expected);
     }
   });
 
