@@ -5,7 +5,13 @@ import {
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { setCanvasRect } from './canvas.ts';
-import { deleteItem, insertItem, liveItem, updateItem } from './commands.ts';
+import {
+  appendItems,
+  deleteItem,
+  insertItem,
+  liveItem,
+  updateItem,
+} from './commands.ts';
 import {
   childrenOf,
   liveRowCount,
@@ -15,11 +21,14 @@ import {
 } from './policy-structure.ts';
 import type { ItemFields } from './structure.ts';
 
+/** 표 머리 · 열 하나 */
+export interface PolicyColumnSpec {
+  readonly title: string;
+  readonly role?: PolicyColumnRole;
+}
+
 /** 새 표의 기본 열(POL-2). `#`(행 번호)와 `＋`(열 추가)는 열이 아니라 화면이다 */
-export const DEFAULT_POLICY_COLUMNS: readonly {
-  title: string;
-  role?: PolicyColumnRole;
-}[] = [
+export const DEFAULT_POLICY_COLUMNS: readonly PolicyColumnSpec[] = [
   { title: '정책 코드', role: PolicyColumnRole.enum.code },
   { title: '정책명', role: PolicyColumnRole.enum.name },
   { title: '세부 항목' },
@@ -38,37 +47,46 @@ export interface AddedPolicyTable {
   rowId: string | null;
 }
 
+/** 표와 열만 넣는다(행 없음). 트랜잭션 안에서 부른다 */
+export function insertPolicyTable(
+  doc: Y.Doc,
+  input: AddPolicyTableInput,
+  columns: readonly PolicyColumnSpec[],
+): { tableId: string; columnIds: string[] } {
+  const tableId = crypto.randomUUID();
+  insertItem(doc, {
+    id: tableId,
+    fields: {
+      [PolicyKey.Type]: PolicyItemType.enum.policy_table,
+      [PolicyKey.Title]: input.title,
+    },
+  });
+  setCanvasRect(doc, tableId, input.at);
+  const specs = columns.map((column) => ({
+    id: crypto.randomUUID(),
+    fields: {
+      [PolicyKey.Type]: PolicyItemType.enum.policy_column,
+      [PolicyKey.Table]: tableId,
+      [PolicyKey.Title]: column.title,
+      ...(column.role ? { [PolicyKey.Role]: column.role } : {}),
+    },
+  }));
+  appendItems(doc, specs);
+  return { tableId, columnIds: specs.map((spec) => spec.id) };
+}
+
 /** 표를 만든다: 기본 열 · 빈 행 하나 · 위치. 실행 취소 한 번에 묶인다 */
 export function addPolicyTable(
   doc: Y.Doc,
   input: AddPolicyTableInput,
   origin?: unknown,
 ): AddedPolicyTable {
-  const tableId = crypto.randomUUID();
-  let rowId: string | null = null;
+  let added: AddedPolicyTable = { tableId: '', rowId: null };
   doc.transact(() => {
-    insertItem(doc, {
-      id: tableId,
-      fields: {
-        [PolicyKey.Type]: PolicyItemType.enum.policy_table,
-        [PolicyKey.Title]: input.title,
-      },
-    });
-    setCanvasRect(doc, tableId, input.at);
-    for (const column of DEFAULT_POLICY_COLUMNS) {
-      insertItem(doc, {
-        id: crypto.randomUUID(),
-        fields: {
-          [PolicyKey.Type]: PolicyItemType.enum.policy_column,
-          [PolicyKey.Table]: tableId,
-          [PolicyKey.Title]: column.title,
-          ...(column.role ? { [PolicyKey.Role]: column.role } : {}),
-        },
-      });
-    }
-    rowId = addPolicyRow(doc, tableId);
+    const { tableId } = insertPolicyTable(doc, input, DEFAULT_POLICY_COLUMNS);
+    added = { tableId, rowId: addPolicyRow(doc, tableId) };
   }, origin);
-  return { tableId, rowId };
+  return added;
 }
 
 function isTable(doc: Y.Doc, id: string): boolean {
