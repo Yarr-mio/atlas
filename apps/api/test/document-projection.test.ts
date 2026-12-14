@@ -1,11 +1,13 @@
 import {
   acknowledgeLink,
   addLink,
+  addPrdRow,
   deleteItem,
   ensureSchemaVersion,
   insertItem,
   moveItem,
   removeLink,
+  setPrdCell,
   updateItem,
 } from '@polaris/doc-model';
 import type { PlanningKind, SseEvent } from '@polaris/schema';
@@ -166,6 +168,23 @@ describe('anchor 투영 (S-3)', () => {
     deleteItem(draft.doc, itemKey);
     await draft.save();
     expect((await anchorOf(draft, itemKey)).deleted).toBe(true);
+  });
+});
+
+describe('PRD 표 투영 (W04-05)', () => {
+  it('FR 행만 requirement anchor가 되고 코드 · 이름은 ID · 기능 칸이다', async () => {
+    const draft = await newDraft();
+    const fr = addPrdRow(draft.doc, 'functional');
+    setPrdCell(draft.doc, { rowId: fr, column: 'title' }, '공고 저장');
+    const user = addPrdRow(draft.doc, 'users');
+    await draft.save();
+    expect(await anchorOf(draft, fr)).toMatchObject({
+      kind: 'requirement',
+      label: '공고 저장',
+      code: 'FR-01',
+      deleted: false,
+    });
+    await expect(anchorOf(draft, user)).rejects.toThrow();
   });
 });
 

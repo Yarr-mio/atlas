@@ -51,6 +51,15 @@ export {
   setPrdInfo,
 } from './prd.ts';
 export {
+  addPrdRow,
+  deletePrdRow,
+  nextFrCode,
+  type PrdCellRef,
+  type PrdRowView,
+  selectPrdTable,
+  setPrdCell,
+} from './prd-table.ts';
+export {
   type CanvasNodeView,
   type CanvasRect,
   selectCanvasNodes,
