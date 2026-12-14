@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
-/** 개발 서버: /api를 NestJS(apps/api)로 넘긴다. 쿠키가 웹 주소에 붙도록 같은 출처로 둔다 */
+/** 개발 서버: /api(문서 웹소켓 포함)를 NestJS(apps/api)로 넘긴다. 쿠키가 웹 주소에 붙도록 같은 출처로 둔다 */
 const API_DEV_TARGET = 'http://localhost:3000';
 const API_PREFIX = /^\/api/;
 
@@ -21,6 +21,9 @@ const BROWSER_TEST_DEPS = [
   'lucide-react',
   'vitest-browser-react',
   '@polaris/schema > zod',
+  '@hocuspocus/provider',
+  'yjs',
+  '@polaris/doc-model > fractional-indexing',
 ];
 
 export default defineConfig({
@@ -30,6 +33,7 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: API_DEV_TARGET,
+        ws: true,
         rewrite: (path) => path.replace(API_PREFIX, ''),
       },
     },
@@ -55,6 +59,7 @@ export default defineConfig({
             'src/ui/testing/reset-pointer.ts',
             'src/shared/testing/fake-event-source.ts',
           ],
+          globalSetup: ['src/shared/collab/testing/collab-test-server.ts'],
           browser: {
             enabled: true,
             headless: true,

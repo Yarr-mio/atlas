@@ -1,0 +1,116 @@
+import { HocuspocusProvider, WebSocketStatus } from '@hocuspocus/provider';
+import {
+  CollabDenyReason,
+  CollabSignal,
+  CollabSignalType,
+  COLLAB_PATH,
+} from '@polaris/schema';
+import * as Y from 'yjs';
+import { API_BASE } from '@/shared/api-client';
+
+/** connecting · connected · disconnected */
+export { WebSocketStatus as ConnectionStatus };
+
+type StoreRejected = Extract<
+  CollabSignal,
+  { type: typeof CollabSignalType.enum.store_rejected }
+>;
+
+const SECURE_PAGE_PROTOCOL = 'https:';
+
+/** 문서 연결 상태. 접속자 · 토스트(W03-07)와 저장 오류 표시(D07)가 읽는다 */
+export interface CollabConnection {
+  status: WebSocketStatus;
+  /** 서버와 첫 동기화를 마쳤고 연결이 살아 있다 */
+  synced: boolean;
+  /** 연결 거절 이유(I05) */
+  denied: CollabDenyReason | null;
+  /** 마지막 저장 검증 실패 신호(D07). 다음 저장이 성공해도 남는다 */
+  storeRejected: StoreRejected | null;
+}
+
+const INITIAL: CollabConnection = {
+  status: WebSocketStatus.Connecting,
+  synced: false,
+  denied: null,
+  storeRejected: null,
+};
+
+/** 같은 출처의 API 아래 웹소켓 주소. 세션 쿠키가 함께 간다 */
+export function collabUrl(): string {
+  const scheme =
+    window.location.protocol === SECURE_PAGE_PROTOCOL ? 'wss' : 'ws';
+  return `${scheme}://${window.location.host}${API_BASE}${COLLAB_PATH}`;
+}
+
+function parseSignal(payload: string): CollabSignal | null {
+  try {
+    const parsed = CollabSignal.safeParse(JSON.parse(payload));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 문서 하나의 Y.Doc + Hocuspocus 연결. 연결 상태는 외부 스토어(useSyncExternalStore)로 읽는다 */
+export class CollabSession {
+  readonly doc = new Y.Doc();
+  private readonly url: string;
+  private readonly documentId: string;
+  private provider: HocuspocusProvider | null = null;
+  private state: CollabConnection = INITIAL;
+  private readonly listeners = new Set<() => void>();
+
+  constructor(url: string, documentId: string) {
+    this.url = url;
+    this.documentId = documentId;
+  }
+
+  readonly subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  readonly getSnapshot = (): CollabConnection => this.state;
+
+  connect(): void {
+    if (this.provider) {
+      return;
+    }
+    this.provider = new HocuspocusProvider({
+      url: this.url,
+      name: this.documentId,
+      document: this.doc,
+      onStatus: ({ status }) =>
+        this.update({
+          status,
+          synced: this.state.synced && status === WebSocketStatus.Connected,
+        }),
+      onSynced: ({ state }) => this.update({ synced: state }),
+      onAuthenticationFailed: ({ reason }) => {
+        const denied = CollabDenyReason.safeParse(reason);
+        this.update({ denied: denied.success ? denied.data : 'not_found' });
+      },
+      onStateless: ({ payload }) => {
+        const signal = parseSignal(payload);
+        if (signal?.type === CollabSignalType.enum.store_rejected) {
+          this.update({ storeRejected: signal });
+        }
+      },
+    });
+  }
+
+  /** 연결만 닫는다. Y.Doc은 남아 다시 connect하면 이어서 동기화한다 */
+  disconnect(): void {
+    this.provider?.destroy();
+    this.provider = null;
+    this.update({ status: WebSocketStatus.Disconnected, synced: false });
+  }
+
+  private update(patch: Partial<CollabConnection>): void {
+    this.state = { ...this.state, ...patch };
+    for (const listener of this.listeners) {
+      listener();
+    }
+  }
+}

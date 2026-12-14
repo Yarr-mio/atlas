@@ -1,0 +1,40 @@
+import type { DocumentContent } from '@polaris/schema';
+import type { TenantClient } from '@/infra/prisma/index.ts';
+import type { StoreTarget } from '@/modules/document/collab-context.ts';
+
+/** 저장 트랜잭션 안의 클라이언트 */
+export type StoreTx = Omit<
+  TenantClient,
+  '$transaction' | '$connect' | '$disconnect' | '$on' | '$extends'
+>;
+
+/** 검증을 통과한 저장 한 번의 입력 */
+export interface StoreStepInput {
+  target: StoreTarget;
+  /** Zod 검증을 통과한 JSON */
+  content: DocumentContent;
+  /** 방금 document_content에 쓴 Y.Doc 상태 */
+  state: Uint8Array<ArrayBuffer>;
+}
+
+/** 저장 트랜잭션에 끼우는 단계. 실패하면 트랜잭션 전체가 되돌아가고 다시 시도된다 */
+export interface DocumentStoreStep {
+  readonly name: string;
+  run(input: StoreStepInput, tx: StoreTx): Promise<void>;
+}
+
+/** 상태 저장 뒤 이 순서로 돈다: 투영(W03-04) → L2 변경 이력(W03-05) */
+export const STORE_SLOTS = ['projection', 'history'] as const;
+export type StoreSlot = (typeof STORE_SLOTS)[number];
+
+export type DocumentStoreSteps = Readonly<
+  Record<StoreSlot, readonly DocumentStoreStep[]>
+>;
+
+/** 자리마다 끼운 단계. 뒤 작업은 document.module.ts의 이 provider에 단계를 더한다 */
+export const DOCUMENT_STORE_STEPS = Symbol('DOCUMENT_STORE_STEPS');
+
+export const NO_STORE_STEPS: DocumentStoreSteps = {
+  projection: [],
+  history: [],
+};

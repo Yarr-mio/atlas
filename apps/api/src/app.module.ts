@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
+import { CollabModule } from '@/collab/collab.module.ts';
 import { EnvModule } from '@/common/env/env.module.ts';
 import { ProblemFilter } from '@/common/errors/problem.filter.ts';
 import { LoggingModule } from '@/common/logging/logging.module.ts';
@@ -28,6 +29,7 @@ import { ProjectModule } from '@/modules/project/project.module.ts';
     WorkspaceModule,
     ProjectModule,
     EventsModule,
+    CollabModule,
     AssetModule,
   ],
   providers: [

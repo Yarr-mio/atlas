@@ -1,0 +1,95 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { checkDocument } from '@polaris/doc-model';
+import { setTimeout as sleep } from 'node:timers/promises';
+import * as Y from 'yjs';
+import { Database } from '@/infra/prisma/index.ts';
+import type { StoreTarget } from '@/modules/document/collab-context.ts';
+import {
+  DOCUMENT_STORE_STEPS,
+  type DocumentStoreSteps,
+  STORE_SLOTS,
+  type StoreStepInput,
+  type StoreTx,
+} from '@/modules/document/document-store-steps.ts';
+
+/** Hocuspocus는 저장 실패를 다시 시도하지 않는다(저장 노트 "서버 측 쓰기 · 저장 규칙") */
+const STORE_ATTEMPTS = 3;
+const RETRY_DELAY_MS = 200;
+
+export type StoreResult = { ok: true } | { ok: false; paths: string[] };
+
+/** 저장 트랜잭션 틀(onStoreDocument): Zod 검증 → [상태 저장 → 투영 → L2] 한 트랜잭션 */
+@Injectable()
+export class DocumentStoreService {
+  private readonly logger = new Logger(DocumentStoreService.name);
+  private readonly db: Database;
+  private readonly steps: DocumentStoreSteps;
+
+  constructor(
+    @Inject(Database) db: Database,
+    @Inject(DOCUMENT_STORE_STEPS) steps: DocumentStoreSteps,
+  ) {
+    this.db = db;
+    this.steps = steps;
+  }
+
+  /** 검증에 실패하면 저장 · 투영하지 않고 마지막 정상 상태를 둔다(S-6 안전망) */
+  async store(target: StoreTarget, doc: Y.Doc): Promise<StoreResult> {
+    const check = checkDocument(doc);
+    if (!check.ok) {
+      return check;
+    }
+    const input: StoreStepInput = {
+      target,
+      content: check.content,
+      state: new Uint8Array(Y.encodeStateAsUpdate(doc)),
+    };
+    await this.withRetry(target, () => this.commit(input));
+    return { ok: true };
+  }
+
+  private async withRetry(
+    target: StoreTarget,
+    run: () => Promise<void>,
+  ): Promise<void> {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        await run();
+        return;
+      } catch (error) {
+        if (attempt >= STORE_ATTEMPTS) {
+          throw error;
+        }
+        this.logger.warn(
+          `문서 ${target.documentId} 저장 실패, 다시 시도(${attempt}/${STORE_ATTEMPTS})`,
+        );
+        await sleep(RETRY_DELAY_MS * attempt);
+      }
+    }
+  }
+
+  private commit(input: StoreStepInput): Promise<void> {
+    const { workspaceId, documentId } = input.target;
+    return this.db.tenant(workspaceId).$transaction(async (tx) => {
+      const row = {
+        state: input.state,
+        schemaVersion: input.content.meta.schemaVersion,
+        size: input.state.byteLength,
+      };
+      await tx.documentContent.upsert({
+        where: { documentId },
+        create: { workspaceId, documentId, ...row },
+        update: row,
+      });
+      await this.runSteps(input, tx);
+    });
+  }
+
+  private async runSteps(input: StoreStepInput, tx: StoreTx): Promise<void> {
+    for (const slot of STORE_SLOTS) {
+      for (const step of this.steps[slot]) {
+        await step.run(input, tx);
+      }
+    }
+  }
+}

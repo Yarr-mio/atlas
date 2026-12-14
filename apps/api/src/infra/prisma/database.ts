@@ -34,4 +34,13 @@ export class Database {
   tenant(workspaceId: string): TenantClient {
     return scopeToWorkspace(this.prisma, workspaceId);
   }
+
+  /** 문서 id → 워크스페이스 id. 문서 연결 인증이 actor를 정하기 전에만 쓴다(테넌트 범위 밖 조회) */
+  async documentWorkspace(documentId: string): Promise<string | null> {
+    const row = await this.prisma.document.findUnique({
+      where: { id: documentId },
+      select: { workspaceId: true },
+    });
+    return row?.workspaceId ?? null;
+  }
 }
