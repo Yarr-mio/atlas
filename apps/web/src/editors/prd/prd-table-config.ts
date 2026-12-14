@@ -48,3 +48,8 @@ export const COLUMN_WIDTH: Partial<Record<PrdColumn, string>> = {
   code: 'w-24',
   priority: 'w-20',
 };
+
+/** 칸 글자 모양(C01: 우선순위는 굵게 · 가운데, W4-D6) */
+export const COLUMN_TEXT: Partial<Record<PrdColumn, string>> = {
+  priority: 'text-center font-semibold',
+};

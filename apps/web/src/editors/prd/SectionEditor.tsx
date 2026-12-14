@@ -13,6 +13,7 @@ import {
 } from '@/editors/prd/overlay-position';
 import { prdNodes } from '@/editors/prd/prd-schema';
 import { sectionHeadingId } from '@/editors/prd/section-anchor';
+import { inputHint } from '@/editors/prd/section-hint';
 import { SlashMenuList } from '@/editors/prd/SlashMenuList';
 import { TableToolbar } from '@/editors/prd/TableToolbar';
 import type { SectionEditorHandlers } from '@/editors/prd/create-section-view';
@@ -22,7 +23,7 @@ import { type SlashMenu, useSlashMenu } from '@/editors/prd/use-slash-menu';
 const MENU_GAP = 4;
 
 function placeholderOf(section: PrdSectionView): string {
-  return `${PRD_SECTIONS[section.key].hint}를 입력하세요. /로 블록 넣기`;
+  return inputHint(PRD_SECTIONS[section.key].hint);
 }
 
 export interface ImageTools extends SectionEditorHandlers {

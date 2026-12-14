@@ -2,7 +2,11 @@ import { PRD_TABLE_COLUMNS, type PrdTableKey } from '@polaris/schema';
 import { Link2, X } from 'lucide-react';
 import type * as Y from 'yjs';
 import { PrdCellInput } from '@/editors/prd/PrdCellInput';
-import { cellLabel, type TableRowView } from '@/editors/prd/prd-table-config';
+import {
+  cellLabel,
+  COLUMN_TEXT,
+  type TableRowView,
+} from '@/editors/prd/prd-table-config';
 import type { UndoOrigin } from '@/shared/undo';
 import { Button, cx, IconButton } from '@/ui';
 
@@ -26,6 +30,7 @@ function CodeCell({ code, selected, onLink }: CodeCellProps) {
             size="sm"
             variant={selected ? 'secondary' : 'ghost'}
             aria-pressed={selected}
+            className="aria-pressed:border-border-accent"
             leadingIcon={<Link2 aria-hidden />}
             onClick={onLink}
           >
@@ -89,6 +94,7 @@ export function PrdTableRow({
             column={column}
             value={row.cells[column] ?? ''}
             autoFocus={focusFirst && index === 0}
+            className={COLUMN_TEXT[column]}
           />
         </td>
       ))}

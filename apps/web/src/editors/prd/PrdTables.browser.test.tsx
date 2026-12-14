@@ -7,6 +7,20 @@ const PANEL = '연결된 항목';
 /** ProseMirror처럼 Mac이면 ⌘, 아니면 Ctrl */
 const MOD = /Mac/.test(navigator.platform) ? 'Meta' : 'Control';
 
+/** 토큰 클래스를 단 빈 요소의 계산된 값(테마 토큰과 같은 색인지 비교) */
+function tokenValue(className: string, property: string): string {
+  const probe = document.createElement('span');
+  probe.className = className;
+  document.body.append(probe);
+  const value = getComputedStyle(probe).getPropertyValue(property);
+  probe.remove();
+  return value;
+}
+
+function styleOf(element: Element, property: string): string {
+  return getComputedStyle(element).getPropertyValue(property);
+}
+
 async function openTables(doc = seededDoc()) {
   const opened = await openPrd(doc);
   const { screen } = opened;
@@ -134,5 +148,38 @@ describe('FR `연결` 선택 · 패널 (PRD-11)', () => {
     await expect
       .element(linkButton(2))
       .toHaveAttribute('aria-pressed', 'false');
+  });
+});
+
+describe('표 모양 (W4-D5 · D6 · D7)', () => {
+  it('`＋ 추가` 글자는 accent, 우선순위 칸은 굵게 · 가운데, 고른 FR `연결`은 accent 테두리', async () => {
+    const { screen, table, linkButton } = await openTables();
+    const accent = tokenValue('text-text-accent', 'color');
+    for (const name of ['사용자 추가', '요구사항 추가', '리스크 추가']) {
+      const button = screen.getByRole('button', { name }).element();
+      expect(styleOf(button, 'color')).toBe(accent);
+    }
+
+    await screen.getByRole('button', { name: '요구사항 추가' }).click();
+    await screen.getByRole('button', { name: '요구사항 추가' }).click();
+    const priority = table('기능 요구사항')
+      .getByRole('textbox', { name: '1행 우선순위' })
+      .element();
+    expect(styleOf(priority, 'text-align')).toBe('center');
+    expect(styleOf(priority, 'font-weight')).toBe(
+      tokenValue('font-semibold', 'font-weight'),
+    );
+
+    const borderAccent = tokenValue(
+      'border border-border-accent',
+      'border-top-color',
+    );
+    await expect.element(linkButton(2)).toHaveAttribute('aria-pressed', 'true');
+    expect(styleOf(linkButton(2).element(), 'border-top-color')).toBe(
+      borderAccent,
+    );
+    expect(styleOf(linkButton(1).element(), 'border-top-color')).not.toBe(
+      borderAccent,
+    );
   });
 });

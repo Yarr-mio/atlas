@@ -11,6 +11,7 @@ import { useImageInsert } from '@/editors/prd/use-image-insert';
 import { useRequirementSelection } from '@/editors/prd/use-requirement-selection';
 import type { AssetTarget } from '@/shared/asset-upload';
 import { useDocSelector } from '@/shared/collab';
+import { DocumentSheet } from '@/shared/document-sheet';
 import type { UndoOrigin } from '@/shared/undo';
 import { Toast } from '@/ui';
 import 'prosemirror-view/style/prosemirror.css';
@@ -39,8 +40,8 @@ export function PrdEditor({ doc, undoOrigin, assets }: PrdEditorProps) {
     return null;
   }
   return (
-    <div className="flex justify-center bg-surface-muted px-6 py-8">
-      <article className="flex w-full max-w-3xl flex-col gap-8 rounded-card bg-surface px-10 py-10 shadow-card">
+    <>
+      <DocumentSheet>
         <header className="flex flex-col items-center gap-1">
           <p className="text-title font-bold">PRD</p>
           <p className="text-body-sm text-text-accent">제품 요구사항 명세서</p>
@@ -55,7 +56,7 @@ export function PrdEditor({ doc, undoOrigin, assets }: PrdEditorProps) {
           tools={tools}
           requirement={requirement}
         />
-      </article>
+      </DocumentSheet>
       <input
         ref={fileInputRef}
         type="file"
@@ -81,6 +82,6 @@ export function PrdEditor({ doc, undoOrigin, assets }: PrdEditorProps) {
           </Toast>
         </div>
       )}
-    </div>
+    </>
   );
 }

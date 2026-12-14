@@ -9,8 +9,10 @@ import { PrdTableHead } from '@/editors/prd/PrdTableHead';
 import { PrdTableRow } from '@/editors/prd/PrdTableRow';
 import { useDocSelector } from '@/shared/collab';
 import type { UndoOrigin } from '@/shared/undo';
-import { Button } from '@/ui';
+import { cx } from '@/ui';
+import { FOCUS_RING } from '@/ui/focus';
 
+/** 표 아래 `＋ 사용자 추가` 같은 글자 버튼(C01: accent 글자, W4-D5) */
 function AddRowButton({
   label,
   onClick,
@@ -19,15 +21,17 @@ function AddRowButton({
   onClick: () => void;
 }) {
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className="text-text-accent"
-      leadingIcon={<Plus aria-hidden />}
+    <button
+      type="button"
+      className={cx(
+        'inline-flex h-7 items-center gap-1 rounded-control px-1 text-body-sm font-medium text-text-accent hover:bg-surface-hover [&_svg]:size-4',
+        FOCUS_RING,
+      )}
       onClick={onClick}
     >
+      <Plus aria-hidden />
       {label}
-    </Button>
+    </button>
   );
 }
 
