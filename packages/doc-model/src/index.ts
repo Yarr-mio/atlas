@@ -104,9 +104,27 @@ export {
 } from './policy-row-commands.ts';
 export {
   type PolicySummary,
+  type PolicyTableTitle,
   selectPolicySummary,
   selectPolicyTable,
+  selectPolicyTableTitles,
 } from './policy-selectors.ts';
+export {
+  classifyPolicyImport,
+  importColumnTitles,
+  importWidth,
+  type PolicyImportInvalid,
+  PolicyImportInvalidReason,
+  PolicyImportKind,
+  type PolicyImportSource,
+  type PolicyImportStatus,
+} from './policy-import-plan.ts';
+export {
+  importPolicyCsv,
+  type PolicyImportInput,
+  type PolicyImportResult,
+  type PolicyImportTarget,
+} from './policy-import-commands.ts';
 export type {
   CellBox,
   PolicyCellRange,

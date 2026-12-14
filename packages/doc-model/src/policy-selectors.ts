@@ -186,3 +186,19 @@ export function selectPolicySummary(doc: Y.Doc): PolicySummary {
   }
   return { tableCount, rowCount: liveRowCount(doc) };
 }
+
+export interface PolicyTableTitle {
+  readonly id: string;
+  readonly title: string;
+}
+
+/** 표 id · 이름을 표 순서로(CSV 가져오기의 `가져올 표`) */
+export function selectPolicyTableTitles(doc: Y.Doc): PolicyTableTitle[] {
+  const tables: (PolicyTableTitle & Sorted)[] = [];
+  for (const [id, item] of itemsOf(doc).entries()) {
+    if (isLive(item) && typeOf(item) === PolicyItemType.enum.policy_table) {
+      tables.push({ id, pos: pos(item), title: text(item, PolicyKey.Title) });
+    }
+  }
+  return tables.sort(bySortKey).map(strip);
+}

@@ -1,4 +1,4 @@
-import { generateKeyBetween } from 'fractional-indexing';
+import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing';
 import * as Y from 'yjs';
 import {
   itemsOf,
@@ -66,6 +66,30 @@ export function insertItem(
     itemsOf(doc).set(input.id, item);
     setFields(item, input.fields);
     item.set(ItemKey.Pos, posAfter(doc, input, input.id));
+  }, origin);
+}
+
+/** 여러 항목을 넘긴 순서대로 맨 뒤에 넣는다. pos를 한 번에 만들어 대량 추가(CSV 가져오기)가 빠르다 */
+export function appendItems(
+  doc: Y.Doc,
+  inputs: readonly Omit<InsertItemInput, 'after'>[],
+  origin?: unknown,
+): void {
+  if (inputs.length === 0) {
+    return;
+  }
+  for (const input of inputs) {
+    assertNoReserved(input.fields);
+  }
+  const last = selectItems(doc).at(-1)?.pos ?? null;
+  const keys = generateNKeysBetween(last, null, inputs.length);
+  doc.transact(() => {
+    inputs.forEach((input, index) => {
+      const item = new Y.Map<ItemValue>();
+      itemsOf(doc).set(input.id, item);
+      setFields(item, input.fields);
+      item.set(ItemKey.Pos, keys[index] ?? '');
+    });
   }, origin);
 }
 
