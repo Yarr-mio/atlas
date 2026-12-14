@@ -19,6 +19,7 @@ import {
   InviteParamDto,
   WorkspaceSlugParamDto,
 } from '@/modules/workspace/dto.ts';
+import { EmailInvitesService } from '@/modules/workspace/email-invites.service.ts';
 import { InvitesService } from '@/modules/workspace/invites.service.ts';
 import {
   type WorkspaceActor,
@@ -30,13 +31,16 @@ import {
 @UseGuards(SessionGuard)
 export class InvitesController {
   private readonly invites: InvitesService;
+  private readonly emailInvites: EmailInvitesService;
   private readonly access: WorkspaceAccess;
 
   constructor(
     @Inject(InvitesService) invites: InvitesService,
+    @Inject(EmailInvitesService) emailInvites: EmailInvitesService,
     @Inject(WorkspaceAccess) access: WorkspaceAccess,
   ) {
     this.invites = invites;
+    this.emailInvites = emailInvites;
     this.access = access;
   }
 
@@ -55,7 +59,7 @@ export class InvitesController {
     @Param() params: WorkspaceSlugParamDto,
     @Body() body: CreateEmailInvitesDto,
   ): Promise<void> {
-    await this.invites.inviteEmails(
+    await this.emailInvites.inviteEmails(
       await this.inviter(params.ws, session),
       body,
     );
@@ -67,7 +71,7 @@ export class InvitesController {
     @CurrentSession() session: ActiveSession,
     @Param() params: InviteParamDto,
   ): Promise<void> {
-    await this.invites.resend(
+    await this.emailInvites.resend(
       await this.inviter(params.ws, session),
       params.id,
     );

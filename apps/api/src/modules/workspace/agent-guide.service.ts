@@ -1,6 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type AgentGuide, AuditAction } from '@polaris/schema';
+import {
+  type AgentGuide,
+  AuditAction,
+  SseEntity,
+  SseOp,
+} from '@polaris/schema';
 import { Database } from '@/infra/prisma/index.ts';
+import { auditLogAdded, RealtimeBus } from '@/infra/realtime/index.ts';
 import { AuditService } from '@/modules/workspace/audit.service.ts';
 import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
 
@@ -11,13 +17,16 @@ const WORKSPACE_TARGET = 'workspace';
 export class AgentGuideService {
   private readonly db: Database;
   private readonly audit: AuditService;
+  private readonly events: RealtimeBus;
 
   constructor(
     @Inject(Database) db: Database,
     @Inject(AuditService) audit: AuditService,
+    @Inject(RealtimeBus) events: RealtimeBus,
   ) {
     this.db = db;
     this.audit = audit;
+    this.events = events;
   }
 
   async get(actor: WorkspaceActor): Promise<AgentGuide> {
@@ -61,6 +70,15 @@ export class AgentGuideService {
         metadata: { previous: before.agentGuide },
       });
     });
+    this.events.publish(
+      actor.workspaceId,
+      {
+        entity: SseEntity.enum.workspace_agent_guide,
+        op: SseOp.enum.updated,
+        id: actor.workspaceId,
+      },
+      auditLogAdded(actor.workspaceId),
+    );
     return this.get(actor);
   }
 }

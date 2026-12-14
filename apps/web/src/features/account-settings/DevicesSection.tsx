@@ -1,14 +1,15 @@
-import { useCallback } from 'react';
 import { accountApi } from '@/features/account-settings/api';
 import { DevicesView } from '@/features/account-settings/DevicesView';
+import { useDeviceSessions } from '@/features/account-settings/queries';
+import { meKeys } from '@/shared/query/keys';
+import { useInvalidate } from '@/shared/query/query-client';
 import { useAction } from '@/shared/use-action';
-import { useResource } from '@/shared/use-resource';
 
 /** 로그인 기기 탭: 세션 목록을 읽고 끊는다 */
 export function DevicesSection() {
-  const load = useCallback(() => accountApi.sessions(), []);
-  const sessions = useResource(load);
-  const action = useAction(sessions.reload);
+  const sessions = useDeviceSessions();
+  const invalidate = useInvalidate();
+  const action = useAction(() => invalidate(meKeys.sessions));
 
   if (!sessions.data) {
     return null;

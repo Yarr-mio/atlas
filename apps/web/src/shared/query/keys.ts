@@ -1,0 +1,50 @@
+/**
+ * 쿼리 키 팩토리 (ST-3 · ST-13). 팀 데이터는 `['ws', 팀 주소, 도메인, ...]`, 팀과 무관한 내 데이터는 `['me', ...]`.
+ * 팀 자리는 URL의 팀 주소(slug)다. 화면이 slug로 읽고 SSE 연결도 slug로 연다.
+ * 무효화 표(shared/realtime)가 기능 폴더를 import할 수 없어(F-3) 키는 여기 한 곳에 둔다
+ */
+const WS = 'ws';
+const ME = 'me';
+
+const scope = (ws: string) => [WS, ws] as const;
+
+export const wsKeys = {
+  all: scope,
+  detail: (ws: string) => [...scope(ws), 'detail'] as const,
+  members: (ws: string) => [...scope(ws), 'members'] as const,
+  invites: (ws: string) => [...scope(ws), 'invites'] as const,
+  agentGuide: (ws: string) => [...scope(ws), 'agent-guide'] as const,
+  audit: (ws: string) => [...scope(ws), 'audit'] as const,
+  auditList: (ws: string, filter: unknown) =>
+    [...wsKeys.audit(ws), filter] as const,
+  /** 프로젝트 목록 · 상세 · 기획 문서 목록이 모두 이 아래다 */
+  projects: (ws: string) => [...scope(ws), 'projects'] as const,
+  project: (ws: string, projectKey: string) =>
+    [...wsKeys.projects(ws), projectKey] as const,
+  planning: (ws: string, projectKey: string) =>
+    [...wsKeys.project(ws, projectKey), 'planning'] as const,
+  trash: (ws: string) => [...scope(ws), 'trash'] as const,
+  links: (ws: string, projectId: string) =>
+    [...scope(ws), 'links', projectId] as const,
+  review: (ws: string, projectId: string) =>
+    [...scope(ws), 'review', projectId] as const,
+  devStatus: (ws: string, projectId: string) =>
+    [...scope(ws), 'dev-status', projectId] as const,
+  search: (ws: string) => [...scope(ws), 'search'] as const,
+  /** 팀 안의 내 것 */
+  mine: (ws: string) => [...scope(ws), ME] as const,
+  preferences: (ws: string) => [...wsKeys.mine(ws), 'preferences'] as const,
+};
+
+export const meKeys = {
+  all: [ME] as const,
+  workspaces: [ME, 'workspaces'] as const,
+  profile: [ME, 'profile'] as const,
+  identities: [ME, 'identities'] as const,
+  sessions: [ME, 'sessions'] as const,
+};
+
+/** 보관한 초대(쿠키) 한 건 */
+export const inviteKeys = {
+  current: ['invite', 'current'] as const,
+};

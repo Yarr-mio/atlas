@@ -17,6 +17,7 @@ const BROWSER_TEST_DEPS = [
   'react/jsx-dev-runtime',
   'react-dom/client',
   '@tanstack/react-router',
+  '@tanstack/react-query',
   'lucide-react',
   'vitest-browser-react',
   '@polaris/schema > zod',
@@ -49,7 +50,11 @@ export default defineConfig({
         test: {
           name: 'browser',
           include: ['src/**/*.browser.test.tsx'],
-          setupFiles: ['src/ui/global.css', 'src/ui/testing/reset-pointer.ts'],
+          setupFiles: [
+            'src/ui/global.css',
+            'src/ui/testing/reset-pointer.ts',
+            'src/shared/testing/fake-event-source.ts',
+          ],
           browser: {
             enabled: true,
             headless: true,

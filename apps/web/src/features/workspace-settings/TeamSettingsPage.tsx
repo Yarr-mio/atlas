@@ -1,15 +1,15 @@
 import { can } from '@polaris/policy';
 import type { WorkspaceSummary } from '@polaris/schema';
 import { Plus, Users } from 'lucide-react';
-import { type ReactNode, useCallback, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Button, cx } from '@/ui';
 import { FOCUS_RING } from '@/ui/focus';
 import { AgentGuideSection } from '@/features/workspace-settings/AgentGuideSection';
-import { workspaceApi } from '@/features/workspace-settings/api';
 import { AuditSection } from '@/features/workspace-settings/AuditSection';
 import { GeneralSection } from '@/features/workspace-settings/GeneralSection';
 import { InvitesSection } from '@/features/workspace-settings/InvitesSection';
 import { MembersSection } from '@/features/workspace-settings/MembersSection';
+import { useWorkspace } from '@/features/workspace-settings/queries';
 import {
   TeamDialog,
   TeamDialogs,
@@ -21,7 +21,8 @@ import {
   type TeamSettingsTab,
   visibleTabs,
 } from '@/features/workspace-settings/settings-search';
-import { useResource } from '@/shared/use-resource';
+import { wsKeys } from '@/shared/query/keys';
+import { useInvalidate } from '@/shared/query/query-client';
 
 export interface TeamSettingsPageProps {
   ws: string;
@@ -43,18 +44,11 @@ function allowed(
 interface TabBodyProps {
   tab: TeamSettingsTab;
   workspace: WorkspaceSummary;
-  version: number;
   onRenamed: () => void;
   onCreateLink: () => void;
 }
 
-function TabBody({
-  tab,
-  workspace,
-  version,
-  onRenamed,
-  onCreateLink,
-}: TabBodyProps) {
+function TabBody({ tab, workspace, onRenamed, onCreateLink }: TabBodyProps) {
   const ws = workspace.slug;
   const bodies: Record<TeamSettingsTab, () => ReactNode> = {
     general: () => (
@@ -65,15 +59,9 @@ function TabBody({
       />
     ),
     members: () => (
-      <MembersSection
-        key={version}
-        ws={ws}
-        manageable={allowed(workspace, 'member.role')}
-      />
+      <MembersSection ws={ws} manageable={allowed(workspace, 'member.role')} />
     ),
-    invites: () => (
-      <InvitesSection key={version} ws={ws} onCreateLink={onCreateLink} />
-    ),
+    invites: () => <InvitesSection ws={ws} onCreateLink={onCreateLink} />,
     'agent-guide': () => (
       <AgentGuideSection
         ws={ws}
@@ -155,10 +143,9 @@ export function TeamSettingsPage({
   onTabChange,
   onTeamChanged,
 }: TeamSettingsPageProps) {
-  const load = useCallback(() => workspaceApi.get(ws), [ws]);
-  const workspace = useResource(load);
+  const workspace = useWorkspace(ws);
+  const invalidate = useInvalidate();
   const dialog = useTeamDialog();
-  const [version, setVersion] = useState(0);
 
   if (!workspace.data) {
     return null;
@@ -184,9 +171,8 @@ export function TeamSettingsPage({
         <TabBody
           tab={current}
           workspace={team}
-          version={version}
           onRenamed={() => {
-            workspace.reload();
+            invalidate(wsKeys.detail(ws));
             onTeamChanged();
           }}
           onCreateLink={() => dialog.show(TeamDialog.Link)}
@@ -196,7 +182,7 @@ export function TeamSettingsPage({
         <TeamDialogs
           ws={ws}
           dialog={dialog}
-          onChanged={() => setVersion((v) => v + 1)}
+          onChanged={() => invalidate(wsKeys.invites(ws))}
         />
       )}
     </div>

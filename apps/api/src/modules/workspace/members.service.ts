@@ -4,6 +4,8 @@ import {
   ErrorCode,
   type InviteRole,
   type Member,
+  SseEntity,
+  SseOp,
 } from '@polaris/schema';
 import { AppError } from '@/common/errors/app-error.ts';
 import {
@@ -11,6 +13,11 @@ import {
   type TenantClient,
   WorkspaceRole,
 } from '@/infra/prisma/index.ts';
+import {
+  auditLogAdded,
+  type Change,
+  RealtimeBus,
+} from '@/infra/realtime/index.ts';
 import { AuditService } from '@/modules/workspace/audit.service.ts';
 import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
 
@@ -23,13 +30,16 @@ type MemberClient = Pick<TenantClient, 'workspaceMember'>;
 export class MembersService {
   private readonly db: Database;
   private readonly audit: AuditService;
+  private readonly events: RealtimeBus;
 
   constructor(
     @Inject(Database) db: Database,
     @Inject(AuditService) audit: AuditService,
+    @Inject(RealtimeBus) events: RealtimeBus,
   ) {
     this.db = db;
     this.audit = audit;
+    this.events = events;
   }
 
   async list(actor: WorkspaceActor): Promise<Member[]> {
@@ -53,25 +63,31 @@ export class MembersService {
     userId: string,
     role: InviteRole,
   ): Promise<void> {
-    await this.db.tenant(actor.workspaceId).$transaction(async (tx) => {
-      const target = await this.editableMember(tx, userId);
-      if (target.role === role) {
-        return;
-      }
-      await tx.workspaceMember.updateMany({
-        where: { userId },
-        data: { role },
+    const changed = await this.db
+      .tenant(actor.workspaceId)
+      .$transaction(async (tx) => {
+        const target = await this.editableMember(tx, userId);
+        if (target.role === role) {
+          return false;
+        }
+        await tx.workspaceMember.updateMany({
+          where: { userId },
+          data: { role },
+        });
+        await this.audit.record(tx, {
+          workspaceId: actor.workspaceId,
+          actorUserId: actor.userId,
+          action: AuditAction.MemberRoleChange,
+          targetType: MEMBER_TARGET,
+          targetId: userId,
+          targetLabel: `${target.user.name}: ${target.role} → ${role}`,
+          metadata: { from: target.role, to: role },
+        });
+        return true;
       });
-      await this.audit.record(tx, {
-        workspaceId: actor.workspaceId,
-        actorUserId: actor.userId,
-        action: AuditAction.MemberRoleChange,
-        targetType: MEMBER_TARGET,
-        targetId: userId,
-        targetLabel: `${target.user.name}: ${target.role} → ${role}`,
-        metadata: { from: target.role, to: role },
-      });
-    });
+    if (changed) {
+      this.publish(actor, userId, SseOp.enum.updated);
+    }
   }
 
   async remove(actor: WorkspaceActor, userId: string): Promise<void> {
@@ -87,6 +103,21 @@ export class MembersService {
         targetLabel: target.user.name,
       });
     });
+    this.publish(actor, userId, SseOp.enum.deleted);
+  }
+
+  /** 멤버 id는 사용자 id다. 받는 쪽 연결이 그 사람이면 역할을 다시 읽거나 스트림을 닫는다 */
+  private publish(actor: WorkspaceActor, userId: string, op: SseOp): void {
+    const membership: Change = {
+      entity: SseEntity.enum.membership,
+      op,
+      id: userId,
+    };
+    this.events.publish(
+      actor.workspaceId,
+      membership,
+      auditLogAdded(actor.workspaceId),
+    );
   }
 
   /** owner는 소유권 이전(workspace.transfer)으로만 바뀐다. 그래서 owner 1명 이상이 유지된다 */
