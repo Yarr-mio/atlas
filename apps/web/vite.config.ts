@@ -58,6 +58,7 @@ export default defineConfig({
             'src/ui/global.css',
             'src/ui/testing/reset-pointer.ts',
             'src/shared/testing/fake-event-source.ts',
+            'src/shared/testing/offline-api-socket.ts',
           ],
           globalSetup: ['src/shared/collab/testing/collab-test-server.ts'],
           browser: {
