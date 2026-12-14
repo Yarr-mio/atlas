@@ -55,7 +55,7 @@ function LabelInput({
 }
 
 /**
- * 선 이름(POL-15): 눌러서 선을 고르고, 끌어서 선 위로 옮기고, 더블클릭해 고친다.
+ * 선 이름(POL-15): 테두리 있는 둥근 알약(D12). 눌러서 선을 고르고, 끌어서 선 위로 옮기고, 더블클릭해 고친다.
  * 이름이 없으면 고른 동안만 "이름 없음" 자리를 보여 준다
  */
 export function CanvasEdgeLabel({
@@ -92,10 +92,10 @@ export function CanvasEdgeLabel({
           onClick={() => select(id)}
           onDoubleClick={() => change && setEditing(true)}
           className={cx(
-            'cursor-move rounded-sm border bg-surface px-1.5 text-caption whitespace-nowrap select-none',
+            'cursor-move rounded-full border bg-surface px-2 py-0.5 text-caption whitespace-nowrap select-none',
             selected
               ? 'border-canvas-connector-selected text-text-primary'
-              : 'border-border-subtle text-text-secondary',
+              : 'border-border text-text-secondary',
             label === '' && 'text-text-tertiary',
           )}
         >
