@@ -1,0 +1,102 @@
+import {
+  createMemoryHistory,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-react';
+import { routeTree } from '@/routes/route-tree';
+import { createQueryClient } from '@/shared/query/query-client';
+import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
+import { type FakeShell, stubShellApi } from '@/shared/testing/fake-shell';
+
+const collab = vi.hoisted(() => ({ unsynced: 0 }));
+
+interface FakeProviderOptions {
+  onUnsyncedChanges: (data: { number: number }) => void;
+}
+
+/** 서버 없이 문서 연결을 흉내 낸다. 저장 안 된 변경 수를 정해 보낼 수 있다 */
+vi.mock('@hocuspocus/provider', async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import('@hocuspocus/provider')>();
+  class FakeProvider {
+    readonly awareness = null;
+
+    constructor(options: FakeProviderOptions) {
+      const { unsynced } = collab;
+      if (unsynced > 0) {
+        queueMicrotask(() => options.onUnsyncedChanges({ number: unsynced }));
+      }
+    }
+
+    destroy(): void {}
+  }
+  return { ...original, HocuspocusProvider: FakeProvider };
+});
+
+const SHELL: FakeShell = {
+  me: { name: '민석', email: 'minseok@example.com' },
+  workspaces: [{ slug: 'polaris', name: 'Polaris 팀', role: 'owner' }],
+};
+
+const KIND_LABELS = ['PRD', 'IA', '정책 정의표', '사용자 흐름', '화면 설계'];
+const PENDING_NOTICE = '이 문서의 편집 화면은 아직 준비 중입니다.';
+
+async function renderAt(path: string) {
+  const router = createRouter({
+    routeTree,
+    context: { queryClient: createQueryClient() },
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
+  return render(<RouterProvider router={router} />);
+}
+
+beforeEach(() => {
+  collab.unsynced = 0;
+  stubShellApi(SHELL, readProjects(fakeProjects()));
+});
+
+describe('기획 문서 공통 틀 (C01 머리 · AC-PE-01)', () => {
+  it('사이드바의 다섯 문서가 각각 열리고 머리에 종류 이름이 보인다. 만들기 · 지우기 버튼은 없다', async () => {
+    const screen = await renderAt('/w/polaris/p/ATLAS/planning/prd');
+    const nav = screen.getByRole('navigation', { name: '영역 목록' });
+    await expect.element(nav.getByRole('link', { name: 'PRD' })).toBeVisible();
+    expect(nav.getByRole('link').all()).toHaveLength(KIND_LABELS.length);
+    expect(nav.getByRole('button').all()).toHaveLength(0);
+
+    for (const label of KIND_LABELS) {
+      await nav.getByRole('link', { name: label }).click();
+      await expect
+        .element(screen.getByRole('heading', { level: 1, name: label }))
+        .toBeVisible();
+      await expect.element(screen.getByText(PENDING_NOTICE)).toBeVisible();
+    }
+  });
+
+  it('저장 안 된 변경이 있으면 탭 닫기 · 새로고침에 브라우저 이탈 확인을 띄운다 (LB-6b)', async () => {
+    collab.unsynced = 1;
+    const screen = await renderAt('/w/polaris/p/ATLAS/planning/policy');
+    await expect
+      .element(screen.getByRole('heading', { level: 1, name: '정책 정의표' }))
+      .toBeVisible();
+
+    await expect
+      .poll(() => {
+        const event = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(event);
+        return event.defaultPrevented;
+      })
+      .toBe(true);
+  });
+
+  it('저장 안 된 변경이 없으면 이탈 확인이 없다', async () => {
+    const screen = await renderAt('/w/polaris/p/ATLAS/planning/policy');
+    await expect
+      .element(screen.getByRole('heading', { level: 1, name: '정책 정의표' }))
+      .toBeVisible();
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+});

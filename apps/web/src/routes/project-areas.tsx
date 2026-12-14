@@ -4,6 +4,7 @@ import {
   AREA_TITLE,
   isPlanningKind,
   OnHoldNotice,
+  type PlanningKind,
   TopBarPresence,
   useForgetProject,
   useTeamName,
@@ -12,6 +13,7 @@ import {
   ConnectionNotices,
   PresenceAvatars,
 } from '@/features/document-presence';
+import { PlanningDocumentPage } from '@/features/planning-document';
 import { ProjectSettingsPage, usePlanningDocument } from '@/features/project';
 import { TrashPage } from '@/features/trash';
 import { UnviewableDocument } from '@/features/unviewable-document';
@@ -22,9 +24,14 @@ function EmptyBody() {
   return null;
 }
 
-/** 문서 연결 하나를 열어 접속자 · 연결 토스트를 붙인다. 편집 화면은 편집기 웨이브에서 이 자리에 들어온다 */
-function DocumentSession({ documentId }: { documentId: string }) {
-  const { connection, presence } = useCollabDocument(documentId);
+interface DocumentSessionProps {
+  documentId: string;
+  kind: PlanningKind;
+}
+
+/** 기획 문서 연결 하나를 열어 접속자 · 연결 토스트와 문서 화면을 붙인다 */
+function DocumentSession({ documentId, kind }: DocumentSessionProps) {
+  const { doc, connection, presence } = useCollabDocument(documentId);
   if (connection.denied === CollabDenyReason.enum.not_found) {
     return <UnviewableDocument />;
   }
@@ -34,6 +41,7 @@ function DocumentSession({ documentId }: { documentId: string }) {
         <PresenceAvatars others={presence.others} />
       </TopBarPresence>
       <ConnectionNotices connection={connection} />
+      <PlanningDocumentPage kind={kind} doc={doc} />
     </>
   );
 }
@@ -41,11 +49,11 @@ function DocumentSession({ documentId }: { documentId: string }) {
 function PlanningBody() {
   const { ws, projectKey, kind } = planningRoute.useParams();
   const { documentId, unviewable } = usePlanningDocument(ws, projectKey, kind);
-  if (unviewable) {
+  if (unviewable || !isPlanningKind(kind)) {
     return <UnviewableDocument />;
   }
   return documentId ? (
-    <DocumentSession key={documentId} documentId={documentId} />
+    <DocumentSession key={documentId} documentId={documentId} kind={kind} />
   ) : null;
 }
 

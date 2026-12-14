@@ -1,19 +1,11 @@
-import { FileText, Monitor, Network, Route, Shield } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { PLANNING_KIND_LABEL } from '@/features/app-shell/areas';
-import type { AppArea, PlanningKind } from '@/features/app-shell/areas';
+import type { AppArea } from '@/features/app-shell/areas';
 import { NavItem } from '@/features/app-shell/NavItem';
+import { PLANNING_KIND_ICON } from '@/features/app-shell/planning-kind-icon';
 import { planningLink } from '@/features/app-shell/project-links';
 import type { ProjectParams } from '@/features/app-shell/project-links';
 import { usePlanningDocuments } from '@/features/project';
-
-const PLANNING_KIND_ICON: Record<PlanningKind, ReactNode> = {
-  prd: <FileText aria-hidden />,
-  ia: <Network aria-hidden />,
-  policy: <Shield aria-hidden />,
-  flow: <Route aria-hidden />,
-  screens: <Monitor aria-hidden />,
-};
 
 /** 프로젝트를 만들 때 생긴 기획 문서 다섯 개(명세 C-1 · C-2). 만들기 · 지우기 버튼은 없다 */
 function PlanningNav({ params }: { params: ProjectParams }) {
