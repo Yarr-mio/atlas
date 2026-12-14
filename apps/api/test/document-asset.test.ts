@@ -1,10 +1,17 @@
 import {
   ensureSchemaVersion,
+  prdBodyJson,
   prdSectionBody,
   selectPrdInfo,
   selectPrdSections,
 } from '@polaris/doc-model';
-import { type AssetUpload, PRD_SECTION_KEYS } from '@polaris/schema';
+import {
+  type AssetUpload,
+  PRD_SCOPE_SUBHEADINGS,
+  PRD_SECTION_KEYS,
+  PrdNodeType,
+  PrdSectionKey,
+} from '@polaris/schema';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
@@ -215,6 +222,24 @@ describe('PRD 처음 불러오기 · 투영 (C21 · PRD-2 · S-3 · E-9)', () =>
         .map((section) => section.id)
         .sort(),
     );
+  });
+
+  it('새 PRD 5절 범위는 `포함 범위` · `제외 범위` 소제목으로 시작하고 저장 검증을 통과한다 (W4-D8)', async () => {
+    const { target, doc } = await seededPrd();
+    const scope = selectPrdSections(doc).find(
+      (section) => section.key === PrdSectionKey.enum.scope,
+    );
+    const body = scope && prdSectionBody(doc, scope.id);
+    const headings = (body ? prdBodyJson(body) : [])
+      .filter((node) => node.type === PrdNodeType.enum.heading)
+      .map((node) =>
+        'content' in node
+          ? node.content.map((child) => ('text' in child ? child.text : ''))
+          : [],
+      )
+      .map((texts) => texts.join(''));
+    expect(headings).toEqual([...PRD_SCOPE_SUBHEADINGS]);
+    await store(target, doc);
   });
 
   it('확인된 자산만 document_asset으로 잇고, 본문에서 빼면 행을 지운다', async () => {

@@ -1,9 +1,15 @@
-import { AnchorKind, PRD_SECTION_KEYS } from '@polaris/schema';
+import {
+  AnchorKind,
+  PRD_SCOPE_SUBHEADINGS,
+  PRD_SECTION_KEYS,
+  PrdSectionKey,
+} from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { checkDocument } from './json.ts';
 import {
   hasPrd,
+  prdBodyJson,
   prdSectionBody,
   seedPrd,
   selectPrdInfo,
@@ -15,6 +21,7 @@ import { ensureSchemaVersion } from './structure.ts';
 
 const ASSET_ID = '0193f6b0-0000-7000-8000-000000000001';
 const HEADING_LEVEL = 2;
+const SUBHEADING_LEVEL = 4;
 
 function seeded(): Y.Doc {
   const doc = new Y.Doc();
@@ -64,6 +71,31 @@ describe('PRD 문서 모델 (PRD-1 · 2 · 4)', () => {
       author: '민석',
       writtenOn: '2026-12-14',
     });
+  });
+
+  it('5절 범위는 포함 · 제외 소제목과 빈 줄로 시작하고, 나머지 절은 비어 있다 (W4-D8)', () => {
+    const doc = seeded();
+    const bodies = selectPrdSections(doc).map((section) => {
+      const body = prdSectionBody(doc, section.id);
+      return { key: section.key, json: body ? prdBodyJson(body) : [] };
+    });
+    const scope = bodies.find((body) => body.key === PrdSectionKey.enum.scope);
+    expect(scope?.json).toEqual(
+      PRD_SCOPE_SUBHEADINGS.flatMap((title) => [
+        {
+          type: 'heading',
+          attrs: { level: SUBHEADING_LEVEL },
+          content: [{ type: 'text', text: title }],
+        },
+        { type: 'paragraph', attrs: {}, content: [] },
+      ]),
+    );
+    expect(
+      bodies.filter(
+        (body) => body.key !== PrdSectionKey.enum.scope && body.json.length > 0,
+      ),
+    ).toEqual([]);
+    expect(checkDocument(doc).ok).toBe(true);
   });
 
   it('이미 있는 PRD에는 다시 틀을 만들지 않는다', () => {
