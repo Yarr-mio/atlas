@@ -5,6 +5,7 @@ import { CsvImportSummary } from '@/editors/policy/csv/CsvImportSummary';
 import { CsvPreviewTable } from '@/editors/policy/csv/CsvPreviewTable';
 import type { PickedCsv } from '@/editors/policy/csv/read-csv-file';
 import { useCsvImportPlan } from '@/editors/policy/csv/use-csv-import-plan';
+import type { TablePlacement } from '@/editors/policy/use-table-placement';
 import type { UndoOrigin } from '@/shared/undo';
 import { Button, Dialog } from '@/ui';
 
@@ -12,6 +13,7 @@ export interface CsvImportDialogProps {
   doc: Y.Doc;
   undoOrigin: UndoOrigin;
   csv: PickedCsv;
+  placement: TablePlacement;
   onClose: () => void;
 }
 
@@ -22,9 +24,10 @@ export function CsvImportDialog({
   doc,
   undoOrigin,
   csv,
+  placement,
   onClose,
 }: CsvImportDialogProps) {
-  const plan = useCsvImportPlan(doc, undoOrigin, csv);
+  const plan = useCsvImportPlan(doc, undoOrigin, csv, placement);
   const submit = () => {
     if (plan.apply()) {
       onClose();

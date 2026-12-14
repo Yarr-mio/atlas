@@ -8,9 +8,10 @@ export const NUMBER_COLUMN_WIDTH = 48;
 /** 맨 오른쪽 `＋`(열 추가) · 행 연결점(○) 칸 */
 export const EDGE_COLUMN_WIDTH = 28;
 
-/** 새 표는 가장 오른쪽 표의 오른쪽에 둔다(R-6). 기본 표 너비보다 조금 넓다 */
-export const NEW_TABLE_STEP_X = 1000;
-export const FIRST_TABLE_AT = { x: 0, y: 0 } as const;
+/** 새 표와 다른 표 사이 빈 간격(캔버스 px). 관계선 · 이름표가 지나갈 자리 */
+export const TABLE_GAP = 120;
+/** 행을 뺀 표 카드 높이(표 머리 · 열 머리글 · `＋ 정책 행 추가`). 새 표 자리를 잡을 때 쓰는 어림값 */
+export const TABLE_CHROME_HEIGHT = 100;
 
 export const NEW_COLUMN_TITLE = '새 열';
 export const CELL_PLACEHOLDER = '/로 서식 선택';

@@ -1,11 +1,7 @@
-import {
-  addPolicyTable,
-  type PolicySummary,
-  selectPolicySummary,
-} from '@polaris/doc-model';
+import { type PolicySummary, selectPolicySummary } from '@polaris/doc-model';
 import { POLICY_ROW_LIMIT } from '@polaris/schema';
 import { Download, Link2, Plus } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type * as Y from 'yjs';
 import { Canvas, type CanvasToolbarProps } from '@/editors/canvas';
 import { AddTableDialog } from '@/editors/policy/AddTableDialog';
@@ -18,7 +14,7 @@ import { RelationLinkHint } from '@/editors/policy/relations/RelationLinkHint';
 import { RelationLinkingContext } from '@/editors/policy/relations/relation-linking';
 import { RelationPanel } from '@/editors/policy/relations/RelationPanel';
 import { useRelationEditing } from '@/editors/policy/relations/use-relation-editing';
-import { nextTablePosition } from '@/editors/policy/table-placement';
+import { useNewTable } from '@/editors/policy/use-new-table';
 import { useDocSelector } from '@/shared/collab';
 import type { UndoOrigin } from '@/shared/undo';
 
@@ -79,8 +75,8 @@ function usePolicyToolbar({
 /** 정책 정의표 편집기(POL-1 · POL-T): 공통 캔버스 위 표 카드들과 관계선 */
 export function PolicyEditor({ doc, undoOrigin }: PolicyEditorProps) {
   const summary = useDocSelector(doc, selectPolicySummary);
-  const [naming, setNaming] = useState(false);
-  const openNaming = useCallback(() => setNaming(true), []);
+  const { naming, openNaming, closeNaming, createTable, viewRef, placement } =
+    useNewTable(doc, undoOrigin);
   const rowLimitReached = summary.rowCount >= POLICY_ROW_LIMIT;
   const context = useMemo(
     () => ({ doc, undoOrigin, rowLimitReached }),
@@ -96,11 +92,6 @@ export function PolicyEditor({ doc, undoOrigin }: PolicyEditorProps) {
   });
   const empty = summary.tableCount === 0;
 
-  const createTable = (title: string) => {
-    addPolicyTable(doc, { title, at: nextTablePosition(doc) }, undoOrigin);
-    setNaming(false);
-  };
-
   return (
     <PolicyEditorContext value={context}>
       <RelationLinkingContext value={link.linking}>
@@ -111,6 +102,7 @@ export function PolicyEditor({ doc, undoOrigin }: PolicyEditorProps) {
             count={countText(summary)}
             toolbar={empty ? undefined : toolbar}
             origin={undoOrigin}
+            viewRef={viewRef}
             {...canvas}
             selectedId={selection.selectedId}
             onSelectionChange={selection.setSelectedId}
@@ -129,10 +121,15 @@ export function PolicyEditor({ doc, undoOrigin }: PolicyEditorProps) {
       </RelationLinkingContext>
       <AddTableDialog
         open={naming}
-        onClose={() => setNaming(false)}
+        onClose={closeNaming}
         onSubmit={createTable}
       />
-      <CsvImport doc={doc} undoOrigin={undoOrigin} inputRef={csvInput} />
+      <CsvImport
+        doc={doc}
+        undoOrigin={undoOrigin}
+        inputRef={csvInput}
+        placement={placement}
+      />
     </PolicyEditorContext>
   );
 }
