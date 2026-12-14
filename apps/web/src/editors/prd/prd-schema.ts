@@ -7,6 +7,7 @@ import {
 import {
   type DOMOutputSpec,
   type MarkSpec,
+  type Node,
   type NodeSpec,
   Schema,
 } from 'prosemirror-model';
@@ -185,3 +186,8 @@ export const prdSchema = new Schema<NodeName, PrdMarkType>({ nodes, marks });
 
 export const prdNodes = prdSchema.nodes;
 export const prdMarks = prdSchema.marks;
+
+/** 글자 없는 문단(빈 줄) */
+export function isEmptyParagraph(node: Node | null | undefined): node is Node {
+  return node?.type === prdNodes.paragraph && node.content.size === 0;
+}

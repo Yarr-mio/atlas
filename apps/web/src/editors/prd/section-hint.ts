@@ -1,5 +1,6 @@
+import { PRD_SCOPE_SUBHEADINGS } from '@polaris/schema';
 import type { Node } from 'prosemirror-model';
-import { prdNodes } from '@/editors/prd/prd-schema';
+import { isEmptyParagraph, prdNodes } from '@/editors/prd/prd-schema';
 import { withObjectParticle } from '@/shared/korean-particle';
 
 const HINT_TAIL = '입력하세요. /로 블록 넣기';
@@ -16,13 +17,19 @@ export interface HintSpot {
   readonly text: string;
 }
 
-function isEmptyParagraph(node: Node | null | undefined): node is Node {
-  return node?.type === prdNodes.paragraph && node.content.size === 0;
+const SEEDED_SUBHEADINGS: ReadonlySet<string> = new Set(PRD_SCOPE_SUBHEADINGS);
+
+/** 처음 값으로 넣은 소제목(5절 `포함 범위` · `제외 범위`). 사용자가 넣은 제목은 아니다 */
+function seededSubheading(node: Node | null): string {
+  return node?.type === prdNodes.heading &&
+    SEEDED_SUBHEADINGS.has(node.textContent)
+    ? node.textContent
+    : '';
 }
 
 /**
- * 본문이 빈 문단 하나뿐이면 절 안내 하나. 아니면 소제목 바로 아래 빈 문단마다 그 소제목의 안내
- * (5절 `포함 범위` · `제외 범위`, W4-D8)
+ * 본문이 빈 문단 하나뿐이면 절 안내 하나. 아니면 처음 값 소제목(5절 `포함 범위` · `제외 범위`, W4-D8)
+ * 바로 아래 빈 문단마다 그 소제목의 안내. 사용자가 넣은 제목 아래에는 안내가 없다
  */
 export function hintSpots(doc: Node, bodyHint: string): HintSpot[] {
   if (doc.childCount === 1 && isEmptyParagraph(doc.firstChild)) {
@@ -31,8 +38,7 @@ export function hintSpots(doc: Node, bodyHint: string): HintSpot[] {
   const spots: HintSpot[] = [];
   let previous: Node | null = null;
   doc.forEach((node, offset) => {
-    const title =
-      previous?.type === prdNodes.heading ? previous.textContent : '';
+    const title = seededSubheading(previous);
     if (title && isEmptyParagraph(node)) {
       spots.push({
         from: offset,
