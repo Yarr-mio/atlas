@@ -142,7 +142,10 @@ describe('CSV 가져오기(POL-10)', () => {
     await userEvent.upload(screen.getByLabelText('CSV 파일'), oversized);
     await expect.element(screen.getByText(CSV_TOO_LARGE_MESSAGE)).toBeVisible();
     expect(screen.getByRole('dialog').elements()).toHaveLength(0);
-    expect(selectPolicySummary(doc)).toEqual({ tableCount: 0, rowCount: 0 });
+    expect(selectPolicySummary(doc)).toMatchObject({
+      tableCount: 0,
+      rowCount: 0,
+    });
 
     await userEvent.upload(
       screen.getByLabelText('CSV 파일'),
@@ -152,6 +155,9 @@ describe('CSV 가져오기(POL-10)', () => {
     await expect
       .element(screen.getByText('표 1 · 표 관계 0 · 행 관계 0'))
       .toBeVisible();
-    expect(selectPolicySummary(doc)).toEqual({ tableCount: 1, rowCount: 1 });
+    expect(selectPolicySummary(doc)).toMatchObject({
+      tableCount: 1,
+      rowCount: 1,
+    });
   });
 });

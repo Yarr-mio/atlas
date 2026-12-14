@@ -16,6 +16,10 @@ export const LOD_FALLBACK_SIZE = { width: 320, height: 160 } as const;
 export const CANVAS_DRAG_HANDLE_CLASS = 'canvas-drag-handle';
 
 export const CANVAS_NODE_TYPE = 'canvas';
+export const CANVAS_EDGE_TYPE = 'canvas';
+
+/** ↗ 이동(POL-9): 그 노드를 보여 주는 시간(ms) */
+export const FOCUS_DURATION_MS = 300;
 
 export const PERCENT = 100;
 

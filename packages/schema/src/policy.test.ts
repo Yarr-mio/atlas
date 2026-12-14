@@ -46,6 +46,34 @@ describe('PolicyDocumentContent', () => {
     expect(PolicyDocumentContent.safeParse(bad).success).toBe(false);
   });
 
+  it('관계선: 종류 · 두 끝 · 이름을 받고 이름 위치는 0~1만 받는다', () => {
+    const good = content(2);
+    good.items[uuid(90)] = {
+      type: 'policy_relation',
+      kind: 'row',
+      from: uuid(2),
+      to: uuid(3),
+      title: '참조',
+      bendX: 12,
+      bendY: -4,
+      labelAt: 0.3,
+      pos: 'c0',
+    };
+    expect(PolicyDocumentContent.safeParse(good).success).toBe(true);
+
+    const bad = content(2);
+    bad.items[uuid(90)] = {
+      type: 'policy_relation',
+      kind: 'column',
+      from: uuid(2),
+      to: uuid(3),
+      title: '',
+      labelAt: 2,
+      pos: 'c0',
+    };
+    expect(PolicyDocumentContent.safeParse(bad).success).toBe(false);
+  });
+
   it('정책 정의표만 정책 검증을 쓴다', () => {
     expect(PLANNING_CONTENT.policy).toBe(PolicyDocumentContent);
     expect(

@@ -98,6 +98,23 @@ export {
   mergesIn,
 } from './policy-range.ts';
 export {
+  addPolicyRelation,
+  type AddPolicyRelationInput,
+  canRelatePolicy,
+  deletePolicyRelation,
+  type PolicyRelationPair,
+  type PolicyRelationShape,
+  renamePolicyRelation,
+  setPolicyRelationEnds,
+  setPolicyRelationShape,
+} from './policy-relation-commands.ts';
+export {
+  type PolicyRelationBend,
+  type PolicyRelationEnd,
+  type PolicyRelationView,
+  selectPolicyRelations,
+} from './policy-relations.ts';
+export {
   deletePolicyRows,
   movePolicyRow,
   setPolicyRowHeight,

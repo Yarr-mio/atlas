@@ -10,6 +10,7 @@ export const PolicyItemType = z.enum([
   'policy_column',
   'policy_row',
   'policy_merge',
+  'policy_relation',
 ]);
 export type PolicyItemType = z.infer<typeof PolicyItemType>;
 
@@ -71,11 +72,32 @@ export const PolicyMergeItem = DocItem.extend({
   columnTo: z.uuid(),
 });
 
+/** 관계 종류(POL-7): 표 머리끼리 = 표 관계, 행 연결점끼리 = 행 관계 */
+export const PolicyRelationKind = z.enum(['table', 'row']);
+export type PolicyRelationKind = z.infer<typeof PolicyRelationKind>;
+
+/**
+ * 관계선(POL-7 · 8 · 15). 문서 안 연결이라 link로 투영하지 않는다(저장 노트 "문서 내부 연결").
+ * from · to = 표 id(표 관계) 또는 행 id(행 관계). 끝이 지워지면 화면에서 숨고 되살리면 돌아온다.
+ * 곡선은 가운데 손잡이를 옮긴 거리(캔버스 px, 없으면 기본 곡선), 이름 위치는 선 위 비율(0~1, 없으면 가운데)
+ */
+export const PolicyRelationItem = DocItem.extend({
+  type: z.literal(PolicyItemType.enum.policy_relation),
+  kind: PolicyRelationKind,
+  from: z.uuid(),
+  to: z.uuid(),
+  title: z.string(),
+  bendX: z.number().finite().optional(),
+  bendY: z.number().finite().optional(),
+  labelAt: z.number().min(0).max(1).optional(),
+});
+
 export const PolicyItem = z.discriminatedUnion('type', [
   PolicyTableItem,
   PolicyColumnItem,
   PolicyRowItem,
   PolicyMergeItem,
+  PolicyRelationItem,
 ]);
 export type PolicyItem = z.infer<typeof PolicyItem>;
 

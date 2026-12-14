@@ -12,6 +12,9 @@ export type {
   CanvasAction,
   CanvasConnection,
   CanvasCreateAction,
+  CanvasEdgePatch,
   CanvasEdgeView,
+  CanvasPoint,
   CanvasToolbarProps,
 } from '@/editors/canvas/canvas-types';
+export { useCanvasFocus } from '@/editors/canvas/use-canvas-focus';

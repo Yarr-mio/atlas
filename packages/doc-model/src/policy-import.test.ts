@@ -174,7 +174,10 @@ describe('정책 CSV 가져오기 명령(POL-10)', () => {
         overwrite: new Set(),
       }),
     ).toBeNull();
-    expect(selectPolicySummary(doc)).toEqual({ tableCount: 0, rowCount: 0 });
+    expect(selectPolicySummary(doc)).toMatchObject({
+      tableCount: 0,
+      rowCount: 0,
+    });
 
     const result = importPolicyCsv(doc, {
       target,

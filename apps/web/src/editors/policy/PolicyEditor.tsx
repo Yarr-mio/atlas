@@ -1,7 +1,11 @@
-import { addPolicyTable, selectPolicySummary } from '@polaris/doc-model';
+import {
+  addPolicyTable,
+  type PolicySummary,
+  selectPolicySummary,
+} from '@polaris/doc-model';
 import { POLICY_ROW_LIMIT } from '@polaris/schema';
 import { Download, Link2, Plus } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type * as Y from 'yjs';
 import { Canvas, type CanvasToolbarProps } from '@/editors/canvas';
 import { AddTableDialog } from '@/editors/policy/AddTableDialog';
@@ -10,6 +14,10 @@ import { useCsvChooser } from '@/editors/policy/csv/use-csv-chooser';
 import { PolicyEditorContext } from '@/editors/policy/policy-editor-context';
 import { PolicyEmptyState } from '@/editors/policy/PolicyEmptyState';
 import { PolicyTableCard } from '@/editors/policy/PolicyTableCard';
+import { RelationLinkHint } from '@/editors/policy/relations/RelationLinkHint';
+import { RelationLinkingContext } from '@/editors/policy/relations/relation-linking';
+import { RelationPanel } from '@/editors/policy/relations/RelationPanel';
+import { useRelationEditing } from '@/editors/policy/relations/use-relation-editing';
 import { nextTablePosition } from '@/editors/policy/table-placement';
 import { useDocSelector } from '@/shared/collab';
 import type { UndoOrigin } from '@/shared/undo';
@@ -20,38 +28,72 @@ export interface PolicyEditorProps {
 }
 
 const renderTable = (id: string) => <PolicyTableCard tableId={id} />;
-const NOTHING = () => undefined;
 
-/** 관계 수는 W04-06 전까지 0이다 */
-const countText = (tables: number) => `표 ${tables} · 표 관계 0 · 행 관계 0`;
+const countText = ({
+  tableCount,
+  tableRelationCount,
+  rowRelationCount,
+}: PolicySummary) =>
+  `표 ${tableCount} · 표 관계 ${tableRelationCount} · 행 관계 ${rowRelationCount}`;
 
-function toolbarOf(
-  onAddTable: () => void,
-  onImportCsv: () => void,
-): CanvasToolbarProps {
+interface ToolbarInput {
+  onAddTable: () => void;
+  onImportCsv: () => void;
+  onLink: () => void;
+  linking: boolean;
+}
+
+function toolbarOf({
+  onAddTable,
+  onImportCsv,
+  onLink,
+  linking,
+}: ToolbarInput): CanvasToolbarProps {
   return {
     actions: [
       { label: 'CSV 가져오기', icon: <Download />, onClick: onImportCsv },
-      { label: '관계 연결', icon: <Link2 />, onClick: NOTHING, disabled: true },
+      {
+        label: '관계 연결',
+        icon: <Link2 />,
+        onClick: onLink,
+        pressed: linking,
+      },
     ],
     create: { label: '표 추가', icon: <Plus />, onClick: onAddTable },
   };
 }
 
-/** 정책 정의표 편집기(POL-1 · POL-T): 공통 캔버스 위 표 카드들 */
+/** 도구 모음(POL-T): CSV 가져오기 · 관계 연결 | 표 추가 */
+function usePolicyToolbar({
+  onAddTable,
+  onImportCsv,
+  onLink,
+  linking,
+}: ToolbarInput): CanvasToolbarProps {
+  return useMemo(
+    () => toolbarOf({ onAddTable, onImportCsv, onLink, linking }),
+    [onAddTable, onImportCsv, onLink, linking],
+  );
+}
+
+/** 정책 정의표 편집기(POL-1 · POL-T): 공통 캔버스 위 표 카드들과 관계선 */
 export function PolicyEditor({ doc, undoOrigin }: PolicyEditorProps) {
   const summary = useDocSelector(doc, selectPolicySummary);
   const [naming, setNaming] = useState(false);
+  const openNaming = useCallback(() => setNaming(true), []);
   const rowLimitReached = summary.rowCount >= POLICY_ROW_LIMIT;
   const context = useMemo(
     () => ({ doc, undoOrigin, rowLimitReached }),
     [doc, undoOrigin, rowLimitReached],
   );
+  const { selection, canvas, link } = useRelationEditing(doc, undoOrigin);
   const { inputRef: csvInput, choose: chooseCsv } = useCsvChooser();
-  const toolbar = useMemo(
-    () => toolbarOf(() => setNaming(true), chooseCsv),
-    [chooseCsv],
-  );
+  const toolbar = usePolicyToolbar({
+    onAddTable: openNaming,
+    onImportCsv: chooseCsv,
+    onLink: link.toggle,
+    linking: link.linking !== null,
+  });
   const empty = summary.tableCount === 0;
 
   const createTable = (title: string) => {
@@ -61,21 +103,30 @@ export function PolicyEditor({ doc, undoOrigin }: PolicyEditorProps) {
 
   return (
     <PolicyEditorContext value={context}>
-      <div className="relative h-full">
-        <Canvas
-          doc={doc}
-          renderNode={renderTable}
-          count={countText(summary.tableCount)}
-          toolbar={empty ? undefined : toolbar}
-          origin={undoOrigin}
-        />
-        {empty && (
-          <PolicyEmptyState
-            onAddTable={() => setNaming(true)}
-            onImportCsv={chooseCsv}
-          />
-        )}
-      </div>
+      <RelationLinkingContext value={link.linking}>
+        <div className="relative h-full">
+          <Canvas
+            doc={doc}
+            renderNode={renderTable}
+            count={countText(summary)}
+            toolbar={empty ? undefined : toolbar}
+            origin={undoOrigin}
+            {...canvas}
+            selectedId={selection.selectedId}
+            onSelectionChange={selection.setSelectedId}
+          >
+            <RelationPanel
+              selectedId={selection.selectedId}
+              focusName={selection.createdId === selection.selectedId}
+              onClose={selection.clear}
+            />
+          </Canvas>
+          <RelationLinkHint linking={link.linking} notice={link.notice} />
+          {empty && (
+            <PolicyEmptyState onAddTable={openNaming} onImportCsv={chooseCsv} />
+          )}
+        </div>
+      </RelationLinkingContext>
       <AddTableDialog
         open={naming}
         onClose={() => setNaming(false)}
