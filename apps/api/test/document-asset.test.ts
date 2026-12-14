@@ -31,7 +31,10 @@ import {
   startTestDatabase,
   type TestDatabase,
 } from './support/test-database.ts';
-import { startTestStorage, type TestStorage } from './support/test-storage.ts';
+import {
+  startTestStorage,
+  type StorageSettings,
+} from './support/test-storage.ts';
 
 const CONTAINER_TIMEOUT_MS = 180_000;
 const SESSION = 'polaris_session';
@@ -43,7 +46,7 @@ const IMAGE_BYTES = 2048;
 const SERVER = 'server';
 
 let testDb: TestDatabase;
-let storage: TestStorage;
+let storage: StorageSettings;
 let auth: AuthApp;
 let ws: string;
 let workspaceId: string;
@@ -149,7 +152,7 @@ beforeAll(async () => {
     startTestDatabase(),
     startTestStorage(),
   ]);
-  auth = await startAuthApp(testDb.databaseUrl, { storage: storage.settings });
+  auth = await startAuthApp(testDb.databaseUrl, { storage });
   ws = `team-${randomUUID().slice(0, 8)}`;
   const workspace = await testDb.db.global.workspace.create({
     data: { slug: ws, name: 'Polaris 팀' },
@@ -172,7 +175,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await auth.app.close();
-  await Promise.all([testDb.stop(), storage.stop()]);
+  await testDb.stop();
 });
 
 describe('업로드 완료 확인 (W03 브리핑 결정 8)', () => {

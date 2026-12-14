@@ -4,7 +4,12 @@ import {
   CANVAS_DRAG_HANDLE_CLASS,
   CANVAS_NODE_TYPE,
 } from '@/editors/canvas/canvas-config';
-import type { CanvasFlowNode, CanvasSize } from '@/editors/canvas/canvas-types';
+import type {
+  CanvasEdgeView,
+  CanvasFlowNode,
+  CanvasSize,
+} from '@/editors/canvas/canvas-types';
+import { handleIds, type NodeSpan } from '@/editors/canvas/edge-sides';
 
 /** 문서에 없는, 이 화면에만 있는 노드 상태 */
 export interface NodeLocal {
@@ -21,19 +26,21 @@ export type NodeHandles = ReadonlyMap<string, readonly string[]>;
 
 const NO_HANDLES: readonly string[] = [];
 
-/** 선 끝 연결점을 노드별로 모은다(단순 상자가 같은 id의 연결점을 둔다) */
+/** 선 끝 연결점을 노드별로 모은다(단순 상자가 같은 id의 연결점을 둔다). 한 쌍이면 둘 다 */
 export function handlesByNode(
-  edges: readonly {
-    source: string;
-    sourceHandle?: string;
-    target: string;
-    targetHandle?: string;
-  }[],
+  edges: readonly Pick<
+    CanvasEdgeView,
+    'source' | 'sourceHandle' | 'target' | 'targetHandle'
+  >[],
 ): NodeHandles {
   const byNode = new Map<string, Set<string>>();
-  const add = (node: string, handle: string | undefined) => {
-    if (handle !== undefined) {
-      byNode.set(node, (byNode.get(node) ?? new Set()).add(handle));
+  const add = (node: string, handle: CanvasEdgeView['sourceHandle']) => {
+    const ids = byNode.get(node) ?? new Set<string>();
+    for (const id of handleIds(handle)) {
+      ids.add(id);
+    }
+    if (ids.size > 0) {
+      byNode.set(node, ids);
     }
   };
   for (const edge of edges) {
@@ -41,6 +48,20 @@ export function handlesByNode(
     add(edge.target, edge.targetHandle);
   }
   return new Map([...byNode].map(([node, ids]) => [node, [...ids].sort()]));
+}
+
+/** 노드 id → 가로 자리(선 끝 쪽 고르기). 크기를 아직 모르는 노드는 뺀다 */
+export function nodeSpans(
+  nodes: readonly CanvasFlowNode[],
+): ReadonlyMap<string, NodeSpan> {
+  const spans = new Map<string, NodeSpan>();
+  for (const node of nodes) {
+    const width = node.measured?.width ?? node.data.size?.width;
+    if (width !== undefined) {
+      spans.set(node.id, { x: node.position.x, width });
+    }
+  }
+  return spans;
 }
 
 function storedSize(view: CanvasNodeView): CanvasSize | undefined {
