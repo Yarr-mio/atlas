@@ -2,7 +2,9 @@ import type { PolicyRelationView } from '@polaris/doc-model';
 import { describe, expect, it } from 'vitest';
 import {
   reconnectedEnds,
+  relationEdge,
   relationPairOf,
+  tableHeadHandles,
 } from '@/editors/policy/relations/relation-connection';
 
 const relation: PolicyRelationView = {
@@ -39,6 +41,26 @@ describe('관계 연결점 해석', () => {
         targetHandle: 'c',
       }),
     ).toBeNull();
+  });
+
+  it('표 머리 왼쪽 연결점도 그 표를 가리키고, 표 관계선 끝은 양옆 한 쌍이다(D11)', () => {
+    expect(
+      relationPairOf({
+        source: 'T',
+        sourceHandle: 'T',
+        target: 'U',
+        targetHandle: tableHeadHandles('U').left,
+      }),
+    ).toEqual({ kind: 'table', from: 'T', to: 'U' });
+    const edge = relationEdge({
+      id: 'r',
+      kind: 'table',
+      from: { id: 'T', table: 'T' },
+      to: { id: 'U', table: 'U' },
+      title: '',
+    });
+    expect(edge.targetHandle).toEqual(tableHeadHandles('U'));
+    expect(relationEdge(relation).targetHandle).toBe('b');
   });
 
   it('다시 잇기는 남은 끝을 두고 옮긴 끝만 바꾼다', () => {

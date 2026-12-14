@@ -15,6 +15,7 @@ export type {
   CanvasEdgePatch,
   CanvasEdgeView,
   CanvasPoint,
+  CanvasSideHandles,
   CanvasSize,
   CanvasToolbarProps,
 } from '@/editors/canvas/canvas-types';
