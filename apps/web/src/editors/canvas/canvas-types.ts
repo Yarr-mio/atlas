@@ -37,6 +37,8 @@ export interface CanvasAction {
   readonly label: string;
   readonly icon: ReactNode;
   readonly onClick: () => void;
+  /** 자리만 두고 꺼 둔 동작(뒤 웨이브가 켠다) */
+  readonly disabled?: boolean;
 }
 
 /** 도구 모음 만들기 동작: 하나뿐인 Primary 글자 버튼(DS-9) */

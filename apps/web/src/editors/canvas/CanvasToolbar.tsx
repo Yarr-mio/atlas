@@ -14,6 +14,7 @@ function ActionButton({ action }: { action: CanvasAction }) {
         label={action.label}
         icon={action.icon}
         onClick={action.onClick}
+        disabled={action.disabled}
         title={undefined}
       />
       <span

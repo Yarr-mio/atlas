@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type * as Y from 'yjs';
+import { PolicyEditor } from '@/editors/policy';
 import type { PlanningKind } from '@/features/app-shell';
 import { PrdDocument } from '@/features/planning-document/PrdDocument';
 import type { UndoOrigin } from '@/shared/undo';
@@ -18,4 +19,5 @@ export const PLANNING_EDITORS: Partial<
   Record<PlanningKind, ComponentType<PlanningEditorProps>>
 > = {
   prd: PrdDocument,
+  policy: PolicyEditor,
 };
