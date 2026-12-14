@@ -35,13 +35,22 @@ export interface CanvasEdgePatch {
   readonly labelAt?: number;
 }
 
+/** 노드 양옆 연결점 한 쌍(예: 표 머리). 선은 상대 노드를 향한 쪽을 쓴다 */
+export interface CanvasSideHandles {
+  readonly left: string;
+  readonly right: string;
+}
+
+/** 선 끝 연결점: 연결점 하나 또는 양옆 한 쌍 */
+export type CanvasEdgeHandle = string | CanvasSideHandles;
+
 /** 편집기가 넘기는 선. 끝은 노드 id와 그 노드 안 연결점 id */
 export interface CanvasEdgeView {
   readonly id: string;
   readonly source: string;
-  readonly sourceHandle?: string;
+  readonly sourceHandle?: CanvasEdgeHandle;
   readonly target: string;
-  readonly targetHandle?: string;
+  readonly targetHandle?: CanvasEdgeHandle;
   readonly label?: string;
   readonly bend?: CanvasPoint;
   readonly labelAt?: number;

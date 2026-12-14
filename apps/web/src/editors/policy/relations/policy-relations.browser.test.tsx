@@ -21,6 +21,9 @@ const BOX = { width: 1400, height: 760 };
 const PANEL_WIDTH = 360;
 const DRAG_STEPS = 10;
 const BEND_DRAG = { x: 0, y: 60 };
+/** 오른쪽에 떨어진 표 자리 · 선 끝과 연결점 가운데의 허용 오차(px) */
+const FAR_RIGHT = 1200;
+const END_TOLERANCE = 3;
 const undoKeys = '{Control>}z{/Control}';
 
 /** 문서 화면처럼 오른쪽 패널 자리를 둔다(DocumentLayout) */
@@ -140,6 +143,72 @@ describe('정책 관계선', () => {
     await userEvent.keyboard('{Escape}');
     await first.click();
     expect(relationsOf(doc)).toHaveLength(1);
+  });
+
+  it('실제 포인터로 행 연결점을 끌어 놓으면 새 선이 골라지고 패널 이름 칸에 커서가 간다(POL-8 · H3)', async () => {
+    const { doc, rows } = docWithRows();
+    const screen = await render(<Editor doc={doc} />);
+    const first = screen.getByLabelText('1행 연결점', { exact: true });
+    const third = screen.getByLabelText('3행 연결점', { exact: true });
+    await expect.element(first).toBeInTheDocument();
+
+    await userEvent.pointer([
+      { target: first },
+      { keys: '[MouseLeft>]' },
+      { target: third },
+      { keys: '[/MouseLeft]' },
+    ]);
+
+    await vi.waitFor(() => expect(relationsOf(doc)).toHaveLength(1));
+    expect(relationsOf(doc)[0]!.to.id).toBe(rows[2]);
+    await expect.element(screen.getByText('관계선 속성')).toBeVisible();
+    await expect
+      .element(screen.getByRole('textbox', { name: '관계 이름' }))
+      .toHaveFocus();
+  });
+
+  it('오른쪽에 떨어진 표로 가는 표 관계선은 그 표 머리 왼쪽 연결점으로 들어간다(D11)', async () => {
+    const doc = newDoc();
+    const { tableId: from } = addPolicyTable(doc, {
+      title: '회원',
+      at: { x: 0, y: 0 },
+    });
+    const { tableId: to } = addPolicyTable(doc, {
+      title: '공고',
+      at: { x: FAR_RIGHT, y: 0 },
+    });
+    addPolicyRelation(doc, {
+      kind: PolicyRelationKind.enum.table,
+      from,
+      to,
+      title: '참조',
+    });
+    const screen = await render(<Editor doc={doc} />);
+    await screen.getByText('참조', { exact: true }).click();
+    const ends = screen.getByTestId('canvas-edge-end');
+    await expect.element(ends.first()).toBeInTheDocument();
+
+    const centerOf = (element: Element) => {
+      const rect = element.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    };
+    const [start, end] = ends.elements().map(centerOf);
+    const entry = centerOf(
+      screen.getByLabelText('공고 표 왼쪽 연결점', { exact: true }).element(),
+    );
+    const exit = centerOf(
+      screen.getByLabelText('회원 표 연결점', { exact: true }).element(),
+    );
+    expect(Math.abs(end!.x - entry.x)).toBeLessThan(END_TOLERANCE);
+    expect(Math.abs(end!.y - entry.y)).toBeLessThan(END_TOLERANCE);
+    expect(Math.abs(start!.x - exit.x)).toBeLessThan(END_TOLERANCE);
+
+    const pill = screen.getByText('참조', { exact: true }).element();
+    const style = getComputedStyle(pill);
+    expect(style.borderTopStyle).toBe('solid');
+    expect(parseFloat(style.borderTopLeftRadius)).toBeGreaterThanOrEqual(
+      pill.getBoundingClientRect().height / 2,
+    );
   });
 
   it('관계선을 누르면 패널이 열리고, 이름이 실시간으로 바뀌고, `연결 삭제` 뒤 ⌘Z로 되살린다(POL-9)', async () => {

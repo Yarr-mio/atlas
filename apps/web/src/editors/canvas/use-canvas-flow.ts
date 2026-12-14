@@ -13,12 +13,18 @@ import type {
   CanvasFlowEdge,
   CanvasFlowNode,
 } from '@/editors/canvas/canvas-types';
-import { handlesByNode } from '@/editors/canvas/flow-nodes';
+import {
+  type EdgeSides,
+  facingSides,
+  handleOf,
+} from '@/editors/canvas/edge-sides';
+import { handlesByNode, nodeSpans } from '@/editors/canvas/flow-nodes';
 import { useCanvasNodes } from '@/editors/canvas/use-canvas-nodes';
 import {
   type ControlledSelection,
   useCanvasSelection,
 } from '@/editors/canvas/use-canvas-selection';
+import { useConnectClickGuard } from '@/editors/canvas/use-connect-click-guard';
 import { useConnectionCancel } from '@/editors/canvas/use-connection-cancel';
 
 const SELECT = 'select';
@@ -37,17 +43,19 @@ export interface CanvasFlowInput {
   origin?: unknown;
 }
 
-function toFlowEdge(edge: CanvasEdgeView, selected: boolean): CanvasFlowEdge {
+function toFlowEdge(
+  edge: CanvasEdgeView,
+  selected: boolean,
+  sides: EdgeSides,
+): CanvasFlowEdge {
+  const sourceHandle = handleOf(edge.sourceHandle, sides.source);
+  const targetHandle = handleOf(edge.targetHandle, sides.target);
   return {
     id: edge.id,
     source: edge.source,
     target: edge.target,
-    ...(edge.sourceHandle === undefined
-      ? {}
-      : { sourceHandle: edge.sourceHandle }),
-    ...(edge.targetHandle === undefined
-      ? {}
-      : { targetHandle: edge.targetHandle }),
+    ...(sourceHandle === undefined ? {} : { sourceHandle }),
+    ...(targetHandle === undefined ? {} : { targetHandle }),
     type: CANVAS_EDGE_TYPE,
     data: { label: edge.label ?? '', bend: edge.bend, labelAt: edge.labelAt },
     selected,
@@ -63,6 +71,26 @@ const toConnection = (connection: Connection): CanvasConnection => ({
   targetHandle: connection.targetHandle ?? null,
 });
 
+/** React Flow 선. 양옆 한 쌍 끝은 두 노드 가로 자리로 쪽을 고른다(D11) */
+function useFlowEdges(
+  edges: readonly CanvasEdgeView[],
+  nodes: readonly CanvasFlowNode[],
+  selectedId: string | null,
+): CanvasFlowEdge[] {
+  const spans = useMemo(() => nodeSpans(nodes), [nodes]);
+  return useMemo(
+    () =>
+      edges.map((edge) =>
+        toFlowEdge(
+          edge,
+          edge.id === selectedId,
+          facingSides(spans.get(edge.source), spans.get(edge.target)),
+        ),
+      ),
+    [edges, selectedId, spans],
+  );
+}
+
 /** React Flow에 넘길 노드 · 선 · 변경 처리기. 문서 쓰기와 하나 선택을 묶는다 */
 export function useCanvasFlow(input: CanvasFlowInput) {
   const { doc, edges, onConnect, onReconnect, onDeleteEdge, origin } = input;
@@ -76,11 +104,9 @@ export function useCanvasFlow(input: CanvasFlowInput) {
     handles,
     origin,
   });
-  const flowEdges = useMemo(
-    () => edges.map((edge) => toFlowEdge(edge, edge.id === selectedId)),
-    [edges, selectedId],
-  );
+  const flowEdges = useFlowEdges(edges, nodes, selectedId);
   const cancel = useConnectionCancel();
+  const guardClick = useConnectClickGuard();
   const handleNodesChange = useCallback(
     (changes: NodeChangeset<CanvasFlowNode>) => {
       onNodesChange(changes);
@@ -120,6 +146,7 @@ export function useCanvasFlow(input: CanvasFlowInput) {
       onEdgesChange: handleEdgesChange,
       onConnect: handleConnect,
       onConnectStart: cancel.onConnectStart,
+      onConnectEnd: guardClick,
       ...(onReconnect ? { onReconnect: handleReconnect } : {}),
     },
   };
