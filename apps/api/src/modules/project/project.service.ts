@@ -84,6 +84,7 @@ export class ProjectService {
               workspaceId: actor.workspaceId,
               projectId: project.id,
               type,
+              createdBy: userId,
             })),
           });
           return project;
