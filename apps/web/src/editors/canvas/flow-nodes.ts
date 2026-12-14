@@ -16,6 +16,33 @@ export interface NodeLocal {
 
 export type NodeLocals = ReadonlyMap<string, NodeLocal>;
 
+/** 노드 id → 선이 붙은 연결점 id */
+export type NodeHandles = ReadonlyMap<string, readonly string[]>;
+
+const NO_HANDLES: readonly string[] = [];
+
+/** 선 끝 연결점을 노드별로 모은다(단순 상자가 같은 id의 연결점을 둔다) */
+export function handlesByNode(
+  edges: readonly {
+    source: string;
+    sourceHandle?: string;
+    target: string;
+    targetHandle?: string;
+  }[],
+): NodeHandles {
+  const byNode = new Map<string, Set<string>>();
+  const add = (node: string, handle: string | undefined) => {
+    if (handle !== undefined) {
+      byNode.set(node, (byNode.get(node) ?? new Set()).add(handle));
+    }
+  };
+  for (const edge of edges) {
+    add(edge.source, edge.sourceHandle);
+    add(edge.target, edge.targetHandle);
+  }
+  return new Map([...byNode].map(([node, ids]) => [node, [...ids].sort()]));
+}
+
 function storedSize(view: CanvasNodeView): CanvasSize | undefined {
   return view.width === undefined || view.height === undefined
     ? undefined
@@ -26,14 +53,16 @@ function toFlowNode(
   view: CanvasNodeView,
   local: NodeLocal | undefined,
   selected: boolean,
+  handles: readonly string[],
 ): CanvasFlowNode {
   const size = storedSize(view);
   return {
     id: view.id,
     type: CANVAS_NODE_TYPE,
     position: local?.dragging ?? { x: view.x, y: view.y },
-    data: { size: size ?? local?.measured },
+    data: { size: size ?? local?.measured, handles },
     selected,
+    deletable: false,
     dragHandle: `.${CANVAS_DRAG_HANDLE_CLASS}`,
     ...(size ?? {}),
     ...(local?.measured ? { measured: local.measured } : {}),
@@ -50,7 +79,8 @@ function sameNode(a: CanvasFlowNode, b: CanvasFlowNode): boolean {
     a.position.y === b.position.y &&
     a.selected === b.selected &&
     sameSize(a.data.size, b.data.size) &&
-    sameSize(a.measured, b.measured)
+    sameSize(a.measured, b.measured) &&
+    a.data.handles.join() === b.data.handles.join()
   );
 }
 
@@ -64,6 +94,7 @@ export function createFlowNodeBuilder() {
     views: readonly CanvasNodeView[],
     locals: NodeLocals,
     selectedId: string | null,
+    handles: NodeHandles,
   ): CanvasFlowNode[] => {
     const next = new Map<string, CanvasFlowNode>();
     const nodes = views.map((view) => {
@@ -71,6 +102,7 @@ export function createFlowNodeBuilder() {
         view,
         locals.get(view.id),
         view.id === selectedId,
+        handles.get(view.id) ?? NO_HANDLES,
       );
       const kept = previous.get(view.id);
       const node = kept && sameNode(kept, built) ? kept : built;

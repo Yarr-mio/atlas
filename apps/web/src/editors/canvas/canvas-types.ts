@@ -1,6 +1,9 @@
-import type { Node } from '@xyflow/react';
+import type { Edge, Node } from '@xyflow/react';
 import type { ReactNode } from 'react';
-import type { CANVAS_NODE_TYPE } from '@/editors/canvas/canvas-config';
+import type {
+  CANVAS_EDGE_TYPE,
+  CANVAS_NODE_TYPE,
+} from '@/editors/canvas/canvas-config';
 
 export interface CanvasSize {
   readonly width: number;
@@ -11,9 +14,26 @@ export interface CanvasSize {
 export interface CanvasNodeData extends Record<string, unknown> {
   /** 단순 상자(LOD) 크기. 저장된 크기 → 잰 크기 순 */
   readonly size: CanvasSize | undefined;
+  /** 이 노드에 선이 붙은 연결점 id. 단순 상자도 이 연결점을 둬서 축소 배율에서 선이 보인다 */
+  readonly handles: readonly string[];
 }
 
 export type CanvasFlowNode = Node<CanvasNodeData, typeof CANVAS_NODE_TYPE>;
+
+export interface CanvasPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** 사용자가 선 위에서 바꾼 것(POL-15). 편집기가 doc-model 명령으로 저장한다 */
+export interface CanvasEdgePatch {
+  /** 선 이름(더블클릭해 고침) */
+  readonly label?: string;
+  /** 가운데 손잡이(◆)를 기본 곡선 가운데에서 옮긴 거리(캔버스 px) */
+  readonly bend?: CanvasPoint;
+  /** 이름 위치: 선 위 비율 0~1 */
+  readonly labelAt?: number;
+}
 
 /** 편집기가 넘기는 선. 끝은 노드 id와 그 노드 안 연결점 id */
 export interface CanvasEdgeView {
@@ -22,7 +42,18 @@ export interface CanvasEdgeView {
   readonly sourceHandle?: string;
   readonly target: string;
   readonly targetHandle?: string;
+  readonly label?: string;
+  readonly bend?: CanvasPoint;
+  readonly labelAt?: number;
 }
+
+export interface CanvasEdgeData extends Record<string, unknown> {
+  readonly label: string;
+  readonly bend: CanvasPoint | undefined;
+  readonly labelAt: number | undefined;
+}
+
+export type CanvasFlowEdge = Edge<CanvasEdgeData, typeof CANVAS_EDGE_TYPE>;
 
 /** 사용자가 두 연결점을 이은 결과. 선을 만들지는 편집기가 doc-model 명령으로 정한다 */
 export interface CanvasConnection {
@@ -39,6 +70,8 @@ export interface CanvasAction {
   readonly onClick: () => void;
   /** 자리만 두고 꺼 둔 동작(뒤 웨이브가 켠다) */
   readonly disabled?: boolean;
+  /** 켜고 끄는 동작이 켜져 있는지(예: 관계 연결 중) */
+  readonly pressed?: boolean;
 }
 
 /** 도구 모음 만들기 동작: 하나뿐인 Primary 글자 버튼(DS-9) */

@@ -13,6 +13,7 @@ import type * as Y from 'yjs';
 import type { CanvasFlowNode } from '@/editors/canvas/canvas-types';
 import {
   createFlowNodeBuilder,
+  type NodeHandles,
   type NodeLocal,
   type NodeLocals,
 } from '@/editors/canvas/flow-nodes';
@@ -46,17 +47,25 @@ function withLocal(
  * 캔버스 노드: 위치는 문서(doc-model)가 원본이고 React Flow는 controlled로 그린다.
  * 끄는 중에는 화면에만 두고, 끌기 끝 · 방향키 이동은 setCanvasRect로 문서에 쓴다
  */
-export function useCanvasNodes(
-  doc: Y.Doc,
-  selectedId: string | null,
-  origin?: unknown,
-) {
+export interface CanvasNodesInput {
+  doc: Y.Doc;
+  selectedId: string | null;
+  handles: NodeHandles;
+  origin?: unknown;
+}
+
+export function useCanvasNodes({
+  doc,
+  selectedId,
+  handles,
+  origin,
+}: CanvasNodesInput) {
   const views: CanvasNodeView[] = useDocSelector(doc, selectCanvasNodes);
   const [locals, setLocals] = useState<NodeLocals>(() => new Map());
   const build = useMemo(() => createFlowNodeBuilder(), []);
   const nodes = useMemo(
-    () => build(views, locals, selectedId),
-    [build, views, locals, selectedId],
+    () => build(views, locals, selectedId, handles),
+    [build, views, locals, selectedId, handles],
   );
 
   const onNodesChange = useCallback(

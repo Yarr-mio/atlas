@@ -22,3 +22,8 @@
 .polaris-canvas .canvas-handle.connectingfrom {
   border-color: var(--color-canvas-connector-selected);
 }
+
+/* 선 이름 · 가운데 손잡이(◆)가 고른 선(위로 올라온 선의 누름 영역)에 가리지 않게 선보다 위에 둔다 */
+.polaris-canvas .react-flow__edgelabel-renderer {
+  z-index: 1001;
+}

@@ -3,14 +3,17 @@ import '@/editors/canvas/canvas.css';
 import {
   Background,
   BackgroundVariant,
+  type Connection,
   ConnectionMode,
+  type Edge,
   Panel,
   ReactFlow,
   ReactFlowProvider,
 } from '@xyflow/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useCallback, useMemo } from 'react';
 import type * as Y from 'yjs';
 import {
+  CANVAS_EDGE_TYPE,
   CANVAS_NODE_TYPE,
   FIT_VIEW_OPTIONS,
   MAX_ZOOM,
@@ -20,18 +23,26 @@ import {
   CanvasRenderContext,
   type RenderCanvasNode,
 } from '@/editors/canvas/canvas-render-context';
+import {
+  type CanvasEdgeActions,
+  CanvasEdgeContext,
+} from '@/editors/canvas/canvas-edge-context';
 import type {
   CanvasConnection,
+  CanvasEdgePatch,
   CanvasEdgeView,
   CanvasToolbarProps,
 } from '@/editors/canvas/canvas-types';
+import { CanvasEdge } from '@/editors/canvas/CanvasEdge';
 import { CanvasNode } from '@/editors/canvas/CanvasNode';
 import { CanvasToolbar } from '@/editors/canvas/CanvasToolbar';
 import { CanvasZoomControls } from '@/editors/canvas/CanvasZoomControls';
 import { useCanvasFlow } from '@/editors/canvas/use-canvas-flow';
 
 const NODE_TYPES = { [CANVAS_NODE_TYPE]: CanvasNode };
+const EDGE_TYPES = { [CANVAS_EDGE_TYPE]: CanvasEdge };
 const PRO_OPTIONS = { hideAttribution: true };
+const DELETE_KEYS = ['Delete', 'Backspace'];
 
 export interface CanvasProps {
   /** 원본 문서. 노드 위치는 selectCanvasNodes로 읽고 setCanvasRect로 쓴다 */
@@ -40,6 +51,19 @@ export interface CanvasProps {
   renderNode: RenderCanvasNode;
   edges?: readonly CanvasEdgeView[];
   onConnect?: (connection: CanvasConnection) => void;
+  /** 끄는 동안 놓을 수 있는 연결점인지. 막힌 곳에는 놓아도 onConnect가 불리지 않는다 */
+  isValidConnection?: (connection: CanvasConnection) => boolean;
+  /** 선 이름 · 곡선 · 이름 위치를 바꿨다(POL-15). 없으면 선을 고칠 수 없다 */
+  onEdgeChange?: (edgeId: string, patch: CanvasEdgePatch) => void;
+  /** 고른 선의 끝을 다른 연결점에 놓았다 */
+  onReconnect?: (edgeId: string, connection: CanvasConnection) => void;
+  /** 고른 선을 Delete · Backspace로 지운다 */
+  onDeleteEdge?: (edgeId: string) => void;
+  /** 편집기가 선택을 쥘 때(오른쪽 패널). 둘 다 넘기거나 둘 다 뺀다 */
+  selectedId?: string | null;
+  onSelectionChange?: (id: string | null) => void;
+  /** React Flow 안에서 그릴 편집기 화면(예: 오른쪽 패널). useCanvasFocus를 쓸 수 있다 */
+  children?: ReactNode;
   toolbar?: CanvasToolbarProps;
   /** 왼쪽 아래 개수 글자(예: "표 3 · 표 관계 2 · 행 관계 1") */
   count?: ReactNode;
@@ -49,45 +73,79 @@ export interface CanvasProps {
 
 const NO_EDGES: readonly CanvasEdgeView[] = [];
 
-function CanvasFlow({
-  doc,
-  edges = NO_EDGES,
-  onConnect,
-  toolbar,
-  count,
-  origin,
-}: Omit<CanvasProps, 'renderNode'>) {
-  const flow = useCanvasFlow({ doc, edges, onConnect, origin });
+type CanvasFlowProps = Omit<CanvasProps, 'renderNode' | 'children'>;
+
+function useFlowProps(props: CanvasFlowProps) {
+  const { selectedId, onSelectionChange, isValidConnection } = props;
+  const selection = useMemo(
+    () =>
+      onSelectionChange
+        ? { selectedId: selectedId ?? null, onSelect: onSelectionChange }
+        : undefined,
+    [selectedId, onSelectionChange],
+  );
+  const { select, flow } = useCanvasFlow({
+    ...props,
+    edges: props.edges ?? NO_EDGES,
+    selection,
+  });
+  const validate = useCallback(
+    (connection: Edge | Connection) =>
+      isValidConnection?.({
+        source: connection.source,
+        sourceHandle: connection.sourceHandle ?? null,
+        target: connection.target,
+        targetHandle: connection.targetHandle ?? null,
+      }) ?? true,
+    [isValidConnection],
+  );
+  const edgeActions = useMemo<CanvasEdgeActions>(
+    () => ({
+      select,
+      ...(props.onEdgeChange ? { change: props.onEdgeChange } : {}),
+    }),
+    [select, props.onEdgeChange],
+  );
+  return { flow, validate, edgeActions };
+}
+
+function CanvasFlow(props: CanvasFlowProps) {
+  const { toolbar, count, onDeleteEdge } = props;
+  const { flow, validate, edgeActions } = useFlowProps(props);
 
   return (
-    <ReactFlow
-      className="polaris-canvas"
-      {...flow}
-      nodeTypes={NODE_TYPES}
-      connectionMode={ConnectionMode.Loose}
-      minZoom={MIN_ZOOM}
-      maxZoom={MAX_ZOOM}
-      fitView
-      fitViewOptions={FIT_VIEW_OPTIONS}
-      onlyRenderVisibleElements
-      panOnScroll
-      selectionKeyCode={null}
-      multiSelectionKeyCode={null}
-      deleteKeyCode={null}
-      proOptions={PRO_OPTIONS}
-    >
-      <Background variant={BackgroundVariant.Dots} />
-      {count !== undefined && (
-        <Panel
-          position="bottom-left"
-          className="text-body-sm text-text-tertiary"
-        >
-          {count}
-        </Panel>
-      )}
-      {toolbar && <CanvasToolbar {...toolbar} />}
-      <CanvasZoomControls />
-    </ReactFlow>
+    <CanvasEdgeContext value={edgeActions}>
+      <ReactFlow
+        className="polaris-canvas"
+        {...flow}
+        isValidConnection={validate}
+        nodeTypes={NODE_TYPES}
+        edgeTypes={EDGE_TYPES}
+        connectionMode={ConnectionMode.Loose}
+        minZoom={MIN_ZOOM}
+        maxZoom={MAX_ZOOM}
+        fitView
+        fitViewOptions={FIT_VIEW_OPTIONS}
+        onlyRenderVisibleElements
+        panOnScroll
+        selectionKeyCode={null}
+        multiSelectionKeyCode={null}
+        deleteKeyCode={onDeleteEdge ? DELETE_KEYS : null}
+        proOptions={PRO_OPTIONS}
+      >
+        <Background variant={BackgroundVariant.Dots} />
+        {count !== undefined && (
+          <Panel
+            position="bottom-left"
+            className="text-body-sm text-text-tertiary"
+          >
+            {count}
+          </Panel>
+        )}
+        {toolbar && <CanvasToolbar {...toolbar} />}
+        <CanvasZoomControls />
+      </ReactFlow>
+    </CanvasEdgeContext>
   );
 }
 
@@ -95,11 +153,12 @@ function CanvasFlow({
  * 기획 캔버스 공통 틀(React Flow). 문서(Y.Doc)가 원본이고 화면은 controlled로 그린다.
  * 편집기는 노드 내용 · 선 · 도구 모음 · 개수 글자만 넘긴다
  */
-export function Canvas({ renderNode, ...props }: CanvasProps) {
+export function Canvas({ renderNode, children, ...props }: CanvasProps) {
   return (
     <CanvasRenderContext.Provider value={renderNode}>
       <ReactFlowProvider>
         <CanvasFlow {...props} />
+        {children}
       </ReactFlowProvider>
     </CanvasRenderContext.Provider>
   );

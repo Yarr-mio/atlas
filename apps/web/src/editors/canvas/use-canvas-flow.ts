@@ -1,41 +1,86 @@
-import type {
-  Connection,
-  Edge,
-  EdgeChangeset,
-  NodeChangeset,
+import {
+  type Connection,
+  type EdgeChangeset,
+  MarkerType,
+  type NodeChangeset,
 } from '@xyflow/react';
 import { useCallback, useMemo } from 'react';
 import type * as Y from 'yjs';
+import { CANVAS_EDGE_TYPE } from '@/editors/canvas/canvas-config';
 import type {
   CanvasConnection,
   CanvasEdgeView,
+  CanvasFlowEdge,
   CanvasFlowNode,
 } from '@/editors/canvas/canvas-types';
+import { handlesByNode } from '@/editors/canvas/flow-nodes';
 import { useCanvasNodes } from '@/editors/canvas/use-canvas-nodes';
-import { useCanvasSelection } from '@/editors/canvas/use-canvas-selection';
+import {
+  type ControlledSelection,
+  useCanvasSelection,
+} from '@/editors/canvas/use-canvas-selection';
+import { useConnectionCancel } from '@/editors/canvas/use-connection-cancel';
 
 const SELECT = 'select';
+const REMOVE = 'remove';
+const ARROW = { type: MarkerType.ArrowClosed } as const;
 
 export interface CanvasFlowInput {
   doc: Y.Doc;
   edges: readonly CanvasEdgeView[];
   onConnect?: (connection: CanvasConnection) => void;
+  /** 선 끝을 다른 연결점에 놓았다(POL-15). 빈 곳에 놓으면 부르지 않아 제자리다 */
+  onReconnect?: (edgeId: string, connection: CanvasConnection) => void;
+  /** 고른 선을 Delete · Backspace로 지운다 */
+  onDeleteEdge?: (edgeId: string) => void;
+  selection?: ControlledSelection;
   origin?: unknown;
 }
 
+function toFlowEdge(edge: CanvasEdgeView, selected: boolean): CanvasFlowEdge {
+  return {
+    id: edge.id,
+    source: edge.source,
+    target: edge.target,
+    ...(edge.sourceHandle === undefined
+      ? {}
+      : { sourceHandle: edge.sourceHandle }),
+    ...(edge.targetHandle === undefined
+      ? {}
+      : { targetHandle: edge.targetHandle }),
+    type: CANVAS_EDGE_TYPE,
+    data: { label: edge.label ?? '', bend: edge.bend, labelAt: edge.labelAt },
+    selected,
+    reconnectable: selected,
+    markerEnd: ARROW,
+  };
+}
+
+const toConnection = (connection: Connection): CanvasConnection => ({
+  source: connection.source,
+  sourceHandle: connection.sourceHandle ?? null,
+  target: connection.target,
+  targetHandle: connection.targetHandle ?? null,
+});
+
 /** React Flow에 넘길 노드 · 선 · 변경 처리기. 문서 쓰기와 하나 선택을 묶는다 */
-export function useCanvasFlow({
-  doc,
-  edges,
-  onConnect,
-  origin,
-}: CanvasFlowInput) {
-  const { selectedId, onSelectionChanges } = useCanvasSelection();
-  const { nodes, onNodesChange } = useCanvasNodes(doc, selectedId, origin);
-  const flowEdges = useMemo<Edge[]>(
-    () => edges.map((edge) => ({ ...edge, selected: edge.id === selectedId })),
+export function useCanvasFlow(input: CanvasFlowInput) {
+  const { doc, edges, onConnect, onReconnect, onDeleteEdge, origin } = input;
+  const { selectedId, select, onSelectionChanges } = useCanvasSelection(
+    input.selection,
+  );
+  const handles = useMemo(() => handlesByNode(edges), [edges]);
+  const { nodes, onNodesChange } = useCanvasNodes({
+    doc,
+    selectedId,
+    handles,
+    origin,
+  });
+  const flowEdges = useMemo(
+    () => edges.map((edge) => toFlowEdge(edge, edge.id === selectedId)),
     [edges, selectedId],
   );
+  const cancel = useConnectionCancel();
   const handleNodesChange = useCallback(
     (changes: NodeChangeset<CanvasFlowNode>) => {
       onNodesChange(changes);
@@ -44,18 +89,38 @@ export function useCanvasFlow({
     [onNodesChange, onSelectionChanges],
   );
   const handleEdgesChange = useCallback(
-    (changes: EdgeChangeset) => onSelectionChanges(changes.getByType(SELECT)),
-    [onSelectionChanges],
+    (changes: EdgeChangeset<CanvasFlowEdge>) => {
+      onSelectionChanges(changes.getByType(SELECT));
+      for (const change of changes.getByType(REMOVE)) {
+        onDeleteEdge?.(change.id);
+      }
+    },
+    [onSelectionChanges, onDeleteEdge],
   );
+  const { consumeCancelled } = cancel;
   const handleConnect = useCallback(
-    (connection: Connection) => onConnect?.(connection),
-    [onConnect],
+    (connection: Connection) => {
+      if (!consumeCancelled()) {
+        onConnect?.(toConnection(connection));
+      }
+    },
+    [onConnect, consumeCancelled],
+  );
+  const handleReconnect = useCallback(
+    (edge: CanvasFlowEdge, connection: Connection) =>
+      onReconnect?.(edge.id, toConnection(connection)),
+    [onReconnect],
   );
   return {
-    nodes,
-    edges: flowEdges,
-    onNodesChange: handleNodesChange,
-    onEdgesChange: handleEdgesChange,
-    onConnect: handleConnect,
+    select,
+    flow: {
+      nodes,
+      edges: flowEdges,
+      onNodesChange: handleNodesChange,
+      onEdgesChange: handleEdgesChange,
+      onConnect: handleConnect,
+      onConnectStart: cancel.onConnectStart,
+      ...(onReconnect ? { onReconnect: handleReconnect } : {}),
+    },
   };
 }
