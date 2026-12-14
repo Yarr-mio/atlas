@@ -16,7 +16,10 @@ import {
   startTestDatabase,
   type TestDatabase,
 } from './support/test-database.ts';
-import { startTestStorage, type TestStorage } from './support/test-storage.ts';
+import {
+  startTestStorage,
+  type StorageSettings,
+} from './support/test-storage.ts';
 
 const CONTAINER_TIMEOUT_MS = 180_000;
 const SESSION = 'polaris_session';
@@ -25,7 +28,7 @@ const PNG = 'image/png';
 const IMAGE_BYTES = 2048;
 
 let testDb: TestDatabase;
-let storage: TestStorage;
+let storage: StorageSettings;
 let auth: AuthApp;
 let ws: string;
 let memberCookie: string;
@@ -82,7 +85,7 @@ beforeAll(async () => {
     startTestStorage(),
   ]);
   auth = await startAuthApp(testDb.databaseUrl, {
-    storage: storage.settings,
+    storage,
   });
   ws = `team-${randomUUID().slice(0, 8)}`;
   const workspace = await testDb.db.global.workspace.create({
@@ -101,7 +104,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await auth.app.close();
-  await Promise.all([testDb.stop(), storage.stop()]);
+  await testDb.stop();
 });
 
 describe('파일 업로드 (S-10 · DEC-14)', () => {

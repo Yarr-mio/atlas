@@ -1,19 +1,8 @@
 import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3';
-import {
-  GenericContainer,
-  type StartedTestContainer,
-  Wait,
-} from 'testcontainers';
+import { randomUUID } from 'node:crypto';
+import { inject } from 'vitest';
 
-/** docker-compose.yml과 같은 S3 호환 게이트웨이(서명 검증함) */
-const S3_IMAGE = 'versity/versitygw:v1.11.0';
-const S3_PORT = 7070;
-/** 이미지에 이미 있는 빈 디렉터리. 바로 아래 디렉터리가 버킷이다 */
-const DATA_DIR = '/srv';
-const BUCKET = 'polaris-test';
-const REGION = 'us-east-1';
-const ACCESS_KEY_ID = 'polaris-test';
-const SECRET_ACCESS_KEY = 'polaris-test-secret';
+const BUCKET_PREFIX = 'polaris-test';
 
 /** startAuthApp에 넘기는 S3 설정 (S3_* 환경 변수) */
 export type StorageSettings = Record<
@@ -24,11 +13,6 @@ export type StorageSettings = Record<
   | 'S3_SECRET_ACCESS_KEY',
   string
 >;
-
-export interface TestStorage {
-  settings: StorageSettings;
-  stop(): Promise<void>;
-}
 
 async function createBucket(settings: StorageSettings): Promise<void> {
   const client = new S3Client({
@@ -44,29 +28,12 @@ async function createBucket(settings: StorageSettings): Promise<void> {
   client.destroy();
 }
 
-/** 통합 테스트용 S3 호환 컨테이너를 띄우고 버킷을 만든다 (Docker 필요) */
-export async function startTestStorage(): Promise<TestStorage> {
-  const container: StartedTestContainer = await new GenericContainer(S3_IMAGE)
-    .withEnvironment({
-      ROOT_ACCESS_KEY: ACCESS_KEY_ID,
-      ROOT_SECRET_KEY: SECRET_ACCESS_KEY,
-    })
-    .withCommand(['posix', DATA_DIR])
-    .withExposedPorts(S3_PORT)
-    .withWaitStrategy(Wait.forListeningPorts())
-    .start();
+/** 공유 S3 컨테이너에 테스트 파일 전용 버킷을 만든다 (globalSetup 필요) */
+export async function startTestStorage(): Promise<StorageSettings> {
   const settings: StorageSettings = {
-    S3_BUCKET: BUCKET,
-    S3_REGION: REGION,
-    S3_ENDPOINT: `http://${container.getHost()}:${container.getMappedPort(S3_PORT)}`,
-    S3_ACCESS_KEY_ID: ACCESS_KEY_ID,
-    S3_SECRET_ACCESS_KEY: SECRET_ACCESS_KEY,
+    ...inject('testS3'),
+    S3_BUCKET: `${BUCKET_PREFIX}-${randomUUID()}`,
   };
   await createBucket(settings);
-  return {
-    settings,
-    async stop() {
-      await container.stop();
-    },
-  };
+  return settings;
 }
