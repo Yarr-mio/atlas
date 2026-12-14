@@ -45,6 +45,7 @@ enum AnchorKind {
   policy_row
   flow_step
   screen
+  section
 
   @@map("anchor_kind")
 }
@@ -264,6 +265,7 @@ model Document {
   content   DocumentContent?
   anchors   Anchor[]
   changes   DocumentChange[]
+  assets    DocumentAsset[]
 
   @@unique([workspaceId, id])
   @@index([workspaceId, projectId, type], where: raw("deleted_at IS NULL"))
@@ -271,7 +273,7 @@ model Document {
   @@map("document")
 }
 
-/// 올린 파일(저장 구조 S-10). S3 키 {workspace_id}/{project_id}/{asset_id}. 문서 연결 document_asset(E-9)은 편집기 웨이브에서 더한다
+/// 올린 파일(저장 구조 S-10). S3 키 {workspace_id}/{project_id}/{asset_id}. 문서 연결은 document_asset(E-9)
 model Asset {
   id          String   @id @default(uuid(7)) @db.Uuid
   workspaceId String   @map("workspace_id") @db.Uuid
@@ -282,13 +284,30 @@ model Asset {
   size        Int
   sha256      String
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  /// 완료 확인(서버가 S3 객체 크기 · 해시를 확인)을 통과한 때. 비었으면 문서에 넣지 않는다(W03 브리핑 결정 8)
+  verifiedAt  DateTime? @map("verified_at") @db.Timestamptz
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  project   Project   @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project         @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+  documents DocumentAsset[]
 
   @@unique([workspaceId, id])
   @@index([workspaceId, projectId])
   @@map("asset")
+}
+
+/// 문서 → 자산 참조(ERD E-9). 저장 투영 때 갱신한다. 행이 없는 자산 = 참조 0
+model DocumentAsset {
+  documentId  String @map("document_id") @db.Uuid
+  assetId     String @map("asset_id") @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+
+  document Document @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
+  asset    Asset    @relation(fields: [workspaceId, assetId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@id([documentId, assetId])
+  @@index([workspaceId, assetId])
+  @@map("document_asset")
 }
 
 /// 문서 본문 Y.Doc 상태(저장 S-1). onStoreDocument가 쓴다

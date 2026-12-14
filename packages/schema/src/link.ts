@@ -1,12 +1,13 @@
 import { z } from 'zod';
 
-/** 투영한 anchor 종류(저장 S-3). 지금은 기획 문서 종류마다 하나. 섹션 · 핀 · 개발 문서는 편집기 웨이브에서 더한다 */
+/** 투영한 anchor 종류(저장 S-3). 항목은 기획 문서 종류마다 하나, section은 PRD 절(W04-03). 핀 · 개발 문서는 편집기 웨이브에서 더한다 */
 export const AnchorKind = z.enum([
   'requirement',
   'ia_node',
   'policy_row',
   'flow_step',
   'screen',
+  'section',
 ]);
 export type AnchorKind = z.infer<typeof AnchorKind>;
 

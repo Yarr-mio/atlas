@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LinkKind } from './link.ts';
+import { PrdContent } from './prd.ts';
 
 const MEBIBYTE = 1_048_576;
 const MAX_MESSAGE_MEBIBYTES = 16;
@@ -40,6 +41,8 @@ export const DocumentContent = z.object({
   meta: z.looseObject({ schemaVersion: z.literal(DOC_SCHEMA_VERSION) }),
   items: z.record(z.uuid(), DocItem),
   links: z.record(z.uuid(), DocLink),
+  /** PRD 문서만(W04-03): 문서 정보 · 14개 절 본문 */
+  prd: PrdContent.optional(),
 });
 export type DocumentContent = z.infer<typeof DocumentContent>;
 

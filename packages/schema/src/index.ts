@@ -6,6 +6,7 @@ export * from './link.ts';
 export * from './pagination.ts';
 export * from './planning-content.ts';
 export * from './policy.ts';
+export * from './prd.ts';
 export * from './project.ts';
 export * from './trash.ts';
 export { ErrorCode } from './errors.ts';

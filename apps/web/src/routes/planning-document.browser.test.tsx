@@ -42,10 +42,8 @@ const SHELL: FakeShell = {
 
 const KIND_LABELS = ['PRD', 'IA', '정책 정의표', '사용자 흐름', '화면 설계'];
 const PENDING_NOTICE = '이 문서의 편집 화면은 아직 준비 중입니다.';
-/** 편집기가 붙은 종류는 그 편집기의 첫 화면 글자 */
-const EDITOR_TEXT: Readonly<Record<string, string>> = {
-  '정책 정의표': '아직 정책 표가 없습니다',
-};
+/** 편집기가 붙은 종류(W04-03 PRD · W04-04 정책 정의표). 나머지는 준비 중 안내 */
+const KINDS_WITH_EDITOR: ReadonlySet<string> = new Set(['PRD', '정책 정의표']);
 
 async function renderAt(path: string) {
   const router = createRouter({
@@ -74,9 +72,11 @@ describe('기획 문서 공통 틀 (C01 머리 · AC-PE-01)', () => {
       await expect
         .element(screen.getByRole('heading', { level: 1, name: label }))
         .toBeVisible();
-      await expect
-        .element(screen.getByText(EDITOR_TEXT[label] ?? PENDING_NOTICE))
-        .toBeVisible();
+      if (KINDS_WITH_EDITOR.has(label)) {
+        expect(screen.getByText(PENDING_NOTICE).query()).toBeNull();
+      } else {
+        await expect.element(screen.getByText(PENDING_NOTICE)).toBeVisible();
+      }
     }
   });
 

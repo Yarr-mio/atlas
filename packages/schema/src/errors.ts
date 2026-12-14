@@ -25,6 +25,7 @@ export const ErrorCode = {
   TrashKindUnsupported: 'trash.kind_unsupported',
   AssetTooLarge: 'asset.too_large',
   AssetTypeUnsupported: 'asset.type_unsupported',
+  AssetUnverified: 'asset.unverified',
   TenantWorkspaceMismatch: 'tenant.workspace_mismatch',
   ServerInternal: 'server.internal',
 } as const;

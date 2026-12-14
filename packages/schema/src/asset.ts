@@ -15,6 +15,9 @@ export type AssetImageMime = (typeof ASSET_IMAGE_MIME_TYPES)[number];
 export const ASSET_TOO_LARGE_MESSAGE = '사진 크기를 줄여 주세요.';
 export const ASSET_TYPE_UNSUPPORTED_MESSAGE =
   'PNG · JPG · WebP 이미지만 올릴 수 있습니다.';
+/** 올린 파일의 크기 · 해시가 업로드 요청과 다르거나 파일이 없다(완료 확인 실패) */
+export const ASSET_UNVERIFIED_MESSAGE =
+  '사진을 올리지 못했습니다. 다시 시도해 주세요.';
 
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 const MIME_MAX = 255;

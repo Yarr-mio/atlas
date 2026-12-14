@@ -1,5 +1,6 @@
 import {
-  type Asset,
+  Asset,
+  AssetDownload,
   AssetUpload,
   type CreateAssetInput,
 } from '@polaris/schema';
@@ -23,7 +24,14 @@ async function sha256Hex(file: Blob): Promise<string> {
   ).join('');
 }
 
-/** 업로드 주소를 받아 S3에 바로 올린다(presigned PUT, S-10). 형식 · 크기는 먼저 걸러 둔다 */
+function assetsPath(target: AssetTarget): string {
+  return `/workspaces/${encodeURIComponent(target.ws)}/projects/${target.projectKey}/assets`;
+}
+
+/**
+ * 업로드 주소를 받아 S3에 바로 올리고(presigned PUT, S-10) 서버에 완료 확인을 받는다(W03 결정 8).
+ * 확인을 통과한 자산만 돌려준다. 형식 · 크기는 먼저 걸러 둔다
+ */
 export async function uploadAsset(
   target: AssetTarget,
   file: File,
@@ -33,11 +41,10 @@ export async function uploadAsset(
     size: file.size,
     sha256: await sha256Hex(file),
   };
-  const upload = await apiRequest(
-    `/workspaces/${encodeURIComponent(target.ws)}/projects/${target.projectKey}/assets`,
-    AssetUpload,
-    { method: 'POST', body: JSON.stringify(input) },
-  );
+  const upload = await apiRequest(assetsPath(target), AssetUpload, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
   const response = await fetch(upload.url, {
     method: upload.method,
     headers: upload.headers,
@@ -46,5 +53,21 @@ export async function uploadAsset(
   if (!response.ok) {
     throw new ApiError(response.status, null, response.statusText);
   }
-  return upload.asset;
+  return apiRequest(
+    `${assetsPath(target)}/${upload.asset.id}/complete`,
+    Asset,
+    { method: 'POST' },
+  );
+}
+
+/** 내려받을 주소(presigned GET, 10분). 이미지 표시에 쓴다 */
+export async function assetDownloadUrl(
+  target: AssetTarget,
+  assetId: string,
+): Promise<string> {
+  const download = await apiRequest(
+    `${assetsPath(target)}/${assetId}`,
+    AssetDownload,
+  );
+  return download.url;
 }
