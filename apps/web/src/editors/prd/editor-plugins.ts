@@ -19,6 +19,7 @@ import type { RefObject } from 'react';
 import { ySyncPlugin } from 'y-prosemirror';
 import type * as Y from 'yjs';
 import { markdownShortcuts } from '@/editors/prd/markdown-shortcuts';
+import { undoActionOf } from '@/shared/undo';
 import { prdMarks, prdNodes } from '@/editors/prd/prd-schema';
 
 /** 열린 `/` 메뉴가 방향키 · Enter · Esc를 먼저 받는다. 처리했으면 true */
@@ -56,6 +57,20 @@ function menuKeys(handlerRef: RefObject<MenuKeyHandler | null>): Plugin {
   return new Plugin({
     props: {
       handleKeyDown: (_view, event) => handlerRef.current?.(event) ?? false,
+    },
+  });
+}
+
+/**
+ * ProseMirror는 Mod-Z를 preventDefault해 브라우저 되돌리기를 막는다. 그러면 공통 ⌘Z(useDocUndo)가
+ * "이미 처리됨"으로 보고 건너뛰므로, 되돌리기 키는 ProseMirror가 손대지 않고 창으로 올려 보낸다(C-10)
+ */
+function passUndoKeys(): Plugin {
+  return new Plugin({
+    props: {
+      handleDOMEvents: {
+        keydown: (_view, event) => undoActionOf(event) !== null,
+      },
     },
   });
 }
@@ -98,6 +113,7 @@ export interface SectionPluginsInput {
 export function sectionPlugins(input: SectionPluginsInput): Plugin[] {
   return [
     ySyncPlugin(input.body) as Plugin,
+    passUndoKeys(),
     menuKeys(input.menuKeysRef),
     markdownShortcuts(),
     prdKeymap(),

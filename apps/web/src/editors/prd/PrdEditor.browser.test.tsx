@@ -10,6 +10,8 @@ const BLOCK_COUNT = 16;
 const HEADING_COUNT = 4;
 const TABLE_ROWS = 3;
 const TABLE_COLUMNS = 2;
+/** ProseMirror처럼 Mac이면 ⌘, 아니면 Ctrl */
+const MOD = /Mac/.test(navigator.platform) ? 'Meta' : 'Control';
 
 describe('PRD 틀 (PRD-1 · 2 · 3 · 4 · C21)', () => {
   it('문서 정보 처음 값 · 목차 2열 · 14개 절과 회색 안내를 보이고, 목차를 누르면 그 절로 스크롤한다', async () => {
@@ -69,8 +71,10 @@ describe('본문 편집 (PRD-5 · 7)', () => {
     await editor(1).click();
     await userEvent.keyboard('되돌릴 글');
     await expect.poll(() => textOf(bodyOf(doc, 0))).toBe('되돌릴 글');
-    await userEvent.keyboard('{Control>}z{/Control}');
+    await userEvent.keyboard(`{${MOD}>}z{/${MOD}}`);
     await expect.poll(() => textOf(bodyOf(doc, 0))).toBe('');
+    await userEvent.keyboard(`{${MOD}>}{Shift>}z{/Shift}{/${MOD}}`);
+    await expect.poll(() => textOf(bodyOf(doc, 0))).toBe('되돌릴 글');
   });
 });
 
