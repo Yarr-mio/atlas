@@ -3,10 +3,10 @@ import {
   PRD_TABLE_COLUMNS,
   type PrdTableKey,
 } from '@polaris/schema';
-import { COLUMN_WIDTH } from '@/editors/prd/prd-table-config';
+import { COLUMN_WIDTH, LAST_CELL_GUTTER } from '@/editors/prd/prd-table-config';
 import { cx } from '@/ui';
 
-/** 표 머리 행: 칸 이름(PRD-9). 행 삭제는 열 없이 행 위에 뜬다(W4-D4) */
+/** 표 머리 행: 칸 이름(PRD-9). 행 삭제 열은 없고 마지막 칸 여백에 버튼이 뜬다(W4-D4) */
 export function PrdTableHead({ table }: { table: PrdTableKey }) {
   return (
     <thead className="bg-surface-subtle text-text-secondary">
@@ -17,6 +17,7 @@ export function PrdTableHead({ table }: { table: PrdTableKey }) {
             scope="col"
             className={cx(
               'border-r border-border px-3 py-2 text-center font-medium last:border-r-0',
+              LAST_CELL_GUTTER,
               COLUMN_WIDTH[column],
             )}
           >

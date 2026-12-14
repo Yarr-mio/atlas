@@ -6,6 +6,8 @@ import { openPrd, seededDoc } from '@/editors/prd/testing/prd-page';
 
 const PANEL = '연결된 항목';
 const SHOWN = '1';
+/** 행 삭제 버튼 크기(W4-D4) */
+const DELETE_BUTTON_SIZE = 20;
 const HIDDEN = '0';
 /** ProseMirror처럼 Mac이면 ⌘, 아니면 Ctrl */
 const MOD = /Mac/.test(navigator.platform) ? 'Meta' : 'Control';
@@ -126,8 +128,8 @@ describe('행 삭제 확인 (PRD-10)', () => {
   });
 });
 
-describe('행 삭제 `×` 겹침 (W4-D4)', () => {
-  it('삭제용 열 · 빈 머리 칸이 없고, 행 hover · 포커스 때 마지막 칸 위에 `×`가 떠서 지울 수 있다', async () => {
+describe('행 삭제 `×` 마지막 칸 여백 (W4-D4)', () => {
+  it('삭제용 열 · 빈 머리 칸이 없고, 행 hover · 포커스 때 `×`가 마지막 칸 여백에 떠서 내용을 가리지 않는다', async () => {
     const seeded = seededDoc();
     const first = addPrdRow(seeded, 'users');
     setPrdCell(seeded, { rowId: first, column: 'userType' }, '회원');
@@ -149,6 +151,9 @@ describe('행 삭제 `×` 겹침 (W4-D4)', () => {
       .getByRole('cell')
       .nth(columns - 1)
       .element();
+    const lastInput = users
+      .getByRole('textbox', { name: '1행 주요 니즈' })
+      .element();
     expect(lastCell.contains(remove.element())).toBe(true);
     const opacity = () => getComputedStyle(remove.element()).opacity;
     expect(opacity()).toBe(HIDDEN);
@@ -157,8 +162,11 @@ describe('행 삭제 `×` 겹침 (W4-D4)', () => {
     await expect.poll(opacity).toBe(SHOWN);
     const button = remove.element().getBoundingClientRect();
     const cell = lastCell.getBoundingClientRect();
+    expect(button.left).toBeGreaterThanOrEqual(
+      lastInput.getBoundingClientRect().right,
+    );
     expect(button.right).toBeLessThanOrEqual(cell.right);
-    expect(button.left).toBeGreaterThanOrEqual(cell.left);
+    expect(button.width).toBe(DELETE_BUTTON_SIZE);
 
     await users.getByRole('row').nth(2).hover();
     await expect.poll(opacity).toBe(HIDDEN);
@@ -172,6 +180,31 @@ describe('행 삭제 `×` 겹침 (W4-D4)', () => {
     await dialog.getByRole('button', { name: '삭제' }).click();
     await expect.poll(() => selectPrdTable(doc, 'users')).toHaveLength(1);
     expect(selectPrdTable(doc, 'users')[0]?.cells.userType).not.toBe('회원');
+  });
+
+  it('요구사항 표의 우선순위 머리는 한 줄이고, `×`는 우선순위 입력칸을 가리지 않는다', async () => {
+    const seeded = seededDoc();
+    const row = addPrdRow(seeded, 'functional');
+    setPrdCell(seeded, { rowId: row, column: 'priority' }, 'P0');
+    const { table } = await openTables(seeded);
+    const requirements = table('기능 요구사항');
+    const height = (name: string) =>
+      requirements
+        .getByRole('columnheader', { name })
+        .element()
+        .getBoundingClientRect().height;
+    expect(height('우선순위')).toBe(height('ID'));
+
+    await requirements.getByRole('row').nth(1).hover();
+    const priority = requirements
+      .getByRole('textbox', { name: '1행 우선순위' })
+      .element()
+      .getBoundingClientRect();
+    const remove = requirements
+      .getByRole('button', { name: '1행 삭제' })
+      .element()
+      .getBoundingClientRect();
+    expect(remove.left).toBeGreaterThanOrEqual(priority.right);
   });
 });
 
