@@ -1,9 +1,12 @@
 import { addPrdRow, selectPrdTable, setPrdCell } from '@polaris/doc-model';
+import { PRD_TABLE_COLUMNS } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { openPrd, seededDoc } from '@/editors/prd/testing/prd-page';
 
 const PANEL = '연결된 항목';
+const SHOWN = '1';
+const HIDDEN = '0';
 /** ProseMirror처럼 Mac이면 ⌘, 아니면 Ctrl */
 const MOD = /Mac/.test(navigator.platform) ? 'Meta' : 'Control';
 
@@ -120,6 +123,55 @@ describe('행 삭제 확인 (PRD-10)', () => {
       .click();
     await screen.getByRole('button', { name: '삭제' }).click();
     await expect.element(panel).not.toBeInTheDocument();
+  });
+});
+
+describe('행 삭제 `×` 겹침 (W4-D4)', () => {
+  it('삭제용 열 · 빈 머리 칸이 없고, 행 hover · 포커스 때 마지막 칸 위에 `×`가 떠서 지울 수 있다', async () => {
+    const seeded = seededDoc();
+    const first = addPrdRow(seeded, 'users');
+    setPrdCell(seeded, { rowId: first, column: 'userType' }, '회원');
+    addPrdRow(seeded, 'users');
+    const { doc, screen, table } = await openTables(seeded);
+    const users = table('대상 사용자');
+    const columns = PRD_TABLE_COLUMNS.users.length;
+
+    const heads = users.getByRole('columnheader').all();
+    expect(heads).toHaveLength(columns);
+    for (const head of heads) {
+      expect(head.element().textContent?.trim()).not.toBe('');
+    }
+    const firstRow = users.getByRole('row').nth(1);
+    expect(firstRow.getByRole('cell').all()).toHaveLength(columns);
+
+    const remove = users.getByRole('button', { name: '1행 삭제' });
+    const lastCell = firstRow
+      .getByRole('cell')
+      .nth(columns - 1)
+      .element();
+    expect(lastCell.contains(remove.element())).toBe(true);
+    const opacity = () => getComputedStyle(remove.element()).opacity;
+    expect(opacity()).toBe(HIDDEN);
+
+    await firstRow.hover();
+    await expect.poll(opacity).toBe(SHOWN);
+    const button = remove.element().getBoundingClientRect();
+    const cell = lastCell.getBoundingClientRect();
+    expect(button.right).toBeLessThanOrEqual(cell.right);
+    expect(button.left).toBeGreaterThanOrEqual(cell.left);
+
+    await users.getByRole('row').nth(2).hover();
+    await expect.poll(opacity).toBe(HIDDEN);
+    await users.getByRole('textbox', { name: '1행 주요 니즈' }).click();
+    await userEvent.tab();
+    await expect.element(remove).toHaveFocus();
+    await expect.poll(opacity).toBe(SHOWN);
+
+    await userEvent.keyboard('{Enter}');
+    const dialog = screen.getByRole('dialog', { name: '행을 삭제할까요?' });
+    await dialog.getByRole('button', { name: '삭제' }).click();
+    await expect.poll(() => selectPrdTable(doc, 'users')).toHaveLength(1);
+    expect(selectPrdTable(doc, 'users')[0]?.cells.userType).not.toBe('회원');
   });
 });
 
