@@ -63,7 +63,10 @@ export class DocumentAccessService {
     }
     const tenant = this.db.tenant(workspaceId);
     const [member, document] = await Promise.all([
-      tenant.workspaceMember.findFirst({ where: { userId } }),
+      tenant.workspaceMember.findFirst({
+        where: { userId },
+        include: { user: { select: { name: true } } },
+      }),
       tenant.document.findFirst({
         where: {
           id: documentId,
@@ -78,6 +81,7 @@ export class DocumentAccessService {
     const actor = { workspaceId, role: member.role };
     return {
       userId,
+      userName: member.user.name,
       workspaceId,
       documentId,
       documentType: document.type,

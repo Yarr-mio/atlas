@@ -3,14 +3,42 @@ import {
   AREA_TITLE,
   isPlanningKind,
   OnHoldNotice,
+  TopBarPresence,
   useForgetProject,
   useTeamName,
 } from '@/features/app-shell';
-import { ProjectSettingsPage } from '@/features/project';
+import {
+  ConnectionNotices,
+  PresenceAvatars,
+} from '@/features/document-presence';
+import { ProjectSettingsPage, usePlanningDocuments } from '@/features/project';
+import { useCollabDocument } from '@/shared/collab';
 import { projectRoute } from '@/routes/project';
 
 function EmptyBody() {
   return null;
+}
+
+/** 문서 연결 하나를 열어 접속자 · 연결 토스트를 붙인다. 편집 화면은 편집기 웨이브에서 이 자리에 들어온다 */
+function DocumentSession({ documentId }: { documentId: string }) {
+  const { connection, presence } = useCollabDocument(documentId);
+  return (
+    <>
+      <TopBarPresence>
+        <PresenceAvatars others={presence.others} />
+      </TopBarPresence>
+      <ConnectionNotices connection={connection} />
+    </>
+  );
+}
+
+function PlanningBody() {
+  const { ws, projectKey, kind } = planningRoute.useParams();
+  const { data } = usePlanningDocuments(ws, projectKey);
+  const documentId = data?.find((document) => document.kind === kind)?.id;
+  return documentId ? (
+    <DocumentSession key={documentId} documentId={documentId} />
+  ) : null;
 }
 
 export const planningRoute = createRoute({
@@ -22,7 +50,7 @@ export const planningRoute = createRoute({
       notFound({ throw: true });
     }
   },
-  component: EmptyBody,
+  component: PlanningBody,
 });
 
 export const devDocsRoute = createRoute({

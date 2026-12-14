@@ -21,5 +21,6 @@ export { Popover } from '@/ui/Popover';
 export type { PopoverProps, PopoverTriggerProps } from '@/ui/Popover';
 export { Select } from '@/ui/Select';
 export type { SelectOption, SelectProps, SelectSize } from '@/ui/Select';
+export { PRESENCE_TOKEN } from '@/ui/presence-color';
 export { Toast } from '@/ui/Toast';
 export type { ToastAction, ToastProps, ToastTone } from '@/ui/Toast';

@@ -21,8 +21,10 @@ function Breadcrumb() {
   );
 }
 
-/** 이슈 메뉴(웨이브 13) · 검색(웨이브 8) · 종(웨이브 10) · 접속자는 자리만 둔다 */
-function TopBarActions() {
+/** 이슈 메뉴(웨이브 13) · 검색(웨이브 8) · 종(웨이브 10)은 자리만 둔다. 접속자는 문서 화면이 TopBarPresence로 채운다 */
+function TopBarActions({
+  presenceSlotRef,
+}: Pick<TopBarProps, 'presenceSlotRef'>) {
   return (
     <>
       <Button
@@ -49,21 +51,19 @@ function TopBarActions() {
         label="나에게 온 요청"
         icon={<Bell />}
       />
-      <div
-        aria-label="지금 접속한 팀원"
-        role="group"
-        className="flex -space-x-2"
-      />
+      <div ref={presenceSlotRef} className="flex" />
     </>
   );
 }
 
 export interface TopBarProps {
   scope: ShellScope;
+  /** 접속자 자리 DOM을 받는다(TopBarPresence) */
+  presenceSlotRef: (element: HTMLElement | null) => void;
 }
 
 /** Atlas/TopBar. 팀이 없으면 프로젝트 전환이 없다 */
-export function TopBar({ scope }: TopBarProps) {
+export function TopBar({ scope, presenceSlotRef }: TopBarProps) {
   const label = useSwitcherLabel(scope.project);
   return (
     <header className="flex h-13 shrink-0 items-center gap-3 border-b border-border-subtle bg-surface px-4">
@@ -76,7 +76,7 @@ export function TopBar({ scope }: TopBarProps) {
         />
       )}
       <Breadcrumb />
-      <TopBarActions />
+      <TopBarActions presenceSlotRef={presenceSlotRef} />
     </header>
   );
 }

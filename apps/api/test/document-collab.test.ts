@@ -3,7 +3,7 @@ import {
   insertItem,
   selectItems,
 } from '@polaris/doc-model';
-import { CollabSignal } from '@polaris/schema';
+import { CollabSignal, CollabSignalType } from '@polaris/schema';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
@@ -15,7 +15,12 @@ import {
   cookieHeader,
   startAuthApp,
 } from './support/auth-app.ts';
-import { connect, denialOf, waitFor } from './support/collab-client.ts';
+import {
+  type CollabClient,
+  connect,
+  denialOf,
+  waitFor,
+} from './support/collab-client.ts';
 import {
   startTestDatabase,
   type TestDatabase,
@@ -28,8 +33,25 @@ const SESSION = 'polaris_session';
 let testDb: TestDatabase;
 let auth: AuthApp;
 let workspaceId: string;
+let memberId: string;
 let memberCookie: string;
+let teammateCookie: string;
 let outsiderCookie: string;
+
+function signalsOf(client: CollabClient): CollabSignal[] {
+  return client.stateless.map((payload) =>
+    CollabSignal.parse(JSON.parse(payload)),
+  );
+}
+
+function presenceOf(client: CollabClient) {
+  const signal = signalsOf(client).find(
+    (item) => item.type === CollabSignalType.enum.presence_self,
+  );
+  return signal?.type === CollabSignalType.enum.presence_self
+    ? signal.user
+    : undefined;
+}
 
 async function signedInUser(): Promise<{ id: string; cookie: string }> {
   const user = await testDb.db.global.user.create({
@@ -68,7 +90,13 @@ beforeAll(async () => {
   await testDb.db.tenant(workspaceId).workspaceMember.create({
     data: { workspaceId, userId: member.id, role: 'member' },
   });
+  memberId = member.id;
   memberCookie = member.cookie;
+  const teammate = await signedInUser();
+  await testDb.db.tenant(workspaceId).workspaceMember.create({
+    data: { workspaceId, userId: teammate.id, role: 'member' },
+  });
+  teammateCookie = teammate.cookie;
   outsiderCookie = (await signedInUser()).cookie;
 }, CONTAINER_TIMEOUT_MS);
 
@@ -103,6 +131,18 @@ describe('문서 연결 · 저장 (W03-01)', () => {
     STORE_TIMEOUT_MS,
   );
 
+  it('연결한 사람에게 이름과 다른 사람과 겹치지 않는 이름표 색을 알려 준다 (C-13)', async () => {
+    const documentId = await newDocument();
+    const first = await connect(auth.baseUrl, documentId, memberCookie);
+    const second = await connect(auth.baseUrl, documentId, teammateCookie);
+    const mine = await waitFor(() => presenceOf(first));
+    const theirs = await waitFor(() => presenceOf(second));
+    expect(mine).toEqual({ id: memberId, name: '민석', color: 'green' });
+    expect(theirs.color).not.toBe(mine.color);
+    first.close();
+    second.close();
+  });
+
   it('팀원이 아니거나 없는 문서면 같은 이유로 거절한다 (I05)', async () => {
     const documentId = await newDocument();
     await expect(
@@ -132,8 +172,12 @@ describe('문서 연결 · 저장 (W03-01)', () => {
 
       const badId = randomUUID();
       client.doc.getMap<Y.Map<unknown>>('items').set(badId, new Y.Map());
-      const payload = await waitFor(() => client.stateless[0]);
-      expect(CollabSignal.parse(JSON.parse(payload))).toEqual({
+      const rejected = await waitFor(() =>
+        signalsOf(client).find(
+          (signal) => signal.type === CollabSignalType.enum.store_rejected,
+        ),
+      );
+      expect(rejected).toEqual({
         type: 'store_rejected',
         paths: [`items.${badId}.pos`],
       });
