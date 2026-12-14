@@ -70,6 +70,7 @@ model User {
   invitesAccepted   WorkspaceInvite[] @relation("AcceptedBy")
   auditLogs         AuditLog[]
   documentsCreated  Document[]        @relation("DocumentCreatedBy")
+  trashedItems      TrashItem[]
 
   @@map("user")
 }
@@ -140,6 +141,7 @@ model Workspace {
   documents        Document[]
   assets           Asset[]
   auditLogs        AuditLog[]
+  trashItems       TrashItem[]
 
   @@map("workspace")
 }
@@ -200,8 +202,9 @@ model Project {
   deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
 
   workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  documents Document[]
-  assets    Asset[]
+  documents  Document[]
+  assets     Asset[]
+  trashItems TrashItem[]
 
   @@unique([workspaceId, id])
   @@unique([workspaceId, key], where: raw("deleted_at IS NULL"))
@@ -288,4 +291,28 @@ model AuditLog {
   @@unique([workspaceId, id])
   @@index([workspaceId, createdAt(sort: Desc)])
   @@map("audit_log")
+}
+
+/// 휴지통 항목(저장 S-12). 대상 행(개발 문서 · 이슈)은 자기 deleted_at을 갖고, 이 행은 목록 · 30일 정리의 원천이다.
+/// target_id는 대상 종류마다 테이블이 달라 FK가 없다. 대상을 영구 삭제할 때 같은 트랜잭션에서 이 행도 지운다
+model TrashItem {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  projectId   String   @map("project_id") @db.Uuid
+  kind        String
+  targetId    String   @map("target_id") @db.Uuid
+  /// 옮길 때의 대상 이름
+  label       String
+  deletedBy   String?  @map("deleted_by") @db.Uuid
+  deletedAt   DateTime @default(now()) @map("deleted_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project   @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+  deleter   User?     @relation(fields: [deletedBy], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, kind, targetId])
+  @@index([workspaceId, projectId, deletedAt(sort: Desc)])
+  @@index([deletedAt])
+  @@map("trash_item")
 }

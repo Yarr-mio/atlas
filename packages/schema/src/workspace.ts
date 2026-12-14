@@ -180,6 +180,11 @@ export const AuditAction = {
   InviteLinkCreate: 'invite_link.create',
   InviteLinkRevoke: 'invite_link.revoke',
   AgentGuideUpdate: 'workspace.agent_guide_update',
+  TrashMove: 'trash.move',
+  TrashRestore: 'trash.restore',
+  TrashPurge: 'trash.purge',
+  /** 30일 정리. 사람이 아니라 actor가 없다(B-7 "시스템") */
+  TrashExpire: 'trash.expire',
 } as const;
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
 

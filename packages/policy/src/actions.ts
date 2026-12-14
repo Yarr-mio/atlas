@@ -6,6 +6,9 @@ export const ACTIONS = [
   'project.create',
   'project.manage',
   'document.edit',
+  'document.trash',
+  'document.restore',
+  'trash.purge',
   'member.invite',
   'member.role',
   'workspace.settings',
@@ -20,10 +23,13 @@ const MEMBER_ACTIONS: readonly Action[] = [
   'project.create',
   'project.manage',
   'document.edit',
+  'document.trash',
+  'document.restore',
 ];
 
 const ADMIN_ACTIONS: readonly Action[] = [
   ...MEMBER_ACTIONS,
+  'trash.purge',
   'member.invite',
   'member.role',
   'workspace.settings',

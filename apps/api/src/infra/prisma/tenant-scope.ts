@@ -20,6 +20,7 @@ const TENANT_SCALARS: Readonly<Record<string, ReadonlySet<string>>> = {
   ),
   AuditLog: new Set(Object.values(Prisma.AuditLogScalarFieldEnum)),
   Asset: new Set(Object.values(Prisma.AssetScalarFieldEnum)),
+  TrashItem: new Set(Object.values(Prisma.TrashItemScalarFieldEnum)),
 };
 
 const READ_OPERATIONS = new Set([

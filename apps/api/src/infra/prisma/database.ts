@@ -43,4 +43,14 @@ export class Database {
     });
     return row?.workspaceId ?? null;
   }
+
+  /** before 이전에 휴지통에 들어간 항목의 팀. 30일 정리가 팀마다 테넌트 클라이언트로 지우기 전에만 쓴다(테넌트 범위 밖 조회) */
+  async workspacesWithTrashBefore(before: Date): Promise<string[]> {
+    const rows = await this.prisma.trashItem.findMany({
+      where: { deletedAt: { lt: before } },
+      distinct: ['workspaceId'],
+      select: { workspaceId: true },
+    });
+    return rows.map((row) => row.workspaceId);
+  }
 }

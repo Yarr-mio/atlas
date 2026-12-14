@@ -66,6 +66,12 @@ export class WorkspaceAccess {
     action: Action,
   ): Promise<WorkspaceActor> {
     const actor = await this.actorFor(slug, userId);
+    this.assertCan(actor, action);
+    return actor;
+  }
+
+  /** 액션이 대상에 따라 정해져 actor를 먼저 읽어야 할 때 (휴지통 대상 종류 등) */
+  assertCan(actor: WorkspaceActor, action: Action): void {
     if (!can(actor, action, { workspaceId: actor.workspaceId })) {
       throw new AppError(
         ErrorCode.AuthForbidden,
@@ -73,6 +79,5 @@ export class WorkspaceAccess {
         '이 팀에서 이 작업을 할 권한이 없습니다.',
       );
     }
-    return actor;
   }
 }

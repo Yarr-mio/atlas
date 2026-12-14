@@ -11,6 +11,7 @@ export type {
   Document,
   Project,
   Session,
+  TrashItem,
   User,
   Workspace,
   WorkspaceInvite,
