@@ -5,9 +5,10 @@ import { cx } from '@/ui/cx';
 import { FOCUS_RING } from '@/ui/focus';
 import { useModalDialog } from '@/ui/useModalDialog';
 
-export type DialogSize = 'default' | 'large';
+export type DialogSize = 'small' | 'default' | 'large';
 
 const SIZE_CLASS: Record<DialogSize, string> = {
+  small: 'w-[min(440px,calc(100vw-32px))]',
   default: 'w-[min(480px,calc(100vw-32px))]',
   large: 'w-[min(880px,calc(100vw-32px))]',
 };

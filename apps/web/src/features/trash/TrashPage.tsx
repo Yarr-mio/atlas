@@ -36,18 +36,18 @@ export function TrashPage({ ws, projectKey, teamName }: TrashPageProps) {
 
   return (
     <div className="flex min-h-full flex-col bg-surface-subtle">
-      <header className="flex items-center gap-3 border-b border-border-subtle bg-surface px-8 py-6">
+      <header className="flex items-center gap-3 border-b border-border-subtle bg-surface px-8 py-5">
         <span className="flex size-8 items-center justify-center rounded-control bg-surface-muted text-icon [&_svg]:size-5">
           <Trash2 aria-hidden />
         </span>
-        <div className="flex flex-col">
+        <div className="flex flex-col gap-0.5">
           <h1 className="text-h1 font-semibold text-text">휴지통</h1>
           <p className="text-caption text-text-tertiary">
             {projectKey} · {teamName}
           </p>
         </div>
       </header>
-      <div className="flex flex-col gap-3 p-8">
+      <div className="flex flex-col gap-3 px-8 pt-6 pb-8">
         {failure && (
           <p role="alert" className="text-body-sm text-text-danger">
             {failure.message}

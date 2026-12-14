@@ -1,5 +1,6 @@
 import type { TrashItem, TrashList } from '@polaris/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import { TrashPage } from '@/features/trash/TrashPage';
 import { TrashUndoToast } from '@/features/trash/TrashUndoToast';
 import { useMoveToTrash } from '@/features/trash/use-move-to-trash';
@@ -14,6 +15,14 @@ const KEY = 'ATLAS';
 const TRASH = `/workspaces/${WS}/projects/${KEY}/trash`;
 const DAY_MS = 86_400_000;
 const RETENTION_DAYS = 30;
+/** 피그마 F10 · H05(1280 × 800) */
+const FIGMA = {
+  width: 1280,
+  height: 800,
+  headerHeight: 87,
+  cellInset: 16,
+  purgeDialogWidth: 440,
+};
 
 function item(
   label: string,
@@ -81,6 +90,25 @@ describe('F10 휴지통', () => {
     );
   });
 
+  it('복원 · 영구 삭제가 자동 삭제 열 바로 뒤에 붙고, 머리 높이가 피그마와 같다 (W3-D7)', async () => {
+    await page.viewport(FIGMA.width, FIGMA.height);
+    const memo = item('2026-11-02-오래된-API-메모');
+    trashApi([memo], true);
+    const screen = await renderWithQuery(<Page />);
+    const restore = screen.getByRole('button', { name: `${memo.label} 복원` });
+    await expect.element(restore).toBeVisible();
+
+    const purgeColumn = screen
+      .getByRole('table', { name: '휴지통' })
+      .getByText('자동 삭제', { exact: true })
+      .element()
+      .getBoundingClientRect();
+    const restoreLeft = restore.element().getBoundingClientRect().left;
+    expect(restoreLeft - purgeColumn.right).toBe(FIGMA.cellInset);
+    const header = screen.container.querySelector('header');
+    expect(header?.getBoundingClientRect().height).toBe(FIGMA.headerHeight);
+  });
+
   it('비어 있으면 빈 상태를 보인다 (I03)', async () => {
     trashApi([], false);
     const screen = await renderWithQuery(<Page />);
@@ -91,7 +119,7 @@ describe('F10 휴지통', () => {
 });
 
 describe('H05 영구 삭제 확인', () => {
-  it('취소하면 그대로, 확인하면 지우고 창을 닫는다', async () => {
+  it('폭은 피그마와 같고(W3-D8), 취소하면 그대로, 확인하면 지우고 창을 닫는다', async () => {
     const memo = item('2026-11-10-검색-초안');
     const calls = trashApi([memo], true);
     const screen = await renderWithQuery(<Page />);
@@ -102,6 +130,10 @@ describe('H05 영구 삭제 확인', () => {
     await open.click();
     const dialog = screen.getByRole('dialog', { name: '영구 삭제할까요?' });
     await expect.element(dialog.getByText(memo.label)).toBeVisible();
+    await page.viewport(FIGMA.width, FIGMA.height);
+    expect(dialog.element().getBoundingClientRect().width).toBe(
+      FIGMA.purgeDialogWidth,
+    );
     await dialog.getByRole('button', { name: '취소' }).click();
     await expect.element(dialog).not.toBeInTheDocument();
     expect(calls.some((call) => call.method === HttpMethod.Delete)).toBe(false);
