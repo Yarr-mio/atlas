@@ -38,3 +38,15 @@ export {
   projectDocument,
 } from './projection.ts';
 export { diffItems } from './diff.ts';
+export {
+  hasPrd,
+  PRD_SHARE,
+  prdAssetIds,
+  prdBodyJson,
+  prdSectionBody,
+  type PrdSectionView,
+  seedPrd,
+  selectPrdInfo,
+  selectPrdSections,
+  setPrdInfo,
+} from './prd.ts';
