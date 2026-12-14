@@ -8,9 +8,11 @@ import {
   DOCUMENT_STORE_STEPS,
   type DocumentStoreSteps,
   STORE_SLOTS,
+  type StoreInput,
   type StoreStepInput,
   type StoreTx,
 } from '@/modules/document/document-store-steps.ts';
+import { ChangeAuthors } from '@/modules/history/change-authors.ts';
 
 /** Hocuspocus는 저장 실패를 다시 시도하지 않는다(저장 노트 "서버 측 쓰기 · 저장 규칙") */
 const STORE_ATTEMPTS = 3;
@@ -24,27 +26,44 @@ export class DocumentStoreService {
   private readonly logger = new Logger(DocumentStoreService.name);
   private readonly db: Database;
   private readonly steps: DocumentStoreSteps;
+  private readonly authors: ChangeAuthors;
 
   constructor(
     @Inject(Database) db: Database,
     @Inject(DOCUMENT_STORE_STEPS) steps: DocumentStoreSteps,
+    @Inject(ChangeAuthors) authors: ChangeAuthors,
   ) {
     this.db = db;
     this.steps = steps;
+    this.authors = authors;
   }
 
-  /** 검증에 실패하면 저장 · 투영하지 않고 마지막 정상 상태를 둔다(S-6 안전망) */
+  /** 다음 저장의 작성자로 모은다(L2) */
+  noteAuthor(documentId: string, userId: string): void {
+    this.authors.add(documentId, userId);
+  }
+
+  /**
+   * 검증에 실패하면 저장 · 투영하지 않고 마지막 정상 상태를 둔다(S-6 안전망).
+   * 모은 작성자는 여기서 꺼내고, 다시 시도까지 끝내 실패하면 되돌린다
+   */
   async store(target: StoreTarget, doc: Y.Doc): Promise<StoreResult> {
     const check = checkDocument(doc);
     if (!check.ok) {
       return check;
     }
-    const input: StoreStepInput = {
+    const input: StoreInput = {
       target,
       content: check.content,
       state: new Uint8Array(Y.encodeStateAsUpdate(doc)),
+      authors: this.authors.take(target.documentId),
     };
-    await this.withRetry(target, () => this.commit(input));
+    try {
+      await this.withRetry(target, () => this.commit(input));
+    } catch (error) {
+      this.authors.restore(target.documentId, input.authors);
+      throw error;
+    }
     this.afterCommit(input);
     return { ok: true };
   }
@@ -69,9 +88,13 @@ export class DocumentStoreService {
     }
   }
 
-  private commit(input: StoreStepInput): Promise<void> {
+  private commit(input: StoreInput): Promise<void> {
     const { workspaceId, documentId } = input.target;
     return this.db.tenant(workspaceId).$transaction(async (tx) => {
+      const previous = await tx.documentContent.findUnique({
+        where: { documentId },
+        select: { state: true },
+      });
       const row = {
         state: input.state,
         schemaVersion: input.content.meta.schemaVersion,
@@ -82,11 +105,14 @@ export class DocumentStoreService {
         create: { workspaceId, documentId, ...row },
         update: row,
       });
-      await this.runSteps(input, tx);
+      await this.runSteps(
+        { ...input, previousState: previous?.state ?? null },
+        tx,
+      );
     });
   }
 
-  private afterCommit(input: StoreStepInput): void {
+  private afterCommit(input: StoreInput): void {
     for (const slot of STORE_SLOTS) {
       for (const step of this.steps[slot]) {
         step.afterCommit?.(input);

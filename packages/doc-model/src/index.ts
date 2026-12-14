@@ -37,3 +37,4 @@ export {
   type LinkProjection,
   projectDocument,
 } from './projection.ts';
+export { diffItems } from './diff.ts';

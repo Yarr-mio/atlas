@@ -80,11 +80,13 @@ export interface AuthAppOptions {
   realMailer?: boolean;
   /** 실제 S3 호환 저장소(MinIO) 설정 */
   storage?: StorageSettings;
+  /** provider를 이 값으로 바꾼다 */
+  overrides?: readonly { provide: unknown; useValue: unknown }[];
 }
 
 export async function startAuthApp(
   databaseUrl: string,
-  { realMailer = false, storage }: AuthAppOptions = {},
+  { realMailer = false, storage, overrides = [] }: AuthAppOptions = {},
 ): Promise<AuthApp> {
   vi.stubEnv('DATABASE_URL', databaseUrl);
   vi.stubEnv('LOG_LEVEL', 'silent');
@@ -104,9 +106,13 @@ export async function startAuthApp(
   };
   const clients: OAuthClients = fakes;
   const mailer = new FakeMailer();
-  const builder = Test.createTestingModule({ imports: [AppModule] })
-    .overrideProvider(OAUTH_CLIENTS)
-    .useValue(clients);
+  const builder = overrides.reduce(
+    (current, { provide, useValue }) =>
+      current.overrideProvider(provide).useValue(useValue),
+    Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(OAUTH_CLIENTS)
+      .useValue(clients),
+  );
   const moduleRef = await (
     realMailer ? builder : builder.overrideProvider(MAILER).useValue(mailer)
   ).compile();
