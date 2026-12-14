@@ -1,15 +1,7 @@
-import {
-  PostgreSqlContainer,
-  type StartedPostgreSqlContainer,
-} from '@testcontainers/postgresql';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { randomUUID } from 'node:crypto';
+import { inject } from 'vitest';
 import { Database } from '@/infra/prisma/database.ts';
 import { PrismaService } from '@/infra/prisma/prisma.service.ts';
-
-/** docker-compose.yml과 같은 버전 */
-const POSTGRES_IMAGE = 'postgres:17';
-const API_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 export interface TestDatabase {
   databaseUrl: string;
@@ -18,21 +10,23 @@ export interface TestDatabase {
   stop(): Promise<void>;
 }
 
-function migrate(databaseUrl: string): void {
-  execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
-    cwd: API_ROOT,
-    env: { ...process.env, DATABASE_URL: databaseUrl },
-    stdio: 'pipe',
-  });
+async function runDdl(admin: PrismaService, statement: string): Promise<void> {
+  // eslint-disable-next-line no-restricted-syntax -- 테스트 DB 수명 관리(CREATE · DROP DATABASE)라 테넌트 데이터를 거치지 않는다
+  await admin.$executeRawUnsafe(statement);
 }
 
-/** 통합 테스트용 Postgres 컨테이너를 띄우고 마이그레이션을 적용한다 (Docker 필요) */
+/** 테스트 파일 전용 데이터베이스를 공유 컨테이너의 마이그레이션된 템플릿에서 복제한다 (globalSetup 필요) */
 export async function startTestDatabase(): Promise<TestDatabase> {
-  const container: StartedPostgreSqlContainer = await new PostgreSqlContainer(
-    POSTGRES_IMAGE,
-  ).start();
-  const databaseUrl = container.getConnectionUri();
-  migrate(databaseUrl);
+  const { adminUrl, templateDatabase } = inject('testPostgres');
+  const name = `test_${randomUUID().replaceAll('-', '')}`;
+  const admin = new PrismaService({ DATABASE_URL: adminUrl });
+  await runDdl(
+    admin,
+    `CREATE DATABASE "${name}" TEMPLATE "${templateDatabase}"`,
+  );
+  const url = new URL(adminUrl);
+  url.pathname = `/${name}`;
+  const databaseUrl = url.toString();
   const prisma = new PrismaService({ DATABASE_URL: databaseUrl });
   return {
     databaseUrl,
@@ -40,7 +34,8 @@ export async function startTestDatabase(): Promise<TestDatabase> {
     prisma,
     async stop() {
       await prisma.$disconnect();
-      await container.stop();
+      await runDdl(admin, `DROP DATABASE "${name}" WITH (FORCE)`);
+      await admin.$disconnect();
     },
   };
 }
