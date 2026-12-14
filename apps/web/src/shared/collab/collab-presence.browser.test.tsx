@@ -1,18 +1,31 @@
 import { HocuspocusProvider } from '@hocuspocus/provider';
+import { insertItem } from '@polaris/doc-model';
 import { useState } from 'react';
 import { describe, expect, inject, it } from 'vitest';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import { useCollabDocument } from '@/shared/collab';
 
+const EDITING_MARK = '*';
+
 function Viewer({ label, documentId }: { label: string; documentId: string }) {
-  const { presence } = useCollabDocument(documentId, inject('collabUrl'));
+  const { doc, presence } = useCollabDocument(documentId, inject('collabUrl'));
   return (
     <>
       <p data-testid={`${label}-self`}>{presence.self?.name ?? ''}</p>
       <p data-testid={`${label}-others`}>
-        {presence.others.map((user) => user.name).join(',')}
+        {presence.others
+          .map((user) => `${user.name}${user.editing ? EDITING_MARK : ''}`)
+          .join(',')}
       </p>
+      <button
+        type="button"
+        onClick={() =>
+          insertItem(doc, { id: crypto.randomUUID(), fields: { title: 'x' } })
+        }
+      >
+        {label} 편집
+      </button>
     </>
   );
 }
@@ -40,7 +53,7 @@ function bareConnection(documentId: string): HocuspocusProvider {
 }
 
 describe('접속자 (awareness)', () => {
-  it('같은 문서를 연 두 사람이 서로를 보고, 하나가 닫으면 사라진다. 사람 정보 없는 연결은 빠진다', async () => {
+  it('같은 문서를 연 두 사람이 서로를 보고, 편집한 사람은 편집 중, 하나가 닫으면 사라진다. 사람 정보 없는 연결은 빠진다', async () => {
     const documentId = crypto.randomUUID();
     const bare = bareConnection(documentId);
     const screen = await render(<Room documentId={documentId} />);
@@ -60,6 +73,12 @@ describe('접속자 (awareness)', () => {
       .element(screen.getByTestId('b-others'))
       .toHaveTextContent(aName ?? '');
     expect(screen.getByTestId('a-others').element().textContent).toBe(bName);
+
+    await screen.getByRole('button', { name: 'b 편집' }).click();
+    await expect
+      .element(screen.getByTestId('a-others'))
+      .toHaveTextContent(`${bName}${EDITING_MARK}`);
+    expect(screen.getByTestId('b-others').element().textContent).toBe(aName);
 
     await screen.getByRole('button', { name: 'b 닫기' }).click();
     await expect.element(screen.getByTestId('a-others')).toBeEmptyDOMElement();
