@@ -2,7 +2,10 @@ export {
   type CollabConnection,
   ConnectionStatus,
 } from '@/shared/collab/collab-session';
-export type { CollabPresence } from '@/shared/collab/collab-presence';
+export type {
+  CollabPresence,
+  PresencePeer,
+} from '@/shared/collab/collab-presence';
 export {
   type CollabDocument,
   useCollabDocument,

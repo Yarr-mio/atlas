@@ -24,6 +24,7 @@ export function PurgeDialog({
       open={item !== undefined}
       onClose={onCancel}
       title="영구 삭제할까요?"
+      size="small"
       footer={
         <>
           <Button variant="secondary" onClick={onCancel}>

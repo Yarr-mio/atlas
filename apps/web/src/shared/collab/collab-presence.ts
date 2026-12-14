@@ -1,12 +1,18 @@
 import { PresenceUser } from '@polaris/schema';
 import type { Awareness } from 'y-protocols/awareness';
+import { isEditing } from '@/shared/collab/collab-editing';
 
 const USER_FIELD = 'user';
+
+/** 다른 접속자 한 사람. editing은 그 사람의 연결 중 하나라도 최근에 편집했는지(I04) */
+export interface PresencePeer extends PresenceUser {
+  editing: boolean;
+}
 
 /** 같은 문서를 보는 사람들(C-13). self는 서버가 알려 준 나, others는 나를 뺀 다른 사람(사람마다 한 번) */
 export interface CollabPresence {
   self: PresenceUser | null;
-  others: PresenceUser[];
+  others: PresencePeer[];
 }
 
 const EMPTY: CollabPresence = { self: null, others: [] };
@@ -16,12 +22,14 @@ export function othersOf(
   states: Map<number, Record<string, unknown>>,
   ownClientId: number,
   selfId: string | null,
-): PresenceUser[] {
-  const byId = new Map<string, PresenceUser>();
+): PresencePeer[] {
+  const byId = new Map<string, PresencePeer>();
   for (const [clientId, state] of states) {
     const user = PresenceUser.safeParse(state[USER_FIELD]);
     if (clientId !== ownClientId && user.success && user.data.id !== selfId) {
-      byId.set(user.data.id, user.data);
+      const editing =
+        (byId.get(user.data.id)?.editing ?? false) || isEditing(state);
+      byId.set(user.data.id, { ...user.data, editing });
     }
   }
   return [...byId.values()];
