@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 import { AppModule } from '@/app.module.ts';
 import { INVITE_LINK_KEY_BYTES } from '@/common/env/env.ts';
 import { MAILER, type Mailer, type MailMessage } from '@/infra/mail/index.ts';
+import type { StorageSettings } from './test-storage.ts';
 import {
   OAUTH_CLIENTS,
   type OAuthClient,
@@ -16,6 +17,8 @@ import {
 
 export const APP_ORIGIN = 'http://app.test';
 export const ALLOWED_EMAIL = 'owner@example.com';
+/** 파일을 실제로 주고받지 않는 테스트의 버킷 이름(presigned URL은 네트워크 없이 만든다) */
+const UNUSED_BUCKET = 'polaris-unused';
 
 /** code → 프로필을 미리 등록해 두는 가짜 제공자 */
 class FakeOAuthClient implements OAuthClient {
@@ -75,11 +78,13 @@ export interface AuthApp {
 export interface AuthAppOptions {
   /** 가짜 대신 설정(MAIL_TRANSPORT)대로 실제 발송한다 */
   realMailer?: boolean;
+  /** 실제 S3 호환 저장소(MinIO) 설정 */
+  storage?: StorageSettings;
 }
 
 export async function startAuthApp(
   databaseUrl: string,
-  { realMailer = false }: AuthAppOptions = {},
+  { realMailer = false, storage }: AuthAppOptions = {},
 ): Promise<AuthApp> {
   vi.stubEnv('DATABASE_URL', databaseUrl);
   vi.stubEnv('LOG_LEVEL', 'silent');
@@ -89,6 +94,10 @@ export async function startAuthApp(
     'INVITE_LINK_KEY',
     randomBytes(INVITE_LINK_KEY_BYTES).toString('base64'),
   );
+  vi.stubEnv('S3_BUCKET', UNUSED_BUCKET);
+  for (const [name, value] of Object.entries<string>(storage ?? {})) {
+    vi.stubEnv(name, value);
+  }
   const fakes = {
     google: new FakeOAuthClient(),
     github: new FakeOAuthClient(),
