@@ -12,6 +12,7 @@ import {
   PresenceAvatars,
 } from '@/features/document-presence';
 import { ProjectSettingsPage, usePlanningDocuments } from '@/features/project';
+import { TrashPage } from '@/features/trash';
 import { useCollabDocument } from '@/shared/collab';
 import { projectRoute } from '@/routes/project';
 
@@ -68,11 +69,19 @@ export const qaRoute = createRoute({
   component: OnHoldNotice,
 });
 
+function TrashRoute() {
+  const { ws, projectKey } = trashRoute.useParams();
+  return (
+    <TrashPage ws={ws} projectKey={projectKey} teamName={useTeamName(ws)} />
+  );
+}
+
+/** F10 */
 export const trashRoute = createRoute({
   getParentRoute: () => projectRoute,
   path: 'trash',
   staticData: { crumb: '휴지통' },
-  component: EmptyBody,
+  component: TrashRoute,
 });
 
 function ProjectSettingsRoute() {

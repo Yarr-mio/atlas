@@ -24,6 +24,8 @@ export const wsKeys = {
   planning: (ws: string, projectKey: string) =>
     [...wsKeys.project(ws, projectKey), 'planning'] as const,
   trash: (ws: string) => [...scope(ws), 'trash'] as const,
+  trashList: (ws: string, projectKey: string) =>
+    [...wsKeys.trash(ws), projectKey] as const,
   links: (ws: string, projectId: string) =>
     [...scope(ws), 'links', projectId] as const,
   review: (ws: string, projectId: string) =>

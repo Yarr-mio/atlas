@@ -34,6 +34,10 @@ const AUDIT_ACTION_LABEL: Record<string, string> = {
   [AuditAction.InviteLinkCreate]: '초대 링크 만들기',
   [AuditAction.InviteLinkRevoke]: '초대 링크 끄기',
   [AuditAction.AgentGuideUpdate]: '에이전트 지침 변경',
+  [AuditAction.TrashMove]: '휴지통으로 이동',
+  [AuditAction.TrashRestore]: '휴지통에서 복원',
+  [AuditAction.TrashPurge]: '영구 삭제',
+  [AuditAction.TrashExpire]: '30일 지나 자동 삭제',
 };
 
 /** 모르는 동작(뒤 웨이브에서 늘어남)은 코드 그대로 */

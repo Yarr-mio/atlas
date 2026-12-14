@@ -13,6 +13,7 @@ export type {
   Link,
   Project,
   Session,
+  TrashItem,
   User,
   Workspace,
   WorkspaceInvite,
