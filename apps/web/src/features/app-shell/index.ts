@@ -1,5 +1,6 @@
 export { AppShell } from '@/features/app-shell/AppShell';
 export { useHideRouteScope } from '@/features/app-shell/hide-route-scope';
+export { useTeamlessProjectRoute } from '@/features/app-shell/teamless';
 export { useForgetProject } from '@/features/app-shell/last-project';
 export { OnHoldNotice } from '@/features/app-shell/OnHoldNotice';
 export { TopBarPresence } from '@/features/app-shell/top-bar-slot';

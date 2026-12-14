@@ -1,13 +1,15 @@
 import {
   PRD_IMAGE_NODE,
   PRD_INFO_FIELDS,
+  PRD_SCOPE_SUBHEADINGS,
   PRD_SECTION_KEYS,
   PRD_SECTIONS,
   type PrdContent,
   type PrdInfo,
   type PrdInfoField,
   type PrdNode,
-  type PrdSectionKey,
+  PrdNodeType,
+  PrdSectionKey,
 } from '@polaris/schema';
 import * as Y from 'yjs';
 
@@ -39,13 +41,44 @@ function sectionsOf(doc: Y.Doc): Y.Map<SectionMap> | undefined {
   return prdOf(doc).get(PrdKey.Sections) as Y.Map<SectionMap> | undefined;
 }
 
+/** 소제목 수준: 편집기 제목 1~4 중 가장 작은 제목 4 */
+const SUBHEADING_LEVEL = 4;
+
+/** y-prosemirror 모양의 블록: 소제목 = heading(level) + 글자, 빈 줄 = 빈 paragraph */
+function subheading(text: string): Y.XmlElement {
+  const element = new Y.XmlElement(PrdNodeType.enum.heading);
+  // y-prosemirror는 level을 숫자로 둔다. Yjs 타입은 조각에 넣을 요소의 속성을 글자로만 받는다
+  element.setAttribute('level', SUBHEADING_LEVEL as unknown as string);
+  element.insert(0, [new Y.XmlText(text)]);
+  return element;
+}
+
+function emptyParagraph(): Y.XmlElement {
+  return new Y.XmlElement(PrdNodeType.enum.paragraph);
+}
+
+/** 절의 처음 본문. 5절 범위만 `포함 범위` · `제외 범위` 소제목과 빈 줄을 둔다(PRD-4 · W4-D8) */
+function initialBody(key: PrdSectionKey): Y.XmlFragment {
+  const body = new Y.XmlFragment();
+  if (key === PrdSectionKey.enum.scope) {
+    body.insert(
+      0,
+      PRD_SCOPE_SUBHEADINGS.flatMap((title) => [
+        subheading(title),
+        emptyParagraph(),
+      ]),
+    );
+  }
+  return body;
+}
+
 /** 이 Y.Doc에 PRD 내용이 있는지(다른 문서 종류는 없다) */
 export function hasPrd(doc: Y.Doc): boolean {
   return doc.share.has(PRD_SHARE) && sectionsOf(doc) !== undefined;
 }
 
 /**
- * 빈 PRD 틀(C21): 문서 정보 8칸 + 14개 절. 서버가 처음 불러올 때 한 번 부른다(R-6: 처음 열 때).
+ * 빈 PRD 틀(C21): 문서 정보 8칸 + 14개 절(5절은 소제목 두 개). 서버가 처음 불러올 때 한 번 부른다(R-6: 처음 열 때).
  * 절 ID는 이때 정해져 anchor 키로 남는다. 이미 있으면 아무것도 하지 않는다
  */
 export function seedPrd(
@@ -70,7 +103,7 @@ export function seedPrd(
       const section: SectionMap = new Y.Map();
       sections.set(newId(), section);
       section.set(SectionKey.Key, key);
-      section.set(SectionKey.Body, new Y.XmlFragment());
+      section.set(SectionKey.Body, initialBody(key));
     }
   }, origin);
   return true;

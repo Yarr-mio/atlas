@@ -47,6 +47,7 @@ const SHELL: FakeShell = {
 
 const TITLE = '이 문서를 볼 수 없습니다';
 const BACK = '프로젝트 목록으로 돌아가기';
+const TEAMLESS_BACK = '첫 화면으로 돌아가기';
 
 async function renderAt(path: string) {
   const router = createRouter({
@@ -106,6 +107,30 @@ describe('I05 볼 수 없는 문서', () => {
       .toBeVisible();
     expect(screen.getByRole('button', { name: 'ATLAS' }).query()).toBeNull();
   });
+
+  it.each([
+    ['내보내진 팀 문서', '/w/polaris/p/ATLAS/planning/prd'],
+    ['없는 기획 문서 종류', '/w/polaris/p/ATLAS/planning/unknown'],
+  ])(
+    '속한 팀이 없으면 %s 주소에서 앱 틀 없이 I05만 보이고 돌아가기는 팀 만들기로 간다',
+    async (_, path) => {
+      stubShellApi({ ...SHELL, workspaces: [] }, readProjects(fakeProjects()));
+      const { screen, router } = await renderAt(path);
+      await expect
+        .element(screen.getByRole('heading', { name: TITLE }))
+        .toBeVisible();
+      expect(
+        screen.getByRole('complementary', { name: '사이드바' }).query(),
+      ).toBeNull();
+      expect(
+        screen.getByRole('navigation', { name: '경로' }).query(),
+      ).toBeNull();
+      expect(screen.getByRole('banner').query()).toBeNull();
+
+      await screen.getByRole('button', { name: TEAMLESS_BACK }).click();
+      await expect.poll(() => router.state.location.pathname).toBe('/w/new');
+    },
+  );
 
   it('볼 수 있는 문서면 I05 없이 프로젝트 칸에 키가 보인다', async () => {
     const { screen } = await renderAt('/w/polaris/p/ATLAS/planning/prd');

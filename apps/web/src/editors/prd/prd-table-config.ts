@@ -43,8 +43,22 @@ export const SELECT_TABLE: Readonly<
 export const selectRequirements = (doc: Y.Doc) =>
   selectPrdTable(doc, PrdTableKey.enum.functional);
 
-/** 좁게 두는 칸(C01: ID · 우선순위). 나머지는 남은 폭을 나눈다 */
+/**
+ * 마지막 칸 오른쪽 여백(W4-D4): 칸 안 여백 12 + 행 삭제 버튼 자리 28(버튼 20 + 양옆 4) = 40.
+ * 머리 칸 · 본문 칸이 같이 써서 열 정렬이 맞는다
+ */
+export const LAST_CELL_GUTTER = 'last:pr-10';
+
+/**
+ * 좁게 두는 칸(C01: ID · 우선순위). 나머지는 남은 폭을 나눈다.
+ * 우선순위는 80에 삭제 버튼 자리 28을 더한 108이라 머리 "우선순위"가 한 줄이다(W4-D4)
+ */
 export const COLUMN_WIDTH: Partial<Record<PrdColumn, string>> = {
   code: 'w-24',
-  priority: 'w-20',
+  priority: 'w-27',
+};
+
+/** 칸 글자 모양(C01: 우선순위는 굵게 · 가운데, W4-D6) */
+export const COLUMN_TEXT: Partial<Record<PrdColumn, string>> = {
+  priority: 'text-center font-semibold',
 };

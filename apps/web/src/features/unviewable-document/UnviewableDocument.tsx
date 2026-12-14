@@ -3,12 +3,15 @@ import { ChevronLeft, Shield } from 'lucide-react';
 import { useHideRouteScope } from '@/features/app-shell';
 import { Button } from '@/ui';
 
+interface UnviewableNoticeProps {
+  backLabel: string;
+}
+
 /**
- * I05: 다른 팀 · 지운 · 없는 문서. 서버가 404로만 답해 이유는 나누지 않는다.
- * 돌아가기는 첫 화면(`/` → 내 팀의 프로젝트 목록)이다
+ * I05 본문: 다른 팀 · 지운 · 없는 문서. 서버가 404로만 답해 이유는 나누지 않는다.
+ * 돌아가기는 첫 화면(`/`)이다. 팀이 있으면 내 팀의 프로젝트 목록, 없으면 팀 만들기로 간다
  */
-export function UnviewableDocument() {
-  useHideRouteScope();
+function UnviewableNotice({ backLabel }: UnviewableNoticeProps) {
   const navigate = useNavigate();
   return (
     <section
@@ -29,8 +32,23 @@ export function UnviewableDocument() {
         leadingIcon={<ChevronLeft aria-hidden />}
         onClick={() => void navigate({ to: '/' })}
       >
-        프로젝트 목록으로 돌아가기
+        {backLabel}
       </Button>
     </section>
+  );
+}
+
+/** 앱 틀 안 I05: 속한 팀이 있는 사람 */
+export function UnviewableDocument() {
+  useHideRouteScope();
+  return <UnviewableNotice backLabel="프로젝트 목록으로 돌아가기" />;
+}
+
+/** 앱 틀 없는 I05: 속한 팀이 하나도 없는 사람(#79). 보여 줄 팀 · 프로젝트가 없어 사이드바 · 상단 바를 그리지 않는다 */
+export function TeamlessUnviewableDocument() {
+  return (
+    <main className="h-screen">
+      <UnviewableNotice backLabel="첫 화면으로 돌아가기" />
+    </main>
   );
 }

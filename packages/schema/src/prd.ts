@@ -40,6 +40,9 @@ export const PRD_SECTIONS: Readonly<
   attachments: { title: '첨부', hint: '첨부' },
 };
 
+/** 5절 범위의 처음 소제목(PRD-4 "범위(포함 · 제외)"). 새 PRD를 처음 열 때만 넣는다 */
+export const PRD_SCOPE_SUBHEADINGS = ['포함 범위', '제외 범위'] as const;
+
 /** 문서 정보 표 8칸(PRD-2). 순서가 표의 칸 순서다 */
 export const PRD_INFO_FIELDS = [
   'docName',
