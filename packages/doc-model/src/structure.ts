@@ -11,11 +11,21 @@ export const DocShare = {
 /** meta 안 구조 버전 키 */
 export const SCHEMA_VERSION_KEY = 'schemaVersion';
 
-/** 항목 공통 속성 키. 명령만 쓴다 */
+/** 항목 공통 속성 키. 명령만 쓴다. 내용이 아니라서 content_hash · 비교에서 빠진다 */
 export const ItemKey = {
   Pos: 'pos',
   Deleted: 'deleted',
+  /** 캔버스 배치(캔버스 문서의 노드만). canvas.ts 명령이 쓴다 */
+  X: 'x',
+  Y: 'y',
+  Width: 'width',
+  Height: 'height',
 } as const;
+
+/** 명령이 관리하는 칸. 편집기가 넘기는 fields에 들어갈 수 없다 */
+export const MANAGED_ITEM_KEYS: ReadonlySet<string> = new Set(
+  Object.values(ItemKey),
+);
 
 /** 항목 칸 값. 중첩 구조는 문서 타입별 편집기 웨이브에서 넓힌다 */
 export type ItemValue = string | number | boolean | null;
