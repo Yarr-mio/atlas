@@ -1,0 +1,96 @@
+import { z } from 'zod';
+import { DocItem, DocumentContent } from './document.ts';
+
+/** 문서당 정책 행 최대 개수(POL-6) */
+export const POLICY_ROW_LIMIT = 10_000;
+
+/** 정책 정의표 항목 종류(저장 노트 "문서 타입별 데이터 위치": 표 · 열 · 행 · 병합) */
+export const PolicyItemType = z.enum([
+  'policy_table',
+  'policy_column',
+  'policy_row',
+  'policy_merge',
+]);
+export type PolicyItemType = z.infer<typeof PolicyItemType>;
+
+/** 표 글자색 · 배경색 · 머리글 테마(POL-5). 웹이 상태 톤 토큰으로 바꾼다. default는 기본 글자 · 바탕 */
+export const PolicyTone = z.enum([
+  'default',
+  'neutral',
+  'info',
+  'success',
+  'warning',
+  'review',
+  'danger',
+]);
+export type PolicyTone = z.infer<typeof PolicyTone>;
+
+/** 열의 뜻. 정책 코드 칸은 병합할 수 없고(DEC-07), 코드 · 정책명 칸이 anchor 이름이 된다 */
+export const PolicyColumnRole = z.enum(['code', 'name']);
+export type PolicyColumnRole = z.infer<typeof PolicyColumnRole>;
+
+/** 행 항목의 셀 값 칸 이름 접두사: `cell:<열 id>` */
+export const POLICY_CELL_PREFIX = 'cell:';
+/** 행 항목의 셀 서식 칸 이름 접두사: `format:<열 id>` */
+export const POLICY_FORMAT_PREFIX = 'format:';
+
+const Size = z.number().positive().finite();
+
+export const PolicyTableItem = DocItem.extend({
+  type: z.literal(PolicyItemType.enum.policy_table),
+  title: z.string(),
+  x: z.number().finite(),
+  y: z.number().finite(),
+  textTone: PolicyTone.optional(),
+  fillTone: PolicyTone.optional(),
+  headerTone: PolicyTone.optional(),
+});
+
+export const PolicyColumnItem = DocItem.extend({
+  type: z.literal(PolicyItemType.enum.policy_column),
+  table: z.uuid(),
+  title: z.string(),
+  role: PolicyColumnRole.optional(),
+  columnWidth: Size.optional(),
+});
+
+/** 셀은 `cell:<열 id>` · `format:<열 id>` 글자 칸으로 행에 둔다. 칸 단위로 동시 편집이 합쳐진다 */
+export const PolicyRowItem = DocItem.extend({
+  type: z.literal(PolicyItemType.enum.policy_row),
+  table: z.uuid(),
+  rowHeight: Size.optional(),
+});
+
+/** 병합 = 같은 표의 두 행 · 두 열이 감싸는 사각형. 가려진 셀 값은 그대로 둔다(POL-22) */
+export const PolicyMergeItem = DocItem.extend({
+  type: z.literal(PolicyItemType.enum.policy_merge),
+  table: z.uuid(),
+  rowFrom: z.uuid(),
+  rowTo: z.uuid(),
+  columnFrom: z.uuid(),
+  columnTo: z.uuid(),
+});
+
+export const PolicyItem = z.discriminatedUnion('type', [
+  PolicyTableItem,
+  PolicyColumnItem,
+  PolicyRowItem,
+  PolicyMergeItem,
+]);
+export type PolicyItem = z.infer<typeof PolicyItem>;
+
+function liveRowCount(items: Record<string, PolicyItem>): number {
+  return Object.values(items).filter(
+    (item) =>
+      item.type === PolicyItemType.enum.policy_row && item.deleted !== true,
+  ).length;
+}
+
+/** 정책 정의표 문서 JSON. 저장 때 이것으로 검증한다(S-6) */
+export const PolicyDocumentContent = DocumentContent.extend({
+  items: z
+    .record(z.uuid(), PolicyItem)
+    .refine((items) => liveRowCount(items) <= POLICY_ROW_LIMIT, {
+      message: `정책 행은 문서당 ${POLICY_ROW_LIMIT}개까지다`,
+    }),
+});
