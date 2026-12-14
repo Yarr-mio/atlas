@@ -178,3 +178,11 @@
 .prd-body .ProseMirror .prd-remote-selection {
   background: color-mix(in srgb, var(--prd-remote-color) 20%, transparent);
 }
+
+/* 블록 손잡이로 고른 블록(PRD+6). 이미지는 prd-image-selected가 따로 그린다 */
+.prd-body .ProseMirror .ProseMirror-selectednode {
+  outline: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-selected);
+  box-shadow: 0 0 0 4px var(--color-surface-selected);
+}

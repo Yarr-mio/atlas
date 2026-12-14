@@ -5,6 +5,7 @@ import { type EditorState, NodeSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { type ReactNode, useMemo } from 'react';
 import type * as Y from 'yjs';
+import { BlockHandle } from '@/editors/prd/BlockHandle';
 import { ImageToolbar } from '@/editors/prd/ImageToolbar';
 import {
   boxWithinEditor,
@@ -17,6 +18,7 @@ import { inputHint } from '@/editors/prd/section-hint';
 import { SlashMenuList } from '@/editors/prd/SlashMenuList';
 import { TableToolbar } from '@/editors/prd/TableToolbar';
 import type { SectionEditorHandlers } from '@/editors/prd/create-section-view';
+import { useBlockHandle } from '@/editors/prd/use-block-handle';
 import { useSectionEditor } from '@/editors/prd/use-section-editor';
 import { type SlashMenu, useSlashMenu } from '@/editors/prd/use-slash-menu';
 import { useCollabAwareness } from '@/shared/collab';
@@ -91,7 +93,7 @@ export interface SectionEditorProps {
   beforeBody?: ReactNode;
 }
 
-/** 절 하나: 제목 + 바로 편집하는 본문(PRD-5) + `/` 메뉴 · 이미지 · 표 도구 */
+/** 절 하나: 제목 + 바로 편집하는 본문(PRD-5) + `/` 메뉴 · 블록 손잡이 · 이미지 · 표 도구 */
 export function SectionEditor({
   doc,
   section,
@@ -167,12 +169,18 @@ function SectionBody({
     awareness,
   });
   const menu = useSlashMenu(view, state, menuKeysRef, tools.pickImage);
+  const handle = useBlockHandle(view, state);
   const { menuBox, image, tableBox } =
     view && state ? overlaysOf(view, state, menu) : NO_OVERLAYS;
 
   return (
-    <div className="prd-body relative">
+    <div className="prd-body relative" {...handle.events}>
       <div ref={mount} />
+      <BlockHandle
+        view={view}
+        target={handle.target}
+        onMenuOpenChange={handle.onMenuOpenChange}
+      />
       {menu && menuBox && (
         <SlashMenuList
           menu={menu}
