@@ -1,0 +1,32 @@
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import type * as Y from 'yjs';
+import {
+  type CollabConnection,
+  CollabSession,
+  collabUrl,
+} from '@/shared/collab/collab-session';
+
+export interface CollabDocument {
+  doc: Y.Doc;
+  connection: CollabConnection;
+}
+
+/** 문서를 열어 두는 동안 Hocuspocus에 연결한다. 읽기는 useDocSelector, 쓰기는 doc-model 명령 */
+export function useCollabDocument(
+  documentId: string,
+  url: string = collabUrl(),
+): CollabDocument {
+  const session = useMemo(
+    () => new CollabSession(url, documentId),
+    [url, documentId],
+  );
+  useEffect(() => {
+    session.connect();
+    return () => session.disconnect();
+  }, [session]);
+  const connection = useSyncExternalStore(
+    session.subscribe,
+    session.getSnapshot,
+  );
+  return { doc: session.doc, connection };
+}
