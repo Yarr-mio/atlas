@@ -10,7 +10,9 @@ import {
   setPrdCell,
 } from './prd-table.ts';
 import { projectDocument } from './projection.ts';
+import { seedPrd } from './prd.ts';
 import { ensureSchemaVersion } from './structure.ts';
+import { updateItem } from './commands.ts';
 
 function newDoc(): Y.Doc {
   const doc = new Y.Doc();
@@ -91,6 +93,19 @@ describe('표 칸 · 행 삭제 (PRD-9 · PRD-10)', () => {
 });
 
 describe('저장 검증 · 투영 (S-6 · S-3)', () => {
+  it('PRD 문서에서 표 행 칸이 글자가 아니면 저장 검증에 걸린다', () => {
+    const doc = newDoc();
+    seedPrd(doc, {});
+    const fr = addPrdRow(doc, 'functional');
+    expect(checkDocument(doc).ok).toBe(true);
+    updateItem(doc, fr, { title: 1 });
+    const check = checkDocument(doc);
+    expect(check.ok).toBe(false);
+    expect(!check.ok && check.paths.some((path) => path.includes(fr))).toBe(
+      true,
+    );
+  });
+
   it('표 행 JSON은 PRD 저장 모양을 통과한다', () => {
     const doc = newDoc();
     const fr = addPrdRow(doc, 'functional');

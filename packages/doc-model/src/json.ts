@@ -1,4 +1,4 @@
-import { DocumentContent } from '@polaris/schema';
+import { DocumentContent, PrdDocumentContent } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { hasPrd, prdJson } from './prd.ts';
 import { itemsOf, linksOf, metaOf } from './structure.ts';
@@ -16,9 +16,10 @@ export function toDocumentJson(doc: Y.Doc): unknown {
   };
 }
 
-/** JSON 변환 후 Zod 검증(S-6). 실패하면 어긋난 경로만 돌려준다 */
+/** JSON 변환 후 Zod 검증(S-6). PRD는 표 행 모양까지 본다. 실패하면 어긋난 경로만 돌려준다 */
 export function checkDocument(doc: Y.Doc): ContentCheck {
-  const result = DocumentContent.safeParse(toDocumentJson(doc));
+  const schema = hasPrd(doc) ? PrdDocumentContent : DocumentContent;
+  const result = schema.safeParse(toDocumentJson(doc));
   if (result.success) {
     return { ok: true, content: result.data };
   }

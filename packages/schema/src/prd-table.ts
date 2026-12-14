@@ -73,12 +73,22 @@ export const PrdRow = z.discriminatedUnion('type', [
 ]);
 export type PrdRow = z.infer<typeof PrdRow>;
 
-/** 표 행이 아닌 항목(종류 칸 없음)은 공통 모양으로 본다 */
-const UntypedItem = DocItem.extend({ type: z.never().optional() });
-
-/** PRD 문서 JSON. 표 행은 종류별 칸 모양까지 본다(S-6) */
+/**
+ * PRD 문서 JSON(S-6). 모든 항목은 공통 모양으로 보고, 종류 칸이 있는 항목은 표 행 모양까지 본다.
+ * 어긋난 칸 경로가 그대로 남도록 합집합 대신 따로 검사한다
+ */
 export const PrdDocumentContent = DocumentContent.extend({
-  items: z.record(z.uuid(), z.union([PrdRow, UntypedItem])),
+  items: z.record(z.uuid(), DocItem).superRefine((items, ctx) => {
+    for (const [id, item] of Object.entries(items)) {
+      if (item.type === undefined) {
+        continue;
+      }
+      const result = PrdRow.safeParse(item);
+      for (const issue of result.error?.issues ?? []) {
+        ctx.addIssue({ ...issue, path: [id, ...issue.path] });
+      }
+    }
+  }),
 });
 
 /** FR 번호(PRD-8): `FR-01`부터, 두 자리 */
