@@ -4,7 +4,8 @@ import { INVITE_LINK_KEY_BYTES, parseEnv } from '@/common/env/env.ts';
 
 const DATABASE_URL = 'postgresql://polaris:polaris@localhost:5432/polaris';
 const INVITE_LINK_KEY = randomBytes(INVITE_LINK_KEY_BYTES).toString('base64');
-const BASE = { DATABASE_URL, INVITE_LINK_KEY };
+const S3_BUCKET = 'polaris-assets';
+const BASE = { DATABASE_URL, INVITE_LINK_KEY, S3_BUCKET };
 
 describe('parseEnv', () => {
   it('기본값을 채운다', () => {
@@ -20,6 +21,7 @@ describe('parseEnv', () => {
       MAIL_FROM_NAME: 'Polaris Atlas',
       MAILPIT_URL: 'http://localhost:8025',
       INVITE_LINK_KEY,
+      S3_BUCKET,
     });
   });
 
@@ -68,15 +70,41 @@ describe('parseEnv', () => {
   });
 
   it('INVITE_LINK_KEY가 없거나 32바이트 base64가 아니면 시작을 막는다', () => {
-    expect(() => parseEnv({ DATABASE_URL })).toThrow(/INVITE_LINK_KEY/);
+    expect(() => parseEnv({ DATABASE_URL, S3_BUCKET })).toThrow(
+      /INVITE_LINK_KEY/,
+    );
     expect(() =>
-      parseEnv({ DATABASE_URL, INVITE_LINK_KEY: 'not base64!' }),
+      parseEnv({ DATABASE_URL, S3_BUCKET, INVITE_LINK_KEY: 'not base64!' }),
     ).toThrow(/INVITE_LINK_KEY/);
     expect(() =>
       parseEnv({
         DATABASE_URL,
+        S3_BUCKET,
         INVITE_LINK_KEY: randomBytes(16).toString('base64'),
       }),
     ).toThrow(/INVITE_LINK_KEY/);
+  });
+
+  it('S3_BUCKET이 없으면 시작을 막는다', () => {
+    expect(() => parseEnv({ DATABASE_URL, INVITE_LINK_KEY })).toThrow(
+      /S3_BUCKET/,
+    );
+  });
+
+  it('S3_ENDPOINT는 비우거나 주소여야 한다', () => {
+    expect(parseEnv({ ...BASE, S3_ENDPOINT: '' }).S3_ENDPOINT).toBeUndefined();
+    expect(() => parseEnv({ ...BASE, S3_ENDPOINT: 'minio' })).toThrow(
+      /S3_ENDPOINT/,
+    );
+  });
+
+  it('S3 키는 둘 다 채우거나 둘 다 비운다', () => {
+    expect(() => parseEnv({ ...BASE, S3_ACCESS_KEY_ID: 'id' })).toThrow(
+      /S3_SECRET_ACCESS_KEY/,
+    );
+    expect(
+      parseEnv({ ...BASE, S3_ACCESS_KEY_ID: 'id', S3_SECRET_ACCESS_KEY: 's' })
+        .S3_ACCESS_KEY_ID,
+    ).toBe('id');
   });
 });

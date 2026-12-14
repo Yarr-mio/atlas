@@ -27,6 +27,11 @@ const OptionalText = z
   .optional()
   .transform((value) => (value === '' ? undefined : value));
 
+const OptionalUrl = z
+  .union([z.literal(''), z.url()])
+  .optional()
+  .transform((value) => (value === '' ? undefined : value));
+
 export const NodeEnv = z.enum(['development', 'test', 'production']);
 export type NodeEnv = z.infer<typeof NodeEnv>;
 
@@ -66,7 +71,26 @@ export const EnvSchema = z
           message: `${INVITE_LINK_KEY_BYTES}바이트를 base64로 적은 값이어야 한다.`,
         },
       ),
+    /** 파일 업로드 버킷 (S-10) */
+    S3_BUCKET: z.string().min(1),
+    /** 비우면 AWS SDK 기본 설정(AWS_REGION 등)을 따른다 */
+    S3_REGION: OptionalText,
+    /** S3 호환 저장소 주소(로컬 MinIO). 비우면 AWS S3. 채우면 path-style로 부른다 */
+    S3_ENDPOINT: OptionalUrl,
+    /** 둘 다 비우면 AWS SDK 기본 자격 증명 경로(역할 · 환경 변수) */
+    S3_ACCESS_KEY_ID: OptionalText,
+    S3_SECRET_ACCESS_KEY: OptionalText,
   })
+  .refine(
+    (env) =>
+      (env.S3_ACCESS_KEY_ID === undefined) ===
+      (env.S3_SECRET_ACCESS_KEY === undefined),
+    {
+      path: ['S3_SECRET_ACCESS_KEY'],
+      message:
+        'S3_ACCESS_KEY_ID · S3_SECRET_ACCESS_KEY는 둘 다 채우거나 둘 다 비운다.',
+    },
+  )
   .refine(
     (env) =>
       env.NODE_ENV !== NodeEnv.enum.production ||

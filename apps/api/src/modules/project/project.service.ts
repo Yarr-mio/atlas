@@ -156,7 +156,8 @@ export class ProjectService {
     return this.db.tenant(actor.workspaceId);
   }
 
-  private async find(actor: Actor, key: string): Promise<ProjectRow> {
+  /** 지워지지 않은 프로젝트. 없으면 404 */
+  async find(actor: Actor, key: string): Promise<ProjectRow> {
     const row = await this.tenant(actor).project.findFirst({
       where: { key, deletedAt: null },
     });

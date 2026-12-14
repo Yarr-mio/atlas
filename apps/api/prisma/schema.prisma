@@ -137,6 +137,7 @@ model Workspace {
   invites          WorkspaceInvite[]
   projects         Project[]
   documents        Document[]
+  assets           Asset[]
   auditLogs        AuditLog[]
 
   @@map("workspace")
@@ -199,6 +200,7 @@ model Project {
 
   workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   documents Document[]
+  assets    Asset[]
 
   @@unique([workspaceId, id])
   @@unique([workspaceId, key], where: raw("deleted_at IS NULL"))
@@ -221,6 +223,26 @@ model Document {
   @@unique([workspaceId, id])
   @@index([workspaceId, projectId, type], where: raw("deleted_at IS NULL"))
   @@map("document")
+}
+
+/// 올린 파일(저장 구조 S-10). S3 키 {workspace_id}/{project_id}/{asset_id}. 문서 연결 document_asset(E-9)은 편집기 웨이브에서 더한다
+model Asset {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  projectId   String   @map("project_id") @db.Uuid
+  /// id가 정해진 뒤 같은 트랜잭션에서 채운다
+  s3Key       String   @map("s3_key")
+  mime        String
+  size        Int
+  sha256      String
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project   @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, projectId])
+  @@map("asset")
 }
 
 model AuditLog {

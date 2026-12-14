@@ -9,6 +9,7 @@ describe('AppModule', () => {
   it('Nest 앱 컨텍스트를 만들 수 있다', async () => {
     vi.stubEnv('DATABASE_URL', 'postgresql://polaris:polaris@localhost:5432/x');
     vi.stubEnv('LOG_LEVEL', 'silent');
+    vi.stubEnv('S3_BUCKET', 'polaris-assets');
     vi.stubEnv(
       'INVITE_LINK_KEY',
       randomBytes(INVITE_LINK_KEY_BYTES).toString('base64'),

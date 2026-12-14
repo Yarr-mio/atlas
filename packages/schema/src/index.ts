@@ -1,3 +1,4 @@
+export * from './asset.ts';
 export * from './auth.ts';
 export * from './pagination.ts';
 export * from './project.ts';
