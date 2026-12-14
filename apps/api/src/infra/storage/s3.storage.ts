@@ -1,5 +1,6 @@
 import {
   GetObjectCommand,
+  NoSuchKey,
   PutObjectCommand,
   S3Client,
   type S3ClientConfig,
@@ -88,5 +89,19 @@ export class S3Storage implements ObjectStorage {
       { expiresIn: PRESIGN_TTL_SECONDS },
     );
     return { url, headers: {}, expiresAt: expiresAt() };
+  }
+
+  async readObject(key: string): Promise<Uint8Array | null> {
+    try {
+      const object = await this.client.send(
+        new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+      );
+      return (await object.Body?.transformToByteArray()) ?? null;
+    } catch (error) {
+      if (error instanceof NoSuchKey) {
+        return null;
+      }
+      throw error;
+    }
   }
 }

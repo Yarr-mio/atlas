@@ -1,12 +1,10 @@
 import type { Extension } from '@hocuspocus/server';
-import { ensureSchemaVersion } from '@polaris/doc-model';
 import {
   type CollabDenyReason,
   type CollabSignal,
   CollabSignalType,
   ErrorCode,
 } from '@polaris/schema';
-import * as Y from 'yjs';
 import { AppError } from '@/common/errors/app-error.ts';
 import type {
   CollabContext,
@@ -102,11 +100,11 @@ export function collabHooks({
       return Promise.resolve();
     },
     async onLoadDocument({ document, context }) {
-      const state = await content.load(targetOf(context as CollabContext));
-      if (state) {
-        Y.applyUpdate(document, state, SERVER_ORIGIN);
-      }
-      ensureSchemaVersion(document, SERVER_ORIGIN);
+      await content.loadInto(
+        targetOf(context as CollabContext),
+        document,
+        SERVER_ORIGIN,
+      );
     },
     onChange({ documentName, context }) {
       noteAuthor(store, documentName, context);
