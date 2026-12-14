@@ -7,6 +7,7 @@ import {
 } from '@polaris/schema';
 import * as Y from 'yjs';
 import { API_BASE } from '@/shared/api-client';
+import { trackEditing } from '@/shared/collab/collab-editing';
 import { CollabPresenceStore } from '@/shared/collab/collab-presence';
 
 /** connecting · connected · disconnected */
@@ -64,6 +65,7 @@ export class CollabSession {
   private readonly url: string;
   private readonly documentId: string;
   private provider: HocuspocusProvider | null = null;
+  private stopTrackingEditing: (() => void) | null = null;
   private state: CollabConnection = INITIAL;
   private readonly listeners = new Set<() => void>();
 
@@ -102,11 +104,14 @@ export class CollabSession {
     });
     if (this.provider.awareness) {
       this.presence.attach(this.provider.awareness);
+      this.stopTrackingEditing = trackEditing(this.provider.awareness);
     }
   }
 
   /** 연결만 닫는다. Y.Doc은 남아 다시 connect하면 이어서 동기화한다 */
   disconnect(): void {
+    this.stopTrackingEditing?.();
+    this.stopTrackingEditing = null;
     this.presence.detach();
     this.provider?.destroy();
     this.provider = null;
