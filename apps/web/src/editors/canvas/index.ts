@@ -1,0 +1,17 @@
+export { Canvas, type CanvasProps } from '@/editors/canvas/Canvas';
+export {
+  CanvasHandle,
+  type CanvasHandleProps,
+  CanvasHandleSide,
+} from '@/editors/canvas/CanvasHandle';
+export {
+  CANVAS_DRAG_HANDLE_CLASS,
+  LOD_ZOOM,
+} from '@/editors/canvas/canvas-config';
+export type {
+  CanvasAction,
+  CanvasConnection,
+  CanvasCreateAction,
+  CanvasEdgeView,
+  CanvasToolbarProps,
+} from '@/editors/canvas/canvas-types';

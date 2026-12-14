@@ -50,3 +50,9 @@ export {
   selectPrdSections,
   setPrdInfo,
 } from './prd.ts';
+export {
+  type CanvasNodeView,
+  type CanvasRect,
+  selectCanvasNodes,
+  setCanvasRect,
+} from './canvas.ts';

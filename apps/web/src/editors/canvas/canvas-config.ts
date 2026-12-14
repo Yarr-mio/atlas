@@ -1,0 +1,26 @@
+import type { FitViewOptions, ViewportStore } from '@xyflow/react';
+
+/** 이 배율 아래에서는 노드 내용 대신 단순 상자를 그린다(LOD). 글자가 읽히지 않는 배율이다 */
+export const LOD_ZOOM = 0.4;
+
+export const MIN_ZOOM = 0.05;
+export const MAX_ZOOM = 2;
+
+/** 전체 보기는 작은 문서를 100%보다 키우지 않는다 */
+export const FIT_VIEW_OPTIONS: FitViewOptions = { padding: 0.1, maxZoom: 1 };
+
+/** 한 번도 재지 않은 노드(처음부터 축소 배율로 연 문서)의 단순 상자 크기 */
+export const LOD_FALLBACK_SIZE = { width: 320, height: 160 } as const;
+
+/** 편집기가 노드 안에서 끌기를 시작할 곳(예: 표 제목, POL-3)에 붙이는 클래스 */
+export const CANVAS_DRAG_HANDLE_CLASS = 'canvas-drag-handle';
+
+export const CANVAS_NODE_TYPE = 'canvas';
+
+export const PERCENT = 100;
+
+const ZOOM_INDEX = 2;
+
+/** 지금 배율. transform = [x, y, zoom] */
+export const selectZoom = (state: ViewportStore): number =>
+  state.transform[ZOOM_INDEX];

@@ -19,6 +19,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.6",
     "@tanstack/react-router": "^1.140.0",
+    "@xyflow/react": "13.0.3",
     "lucide-react": "^1.86.0",
     "prosemirror-commands": "^1.7.2",
     "prosemirror-dropcursor": "^1.8.4",

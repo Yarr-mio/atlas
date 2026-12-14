@@ -6,6 +6,7 @@ import {
   type ItemFields,
   type ItemMap,
   type ItemValue,
+  MANAGED_ITEM_KEYS,
 } from './structure.ts';
 import { selectItems } from './selectors.ts';
 
@@ -20,10 +21,10 @@ export interface InsertItemInput extends ItemPlacement {
   fields: ItemFields;
 }
 
-const RESERVED_KEYS: ReadonlySet<string> = new Set(Object.values(ItemKey));
-
 function assertNoReserved(fields: ItemFields): void {
-  const reserved = Object.keys(fields).find((key) => RESERVED_KEYS.has(key));
+  const reserved = Object.keys(fields).find((key) =>
+    MANAGED_ITEM_KEYS.has(key),
+  );
   if (reserved !== undefined) {
     throw new Error(`'${reserved}'는 명령이 관리하는 칸이다`);
   }
@@ -43,7 +44,7 @@ function posAfter(doc: Y.Doc, placement: ItemPlacement, self?: string): string {
   return generateKeyBetween(before ?? null, items[index + 1]?.pos ?? null);
 }
 
-function liveItem(doc: Y.Doc, id: string): ItemMap | undefined {
+export function liveItem(doc: Y.Doc, id: string): ItemMap | undefined {
   const item = itemsOf(doc).get(id);
   return item && item.get(ItemKey.Deleted) !== true ? item : undefined;
 }

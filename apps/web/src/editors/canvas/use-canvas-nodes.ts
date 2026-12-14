@@ -1,0 +1,80 @@
+import {
+  type CanvasNodeView,
+  selectCanvasNodes,
+  setCanvasRect,
+} from '@polaris/doc-model';
+import type {
+  DimensionChange,
+  NodeChangeset,
+  PositionChange,
+} from '@xyflow/react';
+import { useCallback, useMemo, useState } from 'react';
+import type * as Y from 'yjs';
+import type { CanvasFlowNode } from '@/editors/canvas/canvas-types';
+import {
+  createFlowNodeBuilder,
+  type NodeLocal,
+  type NodeLocals,
+} from '@/editors/canvas/flow-nodes';
+import { useDocSelector } from '@/shared/collab';
+
+const DIMENSIONS = 'dimensions';
+const POSITION = 'position';
+
+function withLocal(
+  locals: NodeLocals,
+  dimensions: readonly DimensionChange[],
+  positions: readonly PositionChange[],
+): NodeLocals {
+  const next = new Map(locals);
+  const update = (id: string, patch: Partial<NodeLocal>) =>
+    next.set(id, { ...next.get(id), ...patch });
+  for (const change of dimensions) {
+    if (change.dimensions) {
+      update(change.id, { measured: change.dimensions });
+    }
+  }
+  for (const change of positions) {
+    update(change.id, {
+      dragging: change.dragging ? change.position : undefined,
+    });
+  }
+  return next;
+}
+
+/**
+ * 캔버스 노드: 위치는 문서(doc-model)가 원본이고 React Flow는 controlled로 그린다.
+ * 끄는 중에는 화면에만 두고, 끌기 끝 · 방향키 이동은 setCanvasRect로 문서에 쓴다
+ */
+export function useCanvasNodes(
+  doc: Y.Doc,
+  selectedId: string | null,
+  origin?: unknown,
+) {
+  const views: CanvasNodeView[] = useDocSelector(doc, selectCanvasNodes);
+  const [locals, setLocals] = useState<NodeLocals>(() => new Map());
+  const build = useMemo(() => createFlowNodeBuilder(), []);
+  const nodes = useMemo(
+    () => build(views, locals, selectedId),
+    [build, views, locals, selectedId],
+  );
+
+  const onNodesChange = useCallback(
+    (changes: NodeChangeset<CanvasFlowNode>) => {
+      const dimensions = changes.getByType(DIMENSIONS);
+      const positions = changes.getByType(POSITION);
+      if (dimensions.length === 0 && positions.length === 0) {
+        return;
+      }
+      for (const change of positions) {
+        if (!change.dragging && change.position) {
+          setCanvasRect(doc, change.id, change.position, origin);
+        }
+      }
+      setLocals((current) => withLocal(current, dimensions, positions));
+    },
+    [doc, origin],
+  );
+
+  return { nodes, onNodesChange };
+}
