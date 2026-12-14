@@ -1,5 +1,6 @@
 import { ErrorCode, type InvitePreview, type Me } from '@polaris/schema';
-import { useCallback, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { EmailMismatchCard, logout } from '@/features/auth';
 import { inviteApi } from '@/features/invite/api';
 import {
@@ -7,7 +8,7 @@ import {
   InviteUnavailableCard,
 } from '@/features/invite/InviteCards';
 import { ApiError } from '@/shared/api-client';
-import { useResource } from '@/shared/use-resource';
+import { inviteKeys } from '@/shared/query/keys';
 
 const FALLBACK_MESSAGE = '초대를 처리하지 못했습니다. 다시 시도해 주세요.';
 
@@ -65,14 +66,13 @@ export function InvitePage({
   onDeclined,
   onLinkMethods,
 }: InvitePageProps) {
-  const load = useCallback(
-    async (): Promise<Loaded> => ({
+  const loaded = useQuery({
+    queryKey: inviteKeys.current,
+    queryFn: async (): Promise<Loaded> => ({
       invite: await inviteApi.current(),
       me: await inviteApi.me(),
     }),
-    [],
-  );
-  const loaded = useResource(load);
+  });
   const { busy, failure, accept } = useAccept(
     loaded.data?.me,
     onLogin,

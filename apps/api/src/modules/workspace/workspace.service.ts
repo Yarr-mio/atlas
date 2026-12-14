@@ -2,20 +2,28 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   type CreateWorkspaceInput,
   ErrorCode,
+  SseEntity,
+  SseOp,
   type UpdateWorkspaceInput,
   type WorkspaceSummary,
 } from '@polaris/schema';
 import { AppError } from '@/common/errors/app-error.ts';
 import { Database, WorkspaceRole } from '@/infra/prisma/index.ts';
+import { RealtimeBus } from '@/infra/realtime/index.ts';
 import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
 
 /** 팀 만들기(A04) · 내 팀 목록(G01) · 팀 이름(F04 일반) */
 @Injectable()
 export class WorkspaceService {
   private readonly db: Database;
+  private readonly events: RealtimeBus;
 
-  constructor(@Inject(Database) db: Database) {
+  constructor(
+    @Inject(Database) db: Database,
+    @Inject(RealtimeBus) events: RealtimeBus,
+  ) {
     this.db = db;
+    this.events = events;
   }
 
   async listMine(userId: string): Promise<WorkspaceSummary[]> {
@@ -61,6 +69,11 @@ export class WorkspaceService {
       },
       select: { id: true, slug: true, name: true },
     });
+    this.events.publish(workspace.id, {
+      entity: SseEntity.enum.workspace,
+      op: SseOp.enum.created,
+      id: workspace.id,
+    });
     return { ...workspace, role: WorkspaceRole.owner };
   }
 
@@ -81,6 +94,11 @@ export class WorkspaceService {
       where: { id: actor.workspaceId },
       data: { name: input.name },
       select: { id: true, slug: true, name: true },
+    });
+    this.events.publish(workspace.id, {
+      entity: SseEntity.enum.workspace,
+      op: SseOp.enum.updated,
+      id: workspace.id,
     });
     return { ...workspace, role: actor.role };
   }

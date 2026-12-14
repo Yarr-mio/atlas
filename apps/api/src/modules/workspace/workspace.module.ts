@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { AuthModule } from '@/modules/auth/auth.module.ts';
 import { AgentGuideService } from '@/modules/workspace/agent-guide.service.ts';
 import { AuditService } from '@/modules/workspace/audit.service.ts';
+import { EmailInvitesService } from '@/modules/workspace/email-invites.service.ts';
+import { InviteMailer } from '@/modules/workspace/invite-mailer.service.ts';
 import { InviteAcceptanceController } from '@/modules/workspace/invite-acceptance.controller.ts';
 import { InviteAcceptanceService } from '@/modules/workspace/invite-acceptance.service.ts';
 import { InvitesController } from '@/modules/workspace/invites.controller.ts';
@@ -27,6 +29,8 @@ import { WorkspacesController } from '@/modules/workspace/workspaces.controller.
     WorkspaceService,
     MembersService,
     InvitesService,
+    EmailInvitesService,
+    InviteMailer,
     InviteAcceptanceService,
     AgentGuideService,
     AuditService,
