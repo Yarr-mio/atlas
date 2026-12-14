@@ -11,7 +11,9 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@polaris/schema": "workspace:*"
+    "@polaris/schema": "workspace:*",
+    "fractional-indexing": "3.2.0",
+    "yjs": "13.6.33"
   },
   "devDependencies": {
     "@polaris/config": "workspace:*",

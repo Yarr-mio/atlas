@@ -1,10 +1,11 @@
 export const ROLES = ['owner', 'admin', 'member'] as const;
 export type Role = (typeof ROLES)[number];
 
-/** 이 웨이브(W02)에서 쓰는 액션만. 문서 · 이슈 · 버전 액션은 해당 웨이브에서 추가한다 */
+/** 지금까지 웨이브에서 쓰는 액션만. 이슈 · 버전 액션은 해당 웨이브에서 추가한다 */
 export const ACTIONS = [
   'project.create',
   'project.manage',
+  'document.edit',
   'member.invite',
   'member.role',
   'workspace.settings',
@@ -14,7 +15,12 @@ export const ACTIONS = [
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
-const MEMBER_ACTIONS: readonly Action[] = ['project.create', 'project.manage'];
+/** 팀원이면 문서 편집 연결(저장 S-6 ①) */
+const MEMBER_ACTIONS: readonly Action[] = [
+  'project.create',
+  'project.manage',
+  'document.edit',
+];
 
 const ADMIN_ACTIONS: readonly Action[] = [
   ...MEMBER_ACTIONS,

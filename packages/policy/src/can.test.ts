@@ -9,6 +9,7 @@ const OTHER_WORKSPACE = 'ws-b';
 const EXPECTED: Record<Action, readonly Role[]> = {
   'project.create': ['owner', 'admin', 'member'],
   'project.manage': ['owner', 'admin', 'member'],
+  'document.edit': ['owner', 'admin', 'member'],
   'member.invite': ['owner', 'admin'],
   'member.role': ['owner', 'admin'],
   'workspace.settings': ['owner', 'admin'],
