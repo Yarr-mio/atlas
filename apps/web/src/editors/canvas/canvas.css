@@ -9,6 +9,15 @@
   --xy-handle-border-color: var(--color-canvas-connector);
 }
 
+/* 왼쪽 아래 개수 · 아래 가운데 도구 모음 · 오른쪽 아래 확대 조절은 가장자리에서 16px(React Flow 기본 15px) */
+.polaris-canvas .react-flow__panel {
+  margin: calc(var(--spacing) * 4);
+}
+
+.polaris-canvas .react-flow__panel.bottom.center {
+  transform: translateX(calc(var(--spacing) * -4)) translateX(-50%);
+}
+
 .polaris-canvas .react-flow__edge.selected .react-flow__edge-path {
   stroke-width: 2.5;
 }

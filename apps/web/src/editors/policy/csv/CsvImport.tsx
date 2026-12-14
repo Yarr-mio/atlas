@@ -3,6 +3,7 @@ import type * as Y from 'yjs';
 import { CSV_ACCEPT } from '@/editors/policy/csv/csv-config';
 import { CsvImportDialog } from '@/editors/policy/csv/CsvImportDialog';
 import { useCsvFile } from '@/editors/policy/csv/use-csv-file';
+import type { TablePlacement } from '@/editors/policy/use-table-placement';
 import type { UndoOrigin } from '@/shared/undo';
 import { Toast } from '@/ui';
 
@@ -11,10 +12,17 @@ export interface CsvImportProps {
   undoOrigin: UndoOrigin;
   /** 도구 모음 · 빈 문서 카드의 `CSV 가져오기`가 누르는 파일 칸 */
   inputRef: RefObject<HTMLInputElement | null>;
+  /** 새 표로 가져올 때 자리 · 화면 이동 */
+  placement: TablePlacement;
 }
 
 /** `CSV 가져오기`(POL-10)의 숨은 파일 칸 · 크기 안내 · 미리보기 창 */
-export function CsvImport({ doc, undoOrigin, inputRef }: CsvImportProps) {
+export function CsvImport({
+  doc,
+  undoOrigin,
+  inputRef,
+  placement,
+}: CsvImportProps) {
   const { onPicked, csv, close, message, clearMessage } = useCsvFile();
   return (
     <>
@@ -41,6 +49,7 @@ export function CsvImport({ doc, undoOrigin, inputRef }: CsvImportProps) {
           doc={doc}
           undoOrigin={undoOrigin}
           csv={csv}
+          placement={placement}
           onClose={close}
         />
       )}

@@ -3,6 +3,7 @@ import {
   importColumnTitles,
   importPolicyCsv,
   PolicyImportKind,
+  type PolicyImportSource,
   type PolicyImportStatus,
   type PolicyImportTarget,
   selectPolicySummary,
@@ -16,7 +17,8 @@ import {
 } from '@/editors/policy/csv/read-csv-file';
 import { useImportTarget } from '@/editors/policy/csv/use-import-target';
 import { useOverwriteChoices } from '@/editors/policy/csv/use-overwrite-choices';
-import { nextTablePosition } from '@/editors/policy/table-placement';
+import { estimateTableSize } from '@/editors/policy/table-placement';
+import type { TablePlacement } from '@/editors/policy/use-table-placement';
 import { useDocSelector } from '@/shared/collab';
 import type { UndoOrigin } from '@/shared/undo';
 
@@ -39,6 +41,35 @@ const conflictIndexes = (statuses: readonly PolicyImportStatus[]) =>
     status.kind === PolicyImportKind.Conflict ? [index] : [],
   );
 
+interface ApplyImportInput {
+  doc: Y.Doc;
+  undoOrigin: UndoOrigin;
+  placement: TablePlacement;
+  /** 가져올 표. 없으면 새 표 */
+  tableId: string | undefined;
+  title: string;
+  source: PolicyImportSource;
+  overwrite: ReadonlySet<number>;
+  columnCount: number;
+}
+
+/** 가져온다. 실행 취소 한 번에 묶인다. 그 사이 한도를 넘었으면 false. 새 표면 보이는 빈 자리에 두고 화면을 옮긴다 */
+function applyImport(input: ApplyImportInput): boolean {
+  const { doc, undoOrigin, placement, source, overwrite } = input;
+  const importInto = (target: PolicyImportTarget) =>
+    importPolicyCsv(doc, { target, source, overwrite }, undoOrigin) !== null;
+  if (input.tableId) {
+    return importInto({ tableId: input.tableId });
+  }
+  const size = estimateTableSize(input.columnCount, source.rows.length);
+  const at = placement.spotFor(size);
+  const imported = importInto({ newTable: { title: input.title, at } });
+  if (imported) {
+    placement.reveal({ ...at, ...size });
+  }
+  return imported;
+}
+
 /**
  * 고른 CSV 하나의 가져오기 계획(POL-10): 열 이름 사용 · 가져올 표 · 겹친 행 처리(기본 건너뛰기)와
  * 그에 따른 판정 · 행 한도. 지운 표를 고르고 있으면 새 표로 본다
@@ -47,6 +78,7 @@ export function useCsvImportPlan(
   doc: Y.Doc,
   undoOrigin: UndoOrigin,
   csv: PickedCsv,
+  placement: TablePlacement,
 ) {
   const [useHeader, setUseHeaderState] = useState(true);
   const { table, target, setTarget: setPickedTarget } = useImportTarget(doc);
@@ -76,19 +108,18 @@ export function useCsvImportPlan(
   const setAll = (value: boolean) =>
     setOnly(value ? conflictIndexes(statuses) : []);
 
-  /** 가져온다. 실행 취소 한 번에 묶인다. 그 사이 한도를 넘었으면 false */
-  const apply = (): boolean => {
-    const importTarget: PolicyImportTarget = table
-      ? { tableId: table.id }
-      : { newTable: { title: csv.title, at: nextTablePosition(doc) } };
-    return (
-      importPolicyCsv(
-        doc,
-        { target: importTarget, source, overwrite },
-        undoOrigin,
-      ) !== null
-    );
-  };
+  const columnTitles = importColumnTitles(table, source);
+  const apply = () =>
+    applyImport({
+      doc,
+      undoOrigin,
+      placement,
+      tableId: table?.id,
+      title: csv.title,
+      source,
+      overwrite,
+      columnCount: columnTitles.length,
+    });
 
   return {
     useHeader,
@@ -97,7 +128,7 @@ export function useCsvImportPlan(
     setTarget,
     rows: source.rows,
     statuses,
-    columnTitles: importColumnTitles(table, source),
+    columnTitles,
     counts,
     overwrite,
     setChoice,

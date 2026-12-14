@@ -7,7 +7,22 @@ export const MIN_ZOOM = 0.05;
 export const MAX_ZOOM = 2;
 
 /** 전체 보기는 작은 문서를 100%보다 키우지 않는다 */
-export const FIT_VIEW_OPTIONS: FitViewOptions = { padding: 0.1, maxZoom: 1 };
+export const FIT_MAX_ZOOM = 1;
+
+/**
+ * 전체 보기 · 노드 보여 주기의 둘레 여백. 숫자는 px로 읽히므로(0.1 → 0) 단위를 붙인다.
+ * 아래는 도구 모음 · 확대 조절(가장자리 16 + 높이 약 50) 위로 띄운다
+ */
+export const FIT_VIEW_PADDING: NonNullable<FitViewOptions['padding']> = {
+  top: '40px',
+  x: '40px',
+  bottom: '80px',
+};
+
+export const FIT_VIEW_OPTIONS: FitViewOptions = {
+  padding: FIT_VIEW_PADDING,
+  maxZoom: FIT_MAX_ZOOM,
+};
 
 /** 한 번도 재지 않은 노드(처음부터 축소 배율로 연 문서)의 단순 상자 크기 */
 export const LOD_FALLBACK_SIZE = { width: 320, height: 160 } as const;
