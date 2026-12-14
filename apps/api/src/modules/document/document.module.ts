@@ -7,22 +7,27 @@ import {
   type DocumentStoreSteps,
 } from '@/modules/document/document-store-steps.ts';
 import { DocumentStoreService } from '@/modules/document/document-store.service.ts';
+import { HistoryModule } from '@/modules/history/history.module.ts';
+import { HistoryStep } from '@/modules/history/history.step.ts';
 import { ProjectionModule } from '@/modules/projection/projection.module.ts';
 import { ProjectionStep } from '@/modules/projection/projection.step.ts';
 
 @Module({
-  imports: [AuthModule, ProjectionModule],
+  imports: [AuthModule, ProjectionModule, HistoryModule],
   providers: [
     DocumentAccessService,
     DocumentContentService,
     DocumentStoreService,
     {
       provide: DOCUMENT_STORE_STEPS,
-      useFactory: (projection: ProjectionStep): DocumentStoreSteps => ({
+      useFactory: (
+        projection: ProjectionStep,
+        history: HistoryStep,
+      ): DocumentStoreSteps => ({
         projection: [projection],
-        history: [],
+        history: [history],
       }),
-      inject: [ProjectionStep],
+      inject: [ProjectionStep, HistoryStep],
     },
   ],
   exports: [

@@ -65,19 +65,36 @@ function textField(
   return typeof value === 'string' ? value : null;
 }
 
+/** 순서 · 삭제를 뺀 항목 칸 */
+export function contentFields(
+  item: Record<string, unknown>,
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(item).filter(([key]) => !POSITION_KEYS.has(key)),
+  );
+}
+
+/** 항목의 anchor 이름 · 코드 */
+export function anchorNameOf(item: Record<string, unknown>): {
+  label: string;
+  code: string | null;
+} {
+  return {
+    label: textField(item, AnchorField.Label) ?? '',
+    code: textField(item, AnchorField.Code),
+  };
+}
+
 function projectAnchor(
   itemKey: string,
   item: Record<string, unknown>,
   kind: AnchorKind,
 ): AnchorProjection {
-  const fields = Object.fromEntries(
-    Object.entries(item).filter(([key]) => !POSITION_KEYS.has(key)),
-  );
+  const fields = contentFields(item);
   return {
     itemKey,
     kind,
-    label: textField(fields, AnchorField.Label) ?? '',
-    code: textField(fields, AnchorField.Code),
+    ...anchorNameOf(fields),
     deleted: item[ItemKey.Deleted] === true,
     content: canonicalJson(fields),
   };

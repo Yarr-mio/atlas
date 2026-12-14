@@ -91,11 +91,12 @@ model User {
   identities        AuthIdentity[]
   sessions          Session[]
   memberships       WorkspaceMember[]
-  agentGuideUpdates Workspace[]       @relation("AgentGuideUpdatedBy")
-  invitesSent       WorkspaceInvite[] @relation("InvitedBy")
-  invitesAccepted   WorkspaceInvite[] @relation("AcceptedBy")
+  agentGuideUpdates Workspace[]           @relation("AgentGuideUpdatedBy")
+  invitesSent       WorkspaceInvite[]     @relation("InvitedBy")
+  invitesAccepted   WorkspaceInvite[]     @relation("AcceptedBy")
   auditLogs         AuditLog[]
-  documentsCreated  Document[]        @relation("DocumentCreatedBy")
+  documentsCreated  Document[]            @relation("DocumentCreatedBy")
+  documentChanges   DocumentChangeActor[]
   trashedItems      TrashItem[]
 
   @@map("user")
@@ -160,7 +161,7 @@ model Workspace {
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
-  agentGuideEditor User?             @relation("AgentGuideUpdatedBy", fields: [agentGuideUpdatedBy], references: [id], onDelete: Restrict)
+  agentGuideEditor User?                 @relation("AgentGuideUpdatedBy", fields: [agentGuideUpdatedBy], references: [id], onDelete: Restrict)
   members          WorkspaceMember[]
   invites          WorkspaceInvite[]
   projects         Project[]
@@ -170,6 +171,8 @@ model Workspace {
   trashItems       TrashItem[]
   anchors          Anchor[]
   links            Link[]
+  documentChanges  DocumentChange[]
+  changeActors     DocumentChangeActor[]
 
   @@map("workspace")
 }
@@ -260,6 +263,7 @@ model Document {
   creator   User?            @relation("DocumentCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
   content   DocumentContent?
   anchors   Anchor[]
+  changes   DocumentChange[]
 
   @@unique([workspaceId, id])
   @@index([workspaceId, projectId, type], where: raw("deleted_at IS NULL"))
@@ -392,4 +396,39 @@ model Link {
   @@unique([sourceAnchorId, linkKey])
   @@index([targetAnchorId])
   @@map("link")
+}
+
+/// L2 변경 이력(저장 노트 "이력 3계층"). 개발 문서만 기록한다. summary = @polaris/schema DocumentChangeSummary
+model DocumentChange {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  documentId  String   @map("document_id") @db.Uuid
+  summary     Json
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  workspace Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  document  Document              @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
+  actors    DocumentChangeActor[]
+
+  @@unique([workspaceId, id])
+  @@index([documentId, createdAt(sort: Desc)])
+  @@map("document_change")
+}
+
+/// 변경 이력 작성자(ERD E-10). 사용자는 실제 삭제하지 않으므로 RESTRICT(E-7)
+model DocumentChangeActor {
+  id          String  @id @default(uuid(7)) @db.Uuid
+  workspaceId String  @map("workspace_id") @db.Uuid
+  changeId    String  @map("change_id") @db.Uuid
+  userId      String  @map("user_id") @db.Uuid
+  /// 에이전트 경유 표시(W14). agent_grant 테이블이 생기면 외래키를 건다
+  viaGrantId  String? @map("via_grant_id") @db.Uuid
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  change    DocumentChange @relation(fields: [workspaceId, changeId], references: [workspaceId, id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([changeId])
+  @@index([userId])
+  @@map("document_change_actor")
 }

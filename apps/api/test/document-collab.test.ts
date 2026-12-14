@@ -10,6 +10,7 @@ import * as Y from 'yjs';
 import { SessionService } from '@/modules/auth/session.service.ts';
 import type { DocumentStoreStep } from '@/modules/document/document-store-steps.ts';
 import { DocumentStoreService } from '@/modules/document/document-store.service.ts';
+import { ChangeAuthors } from '@/modules/history/change-authors.ts';
 import {
   type AuthApp,
   cookieHeader,
@@ -218,10 +219,14 @@ describe('저장 트랜잭션 틀', () => {
 
   it('상태 저장 → 투영 → L2 순서로 한 트랜잭션에서 돈다', async () => {
     const log: string[] = [];
-    const store = new DocumentStoreService(testDb.db, {
-      projection: [recorder('projection', log)],
-      history: [recorder('history', log)],
-    });
+    const store = new DocumentStoreService(
+      testDb.db,
+      {
+        projection: [recorder('projection', log)],
+        history: [recorder('history', log)],
+      },
+      new ChangeAuthors(),
+    );
     const target = await targetOf(await newDocument());
     await expect(store.store(target, validDoc())).resolves.toEqual({
       ok: true,
@@ -241,10 +246,14 @@ describe('저장 트랜잭션 틀', () => {
       },
     };
     const documentId = await newDocument();
-    const store = new DocumentStoreService(testDb.db, {
-      projection: [flaky],
-      history: [],
-    });
+    const store = new DocumentStoreService(
+      testDb.db,
+      {
+        projection: [flaky],
+        history: [],
+      },
+      new ChangeAuthors(),
+    );
     await store.store(await targetOf(documentId), validDoc());
     expect(calls).toBe(2);
     expect(await storedState(documentId)).not.toBeNull();
@@ -256,10 +265,14 @@ describe('저장 트랜잭션 틀', () => {
       name: 'broken',
       run: () => Promise.reject(new Error('실패')),
     };
-    const store = new DocumentStoreService(testDb.db, {
-      projection: [],
-      history: [broken],
-    });
+    const store = new DocumentStoreService(
+      testDb.db,
+      {
+        projection: [],
+        history: [broken],
+      },
+      new ChangeAuthors(),
+    );
     const target = await targetOf(documentId);
     await expect(store.store(target, validDoc())).rejects.toThrow('실패');
     expect(await storedState(documentId)).toBeNull();
@@ -267,10 +280,14 @@ describe('저장 트랜잭션 틀', () => {
 
   it('검증에 실패하면 단계를 부르지 않는다', async () => {
     const log: string[] = [];
-    const store = new DocumentStoreService(testDb.db, {
-      projection: [recorder('projection', log)],
-      history: [],
-    });
+    const store = new DocumentStoreService(
+      testDb.db,
+      {
+        projection: [recorder('projection', log)],
+        history: [],
+      },
+      new ChangeAuthors(),
+    );
     const target = await targetOf(await newDocument());
     const result = await store.store(target, new Y.Doc());
     expect(result).toEqual({ ok: false, paths: ['meta.schemaVersion'] });
