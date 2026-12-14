@@ -1,3 +1,4 @@
+import { CollabDenyReason } from '@polaris/schema';
 import { createRoute, notFound, useNavigate } from '@tanstack/react-router';
 import {
   AREA_TITLE,
@@ -11,8 +12,9 @@ import {
   ConnectionNotices,
   PresenceAvatars,
 } from '@/features/document-presence';
-import { ProjectSettingsPage, usePlanningDocuments } from '@/features/project';
+import { ProjectSettingsPage, usePlanningDocument } from '@/features/project';
 import { TrashPage } from '@/features/trash';
+import { UnviewableDocument } from '@/features/unviewable-document';
 import { useCollabDocument } from '@/shared/collab';
 import { projectRoute } from '@/routes/project';
 
@@ -23,6 +25,9 @@ function EmptyBody() {
 /** 문서 연결 하나를 열어 접속자 · 연결 토스트를 붙인다. 편집 화면은 편집기 웨이브에서 이 자리에 들어온다 */
 function DocumentSession({ documentId }: { documentId: string }) {
   const { connection, presence } = useCollabDocument(documentId);
+  if (connection.denied === CollabDenyReason.enum.not_found) {
+    return <UnviewableDocument />;
+  }
   return (
     <>
       <TopBarPresence>
@@ -35,8 +40,10 @@ function DocumentSession({ documentId }: { documentId: string }) {
 
 function PlanningBody() {
   const { ws, projectKey, kind } = planningRoute.useParams();
-  const { data } = usePlanningDocuments(ws, projectKey);
-  const documentId = data?.find((document) => document.kind === kind)?.id;
+  const { documentId, unviewable } = usePlanningDocument(ws, projectKey, kind);
+  if (unviewable) {
+    return <UnviewableDocument />;
+  }
   return documentId ? (
     <DocumentSession key={documentId} documentId={documentId} />
   ) : null;
