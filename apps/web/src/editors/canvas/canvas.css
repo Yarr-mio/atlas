@@ -1,0 +1,24 @@
+.polaris-canvas {
+  --xy-background-color: var(--color-surface-canvas);
+  --xy-background-pattern-color: var(--color-canvas-grid-dot);
+  --xy-edge-stroke: var(--color-canvas-connector);
+  --xy-edge-stroke-selected: var(--color-canvas-connector-selected);
+  --xy-edge-stroke-width: 1.5;
+  --xy-connectionline-stroke: var(--color-canvas-connector-selected);
+  --xy-handle-background-color: var(--color-surface);
+  --xy-handle-border-color: var(--color-canvas-connector);
+}
+
+.polaris-canvas .react-flow__edge.selected .react-flow__edge-path {
+  stroke-width: 2.5;
+}
+
+.polaris-canvas .canvas-handle {
+  width: 10px;
+  height: 10px;
+}
+
+.polaris-canvas .canvas-handle:hover,
+.polaris-canvas .canvas-handle.connectingfrom {
+  border-color: var(--color-canvas-connector-selected);
+}

@@ -24,6 +24,7 @@ const BROWSER_TEST_DEPS = [
   '@hocuspocus/provider',
   'yjs',
   '@polaris/doc-model > fractional-indexing',
+  '@xyflow/react',
 ];
 
 export default defineConfig({
