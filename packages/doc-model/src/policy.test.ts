@@ -68,7 +68,10 @@ describe('정책 정의표 문서 모델', () => {
     ]);
     expect(view.rows).toEqual([{ id: rowId, cells: {}, formats: {} }]);
     expect(checkDocument(doc, 'policy').ok).toBe(true);
-    expect(selectPolicySummary(doc)).toEqual({ tableCount: 1, rowCount: 1 });
+    expect(selectPolicySummary(doc)).toMatchObject({
+      tableCount: 1,
+      rowCount: 1,
+    });
   });
 
   it('표 설정 · 표 삭제는 열 · 행 · 병합까지 함께 지우고 실행 취소로 되살린다', () => {
@@ -89,7 +92,10 @@ describe('정책 정의표 문서 모델', () => {
     });
     deletePolicyTable(doc, tableId, ORIGIN);
     expect(selectPolicyTable(doc, tableId)).toBeUndefined();
-    expect(selectPolicySummary(doc)).toEqual({ tableCount: 0, rowCount: 0 });
+    expect(selectPolicySummary(doc)).toMatchObject({
+      tableCount: 0,
+      rowCount: 0,
+    });
     undo.undo();
     expect(table(doc, tableId).rows).toHaveLength(3);
     expect(table(doc, tableId).merges).toHaveLength(1);

@@ -3,10 +3,12 @@ import {
   POLICY_FORMAT_PREFIX,
   PolicyColumnRole,
   PolicyItemType,
+  PolicyRelationKind,
   PolicyTone,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { validMerges } from './policy-range.ts';
+import { selectPolicyRelations } from './policy-relations.ts';
 import {
   isLive,
   liveRowCount,
@@ -174,6 +176,9 @@ export function selectPolicyTable(
 export interface PolicySummary {
   readonly tableCount: number;
   readonly rowCount: number;
+  /** 보이는 관계선 수(POL-1 "표 관계 N · 행 관계 N") */
+  readonly tableRelationCount: number;
+  readonly rowRelationCount: number;
 }
 
 /** 왼쪽 아래 개수 · 행 한도 판단용 */
@@ -184,5 +189,14 @@ export function selectPolicySummary(doc: Y.Doc): PolicySummary {
       tableCount += 1;
     }
   }
-  return { tableCount, rowCount: liveRowCount(doc) };
+  const relations = selectPolicyRelations(doc);
+  const tableRelationCount = relations.filter(
+    (relation) => relation.kind === PolicyRelationKind.enum.table,
+  ).length;
+  return {
+    tableCount,
+    rowCount: liveRowCount(doc),
+    tableRelationCount,
+    rowRelationCount: relations.length - tableRelationCount,
+  };
 }

@@ -23,6 +23,12 @@ export const PolicyKey = {
   RowTo: 'rowTo',
   ColumnFrom: 'columnFrom',
   ColumnTo: 'columnTo',
+  Kind: 'kind',
+  From: 'from',
+  To: 'to',
+  BendX: 'bendX',
+  BendY: 'bendY',
+  LabelAt: 'labelAt',
 } as const;
 
 export const cellKey = (columnId: string): string =>
