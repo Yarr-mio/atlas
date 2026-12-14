@@ -133,6 +133,10 @@
   --color-canvas-note-border: var(--palette-amber-300);
   --color-canvas-proposal: var(--palette-amber-500);
 
+  --color-presence-green: var(--palette-green-600);
+  --color-presence-violet: var(--palette-violet-600);
+  --color-presence-amber: var(--palette-amber-500);
+
   --font-sans: 'Noto Sans KR Variable', 'Noto Sans KR', system-ui, sans-serif;
   --font-mono:
     'JetBrains Mono', 'Noto Sans KR Variable', ui-monospace, monospace;

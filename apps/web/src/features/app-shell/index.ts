@@ -1,6 +1,7 @@
 export { AppShell } from '@/features/app-shell/AppShell';
 export { useForgetProject } from '@/features/app-shell/last-project';
 export { OnHoldNotice } from '@/features/app-shell/OnHoldNotice';
+export { TopBarPresence } from '@/features/app-shell/top-bar-slot';
 export { useTeamName } from '@/features/app-shell/shell-data';
 export {
   AREA_TITLE,

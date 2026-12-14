@@ -19,6 +19,17 @@ describe('Toast', () => {
     await expect.element(screen.getByRole('alert')).toBeVisible();
   });
 
+  it('onDismiss가 있으면 닫기 버튼으로 닫는다', async () => {
+    const onDismiss = vi.fn();
+    const screen = await render(
+      <Toast tone="danger" onDismiss={onDismiss}>
+        연결이 끊겼습니다
+      </Toast>,
+    );
+    await screen.getByRole('button', { name: '닫기' }).click();
+    expect(onDismiss).toHaveBeenCalledOnce();
+  });
+
   it('동작 버튼을 누르면 onAction이 불린다', async () => {
     const onAction = vi.fn();
     const screen = await render(

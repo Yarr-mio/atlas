@@ -1,4 +1,4 @@
-import { CircleCheck, TriangleAlert } from 'lucide-react';
+import { CircleCheck, TriangleAlert, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cx } from '@/ui/cx';
 import { FOCUS_RING_INVERSE } from '@/ui/focus';
@@ -29,6 +29,8 @@ export interface ToastAction {
 export interface ToastProps {
   tone?: ToastTone;
   action?: ToastAction;
+  /** 있으면 닫기 버튼을 둔다(저절로 닫히지 않는 토스트, C19) */
+  onDismiss?: () => void;
   className?: string;
   children: ReactNode;
 }
@@ -36,6 +38,7 @@ export interface ToastProps {
 export function Toast({
   tone = 'default',
   action,
+  onDismiss,
   className,
   children,
 }: ToastProps) {
@@ -62,6 +65,19 @@ export function Toast({
           )}
         >
           {action.label}
+        </button>
+      )}
+      {onDismiss && (
+        <button
+          type="button"
+          aria-label="닫기"
+          onClick={onDismiss}
+          className={cx(
+            'flex rounded-sm text-icon-inverse [&_svg]:size-4',
+            FOCUS_RING_INVERSE,
+          )}
+        >
+          <X aria-hidden />
         </button>
       )}
     </div>
