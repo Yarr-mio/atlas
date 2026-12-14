@@ -21,6 +21,8 @@ export interface StoreStepInput {
 export interface DocumentStoreStep {
   readonly name: string;
   run(input: StoreStepInput, tx: StoreTx): Promise<void>;
+  /** 저장 트랜잭션이 커밋된 뒤 한 번 부른다. SSE 발행처럼 트랜잭션 밖에서 할 일(ST-11) */
+  afterCommit?(input: StoreStepInput): void;
 }
 
 /** 상태 저장 뒤 이 순서로 돈다: 투영(W03-04) → L2 변경 이력(W03-05) */
@@ -33,8 +35,3 @@ export type DocumentStoreSteps = Readonly<
 
 /** 자리마다 끼운 단계. 뒤 작업은 document.module.ts의 이 provider에 단계를 더한다 */
 export const DOCUMENT_STORE_STEPS = Symbol('DOCUMENT_STORE_STEPS');
-
-export const NO_STORE_STEPS: DocumentStoreSteps = {
-  projection: [],
-  history: [],
-};

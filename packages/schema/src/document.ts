@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LinkKind } from './link.ts';
 
 const MEBIBYTE = 1_048_576;
 const MAX_MESSAGE_MEBIBYTES = 16;
@@ -19,10 +20,26 @@ export const DocItem = z.looseObject({
 });
 export type DocItem = z.infer<typeof DocItem>;
 
+/**
+ * 문서에서 출발하는 링크(ADR-003). 출발 문서 Y.Doc이 원본이고 RDB link로 투영한다.
+ * 대상은 (문서 ID, 항목 ID)로 가리키고 투영할 때 anchor로 바꾼다(ERD E-8)
+ */
+export const DocLink = z.object({
+  /** 이 문서 안 출발 항목 ID */
+  source: z.uuid(),
+  targetDocument: z.uuid(),
+  targetItem: z.uuid(),
+  kind: LinkKind,
+  /** 재검토 확인값: 확인한 때의 대상 content_hash(S-3) */
+  acknowledgedHash: z.string().min(1).optional(),
+});
+export type DocLink = z.infer<typeof DocLink>;
+
 /** Y.Doc을 JSON으로 바꾼 모양. 저장 때 이것으로 검증한다(S-6). 문서 타입별 항목 모양은 편집기 웨이브에서 넓힌다 */
 export const DocumentContent = z.object({
   meta: z.looseObject({ schemaVersion: z.literal(DOC_SCHEMA_VERSION) }),
   items: z.record(z.uuid(), DocItem),
+  links: z.record(z.uuid(), DocLink),
 });
 export type DocumentContent = z.infer<typeof DocumentContent>;
 

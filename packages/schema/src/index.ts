@@ -1,5 +1,6 @@
 export * from './auth.ts';
 export * from './document.ts';
+export * from './link.ts';
 export * from './pagination.ts';
 export * from './project.ts';
 export { ErrorCode } from './errors.ts';

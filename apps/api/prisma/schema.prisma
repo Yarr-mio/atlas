@@ -38,6 +38,32 @@ enum DocumentType {
   @@map("document_type")
 }
 
+/// 투영한 anchor 종류(저장 S-3). schema AnchorKind와 같다
+enum AnchorKind {
+  requirement
+  ia_node
+  policy_row
+  flow_step
+  screen
+
+  @@map("anchor_kind")
+}
+
+enum LinkKind {
+  trace
+  wikilink
+
+  @@map("link_kind")
+}
+
+/// 링크 원본 위치(ADR-003): 문서 출발은 Y.Doc 투영본, 이슈 출발은 RDB 원본
+enum LinkOrigin {
+  document
+  issue
+
+  @@map("link_origin")
+}
+
 enum InviteKind {
   email
   link
@@ -139,6 +165,8 @@ model Workspace {
   projects         Project[]
   documents        Document[]
   auditLogs        AuditLog[]
+  anchors          Anchor[]
+  links            Link[]
 
   @@map("workspace")
 }
@@ -226,6 +254,7 @@ model Document {
   children  Document[]       @relation("DocumentTree")
   creator   User?            @relation("DocumentCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
   content   DocumentContent?
+  anchors   Anchor[]
 
   @@unique([workspaceId, id])
   @@index([workspaceId, projectId, type], where: raw("deleted_at IS NULL"))
@@ -266,4 +295,52 @@ model AuditLog {
   @@unique([workspaceId, id])
   @@index([workspaceId, createdAt(sort: Desc)])
   @@map("audit_log")
+}
+
+/// Y.Doc 항목의 투영본(저장 S-3, ERD E-8). 지우지 않고 deleted로 표시한다
+model Anchor {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  workspaceId String     @map("workspace_id") @db.Uuid
+  documentId  String     @map("document_id") @db.Uuid
+  itemKey     String     @map("item_key") @db.Uuid
+  kind        AnchorKind
+  label       String     @default("")
+  code        String?
+  contentHash String     @map("content_hash")
+  deleted     Boolean    @default(false)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  document  Document  @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
+  outgoing  Link[]    @relation("LinkSource")
+  incoming  Link[]    @relation("LinkTarget")
+
+  @@unique([workspaceId, id])
+  @@unique([documentId, itemKey])
+  @@map("anchor")
+}
+
+/// 문서 간 링크(ADR-003). origin=document면 출발 문서 Y.Doc의 투영본, link_key는 Y.Doc 링크 id
+model Link {
+  id               String     @id @default(uuid(7)) @db.Uuid
+  workspaceId      String     @map("workspace_id") @db.Uuid
+  sourceAnchorId   String     @map("source_anchor_id") @db.Uuid
+  targetAnchorId   String?    @map("target_anchor_id") @db.Uuid
+  /// 대상이 사라져도 끊긴 링크를 이름으로 보여 준다(E-7)
+  targetLabel      String     @default("") @map("target_label")
+  kind             LinkKind
+  origin           LinkOrigin
+  linkKey          String     @map("link_key") @db.Uuid
+  acknowledgedHash String?    @map("acknowledged_hash")
+  updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  source    Anchor    @relation("LinkSource", fields: [workspaceId, sourceAnchorId], references: [workspaceId, id], onDelete: Cascade)
+  /// 마이그레이션에서 ON DELETE SET NULL (target_anchor_id)로 고쳐 쓴다(E-7)
+  target    Anchor?   @relation("LinkTarget", fields: [workspaceId, targetAnchorId], references: [workspaceId, id], onDelete: SetNull)
+
+  @@unique([workspaceId, id])
+  @@unique([sourceAnchorId, linkKey])
+  @@index([targetAnchorId])
+  @@map("link")
 }

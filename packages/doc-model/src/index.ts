@@ -22,3 +22,18 @@ export {
   updateItem,
 } from './commands.ts';
 export { checkDocument, type ContentCheck, toDocumentJson } from './json.ts';
+export {
+  acknowledgeLink,
+  addLink,
+  type AddLinkInput,
+  removeLink,
+} from './link-commands.ts';
+export {
+  ANCHOR_KIND_OF,
+  AnchorField,
+  type AnchorProjection,
+  canonicalJson,
+  type DocumentProjection,
+  type LinkProjection,
+  projectDocument,
+} from './projection.ts';

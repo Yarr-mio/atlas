@@ -30,8 +30,8 @@ function denyReason(error: unknown): CollabDenyReason {
 }
 
 function targetOf(context: CollabContext) {
-  const { workspaceId, documentId, documentType } = context;
-  return { workspaceId, documentId, documentType };
+  const { workspaceId, projectId, documentId, documentType } = context;
+  return { workspaceId, projectId, documentId, documentType };
 }
 
 /** Hocuspocus 훅 → 문서 모듈 서비스(어댑터는 서비스만 부른다, F-3) */
