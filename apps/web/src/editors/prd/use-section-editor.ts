@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import type { Awareness } from 'y-protocols/awareness';
 import type * as Y from 'yjs';
 import {
   createSectionView,
@@ -20,6 +21,7 @@ export interface SectionEditorInput {
   label: string;
   placeholderText: string;
   handlers: SectionEditorHandlers;
+  awareness: Awareness | null;
 }
 
 export interface SectionEditor {
@@ -36,6 +38,7 @@ export function useSectionEditor({
   label,
   placeholderText,
   handlers,
+  awareness,
 }: SectionEditorInput): SectionEditor {
   const [view, setView] = useState<EditorView | null>(null);
   const [state, setState] = useState<EditorState | null>(null);
@@ -56,6 +59,7 @@ export function useSectionEditor({
         label,
         placeholderText,
         menuKeysRef,
+        awareness,
         handlersRef,
         onState: setState,
       });
@@ -67,7 +71,7 @@ export function useSectionEditor({
         setState(null);
       };
     },
-    [body, label, placeholderText],
+    [body, label, placeholderText, awareness],
   );
 
   return { mount, view, state, menuKeysRef };

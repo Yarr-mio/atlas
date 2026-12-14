@@ -19,6 +19,7 @@ import { TableToolbar } from '@/editors/prd/TableToolbar';
 import type { SectionEditorHandlers } from '@/editors/prd/create-section-view';
 import { useSectionEditor } from '@/editors/prd/use-section-editor';
 import { type SlashMenu, useSlashMenu } from '@/editors/prd/use-slash-menu';
+import { useCollabAwareness } from '@/shared/collab';
 
 const MENU_GAP = 4;
 
@@ -157,11 +158,13 @@ function SectionBody({
   placeholderText,
   tools,
 }: SectionBodyProps) {
+  const awareness = useCollabAwareness();
   const { mount, view, state, menuKeysRef } = useSectionEditor({
     body,
     label,
     placeholderText,
     handlers: tools,
+    awareness,
   });
   const menu = useSlashMenu(view, state, menuKeysRef, tools.pickImage);
   const { menuBox, image, tableBox } =

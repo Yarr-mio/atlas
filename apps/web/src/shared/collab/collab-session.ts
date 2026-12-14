@@ -5,6 +5,7 @@ import {
   CollabSignalType,
   COLLAB_PATH,
 } from '@polaris/schema';
+import type { Awareness } from 'y-protocols/awareness';
 import * as Y from 'yjs';
 import { API_BASE } from '@/shared/api-client';
 import { trackEditing } from '@/shared/collab/collab-editing';
@@ -81,6 +82,10 @@ export class CollabSession {
 
   readonly getSnapshot = (): CollabConnection => this.state;
 
+  /** 지금 연결의 awareness. provider를 닫으면 함께 사라져 다시 연결하면 바뀐다 */
+  readonly getAwareness = (): Awareness | null =>
+    this.provider?.awareness ?? null;
+
   connect(): void {
     if (this.provider) {
       return;
@@ -106,6 +111,7 @@ export class CollabSession {
       this.presence.attach(this.provider.awareness);
       this.stopTrackingEditing = trackEditing(this.provider.awareness);
     }
+    this.notify();
   }
 
   /** 연결만 닫는다. Y.Doc은 남아 다시 connect하면 이어서 동기화한다 */
@@ -129,6 +135,10 @@ export class CollabSession {
 
   private update(patch: Partial<CollabConnection>): void {
     this.state = { ...this.state, ...patch };
+    this.notify();
+  }
+
+  private notify(): void {
     for (const listener of this.listeners) {
       listener();
     }

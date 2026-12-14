@@ -149,3 +149,32 @@
 .prd-image-selected .prd-image-handle {
   display: block;
 }
+
+/* 팀원 커서 · 선택 · 이름표(C-13). 색은 접속자 색 토큰(--color-presence-*)을 --prd-remote-color로 받는다 */
+.prd-body .ProseMirror .prd-remote-cursor {
+  position: relative;
+  margin-left: -1px;
+  margin-right: -1px;
+  border-left: 2px solid var(--prd-remote-color);
+  pointer-events: none;
+  word-break: normal;
+}
+
+.prd-body .ProseMirror .prd-remote-cursor-label {
+  position: absolute;
+  bottom: 100%;
+  left: -2px;
+  padding: 0 4px;
+  border-radius: var(--radius-sm) var(--radius-sm) var(--radius-sm) 0;
+  background: var(--prd-remote-color);
+  color: var(--color-text-inverse);
+  font-size: var(--text-tiny);
+  line-height: var(--text-tiny--line-height);
+  font-weight: 600;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.prd-body .ProseMirror .prd-remote-selection {
+  background: color-mix(in srgb, var(--prd-remote-color) 20%, transparent);
+}

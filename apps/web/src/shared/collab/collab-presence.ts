@@ -17,6 +17,14 @@ export interface CollabPresence {
 
 const EMPTY: CollabPresence = { self: null, others: [] };
 
+/** awareness 상태 하나의 사람 정보(서버가 정한 것). 없거나 모양이 다르면 null */
+export function presenceUserOf(
+  state: Record<string, unknown>,
+): PresenceUser | null {
+  const user = PresenceUser.safeParse(state[USER_FIELD]);
+  return user.success ? user.data : null;
+}
+
 /** awareness 상태 중 서버가 정한 사람 정보가 있는 것만 사람마다 한 번 모은다. 사람 정보가 없는 연결(에이전트 등)은 빠진다(AG-9) */
 export function othersOf(
   states: Map<number, Record<string, unknown>>,
@@ -25,11 +33,10 @@ export function othersOf(
 ): PresencePeer[] {
   const byId = new Map<string, PresencePeer>();
   for (const [clientId, state] of states) {
-    const user = PresenceUser.safeParse(state[USER_FIELD]);
-    if (clientId !== ownClientId && user.success && user.data.id !== selfId) {
-      const editing =
-        (byId.get(user.data.id)?.editing ?? false) || isEditing(state);
-      byId.set(user.data.id, { ...user.data, editing });
+    const user = presenceUserOf(state);
+    if (clientId !== ownClientId && user && user.id !== selfId) {
+      const editing = (byId.get(user.id)?.editing ?? false) || isEditing(state);
+      byId.set(user.id, { ...user, editing });
     }
   }
   return [...byId.values()];
