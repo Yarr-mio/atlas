@@ -10,6 +10,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
 } from '@xyflow/react';
+import type { CanvasNodeView } from '@polaris/doc-model';
 import { type ReactNode, type Ref, useCallback, useMemo } from 'react';
 import type * as Y from 'yjs';
 import {
@@ -53,6 +54,8 @@ export interface CanvasProps {
   doc: Y.Doc;
   /** 노드 내용. 단순 렌더 배율(LOD_ZOOM) 아래에서는 부르지 않는다 */
   renderNode: RenderCanvasNode;
+  /** 자동 배치 편집기(IA)가 계산한 노드 자리 · 크기. 주면 문서 위치 대신 쓰고 끌어 옮길 수 없다 */
+  nodes?: readonly CanvasNodeView[];
   edges?: readonly CanvasEdgeView[];
   onConnect?: (connection: CanvasConnection) => void;
   /** 끄는 동안 놓을 수 있는 연결점인지. 막힌 곳에는 놓아도 onConnect가 불리지 않는다 */
@@ -125,7 +128,7 @@ function CanvasViewBinding({
 }
 
 function CanvasFlow(props: CanvasFlowProps) {
-  const { toolbar, count, onDeleteEdge } = props;
+  const { toolbar, count, onDeleteEdge, nodes } = props;
   const { flow, validate, edgeActions } = useFlowProps(props);
 
   return (
@@ -143,6 +146,7 @@ function CanvasFlow(props: CanvasFlowProps) {
         fitViewOptions={FIT_VIEW_OPTIONS}
         onlyRenderVisibleElements
         panOnScroll
+        nodesDraggable={nodes === undefined}
         selectionKeyCode={null}
         multiSelectionKeyCode={null}
         deleteKeyCode={onDeleteEdge ? DELETE_KEYS : null}
