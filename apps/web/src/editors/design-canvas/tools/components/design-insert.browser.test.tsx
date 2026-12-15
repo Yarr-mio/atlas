@@ -49,7 +49,7 @@ describe('디자인 캔버스 빈 화면 · 프레임 추가 (CV-E · CV-2 · AC
   beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
   afterAll(() => page.viewport(original.width, original.height));
 
-  it('빈 캔버스는 가운데 안내와 `프레임 추가 ⌄`, 도구 모음이 있고 오른쪽 패널은 없다. 고른 크기 4종이 빈 자리 최상위에 생긴다', async () => {
+  it('빈 캔버스는 가운데 안내와 `프레임 추가 ⌄`, 도구 모음이 있고 오른쪽 패널은 없다. 빈 캔버스 단추 · 도구 모음 프레임 도구로 고른 크기 4종이 빈 자리 최상위에 생긴다', async () => {
     const { screen, docs } = await renderCollabDesignCanvas(() => undefined);
     const scope = screen.getByTestId('a');
     const empty = scope.getByRole('heading', {
@@ -73,11 +73,14 @@ describe('디자인 캔버스 빈 화면 · 프레임 추가 (CV-E · CV-2 · AC
       .toBeDisabled();
 
     const [first, ...rest] = FRAME_PRESETS;
-    await scope.getByRole('button', { name: '프레임 추가' }).last().click();
+    await scope.getByRole('button', { name: '프레임 추가' }).click();
     await page.getByRole('menuitem', { name: frameSizeText(first) }).click();
     await expect.element(empty).not.toBeInTheDocument();
+    const frameTool = scope
+      .getByRole('toolbar', { name: '디자인 도구' })
+      .getByRole('button', { name: '프레임', exact: true });
     for (const preset of rest) {
-      await scope.getByRole('button', { name: '프레임 추가' }).first().click();
+      await frameTool.click();
       await page.getByRole('menuitem', { name: frameSizeText(preset) }).click();
     }
 

@@ -1,5 +1,5 @@
 import { Frame } from 'lucide-react';
-import { AddFrameMenu } from '@/editors/design-canvas/tools/components/CanvasTopBar';
+import { AddFrameMenu } from '@/editors/design-canvas/tools/components/AddFrameMenu';
 import type { FramePreset } from '@/editors/design-canvas/lib/frame-presets';
 
 /** 빈 디자인 캔버스(CV-E · C25-1): 가운데 안내와 `프레임 추가 ⌄`. 도구 모음은 그대로 */

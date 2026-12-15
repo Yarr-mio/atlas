@@ -86,4 +86,23 @@ describe('디자인 캔버스 막대 배치 (W07-fix2 · X2)', () => {
       expect(overlaps(tool, topBar)).toBe(false);
     }
   });
+
+  it('위 막대는 UI 에셋 · 미리보기 · ?만 있고, 빈 캔버스 가운데에 `프레임 추가`가 있다', async () => {
+    const { screen } = await renderCollabDesignCanvas(() => undefined);
+    const a = screen.getByTestId('a');
+    const addFrame = a.getByRole('button', { name: '프레임 추가' });
+    await expect.element(addFrame).toBeVisible();
+    expect(addFrame.all()).toHaveLength(1);
+    expect(addFrame.element().closest('.react-flow__panel')).toBeNull();
+    await expect.element(a.getByText('아직 프레임이 없습니다')).toBeVisible();
+    const topBar = a
+      .getByRole('button', { name: '미리보기' })
+      .element()
+      .closest('.react-flow__panel')!;
+    expect(
+      [...topBar.querySelectorAll('button')].map(
+        (each) => each.getAttribute('aria-label') ?? each.textContent,
+      ),
+    ).toEqual(['UI 에셋', '미리보기', '단축키 표']);
+  });
 });
