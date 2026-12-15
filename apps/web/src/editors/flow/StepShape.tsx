@@ -1,5 +1,6 @@
-import type { FlowStepType } from '@polaris/schema';
+import type { FlowStepDesign, FlowStepType } from '@polaris/schema';
 import type { ReactNode } from 'react';
+import { shapeStyle } from '@/editors/flow/step-design-style';
 import { cx } from '@/ui';
 
 /** 선 두께 절반만큼 안쪽에 그려 테두리가 잘리지 않게 한다 */
@@ -23,6 +24,8 @@ interface Box {
   readonly bottom: number;
   readonly width: number;
   readonly height: number;
+  /** 사용자가 고친 모서리 반경(FL-8). 없으면 도형 기본 */
+  readonly radius: number | undefined;
 }
 
 const points = (...pairs: readonly (readonly [number, number])[]) =>
@@ -36,7 +39,7 @@ const SHAPES: Readonly<Record<FlowStepType, (box: Box) => ReactNode>> = {
         y={b.top}
         width={b.width}
         height={b.height}
-        rx={BOX_RADIUS}
+        rx={b.radius ?? BOX_RADIUS}
       />
       <line
         x1={b.left}
@@ -52,7 +55,7 @@ const SHAPES: Readonly<Record<FlowStepType, (box: Box) => ReactNode>> = {
       y={b.top}
       width={b.width}
       height={b.height}
-      rx={BOX_RADIUS}
+      rx={b.radius ?? BOX_RADIUS}
     />
   ),
   decision: (b) => (
@@ -71,7 +74,7 @@ const SHAPES: Readonly<Record<FlowStepType, (box: Box) => ReactNode>> = {
       y={b.top}
       width={b.width}
       height={b.height}
-      rx={b.height / HALF}
+      rx={b.radius ?? b.height / HALF}
     />
   ),
   end: (b) => (
@@ -80,12 +83,18 @@ const SHAPES: Readonly<Record<FlowStepType, (box: Box) => ReactNode>> = {
       y={b.top}
       width={b.width}
       height={b.height}
-      rx={b.height / HALF}
+      rx={b.radius ?? b.height / HALF}
     />
   ),
   process: (b) => (
     <>
-      <rect x={b.left} y={b.top} width={b.width} height={b.height} />
+      <rect
+        x={b.left}
+        y={b.top}
+        width={b.width}
+        height={b.height}
+        rx={b.radius ?? 0}
+      />
       <line
         x1={b.left + PROCESS_BAR}
         y1={b.top}
@@ -154,6 +163,7 @@ export interface StepShapeProps {
   height: number;
   /** 연결선 도구로 고른 출발 단계 */
   highlighted: boolean;
+  design: FlowStepDesign;
 }
 
 /** 단계 유형별 도형(FL-3). 크기는 단계 크기 그대로 */
@@ -162,6 +172,7 @@ export function StepShape({
   width,
   height,
   highlighted,
+  design,
 }: StepShapeProps) {
   const box: Box = {
     left: INSET,
@@ -170,12 +181,14 @@ export function StepShape({
     bottom: height - INSET,
     width: width - INSET * HALF,
     height: height - INSET * HALF,
+    radius: design.cornerRadius,
   };
   return (
     <svg
       aria-hidden
       width={width}
       height={height}
+      style={shapeStyle(design)}
       className={cx(
         'absolute inset-0 fill-surface stroke-[1.5]',
         highlighted

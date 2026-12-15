@@ -1,9 +1,18 @@
 import type { FlowCanvasView } from '@polaris/doc-model';
+import { FlowEdgeRoute } from '@polaris/schema';
 import { useMemo } from 'react';
 import { CanvasEdgeRoute, type CanvasEdgeView } from '@/editors/canvas';
-import { edgeHandles } from '@/editors/flow/edge-handles';
+import { routeHandles } from '@/editors/flow/edge-handles';
 
-/** 흐름 연결선 → 캔버스 직각 선. 두 단계 자리로 연결점 쪽을 고른다(자동 직각) */
+/** 흐름 경로 → 캔버스 선 모양. 부드러운 선만 곡선, 나머지는 직각 */
+const CANVAS_ROUTE: Readonly<Record<FlowEdgeRoute, CanvasEdgeRoute>> = {
+  [FlowEdgeRoute.enum.orthogonal]: CanvasEdgeRoute.Step,
+  [FlowEdgeRoute.enum.horizontal]: CanvasEdgeRoute.Step,
+  [FlowEdgeRoute.enum.vertical]: CanvasEdgeRoute.Step,
+  [FlowEdgeRoute.enum.smooth]: CanvasEdgeRoute.Smooth,
+};
+
+/** 흐름 연결선 → 캔버스 선. 경로 종류와 두 단계 자리로 연결점 쪽을 고른다 */
 export function useFlowEdges(canvas: FlowCanvasView): CanvasEdgeView[] {
   return useMemo(() => {
     const steps = new Map(canvas.steps.map((step) => [step.id, step]));
@@ -13,7 +22,7 @@ export function useFlowEdges(canvas: FlowCanvasView): CanvasEdgeView[] {
       if (!from || !to) {
         return [];
       }
-      const handles = edgeHandles(from, to);
+      const handles = routeHandles(edge.route, from, to);
       return [
         {
           id: edge.id,
@@ -22,7 +31,8 @@ export function useFlowEdges(canvas: FlowCanvasView): CanvasEdgeView[] {
           target: edge.to,
           targetHandle: handles.target,
           label: edge.title,
-          route: CanvasEdgeRoute.Step,
+          route: CANVAS_ROUTE[edge.route],
+          ...(edge.bend ? { bend: edge.bend } : {}),
         },
       ];
     });

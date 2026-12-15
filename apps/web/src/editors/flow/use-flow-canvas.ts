@@ -11,8 +11,14 @@ import { type RefObject, useCallback, useMemo, useState } from 'react';
 import type * as Y from 'yjs';
 import { type CanvasConnection, CanvasPointerTool } from '@/editors/canvas';
 import type { FlowEditorContextValue } from '@/editors/flow/flow-editor-context';
-import { FlowPointerTool, type FlowTool } from '@/editors/flow/flow-tools';
+import type { FlowSelectionContextValue } from '@/editors/flow/flow-selection-context';
+import {
+  FlowPlaceTool,
+  FlowPointerTool,
+  type FlowTool,
+} from '@/editors/flow/flow-tools';
 import { useFlowConnector } from '@/editors/flow/use-flow-connector';
+import { useFlowEdgeEdit } from '@/editors/flow/use-flow-edge-edit';
 import { useFlowEdges } from '@/editors/flow/use-flow-edges';
 import { useFlowEditing } from '@/editors/flow/use-flow-editing';
 import { useFlowInteractions } from '@/editors/flow/use-flow-interactions';
@@ -111,6 +117,27 @@ function useFlowTool(
   return { tool, setTool, chooseTool, connector };
 }
 
+/** 패널 · 작은 막대가 쓰는 선택 문맥 */
+function useSelectionContext(
+  selection: ReturnType<typeof useFlowSelection>,
+  { setTool, connector }: FlowTools,
+  requestDelete: () => void,
+): FlowSelectionContextValue {
+  const { selectedIds, clear } = selection;
+  const { begin } = connector;
+  const connectFrom = useCallback(
+    (stepId: string) => {
+      setTool(FlowPlaceTool.Connector);
+      begin(stepId);
+    },
+    [setTool, begin],
+  );
+  return useMemo(
+    () => ({ selectedIds, clear, connectFrom, requestDelete }),
+    [selectedIds, clear, connectFrom, requestDelete],
+  );
+}
+
 const toPointerTool = (tool: FlowTool): CanvasPointerTool =>
   tool === FlowPointerTool.Hand
     ? CanvasPointerTool.Hand
@@ -139,6 +166,12 @@ export function useFlowCanvas({
   });
   const edges = useFlowEdges(content.canvas);
   const connect = useFlowConnect(doc, undoOrigin, selection.select);
+  const edgeEdit = useFlowEdgeEdit(doc, undoOrigin);
+  const selectionContext = useSelectionContext(
+    selection,
+    tools,
+    interactions.deletion.request,
+  );
   const context = useFlowContext({
     doc,
     undoOrigin,
@@ -149,6 +182,7 @@ export function useFlowCanvas({
   });
   return {
     context,
+    selectionContext,
     canvas: content.canvas,
     tool: tools.tool,
     chooseTool: tools.chooseTool,
@@ -160,6 +194,7 @@ export function useFlowCanvas({
       selectNodes: content.selectNodes,
       edges,
       ...connect,
+      ...edgeEdit,
       selectedIds: selection.selectedIds,
       onSelectedIdsChange: selection.setSelectedIds,
       pointerTool: toPointerTool(tools.tool),

@@ -1,4 +1,4 @@
-import type { FlowStepView } from '@polaris/doc-model';
+import { FLOW_STEP_LABEL, type FlowStepView } from '@polaris/doc-model';
 import {
   CANVAS_DRAG_HANDLE_CLASS,
   CanvasHandle,
@@ -7,7 +7,9 @@ import {
 import { useFlowEditor } from '@/editors/flow/flow-editor-context';
 import { FlowPlaceTool } from '@/editors/flow/flow-tools';
 import { LabelEditor } from '@/editors/flow/LabelEditor';
+import { StepBar } from '@/editors/flow/StepBar';
 import { StepShape } from '@/editors/flow/StepShape';
+import { textStyle } from '@/editors/flow/step-design-style';
 import { cx } from '@/ui';
 
 const SIDE_LABEL: Readonly<Record<CanvasHandleSide, string>> = {
@@ -27,7 +29,7 @@ export function FlowStepNode({ step }: { step: FlowStepView }) {
   const { tool, editing, startEditing, finishEditing } = useFlowEditor();
   const { connectorStart, pickConnector } = useFlowEditor();
   const isEditing = editing?.id === step.id;
-  const name = step.title === '' ? step.stepType : step.title;
+  const name = step.title === '' ? FLOW_STEP_LABEL[step.stepType] : step.title;
   return (
     <div
       role="group"
@@ -42,6 +44,7 @@ export function FlowStepNode({ step }: { step: FlowStepView }) {
         width={step.width}
         height={step.height}
         highlighted={connectorStart === step.id}
+        design={step.design}
       />
       <div className="absolute inset-0 flex items-center justify-center px-4 text-center text-body-sm font-medium whitespace-pre-wrap text-text">
         {isEditing ? (
@@ -53,7 +56,9 @@ export function FlowStepNode({ step }: { step: FlowStepView }) {
             className="w-full text-center"
           />
         ) : (
-          step.title
+          <span className="w-full" style={textStyle(step.design)}>
+            {step.title}
+          </span>
         )}
       </div>
       {SIDES.map((side) => (
@@ -64,6 +69,7 @@ export function FlowStepNode({ step }: { step: FlowStepView }) {
           label={`${name} ${SIDE_LABEL[side]} 연결점`}
         />
       ))}
+      <StepBar step={step} />
     </div>
   );
 }
