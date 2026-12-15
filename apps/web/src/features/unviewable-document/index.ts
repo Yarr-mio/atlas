@@ -1,4 +1,4 @@
 export {
   TeamlessUnviewableDocument,
   UnviewableDocument,
-} from '@/features/unviewable-document/UnviewableDocument';
+} from '@/features/unviewable-document/components/UnviewableDocument';
