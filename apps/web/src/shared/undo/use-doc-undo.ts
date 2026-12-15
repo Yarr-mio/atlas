@@ -9,6 +9,7 @@ import {
   UndoAction,
   undoActionOf,
 } from '@/shared/undo/undo-shortcut';
+import { registerUndoManager } from '@/shared/undo/undo-steps';
 
 /**
  * 문서를 여는 동안 ⌘Z / ⌘⇧Z로 내 변경을 되돌린다(C-10, 버튼 없음).
@@ -22,6 +23,7 @@ export function useDocUndo(
 
   useEffect(() => {
     const manager = createDocUndoManager(doc, origin);
+    const unregister = registerUndoManager(origin, manager);
     const onKeyDown = (event: KeyboardEvent) => {
       const action = undoActionOf(event);
       if (
@@ -41,6 +43,7 @@ export function useDocUndo(
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
+      unregister();
       manager.destroy();
     };
   }, [doc, origin, scope]);

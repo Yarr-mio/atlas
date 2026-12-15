@@ -1,4 +1,4 @@
-/** 프레임 크기 목록(CV-2 · CV+1) */
+/** 프레임 크기 목록(CV-2 · CV+1). 프레임 추가 메뉴(tools/) · 프레임 속성 크기 칸(panel/)이 함께 쓴다 */
 export const FRAME_PRESETS = [
   { value: 'mobile_s', label: '모바일 S', width: 360, height: 800 },
   { value: 'mobile', label: '모바일', width: 390, height: 844 },

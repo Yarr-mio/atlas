@@ -11,7 +11,7 @@ import {
   type FrameSizeChoice,
   frameSizeChoice,
   sizeText,
-} from '@/editors/design-canvas/panel/lib/frame-presets';
+} from '@/editors/design-canvas/lib/frame-presets';
 import { Input, Select, type SelectOption } from '@/ui';
 
 const SIZE_OPTIONS: SelectOption<FrameSizeChoice>[] = [

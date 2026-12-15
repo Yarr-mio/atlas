@@ -22,7 +22,7 @@ import {
   type ItemValue,
 } from './structure.ts';
 
-/** 종류 이름(레이어 열 · 패널 종류 칸). 프레임의 처음 이름 "프레임 N"에도 쓴다 */
+/** 종류 이름(레이어 열 · 패널 종류 칸) */
 export const SCREEN_NODE_LABEL: Readonly<Record<ScreenNodeType, string>> = {
   frame: '프레임',
   group: '그룹',
@@ -49,7 +49,7 @@ export interface AddScreenNodeInput {
   /** 살아 있는 프레임 · 그룹, null이면 최상위 */
   readonly parent: string | null;
   readonly rect: ScreenRect;
-  /** 없으면 프레임은 "프레임 N", 나머지는 빈 이름(이름 붙이지 않은 요소) */
+  /** 없으면 프레임은 "화면 N"(C10), 나머지는 빈 이름(이름 붙이지 않은 요소) */
   readonly name?: string;
   /** 직선 · 화살표 · 자유선. 없으면 상자 왼쪽 위 → 오른쪽 아래 */
   readonly points?: readonly ScreenPoint[];
@@ -72,11 +72,14 @@ export function assertScreenRect(rect: Partial<ScreenRect>): void {
   }
 }
 
+/** 새 프레임 처음 이름 "화면 N"(N = 프레임 수 + 1, C10) */
+const NEW_FRAME_NAME = '화면';
+
 function nextFrameName(doc: Y.Doc): string {
   const frames = selectScreenNodes(doc).filter(
     (node) => node.type === ScreenNodeType.enum.frame,
   );
-  return `${SCREEN_NODE_LABEL.frame} ${frames.length + 1}`;
+  return `${NEW_FRAME_NAME} ${frames.length + 1}`;
 }
 
 function typeFields(input: AddScreenNodeInput): ItemFields {
