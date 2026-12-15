@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { DocItem, DocumentContent } from './document.ts';
 import { FlowStepDesign } from './flow.ts';
+import { ProjectParam } from './project.ts';
 
 /**
  * 화면 설계 레이어 노드 종류(CV-1 도구 모음과 같다). 프레임 · 그룹은 자식을 담고,
@@ -181,6 +182,8 @@ export type ScreenClipNode = z.infer<typeof ScreenClipNode>;
 /** 복사 · 잘라내기로 클립보드에 쓰는 내용(JSON 글자) */
 export const ScreenClip = z.object({
   format: z.literal(SCREEN_CLIP_FORMAT),
+  /** 복사한 화면 설계의 팀 · 프로젝트. 붙일 프로젝트와 다르면 이미지 파일을 서버가 복사한다(W06 결정 9) */
+  source: ProjectParam.optional(),
   nodes: z.array(ScreenClipNode).min(1).max(SCREEN_CLIP_MAX_NODES),
 });
 export type ScreenClip = z.infer<typeof ScreenClip>;

@@ -13,7 +13,7 @@ import {
   topScreenNodes,
   ungroupScreenNodes,
 } from '@polaris/doc-model';
-import { ScreenNodeType } from '@polaris/schema';
+import { type ScreenClip, ScreenNodeType } from '@polaris/schema';
 import type * as Y from 'yjs';
 import {
   AlignEdge,
@@ -22,6 +22,10 @@ import {
   distributePreview,
   rowPreview,
 } from '@/editors/design-canvas/commands/lib/arrange';
+import {
+  type PrepareClip,
+  sourcedClip,
+} from '@/editors/design-canvas/commands/lib/clip-assets';
 import {
   clipMemory,
   clipText,
@@ -45,6 +49,7 @@ import {
   topSelected,
   unionBox,
 } from '@/editors/design-canvas/selection';
+import type { AssetTarget } from '@/shared/asset-upload';
 import { asUndoStep, type UndoOrigin } from '@/shared/undo';
 
 /** 보기 배율 바꾸기(CV-28). 공통 캔버스 안에서 건다 */
@@ -66,6 +71,10 @@ export interface CommandEnv {
   readonly startRename: (id: string) => void;
   readonly openShortcuts: () => void;
   readonly zoom: CanvasZoom | null;
+  /** 이 화면 설계의 프로젝트. 복사할 때 클립에 적는다 */
+  readonly assets: AssetTarget | undefined;
+  /** 다른 프로젝트 클립의 이미지를 붙이기 전에 복사한다 */
+  readonly prepareClip: PrepareClip;
 }
 
 /** 붙여넣기 글자(없으면 이 탭에서 마지막 복사)와 여기에 붙여넣기 자리 */
@@ -105,7 +114,7 @@ function writePreview(env: CommandEnv, preview: Preview): boolean {
 function copy(env: CommandEnv): boolean {
   const clip = copyScreenNodes(env.nodes, env.selectedIds);
   if (clip) {
-    clipMemory.write(clipText(clip));
+    clipMemory.write(clipText(sourcedClip(clip, env.assets)));
   }
   return clip !== null;
 }
@@ -127,10 +136,17 @@ function paste(env: CommandEnv, { text, here }: CommandInput): boolean {
     return false;
   }
   const place = pastePlace(env.nodes, clip, here);
-  return select(
-    env,
-    step(env, () => pasteScreenClip(env.doc, clip, place, env.undoOrigin)),
-  );
+  const write = (ready: ScreenClip) =>
+    select(
+      env,
+      step(env, () => pasteScreenClip(env.doc, ready, place, env.undoOrigin)),
+    );
+  const pending = env.prepareClip(clip);
+  if (!pending) {
+    return write(clip);
+  }
+  void pending.then((ready) => ready && write(ready));
+  return true;
 }
 
 function wrap(env: CommandEnv, type: ScreenWrapType): boolean {
