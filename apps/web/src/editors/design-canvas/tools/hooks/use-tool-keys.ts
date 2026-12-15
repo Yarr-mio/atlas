@@ -5,7 +5,6 @@ import {
 } from '@/editors/design-canvas/tools/lib/design-tools';
 import { isEditorTarget } from '@/shared/editor-target';
 
-
 const Key = {
   Escape: 'Escape',
   Enter: 'Enter',
@@ -44,9 +43,7 @@ export interface ToolKeyActions {
 function isCanvasKey(event: KeyboardEvent, scope: Element | null): boolean {
   // 리뷰(2026-12-17): 입력칸 · 창 판정은 shared/editor-target으로 옮기고 이 도구 키만의 차이(⌘ · Ctrl 제외)만 남겼다
   return (
-    !event.metaKey &&
-    !event.ctrlKey &&
-    isEditorTarget(event.target, scope)
+    !event.metaKey && !event.ctrlKey && isEditorTarget(event.target, scope)
   );
 }
 

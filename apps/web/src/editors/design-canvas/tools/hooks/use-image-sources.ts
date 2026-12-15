@@ -1,24 +1,14 @@
 import type { ScreenPoint } from '@polaris/doc-model';
 import { type RefObject, useEffect, useRef } from 'react';
-import type { CanvasView } from '@/editors/canvas';
+import { type CanvasView, visibleCenter } from '@/editors/canvas';
 import { imageFiles } from '@/editors/design-canvas/tools/hooks/use-image-insert';
 import { isEditorTarget } from '@/shared/editor-target';
-
-const HALF = 2;
 
 export interface ImageSourcesInput {
   scope: RefObject<HTMLElement | null>;
   viewRef: RefObject<CanvasView | null>;
   enabled: boolean;
   insert: (files: readonly File[], at: ScreenPoint) => boolean;
-}
-
-/** 보이는 화면 가운데(캔버스 좌표). 붙여넣기 · 이미지 도구가 놓는 자리 */
-export function visibleCenter(view: CanvasView | null): ScreenPoint | null {
-  const box = view?.visibleBox();
-  return box
-    ? { x: box.x + box.width / HALF, y: box.y + box.height / HALF }
-    : null;
 }
 
 const hasFiles = (event: DragEvent) =>
@@ -63,6 +53,7 @@ export function useImageSources({
         return;
       }
       const files = imageFiles(event.clipboardData?.files ?? []);
+      // 리뷰(2026-12-17): visibleCenter를 이 파일에서 canvas/lib/box-center로 옮겼다(흐름도 같이 쓴다)
       const at = visibleCenter(viewRef.current);
       if (files.length > 0 && at && latest.current(files, at)) {
         event.preventDefault();

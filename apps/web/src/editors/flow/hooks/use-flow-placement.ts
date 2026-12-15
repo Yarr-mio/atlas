@@ -2,7 +2,11 @@ import { addFlowNote, addFlowStep } from '@polaris/doc-model';
 import { FlowItemType, type FlowStepType } from '@polaris/schema';
 import { type RefObject, useCallback } from 'react';
 import type * as Y from 'yjs';
-import type { CanvasPoint, CanvasView } from '@/editors/canvas';
+import {
+  type CanvasPoint,
+  type CanvasView,
+  visibleCenter,
+} from '@/editors/canvas';
 import type { FlowEditing } from '@/editors/flow/hooks/flow-editor-context';
 import {
   FlowPlaceTool,
@@ -16,8 +20,6 @@ const NOTE_TYPE = {
   [FlowPlaceTool.Text]: FlowItemType.enum.flow_text,
   [FlowPlaceTool.Memo]: FlowItemType.enum.flow_memo,
 } as const;
-
-const HALF = 2;
 
 /** 막 만든 텍스트 · 메모의 그 자리 편집. initial은 바로 타자로 친 글(빈 글이면 한글 조합 시작) */
 const editingOf = (
@@ -110,14 +112,12 @@ export function useFlowPlacement({
 
   /** 단계 도구를 고른 채 Enter: 보이는 화면 가운데 */
   const placeAtCenter = useCallback((): boolean => {
-    const box = viewRef.current?.visibleBox();
-    if (!box || !isStepTool(tool)) {
+    // 리뷰(2026-12-17): 보이는 화면 가운데 계산을 canvas의 visibleCenter로 바꿨다(디자인 캔버스와 같은 함수)
+    const center = visibleCenter(viewRef.current);
+    if (!center || !isStepTool(tool)) {
       return false;
     }
-    placeStep(tool, {
-      x: box.x + box.width / HALF,
-      y: box.y + box.height / HALF,
-    });
+    placeStep(tool, center);
     return true;
   }, [tool, placeStep, viewRef]);
 

@@ -1,12 +1,5 @@
 import { FlowEdgeRoute } from '@polaris/schema';
-import { CanvasHandleSide } from '@/editors/canvas';
-
-interface Rect {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
+import { boxCenter, type CanvasBox, CanvasHandleSide } from '@/editors/canvas';
 
 export interface EdgeHandles {
   readonly source: CanvasHandleSide;
@@ -30,20 +23,14 @@ const LEFT: EdgeHandles = {
   target: CanvasHandleSide.Right,
 };
 
-const HALF = 2;
-
-const centerOf = (rect: Rect) => ({
-  x: rect.x + rect.width / HALF,
-  y: rect.y + rect.height / HALF,
-});
-
 /**
  * 자동 직각 연결선의 두 끝 연결점(FL-7): 두 단계 가운데를 잇는 방향 중 더 먼 축으로 나가고 들어간다.
  * 아래에 있으면 아래 → 위, 오른쪽에 있으면 오른쪽 → 왼쪽
  */
-export function edgeHandles(source: Rect, target: Rect): EdgeHandles {
-  const from = centerOf(source);
-  const to = centerOf(target);
+export function edgeHandles(source: CanvasBox, target: CanvasBox): EdgeHandles {
+  // 리뷰(2026-12-17): 따로 두던 상자 가운데 계산 · 상자 타입(Rect)을 canvas의 boxCenter · CanvasBox로 바꿨다
+  const from = boxCenter(source);
+  const to = boxCenter(target);
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   if (Math.abs(dy) >= Math.abs(dx)) {
@@ -69,11 +56,11 @@ const opposite: Readonly<Record<CanvasHandleSide, CanvasHandleSide>> = {
  */
 export function routeHandles(
   route: FlowEdgeRoute,
-  source: Rect,
-  target: Rect,
+  source: CanvasBox,
+  target: CanvasBox,
 ): EdgeHandles {
-  const from = centerOf(source);
-  const to = centerOf(target);
+  const from = boxCenter(source);
+  const to = boxCenter(target);
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   if (route === FlowEdgeRoute.enum.horizontal) {

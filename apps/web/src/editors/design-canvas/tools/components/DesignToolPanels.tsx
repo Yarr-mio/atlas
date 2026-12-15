@@ -5,10 +5,9 @@ import { EmptyCanvas } from '@/editors/design-canvas/tools/components/EmptyCanva
 import { ImagePicker } from '@/editors/design-canvas/tools/components/ImagePicker';
 import { TextEditorOverlay } from '@/editors/design-canvas/tools/components/TextEditorOverlay';
 import type { ReactNode, RefObject } from 'react';
-import type { CanvasView } from '@/editors/canvas';
+import { type CanvasView, visibleCenter } from '@/editors/canvas';
 import type { DesignToolState } from '@/editors/design-canvas/tools/hooks/use-design-canvas-tools';
 import type { DrawGesture } from '@/editors/design-canvas/tools/hooks/use-draw';
-import { visibleCenter } from '@/editors/design-canvas/tools/hooks/use-image-sources';
 import { DesignTool } from '@/editors/design-canvas/tools/lib/design-tools';
 
 /**

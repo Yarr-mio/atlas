@@ -43,15 +43,6 @@ export function intersects(a: Box, b: Box): boolean {
   );
 }
 
-export function boxBetween(a: ScreenPoint, b: ScreenPoint): Box {
-  return {
-    x: Math.min(a.x, b.x),
-    y: Math.min(a.y, b.y),
-    width: Math.abs(b.x - a.x),
-    height: Math.abs(b.y - a.y),
-  };
-}
-
 /** 상자들을 감싸는 상자. 없으면 undefined */
 export function unionBox(boxes: readonly Box[]): Box | undefined {
   if (boxes.length === 0) {

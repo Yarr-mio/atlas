@@ -1,5 +1,6 @@
 import type { ScreenPoint } from '@polaris/doc-model';
 import type { ReactNode } from 'react';
+import { boxCenter } from '@/editors/canvas';
 import {
   MIN_STROKE_POINTS,
   rectBetween,
@@ -19,7 +20,8 @@ interface Drag {
 
 function shapeOf(tool: DrawTool, { first, last, points }: Drag): ReactNode {
   const box = rectBetween(first, last);
-  const mid = { x: box.x + box.width / HALF, y: box.y + box.height / HALF };
+  // 리뷰(2026-12-17): 가운데 계산을 canvas의 boxCenter로 바꿨다
+  const mid = boxCenter(box);
   switch (tool) {
     case DesignTool.Rectangle:
       return <rect {...box} />;

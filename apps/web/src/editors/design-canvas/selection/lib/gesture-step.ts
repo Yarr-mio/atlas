@@ -1,9 +1,7 @@
 import type { ScreenPoint } from '@polaris/doc-model';
 import { moveEndpoint } from '@/editors/design-canvas/selection/lib/endpoint';
-import {
-  boxBetween,
-  unionBox,
-} from '@/editors/design-canvas/selection/lib/geometry';
+import { unionBox } from '@/editors/design-canvas/selection/lib/geometry';
+import { rectBetween } from '@/editors/design-canvas/tools';
 import {
   DRAG_DISTANCE,
   type Gesture,
@@ -152,7 +150,8 @@ export function stepGesture(
     case GestureKind.Move:
       return stepMove(gesture, now, ctx);
     case GestureKind.Marquee: {
-      const range = boxBetween(start.canvas, now.canvas);
+      // 리뷰(2026-12-17): 본문이 같던 selection/lib/geometry의 boxBetween을 지우고 그리기의 rectBetween을 쓴다
+      const range = rectBetween(start.canvas, now.canvas);
       return {
         ...gesture,
         range,
