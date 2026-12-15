@@ -209,6 +209,10 @@ export function guidesOf(gesture: Gesture | null): readonly Guide[] {
   return (gesture && 'guides' in gesture && gesture.guides) || [];
 }
 
+/** Option/Alt를 누른 채 옮기는 중인지(CV-12 복제하며 끌기): 원본 대신 복사본 미리보기가 움직인다 */
+export const duplicatingOf = (gesture: Gesture | null): boolean =>
+  gesture?.kind === GestureKind.Move && gesture.at.alt;
+
 /** 끄는 중 이 화면에 덮을 칸 */
 export function previewOf(gesture: Gesture | null): Preview {
   return gesture && 'preview' in gesture ? gesture.preview : NO_PREVIEW;

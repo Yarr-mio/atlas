@@ -4,7 +4,9 @@ import type * as Y from 'yjs';
 import { useCommitPreview } from '@/editors/design-canvas/selection/hooks/use-commit-preview';
 import { useSelectionKeys } from '@/editors/design-canvas/selection/hooks/use-selection-keys';
 import {
+  applyCopyPreview,
   applyPreview,
+  copyPreviewId,
   NO_PREVIEW,
   type Preview,
 } from '@/editors/design-canvas/selection/lib/preview';
@@ -27,13 +29,36 @@ export interface SelectionToolInput {
   duplicateMove?: (preview: Preview, reparents: readonly Reparent[]) => void;
 }
 
+interface DragPreview {
+  readonly preview: Preview;
+  readonly duplicate: boolean;
+}
+
+const NO_DRAG: DragPreview = { preview: NO_PREVIEW, duplicate: false };
+
+/** 끄는 중 그릴 노드: 복제 끌기면 원본은 두고 복사본 미리보기를 더하고, 아니면 옮긴 칸을 덮는다 */
+function shownOf(
+  nodes: readonly ScreenNodeView[],
+  { preview, duplicate }: DragPreview,
+) {
+  return duplicate
+    ? applyCopyPreview(nodes, preview)
+    : applyPreview(nodes, preview);
+}
+
 /**
  * 고르기 · 옮기기 · 크기(W06-05) 상태: 끄는 중 미리보기(이 화면만), 놓을 때 한 번에 쓰기(⌘Z 한 번), 단축키.
- * shown은 미리보기를 덮은 노드라 캔버스 · 노드 그리기에 쓰고, 문서 계산은 nodes를 쓴다
+ * shown은 미리보기를 덮은 노드라 캔버스 · 노드 그리기에 쓰고, 문서 계산은 nodes를 쓴다.
+ * 복제 끌기 중에는 원본이 제자리에 있고 복사본 미리보기가 움직이며 선택 테두리도 복사본에 그린다(결정 10)
  */
 export function useSelectionTool(input: SelectionToolInput) {
   const { doc, undoOrigin, nodes, selectedIds, setSelected, active } = input;
-  const [preview, setPreview] = useState<Preview>(NO_PREVIEW);
+  const [drag, setDrag] = useState<DragPreview>(NO_DRAG);
+  const setPreview = useCallback(
+    (preview: Preview, options?: CommitOptions) =>
+      setDrag({ preview, duplicate: options?.duplicate ?? false }),
+    [],
+  );
   const write = useCommitPreview(doc, undoOrigin);
   const { duplicateMove } = input;
   const commit = useCallback(
@@ -54,13 +79,21 @@ export function useSelectionTool(input: SelectionToolInput) {
     commit,
     active,
   });
-  const shown = useMemo(() => applyPreview(nodes, preview), [nodes, preview]);
+  const shown = useMemo(() => shownOf(nodes, drag), [nodes, drag]);
+  const outlinedIds = useMemo(
+    () =>
+      drag.duplicate
+        ? new Set([...selectedIds].map(copyPreviewId))
+        : selectedIds,
+    [drag.duplicate, selectedIds],
+  );
   const shownById = useMemo(
     () => new Map(shown.map((node) => [node.id, node])),
     [shown],
   );
   const layer: SelectionLayerProps = {
     shown,
+    outlinedIds,
     nodes,
     selectedIds,
     setSelected,

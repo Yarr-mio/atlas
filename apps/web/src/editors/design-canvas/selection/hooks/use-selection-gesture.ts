@@ -3,6 +3,7 @@ import { useReactFlow } from '@xyflow/react';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { absoluteBoxes } from '@/editors/design-canvas/selection/lib/geometry';
 import {
+  duplicatingOf,
   finishGesture,
   guidesOf,
   previewOf,
@@ -44,7 +45,8 @@ export interface SelectionGestureInput {
   nodes: readonly ScreenNodeView[];
   selectedIds: ReadonlySet<string>;
   setSelected: (ids: ReadonlySet<string>) => void;
-  setPreview: (preview: Preview) => void;
+  /** 끄는 중 미리보기. duplicate면 원본은 두고 복사본 미리보기를 옮긴다 */
+  setPreview: (preview: Preview, options?: CommitOptions) => void;
   commit: (
     preview: Preview,
     reparents: readonly Reparent[],
@@ -52,7 +54,7 @@ export interface SelectionGestureInput {
   ) => void;
 }
 
-/** 놓을 때 쓰기 방식. duplicate: Option/Alt를 누른 채 옮겼다(CV-12 복제하며 끌기) */
+/** 미리보기 · 놓을 때 쓰기 방식. duplicate: Option/Alt를 누른 채 옮겼다(CV-12 복제하며 끌기) */
 export interface CommitOptions {
   readonly duplicate?: boolean;
 }
@@ -145,7 +147,9 @@ function gestureSession({ latest, toCanvas, zoom, setOverlay }: Listeners) {
   let ctx: GestureContext | null = null;
   const pointerOf = (event: MouseEvent) => pointerAt(event, toCanvas);
   const show = (next: Gesture | null) => {
-    latest.current.setPreview(previewOf(next));
+    latest.current.setPreview(previewOf(next), {
+      duplicate: duplicatingOf(next),
+    });
     setOverlay(
       next ? { marquee: marqueeOf(next), guides: guidesOf(next) } : NO_OVERLAY,
     );
