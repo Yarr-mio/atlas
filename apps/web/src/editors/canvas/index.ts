@@ -1,5 +1,9 @@
 export { Canvas, type CanvasProps } from '@/editors/canvas/Canvas';
 export {
+  CanvasDropZone,
+  type CanvasDropZoneProps,
+} from '@/editors/canvas/CanvasDropZone';
+export {
   CanvasHandle,
   type CanvasHandleProps,
   CanvasHandleSide,

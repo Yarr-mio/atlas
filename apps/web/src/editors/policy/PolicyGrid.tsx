@@ -11,6 +11,7 @@ import {
   spanMap,
 } from '@/editors/policy/grid-layout';
 import { headerToneClass } from '@/editors/policy/policy-tones';
+import { RowDropZone } from '@/editors/policy/relations/RowDropZone';
 import { RowEdgeCell } from '@/editors/policy/RowEdgeCell';
 import { RowNumberCell } from '@/editors/policy/RowNumberCell';
 import { useTableCard } from '@/editors/policy/table-card-context';
@@ -87,6 +88,7 @@ export function PolicyGrid({ onKeyDown }: PolicyGridProps) {
               />
             ) : null;
           })}
+          <RowDropZone row={row} index={rowIndex} />
           <RowEdgeCell row={row} index={rowIndex} line={edge} />
         </div>
       ))}

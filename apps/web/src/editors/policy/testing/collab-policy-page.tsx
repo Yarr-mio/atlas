@@ -1,9 +1,10 @@
-import { StrictMode, useEffect, useRef } from 'react';
+import { StrictMode, useEffect, useRef, useState } from 'react';
 import { expect, inject } from 'vitest';
 import { render } from 'vitest-browser-react';
 import type * as Y from 'yjs';
 import { PolicyEditor } from '@/editors/policy/PolicyEditor';
 import { CollabAwarenessProvider, useCollabDocument } from '@/shared/collab';
+import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
 
 const BOX = { width: 1200, height: 760 };
@@ -14,8 +15,8 @@ export interface CollabPolicyPageProps {
 }
 
 /**
- * 실제 문서 화면(DocumentSession)과 같은 조건: Hocuspocus provider로 연 문서 + awareness(커서 · 편집 중 알림)
- * + 공통 ⌘Z 안에 정책 편집기를 둔다
+ * 실제 문서 화면(DocumentSession · DocumentLayout)과 같은 조건: Hocuspocus provider로 연 문서 + awareness(커서 · 편집 중 알림)
+ * + 공통 ⌘Z + 오른쪽 패널 자리(열리면 캔버스 폭을 줄임) 안에 정책 편집기를 둔다
  */
 export function CollabPolicyPage({
   documentId,
@@ -27,6 +28,7 @@ export function CollabPolicyPage({
   );
   const scope = useRef<HTMLDivElement>(null);
   const undoOrigin = useDocUndo(doc, scope);
+  const [panelSlot, setPanelSlot] = useState<HTMLElement | null>(null);
   const { synced } = connection;
   useEffect(() => {
     if (synced) {
@@ -34,10 +36,15 @@ export function CollabPolicyPage({
     }
   }, [synced, doc, onSynced]);
   return (
-    <div ref={scope} style={BOX}>
-      <CollabAwarenessProvider value={awareness}>
-        <PolicyEditor doc={doc} undoOrigin={undoOrigin} />
-      </CollabAwarenessProvider>
+    <div ref={scope} style={BOX} className="flex">
+      <div className="min-w-0 flex-1">
+        <CollabAwarenessProvider value={awareness}>
+          <RightPanelSlotProvider value={panelSlot}>
+            <PolicyEditor doc={doc} undoOrigin={undoOrigin} />
+          </RightPanelSlotProvider>
+        </CollabAwarenessProvider>
+      </div>
+      <div ref={setPanelSlot} className="w-90 shrink-0 empty:hidden" />
     </div>
   );
 }

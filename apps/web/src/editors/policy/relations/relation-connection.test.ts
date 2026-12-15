@@ -4,6 +4,7 @@ import {
   reconnectedEnds,
   relationEdge,
   relationPairOf,
+  rowDropHandle,
   tableHeadHandles,
 } from '@/editors/policy/relations/relation-connection';
 
@@ -39,6 +40,25 @@ describe('관계 연결점 해석', () => {
         sourceHandle: 'T',
         target: 'U',
         targetHandle: 'c',
+      }),
+    ).toBeNull();
+  });
+
+  it('행 놓는 자리(행 전체)는 그 행을 가리키고, 표 머리와 섞이면 막는다(결정 11)', () => {
+    expect(
+      relationPairOf({
+        source: 'T',
+        sourceHandle: 'a',
+        target: 'U',
+        targetHandle: rowDropHandle('c'),
+      }),
+    ).toEqual({ kind: 'row', from: 'a', to: 'c' });
+    expect(
+      relationPairOf({
+        source: 'T',
+        sourceHandle: 'T',
+        target: 'U',
+        targetHandle: rowDropHandle('c'),
       }),
     ).toBeNull();
   });
