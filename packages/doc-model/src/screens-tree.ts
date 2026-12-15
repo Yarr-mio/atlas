@@ -1,6 +1,7 @@
 import {
   SCREEN_CONTAINER_TYPES,
   SCREEN_STROKE_TYPES,
+  ScreenClickAction,
   type ScreenNodeDesign,
   ScreenNodeType,
 } from '@polaris/schema';
@@ -45,6 +46,9 @@ export interface ScreenNodeView {
   readonly screenId?: string;
   readonly screenPath?: string;
   readonly start?: boolean;
+  /** 저장된 클릭 동작 · 대상(CV-32). 그대로 쓰지 말고 screenClickAction으로 읽는다 */
+  readonly clickAction?: 'navigate' | 'back';
+  readonly clickTarget?: string;
 }
 
 interface TreeNode {
@@ -110,6 +114,19 @@ function typeFields(
   return {};
 }
 
+function clickFields(
+  item: ScreenNodeRecord['item'],
+): Pick<ScreenNodeView, 'clickAction' | 'clickTarget'> {
+  const action = ScreenClickAction.safeParse(item.get(ScreenKey.ClickAction));
+  const target = textAt(item, ScreenKey.ClickTarget);
+  return {
+    ...(action.success && action.data !== ScreenClickAction.enum.none
+      ? { clickAction: action.data }
+      : {}),
+    ...(target ? { clickTarget: target } : {}),
+  };
+}
+
 function toView(record: ScreenNodeRecord, place: Place): ScreenNodeView {
   const { id, type, item } = record;
   return {
@@ -122,6 +139,7 @@ function toView(record: ScreenNodeRecord, place: Place): ScreenNodeView {
     width: numberAt(item, ItemKey.Width),
     height: numberAt(item, ItemKey.Height),
     design: screenDesignOf(item),
+    ...clickFields(item),
     ...typeFields(record),
   };
 }

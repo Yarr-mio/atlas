@@ -10,6 +10,8 @@ import { ScreenNode } from '@/editors/design-canvas/components/ScreenNode';
 import { DesignCanvasContext } from '@/editors/design-canvas/hooks/design-canvas-context';
 import { LayerPanel } from '@/editors/design-canvas/layers';
 import { selectDesignCanvasNodes } from '@/editors/design-canvas/lib/canvas-nodes';
+import { ScreenPanel } from '@/editors/design-canvas/panel/components/ScreenPanel';
+import { ScreenPanelContext } from '@/editors/design-canvas/panel/hooks/screen-panel-context';
 import { useDocSelector } from '@/shared/collab';
 import type { UndoOrigin } from '@/shared/undo';
 
@@ -27,8 +29,8 @@ function countText(nodes: readonly ScreenNodeView[]): string {
 
 /**
  * 디자인 캔버스(CV · C05): 공통 캔버스 위에 레이어 트리를 그린다. 프레임 = 부모 노드(자식을 자른다),
- * 레이어 순서 = 겹침 순서. 왼쪽 레이어 열(CV-34)과 캔버스가 같은 선택을 쓴다.
- * 도구 모음(W06-02) · 레이어 열(W06-03) · 오른쪽 패널(W06-04)은 이 폴더 아래 하위 폴더로 붙는다
+ * 레이어 순서 = 겹침 순서. 왼쪽 레이어 열(CV-34) · 캔버스 · 오른쪽 패널이 같은 선택을 쓰고, 하나만 고르면
+ * 오른쪽 패널(CV-30 · 31)이 열린다. 도구 모음(W06-02)은 이 폴더 아래 하위 폴더로 붙는다
  */
 export function DesignCanvasEditor({
   doc,
@@ -43,6 +45,12 @@ export function DesignCanvasEditor({
   const selectedIds = useMemo(
     () => new Set([...selected].filter((id) => byId.has(id))),
     [selected, byId],
+  );
+  const single = selectedIds.size === 1 ? [...selectedIds][0] : undefined;
+  const panelNode = single === undefined ? undefined : byId.get(single);
+  const panel = useMemo(
+    () => ({ doc, undoOrigin, nodes }),
+    [doc, undoOrigin, nodes],
   );
   return (
     <DesignCanvasContext value={byId}>
@@ -64,9 +72,18 @@ export function DesignCanvasEditor({
             count={countText(nodes)}
             selectedIds={selectedIds}
             onSelectedIdsChange={setSelected}
+            keepSelectionVisible
           />
         </div>
       </div>
+      {panelNode && (
+        <ScreenPanelContext value={panel}>
+          <ScreenPanel
+            node={panelNode}
+            onClose={() => setSelected(NO_SELECTION)}
+          />
+        </ScreenPanelContext>
+      )}
     </DesignCanvasContext>
   );
 }
