@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   hasFinalConsonant,
+  withDirectionParticle,
   withObjectParticle,
 } from '@/shared/korean-particle';
 
@@ -32,5 +33,13 @@ describe('한글 받침 · 목적격 조사 (W4-D3)', () => {
     expect(withObjectParticle('개요')).toBe('개요를');
     expect(withObjectParticle('대상 사용자')).toBe('대상 사용자를');
     expect(withObjectParticle('포함 범위')).toBe('포함 범위를');
+  });
+
+  it('방향 조사: ㄹ 아닌 받침이면 으로, 아니면 로', () => {
+    expect(withDirectionParticle('SCR-020 저장함')).toBe('SCR-020 저장함으로');
+    expect(withDirectionParticle('공고 목록')).toBe('공고 목록으로');
+    expect(withDirectionParticle('공고 상세')).toBe('공고 상세로');
+    expect(withDirectionParticle('메일')).toBe('메일로');
+    expect(withDirectionParticle('Home')).toBe('Home로');
   });
 });

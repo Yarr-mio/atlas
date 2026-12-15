@@ -57,6 +57,7 @@ export {
   type DesignSectionProps,
 } from '@/editors/canvas/design-panel/components/DesignSection';
 export {
+  DESIGN_GRID,
   type DesignFieldsProps,
   DesignTextFields,
 } from '@/editors/canvas/design-panel/components/DesignTextFields';
