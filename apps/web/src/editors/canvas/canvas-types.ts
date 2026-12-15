@@ -45,10 +45,11 @@ export interface CanvasSideHandles {
 /** 선 끝 연결점: 연결점 하나 또는 양옆 한 쌍 */
 export type CanvasEdgeHandle = string | CanvasSideHandles;
 
-/** 선 모양: 곡선(기본, 손잡이로 휜다) · 직각(꺾인 선) */
+/** 선 모양: 곡선(기본, 손잡이로 휜다) · 직각(꺾인 선, 가운데를 끌어 꺾임을 옮긴다) · 부드러운 선(손잡이 없는 곡선) */
 export const CanvasEdgeRoute = {
   Curve: 'curve',
   Step: 'step',
+  Smooth: 'smooth',
 } as const;
 export type CanvasEdgeRoute =
   (typeof CanvasEdgeRoute)[keyof typeof CanvasEdgeRoute];
@@ -72,6 +73,7 @@ export interface CanvasEdgeData extends Record<string, unknown> {
   readonly label: string;
   readonly bend: CanvasPoint | undefined;
   readonly labelAt: number | undefined;
+  readonly route: CanvasEdgeRoute;
 }
 
 export type CanvasFlowEdge = Edge<

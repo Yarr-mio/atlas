@@ -32,7 +32,7 @@ export const CANVAS_DRAG_HANDLE_CLASS = 'canvas-drag-handle';
 
 export const CANVAS_NODE_TYPE = 'canvas';
 export const CANVAS_EDGE_TYPE = 'canvas';
-/** 직각 꺾인 선(사용자 흐름 자동 직각) */
+/** 사용자 흐름 선: 직각 · 부드러운 선(CanvasStepEdge) */
 export const CANVAS_STEP_EDGE_TYPE = 'canvas-step';
 
 /** ↗ 이동(POL-9): 그 노드를 보여 주는 시간(ms) */

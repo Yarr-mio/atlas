@@ -56,6 +56,7 @@ const EDGE_TYPE_OF: Readonly<Record<CanvasEdgeRoute, CanvasFlowEdge['type']>> =
   {
     [CanvasEdgeRoute.Curve]: CANVAS_EDGE_TYPE,
     [CanvasEdgeRoute.Step]: CANVAS_STEP_EDGE_TYPE,
+    [CanvasEdgeRoute.Smooth]: CANVAS_STEP_EDGE_TYPE,
   };
 
 function toFlowEdge(
@@ -63,6 +64,7 @@ function toFlowEdge(
   selected: boolean,
   sides: EdgeSides,
 ): CanvasFlowEdge {
+  const route = edge.route ?? CanvasEdgeRoute.Curve;
   const sourceHandle = handleOf(edge.sourceHandle, sides.source);
   const targetHandle = handleOf(edge.targetHandle, sides.target);
   return {
@@ -71,8 +73,13 @@ function toFlowEdge(
     target: edge.target,
     ...(sourceHandle === undefined ? {} : { sourceHandle }),
     ...(targetHandle === undefined ? {} : { targetHandle }),
-    type: EDGE_TYPE_OF[edge.route ?? CanvasEdgeRoute.Curve],
-    data: { label: edge.label ?? '', bend: edge.bend, labelAt: edge.labelAt },
+    type: EDGE_TYPE_OF[route],
+    data: {
+      label: edge.label ?? '',
+      bend: edge.bend,
+      labelAt: edge.labelAt,
+      route,
+    },
     selected,
     reconnectable: selected,
     markerEnd: ARROW,
