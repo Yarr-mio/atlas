@@ -15,11 +15,11 @@ import * as Y from 'yjs';
 import { IaEditor } from '@/editors/ia';
 import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 const VIEWPORT = { width: 1440, height: 900 };
 const BOX = { width: 1400, height: 760 };
 const PANEL_WIDTH = 360;
-const undoKeys = '{Control>}z{/Control}';
 const EVENT = '이벤트';
 
 /** 문서 화면처럼 오른쪽 패널 자리를 둔다(DocumentLayout) */
@@ -240,7 +240,7 @@ describe('IA 편집기', () => {
     expect(selectIaNodes(doc)[1]!.parent).toBe(root);
     expect(selectIaLinks(doc)).toEqual([]);
 
-    await userEvent.keyboard(undoKeys);
+    await userEvent.keyboard(UNDO_KEYS);
     expect(titles(doc)).toEqual(['알림톡', '홈', '공지', '마이']);
     expect(selectIaLinks(doc)).toHaveLength(1);
   });
@@ -252,7 +252,7 @@ describe('IA 편집기', () => {
     await screen.getByRole('button', { name: '항목', exact: true }).click();
     await vi.waitFor(() => expect(titles(doc)).toHaveLength(5));
     await userEvent.keyboard('{Escape}');
-    await userEvent.keyboard(undoKeys);
+    await userEvent.keyboard(UNDO_KEYS);
     expect(titles(doc)).toEqual(['알림톡', '홈', '공지', '마이']);
   });
 

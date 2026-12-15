@@ -12,6 +12,7 @@ import {
   seedPanelDoc as seed,
 } from '@/editors/design-canvas/testing/panel-fixture';
 import { WEB_FONTS } from '@/shared/fonts';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 const VIEWPORT = { width: 1280, height: 900 };
 const NEW_WIDTH = 220;
@@ -25,7 +26,6 @@ const HEX_DIGITS = 2;
 const pickedHex = `#${[PICKED.r, PICKED.g, PICKED.b]
   .map((channel) => channel.toString(HEX_BASE).padStart(HEX_DIGITS, '0'))
   .join('')}`;
-const UNDO_KEYS = '{Control>}z{/Control}';
 
 describe('디자인 캔버스 오른쪽 패널 (CV-30 · 31 · 32)', () => {
   const original = { width: window.innerWidth, height: window.innerHeight };

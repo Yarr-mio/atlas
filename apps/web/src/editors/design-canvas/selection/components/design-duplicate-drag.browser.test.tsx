@@ -14,9 +14,9 @@ import {
   flowNode,
   waitForNode,
 } from '@/editors/design-canvas/testing/canvas-pointer';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 const VIEWPORT = { width: 1400, height: 1000 };
-const UNDO = '{Control>}z{/Control}';
 const ALT_MOVE = { x: 140, y: 60 };
 const NODE_SELECTOR = '.react-flow__node';
 
@@ -91,7 +91,7 @@ describe('디자인 캔버스 복제 끌기 모습 (W07-fix3 · 결정 10)', () 
       .element(rowOf(scope, 'M').nth(1))
       .toHaveAttribute('aria-selected', 'true');
 
-    await userEvent.keyboard(UNDO);
+    await userEvent.keyboard(UNDO_KEYS);
     await vi.waitFor(() => expect(named(doc, 'M')).toHaveLength(1));
     expect(viewOf(doc, seeded.memo)).toMatchObject({ x: MEMO.x, y: MEMO.y });
   });

@@ -8,10 +8,10 @@ import { type Locator, page, userEvent } from 'vitest/browser';
 import type * as Y from 'yjs';
 import { addNode } from '@/editors/design-canvas/testing/add-node';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 const VIEWPORT = { width: 1280, height: 900 };
 const DRAG_STEPS = 10;
-const UNDO_KEYS = '{Control>}z{/Control}';
 /** 행(28px) 안 세로 자리: 위 가장자리 · 가운데 · 아래 가장자리 */
 const ROW_TOP = 3;
 const ROW_MIDDLE = 14;

@@ -12,6 +12,7 @@ import { page, userEvent } from 'vitest/browser';
 import type * as Y from 'yjs';
 import { CELL_MENU_ITEMS } from '@/editors/policy/lib/cell-block-setup';
 import { renderCollabPolicy } from '@/editors/policy/testing/collab-policy-page';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 const N = PrdNodeType.enum;
 const VIEWPORT = { width: 1280, height: 900 };
@@ -19,7 +20,6 @@ const CELL = '1행 정책명';
 const LAST_ITEM = '인라인 코드';
 /** 표에서 먼 캔버스 빈 자리 */
 const BLANK_SPOT = { x: 1100, y: 700 };
-const undoKeys = '{Control>}z{/Control}';
 
 /** 표 하나 + 행 둘(실행 취소 대상이 아니게 origin 없이) */
 function seedTable(doc: Y.Doc): string {
@@ -177,7 +177,7 @@ describe('정책 셀 블록 편집(POL-21)', () => {
     const name = tableOf(doc, tableId).columns[1]!;
     expect(tableOf(doc, tableId).rows[0]!.cells[name.id]).toBe('가입 조건');
 
-    await userEvent.keyboard(undoKeys);
+    await userEvent.keyboard(UNDO_KEYS);
     await vi.waitFor(() =>
       expect(tableOf(doc, tableId).rows[0]!.cells[name.id]).toBeUndefined(),
     );

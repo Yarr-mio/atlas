@@ -8,9 +8,9 @@ import {
   renderEditor,
   seededDoc,
   stepsOf,
-  UNDO_KEYS,
   useDesktopViewport,
 } from '@/editors/flow/testing/flow-editor-fixture';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 describe('사용자 흐름 연결선 · 선택', () => {
   useDesktopViewport();

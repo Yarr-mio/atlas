@@ -20,9 +20,9 @@ import {
   zoomOf,
 } from '@/editors/design-canvas/testing/canvas-pointer';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 const VIEWPORT = { width: 1400, height: 1000 };
-const UNDO = '{Control>}z{/Control}';
 const ALT_MOVE = { x: 120, y: 0 };
 /** 가이드 거리 안으로 비켜 끈다(화면 px): 화살표 L 왼쪽 변(x 500)에 붙어야 한다 */
 const SNAP_NUDGE = 3;
@@ -84,7 +84,7 @@ describe('디자인 캔버스 편집 명령 (W06-07 · CV-20 · 21 · 22)', () =
       parent: seeded.frame,
     });
     expect(viewOf(doc, seeded.b).parent).toBe(group);
-    await userEvent.keyboard(UNDO);
+    await userEvent.keyboard(UNDO_KEYS);
     await vi.waitFor(() =>
       expect(viewOf(doc, seeded.a).parent).toBe(seeded.frame),
     );
@@ -180,7 +180,7 @@ describe('디자인 캔버스 편집 명령 (W06-07 · CV-20 · 21 · 22)', () =
     near(pasted.x, here.x);
     near(pasted.y, here.y);
 
-    await userEvent.keyboard(UNDO);
+    await userEvent.keyboard(UNDO_KEYS);
     await vi.waitFor(() => expect(named(doc, 'M')).toHaveLength(0));
     await page.elementLocator(canvas).click({ button: 'right' });
     await menuItem('전체 선택').click();
@@ -210,7 +210,7 @@ describe('디자인 캔버스 편집 명령 (W06-07 · CV-20 · 21 · 22)', () =
       .element(rowOf(scope, 'M').nth(1))
       .toHaveAttribute('aria-selected', 'true');
 
-    await userEvent.keyboard(UNDO);
+    await userEvent.keyboard(UNDO_KEYS);
     await vi.waitFor(() => expect(named(doc, 'M')).toHaveLength(1));
     expect(viewOf(doc, seeded.memo)).toMatchObject({ x: MEMO.x, y: MEMO.y });
   });

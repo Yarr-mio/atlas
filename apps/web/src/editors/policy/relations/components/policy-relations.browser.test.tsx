@@ -15,6 +15,7 @@ import * as Y from 'yjs';
 import { PolicyEditor } from '@/editors/policy';
 import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 const VIEWPORT = { width: 1440, height: 900 };
 const BOX = { width: 1400, height: 760 };
@@ -24,7 +25,6 @@ const BEND_DRAG = { x: 0, y: 60 };
 /** 오른쪽에 떨어진 표 자리 · 선 끝과 연결점 가운데의 허용 오차(px) */
 const FAR_RIGHT = 1200;
 const END_TOLERANCE = 3;
-const undoKeys = '{Control>}z{/Control}';
 
 /** 문서 화면처럼 오른쪽 패널 자리를 둔다(DocumentLayout) */
 function Editor({ doc }: { doc: Y.Doc }) {
@@ -235,7 +235,7 @@ describe('정책 관계선', () => {
     await screen.getByRole('button', { name: '연결 삭제' }).click();
     expect(relationsOf(doc)).toHaveLength(0);
     await expect.element(name).not.toBeInTheDocument();
-    await userEvent.keyboard(undoKeys);
+    await userEvent.keyboard(UNDO_KEYS);
     await vi.waitFor(() => expect(relationsOf(doc)).toHaveLength(1));
   });
 

@@ -18,9 +18,9 @@ import {
   waitForNode,
   zoomOf,
 } from '@/editors/design-canvas/testing/canvas-pointer';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 const VIEWPORT = { width: 1400, height: 1000 };
-const UNDO = '{Control>}z{/Control}';
 const MOVE = { x: 60, y: 40 };
 const GAP = 30;
 
@@ -132,7 +132,7 @@ describe('디자인 캔버스 옮기기 (W06-05 · CV-12)', () => {
     expect(viewOf(doc, seeded.a).parent).toBe(seeded.frame);
     await expectSelected(scope, ['A', 'B']);
 
-    await userEvent.keyboard(UNDO);
+    await userEvent.keyboard(UNDO_KEYS);
     await vi.waitFor(() => {
       expect(viewOf(doc, seeded.a)).toMatchObject({ x: RECT_A.x, y: RECT_A.y });
       expect(viewOf(doc, seeded.b)).toMatchObject({ x: RECT_B.x, y: RECT_B.y });
@@ -183,7 +183,7 @@ describe('디자인 캔버스 옮기기 (W06-05 · CV-12)', () => {
         y: MEMO.y + 10,
       }),
     );
-    await userEvent.keyboard(UNDO);
+    await userEvent.keyboard(UNDO_KEYS);
     await vi.waitFor(() =>
       expect(viewOf(doc, seeded.memo)).toMatchObject({
         x: MEMO.x + 2,

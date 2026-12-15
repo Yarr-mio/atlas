@@ -11,10 +11,10 @@ import {
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import { frameSizeText } from '@/editors/design-canvas/tools/lib/design-tools';
 import { FRAME_PRESETS } from '@/editors/design-canvas/lib/frame-presets';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 const VIEWPORT = { width: 1280, height: 1000 };
 const FRAME = { x: 0, y: 0, width: 390, height: 600 };
-const UNDO = '{Control>}z{/Control}';
 const ASSETS = { ws: 'acme', projectKey: 'ATLAS' };
 
 const seedFrame = (doc: Y.Doc) =>
@@ -159,7 +159,7 @@ describe('디자인 캔버스 텍스트 (CV-5)', () => {
       .element(scope.getByRole('button', { name: '선택' }))
       .toHaveAttribute('aria-pressed', 'true');
 
-    await userEvent.keyboard(UNDO);
+    await userEvent.keyboard(UNDO_KEYS);
     await vi.waitFor(() => expect(ofType(doc, 'text')).toHaveLength(0));
   });
 
