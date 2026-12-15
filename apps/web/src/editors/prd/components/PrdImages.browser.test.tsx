@@ -15,6 +15,8 @@ const WIDE_IMAGE = 3000;
 const IMAGE_HEIGHT = 10;
 const MEBIBYTE = 1_048_576;
 const OVERSIZED_MEBIBYTES = 11;
+/** 줄이기 · 해시 · 올리기 · 완료 확인 뒤 넣기까지(느린 CI에서 기본 1초를 넘는다, W06-05 CI) */
+const UPLOAD_TIMEOUT_MS = 10_000;
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -95,7 +97,9 @@ describe('이미지 (PRD-12 · LB-4 · AC-PE-34)', () => {
     );
 
     await expect
-      .poll(() => bodyOf(doc, 0).find((node) => node.type === PRD_IMAGE_NODE))
+      .poll(() => bodyOf(doc, 0).find((node) => node.type === PRD_IMAGE_NODE), {
+        timeout: UPLOAD_TIMEOUT_MS,
+      })
       .toMatchObject({ attrs: { assetId: ASSET_ID } });
     expect(calls.map((call) => call.path)).toContain(
       `${ASSETS_PATH}/${ASSET_ID}/complete`,

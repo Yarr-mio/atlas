@@ -132,6 +132,8 @@
   --color-canvas-note-bg: var(--palette-amber-50);
   --color-canvas-note-border: var(--palette-amber-300);
   --color-canvas-proposal: var(--palette-amber-500);
+  /* 디자인 캔버스 정렬 가이드(CV-12): 선택 파랑과 구별되는 빨강 */
+  --color-canvas-guide: var(--palette-red-500);
 
   --color-presence-green: var(--palette-green-600);
   --color-presence-violet: var(--palette-violet-600);

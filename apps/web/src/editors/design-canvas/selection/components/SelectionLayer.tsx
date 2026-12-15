@@ -23,6 +23,10 @@ import {
   RESIZE_HANDLES,
   type ResizeHandle,
 } from '@/editors/design-canvas/selection/lib/resize';
+import {
+  type Guide,
+  GuideAxis,
+} from '@/editors/design-canvas/selection/lib/snap';
 import { cx } from '@/ui';
 
 const HALF = 2;
@@ -160,6 +164,36 @@ function MarqueeView({
   );
 }
 
+/** 가이드 선 굵기(화면 px) */
+const GUIDE_THICKNESS = 1;
+
+/** 붙은 정렬 가이드 선(CV-12): 세로선 · 가로선 */
+function GuideLines({
+  guides,
+  viewport,
+}: {
+  guides: readonly Guide[];
+  viewport: Viewport;
+}) {
+  return guides.map((guide) => {
+    const vertical = guide.axis === GuideAxis.X;
+    const box: Box = vertical
+      ? { x: guide.at, y: guide.from, width: 0, height: guide.to - guide.from }
+      : { x: guide.from, y: guide.at, width: guide.to - guide.from, height: 0 };
+    return (
+      <div
+        key={`${guide.axis}:${guide.at}`}
+        data-testid="snap-guide"
+        className="absolute bg-canvas-guide"
+        style={{
+          ...onScreen(box, viewport),
+          [vertical ? 'width' : 'height']: GUIDE_THICKNESS,
+        }}
+      />
+    );
+  });
+}
+
 /** 고른 것의 테두리 상자와, 직선 · 화살표 하나만 골랐으면 그 선 */
 function chromeOf(
   shown: readonly ScreenNodeView[],
@@ -185,7 +219,7 @@ export interface SelectionLayerProps extends SelectionGestureInput {
  */
 export function SelectionLayer({ shown, ...gesture }: SelectionLayerProps) {
   const layer = useRef<HTMLDivElement>(null);
-  const marquee = useSelectionGesture(layer, gesture);
+  const { marquee, guides } = useSelectionGesture(layer, gesture);
   const viewport = useViewport();
   const { boxes, box, line, lineBox } = chromeOf(shown, gesture.selectedIds);
   const chrome = marquee ? null : line && lineBox ? (
@@ -201,6 +235,7 @@ export function SelectionLayer({ shown, ...gesture }: SelectionLayerProps) {
       {marquee && (
         <MarqueeView marquee={marquee} boxes={boxes} viewport={viewport} />
       )}
+      <GuideLines guides={guides} viewport={viewport} />
       {chrome}
     </div>
   );

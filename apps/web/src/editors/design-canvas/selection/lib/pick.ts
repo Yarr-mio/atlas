@@ -58,3 +58,83 @@ export function toggled(
   }
   return next;
 }
+
+/** 지금 고른 노드들의 부모(지금 들어와 있는 단계) */
+function levelsOf(
+  byId: ReadonlyMap<string, ScreenNodeView>,
+  selected: ReadonlySet<string>,
+): Set<string | null> {
+  return new Set([...selected].map((id) => byId.get(id)?.parent ?? null));
+}
+
+/**
+ * 누른 노드 → 고를 노드(CV-11): ⌘/Ctrl이면 가장 안쪽 레이어를 바로, 아니면 그룹을 거슬러 올라가되
+ * 지금 들어와 있는 단계(고른 것의 부모)에서 멈춘다. 그룹 안 하나를 고른 채 같은 그룹 안 다른 것을 누르면 그것을 고른다
+ */
+export function pickOf(
+  byId: ReadonlyMap<string, ScreenNodeView>,
+  id: string,
+  { deep, selected }: { deep: boolean; selected: ReadonlySet<string> },
+): string {
+  if (deep) {
+    return id;
+  }
+  const levels = levelsOf(byId, selected);
+  let picked = id;
+  for (
+    let parent = parentOf(byId, picked);
+    parent?.type === ScreenNodeType.enum.group &&
+    !levels.has(byId.get(picked)?.parent ?? null);
+    parent = parentOf(byId, picked)
+  ) {
+    picked = parent.id;
+  }
+  return picked;
+}
+
+/**
+ * 더블클릭으로 한 단계 안쪽(CV-11): 누른 노드의 조상 중 고른 그룹 · 프레임이 있으면 그 바로 아래(누른 노드 쪽) 자식.
+ * 없으면 undefined(그대로)
+ */
+export function stepInto(
+  byId: ReadonlyMap<string, ScreenNodeView>,
+  selected: ReadonlySet<string>,
+  hit: string,
+): string | undefined {
+  let child = byId.get(hit);
+  for (
+    let parent = child ? parentOf(byId, child.id) : undefined;
+    parent;
+    parent = parentOf(byId, parent.id)
+  ) {
+    if (selected.has(parent.id) && child) {
+      return child.id;
+    }
+    child = parent;
+  }
+  return undefined;
+}
+
+/** Enter(CV-11): 고른 그룹 · 프레임의 바로 아래 자식 모두. 자식이 없으면 undefined(그대로) */
+export function childrenOf(
+  nodes: readonly ScreenNodeView[],
+  selected: ReadonlySet<string>,
+): Set<string> | undefined {
+  const children = nodes.filter(
+    (node) => node.parent !== null && selected.has(node.parent),
+  );
+  return children.length > 0
+    ? new Set(children.map((node) => node.id))
+    : undefined;
+}
+
+/** Shift+Enter(CV-11): 고른 것들의 부모. 모두 최상위면 undefined(그대로) */
+export function parentsOf(
+  byId: ReadonlyMap<string, ScreenNodeView>,
+  selected: ReadonlySet<string>,
+): Set<string> | undefined {
+  const parents = [...levelsOf(byId, selected)].filter(
+    (parent): parent is string => parent !== null,
+  );
+  return parents.length > 0 ? new Set(parents) : undefined;
+}

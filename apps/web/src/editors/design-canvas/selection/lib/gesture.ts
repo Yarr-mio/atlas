@@ -14,7 +14,7 @@ import {
 } from '@/editors/design-canvas/selection/lib/geometry';
 import {
   isScreenBackground,
-  selectableOf,
+  pickOf,
   toggled,
 } from '@/editors/design-canvas/selection/lib/pick';
 import {
@@ -23,6 +23,7 @@ import {
   type Preview,
 } from '@/editors/design-canvas/selection/lib/preview';
 import { reparentsAfterMove } from '@/editors/design-canvas/selection/lib/reparent';
+import type { Guide } from '@/editors/design-canvas/selection/lib/snap';
 
 function startMarquee(
   start: PointerAt,
@@ -156,7 +157,11 @@ export function startGesture(
   if (!target.label && isScreenBackground(ctx.nodes, node)) {
     return startMarquee(start, node.id, ctx);
   }
-  return startPress(start, selectableOf(ctx.byId, node.id), ctx);
+  return startPress(
+    start,
+    pickOf(ctx.byId, node.id, { deep: start.meta, selected: ctx.selected }),
+    ctx,
+  );
 }
 
 /** 놓기: 누르기만 했으면 선택만, 끌었으면 문서에 쓸 칸(옮기기는 부모 바꾸기 포함), 범위면 고른 것 */
@@ -197,6 +202,11 @@ function marqueeSelection(gesture: Marqueeing): Set<string> {
       ? [gesture.clickPicks]
       : gesture.picked;
   return gesture.additive ? toggled(gesture.base, picked) : new Set(picked);
+}
+
+/** 끄는 중 붙은 정렬 가이드(CV-12) */
+export function guidesOf(gesture: Gesture | null): readonly Guide[] {
+  return (gesture && 'guides' in gesture && gesture.guides) || [];
 }
 
 /** 끄는 중 이 화면에 덮을 칸 */

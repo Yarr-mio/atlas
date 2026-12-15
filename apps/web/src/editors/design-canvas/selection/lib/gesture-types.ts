@@ -4,6 +4,7 @@ import type { Box } from '@/editors/design-canvas/selection/lib/geometry';
 import type { Preview } from '@/editors/design-canvas/selection/lib/preview';
 import type { Reparent } from '@/editors/design-canvas/selection/lib/reparent';
 import type { ResizeHandle } from '@/editors/design-canvas/selection/lib/resize';
+import type { Guide } from '@/editors/design-canvas/selection/lib/snap';
 
 /** 끌기 종류 */
 export const GestureKind = {
@@ -31,6 +32,10 @@ export interface PointerAt {
   readonly client: ScreenPoint;
   readonly shift: boolean;
   readonly alt: boolean;
+  /** ⌘ 또는 Ctrl: 가장 안쪽 레이어 바로 고르기(CV-11) */
+  readonly meta: boolean;
+  /** Ctrl: 누르는 동안 자동 맞춤 끄기(CV-12) */
+  readonly ctrl: boolean;
 }
 
 /** 누른 곳: 크기 손잡이 · 선 끝점 · 노드(화면 이름표인지) · 빈 곳 */
@@ -50,6 +55,8 @@ export interface GestureContext {
   readonly byId: ReadonlyMap<string, ScreenNodeView>;
   readonly boxes: ReadonlyMap<string, Box>;
   readonly selected: ReadonlySet<string>;
+  /** 지금 배율(가이드에 붙는 화면 거리를 캔버스 거리로 바꾼다) */
+  readonly zoom: number;
 }
 
 interface Base {
@@ -71,6 +78,8 @@ export type Gesture =
       readonly at: PointerAt;
       readonly moving: readonly ScreenNodeView[];
       readonly preview: Preview;
+      /** 붙은 정렬 가이드(CV-12) */
+      readonly guides?: readonly Guide[];
     })
   | (Base & {
       readonly kind: typeof GestureKind.Marquee;
@@ -88,6 +97,7 @@ export type Gesture =
       readonly from: Box;
       readonly resizing: readonly ScreenNodeView[];
       readonly preview: Preview;
+      readonly guides?: readonly Guide[];
     })
   | (Base & {
       readonly kind: typeof GestureKind.End;
