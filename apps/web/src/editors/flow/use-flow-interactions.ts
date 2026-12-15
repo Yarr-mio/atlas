@@ -12,7 +12,10 @@ import { useFlowShortcuts } from '@/editors/flow/use-flow-shortcuts';
 import { usePointerAt } from '@/editors/flow/use-pointer-at';
 import type { UndoOrigin } from '@/shared/undo';
 
-/** 빈 곳 누르기: 연결선 도구면 출발 고르기를 풀고, 아니면 고른 도구로 만든다 */
+/**
+ * 빈 곳 누르기: 연결선 도구면 출발 고르기를 풀고, 아니면 고른 도구로 만든다.
+ * React Flow는 빈 곳 누르기를 알린 뒤 앞 선택을 푸므로, 만들기는 그 해제 뒤로 미뤄야 새 항목이 골라진다(FL-4b)
+ */
 function usePaneClick(
   { tool, connector }: FlowTools,
   placeAt: (at: CanvasPoint) => boolean,
@@ -23,7 +26,7 @@ function usePaneClick(
       if (tool === FlowPlaceTool.Connector) {
         cancel();
       } else {
-        placeAt(at);
+        queueMicrotask(() => placeAt(at));
       }
     },
     [tool, cancel, placeAt],
@@ -38,6 +41,7 @@ export interface FlowInteractionsInput {
   tools: FlowTools;
   selection: ReturnType<typeof useFlowSelection>;
   startEditing: (editing: FlowEditing) => void;
+  continueTyping: (char: string) => boolean;
   isLabeled: (id: string) => boolean;
 }
 
@@ -50,6 +54,7 @@ export function useFlowInteractions({
   tools,
   selection,
   startEditing,
+  continueTyping,
   isLabeled,
 }: FlowInteractionsInput) {
   const viewRef = useRef<CanvasView>(null);
@@ -86,6 +91,7 @@ export function useFlowInteractions({
     startEditing,
     placeAtCenter: placement.placeAtCenter,
     typeText: placement.typeText,
+    continueTyping,
   });
   const onPaneClick = usePaneClick(tools, placement.placeAt);
   const drop = useFlowDrop(viewRef, placement.placeStep);

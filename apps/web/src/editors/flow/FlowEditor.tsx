@@ -10,6 +10,7 @@ import { useCallback, useRef, useState } from 'react';
 import type * as Y from 'yjs';
 import { Canvas } from '@/editors/canvas';
 import { DeleteSelectionDialog } from '@/editors/flow/DeleteSelectionDialog';
+import { isEmptyFlow } from '@/editors/flow/empty-flow';
 import { FlowEditorContext } from '@/editors/flow/flow-editor-context';
 import { FlowSelectionContext } from '@/editors/flow/flow-selection-context';
 import { FlowSidePanel } from '@/editors/flow/panel/FlowSidePanel';
@@ -20,6 +21,7 @@ import { FlowToolbar, type FlowToolbarProps } from '@/editors/flow/FlowToolbar';
 import { SelectionBar } from '@/editors/flow/SelectionBar';
 import { useFlowCanvas } from '@/editors/flow/use-flow-canvas';
 import { useFlowChoice } from '@/editors/flow/use-flow-choice';
+import { StartUpperThird } from '@/editors/flow/use-start-upper-third';
 import type { UndoOrigin } from '@/shared/undo';
 
 export interface FlowEditorProps {
@@ -61,20 +63,23 @@ function useFlowInfo(doc: Y.Doc, undoOrigin: UndoOrigin, flowId: string) {
 
 interface FlowPanelsProps {
   picker: FlowPickerProps;
+  empty: boolean;
   selectedCount: number;
   onDeleteSelection: () => void;
   toolbar: FlowToolbarProps;
 }
 
-/** 캔버스 위 막대: 흐름 고르기(왼쪽 위) · 여러 개 선택(위 가운데) · 도구 모음(아래 가운데) */
+/** 캔버스 위 막대: 흐름 고르기(왼쪽 위) · 여러 개 선택(위 가운데) · 도구 모음(아래 가운데). 빈 흐름 첫 화면 자리도 잡는다 */
 function FlowPanels({
   picker,
+  empty,
   selectedCount,
   onDeleteSelection,
   toolbar,
 }: FlowPanelsProps) {
   return (
     <>
+      <StartUpperThird empty={empty} />
       <FlowPicker {...picker} />
       {selectedCount >= MULTI_SELECTION && (
         <SelectionBar count={selectedCount} onDelete={onDeleteSelection} />
@@ -84,14 +89,13 @@ function FlowPanels({
   );
 }
 
-/** 시작 단계 하나뿐인 빈 흐름의 안내(C24) */
+/** 시작 단계 하나뿐인 빈 흐름의 안내(C24). `시작` 단계(위쪽 3분의 1) 아래에 둔다 */
 function EmptyHint({ canvas }: { canvas: FlowCanvasView }) {
-  const { steps, edges, notes } = canvas;
-  if (steps.length > 1 || edges.length > 0 || notes.length > 0) {
+  if (!isEmptyFlow(canvas)) {
     return null;
   }
   return (
-    <p className="pointer-events-none absolute inset-x-0 top-1/2 mt-10 text-center text-body-sm text-text-secondary">
+    <p className="pointer-events-none absolute inset-x-0 top-1/3 mt-10 text-center text-body-sm text-text-secondary">
       {EMPTY_HINT}
     </p>
   );
@@ -162,6 +166,7 @@ function FlowCanvas({
                   onInfo: info.show,
                   onAdd,
                 }}
+                empty={isEmptyFlow(state.canvas)}
                 selectedCount={state.selectedNodeCount}
                 onDeleteSelection={state.deletion.request}
                 toolbar={{ tool: state.tool, onTool: state.chooseTool }}
