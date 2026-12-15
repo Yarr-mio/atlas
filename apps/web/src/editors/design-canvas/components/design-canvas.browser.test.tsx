@@ -216,7 +216,8 @@ describe('디자인 캔버스 렌더 (W06-01)', () => {
     await userEvent.dragAndDrop(button, a, {
       sourcePosition: grab,
       targetPosition: {
-        x: from.left - scope.left + grab.x + DRAG.x,
+        // 프레임 안쪽(왼쪽)으로 끌어 프레임 자식으로 남긴다(놓은 곳의 프레임이 부모, W06-05)
+        x: from.left - scope.left + grab.x - DRAG.x,
         y: from.top - scope.top + grab.y + DRAG.y,
       },
       steps: DRAG_STEPS,
@@ -226,7 +227,7 @@ describe('디자인 캔버스 렌더 (W06-01)', () => {
         (node) => node.id === seeded.button,
       );
       expect(moved?.parent).toBe(seeded.frame);
-      expect(moved?.x).toBeGreaterThan(OVERFLOWING.x);
+      expect(moved?.x).toBeLessThan(OVERFLOWING.x);
       expect(moved?.y).toBeGreaterThan(OVERFLOWING.y);
     });
   });

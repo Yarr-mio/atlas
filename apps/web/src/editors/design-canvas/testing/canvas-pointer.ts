@@ -90,3 +90,23 @@ export function visiblePointIn(element: Element, view: Element): ScreenPoint {
   const bottom = Math.min(a.bottom, b.bottom);
   return { x: (left + right) / HALF, y: (top + bottom) / HALF };
 }
+
+/**
+ * 실제 포인터로 화면 점 from에서 to까지 끈다(누름 → 여러 번 움직임 → 놓음). 누른 곳의 요소(노드 · 손잡이 · 빈 캔버스)가
+ * 그대로 받는다. scope는 두 점을 담은 화면 상자
+ */
+export async function dragBetween(
+  scope: Locator,
+  from: ScreenPoint,
+  to: ScreenPoint,
+): Promise<void> {
+  const box = scope.element().getBoundingClientRect();
+  await userEvent.dragAndDrop(scope, scope, {
+    sourcePosition: { x: from.x - box.left, y: from.y - box.top },
+    targetPosition: { x: to.x - box.left, y: to.y - box.top },
+    steps: DRAG_STEPS,
+  });
+}
+
+/** 요소 가운데 화면 점 */
+export const centerOf = (element: Element): ScreenPoint => pointIn(element);

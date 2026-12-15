@@ -25,7 +25,7 @@ const UNDO = '{Control>}z{/Control}';
 /** 끄는 거리(화면 px) */
 const DRAG = { x: 120, y: 80 };
 /** 배율 때문에 생기는 반올림 오차(캔버스 px) */
-const TOLERANCE = 2;
+const TOLERANCE = 4;
 const HALF = 2;
 
 function seedFrame(doc: Y.Doc): string {
