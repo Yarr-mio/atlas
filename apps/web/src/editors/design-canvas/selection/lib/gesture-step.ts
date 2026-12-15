@@ -70,6 +70,17 @@ function stepResize(
 
 type Moving = Extract<Gesture, { kind: typeof GestureKind.Move }>;
 
+/** 옮길 때 붙을 대상. Option/Alt 복제 끌기면 제자리에 남는 원본에도 붙는다 */
+function moveTargets(gesture: Moving, now: PointerAt, ctx: GestureContext) {
+  const targets = snapTargets(ctx.nodes, ctx.boxes, gesture.moving);
+  return now.alt
+    ? [
+        ...targets,
+        ...gesture.moving.flatMap((node) => ctx.boxes.get(node.id) ?? []),
+      ]
+    : targets;
+}
+
 /**
  * 옮기기: Shift 축 고정, 같은 부모의 다른 노드 · 부모 프레임 가장자리 · 가운데에 붙고 가이드를 보인다(CV-12).
  * Ctrl을 누르는 동안은 붙지 않는다
@@ -87,7 +98,7 @@ function stepMove(
     box && !now.ctrl
       ? snapMove(
           { ...box, x: box.x + locked.x, y: box.y + locked.y },
-          snapTargets(ctx.nodes, ctx.boxes, gesture.moving),
+          moveTargets(gesture, now, ctx),
           SNAP_DISTANCE / ctx.zoom,
           { x: !now.shift || locked.x !== 0, y: !now.shift || locked.y !== 0 },
         )

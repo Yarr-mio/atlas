@@ -58,6 +58,8 @@ interface EditorCanvasProps {
   undoOrigin: UndoOrigin;
   /** 끄는 중 미리보기를 덮은 노드 */
   shown: readonly ScreenNodeView[];
+  /** 왼쪽 아래 개수 글자(문서 노드 기준. 복제 끌기 미리보기는 세지 않는다) */
+  count: string;
   /** 선택 도구일 때 고르기 층 */
   selectionLayer: SelectionLayerProps | null;
   selection: ReturnType<typeof useDesignSelection>;
@@ -72,6 +74,7 @@ function EditorCanvas({
   doc,
   undoOrigin,
   shown,
+  count,
   selectionLayer,
   selection,
   tools,
@@ -88,7 +91,7 @@ function EditorCanvas({
         selectNodes={selectNodes}
         layered
         origin={undoOrigin}
-        count={countText(shown)}
+        count={count}
         selectedIds={selection.selectedIds}
         onSelectedIdsChange={selection.setSelected}
         keepSelectionVisible
@@ -232,6 +235,7 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
           doc={doc}
           undoOrigin={undoOrigin}
           shown={shown}
+          count={countText(nodes)}
           selectionLayer={tools.tool.selecting ? layer : null}
           selection={selection}
           tools={tools}

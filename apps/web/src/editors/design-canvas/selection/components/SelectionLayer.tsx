@@ -211,17 +211,23 @@ function chromeOf(
 export interface SelectionLayerProps extends SelectionGestureInput {
   /** 끄는 중 미리보기를 덮은 노드(그릴 자리) */
   shown: readonly ScreenNodeView[];
+  /** 선택 테두리를 그릴 노드. 복제 끌기 중이면 복사본 미리보기 */
+  outlinedIds: ReadonlySet<string>;
 }
 
 /**
  * 선택 도구 층(공통 캔버스 panels): 포인터로 고르기 · 범위 선택 · 옮기기 · 크기(useSelectionGesture)를 받고,
  * 범위 상자 · 고를 노드 미리 강조 · 선택 테두리 · 손잡이 · 크기 표시를 그린다
  */
-export function SelectionLayer({ shown, ...gesture }: SelectionLayerProps) {
+export function SelectionLayer({
+  shown,
+  outlinedIds,
+  ...gesture
+}: SelectionLayerProps) {
   const layer = useRef<HTMLDivElement>(null);
   const { marquee, guides } = useSelectionGesture(layer, gesture);
   const viewport = useViewport();
-  const { boxes, box, line, lineBox } = chromeOf(shown, gesture.selectedIds);
+  const { boxes, box, line, lineBox } = chromeOf(shown, outlinedIds);
   const chrome = marquee ? null : line && lineBox ? (
     <LineEnds line={line} box={lineBox} viewport={viewport} />
   ) : box ? (
