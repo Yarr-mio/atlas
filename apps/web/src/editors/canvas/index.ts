@@ -1,4 +1,5 @@
 export { Canvas } from '@/editors/canvas/components/Canvas';
+export { CanvasHint } from '@/editors/canvas/components/CanvasHint';
 export type {
   CanvasChromeOptions,
   CanvasDocumentOptions,
