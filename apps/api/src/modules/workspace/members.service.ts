@@ -7,7 +7,8 @@ import {
   SseEntity,
   SseOp,
 } from '@polaris/schema';
-import { AppError } from '@/common/errors/app-error.ts';
+// 리뷰(2026-12-17): 지역 notFound · 그대로 쓰던 404 AppError를 common/errors의 notFoundError로 바꿨다
+import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import {
   Database,
   type TenantClient,
@@ -127,11 +128,7 @@ export class MembersService {
       include: { user: { select: { name: true } } },
     });
     if (!target) {
-      throw new AppError(
-        ErrorCode.RequestNotFound,
-        HttpStatus.NOT_FOUND,
-        '팀 멤버를 찾을 수 없습니다.',
-      );
+      throw notFoundError('팀 멤버를 찾을 수 없습니다.');
     }
     if (target.role === WorkspaceRole.owner) {
       throw new AppError(

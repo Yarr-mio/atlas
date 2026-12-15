@@ -1,6 +1,7 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { type DeviceSession, ErrorCode } from '@polaris/schema';
-import { AppError } from '@/common/errors/app-error.ts';
+// 리뷰(2026-12-17): 지역 notFound · 그대로 쓰던 404 AppError를 common/errors의 notFoundError로 바꿨다
+import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import { newRandomToken, sha256Hex } from '@/common/crypto/token.ts';
 import { DAY_MS, MINUTE_MS } from '@/common/time/durations.ts';
 import { Database } from '@/infra/prisma/index.ts';
@@ -110,11 +111,7 @@ export class SessionService {
       where: { id: sessionId, userId },
     });
     if (count === 0) {
-      throw new AppError(
-        ErrorCode.RequestNotFound,
-        HttpStatus.NOT_FOUND,
-        '로그인 기기를 찾을 수 없습니다.',
-      );
+      throw notFoundError('로그인 기기를 찾을 수 없습니다.');
     }
   }
 

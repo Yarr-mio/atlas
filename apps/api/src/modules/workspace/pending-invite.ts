@@ -1,6 +1,6 @@
-import { HttpStatus } from '@nestjs/common';
-import { ErrorCode, SseEntity, type SseOp } from '@polaris/schema';
-import { AppError } from '@/common/errors/app-error.ts';
+import { SseEntity, type SseOp } from '@polaris/schema';
+// 리뷰(2026-12-17): 지역 notFound · 그대로 쓰던 404 AppError를 common/errors의 notFoundError로 바꿨다
+import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import type { TenantClient, WorkspaceInvite } from '@/infra/prisma/index.ts';
 import { auditLogAdded, type Change } from '@/infra/realtime/index.ts';
 
@@ -9,11 +9,7 @@ export type InviteClient = Pick<TenantClient, 'workspaceInvite' | 'auditLog'>;
 export const INVITE_TARGET = 'invite';
 
 export function inviteNotFound(): AppError {
-  return new AppError(
-    ErrorCode.RequestNotFound,
-    HttpStatus.NOT_FOUND,
-    '대기 중인 초대를 찾을 수 없습니다.',
-  );
+  return notFoundError('대기 중인 초대를 찾을 수 없습니다.');
 }
 
 /** 수락 · 취소 전 초대 */

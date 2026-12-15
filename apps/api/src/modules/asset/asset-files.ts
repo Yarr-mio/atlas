@@ -7,7 +7,8 @@ import {
   ErrorCode,
 } from '@polaris/schema';
 import { sha256Hex } from '@/common/crypto/token.ts';
-import { AppError } from '@/common/errors/app-error.ts';
+// 리뷰(2026-12-17): 지역 notFound · 그대로 쓰던 404 AppError를 common/errors의 notFoundError로 바꿨다
+import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 
 /** 저장 구조 S-10 */
 export function s3KeyOf(asset: {
@@ -36,11 +37,7 @@ export const ASSET_REJECTIONS: Record<AssetImageRejection, () => AppError> = {
 
 /** 없는 파일 · 다른 팀 파일을 가리지 않는 같은 404 */
 export function assetNotFound(): AppError {
-  return new AppError(
-    ErrorCode.RequestNotFound,
-    HttpStatus.NOT_FOUND,
-    '파일을 찾을 수 없습니다.',
-  );
+  return notFoundError('파일을 찾을 수 없습니다.');
 }
 
 export function assetUnverified(): AppError {

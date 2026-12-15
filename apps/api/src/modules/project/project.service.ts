@@ -10,7 +10,8 @@ import {
   SseOp,
   type UpdateProjectInput,
 } from '@polaris/schema';
-import { AppError } from '@/common/errors/app-error.ts';
+// 리뷰(2026-12-17): 지역 notFound · 그대로 쓰던 404 AppError를 common/errors의 notFoundError로 바꿨다
+import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import {
   Database,
   isUniqueViolation,
@@ -181,11 +182,7 @@ export class ProjectService {
       where: { key, deletedAt: null },
     });
     if (!row) {
-      throw new AppError(
-        ErrorCode.RequestNotFound,
-        HttpStatus.NOT_FOUND,
-        '프로젝트를 찾을 수 없습니다.',
-      );
+      throw notFoundError('프로젝트를 찾을 수 없습니다.');
     }
     return row;
   }
