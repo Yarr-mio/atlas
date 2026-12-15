@@ -3,6 +3,7 @@ import { expect, inject } from 'vitest';
 import { render } from 'vitest-browser-react';
 import type * as Y from 'yjs';
 import { DesignCanvasEditor } from '@/editors/design-canvas/components/DesignCanvasEditor';
+import type { AssetTarget } from '@/shared/asset-upload';
 import { CollabAwarenessProvider, useCollabDocument } from '@/shared/collab';
 import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
@@ -13,6 +14,8 @@ export interface CollabDesignCanvasPageProps {
   label: string;
   documentId: string;
   onSynced: (doc: Y.Doc) => void;
+  /** 이미지를 올릴 프로젝트(CV-4 테스트) */
+  assets?: AssetTarget;
 }
 
 /**
@@ -23,6 +26,7 @@ export function CollabDesignCanvasPage({
   label,
   documentId,
   onSynced,
+  assets,
 }: CollabDesignCanvasPageProps) {
   const { doc, connection, awareness } = useCollabDocument(
     documentId,
@@ -42,7 +46,11 @@ export function CollabDesignCanvasPage({
       <div className="min-w-0 flex-1">
         <CollabAwarenessProvider value={awareness}>
           <RightPanelSlotProvider value={panelSlot}>
-            <DesignCanvasEditor doc={doc} undoOrigin={undoOrigin} />
+            <DesignCanvasEditor
+              doc={doc}
+              undoOrigin={undoOrigin}
+              {...(assets ? { assets } : {})}
+            />
           </RightPanelSlotProvider>
         </CollabAwarenessProvider>
       </div>
@@ -58,6 +66,7 @@ export function CollabDesignCanvasPage({
 export async function renderCollabDesignCanvas<T>(
   seed: (doc: Y.Doc) => T,
   labels: readonly string[] = ['a'],
+  assets?: AssetTarget,
 ) {
   const documentId = crypto.randomUUID();
   const opened = new Map<string, Y.Doc>();
@@ -69,6 +78,7 @@ export async function renderCollabDesignCanvas<T>(
           label={label}
           documentId={documentId}
           onSynced={(doc) => opened.set(label, doc)}
+          {...(assets ? { assets } : {})}
         />
       ))}
     </StrictMode>,

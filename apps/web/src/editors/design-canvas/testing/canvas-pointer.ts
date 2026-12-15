@@ -1,0 +1,81 @@
+import type { ScreenPoint } from '@polaris/doc-model';
+import { expect, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import type { Locator } from 'vitest/browser';
+
+const DRAG_STEPS = 12;
+const HALF = 2;
+
+/** 캔버스 노드 DOM(React Flow 노드 상자) */
+export function flowNode(scope: Element, id: string): HTMLElement {
+  const node = scope.querySelector<HTMLElement>(
+    `.react-flow__node[data-id="${id}"]`,
+  );
+  if (!node) {
+    throw new Error(`노드 ${id}가 없다`);
+  }
+  return node;
+}
+
+/** 지금 배율(캔버스 1px의 화면 px) */
+export function zoomOf(scope: Element): number {
+  const viewport = scope.querySelector<HTMLElement>('.react-flow__viewport');
+  const match = /scale\(([\d.]+)\)/.exec(viewport?.style.transform ?? '');
+  return Number(match?.[1] ?? 1);
+}
+
+/** 화면 점 → 그리기 덮개 기준 점 */
+function inOverlay(overlay: Locator, client: ScreenPoint): ScreenPoint {
+  const box = overlay.element().getBoundingClientRect();
+  return { x: client.x - box.left, y: client.y - box.top };
+}
+
+/** 그리기 덮개 위에서 실제 포인터로 끈다(누름 → 여러 번 움직임 → 놓음). 화면 좌표 */
+export async function dragOnCanvas(
+  overlay: Locator,
+  from: ScreenPoint,
+  to: ScreenPoint,
+): Promise<void> {
+  await expect.element(overlay).toBeVisible();
+  await userEvent.dragAndDrop(overlay, overlay, {
+    sourcePosition: inOverlay(overlay, from),
+    targetPosition: inOverlay(overlay, to),
+    steps: DRAG_STEPS,
+  });
+}
+
+/** 그리기 덮개 위 한 점을 실제 포인터로 누른다 */
+export async function clickOnCanvas(
+  overlay: Locator,
+  at: ScreenPoint,
+): Promise<void> {
+  await expect.element(overlay).toBeVisible();
+  await overlay.click({ position: inOverlay(overlay, at) });
+}
+
+/** 요소 안 비율 자리의 화면 점 */
+export function pointIn(
+  element: Element,
+  fx = 1 / HALF,
+  fy = 1 / HALF,
+): ScreenPoint {
+  const box = element.getBoundingClientRect();
+  return { x: box.left + box.width * fx, y: box.top + box.height * fy };
+}
+
+const sameBox = (a: DOMRect | undefined, b: DOMRect) =>
+  a !== undefined &&
+  a.left === b.left &&
+  a.top === b.top &&
+  a.width === b.width;
+
+/** 노드가 그려지고 처음 전체 보기로 화면이 자리 잡을 때까지 기다린다(그 뒤에 화면 좌표를 잰다) */
+export async function waitForNode(scope: Element, id: string) {
+  let previous: DOMRect | undefined;
+  await vi.waitFor(() => {
+    const box = flowNode(scope, id).getBoundingClientRect();
+    const settled = sameBox(previous, box);
+    previous = box;
+    expect(settled).toBe(true);
+  });
+}

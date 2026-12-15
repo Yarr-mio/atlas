@@ -1,11 +1,13 @@
 import { SCREEN_NODE_LABEL, type ScreenNodeView } from '@polaris/doc-model';
 import { Image } from 'lucide-react';
 import { CANVAS_DRAG_HANDLE_CLASS } from '@/editors/canvas';
+import { useImageUrl } from '@/editors/design-canvas/hooks/image-url-context';
 import { boxStyle, nodeOpacity } from '@/editors/design-canvas/lib/node-style';
 import { cx } from '@/ui';
 
-/** 이미지 자리. 파일을 올리고 그리는 것은 이미지 넣기(CV-4)와 함께 붙인다 */
+/** 이미지(CV-4): 올린 파일을 상자에 맞춰 그린다. 주소를 받기 전 · 파일 없음은 점선 자리 */
 export function ImageNode({ image }: { image: ScreenNodeView }) {
+  const url = useImageUrl(image.asset);
   return (
     <div
       role="img"
@@ -19,10 +21,21 @@ export function ImageNode({ image }: { image: ScreenNodeView }) {
       }}
       className={cx(
         CANVAS_DRAG_HANDLE_CLASS,
-        'flex items-center justify-center border border-dashed border-border-strong bg-surface-subtle text-icon-subtle [&_svg]:size-6',
+        'flex items-center justify-center overflow-hidden',
+        !url &&
+          'border border-dashed border-border-strong bg-surface-subtle text-icon-subtle [&_svg]:size-6',
       )}
     >
-      <Image aria-hidden />
+      {url ? (
+        <img
+          src={url}
+          alt=""
+          draggable={false}
+          className="pointer-events-none size-full object-cover"
+        />
+      ) : (
+        <Image aria-hidden />
+      )}
     </div>
   );
 }
