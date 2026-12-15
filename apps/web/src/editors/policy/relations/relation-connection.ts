@@ -10,6 +10,7 @@ import type {
 } from '@/editors/canvas';
 
 const TABLE_HEAD_LEFT_SUFFIX = ':left';
+const ROW_DROP_SUFFIX = ':drop';
 
 /**
  * 표 머리 연결점 한 쌍(D11): 오른쪽 id는 표 id(= 노드 id), 왼쪽은 표 id + `:left`.
@@ -22,8 +23,18 @@ export function tableHeadHandles(tableId: string): CanvasSideHandles {
 const isTableHead = (node: string, handle: string) =>
   handle === node || handle === tableHeadHandles(node).left;
 
+/** 행 전체를 덮는 놓는 자리(결정 11)의 연결점 id: 행 id + `:drop`. 선 끝은 언제나 행 id다 */
+export function rowDropHandle(rowId: string): string {
+  return `${rowId}${ROW_DROP_SUFFIX}`;
+}
+
+const rowOfHandle = (handle: string) =>
+  handle.endsWith(ROW_DROP_SUFFIX)
+    ? handle.slice(0, -ROW_DROP_SUFFIX.length)
+    : handle;
+
 /**
- * 두 연결점 → 관계 쌍. 표 머리 연결점은 표(노드)를 가리키고 행 연결점 id는 행 id다.
+ * 두 연결점 → 관계 쌍. 표 머리 연결점은 표(노드)를 가리키고 행 연결점 · 행 놓는 자리는 그 행을 가리킨다.
  * 표 머리 ↔ 행처럼 종류가 섞이면 null(POL-7)
  */
 export function relationPairOf(
@@ -42,8 +53,8 @@ export function relationPairOf(
     ? { kind: PolicyRelationKind.enum.table, from: source, to: target }
     : {
         kind: PolicyRelationKind.enum.row,
-        from: sourceHandle,
-        to: targetHandle,
+        from: rowOfHandle(sourceHandle),
+        to: rowOfHandle(targetHandle),
       };
 }
 
