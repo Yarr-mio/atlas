@@ -1,0 +1,46 @@
+# 권한 · 테넌트 격리
+
+## 1. 모델은 단순하다
+
+- **Workspace(팀) > Project > 문서**(종류별 독립 문서: PRD · IA · 정책 정의표 · 사용자 흐름 · 화면 설계 · 개발 문서 · 이슈 …).
+- 권한을 정하는 것은 **팀 구성원인가 + 팀 역할(owner · admin · member)** 뿐이다.
+- 팀원은 그 팀의 **모든 문서를 보고 편집**한다. 문서별 공유 · 공개 링크 · 프로젝트별 역할은 **없다**. 새 기능에 "이 사람만 볼 수 있다" 같은 규칙을 넣고 싶으면 먼저 설계를 바꿔야 한다.
+- 팀원이 아니거나 없는 리소스는 **같은 404**로 응답한다. 존재 여부를 흘리지 않으려는 것이다.
+
+## 2. 판정은 `can()` 하나
+
+`packages/policy`의 `can(actor, action, resource)` 하나를 REST · Hocuspocus · (나중에) MCP가 **함께** 쓴다.
+
+```
+packages/policy/src/actions.ts   역할 → 허용 액션 목록
+  member: project.create · project.manage · document.edit · document.trash · document.restore
+  admin:  member + trash.purge · member.invite · member.role · workspace.settings · audit.read
+  owner:  admin + workspace.delete · workspace.transfer
+```
+
+- **새 기능에 권한이 필요하면 `ACTIONS`에 액션을 추가하고 역할에 배정**한다(예: QA라면 `qa.*`). 서비스에서 `role === 'admin'`처럼 역할을 직접 비교하지 않는다.
+- REST: 컨트롤러가 세션(`SessionGuard`) → `WorkspaceAccessService.authorize(slug, userId, action)` → actor를 얻고 서비스에 넘긴다.
+- 실시간 문서: `DocumentAccessService`가 연결할 때 판정한다. 편집 권한이 없으면 읽기 전용으로 연결된다.
+- 프론트는 서버가 내려 준 actor · 역할로 버튼을 숨기거나 끈다. 이것은 **보여 주기용**이고, 막는 것은 항상 서버다.
+
+## 3. 테넌트 격리 (데이터가 팀 밖으로 새지 않게)
+
+- 모든 테넌트 테이블은 `workspace_id`를 갖고, 참조는 `(workspace_id, id)` **복합 외래키**로 건다. 다른 팀의 행을 가리키는 연결은 DB가 거부한다.
+- 서비스는 `this.db.tenant(actor.workspaceId)`로 **팀 범위가 고정된 Prisma 클라이언트**를 쓴다(`infra/prisma/tenant-client.ts`). 이 클라이언트는 읽기 · 쓰기에 `workspace_id` 조건을 자동으로 붙인다.
+- **새 테넌트 테이블을 만들면** `infra/prisma/tenant-scope.ts`의 `TENANT_SCALARS`에 추가한다. 빠뜨리면 범위 고정이 적용되지 않는다.
+- 원시 SQL은 `src/infra`에서만 쓰고, 쓸 때는 `workspace_id` 조건을 직접 넣는다.
+- soft delete는 정해진 몇 개 테이블만 쓴다(휴지통 대상). 나머지는 실제 삭제다.
+
+## 4. 에이전트(MCP) 권한 (W14 예정)
+
+```
+에이전트가 할 수 있는 일 = 그 사람의 역할로 되는 일(can()) ∩ 토큰 범위(scopes) ∩ 토큰 프로젝트
+```
+
+에이전트는 사람보다 권한이 많을 수 없다. 사람이 팀에서 빠지면 그 사람의 토큰도 무효다. 자세한 것은 [mcp.md](mcp.md).
+
+## 5. 보안 규칙
+
+- 비밀 값(`.env`, 키, 토큰)은 커밋 · 로그 · PR · 이슈에 남기지 않는다. 레포에는 `apps/api/.env.example`에 **키 이름만** 둔다. `gitleaks`가 CI에서 검사한다.
+- 토큰 · 초대 링크는 해시나 암호화로 저장한다(초대 링크는 `INVITE_LINK_KEY`로 AES-256-GCM).
+- 인증 · 토큰 · 암호화 · 권한을 바꾸는 PR은 방식이 맞는지 리뷰어(사람)의 확인을 받고 머지한다.
