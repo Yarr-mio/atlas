@@ -37,6 +37,21 @@ describe('selectedBox', () => {
     });
   });
 
+  it('부모 있는 노드는 캔버스 전체 좌표의 자리', () => {
+    const frame = node('frame', 2000);
+    const child: Node = {
+      ...node('child', 40, true),
+      parentId: 'frame',
+      position: { x: 40, y: 30 },
+    };
+    expect(selectedBox([frame, child], [])).toEqual({
+      x: 2040,
+      y: 30,
+      width: 100,
+      height: 40,
+    });
+  });
+
   it('고른 것이 없거나 여럿이면 없다', () => {
     expect(selectedBox([node('a', 0)], [])).toBeUndefined();
     expect(
