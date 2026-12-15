@@ -1,20 +1,10 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { DAY_MS } from '@/common/time/durations.ts';
 
-const TOKEN_BYTES = 32;
-const DAY_MS = 86_400_000;
+// 리뷰(2026-12-17): 시간 단위 상수를 common/time/durations로 옮겼다
+// 리뷰(2026-12-17): newInviteToken · hashInviteToken(세션 토큰과 같은 본문)을 지우고 common/crypto/token을 쓴다
 
 /** 이메일 초대 · 재발송의 만료 (AC-7) */
 export const EMAIL_INVITE_DAYS = 7;
-
-/** 초대 링크 · 메일에 싣는 무작위 값 (AC-7) */
-export function newInviteToken(): string {
-  return randomBytes(TOKEN_BYTES).toString('base64url');
-}
-
-/** DB에는 해시만 둔다 (AC-7) */
-export function hashInviteToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
-}
 
 export function daysFrom(now: Date, days: number): Date {
   return new Date(now.getTime() + days * DAY_MS);

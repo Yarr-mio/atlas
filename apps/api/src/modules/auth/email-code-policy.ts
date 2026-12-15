@@ -1,8 +1,7 @@
 import { EmailCodePolicy } from '@polaris/schema';
+import { HOUR_MS, MINUTE_MS, SECOND_MS } from '@/common/time/durations.ts';
 
-const SECOND_MS = 1000;
-const MINUTE_MS = 60_000;
-export const HOUR_MS = 3_600_000;
+// 리뷰(2026-12-17): 시간 단위 상수를 common/time/durations로 옮겼다
 
 const TTL_MS = EmailCodePolicy.ttlMinutes * MINUTE_MS;
 const RESEND_MS = EmailCodePolicy.resendSeconds * SECOND_MS;

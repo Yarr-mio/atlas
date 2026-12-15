@@ -1,14 +1,12 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { type DeviceSession, ErrorCode } from '@polaris/schema';
 import { AppError } from '@/common/errors/app-error.ts';
+import { newRandomToken, sha256Hex } from '@/common/crypto/token.ts';
+import { DAY_MS, MINUTE_MS } from '@/common/time/durations.ts';
 import { Database } from '@/infra/prisma/index.ts';
-import {
-  hashSessionToken,
-  newSessionToken,
-} from '@/modules/auth/session-token.ts';
 
-const DAY_MS = 86_400_000;
-const MINUTE_MS = 60_000;
+// 리뷰(2026-12-17): 토큰 만들기 · 해시를 common/crypto/token으로 옮겼다(세션 · 초대 같은 본문)
+// 리뷰(2026-12-17): 시간 단위 상수를 common/time/durations로 옮겼다
 const SESSION_TTL_DAYS = 30;
 const TOUCH_INTERVAL_MINUTES = 5;
 /** 로그인 유지 기간 */
@@ -32,11 +30,11 @@ export class SessionService {
   }
 
   async create(userId: string, userAgent: string | null): Promise<string> {
-    const token = newSessionToken();
+    const token = newRandomToken();
     await this.db.global.session.create({
       data: {
         userId,
-        idHash: hashSessionToken(token),
+        idHash: sha256Hex(token),
         expiresAt: new Date(Date.now() + SESSION_TTL_MS),
         userAgent: userAgent?.slice(0, USER_AGENT_MAX) ?? null,
       },
@@ -47,7 +45,7 @@ export class SessionService {
   /** 쿠키 값으로 살아 있는 세션을 찾는다. 만료된 세션은 지운다 */
   async resolve(token: string): Promise<ActiveSession | null> {
     const session = await this.db.global.session.findUnique({
-      where: { idHash: hashSessionToken(token) },
+      where: { idHash: sha256Hex(token) },
     });
     if (!session) {
       return null;
@@ -103,7 +101,7 @@ export class SessionService {
 
   async revokeToken(token: string): Promise<void> {
     await this.db.global.session.deleteMany({
-      where: { idHash: hashSessionToken(token) },
+      where: { idHash: sha256Hex(token) },
     });
   }
 }

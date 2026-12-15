@@ -6,7 +6,7 @@ import {
   type AssetImageRejection,
   ErrorCode,
 } from '@polaris/schema';
-import { createHash } from 'node:crypto';
+import { sha256Hex } from '@/common/crypto/token.ts';
 import { AppError } from '@/common/errors/app-error.ts';
 
 /** 저장 구조 S-10 */
@@ -59,6 +59,7 @@ export function storedBytesMatch(
   return (
     bytes !== null &&
     bytes.byteLength === asset.size &&
-    createHash('sha256').update(bytes).digest('hex') === asset.sha256
+    // 리뷰(2026-12-17): sha256 hex를 common/crypto/token의 sha256Hex로 바꿨다
+    sha256Hex(bytes) === asset.sha256
   );
 }

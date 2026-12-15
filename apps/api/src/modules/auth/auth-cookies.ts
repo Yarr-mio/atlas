@@ -6,8 +6,9 @@ import type {
 import { headerOf } from '@/common/http/http-types.ts';
 import { readCookie } from '@/common/http/cookies.ts';
 import { NodeEnv } from '@/common/env/env.ts';
+import { MINUTE_MS } from '@/common/time/durations.ts';
 
-const MINUTE_MS = 60_000;
+// 리뷰(2026-12-17): 시간 단위 상수를 common/time/durations로 옮겼다
 const SHORT_COOKIE_MINUTES = 10;
 const HOUR_MINUTES = 60;
 const INVITE_COOKIE_HOURS = 24;

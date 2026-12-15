@@ -1,9 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AuditAction, SseOp, TRASH_RETENTION_DAYS } from '@polaris/schema';
+import { DAY_MS } from '@/common/time/durations.ts';
 import { Database } from '@/infra/prisma/index.ts';
 import { TrashSteps } from '@/modules/trash/trash-steps.service.ts';
 
-const DAY_MS = 86_400_000;
+// 리뷰(2026-12-17): 시간 단위 상수를 common/time/durations로 옮겼다
 export const TRASH_RETENTION_MS = TRASH_RETENTION_DAYS * DAY_MS;
 
 /** 30일 정리(저장 S-12). 감사 로그는 "시스템"(actor 없음, B-7) */
