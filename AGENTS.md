@@ -10,6 +10,7 @@ apps/web Vite + React + TanStack Router
 src/routes 라우트: 기능 조합만, 로직 없음
 src/features 기능 단위 폴더. 밖에서는 features/<이름>/index.ts만 import
 src/editors 편집 엔진 + 편집 화면 (문서 타입별)
+features·editors/<이름>/ index.ts + components(tsx·css) · hooks(use*·context) · lib(React 없는 ts) · api(서버 호출). 하위 영역 폴더도 같은 규칙, testing/은 그대로
 src/ui 디자인 시스템(토큰 · 공통 컴포넌트)
 src/shared 기능에 속하지 않는 공통 코드
 apps/api NestJS 한 프로세스: REST + MCP + Hocuspocus + SSE

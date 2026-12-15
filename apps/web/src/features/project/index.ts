@@ -1,11 +1,11 @@
-export { CreateProjectPage } from '@/features/project/CreateProjectPage';
-export type { CreateProjectPageProps } from '@/features/project/CreateProjectPage';
-export { ProjectListPage } from '@/features/project/ProjectListPage';
-export type { ProjectListPageProps } from '@/features/project/ProjectListPage';
-export { ProjectSettingsPage } from '@/features/project/ProjectSettingsPage';
-export type { ProjectSettingsPageProps } from '@/features/project/ProjectSettingsPage';
+export { CreateProjectPage } from '@/features/project/components/CreateProjectPage';
+export type { CreateProjectPageProps } from '@/features/project/components/CreateProjectPage';
+export { ProjectListPage } from '@/features/project/components/ProjectListPage';
+export type { ProjectListPageProps } from '@/features/project/components/ProjectListPage';
+export { ProjectSettingsPage } from '@/features/project/components/ProjectSettingsPage';
+export type { ProjectSettingsPageProps } from '@/features/project/components/ProjectSettingsPage';
 export {
   usePlanningDocument,
   usePlanningDocuments,
   useProjects,
-} from '@/features/project/use-projects';
+} from '@/features/project/hooks/use-projects';

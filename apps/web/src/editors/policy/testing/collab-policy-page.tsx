@@ -2,7 +2,7 @@ import { StrictMode, useEffect, useRef, useState } from 'react';
 import { expect, inject } from 'vitest';
 import { render } from 'vitest-browser-react';
 import type * as Y from 'yjs';
-import { PolicyEditor } from '@/editors/policy/PolicyEditor';
+import { PolicyEditor } from '@/editors/policy/components/PolicyEditor';
 import { CollabAwarenessProvider, useCollabDocument } from '@/shared/collab';
 import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';

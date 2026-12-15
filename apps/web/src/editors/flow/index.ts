@@ -1,1 +1,4 @@
-export { FlowEditor, type FlowEditorProps } from '@/editors/flow/FlowEditor';
+export {
+  FlowEditor,
+  type FlowEditorProps,
+} from '@/editors/flow/components/FlowEditor';
