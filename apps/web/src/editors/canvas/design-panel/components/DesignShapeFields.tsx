@@ -17,9 +17,10 @@ import {
   optionValue,
   STROKE_OPTIONS,
 } from '@/editors/canvas/design-panel/lib/design-options';
+import { PERCENT } from '@/editors/canvas/lib/canvas-config';
 import { Select } from '@/ui';
 
-const PERCENT = 100;
+// 리뷰(2026-12-17): 따로 두던 PERCENT를 canvas-config 것으로 바꿨다
 
 const toPercent = (value: number | undefined) =>
   value === undefined ? undefined : Math.round(value * PERCENT);

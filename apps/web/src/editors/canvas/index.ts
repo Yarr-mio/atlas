@@ -22,6 +22,7 @@ export {
   CANVAS_DRAG_HANDLE_CLASS,
   FIT_VIEW_OPTIONS,
   LOD_ZOOM,
+  PERCENT,
 } from '@/editors/canvas/lib/canvas-config';
 export {
   CanvasEdgeRoute,
@@ -37,6 +38,7 @@ export type {
   CanvasToolbarProps,
 } from '@/editors/canvas/lib/canvas-types';
 export {
+  definedStyle,
   flowWebFont,
   shapeStyle,
   textStyle,

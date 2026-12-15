@@ -4,6 +4,7 @@ import {
   type FlowStrokeStyle,
 } from '@polaris/schema';
 import type { CSSProperties } from 'react';
+import { PERCENT } from '@/editors/canvas/lib/canvas-config';
 import { type WebFont, webFontFamily } from '@/shared/fonts';
 
 /** 글꼴 8종(FL+3) → 웹 글꼴. 시스템 기본은 받지 않는다 */
@@ -39,9 +40,10 @@ const DASH: Readonly<Record<FlowStrokeStyle, readonly number[]>> = {
   dotted: [DOT_ON, DOT_OFF],
 };
 const DEFAULT_STROKE_WIDTH = 1.5;
-const PERCENT = 100;
 
-const defined = (style: CSSProperties): CSSProperties =>
+// 리뷰(2026-12-17): PERCENT는 canvas-config 것을 쓰고, 디자인 캔버스 node-style에 같은 본문으로 있던 defined를 내보내 한 벌로 모았다
+/** 값이 없는(undefined) 칸을 뺀 스타일. 빈 칸은 테마 기본을 따르게 한다 */
+export const definedStyle = (style: CSSProperties): CSSProperties =>
   Object.fromEntries(
     Object.entries(style).filter(([, value]) => value !== undefined),
   );
@@ -50,7 +52,7 @@ const defined = (style: CSSProperties): CSSProperties =>
 export function shapeStyle(design: FlowStepDesign): CSSProperties {
   const width = design.strokeWidth ?? DEFAULT_STROKE_WIDTH;
   const dash = DASH[design.strokeStyle ?? 'solid'];
-  return defined({
+  return definedStyle({
     fill: design.fill,
     fillOpacity: design.opacity,
     stroke: design.strokeColor,
@@ -62,7 +64,7 @@ export function shapeStyle(design: FlowStepDesign): CSSProperties {
 
 /** 텍스트 칸(글꼴 · 굵기 · 크기 · 행간 · 자간 · 색 · 정렬) → 글자 스타일 [흐름 · 디자인] */
 export function textStyle(design: FlowStepDesign): CSSProperties {
-  return defined({
+  return definedStyle({
     fontFamily: design.font ? fontFamily(design.font) : undefined,
     fontWeight: design.fontWeight,
     fontSize: design.fontSize,
