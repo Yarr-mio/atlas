@@ -89,13 +89,17 @@ function replyAssets(urls: Record<string, string>, copy: object | null) {
 
 /** 원본 화면 설계에서 사진 · 버튼을 고르고 ⌘C, 다른 프로젝트 화면 설계의 프레임을 고르고 ⌘V */
 async function copyToOtherProject() {
-  const source = await renderCollabDesignCanvas(seedSource, ['a'], SOURCE);
+  const source = await renderCollabDesignCanvas(seedSource, ['a'], {
+    assets: SOURCE,
+  });
   const from = source.screen.getByTestId('a');
   await rowOf(from, IMAGE_NAME).click();
   await rowOf(from, RECT_NAME).click({ modifiers: ['Shift'] });
   await userEvent.keyboard('{Control>}c{/Control}');
 
-  const other = await renderCollabDesignCanvas(seedTarget, ['b'], TARGET);
+  const other = await renderCollabDesignCanvas(seedTarget, ['b'], {
+    assets: TARGET,
+  });
   const to = other.screen.getByTestId('b');
   await rowOf(to, TARGET_FRAME).click();
   await userEvent.keyboard('{Control>}v{/Control}');
@@ -157,7 +161,9 @@ describe('다른 프로젝트에 붙인 이미지 (W06 결정 9 · AC-PE-07)', (
         null,
       ),
     );
-    const source = await renderCollabDesignCanvas(seedSource, ['a'], SOURCE);
+    const source = await renderCollabDesignCanvas(seedSource, ['a'], {
+      assets: SOURCE,
+    });
     const scope = source.screen.getByTestId('a');
     const doc = source.docs[0]!;
     await rowOf(scope, IMAGE_NAME).click();

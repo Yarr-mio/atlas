@@ -52,7 +52,7 @@ export function DesignToolPanels({
         />
       )}
       {tools.empty && <EmptyCanvas onAddFrame={creators.addFrame} />}
-      <CanvasTopBar onAddFrame={creators.addFrame} extra={topBarExtra} />
+      <CanvasTopBar extra={topBarExtra} />
       <DesignToolbar
         tool={tool.tool}
         onTool={tools.choose}

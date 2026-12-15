@@ -1,4 +1,9 @@
-import { Panel, useReactFlow, useViewportStore } from '@xyflow/react';
+import {
+  Panel,
+  type PanelPosition,
+  useReactFlow,
+  useViewportStore,
+} from '@xyflow/react';
 import { Minus, Plus } from 'lucide-react';
 import {
   FIT_VIEW_OPTIONS,
@@ -10,12 +15,16 @@ import { Button, IconButton } from '@/ui';
 /** 전체 보기 버튼 글자(POL-14 · IA-11 · FL-13) */
 const FIT_LABEL = '맞춤';
 
-/** 오른쪽 아래 확대 조절: − · 비율 · + · `맞춤`(전체 보기) */
-export function CanvasZoomControls() {
+/** 확대 조절(기본 오른쪽 아래): − · 비율 · + · `맞춤`(전체 보기) */
+export function CanvasZoomControls({
+  position = 'bottom-right',
+}: {
+  position?: PanelPosition;
+}) {
   const zoom = useViewportStore(selectZoom);
   const flow = useReactFlow();
   return (
-    <Panel position="bottom-right">
+    <Panel position={position}>
       <div className="flex items-center gap-0.5 rounded-card border border-border-subtle bg-surface p-1 shadow-popover">
         <IconButton
           variant="ghost"
