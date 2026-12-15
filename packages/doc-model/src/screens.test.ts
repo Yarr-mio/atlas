@@ -22,6 +22,7 @@ import {
 } from './screens-test-fixture.ts';
 import {
   canSetScreenParent,
+  moveScreenNode,
   setScreenNodeOrder,
   setScreenNodeParent,
 } from './screens-tree-commands.ts';
@@ -153,6 +154,33 @@ describe('화면 설계 레이어 트리', () => {
     expect(order()).toEqual([header, button, extra]);
     setScreenNodeOrder(doc, header, 1);
     expect(order()).toEqual([button, header, extra]);
+  });
+
+  it('옮기기: 부모와 형제 사이 자리를 한 번에 바꾸고(⌘Z 한 번), 캔버스 위 자리는 그대로다. 못 가는 부모면 바꾸지 않는다', () => {
+    const { doc, frameA, header, title, button, frameB, memo } = setup();
+    const undo = undoOf(doc);
+    const childrenOf = (parent: string | null) =>
+      selectScreenNodes(doc)
+        .filter((n) => n.parent === parent)
+        .map((n) => n.id);
+    const before = screenAbsolutePosition(selectScreenNodes(doc), memo);
+
+    expect(
+      moveScreenNode(doc, memo, { parent: frameA, index: 1 }, ORIGIN),
+    ).toBe(true);
+    expect(childrenOf(frameA)).toEqual([header, memo, button]);
+    expect(screenAbsolutePosition(selectScreenNodes(doc), memo)).toEqual(
+      before,
+    );
+    undo.undo();
+    expect(childrenOf(frameA)).toEqual([header, button]);
+    expect(childrenOf(null)).toEqual([frameA, frameB, memo]);
+
+    expect(moveScreenNode(doc, frameA, { parent: title, index: 0 })).toBe(
+      false,
+    );
+    expect(moveScreenNode(doc, frameB, { parent: null, index: 0 })).toBe(true);
+    expect(childrenOf(null)).toEqual([frameB, frameA, memo]);
   });
 
   it('위치 · 크기 · 속성을 칸 단위로 바꾸고 종류에 없는 칸 · 맞지 않는 값은 막는다', () => {
