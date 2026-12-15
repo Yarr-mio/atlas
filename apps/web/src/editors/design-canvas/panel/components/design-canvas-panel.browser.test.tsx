@@ -1,23 +1,19 @@
-import {
-  addScreenNode,
-  type AddScreenNodeInput,
-  screenClickAction,
-  selectScreenNodes,
-  setStartScreen,
-  updateScreenNode,
-} from '@polaris/doc-model';
+import { screenClickAction, selectScreenNodes } from '@polaris/doc-model';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { type Locator, page, userEvent } from 'vitest/browser';
-import type * as Y from 'yjs';
+import { page, userEvent } from 'vitest/browser';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
+import {
+  choose,
+  FRAME_A,
+  nodeOf,
+  nodeView,
+  panelOf,
+  pick,
+  seedPanelDoc as seed,
+} from '@/editors/design-canvas/testing/panel-fixture';
 import { WEB_FONTS } from '@/shared/fonts';
 
 const VIEWPORT = { width: 1280, height: 900 };
-const FRAME_A = { x: 0, y: 0, width: 300, height: 400 };
-const FRAME_B = { x: 400, y: 0, width: 300, height: 400 };
-const BUTTON = { x: 40, y: 300, width: 200, height: 44 };
-const TITLE = { x: 40, y: 60, width: 200, height: 30 };
-const MEMO = { x: 0, y: 460, width: 200, height: 60 };
 const NEW_WIDTH = 220;
 /** 캔버스 배율과 상관없이 프레임 대비 너비 비율로 본다 */
 const RATIO_DIGITS = 2;
@@ -30,80 +26,6 @@ const pickedHex = `#${[PICKED.r, PICKED.g, PICKED.b]
   .map((channel) => channel.toString(HEX_BASE).padStart(HEX_DIGITS, '0'))
   .join('')}`;
 const UNDO_KEYS = '{Control>}z{/Control}';
-/** 프레임 왼쪽 위 빈 자리(자식이 없는 곳, 노드 기준 px) */
-const FRAME_CORNER = { x: 6, y: 6 };
-
-function add(doc: Y.Doc, input: AddScreenNodeInput): string {
-  const id = addScreenNode(doc, input);
-  if (id === null) {
-    throw new Error(`${input.type} 노드를 만들지 못했다`);
-  }
-  return id;
-}
-
-/** SCR-010 공고 목록(시작) > 저장 버튼 · 제목 글, SCR-020 저장함, 프레임 밖 검토 메모 */
-function seed(doc: Y.Doc) {
-  const frameA = add(doc, {
-    type: 'frame',
-    parent: null,
-    rect: FRAME_A,
-    name: '공고 목록',
-  });
-  updateScreenNode(doc, frameA, { screenId: 'SCR-010' });
-  setStartScreen(doc, frameA);
-  const button = add(doc, {
-    type: 'rectangle',
-    parent: frameA,
-    rect: BUTTON,
-    name: '저장 버튼',
-  });
-  const title = add(doc, {
-    type: 'text',
-    parent: frameA,
-    rect: TITLE,
-    text: '공고 목록',
-  });
-  const frameB = add(doc, {
-    type: 'frame',
-    parent: null,
-    rect: FRAME_B,
-    name: '저장함',
-  });
-  updateScreenNode(doc, frameB, { screenId: 'SCR-020' });
-  const memo = add(doc, {
-    type: 'rectangle',
-    parent: null,
-    rect: MEMO,
-    name: '검토 메모',
-  });
-  return { frameA, frameB, button, title, memo };
-}
-
-const nodeView = (doc: Y.Doc, id: string) =>
-  selectScreenNodes(doc).find((node) => node.id === id)!;
-
-function nodeOf(scope: Locator, id: string): HTMLElement {
-  const node = scope
-    .element()
-    .querySelector<HTMLElement>(`.react-flow__node[data-id="${id}"]`);
-  if (!node) {
-    throw new Error(`노드 ${id}가 없다`);
-  }
-  return node;
-}
-
-/** 캔버스에서 노드를 눌러 고른다. 프레임은 자식 없는 왼쪽 위를 누른다 */
-async function pick(scope: Locator, id: string, position = FRAME_CORNER) {
-  await vi.waitFor(() => nodeOf(scope, id));
-  await scope.getByTestId(`rf__node-${id}`).click({ position });
-}
-
-const panelOf = (scope: Locator) => scope.getByRole('complementary');
-
-async function choose(screen: Locator, label: string, option: string) {
-  await screen.getByRole('combobox', { name: label }).click();
-  await page.getByRole('option', { name: option }).click();
-}
 
 describe('디자인 캔버스 오른쪽 패널 (CV-30 · 31 · 32)', () => {
   const original = { width: window.innerWidth, height: window.innerHeight };

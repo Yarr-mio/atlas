@@ -247,6 +247,8 @@ export {
 } from './screens-click.ts';
 export {
   canSetScreenParent,
+  moveScreenNode,
+  type ScreenNodePlace,
   setScreenNodeOrder,
   setScreenNodeParent,
 } from './screens-tree-commands.ts';
