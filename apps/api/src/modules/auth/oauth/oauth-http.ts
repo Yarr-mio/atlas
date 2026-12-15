@@ -1,6 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { ErrorCode } from '@polaris/schema';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { AppError } from '@/common/errors/app-error.ts';
 
 const PROVIDER_FAILED_DETAIL =
@@ -36,6 +36,10 @@ export async function fetchProvider<T extends z.ZodType>(
   }
   return parsed.data;
 }
+
+// 리뷰(2026-12-17): Google · GitHub 클라이언트가 각자 두던 같은 토큰 응답 스키마를 모았다
+/** 인가 코드 → 접근 토큰 응답 */
+export const AccessTokenResponse = z.object({ access_token: z.string() });
 
 export function bearer(token: string): Record<string, string> {
   return { authorization: `Bearer ${token}`, accept: 'application/json' };
