@@ -4,15 +4,10 @@ import {
   type ViewMargin,
 } from '@/editors/canvas/lib/canvas-config';
 import type { CanvasSize } from '@/editors/canvas/lib/canvas-types';
+import { canvasNodeBox } from '@/editors/canvas/lib/node-box';
 import type { CanvasBox } from '@/editors/canvas/hooks/use-canvas-view';
 
 const HALF = 2;
-
-const nodeBox = (node: Node): CanvasBox => ({
-  ...node.position,
-  width: node.measured?.width ?? node.width ?? LOD_FALLBACK_SIZE.width,
-  height: node.measured?.height ?? node.height ?? LOD_FALLBACK_SIZE.height,
-});
 
 const center = (box: CanvasBox) => ({
   x: box.x + box.width / HALF,
@@ -29,8 +24,8 @@ function edgeBox(
   if (!source || !target) {
     return undefined;
   }
-  const from = center(nodeBox(source));
-  const to = center(nodeBox(target));
+  const from = center(canvasNodeBox(source, nodeById, LOD_FALLBACK_SIZE));
+  const to = center(canvasNodeBox(target, nodeById, LOD_FALLBACK_SIZE));
   return {
     x: (from.x + to.x) / HALF,
     y: (from.y + to.y) / HALF,
@@ -39,7 +34,7 @@ function edgeBox(
   };
 }
 
-/** 하나만 고른 노드 · 선의 자리(캔버스 좌표). 고른 것이 없거나 여럿이면 없다 */
+/** 하나만 고른 노드 · 선의 자리(캔버스 전체 좌표). 고른 것이 없거나 여럿이면 없다 */
 export function selectedBox(
   nodes: readonly Node[],
   edges: readonly Edge[],
@@ -49,14 +44,13 @@ export function selectedBox(
   if (pickedNodes.length + pickedEdges.length !== 1) {
     return undefined;
   }
+  const nodeById = new Map(nodes.map((each) => [each.id, each]));
   const [node] = pickedNodes;
   if (node) {
-    return nodeBox(node);
+    return canvasNodeBox(node, nodeById, LOD_FALLBACK_SIZE);
   }
   const [edge] = pickedEdges;
-  return edge
-    ? edgeBox(edge, new Map(nodes.map((each) => [each.id, each])))
-    : undefined;
+  return edge ? edgeBox(edge, nodeById) : undefined;
 }
 
 /**

@@ -1,8 +1,10 @@
 import {
+  CopyObjectCommand,
   GetObjectCommand,
   NoSuchKey,
   PutObjectCommand,
   S3Client,
+  S3ServiceException,
   type S3ClientConfig,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
@@ -16,6 +18,8 @@ import type {
 /** presigned URL 유효 시간 */
 export const PRESIGN_TTL_SECONDS = 600;
 const MS_PER_SECOND = 1000;
+/** 복사 원본이 없을 때 오는 오류 이름(CopyObject는 NoSuchKey 형을 따로 주지 않는다) */
+const NO_SUCH_KEY = 'NoSuchKey';
 /** 헤더로 남겨 서명에 묶는다(쿼리로 빼면 아무 값이나 보낼 수 있다) */
 const SIGNED_UPLOAD_HEADERS = new Set(['content-type', 'content-length']);
 
@@ -100,6 +104,24 @@ export class S3Storage implements ObjectStorage {
     } catch (error) {
       if (error instanceof NoSuchKey) {
         return null;
+      }
+      throw error;
+    }
+  }
+
+  async copyObject(sourceKey: string, targetKey: string): Promise<boolean> {
+    try {
+      await this.client.send(
+        new CopyObjectCommand({
+          Bucket: this.bucket,
+          Key: targetKey,
+          CopySource: `${this.bucket}/${sourceKey}`,
+        }),
+      );
+      return true;
+    } catch (error) {
+      if (error instanceof S3ServiceException && error.name === NO_SUCH_KEY) {
+        return false;
       }
       throw error;
     }

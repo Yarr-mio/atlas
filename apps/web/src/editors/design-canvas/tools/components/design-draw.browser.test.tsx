@@ -27,6 +27,10 @@ const DRAG = { x: 120, y: 80 };
 /** 배율 때문에 생기는 반올림 오차(캔버스 px) */
 const TOLERANCE = 4;
 const HALF = 2;
+/** 문서 · 패널 숫자 정밀도(소수 둘째 자리) */
+const PRECISION = 100;
+const atMostTwoDecimals = (value: number) =>
+  Math.round(value * PRECISION) / PRECISION === value;
 
 function seedFrame(doc: Y.Doc): string {
   return addScreenNode(doc, {
@@ -84,6 +88,12 @@ describe('디자인 캔버스 그리기 (W06-02 · CV-1)', () => {
     expect(drawn.parent).toBe(frame);
     expect(Math.abs(drawn.width - DRAG.x / zoom)).toBeLessThan(TOLERANCE);
     expect(Math.abs(drawn.height - DRAG.y / zoom)).toBeLessThan(TOLERANCE);
+    for (const value of [drawn.x, drawn.y, drawn.width, drawn.height]) {
+      expect(atMostTwoDecimals(value)).toBe(true);
+    }
+    await expect
+      .element(scope.getByRole('textbox', { name: '너비' }))
+      .toHaveValue(String(drawn.width));
     await expect
       .element(toolbar.getByRole('button', { name: '선택' }))
       .toHaveAttribute('aria-pressed', 'true');

@@ -63,6 +63,20 @@ describe('그릴 자리', () => {
     ).toEqual({ x: 50, y: 50, width: 10, height: 10 });
   });
 
+  it('배율로 생긴 긴 소수는 소수 둘째 자리로 쓴다', () => {
+    expect(
+      inParent(
+        {
+          x: 350.123456,
+          y: 150.987654,
+          width: 58.50003610099467,
+          height: 72.00000734257,
+        },
+        { parent: 'B', origin: { x: 300, y: 100 } },
+      ),
+    ).toEqual({ x: 50.12, y: 50.99, width: 58.5, height: 72 });
+  });
+
   it('새 프레임은 최상위 내용 오른쪽 끝 + 간격, 위쪽 맞춤. 비었으면 원점', () => {
     expect(freeFrameSpot(NODES)).toEqual({ x: 860 + FRAME_GAP, y: 0 });
     expect(freeFrameSpot([])).toEqual({ x: 0, y: 0 });

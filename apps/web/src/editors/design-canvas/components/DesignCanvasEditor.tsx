@@ -22,8 +22,7 @@ import {
 import { useDesignSelection } from '@/editors/design-canvas/hooks/use-design-selection';
 import { LayerPanel } from '@/editors/design-canvas/layers';
 import { toCanvasNodes } from '@/editors/design-canvas/lib/canvas-nodes';
-import { ScreenPanel } from '@/editors/design-canvas/panel/components/ScreenPanel';
-import { ScreenPanelContext } from '@/editors/design-canvas/panel/hooks/screen-panel-context';
+import { ScreenPanel, ScreenPanelContext } from '@/editors/design-canvas/panel';
 import {
   SelectionLayer,
   type SelectionLayerProps,
@@ -187,6 +186,7 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
     ...selection,
     scope: scopeRef,
     viewRef,
+    assets,
   });
   const selecting = useSelectionTool({
     doc,

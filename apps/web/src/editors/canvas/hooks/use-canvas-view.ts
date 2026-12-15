@@ -14,6 +14,7 @@ import type {
   CanvasPoint,
   CanvasSize,
 } from '@/editors/canvas/lib/canvas-types';
+import { canvasNodeBoxes } from '@/editors/canvas/lib/node-box';
 
 /** 캔버스 좌표의 사각형(px) */
 export interface CanvasBox {
@@ -27,7 +28,7 @@ export interface CanvasBox {
 export interface CanvasView {
   /** 지금 화면에 보이는 영역(캔버스 좌표) */
   visibleBox(): CanvasBox;
-  /** 노드 자리. 아직 재지 않은 노드(화면 밖에서 열린 문서)는 fallback 크기로 본다 */
+  /** 노드 자리(캔버스 전체 좌표). 아직 재지 않은 노드(화면 밖에서 열린 문서)는 fallback 크기로 본다 */
   nodeBoxes(fallback: CanvasSize): CanvasBox[];
   /** 그 자리가 다 보이지 않으면 화면을 옮겨 보여 준다(전체 보기와 같은 여백 · 최대 배율) */
   reveal(box: CanvasBox): void;
@@ -59,12 +60,7 @@ export function useCanvasView(ref: Ref<CanvasView> | undefined): void {
     return {
       visibleBox,
       toCanvasPoint: (client) => flow.screenToFlowPosition(client),
-      nodeBoxes: (fallback) =>
-        flow.getNodes().map((node) => ({
-          ...node.position,
-          width: node.measured?.width ?? node.width ?? fallback.width,
-          height: node.measured?.height ?? node.height ?? fallback.height,
-        })),
+      nodeBoxes: (fallback) => canvasNodeBoxes(flow.getNodes(), fallback),
       reveal: (box) => {
         if (contains(visibleBox(), box)) {
           return;
