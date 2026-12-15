@@ -63,30 +63,34 @@ export function selectIaNodes(doc: Y.Doc): IaNodeView[] {
   const children = childrenMap(records);
   const views: IaNodeView[] = [];
   const visited = new Set<string>();
-  const visit = (
-    node: TreeNode,
-    parent: string | null,
-    depth: number,
-    index: number,
-    siblingCount: number,
-  ) => {
+  type Place = Pick<IaNodeView, 'parent' | 'depth' | 'index' | 'siblingCount'>;
+  const visit = (node: TreeNode, place: Place) => {
     const { id, title, kind } = node.record;
     visited.add(id);
-    views.push({ id, title, kind, parent, depth, index, siblingCount });
+    views.push({ id, title, kind, ...place });
     const kids = (children.get(id) ?? []).filter(
       (kid) => !visited.has(kid.record.id),
     );
-    kids.forEach((kid, at) => visit(kid, id, depth + 1, at, kids.length));
+    kids.forEach((kid, index) =>
+      visit(kid, {
+        parent: id,
+        depth: place.depth + 1,
+        index,
+        siblingCount: kids.length,
+      }),
+    );
   };
   const roots = children.get(null) ?? [];
-  roots.forEach((root, at) => visit(root, null, 0, at, roots.length));
+  roots.forEach((root, index) =>
+    visit(root, { parent: null, depth: 0, index, siblingCount: roots.length }),
+  );
   const cut = [...children.values()]
     .flat()
     .filter((node) => !visited.has(node.record.id))
     .sort((a, b) => byPos(a.record, b.record));
   for (const node of cut) {
     if (!visited.has(node.record.id)) {
-      visit(node, null, 0, 0, 1);
+      visit(node, { parent: null, depth: 0, index: 0, siblingCount: 1 });
     }
   }
   return views;
