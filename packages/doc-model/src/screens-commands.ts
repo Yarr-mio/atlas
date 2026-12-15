@@ -49,7 +49,7 @@ export interface AddScreenNodeInput {
   /** 살아 있는 프레임 · 그룹, null이면 최상위 */
   readonly parent: string | null;
   readonly rect: ScreenRect;
-  /** 없으면 프레임은 "화면 N"(C10), 나머지는 빈 이름(이름 붙이지 않은 요소) */
+  /** 없으면 최상위 프레임은 "화면 N"(C10), 안쪽 프레임은 "프레임 N", 나머지는 빈 이름(이름 붙이지 않은 요소) */
   readonly name?: string;
   /** 직선 · 화살표 · 자유선. 없으면 상자 왼쪽 위 → 오른쪽 아래 */
   readonly points?: readonly ScreenPoint[];
@@ -72,14 +72,20 @@ export function assertScreenRect(rect: Partial<ScreenRect>): void {
   }
 }
 
-/** 새 프레임 처음 이름 "화면 N"(N = 프레임 수 + 1, C10) */
-const NEW_FRAME_NAME = '화면';
+/** 새 최상위 프레임(화면) 처음 이름 "화면 N"(N = 최상위 프레임 수 + 1, C10) */
+const NEW_SCREEN_NAME = '화면';
+/** 새 안쪽 프레임 처음 이름 "프레임 N"(N = 안쪽 프레임 수 + 1, W06 결정 8) */
+const NEW_INNER_FRAME_NAME = '프레임';
 
-function nextFrameName(doc: Y.Doc): string {
+function nextFrameName(doc: Y.Doc, parent: string | null): string {
+  const topLevel = parent === null;
   const frames = selectScreenNodes(doc).filter(
-    (node) => node.type === ScreenNodeType.enum.frame,
+    (node) =>
+      node.type === ScreenNodeType.enum.frame &&
+      (node.parent === null) === topLevel,
   );
-  return `${NEW_FRAME_NAME} ${frames.length + 1}`;
+  const prefix = topLevel ? NEW_SCREEN_NAME : NEW_INNER_FRAME_NAME;
+  return `${prefix} ${frames.length + 1}`;
 }
 
 function typeFields(input: AddScreenNodeInput): ItemFields {
@@ -116,7 +122,9 @@ export function addScreenNode(
   const id = crypto.randomUUID();
   const name =
     input.name ??
-    (input.type === ScreenNodeType.enum.frame ? nextFrameName(doc) : '');
+    (input.type === ScreenNodeType.enum.frame
+      ? nextFrameName(doc, input.parent)
+      : '');
   doc.transact(() => {
     insertItem(doc, {
       id,

@@ -1,7 +1,8 @@
-import type {
-  ScreenNodeView,
-  ScreenPoint,
-  ScreenRect,
+import {
+  roundScreenValue,
+  type ScreenNodeView,
+  type ScreenPoint,
+  type ScreenRect,
 } from '@polaris/doc-model';
 import { ScreenNodeType } from '@polaris/schema';
 
@@ -74,9 +75,14 @@ export function frameAt(
   return found;
 }
 
-/** 캔버스 기준 상자 → 부모 기준 상자 */
+/** 캔버스 기준 상자 → 문서에 쓸 부모 기준 상자. 배율로 생긴 긴 소수가 남지 않게 소수 둘째 자리로 */
 export function inParent(rect: ScreenRect, spot: ParentSpot): ScreenRect {
-  return { ...rect, x: rect.x - spot.origin.x, y: rect.y - spot.origin.y };
+  return {
+    x: roundScreenValue(rect.x - spot.origin.x),
+    y: roundScreenValue(rect.y - spot.origin.y),
+    width: roundScreenValue(rect.width),
+    height: roundScreenValue(rect.height),
+  };
 }
 
 /** 새 프레임 자리(CV-2 "빈 자리"): 최상위 내용 오른쪽 끝 + 간격, 위쪽 맞춤. 비었으면 원점 */
