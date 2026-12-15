@@ -8,6 +8,7 @@ import {
   type ItemValue,
   MANAGED_ITEM_KEYS,
 } from './structure.ts';
+import { keyAfter } from './item-order.ts';
 import { selectItems } from './selectors.ts';
 
 /** 넣을 자리. after가 없으면 맨 뒤, null이면 맨 앞 */
@@ -40,8 +41,8 @@ function posAfter(doc: Y.Doc, placement: ItemPlacement, self?: string): string {
     placement.after === null
       ? -1
       : items.findIndex((item) => item.id === placement.after);
-  const before = index >= 0 ? items[index]?.pos : null;
-  return generateKeyBetween(before ?? null, items[index + 1]?.pos ?? null);
+  // 리뷰(2026-12-17): 동작 바뀜. 동시 삽입으로 다음 항목 pos가 같으면 generateKeyBetween이 예외를 던졌다. 같은 pos 묶음 바로 뒤로 둔다(keyAfter)
+  return keyAfter(items[index]?.pos ?? null, items[index + 1]?.pos ?? null);
 }
 
 export function liveItem(doc: Y.Doc, id: string): ItemMap | undefined {
