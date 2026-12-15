@@ -172,7 +172,7 @@ describe('공통 캔버스', () => {
     );
   });
 
-  it('확대 · 축소 · 전체 보기가 비율을 바꾼다', async () => {
+  it('확대 · 축소 · `맞춤`이 비율을 바꾼다', async () => {
     const { doc } = twoCards();
     const screen = await render(<Frame testId="c" doc={doc} />);
     const frame = screen.getByTestId('c');
@@ -193,7 +193,7 @@ describe('공통 캔버스', () => {
     await vi.waitFor(() =>
       expect(zoomPercent(frame.element())).toBeLessThan(fitted),
     );
-    await frame.getByRole('button', { name: '전체 보기' }).click();
+    await frame.getByRole('button', { name: '맞춤' }).click();
     await vi.waitFor(() => expect(zoomPercent(frame.element())).toBe(fitted));
   });
 
@@ -304,7 +304,7 @@ describe('공통 캔버스', () => {
       (zoomPercent(frame.element()) / PERCENT);
     expect(Math.abs(boxWidth - canvasWidth)).toBeLessThan(WIDTH_TOLERANCE_PX);
 
-    await frame.getByRole('button', { name: '전체 보기' }).click();
+    await frame.getByRole('button', { name: '맞춤' }).click();
     await expect
       .element(frame.getByTestId('canvas-node').first())
       .toBeVisible();

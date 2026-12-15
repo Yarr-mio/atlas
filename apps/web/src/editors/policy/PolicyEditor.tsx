@@ -73,17 +73,26 @@ function usePolicyToolbar({
   );
 }
 
+/** 편집기 문맥 값: 문서 · 실행 취소 origin · 행 수 한도에 닿았는지 */
+function usePolicyContext(
+  doc: Y.Doc,
+  undoOrigin: UndoOrigin,
+  rowCount: number,
+) {
+  const rowLimitReached = rowCount >= POLICY_ROW_LIMIT;
+  return useMemo(
+    () => ({ doc, undoOrigin, rowLimitReached }),
+    [doc, undoOrigin, rowLimitReached],
+  );
+}
+
 /** 정책 정의표 편집기(POL-1 · POL-T): 공통 캔버스 위 표 카드들과 관계선 */
 export function PolicyEditor({ doc, undoOrigin }: PolicyEditorProps) {
   useEffect(() => routeEditorWrites(doc, undoOrigin), [doc, undoOrigin]);
   const summary = useDocSelector(doc, selectPolicySummary);
   const { naming, openNaming, closeNaming, createTable, viewRef, placement } =
     useNewTable(doc, undoOrigin);
-  const rowLimitReached = summary.rowCount >= POLICY_ROW_LIMIT;
-  const context = useMemo(
-    () => ({ doc, undoOrigin, rowLimitReached }),
-    [doc, undoOrigin, rowLimitReached],
-  );
+  const context = usePolicyContext(doc, undoOrigin, summary.rowCount);
   const { selection, canvas, link } = useRelationEditing(doc, undoOrigin);
   const { inputRef: csvInput, choose: chooseCsv } = useCsvChooser();
   const toolbar = usePolicyToolbar({
@@ -105,6 +114,7 @@ export function PolicyEditor({ doc, undoOrigin }: PolicyEditorProps) {
             toolbar={empty ? undefined : toolbar}
             origin={undoOrigin}
             viewRef={viewRef}
+            keepSelectionVisible
             {...canvas}
             selectedId={selection.selectedId}
             onSelectionChange={selection.setSelectedId}
