@@ -34,6 +34,7 @@ export function FlowNoteNode({ note }: { note: FlowNoteView }) {
     >
       {editing?.id === note.id ? (
         <LabelEditor
+          key={editing.initial}
           label={`${label} 내용`}
           initial={editing.initial ?? note.text}
           onDone={finishEditing}

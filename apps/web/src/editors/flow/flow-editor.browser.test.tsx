@@ -9,13 +9,28 @@ import { userEvent } from 'vitest/browser';
 import {
   edgesOf,
   EMPTY_SPOT,
+  FIT_TOLERANCE,
   OTHER_SPOT,
+  overlaps,
   renderEditor,
   seededDoc,
   stepsOf,
   UNDO_KEYS,
   useDesktopViewport,
 } from '@/editors/flow/testing/flow-editor-fixture';
+
+/** 빈 흐름 `시작` 단계 가운데가 올 캔버스 높이 비율(위쪽 3분의 1, D12) */
+const START_HEIGHT_RATIO = 1 / 3;
+const HALF = 2;
+const KEY_DOWN = 'keydown';
+const COMPOSITION_START = 'compositionstart';
+
+/** 글자 사이 0ms 연타: 다시 그리기 전에 키가 잇달아 온다(W05 브리핑 O4) */
+function typeAtOnce(target: Element, text: string) {
+  for (const key of text) {
+    target.dispatchEvent(new KeyboardEvent(KEY_DOWN, { key, bubbles: true }));
+  }
+}
 
 describe('사용자 흐름 편집기', () => {
   useDesktopViewport();
@@ -162,6 +177,82 @@ describe('사용자 흐름 편집기', () => {
     await screen.getByRole('group', { name: '진입\n화면 단계' }).dblClick();
     await userEvent.keyboard('취소될 이름{Escape}');
     expect(stepsOf(doc, flowId)[0]!.title).toBe('진입\n화면');
+  });
+
+  it('0ms로 몰아 쳐도 바로 타자 텍스트는 하나만 생기고 빈 텍스트가 남지 않는다(FL-5 · O4)', async () => {
+    const { doc, flowId } = seededDoc();
+    const { screen, pane } = await renderEditor(doc);
+    await pane.hover({ position: EMPTY_SPOT });
+
+    typeAtOnce(pane.element(), 'abc');
+    const text = screen.getByRole('textbox', { name: '텍스트 내용' });
+    await expect.element(text).toHaveFocus();
+    await expect.element(text).toHaveValue('abc');
+    await userEvent.keyboard('d{Enter}');
+    await expect
+      .element(screen.getByRole('note', { name: '텍스트' }))
+      .toHaveTextContent('abcd');
+    expect(selectFlowCanvas(doc, flowId).notes).toMatchObject([
+      { text: 'abcd' },
+    ]);
+  });
+
+  it('한글 조합 시작(compositionstart)에서도 바로 타자 입력칸이 열리고, 비운 채 마치면 텍스트를 남기지 않는다(FL-5 · O5)', async () => {
+    const { doc, flowId } = seededDoc();
+    const { screen, pane } = await renderEditor(doc);
+    await pane.hover({ position: EMPTY_SPOT });
+    const compose = () =>
+      pane
+        .element()
+        .dispatchEvent(
+          new CompositionEvent(COMPOSITION_START, { bubbles: true }),
+        );
+
+    compose();
+    const text = screen.getByRole('textbox', { name: '텍스트 내용' });
+    await expect.element(text).toHaveFocus();
+    await expect.element(text).toHaveValue('');
+    await userEvent.keyboard('한글{Enter}');
+    await vi.waitFor(() =>
+      expect(selectFlowCanvas(doc, flowId).notes).toMatchObject([
+        { text: '한글' },
+      ]),
+    );
+
+    await pane.hover({ position: OTHER_SPOT });
+    compose();
+    await expect.element(text).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(text).not.toBeInTheDocument();
+    expect(selectFlowCanvas(doc, flowId).notes).toHaveLength(1);
+  });
+
+  it('빈 흐름의 `시작`은 캔버스 위쪽 3분의 1에 있고, 도구 + Enter로 놓은 단계와 겹치지 않는다(D12 · O9)', async () => {
+    const { doc } = seededDoc();
+    const { screen } = await renderEditor(doc);
+    const box = screen.getByTestId('editor').element().getBoundingClientRect();
+    const start = screen.getByRole('group', { name: '시작 단계' });
+    await vi.waitFor(() => {
+      const rect = start.element().getBoundingClientRect();
+      expect(
+        Math.abs(
+          rect.top +
+            rect.height / HALF -
+            (box.top + box.height * START_HEIGHT_RATIO),
+        ),
+      ).toBeLessThan(FIT_TOLERANCE);
+    });
+
+    await screen.getByRole('button', { name: '행동', exact: true }).click();
+    await userEvent.keyboard('{Enter}');
+    const action = screen.getByRole('group', { name: '행동 단계' });
+    await expect.element(action).toBeVisible();
+    expect(
+      overlaps(
+        start.element().getBoundingClientRect(),
+        action.element().getBoundingClientRect(),
+      ),
+    ).toBe(false);
   });
 
   it('시작 · 행동 · 분기 · 종료를 그리고 잇고, 팀원이 바꾼 단계 이름이 바로 보인다(AC-PE-08 그리기)', async () => {

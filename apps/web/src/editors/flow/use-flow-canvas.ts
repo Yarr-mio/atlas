@@ -162,6 +162,7 @@ export function useFlowCanvas({
     tools,
     selection,
     startEditing: editing.startEditing,
+    continueTyping: editing.continueTyping,
     isLabeled: (id) => content.steps.has(id) || content.notes.has(id),
   });
   const edges = useFlowEdges(content.canvas);
