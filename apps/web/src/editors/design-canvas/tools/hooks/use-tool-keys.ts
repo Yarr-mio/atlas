@@ -71,7 +71,7 @@ function handled(event: KeyboardEvent, actions: ToolKeyActions): boolean {
     actions.escape();
     return false;
   }
-  if (event.key === Key.Enter) {
+  if (event.key === Key.Enter && !event.shiftKey) {
     return actions.enter();
   }
   const tool = toolOf(event);
