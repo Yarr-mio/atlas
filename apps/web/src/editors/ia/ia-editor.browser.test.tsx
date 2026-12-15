@@ -2,6 +2,7 @@ import {
   addIaLink,
   addIaNode,
   ensureSchemaVersion,
+  NEW_IA_NODE_TITLE,
   seedIa,
   selectIaLinks,
   selectIaNodes,
@@ -19,6 +20,7 @@ const VIEWPORT = { width: 1440, height: 900 };
 const BOX = { width: 1400, height: 760 };
 const PANEL_WIDTH = 360;
 const undoKeys = '{Control>}z{/Control}';
+const EVENT = '이벤트';
 
 /** 문서 화면처럼 오른쪽 패널 자리를 둔다(DocumentLayout) */
 function Editor({ doc }: { doc: Y.Doc }) {
@@ -98,7 +100,7 @@ describe('IA 편집기', () => {
     await screen.getByRole('button', { name: '항목', exact: true }).click();
     await vi.waitFor(() =>
       expect(
-        selectIaNodes(doc).find((n) => n.title === '새 항목'),
+        selectIaNodes(doc).find((n) => n.title === NEW_IA_NODE_TITLE),
       ).toMatchObject({
         parent: home,
         kind: 'sub_group',
@@ -108,11 +110,11 @@ describe('IA 편집기', () => {
     await expect
       .element(screen.getByText('항목 이름을 입력하세요'))
       .toBeVisible();
-    await nameField().fill('이벤트');
+    await nameField().fill(EVENT);
 
     await screen.getByRole('combobox', { name: '구분' }).click();
     await screen.getByRole('option', { name: '외부 연동' }).click();
-    expect(selectIaNodes(doc).find((n) => n.title === '이벤트')?.kind).toBe(
+    expect(selectIaNodes(doc).find((n) => n.title === EVENT)?.kind).toBe(
       'external',
     );
 
