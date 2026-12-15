@@ -24,6 +24,9 @@ import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab
 const VIEWPORT = { width: 1400, height: 1000 };
 const UNDO = '{Control>}z{/Control}';
 const ALT_MOVE = { x: 120, y: 0 };
+/** 가이드 거리 안으로 비켜 끈다(화면 px): 화살표 L 왼쪽 변(x 500)에 붙어야 한다 */
+const SNAP_NUDGE = 3;
+const SNAP_DROP = 300;
 const EMPTY_SPOT = { fx: 0.9, fy: 0.9 };
 const TARGET_FRAME = '도착 화면';
 
@@ -209,6 +212,23 @@ describe('디자인 캔버스 편집 명령 (W06-07 · CV-20 · 21 · 22)', () =
 
     await userEvent.keyboard(UNDO);
     await vi.waitFor(() => expect(named(doc, 'M')).toHaveLength(1));
+    expect(viewOf(doc, seeded.memo)).toMatchObject({ x: MEMO.x, y: MEMO.y });
+  });
+
+  it('Option/Alt 복제 끌기도 정렬 가이드에 붙는다(W06-06)', async () => {
+    const { doc, seeded, scope } = await openSelection();
+    await rowOf(scope, 'M').click();
+    await waitForNode(scope.element(), seeded.memo);
+    const from = centerOf(flowNode(scope.element(), seeded.memo));
+    await userEvent.keyboard('{Alt>}');
+    await dragBetween(scope, from, {
+      x: from.x + SNAP_NUDGE,
+      y: from.y + SNAP_DROP,
+    });
+    await userEvent.keyboard('{/Alt}');
+    await vi.waitFor(() => expect(named(doc, 'M')).toHaveLength(2));
+    const copy = named(doc, 'M').find((node) => node.id !== seeded.memo)!;
+    expect(copy.x).toBe(viewOf(doc, seeded.arrow).x);
     expect(viewOf(doc, seeded.memo)).toMatchObject({ x: MEMO.x, y: MEMO.y });
   });
 });

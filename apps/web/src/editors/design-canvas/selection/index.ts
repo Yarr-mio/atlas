@@ -17,6 +17,7 @@ export {
   type NodePatch,
   NO_PREVIEW,
   type Preview,
+  rounded,
 } from '@/editors/design-canvas/selection/lib/preview';
 export { movePreview } from '@/editors/design-canvas/selection/lib/move';
 export {

@@ -106,6 +106,38 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
   items[nextMenuIndex(current, items.length, event.key)]?.focus();
 }
 
+/** 명령 묶음마다 구분선, 항목마다 운영체제에 맞는 단축키 글자 */
+function MenuGroups({
+  groups,
+  selectedCount,
+  onSelect,
+}: {
+  groups: readonly (readonly DesignCommand[])[];
+  selectedCount: number;
+  onSelect: (command: DesignCommand) => void;
+}) {
+  const mac = isMacPlatform();
+  return groups.map((group, index) => (
+    <div key={group[0]}>
+      {index > 0 && <MenuSeparator />}
+      {group.map((command) => {
+        const spec = COMMAND_BY_ID.get(command);
+        const key = spec?.keys[0];
+        return (
+          <MenuItem
+            key={command}
+            onSelect={() => onSelect(command)}
+            disabled={isDisabled(command, selectedCount)}
+            {...(key ? { shortcut: chordText(key, mac) } : {})}
+          >
+            {spec?.label}
+          </MenuItem>
+        );
+      })}
+    </div>
+  ));
+}
+
 export interface CanvasContextMenuProps {
   at: ContextMenuAt;
   selectedCount: number;
@@ -121,7 +153,6 @@ export function CanvasContextMenu({
   onClose,
 }: CanvasContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const mac = isMacPlatform();
   useEffect(() => {
     const menu = ref.current;
     menu?.showPopover();
@@ -142,7 +173,6 @@ export function CanvasContextMenu({
       ...(command === DesignCommand.PasteHere ? { here: at.canvas } : {}),
     });
   };
-  const groups = at.onNode ? NODE_MENU : EMPTY_MENU;
   return (
     <div
       ref={ref}
@@ -158,25 +188,11 @@ export function CanvasContextMenu({
       onKeyDown={moveFocus}
       className="inset-auto m-0 max-h-[80vh] min-w-56 overflow-y-auto rounded-control border border-border-subtle bg-surface p-1 text-text shadow-popover"
     >
-      {groups.map((group, index) => (
-        <div key={group[0]}>
-          {index > 0 && <MenuSeparator />}
-          {group.map((command) => {
-            const spec = COMMAND_BY_ID.get(command);
-            const key = spec?.keys[0];
-            return (
-              <MenuItem
-                key={command}
-                onSelect={() => void act(command)}
-                disabled={isDisabled(command, selectedCount)}
-                {...(key ? { shortcut: chordText(key, mac) } : {})}
-              >
-                {spec?.label}
-              </MenuItem>
-            );
-          })}
-        </div>
-      ))}
+      <MenuGroups
+        groups={at.onNode ? NODE_MENU : EMPTY_MENU}
+        selectedCount={selectedCount}
+        onSelect={(command) => void act(command)}
+      />
     </div>
   );
 }

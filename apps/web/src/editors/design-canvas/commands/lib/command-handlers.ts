@@ -41,6 +41,7 @@ import {
   type Box,
   type Preview,
   type Reparent,
+  rounded,
   topSelected,
   unionBox,
 } from '@/editors/design-canvas/selection';
@@ -95,7 +96,7 @@ function writePreview(env: CommandEnv, preview: Preview): boolean {
   }
   step(env, () => {
     for (const [id, patch] of preview) {
-      setScreenNodeRect(env.doc, id, patch, env.undoOrigin);
+      setScreenNodeRect(env.doc, id, rounded(patch), env.undoOrigin);
     }
   });
   return true;
@@ -271,10 +272,11 @@ export function duplicateMove(
   if (!first || !patch) {
     return;
   }
-  const offset = {
+  const { x = 0, y = 0 } = rounded({
     x: (patch.x ?? first.x) - first.x,
     y: (patch.y ?? first.y) - first.y,
-  };
+  });
+  const offset = { x, y };
   const copies = step(env, () => {
     const made = duplicateScreenNodes(
       env.doc,

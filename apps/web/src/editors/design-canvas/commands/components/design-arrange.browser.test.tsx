@@ -154,11 +154,9 @@ describe('디자인 캔버스 배치 · 이름 · 단축키 표 (W06-07 · CV-23
     await vi.waitFor(() => expect(zoomText(scope)).toBe(FULL));
     await userEvent.keyboard('{Shift>}{Digit2}{/Shift}');
     await vi.waitFor(() =>
-      expect(parseInt(zoomText(scope)!)).toBeGreaterThan(100),
+      expect(parseInt(zoomText(scope))).toBeGreaterThan(100),
     );
     await userEvent.keyboard('{Shift>}{Digit1}{/Shift}');
-    await vi.waitFor(() =>
-      expect(parseInt(zoomText(scope)!)).toBeLessThan(100),
-    );
+    await vi.waitFor(() => expect(parseInt(zoomText(scope))).toBeLessThan(100));
   });
 });
