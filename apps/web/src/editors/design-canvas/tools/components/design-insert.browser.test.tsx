@@ -32,7 +32,7 @@ async function openWithFrame() {
   const { screen, docs, seeded } = await renderCollabDesignCanvas(
     seedFrame,
     ['a'],
-    ASSETS,
+    { assets: ASSETS },
   );
   const scope = screen.getByTestId('a');
   await waitForNode(scope.element(), seeded);
