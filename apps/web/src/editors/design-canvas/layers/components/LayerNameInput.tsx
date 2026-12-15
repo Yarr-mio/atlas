@@ -35,6 +35,10 @@ export function LayerNameInput({
       onBlur={(event) => finish(event.currentTarget.value)}
       onKeyDown={(event) => {
         event.stopPropagation();
+        // 리뷰(2026-12-17): 동작 바뀜. 한글 조합을 끝내는 Enter가 이름을 바로 써 마지막 글자가 빠질 수 있었다. 다른 입력칸처럼 조합 중 키는 넘긴다
+        if (event.nativeEvent.isComposing) {
+          return;
+        }
         if (event.key === Key.Enter) {
           finish(event.currentTarget.value);
         } else if (event.key === Key.Escape) {

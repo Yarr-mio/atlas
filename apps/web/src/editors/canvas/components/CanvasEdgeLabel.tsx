@@ -31,6 +31,10 @@ function LabelInput({
   const finish = useFinishOnce(onDone);
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     event.stopPropagation();
+    // 리뷰(2026-12-17): 동작 바뀜. 한글 조합을 끝내는 Enter가 이름을 바로 써 마지막 글자가 빠질 수 있었다. 다른 입력칸처럼 조합 중 키는 넘긴다
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
     if (event.key === ENTER) {
       finish(value);
     } else if (event.key === ESCAPE) {
@@ -45,7 +49,7 @@ function LabelInput({
       onChange={(event) => setValue(event.target.value)}
       onKeyDown={handleKeyDown}
       onBlur={() => finish(value)}
-      className="w-32 rounded-sm border border-border-focus bg-surface px-1.5 text-caption text-text-primary outline-none"
+      className="w-32 rounded-sm border border-border-focus bg-surface px-1.5 text-caption text-text outline-none"
     />
   );
 }
@@ -89,8 +93,9 @@ export function CanvasEdgeLabel({
           onDoubleClick={() => change && setEditing(true)}
           className={cx(
             'cursor-move rounded-full border bg-surface px-2 py-0.5 text-caption whitespace-nowrap select-none',
+            // 리뷰(2026-12-17): 동작 바뀜. 없는 토큰 text-text-primary(색이 안 나와 물려받음)를 글자 기본색 text-text로 바꿨다(위 입력칸도 같음)
             selected
-              ? 'border-canvas-connector-selected text-text-primary'
+              ? 'border-canvas-connector-selected text-text'
               : 'border-border text-text-secondary',
             label === '' && 'text-text-tertiary',
           )}
