@@ -31,5 +31,5 @@ export function useFlowConnector({
     },
     [doc, undoOrigin, onCreated, start],
   );
-  return { start, pick, cancel };
+  return { start, pick, begin: setStart, cancel };
 }

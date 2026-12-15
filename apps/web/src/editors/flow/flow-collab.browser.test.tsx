@@ -3,20 +3,24 @@ import {
   seedFlow,
   selectFlowCanvas,
   selectFlows,
+  setFlowLabel,
+  setFlowStepDesign,
 } from '@polaris/doc-model';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import type * as Y from 'yjs';
 import { FlowEditor } from '@/editors/flow';
 import { useCollabDocument } from '@/shared/collab';
+import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
 
 const VIEWPORT = { width: 1280, height: 1300 };
 const BOX = { width: 1200, height: 620 };
 const EMPTY_SPOT = { x: 260, y: 460 };
 const undoKeys = '{Control>}z{/Control}';
+const PANEL_WIDTH = 360;
 
 function CollabEditor({
   label,
@@ -30,6 +34,7 @@ function CollabEditor({
   const collab = useCollabDocument(documentId, inject('collabUrl'));
   const scope = useRef<HTMLDivElement>(null);
   const undoOrigin = useDocUndo(collab.doc, scope);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const { synced } = collab.connection;
   useEffect(() => {
     if (synced) {
@@ -37,8 +42,13 @@ function CollabEditor({
     }
   }, [synced, collab.doc, onSynced]);
   return (
-    <div ref={scope} data-testid={label} style={BOX}>
-      <FlowEditor doc={collab.doc} undoOrigin={undoOrigin} />
+    <div ref={scope} data-testid={label} style={{ ...BOX, display: 'flex' }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <RightPanelSlotProvider value={slot}>
+          <FlowEditor doc={collab.doc} undoOrigin={undoOrigin} />
+        </RightPanelSlotProvider>
+      </div>
+      <div ref={setSlot} style={{ width: PANEL_WIDTH }} />
     </div>
   );
 }
@@ -106,5 +116,40 @@ describe('사용자 흐름 동시 편집', () => {
     expect(
       selectFlowCanvas(docs.b!, flowId).steps.map((step) => step.stepType),
     ).toContain('end');
+  });
+
+  it('두 provider: 팀원이 고친 단계 이름 · 디자인 속성이 열린 패널 값에 바로 보인다(W05-03)', async () => {
+    const documentId = crypto.randomUUID();
+    const docs: { a?: Y.Doc; b?: Y.Doc } = {};
+    const screen = await render(
+      <>
+        <CollabEditor
+          label="a"
+          documentId={documentId}
+          onSynced={(doc) => (docs.a = doc)}
+        />
+        <CollabEditor
+          label="b"
+          documentId={documentId}
+          onSynced={(doc) => (docs.b = doc)}
+        />
+      </>,
+    );
+    await vi.waitFor(() => expect(docs.a && docs.b).toBeTruthy());
+    seedFlow(docs.a!);
+    const a = screen.getByTestId('a');
+    await a.getByRole('group', { name: '시작 단계' }).click();
+    const name = a.getByRole('textbox', { name: '단계 이름' });
+    await expect.element(name).toHaveValue('시작');
+
+    const flowId = selectFlows(docs.b!)[0]!.id;
+    const startId = selectFlowCanvas(docs.b!, flowId).steps[0]!.id;
+    setFlowLabel(docs.b!, startId, '진입');
+    setFlowStepDesign(docs.b!, startId, { fontSize: 18 });
+    await expect.element(name).toHaveValue('진입');
+    await a.getByText('디자인 속성').click();
+    await expect
+      .element(a.getByRole('textbox', { name: '크기' }))
+      .toHaveValue('18');
   });
 });

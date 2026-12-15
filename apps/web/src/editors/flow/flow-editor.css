@@ -8,3 +8,17 @@
 .flow-step .canvas-handle.connectingfrom {
   opacity: 1;
 }
+
+/*
+ * 흐름 도구 모음은 넓어서(도구 15개) 오른쪽 패널로 캔버스가 좁아지면 오른쪽 아래 확대 조절과 겹친다.
+ * 좁을 때는 확대 조절을 도구 모음 줄 위로 올린다(도구 모음 높이 46 + 틈 8)
+ */
+.flow-canvas {
+  container-type: inline-size;
+}
+
+@container (max-width: 1100px) {
+  .flow-canvas .react-flow__panel.bottom.right {
+    margin-bottom: calc(var(--spacing) * 4 + 54px);
+  }
+}

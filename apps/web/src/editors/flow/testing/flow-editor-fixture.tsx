@@ -5,12 +5,13 @@ import {
   selectFlowCanvas,
   selectFlows,
 } from '@polaris/doc-model';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { afterAll, beforeAll, expect } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import { FlowEditor } from '@/editors/flow';
+import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
 
 const VIEWPORT = { width: 1280, height: 900 };
@@ -34,6 +35,25 @@ function Editor({ doc }: { doc: Y.Doc }) {
   );
 }
 
+const PANEL_WIDTH = 360;
+
+/** 문서 화면처럼 오른쪽 패널 자리를 둔 흐름 편집기(DocumentLayout) */
+function PanelEditor({ doc }: { doc: Y.Doc }) {
+  const scope = useRef<HTMLDivElement>(null);
+  const undoOrigin = useDocUndo(doc, scope);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  return (
+    <div ref={scope} data-testid="editor" style={{ ...BOX, display: 'flex' }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <RightPanelSlotProvider value={slot}>
+          <FlowEditor doc={doc} undoOrigin={undoOrigin} />
+        </RightPanelSlotProvider>
+      </div>
+      <div ref={setSlot} style={{ width: PANEL_WIDTH }} />
+    </div>
+  );
+}
+
 /** 빈 흐름 문서(C24): "흐름 1" + 시작 단계 */
 export function seededDoc() {
   const doc = new Y.Doc();
@@ -48,8 +68,10 @@ export const stepsOf = (doc: Y.Doc, flowId: string): readonly FlowStepView[] =>
 export const edgesOf = (doc: Y.Doc, flowId: string) =>
   selectFlowCanvas(doc, flowId).edges;
 
-export async function renderEditor(doc: Y.Doc) {
-  const screen = await render(<Editor doc={doc} />);
+export async function renderEditor(doc: Y.Doc, { panel = false } = {}) {
+  const screen = await render(
+    panel ? <PanelEditor doc={doc} /> : <Editor doc={doc} />,
+  );
   await expect
     .element(screen.getByRole('group', { name: '시작 단계' }))
     .toBeVisible();

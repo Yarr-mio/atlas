@@ -1,6 +1,7 @@
 import '@/editors/flow/flow-editor.css';
 import {
   deleteFlow,
+  type FlowCanvasView,
   type FlowInfo,
   type FlowView,
   updateFlowInfo,
@@ -10,6 +11,8 @@ import type * as Y from 'yjs';
 import { Canvas } from '@/editors/canvas';
 import { DeleteSelectionDialog } from '@/editors/flow/DeleteSelectionDialog';
 import { FlowEditorContext } from '@/editors/flow/flow-editor-context';
+import { FlowSelectionContext } from '@/editors/flow/flow-selection-context';
+import { FlowSidePanel } from '@/editors/flow/panel/FlowSidePanel';
 import { FlowInfoDialog } from '@/editors/flow/FlowInfoDialog';
 import { FlowNode } from '@/editors/flow/FlowNode';
 import { FlowPicker, type FlowPickerProps } from '@/editors/flow/FlowPicker';
@@ -81,6 +84,46 @@ function FlowPanels({
   );
 }
 
+/** 시작 단계 하나뿐인 빈 흐름의 안내(C24) */
+function EmptyHint({ canvas }: { canvas: FlowCanvasView }) {
+  const { steps, edges, notes } = canvas;
+  if (steps.length > 1 || edges.length > 0 || notes.length > 0) {
+    return null;
+  }
+  return (
+    <p className="pointer-events-none absolute inset-x-0 top-1/2 mt-10 text-center text-body-sm text-text-secondary">
+      {EMPTY_HINT}
+    </p>
+  );
+}
+
+interface FlowDialogsProps {
+  info: ReturnType<typeof useFlowInfo>;
+  flow: FlowView;
+  canDelete: boolean;
+  deletion: ReturnType<typeof useFlowCanvas>['deletion'];
+}
+
+/** 흐름 정보 창(FL-2) · 선택 삭제 확인 창(FL-11) */
+function FlowDialogs({ info, flow, canDelete, deletion }: FlowDialogsProps) {
+  return (
+    <>
+      <FlowInfoDialog
+        flow={info.open ? flow : null}
+        canDelete={canDelete}
+        onClose={info.close}
+        onSave={info.save}
+        onDelete={info.remove}
+      />
+      <DeleteSelectionDialog
+        open={deletion.asking}
+        onClose={deletion.cancel}
+        onConfirm={deletion.confirm}
+      />
+    </>
+  );
+}
+
 /** 고른 흐름 하나의 캔버스. 흐름을 바꾸면 새로 그려 맞춤 보기로 연다 */
 function FlowCanvas({
   doc,
@@ -93,52 +136,48 @@ function FlowCanvas({
   const scope = useRef<HTMLDivElement>(null);
   const state = useFlowCanvas({ doc, undoOrigin, flowId: flow.id, scope });
   const info = useFlowInfo(doc, undoOrigin, flow.id);
-  const { steps, edges, notes } = state.canvas;
-  const empty = steps.length <= 1 && edges.length === 0 && notes.length === 0;
+  const { steps, edges } = state.canvas;
   return (
     <FlowEditorContext value={state.context}>
-      <div ref={scope} className="relative h-full" {...state.wrapperProps}>
-        <Canvas
-          doc={doc}
-          renderNode={renderNode}
-          count={`단계 ${steps.length} · 연결선 ${edges.length}`}
-          origin={undoOrigin}
-          viewRef={state.viewRef}
-          fitLabel={FIT_LABEL}
-          {...state.canvasProps}
-          panels={
-            <FlowPanels
-              picker={{
-                flows,
-                currentId: flow.id,
-                onChoose,
-                onInfo: info.show,
-                onAdd,
-              }}
-              selectedCount={state.selectedNodeCount}
-              onDeleteSelection={state.deletion.request}
-              toolbar={{ tool: state.tool, onTool: state.chooseTool }}
-            />
-          }
+      <FlowSelectionContext value={state.selectionContext}>
+        <div
+          ref={scope}
+          className="flow-canvas relative h-full"
+          {...state.wrapperProps}
+        >
+          <Canvas
+            doc={doc}
+            renderNode={renderNode}
+            count={`단계 ${steps.length} · 연결선 ${edges.length}`}
+            origin={undoOrigin}
+            viewRef={state.viewRef}
+            fitLabel={FIT_LABEL}
+            {...state.canvasProps}
+            panels={
+              <FlowPanels
+                picker={{
+                  flows,
+                  currentId: flow.id,
+                  onChoose,
+                  onInfo: info.show,
+                  onAdd,
+                }}
+                selectedCount={state.selectedNodeCount}
+                onDeleteSelection={state.deletion.request}
+                toolbar={{ tool: state.tool, onTool: state.chooseTool }}
+              />
+            }
+          />
+          <EmptyHint canvas={state.canvas} />
+        </div>
+        <FlowDialogs
+          info={info}
+          flow={flow}
+          canDelete={flows.length > 1}
+          deletion={state.deletion}
         />
-        {empty && (
-          <p className="pointer-events-none absolute inset-x-0 top-1/2 mt-10 text-center text-body-sm text-text-secondary">
-            {EMPTY_HINT}
-          </p>
-        )}
-      </div>
-      <FlowInfoDialog
-        flow={info.open ? flow : null}
-        canDelete={flows.length > 1}
-        onClose={info.close}
-        onSave={info.save}
-        onDelete={info.remove}
-      />
-      <DeleteSelectionDialog
-        open={state.deletion.asking}
-        onClose={state.deletion.cancel}
-        onConfirm={state.deletion.confirm}
-      />
+        <FlowSidePanel />
+      </FlowSelectionContext>
     </FlowEditorContext>
   );
 }
