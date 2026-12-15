@@ -8,7 +8,10 @@ import { newRandomToken, sha256Hex } from '@/common/crypto/token.ts';
 import type { MailMessage } from '@/infra/mail/index.ts';
 import { Database, InviteKind } from '@/infra/prisma/index.ts';
 import { RealtimeBus } from '@/infra/realtime/index.ts';
-import { AuditService } from '@/modules/workspace/audit.service.ts';
+import {
+  AuditService,
+  AuditTarget,
+} from '@/modules/workspace/audit.service.ts';
 import {
   type Inviter,
   InviteMailer,
@@ -18,7 +21,6 @@ import {
   EMAIL_INVITE_DAYS,
 } from '@/modules/workspace/invite-token.ts';
 import {
-  INVITE_TARGET,
   type InviteClient,
   inviteChanges,
   inviteNotFound,
@@ -101,7 +103,7 @@ export class EmailInvitesService {
           workspaceId: actor.workspaceId,
           actorUserId: actor.userId,
           action: AuditAction.InviteResend,
-          targetType: INVITE_TARGET,
+          targetType: AuditTarget.Invite,
           targetId: invite.id,
           targetLabel: invite.email,
         });
@@ -146,7 +148,7 @@ export class EmailInvitesService {
       workspaceId: actor.workspaceId,
       actorUserId: actor.userId,
       action: AuditAction.InviteCreate,
-      targetType: INVITE_TARGET,
+      targetType: AuditTarget.Invite,
       targetId: invite.id,
       targetLabel: `${email} · ${role}`,
     });

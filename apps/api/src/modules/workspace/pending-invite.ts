@@ -6,8 +6,6 @@ import { auditLogAdded, type Change } from '@/infra/realtime/index.ts';
 
 export type InviteClient = Pick<TenantClient, 'workspaceInvite' | 'auditLog'>;
 
-export const INVITE_TARGET = 'invite';
-
 export function inviteNotFound(): AppError {
   return notFoundError('대기 중인 초대를 찾을 수 없습니다.');
 }

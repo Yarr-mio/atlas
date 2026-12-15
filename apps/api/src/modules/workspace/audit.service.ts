@@ -9,6 +9,14 @@ import { Database, type TenantClient } from '@/infra/prisma/index.ts';
 /** 커서 행 자신은 건너뛴다 */
 const SKIP_CURSOR_ROW = 1;
 
+// 리뷰(2026-12-17): 멤버 · 초대 · 팀 서비스가 각자 두던 감사 대상 종류 문자열(member 2벌 등)을 모았다
+/** 감사 기록 대상 종류 */
+export const AuditTarget = {
+  Member: 'member',
+  Invite: 'invite',
+  Workspace: 'workspace',
+} as const;
+
 export interface AuditRecord {
   workspaceId: string;
   actorUserId: string | null;

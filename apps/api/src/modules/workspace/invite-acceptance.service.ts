@@ -15,7 +15,10 @@ import {
   type WorkspaceInvite,
 } from '@/infra/prisma/index.ts';
 import { auditLogAdded, RealtimeBus } from '@/infra/realtime/index.ts';
-import { AuditService } from '@/modules/workspace/audit.service.ts';
+import {
+  AuditService,
+  AuditTarget,
+} from '@/modules/workspace/audit.service.ts';
 import {
   type FoundInvite,
   findInviteByToken,
@@ -26,7 +29,7 @@ import {
   matchesInviteEmail,
 } from '@/modules/workspace/invite-state.ts';
 
-const MEMBER_TARGET = 'member';
+// 리뷰(2026-12-17): 감사 대상 종류를 audit.service의 AuditTarget으로 바꿨다
 
 type AcceptClient = Pick<
   TenantClient,
@@ -160,7 +163,7 @@ export class InviteAcceptanceService {
       workspaceId,
       actorUserId: userId,
       action: AuditAction.InviteAccept,
-      targetType: MEMBER_TARGET,
+      targetType: AuditTarget.Member,
       targetId: userId,
       targetLabel: `${user.email} · ${invite.role}`,
       metadata: { inviteId: invite.id, kind: invite.kind },

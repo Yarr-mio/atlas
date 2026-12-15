@@ -19,10 +19,13 @@ import {
   type Change,
   RealtimeBus,
 } from '@/infra/realtime/index.ts';
-import { AuditService } from '@/modules/workspace/audit.service.ts';
+import {
+  AuditService,
+  AuditTarget,
+} from '@/modules/workspace/audit.service.ts';
 import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
 
-const MEMBER_TARGET = 'member';
+// 리뷰(2026-12-17): 감사 대상 종류를 audit.service의 AuditTarget으로 바꿨다
 
 type MemberClient = Pick<TenantClient, 'workspaceMember'>;
 
@@ -79,7 +82,7 @@ export class MembersService {
           workspaceId: actor.workspaceId,
           actorUserId: actor.userId,
           action: AuditAction.MemberRoleChange,
-          targetType: MEMBER_TARGET,
+          targetType: AuditTarget.Member,
           targetId: userId,
           targetLabel: `${target.user.name}: ${target.role} → ${role}`,
           metadata: { from: target.role, to: role },
@@ -99,7 +102,7 @@ export class MembersService {
         workspaceId: actor.workspaceId,
         actorUserId: actor.userId,
         action: AuditAction.MemberRemove,
-        targetType: MEMBER_TARGET,
+        targetType: AuditTarget.Member,
         targetId: userId,
         targetLabel: target.user.name,
       });
