@@ -29,7 +29,8 @@ export async function fetchProvider<T extends z.ZodType>(
   if (!response.ok) {
     throw providerFailed();
   }
-  const parsed = schema.safeParse(await response.json());
+  // 리뷰(2026-12-17): 동작 바뀜. 제공자가 JSON이 아닌 본문을 주면 response.json()이 던져 500이 됐다. 검증 실패와 같은 502로
+  const parsed = schema.safeParse(await response.json().catch(() => undefined));
   if (!parsed.success) {
     throw providerFailed();
   }
