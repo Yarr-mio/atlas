@@ -23,13 +23,24 @@ export const EMPTY_SPOT = { x: 260, y: 520 };
 export const OTHER_SPOT = { x: 900, y: 520 };
 /** 맞춤 보기가 끝나 단계가 가운데 왔는지 보는 오차(px) */
 export const FIT_TOLERANCE = 4;
+/** 1280 창에서 사이드바(256)를 뺀 문서 화면 폭(W05 브리핑 O3 재현 조건) */
+export const APP_WIDTH_AT_1280 = 1024;
+
+/** 두 화면 사각형이 겹치는지 */
+export const overlaps = (a: DOMRect, b: DOMRect): boolean =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+interface EditorProps {
+  doc: Y.Doc;
+  width: number;
+}
 
 /** 문서 화면처럼 ⌘Z 범위를 둔 흐름 편집기 */
-function Editor({ doc }: { doc: Y.Doc }) {
+function Editor({ doc, width }: EditorProps) {
   const scope = useRef<HTMLDivElement>(null);
   const undoOrigin = useDocUndo(doc, scope);
   return (
-    <div ref={scope} data-testid="editor" style={BOX}>
+    <div ref={scope} data-testid="editor" style={{ ...BOX, width }}>
       <FlowEditor doc={doc} undoOrigin={undoOrigin} />
     </div>
   );
@@ -38,12 +49,16 @@ function Editor({ doc }: { doc: Y.Doc }) {
 const PANEL_WIDTH = 360;
 
 /** 문서 화면처럼 오른쪽 패널 자리를 둔 흐름 편집기(DocumentLayout) */
-function PanelEditor({ doc }: { doc: Y.Doc }) {
+function PanelEditor({ doc, width }: EditorProps) {
   const scope = useRef<HTMLDivElement>(null);
   const undoOrigin = useDocUndo(doc, scope);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
-    <div ref={scope} data-testid="editor" style={{ ...BOX, display: 'flex' }}>
+    <div
+      ref={scope}
+      data-testid="editor"
+      style={{ ...BOX, width, display: 'flex' }}
+    >
       <div style={{ flex: 1, minWidth: 0 }}>
         <RightPanelSlotProvider value={slot}>
           <FlowEditor doc={doc} undoOrigin={undoOrigin} />
@@ -68,9 +83,16 @@ export const stepsOf = (doc: Y.Doc, flowId: string): readonly FlowStepView[] =>
 export const edgesOf = (doc: Y.Doc, flowId: string) =>
   selectFlowCanvas(doc, flowId).edges;
 
-export async function renderEditor(doc: Y.Doc, { panel = false } = {}) {
+export async function renderEditor(
+  doc: Y.Doc,
+  { panel = false, width = BOX.width } = {},
+) {
   const screen = await render(
-    panel ? <PanelEditor doc={doc} /> : <Editor doc={doc} />,
+    panel ? (
+      <PanelEditor doc={doc} width={width} />
+    ) : (
+      <Editor doc={doc} width={width} />
+    ),
   );
   await expect
     .element(screen.getByRole('group', { name: '시작 단계' }))

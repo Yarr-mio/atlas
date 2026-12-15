@@ -1,7 +1,8 @@
 import { type PolicyTableView, selectPolicyTable } from '@polaris/doc-model';
-import { type FocusEvent, useCallback } from 'react';
+import { useCallback } from 'react';
 import type * as Y from 'yjs';
 import { AddRowButton } from '@/editors/policy/AddRowButton';
+import { onFocusLeave } from '@/editors/policy/focus-leave';
 import { gridKeyHandler } from '@/editors/policy/grid-keys';
 import { usePolicyEditor } from '@/editors/policy/policy-editor-context';
 import { cardToneClass } from '@/editors/policy/policy-tones';
@@ -25,11 +26,6 @@ function TableCardBody({ table }: { table: PolicyTableView }) {
     clear: selection.clear,
     rename: setRenaming,
   });
-  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) {
-      selection.clear();
-    }
-  };
   const addRow = () => {
     const rowId = commands.addRow();
     const first = table.columns[0];
@@ -44,7 +40,7 @@ function TableCardBody({ table }: { table: PolicyTableView }) {
       <div
         {...{ [CARD_ATTRIBUTE]: '' }}
         data-testid="policy-table"
-        onBlur={handleBlur}
+        onBlur={onFocusLeave(selection.clear)}
         className={cx(
           'relative rounded-card border border-border shadow-card',
           cardToneClass(table.fillTone, table.textTone),

@@ -19,6 +19,13 @@ const NOTE_TYPE = {
 
 const HALF = 2;
 
+/** 막 만든 텍스트 · 메모의 그 자리 편집. initial은 바로 타자로 친 글(빈 글이면 한글 조합 시작) */
+const editingOf = (
+  id: string | null,
+  initial?: string,
+): FlowEditing | undefined =>
+  id ? { id, ...(initial === undefined ? {} : { initial }) } : undefined;
+
 /** 만든 항목을 고르고(텍스트 · 메모는 바로 글 쓰기) 선택 도구로 돌아간다 */
 function usePlaced({
   setTool,
@@ -80,7 +87,7 @@ export function useFlowPlacement({
       initial?: string,
     ) => {
       const id = addFlowNote(doc, { flowId, type, at }, undoOrigin);
-      placed(id, id ? { id, ...(initial ? { initial } : {}) } : undefined);
+      placed(id, editingOf(id, initial));
     },
     [doc, flowId, undoOrigin, placed],
   );

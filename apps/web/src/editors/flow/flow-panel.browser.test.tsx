@@ -8,8 +8,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type * as Y from 'yjs';
 import {
+  APP_WIDTH_AT_1280,
   DRAG_STEPS,
   edgesOf,
+  overlaps,
   renderEditor,
   seededDoc,
   stepsOf,
@@ -47,6 +49,16 @@ function drawnDoc() {
 
 const stepOf = (doc: Y.Doc, flowId: string, id: string) =>
   selectFlowCanvas(doc, flowId).steps.find((step) => step.id === id)!;
+
+/** 고른 단계가 있는 채 새 단계를 놓을 빈 자리(캔버스 왼쪽 위 기준 px) */
+const PLACEMENTS = [
+  { tool: '분기', at: { x: 260, y: 520 } },
+  { tool: '화면', at: { x: 560, y: 620 } },
+] as const;
+const SELECTED_NODE = /selected/;
+
+const rectOf = (locator: { element: () => Element }) =>
+  locator.element().getBoundingClientRect();
 
 describe('사용자 흐름 패널', () => {
   useDesktopViewport();
@@ -107,6 +119,51 @@ describe('사용자 흐름 패널', () => {
     );
     const text = node.getByText('공고 목록', { exact: true }).element();
     expect(getComputedStyle(text).fontSize).toBe('20px');
+  });
+
+  it('단계를 고른 채 도구로 새 단계를 놓으면 새 단계가 골라지고 패널이 그 단계로 열린다(FL-4b · W06-fix2)', async () => {
+    const { doc, flowId } = drawnDoc();
+    const { screen, pane } = await renderEditor(doc, { panel: true });
+    const name = screen.getByRole('textbox', { name: '단계 이름' });
+    await screen.getByRole('group', { name: '행동 단계' }).click();
+    await expect.element(name).toHaveValue('행동');
+
+    for (const { tool, at } of PLACEMENTS) {
+      const before = stepsOf(doc, flowId).length;
+      await screen.getByRole('button', { name: tool, exact: true }).click();
+      await pane.click({ position: at });
+      await vi.waitFor(() =>
+        expect(stepsOf(doc, flowId)).toHaveLength(before + 1),
+      );
+      const placed = stepsOf(doc, flowId).at(-1)!;
+      await expect.element(name).toHaveValue(placed.title);
+      const node = screen.getByRole('group', { name: `${placed.title} 단계` });
+      await expect
+        .element(
+          page.elementLocator(node.element().closest('.react-flow__node')!),
+        )
+        .toHaveClass(SELECTED_NODE);
+    }
+  });
+
+  it('패널이 열린 1280 창에서 도구 모음 · 확대 조절이 개수 글자를 가리지 않는다(W5-D10 · O3)', async () => {
+    const { doc } = drawnDoc();
+    const { screen } = await renderEditor(doc, {
+      panel: true,
+      width: APP_WIDTH_AT_1280,
+    });
+    await screen.getByRole('group', { name: '행동 단계' }).click();
+    await expect
+      .element(screen.getByRole('heading', { name: '관련 요구사항 · 정책' }))
+      .toBeVisible();
+
+    const count = screen.getByText('단계 3 · 연결선 1');
+    await expect.element(count).toBeVisible();
+    const tools = rectOf(screen.getByRole('toolbar', { name: '흐름 도구' }));
+    const zoom = rectOf(screen.getByRole('button', { name: '맞춤' }));
+    expect(overlaps(rectOf(count), tools)).toBe(false);
+    expect(overlaps(rectOf(count), zoom)).toBe(false);
+    expect(overlaps(zoom, tools)).toBe(false);
   });
 
   it('작은 막대 `이 단계에서 연결` 뒤 다른 단계를 누르면 그 단계에서 연결선이 생긴다', async () => {
