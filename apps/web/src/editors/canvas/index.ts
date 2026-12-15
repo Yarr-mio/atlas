@@ -36,7 +36,11 @@ export type {
   CanvasSize,
   CanvasToolbarProps,
 } from '@/editors/canvas/lib/canvas-types';
-export { shapeStyle, textStyle } from '@/editors/canvas/lib/design-style';
+export {
+  flowWebFont,
+  shapeStyle,
+  textStyle,
+} from '@/editors/canvas/lib/design-style';
 export { useCanvasFocus } from '@/editors/canvas/hooks/use-canvas-focus';
 export type {
   CanvasBox,

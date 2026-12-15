@@ -1,8 +1,10 @@
 import { FLOW_STEP_LABEL, type FlowStepView } from '@polaris/doc-model';
 import {
   CANVAS_DRAG_HANDLE_CLASS,
+  CanvasDropZone,
   CanvasHandle,
   CanvasHandleSide,
+  flowWebFont,
   textStyle,
 } from '@/editors/canvas';
 import { useFlowEditor } from '@/editors/flow/hooks/flow-editor-context';
@@ -10,6 +12,7 @@ import { FlowPlaceTool } from '@/editors/flow/lib/flow-tools';
 import { LabelEditor } from '@/editors/flow/components/LabelEditor';
 import { StepBar } from '@/editors/flow/components/StepBar';
 import { StepShape } from '@/editors/flow/components/StepShape';
+import { useWebFont } from '@/shared/fonts';
 import { cx } from '@/ui';
 
 const SIDE_LABEL: Readonly<Record<CanvasHandleSide, string>> = {
@@ -21,13 +24,18 @@ const SIDE_LABEL: Readonly<Record<CanvasHandleSide, string>> = {
 
 const SIDES = Object.values(CanvasHandleSide);
 
+/** 단계 몸통 전체를 덮는 놓는 자리의 연결점 id. 연결선은 두 단계 id만 남기므로 끝으로 읽지 않는다 */
+const STEP_DROP_HANDLE = 'drop';
+
 /**
  * 단계(FL-4 · 6 · 7): 유형 도형 + 이름 + 네 변 연결점. 더블클릭하면 이름을 그 자리에서 고친다.
+ * 끄는 선은 연결점이 아니라 몸통 어디에 놓아도 이 단계로 잇는다(놓는 자리는 연결점보다 아래 층).
  * 연결선 도구를 고른 동안에는 누르면 출발 · 도착으로 고른다
  */
 export function FlowStepNode({ step }: { step: FlowStepView }) {
   const { tool, editing, startEditing, finishEditing } = useFlowEditor();
   const { connectorStart, pickConnector } = useFlowEditor();
+  useWebFont(flowWebFont(step.design.font));
   const isEditing = editing?.id === step.id;
   const name = step.title === '' ? FLOW_STEP_LABEL[step.stepType] : step.title;
   return (
@@ -61,6 +69,7 @@ export function FlowStepNode({ step }: { step: FlowStepView }) {
           </span>
         )}
       </div>
+      <CanvasDropZone id={STEP_DROP_HANDLE} />
       {SIDES.map((side) => (
         <CanvasHandle
           key={side}

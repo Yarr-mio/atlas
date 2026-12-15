@@ -1,8 +1,9 @@
 import { PlanningKind } from '@polaris/schema';
-import { useRef } from 'react';
+import { Suspense, useRef } from 'react';
 import type * as Y from 'yjs';
 import { DocHeader } from '@/features/planning-document/components/DocHeader';
 import { DocumentLayout } from '@/features/planning-document/components/DocumentLayout';
+import { EditorLoading } from '@/features/planning-document/components/EditorLoading';
 import { EditorPending } from '@/features/planning-document/components/EditorPending';
 import { ScreensViewTabs } from '@/features/planning-document/components/ScreensViewTabs';
 import { PLANNING_EDITORS } from '@/features/planning-document/lib/planning-editors';
@@ -25,7 +26,9 @@ export function PlanningDocumentPage({ kind, doc }: PlanningDocumentPageProps) {
       </DocHeader>
       <DocumentLayout>
         {Editor ? (
-          <Editor doc={doc} undoOrigin={undoOrigin} />
+          <Suspense fallback={<EditorLoading />}>
+            <Editor doc={doc} undoOrigin={undoOrigin} />
+          </Suspense>
         ) : (
           <EditorPending />
         )}

@@ -1,11 +1,6 @@
-import type { ComponentType } from 'react';
+import { type ComponentType, lazy } from 'react';
 import type * as Y from 'yjs';
-import { FlowEditor } from '@/editors/flow';
-import { IaEditor } from '@/editors/ia';
-import { PolicyEditor } from '@/editors/policy';
 import type { PlanningKind } from '@/features/app-shell';
-import { PrdDocument } from '@/features/planning-document/components/PrdDocument';
-import { ScreensDocument } from '@/features/planning-document/components/ScreensDocument';
 import type { UndoOrigin } from '@/shared/undo';
 
 /**
@@ -17,13 +12,34 @@ export interface PlanningEditorProps {
   undoOrigin: UndoOrigin;
 }
 
-/** 종류별 편집기 자리. 편집기 웨이브(PRD W04-03 · 정책 W04-04 …)가 한 줄씩 채운다 */
-export const PLANNING_EDITORS: Partial<
-  Record<PlanningKind, ComponentType<PlanningEditorProps>>
-> = {
-  prd: PrdDocument,
-  ia: IaEditor,
-  policy: PolicyEditor,
-  flow: FlowEditor,
-  screens: ScreensDocument,
+type PlanningEditor = ComponentType<PlanningEditorProps>;
+
+/** 편집기 모듈을 처음 그릴 때 받는다(W04 브리핑 결정 10) */
+const lazyEditor = <M>(
+  load: () => Promise<M>,
+  pick: (module: M) => PlanningEditor,
+) => lazy(async () => ({ default: pick(await load()) }));
+
+/** 종류별 편집기 자리. 종류마다 따로 받는다. 편집기 웨이브(PRD W04-03 · 정책 W04-04 …)가 한 줄씩 채운다 */
+export const PLANNING_EDITORS: Partial<Record<PlanningKind, PlanningEditor>> = {
+  prd: lazyEditor(
+    () => import('@/features/planning-document/components/PrdDocument'),
+    (module) => module.PrdDocument,
+  ),
+  ia: lazyEditor(
+    () => import('@/editors/ia'),
+    (module) => module.IaEditor,
+  ),
+  policy: lazyEditor(
+    () => import('@/editors/policy'),
+    (module) => module.PolicyEditor,
+  ),
+  flow: lazyEditor(
+    () => import('@/editors/flow'),
+    (module) => module.FlowEditor,
+  ),
+  screens: lazyEditor(
+    () => import('@/features/planning-document/components/ScreensDocument'),
+    (module) => module.ScreensDocument,
+  ),
 };
