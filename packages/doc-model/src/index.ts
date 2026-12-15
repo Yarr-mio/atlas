@@ -240,6 +240,12 @@ export {
   updateScreenNode,
 } from './screens-commands.ts';
 export {
+  type ScreenClick,
+  screenClickAction,
+  screenFrameOf,
+  setScreenClickAction,
+} from './screens-click.ts';
+export {
   canSetScreenParent,
   moveScreenNode,
   type ScreenNodePlace,

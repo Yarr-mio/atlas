@@ -1,7 +1,7 @@
 import { Panel } from '@xyflow/react';
 import { ChevronDown, LayoutGrid, Play, Plus } from 'lucide-react';
 import { FrameSizeItems } from '@/editors/design-canvas/tools/components/FrameSizeItems';
-import type { FramePreset } from '@/editors/design-canvas/tools/lib/design-tools';
+import type { FramePreset } from '@/editors/design-canvas/lib/frame-presets';
 import { Button, type ButtonVariant, Menu } from '@/ui';
 
 const ADD_FRAME = '프레임 추가';

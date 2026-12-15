@@ -5,11 +5,11 @@ import { TOOL_ICON } from '@/editors/design-canvas/tools/components/tool-icons';
 import {
   DesignTool,
   DISABLED_TOOLS,
-  type FramePreset,
   SHAPE_TOOLS,
   TOOL_LABEL,
   TOOL_SHORTCUT,
 } from '@/editors/design-canvas/tools/lib/design-tools';
+import { type FramePreset } from '@/editors/design-canvas/lib/frame-presets';
 import { IconButton, Menu, MenuItem } from '@/ui';
 
 const SHAPES_LABEL = '도형';

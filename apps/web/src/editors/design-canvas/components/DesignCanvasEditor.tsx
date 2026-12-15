@@ -3,9 +3,9 @@ import {
   selectScreenNodes,
   selectStoryboardFrames,
 } from '@polaris/doc-model';
-import { useMemo } from 'react';
+import { type ReactNode, type RefObject, useMemo } from 'react';
 import type * as Y from 'yjs';
-import { Canvas } from '@/editors/canvas';
+import { Canvas, type CanvasView } from '@/editors/canvas';
 import { ScreenNode } from '@/editors/design-canvas/components/ScreenNode';
 import { DesignCanvasContext } from '@/editors/design-canvas/hooks/design-canvas-context';
 import {
@@ -15,9 +15,13 @@ import {
 import { useDesignSelection } from '@/editors/design-canvas/hooks/use-design-selection';
 import { LayerPanel } from '@/editors/design-canvas/layers';
 import { selectDesignCanvasNodes } from '@/editors/design-canvas/lib/canvas-nodes';
+import { ScreenPanel } from '@/editors/design-canvas/panel/components/ScreenPanel';
+import { ScreenPanelContext } from '@/editors/design-canvas/panel/hooks/screen-panel-context';
 import {
   DesignToolPanels,
+  type DesignToolState,
   TextEditingContext,
+  type TextEditingValue,
   useDesignCanvasTools,
 } from '@/editors/design-canvas/tools';
 import type { AssetTarget } from '@/shared/asset-upload';
@@ -37,10 +41,102 @@ function countText(nodes: readonly ScreenNodeView[]): string {
   return `화면 ${selectStoryboardFrames(nodes).length} · 레이어 ${nodes.length}`;
 }
 
+interface EditorCanvasProps {
+  doc: Y.Doc;
+  undoOrigin: UndoOrigin;
+  nodes: readonly ScreenNodeView[];
+  selection: ReturnType<typeof useDesignSelection>;
+  tools: DesignToolState;
+  viewRef: RefObject<CanvasView | null>;
+  pickerRef: RefObject<HTMLInputElement | null>;
+}
+
+/** 공통 캔버스 + 도구 화면. 레이어 열 · 패널과 같은 선택을 쓴다 */
+function EditorCanvas({
+  doc,
+  undoOrigin,
+  nodes,
+  selection,
+  tools,
+  viewRef,
+  pickerRef,
+}: EditorCanvasProps) {
+  return (
+    <div className="relative min-w-0 flex-1">
+      <Canvas
+        doc={doc}
+        renderNode={renderNode}
+        selectNodes={selectDesignCanvasNodes}
+        layered
+        origin={undoOrigin}
+        count={countText(nodes)}
+        selectedIds={selection.selectedIds}
+        onSelectedIdsChange={selection.setSelected}
+        keepSelectionVisible
+        viewRef={viewRef}
+        {...tools.tool.pointerProps}
+        panels={
+          <DesignToolPanels
+            tools={tools}
+            viewRef={viewRef}
+            pickerRef={pickerRef}
+          />
+        }
+      />
+    </div>
+  );
+}
+
+interface EditorContextsProps {
+  byId: ReadonlyMap<string, ScreenNodeView>;
+  assets: AssetTarget | undefined;
+  text: TextEditingValue;
+  children: ReactNode;
+}
+
+/** 노드 · 이미지 주소 · 텍스트 고치기 문맥 */
+function EditorContexts({ byId, assets, text, children }: EditorContextsProps) {
+  return (
+    <DesignCanvasContext value={byId}>
+      <ImageUrlContext value={useImageUrlResolver(assets)}>
+        <TextEditingContext value={text}>{children}</TextEditingContext>
+      </ImageUrlContext>
+    </DesignCanvasContext>
+  );
+}
+
+interface EditorPanelProps {
+  doc: Y.Doc;
+  undoOrigin: UndoOrigin;
+  nodes: readonly ScreenNodeView[];
+  /** 하나만 고른 노드. 없으면 패널을 닫는다 */
+  node: ScreenNodeView | undefined;
+  onClose: () => void;
+}
+
+/** 오른쪽 패널(CV-30 · 31): 하나만 골랐을 때 */
+function EditorPanel({
+  doc,
+  undoOrigin,
+  nodes,
+  node,
+  onClose,
+}: EditorPanelProps) {
+  const panel = useMemo(
+    () => ({ doc, undoOrigin, nodes }),
+    [doc, undoOrigin, nodes],
+  );
+  return node ? (
+    <ScreenPanelContext value={panel}>
+      <ScreenPanel node={node} onClose={onClose} />
+    </ScreenPanelContext>
+  ) : null;
+}
+
 /**
  * 디자인 캔버스(CV · C05): 공통 캔버스 위에 레이어 트리를 그린다. 프레임 = 부모 노드(자식을 자른다),
- * 레이어 순서 = 겹침 순서. 왼쪽 레이어 열(CV-34)과 캔버스가 같은 선택을 쓴다.
- * 도구 · 그리기(tools/, W06-02) · 레이어 열(layers/, W06-03) · 오른쪽 패널(W06-04)은 이 폴더 아래 하위 폴더로 붙는다
+ * 레이어 순서 = 겹침 순서. 왼쪽 레이어 열(CV-34) · 캔버스 · 오른쪽 패널이 같은 선택을 쓰고, 하나만 고르면
+ * 오른쪽 패널(CV-30 · 31)이 열린다. 도구 · 그리기(tools/) · 레이어 열(layers/) · 패널(panel/)은 하위 폴더다
  */
 export function DesignCanvasEditor({
   doc,
@@ -61,43 +157,35 @@ export function DesignCanvasEditor({
     select: selection.selectOne,
     ...(assets ? { assets } : {}),
   });
-  const imageUrls = useImageUrlResolver(assets);
   return (
-    <DesignCanvasContext value={byId}>
-      <ImageUrlContext value={imageUrls}>
-        <TextEditingContext value={tools.text.context}>
-          <div ref={scopeRef} className="flex h-full">
-            <LayerPanel
-              doc={doc}
-              undoOrigin={undoOrigin}
-              nodes={nodes}
-              selectedIds={selection.selectedIds}
-              onSelectedIdsChange={selection.setSelected}
-            />
-            <div className="relative min-w-0 flex-1">
-              <Canvas
-                doc={doc}
-                renderNode={renderNode}
-                selectNodes={selectDesignCanvasNodes}
-                layered
-                origin={undoOrigin}
-                count={countText(nodes)}
-                selectedIds={selection.selectedIds}
-                onSelectedIdsChange={selection.setSelected}
-                viewRef={viewRef}
-                {...tools.tool.pointerProps}
-                panels={
-                  <DesignToolPanels
-                    tools={tools}
-                    viewRef={viewRef}
-                    pickerRef={pickerRef}
-                  />
-                }
-              />
-            </div>
-          </div>
-        </TextEditingContext>
-      </ImageUrlContext>
-    </DesignCanvasContext>
+    <EditorContexts byId={byId} assets={assets} text={tools.text.context}>
+      <div ref={scopeRef} className="flex h-full">
+        <LayerPanel
+          doc={doc}
+          undoOrigin={undoOrigin}
+          nodes={nodes}
+          selectedIds={selection.selectedIds}
+          onSelectedIdsChange={selection.setSelected}
+        />
+        <EditorCanvas
+          doc={doc}
+          undoOrigin={undoOrigin}
+          nodes={nodes}
+          selection={selection}
+          tools={tools}
+          viewRef={viewRef}
+          pickerRef={pickerRef}
+        />
+      </div>
+      <EditorPanel
+        doc={doc}
+        undoOrigin={undoOrigin}
+        nodes={nodes}
+        node={
+          selection.onlyId === null ? undefined : byId.get(selection.onlyId)
+        }
+        onClose={() => selection.selectOne(null)}
+      />
+    </EditorContexts>
   );
 }

@@ -52,6 +52,15 @@ export const ScreenPoints = z
   .string()
   .regex(new RegExp(`^${POINT}(?: ${POINT})+$`));
 
+/** 클릭 동작(CV-32): 동작 없음 · 특정 프레임으로 이동 · 뒤로 가기. 프레임 안 요소만 가진다 */
+export const ScreenClickAction = z.enum(['none', 'navigate', 'back']);
+export type ScreenClickAction = z.infer<typeof ScreenClickAction>;
+
+/** 저장하는 클릭 동작. 동작 없음은 칸을 비운다 */
+const StoredClickAction = ScreenClickAction.exclude([
+  ScreenClickAction.enum.none,
+]);
+
 const Coordinate = z.number().finite();
 const Extent = z.number().min(0).finite();
 
@@ -67,6 +76,9 @@ const Node = {
   width: Extent,
   height: Extent,
   ...ScreenNodeDesign.shape,
+  clickAction: StoredClickAction.optional(),
+  /** 이동할 최상위 프레임 id. 지워졌으면 동작 없음으로 본다 */
+  clickTarget: z.uuid().optional(),
 };
 
 /** 프레임만: 화면 ID · 화면 경로 · 시작 화면(CV-31). 시작 화면이 여럿이면 레이어 순서 첫 프레임만 시작이다 */

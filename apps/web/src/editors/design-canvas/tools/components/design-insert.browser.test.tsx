@@ -9,10 +9,8 @@ import {
   waitForNode,
 } from '@/editors/design-canvas/testing/canvas-pointer';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
-import {
-  FRAME_PRESETS,
-  frameSizeText,
-} from '@/editors/design-canvas/tools/lib/design-tools';
+import { frameSizeText } from '@/editors/design-canvas/tools/lib/design-tools';
+import { FRAME_PRESETS } from '@/editors/design-canvas/lib/frame-presets';
 
 const VIEWPORT = { width: 1280, height: 1000 };
 const FRAME = { x: 0, y: 0, width: 390, height: 600 };
@@ -76,7 +74,7 @@ describe('디자인 캔버스 빈 화면 · 프레임 추가 (CV-E · CV-2 · AC
 
     const [first, ...rest] = FRAME_PRESETS;
     await scope.getByRole('button', { name: '프레임 추가' }).last().click();
-    await page.getByRole('menuitem', { name: frameSizeText(first!) }).click();
+    await page.getByRole('menuitem', { name: frameSizeText(first) }).click();
     await expect.element(empty).not.toBeInTheDocument();
     for (const preset of rest) {
       await scope.getByRole('button', { name: '프레임 추가' }).first().click();
@@ -111,7 +109,7 @@ describe('디자인 캔버스 빈 화면 · 프레임 추가 (CV-E · CV-2 · AC
     await userEvent.keyboard('f');
     await expect
       .element(
-        page.getByRole('menuitem', { name: frameSizeText(FRAME_PRESETS[2]!) }),
+        page.getByRole('menuitem', { name: frameSizeText(FRAME_PRESETS[2]) }),
       )
       .toBeVisible();
   });

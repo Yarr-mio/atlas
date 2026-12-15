@@ -12,6 +12,7 @@ import {
   dragOnCanvas,
   flowNode,
   pointIn,
+  visiblePointIn,
   waitForNode,
   zoomOf,
 } from '@/editors/design-canvas/testing/canvas-pointer';
@@ -25,6 +26,7 @@ const UNDO = '{Control>}z{/Control}';
 const DRAG = { x: 120, y: 80 };
 /** 배율 때문에 생기는 반올림 오차(캔버스 px) */
 const TOLERANCE = 2;
+const HALF = 2;
 
 function seedFrame(doc: Y.Doc): string {
   return addScreenNode(doc, {
@@ -80,7 +82,7 @@ describe('디자인 캔버스 그리기 (W06-02 · CV-1)', () => {
     await vi.waitFor(() => expect(newest(doc)?.type).toBe('rectangle'));
     const drawn = newest(doc)!;
     expect(drawn.parent).toBe(frame);
-    expect(drawn.width).toBeCloseTo(DRAG.x / zoom, 0);
+    expect(Math.abs(drawn.width - DRAG.x / zoom)).toBeLessThan(TOLERANCE);
     expect(Math.abs(drawn.height - DRAG.y / zoom)).toBeLessThan(TOLERANCE);
     await expect
       .element(toolbar.getByRole('button', { name: '선택' }))
@@ -109,9 +111,11 @@ describe('디자인 캔버스 그리기 (W06-02 · CV-1)', () => {
     });
 
     await userEvent.keyboard('d');
+    await waitForNode(scope.element(), frame);
+    await expect.element(overlay).toBeVisible();
     await clickOnCanvas(
       overlay,
-      pointIn(flowNode(scope.element(), frame), 0.3, 0.6),
+      visiblePointIn(flowNode(scope.element(), frame), overlay.element()),
     );
     await vi.waitFor(() => expect(newest(doc)?.type).toBe('diamond'));
     expect(newest(doc)?.parent).toBe(frame);
@@ -124,11 +128,22 @@ describe('디자인 캔버스 그리기 (W06-02 · CV-1)', () => {
 
   it('직선 · 화살표는 두 점, 자유선은 따라 그린 경로로 노드가 된다', async () => {
     const { doc, frame, scope, overlay } = await open();
-    const from = pointIn(flowNode(scope.element(), frame), 0.2, 0.5);
-    const to = { x: from.x + DRAG.x, y: from.y - DRAG.y };
+    /** 새 요소를 고르면 오른쪽 패널이 열려 화면이 옮겨지므로 매번 자리 잡은 뒤 잰다 */
+    const start = async () => {
+      await waitForNode(scope.element(), frame);
+      const center = visiblePointIn(
+        flowNode(scope.element(), frame),
+        scope.element().querySelector('.react-flow')!,
+      );
+      return { x: center.x - DRAG.x / HALF, y: center.y };
+    };
+    let from = await start();
 
     await userEvent.keyboard('l');
-    await dragOnCanvas(overlay, from, to);
+    await dragOnCanvas(overlay, from, {
+      x: from.x + DRAG.x,
+      y: from.y - DRAG.y,
+    });
     await vi.waitFor(() => expect(newest(doc)?.type).toBe('line'));
     const line = newest(doc)!;
     expect(line.parent).toBe(frame);
@@ -137,16 +152,23 @@ describe('디자인 캔버스 그리기 (W06-02 · CV-1)', () => {
     expect(line.points?.[0]?.y).toBeCloseTo(line.height, 0);
 
     await userEvent.keyboard('{Shift>}L{/Shift}');
-    await dragOnCanvas(overlay, from, { x: to.x, y: from.y + DRAG.y });
+    from = await start();
+    await dragOnCanvas(overlay, from, {
+      x: from.x + DRAG.x,
+      y: from.y + DRAG.y,
+    });
     await vi.waitFor(() => expect(newest(doc)?.type).toBe('arrow'));
+    expect(newest(doc)?.parent).toBe(frame);
 
     await userEvent.keyboard('p');
+    from = await start();
     await dragOnCanvas(overlay, from, {
       x: from.x + DRAG.x,
       y: from.y + DRAG.y,
     });
     await vi.waitFor(() => expect(newest(doc)?.type).toBe('freehand'));
     expect(newest(doc)?.points?.length).toBeGreaterThan(2);
+    expect(newest(doc)?.parent).toBe(frame);
     expect(scope.element().querySelectorAll('.react-flow__edge')).toHaveLength(
       0,
     );

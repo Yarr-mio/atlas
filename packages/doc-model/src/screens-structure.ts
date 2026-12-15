@@ -18,6 +18,8 @@ export const ScreenKey = {
   Points: 'points',
   Text: 'text',
   Asset: 'asset',
+  ClickAction: 'clickAction',
+  ClickTarget: 'clickTarget',
 } as const;
 
 /** 노드 왼쪽 위 기준 점(캔버스 px) */

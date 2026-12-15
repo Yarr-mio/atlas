@@ -1,3 +1,7 @@
+import {
+  type FramePreset,
+  sizeText,
+} from '@/editors/design-canvas/lib/frame-presets';
 import { ScreenNodeType } from '@polaris/schema';
 
 /** 도구 모음 도구(CV-1). 번호 핀 · 댓글은 자리만 꺼 둔다(W07-01 · W10) */
@@ -80,19 +84,6 @@ export function isDrawTool(tool: DesignTool): tool is DrawTool {
   return tool in DRAW_NODE_TYPE;
 }
 
-export interface FramePreset {
-  readonly label: string;
-  readonly width: number;
-  readonly height: number;
-}
-
-/** 프레임 크기 목록(CV-2 · CV+1) */
-export const FRAME_PRESETS: readonly FramePreset[] = [
-  { label: '모바일 S', width: 360, height: 800 },
-  { label: '모바일', width: 390, height: 844 },
-  { label: '태블릿', width: 768, height: 1024 },
-  { label: '데스크톱', width: 1440, height: 900 },
-];
-
+/** 프레임 추가 메뉴 항목 글자: "모바일 · 390 × 844" */
 export const frameSizeText = (preset: FramePreset) =>
-  `${preset.label} · ${preset.width} × ${preset.height}`;
+  `${preset.label} · ${sizeText(preset.width, preset.height)}`;

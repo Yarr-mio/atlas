@@ -3,7 +3,7 @@ import { ScreenNodeType } from '@polaris/schema';
 import { type RefObject, useCallback } from 'react';
 import type * as Y from 'yjs';
 import type { CanvasView } from '@/editors/canvas';
-import type { FramePreset } from '@/editors/design-canvas/tools/lib/design-tools';
+import type { FramePreset } from '@/editors/design-canvas/lib/frame-presets';
 import { freeFrameSpot } from '@/editors/design-canvas/tools/lib/placement';
 import { asUndoStep, type UndoOrigin } from '@/shared/undo';
 

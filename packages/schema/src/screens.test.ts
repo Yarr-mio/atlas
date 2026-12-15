@@ -83,4 +83,28 @@ describe('화면 설계 문서 검증 (S-6)', () => {
       ).toBe(false);
     }
   });
+
+  it('클릭 동작은 이동 · 뒤로 가기만 저장하고, 이동 대상은 uuid다 (CV-32)', () => {
+    const good: Fields[] = [
+      node('rectangle', { clickAction: 'navigate', clickTarget: FRAME }),
+      node('text', { clickAction: 'back', text: '뒤로' }),
+    ];
+    for (const item of good) {
+      expect(
+        ScreenDocumentContent.safeParse(content({ [CHILD]: item })).success,
+        JSON.stringify(item),
+      ).toBe(true);
+    }
+    const bad: Fields[] = [
+      node('rectangle', { clickAction: 'none' }),
+      node('rectangle', { clickAction: 'open' }),
+      node('rectangle', { clickAction: 'navigate', clickTarget: 'SCR-010' }),
+    ];
+    for (const item of bad) {
+      expect(
+        ScreenDocumentContent.safeParse(content({ [CHILD]: item })).success,
+        JSON.stringify(item),
+      ).toBe(false);
+    }
+  });
 });

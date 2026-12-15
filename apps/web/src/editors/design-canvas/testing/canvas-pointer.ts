@@ -79,3 +79,14 @@ export async function waitForNode(scope: Element, id: string) {
     expect(settled).toBe(true);
   });
 }
+
+/** 요소가 캔버스(덮개)에 보이는 부분의 가운데 화면 점. 오른쪽 패널이 열려 화면이 옮겨져도 캔버스 안을 누른다 */
+export function visiblePointIn(element: Element, view: Element): ScreenPoint {
+  const a = element.getBoundingClientRect();
+  const b = view.getBoundingClientRect();
+  const left = Math.max(a.left, b.left);
+  const right = Math.min(a.right, b.right);
+  const top = Math.max(a.top, b.top);
+  const bottom = Math.min(a.bottom, b.bottom);
+  return { x: (left + right) / HALF, y: (top + bottom) / HALF };
+}

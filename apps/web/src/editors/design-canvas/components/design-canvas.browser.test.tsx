@@ -34,6 +34,16 @@ const DRAG_STEPS = 10;
 const INSIDE_PART = 0.25;
 const OUTSIDE_PART = 0.75;
 const HALF = 2;
+/** 패널이 열려 캔버스가 고른 노드 쪽으로 움직이는 동안 기다리는 간격(ms) */
+const SETTLE_MS = 150;
+
+/** 화면 위치가 한 간격 동안 그대로인지(캔버스 이동 애니메이션이 끝났는지) */
+async function settled(element: Element): Promise<boolean> {
+  const before = element.getBoundingClientRect();
+  await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+  const after = element.getBoundingClientRect();
+  return before.left === after.left && before.top === after.top;
+}
 
 function add(doc: Y.Doc, input: AddScreenNodeInput): string {
   const id = addScreenNode(doc, input);
@@ -196,6 +206,10 @@ describe('디자인 캔버스 렌더 (W06-01)', () => {
       ),
     );
 
+    await expect
+      .element(a.getByRole('complementary', { name: '상세 보기 버튼' }))
+      .toBeVisible();
+    await expect.poll(() => settled(button.element())).toBe(true);
     const from = button.element().getBoundingClientRect();
     const scope = a.element().getBoundingClientRect();
     const grab = { x: 10, y: from.height / HALF };

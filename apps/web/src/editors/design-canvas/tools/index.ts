@@ -2,6 +2,7 @@ export { DesignToolPanels } from '@/editors/design-canvas/tools/components/Desig
 export {
   type DesignCanvasTools,
   type DesignCanvasToolsInput,
+  type DesignToolState,
   useDesignCanvasTools,
 } from '@/editors/design-canvas/tools/hooks/use-design-canvas-tools';
 export {
