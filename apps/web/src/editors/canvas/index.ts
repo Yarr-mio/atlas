@@ -9,6 +9,10 @@ export {
   FIT_VIEW_OPTIONS,
   LOD_ZOOM,
 } from '@/editors/canvas/canvas-config';
+export {
+  CanvasEdgeRoute,
+  CanvasPointerTool,
+} from '@/editors/canvas/canvas-types';
 export type {
   CanvasAction,
   CanvasConnection,

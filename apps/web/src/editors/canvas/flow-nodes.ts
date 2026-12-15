@@ -114,7 +114,7 @@ export function createFlowNodeBuilder() {
   return (
     views: readonly CanvasNodeView[],
     locals: NodeLocals,
-    selectedId: string | null,
+    selected: ReadonlySet<string>,
     handles: NodeHandles,
   ): CanvasFlowNode[] => {
     const next = new Map<string, CanvasFlowNode>();
@@ -122,7 +122,7 @@ export function createFlowNodeBuilder() {
       const built = toFlowNode(
         view,
         locals.get(view.id),
-        view.id === selectedId,
+        selected.has(view.id),
         handles.get(view.id) ?? NO_HANDLES,
       );
       const kept = previous.get(view.id);

@@ -9,13 +9,21 @@ import {
   Panel,
   ReactFlow,
   ReactFlowProvider,
+  useReactFlow,
 } from '@xyflow/react';
 import type { CanvasNodeView } from '@polaris/doc-model';
-import { type ReactNode, type Ref, useCallback, useMemo } from 'react';
+import {
+  type MouseEvent,
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useMemo,
+} from 'react';
 import type * as Y from 'yjs';
 import {
   CANVAS_EDGE_TYPE,
   CANVAS_NODE_TYPE,
+  CANVAS_STEP_EDGE_TYPE,
   FIT_VIEW_OPTIONS,
   MAX_ZOOM,
   MIN_ZOOM,
@@ -28,14 +36,17 @@ import {
   type CanvasEdgeActions,
   CanvasEdgeContext,
 } from '@/editors/canvas/canvas-edge-context';
-import type {
-  CanvasConnection,
-  CanvasEdgePatch,
-  CanvasEdgeView,
-  CanvasToolbarProps,
+import {
+  type CanvasConnection,
+  type CanvasEdgePatch,
+  type CanvasEdgeView,
+  type CanvasPoint,
+  CanvasPointerTool,
+  type CanvasToolbarProps,
 } from '@/editors/canvas/canvas-types';
 import { CanvasEdge } from '@/editors/canvas/CanvasEdge';
 import { CanvasNode } from '@/editors/canvas/CanvasNode';
+import { CanvasStepEdge } from '@/editors/canvas/CanvasStepEdge';
 import { CanvasToolbar } from '@/editors/canvas/CanvasToolbar';
 import { CanvasZoomControls } from '@/editors/canvas/CanvasZoomControls';
 import { useCanvasFlow } from '@/editors/canvas/use-canvas-flow';
@@ -45,9 +56,16 @@ import {
 } from '@/editors/canvas/use-canvas-view';
 
 const NODE_TYPES = { [CANVAS_NODE_TYPE]: CanvasNode };
-const EDGE_TYPES = { [CANVAS_EDGE_TYPE]: CanvasEdge };
+const EDGE_TYPES = {
+  [CANVAS_EDGE_TYPE]: CanvasEdge,
+  [CANVAS_STEP_EDGE_TYPE]: CanvasStepEdge,
+};
 const PRO_OPTIONS = { hideAttribution: true };
 const DELETE_KEYS = ['Delete', 'Backspace'];
+/** 선택 도구에서 Shift를 누른 채 누르거나 범위를 그리면 앞 선택에 더한다(FL-10) */
+const ADD_SELECTION_KEY = 'Shift';
+/** 손 도구가 아니어도 가운데 버튼 끌기로는 화면을 옮긴다 */
+const MIDDLE_BUTTON = 1;
 
 export interface CanvasProps {
   /** 원본 문서. 노드 위치는 selectCanvasNodes로 읽고 setCanvasRect로 쓴다 */
@@ -69,6 +87,19 @@ export interface CanvasProps {
   /** 편집기가 선택을 쥘 때(오른쪽 패널). 둘 다 넘기거나 둘 다 뺀다 */
   selectedId?: string | null;
   onSelectionChange?: (id: string | null) => void;
+  /** 여러 개를 고르는 편집기(범위 선택 · Shift 더하기). 넘기면 selectedId 대신 쓴다 */
+  selectedIds?: ReadonlySet<string>;
+  onSelectedIdsChange?: (ids: ReadonlySet<string>) => void;
+  /** 드래그 도구. 없으면 끌기 = 화면 이동이고 노드를 옮길 수 있다 */
+  pointerTool?: CanvasPointerTool;
+  /** 빈 곳을 눌렀다(캔버스 좌표). 끌기는 부르지 않는다 */
+  onPaneClick?: (at: CanvasPoint) => void;
+  /** 그릴 노드. 기본은 위치가 있는 모든 항목(예: 고른 흐름의 노드만) */
+  selectNodes?: (doc: Y.Doc) => CanvasNodeView[];
+  /** 캔버스 위에 떠 있는 편집기 막대(React Flow Panel). 가장자리 여백이 도구 모음과 같다 */
+  panels?: ReactNode;
+  /** 오른쪽 아래 전체 보기 버튼 글자 */
+  fitLabel?: string;
   /** React Flow 안에서 그릴 편집기 화면(예: 오른쪽 패널). useCanvasFocus를 쓸 수 있다 */
   children?: ReactNode;
   toolbar?: CanvasToolbarProps;
@@ -84,15 +115,66 @@ const NO_EDGES: readonly CanvasEdgeView[] = [];
 
 type CanvasFlowProps = Omit<CanvasProps, 'renderNode' | 'children' | 'viewRef'>;
 
-function useFlowProps(props: CanvasFlowProps) {
-  const { selectedId, onSelectionChange, isValidConnection } = props;
-  const selection = useMemo(
-    () =>
-      onSelectionChange
-        ? { selectedId: selectedId ?? null, onSelect: onSelectionChange }
-        : undefined,
-    [selectedId, onSelectionChange],
+function useSelectionInput({
+  selectedId,
+  onSelectionChange,
+  selectedIds,
+  onSelectedIdsChange,
+}: CanvasFlowProps) {
+  return useMemo(
+    () => ({
+      ...(onSelectionChange
+        ? {
+            single: {
+              selectedId: selectedId ?? null,
+              onSelect: onSelectionChange,
+            },
+          }
+        : {}),
+      ...(selectedIds && onSelectedIdsChange
+        ? { many: { selectedIds, onSelectIds: onSelectedIdsChange } }
+        : {}),
+    }),
+    [selectedId, onSelectionChange, selectedIds, onSelectedIdsChange],
   );
+}
+
+/** 드래그 도구 → React Flow 끌기 · 고르기 설정 */
+function pointerOptions(tool: CanvasPointerTool | undefined) {
+  if (tool === CanvasPointerTool.Select) {
+    return {
+      panOnDrag: [MIDDLE_BUTTON],
+      selectionOnDrag: true,
+      multiSelectionKeyCode: ADD_SELECTION_KEY,
+    };
+  }
+  if (tool === CanvasPointerTool.Hand) {
+    return {
+      panOnDrag: true,
+      nodesDraggable: false,
+      multiSelectionKeyCode: null,
+    };
+  }
+  return { multiSelectionKeyCode: null };
+}
+
+function usePaneClick(onPaneClick: CanvasProps['onPaneClick']) {
+  const { screenToFlowPosition } = useReactFlow();
+  return useMemo(
+    () =>
+      onPaneClick
+        ? (event: MouseEvent) =>
+            onPaneClick(
+              screenToFlowPosition({ x: event.clientX, y: event.clientY }),
+            )
+        : undefined,
+    [onPaneClick, screenToFlowPosition],
+  );
+}
+
+function useFlowProps(props: CanvasFlowProps) {
+  const { isValidConnection } = props;
+  const selection = useSelectionInput(props);
   const { select, flow } = useCanvasFlow({
     ...props,
     edges: props.edges ?? NO_EDGES,
@@ -128,8 +210,9 @@ function CanvasViewBinding({
 }
 
 function CanvasFlow(props: CanvasFlowProps) {
-  const { toolbar, count, onDeleteEdge, nodes } = props;
+  const { toolbar, count, onDeleteEdge, panels, fitLabel, nodes } = props;
   const { flow, validate, edgeActions } = useFlowProps(props);
+  const onPaneClick = usePaneClick(props.onPaneClick);
 
   return (
     <CanvasEdgeContext value={edgeActions}>
@@ -148,7 +231,8 @@ function CanvasFlow(props: CanvasFlowProps) {
         panOnScroll
         nodesDraggable={nodes === undefined}
         selectionKeyCode={null}
-        multiSelectionKeyCode={null}
+        {...pointerOptions(props.pointerTool)}
+        {...(onPaneClick ? { onPaneClick } : {})}
         deleteKeyCode={onDeleteEdge ? DELETE_KEYS : null}
         proOptions={PRO_OPTIONS}
       >
@@ -162,7 +246,8 @@ function CanvasFlow(props: CanvasFlowProps) {
           </Panel>
         )}
         {toolbar && <CanvasToolbar {...toolbar} />}
-        <CanvasZoomControls />
+        {panels}
+        <CanvasZoomControls {...(fitLabel ? { fitLabel } : {})} />
       </ReactFlow>
     </CanvasEdgeContext>
   );

@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type * as Y from 'yjs';
+import { FlowEditor } from '@/editors/flow';
 import { IaEditor } from '@/editors/ia';
 import { PolicyEditor } from '@/editors/policy';
 import type { PlanningKind } from '@/features/app-shell';
@@ -22,4 +23,5 @@ export const PLANNING_EDITORS: Partial<
   prd: PrdDocument,
   ia: IaEditor,
   policy: PolicyEditor,
+  flow: FlowEditor,
 };

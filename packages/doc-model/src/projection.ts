@@ -6,6 +6,7 @@ import type {
   PrdContent,
 } from '@polaris/schema';
 import { PRD_SECTIONS } from '@polaris/schema';
+import { flowAnchorItems } from './flow-projection.ts';
 import { iaAnchorItems } from './ia-projection.ts';
 import { prdAssetIds } from './prd.ts';
 import {
@@ -138,6 +139,7 @@ const allItems: AnchorSource = (items) =>
 const ANCHOR_SOURCES: Partial<Record<PlanningKind, AnchorSource>> = {
   ia: iaAnchorItems,
   policy: policyAnchorItems,
+  flow: flowAnchorItems,
   prd: (items) =>
     allItems(items).filter((item) => isPrdAnchorItem(item.fields)),
 };

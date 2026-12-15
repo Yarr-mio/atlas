@@ -1,0 +1,10 @@
+/* 단계 연결점은 단계에 포인터를 올리거나 단계를 고르면 보인다(C04에 연결점이 늘 보이지 않음) */
+.flow-step .canvas-handle {
+  opacity: 0;
+}
+
+.flow-step:hover .canvas-handle,
+.react-flow__node.selected .flow-step .canvas-handle,
+.flow-step .canvas-handle.connectingfrom {
+  opacity: 1;
+}
