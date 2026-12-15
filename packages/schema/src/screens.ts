@@ -144,3 +144,43 @@ export type ScreenItem = z.infer<typeof ScreenItem>;
 export const ScreenDocumentContent = DocumentContent.extend({
   items: z.record(z.uuid(), ScreenItem),
 });
+
+/** 화면 설계 클립보드 표시(CV-21). 다른 앱 글자와 가른다 */
+export const SCREEN_CLIP_FORMAT = 'polaris.screen-nodes';
+/** 한 번에 붙여 넣을 수 있는 노드 수 */
+export const SCREEN_CLIP_MAX_NODES = 2000;
+
+const ClipPoint = z.object({ x: Coordinate, y: Coordinate });
+/** 선은 두 점 이상 */
+const MIN_POINTS = 2;
+
+/**
+ * 클립보드 노드 하나. id · parent는 클립 안에서만 쓰는 이름이고, 부모가 앞에 온다(레이어 순서).
+ * 최상위(parent null) 노드의 위치는 캔버스 기준, 나머지는 부모 기준. 시작 화면 · 핀 · 디스크립션 · 연결 · 개발 담당은 담지 않는다
+ */
+export const ScreenClipNode = z.object({
+  id: z.string().min(1),
+  parent: z.string().min(1).nullable(),
+  type: ScreenNodeType,
+  name: z.string(),
+  x: Coordinate,
+  y: Coordinate,
+  width: Extent,
+  height: Extent,
+  design: ScreenNodeDesign,
+  points: z.array(ClipPoint).min(MIN_POINTS).optional(),
+  text: z.string().optional(),
+  asset: z.uuid().optional(),
+  screenId: z.string().optional(),
+  screenPath: z.string().optional(),
+  clickAction: StoredClickAction.optional(),
+  clickTarget: z.string().optional(),
+});
+export type ScreenClipNode = z.infer<typeof ScreenClipNode>;
+
+/** 복사 · 잘라내기로 클립보드에 쓰는 내용(JSON 글자) */
+export const ScreenClip = z.object({
+  format: z.literal(SCREEN_CLIP_FORMAT),
+  nodes: z.array(ScreenClipNode).min(1).max(SCREEN_CLIP_MAX_NODES),
+});
+export type ScreenClip = z.infer<typeof ScreenClip>;

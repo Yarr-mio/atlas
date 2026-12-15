@@ -4,7 +4,7 @@ import { DrawOverlay } from '@/editors/design-canvas/tools/components/DrawOverla
 import { EmptyCanvas } from '@/editors/design-canvas/tools/components/EmptyCanvas';
 import { ImagePicker } from '@/editors/design-canvas/tools/components/ImagePicker';
 import { TextEditorOverlay } from '@/editors/design-canvas/tools/components/TextEditorOverlay';
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import type { CanvasView } from '@/editors/canvas';
 import type { DesignToolState } from '@/editors/design-canvas/tools/hooks/use-design-canvas-tools';
 import type { DrawGesture } from '@/editors/design-canvas/tools/hooks/use-draw';
@@ -19,12 +19,15 @@ export interface DesignToolPanelsProps {
   tools: DesignToolState;
   viewRef: RefObject<CanvasView | null>;
   pickerRef: RefObject<HTMLInputElement | null>;
+  /** 오른쪽 위 막대 끝에 붙일 것(`?` 단축키 표) */
+  topBarExtra?: ReactNode;
 }
 
 export function DesignToolPanels({
   tools,
   viewRef,
   pickerRef,
+  topBarExtra,
 }: DesignToolPanelsProps) {
   const { tool, text, image, creators } = tools;
   const onGesture = (gesture: DrawGesture) => {
@@ -49,7 +52,7 @@ export function DesignToolPanels({
         />
       )}
       {tools.empty && <EmptyCanvas onAddFrame={creators.addFrame} />}
-      <CanvasTopBar onAddFrame={creators.addFrame} />
+      <CanvasTopBar onAddFrame={creators.addFrame} extra={topBarExtra} />
       <DesignToolbar
         tool={tool.tool}
         onTool={tools.choose}

@@ -1,5 +1,5 @@
 import type { ScreenNodeView } from '@polaris/doc-model';
-import { type RefObject, useMemo, useState } from 'react';
+import { type RefObject, useCallback, useMemo, useState } from 'react';
 import type * as Y from 'yjs';
 import { useCommitPreview } from '@/editors/design-canvas/selection/hooks/use-commit-preview';
 import { useSelectionKeys } from '@/editors/design-canvas/selection/hooks/use-selection-keys';
@@ -8,7 +8,9 @@ import {
   NO_PREVIEW,
   type Preview,
 } from '@/editors/design-canvas/selection/lib/preview';
+import type { Reparent } from '@/editors/design-canvas/selection/lib/reparent';
 import type { SelectionLayerProps } from '@/editors/design-canvas/selection/components/SelectionLayer';
+import type { CommitOptions } from '@/editors/design-canvas/selection/hooks/use-selection-gesture';
 import type { UndoOrigin } from '@/shared/undo';
 
 export interface SelectionToolInput {
@@ -21,6 +23,8 @@ export interface SelectionToolInput {
   /** 선택 도구를 고른 동안만 포인터 · 방향키를 받는다 */
   active: boolean;
   scope: RefObject<Element | null>;
+  /** Option/Alt를 누른 채 옮기고 놓으면 옮기는 대신 부른다(CV-12, W06-07 복제하며 끌기) */
+  duplicateMove?: (preview: Preview, reparents: readonly Reparent[]) => void;
 }
 
 /**
@@ -30,7 +34,19 @@ export interface SelectionToolInput {
 export function useSelectionTool(input: SelectionToolInput) {
   const { doc, undoOrigin, nodes, selectedIds, setSelected, active } = input;
   const [preview, setPreview] = useState<Preview>(NO_PREVIEW);
-  const commit = useCommitPreview(doc, undoOrigin);
+  const write = useCommitPreview(doc, undoOrigin);
+  const { duplicateMove } = input;
+  const commit = useCallback(
+    (
+      preview: Preview,
+      reparents: readonly Reparent[] = [],
+      options?: CommitOptions,
+    ) =>
+      options?.duplicate && duplicateMove
+        ? duplicateMove(preview, reparents)
+        : write(preview, reparents),
+    [write, duplicateMove],
+  );
   useSelectionKeys(input.scope, {
     nodes,
     selectedIds,

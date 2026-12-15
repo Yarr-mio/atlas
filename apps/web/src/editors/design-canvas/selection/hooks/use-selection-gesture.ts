@@ -42,7 +42,16 @@ export interface SelectionGestureInput {
   selectedIds: ReadonlySet<string>;
   setSelected: (ids: ReadonlySet<string>) => void;
   setPreview: (preview: Preview) => void;
-  commit: (preview: Preview, reparents: readonly Reparent[]) => void;
+  commit: (
+    preview: Preview,
+    reparents: readonly Reparent[],
+    options?: CommitOptions,
+  ) => void;
+}
+
+/** 놓을 때 쓰기 방식. duplicate: Option/Alt를 누른 채 옮겼다(CV-12 복제하며 끌기) */
+export interface CommitOptions {
+  readonly duplicate?: boolean;
 }
 
 /** 범위 선택 중 그릴 것 */
@@ -136,10 +145,12 @@ function gestureSession({ latest, toCanvas, setMarquee }: Listeners) {
       show(gesture);
     }
   };
-  const onUp = () => {
+  const onUp = (event: PointerEvent) => {
     const result = gesture && ctx ? finishGesture(gesture, ctx) : {};
     if (result.commit) {
-      latest.current.commit(result.commit.preview, result.commit.reparents);
+      latest.current.commit(result.commit.preview, result.commit.reparents, {
+        duplicate: gesture?.kind === GestureKind.Move && event.altKey,
+      });
     }
     stop();
     if (result.selection) {
