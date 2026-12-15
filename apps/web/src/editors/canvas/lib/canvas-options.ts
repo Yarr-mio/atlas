@@ -81,7 +81,7 @@ export interface CanvasSelectionOptions {
 
 /** 끌기 도구와 빈 곳 누르기 */
 export interface CanvasPointerOptions {
-  /** 드래그 도구. 없으면 끌기 = 화면 이동이고 노드를 옮길 수 있다 [흐름] */
+  /** 드래그 도구. 없으면 끌기 = 화면 이동이고 노드를 옮길 수 있다 [흐름 · 디자인(손 · 직접 처리)] */
   pointerTool?: CanvasPointerTool;
   /** 빈 곳을 눌렀다(캔버스 좌표). 끌기는 부르지 않는다 [흐름] */
   onPaneClick?: (at: CanvasPoint) => void;

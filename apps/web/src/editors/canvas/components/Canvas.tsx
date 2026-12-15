@@ -82,6 +82,8 @@ function useSelectionInput({
   );
 }
 
+function ignoreNodeClick() {}
+
 /** 드래그 도구 → React Flow 끌기 · 고르기 설정 */
 function pointerOptions(tool: CanvasPointerTool | undefined) {
   if (tool === CanvasPointerTool.Select) {
@@ -96,6 +98,18 @@ function pointerOptions(tool: CanvasPointerTool | undefined) {
       panOnDrag: true,
       nodesDraggable: false,
       multiSelectionKeyCode: null,
+    };
+  }
+  if (tool === CanvasPointerTool.Manual) {
+    return {
+      panOnDrag: [MIDDLE_BUTTON],
+      nodesDraggable: false,
+      elementsSelectable: false,
+      multiSelectionKeyCode: null,
+      // 고르지도 끌지도 않는 노드는 React Flow가 포인터를 끄므로, 빈 누르기 처리기로 노드가 눌리게 둔다
+      onNodeClick: ignoreNodeClick,
+      // 끌 수 없는 노드는 화면 이동 제외 표시가 빠져 더블클릭이 확대로 먹히므로 끈다(더블클릭은 편집기 몫)
+      zoomOnDoubleClick: false,
     };
   }
   return { multiSelectionKeyCode: null };
