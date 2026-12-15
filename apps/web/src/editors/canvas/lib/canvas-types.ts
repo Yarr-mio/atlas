@@ -90,6 +90,8 @@ export type CanvasFlowEdge = Edge<
 export const CanvasPointerTool = {
   Select: 'select',
   Hand: 'hand',
+  /** 편집기가 왼쪽 버튼 포인터를 직접 처리한다(고르기 · 끌기 · 범위 선택). 캔버스는 가운데 버튼 · 휠 화면 이동만 [디자인] */
+  Manual: 'manual',
 } as const;
 export type CanvasPointerTool =
   (typeof CanvasPointerTool)[keyof typeof CanvasPointerTool];

@@ -20,8 +20,14 @@ export function useDesignTool() {
     reset,
     holdHand: setHandHeld,
     drawing,
-    /** 공통 캔버스 칸: 손이면 끌기 = 화면 이동이고 노드를 옮기지 않는다. 선택은 공통 캔버스 기본 */
-    pointerProps:
-      active === DesignTool.Hand ? { pointerTool: CanvasPointerTool.Hand } : {},
+    /** 공통 캔버스 칸: 손이면 끌기 = 화면 이동, 나머지는 편집기가 왼쪽 버튼을 직접 처리한다(고르기 층 · 그리기 덮개) */
+    pointerProps: {
+      pointerTool:
+        active === DesignTool.Hand
+          ? CanvasPointerTool.Hand
+          : CanvasPointerTool.Manual,
+    },
+    /** 선택 도구라 고르기 층이 포인터를 받는다 */
+    selecting: active === DesignTool.Select,
   };
 }

@@ -3,7 +3,7 @@ import {
   selectScreenNodes,
   selectStoryboardFrames,
 } from '@polaris/doc-model';
-import { type ReactNode, type RefObject, useMemo } from 'react';
+import { type ReactNode, type RefObject, useCallback, useMemo } from 'react';
 import type * as Y from 'yjs';
 import { Canvas, type CanvasView } from '@/editors/canvas';
 import { ScreenNode } from '@/editors/design-canvas/components/ScreenNode';
@@ -14,9 +14,14 @@ import {
 } from '@/editors/design-canvas/hooks/image-url-context';
 import { useDesignSelection } from '@/editors/design-canvas/hooks/use-design-selection';
 import { LayerPanel } from '@/editors/design-canvas/layers';
-import { selectDesignCanvasNodes } from '@/editors/design-canvas/lib/canvas-nodes';
+import { toCanvasNodes } from '@/editors/design-canvas/lib/canvas-nodes';
 import { ScreenPanel } from '@/editors/design-canvas/panel/components/ScreenPanel';
 import { ScreenPanelContext } from '@/editors/design-canvas/panel/hooks/screen-panel-context';
+import {
+  SelectionLayer,
+  type SelectionLayerProps,
+  useSelectionTool,
+} from '@/editors/design-canvas/selection';
 import {
   DesignToolPanels,
   type DesignToolState,
@@ -44,7 +49,10 @@ function countText(nodes: readonly ScreenNodeView[]): string {
 interface EditorCanvasProps {
   doc: Y.Doc;
   undoOrigin: UndoOrigin;
-  nodes: readonly ScreenNodeView[];
+  /** 끄는 중 미리보기를 덮은 노드 */
+  shown: readonly ScreenNodeView[];
+  /** 선택 도구일 때 고르기 층 */
+  selectionLayer: SelectionLayerProps | null;
   selection: ReturnType<typeof useDesignSelection>;
   tools: DesignToolState;
   viewRef: RefObject<CanvasView | null>;
@@ -55,32 +63,37 @@ interface EditorCanvasProps {
 function EditorCanvas({
   doc,
   undoOrigin,
-  nodes,
+  shown,
+  selectionLayer,
   selection,
   tools,
   viewRef,
   pickerRef,
 }: EditorCanvasProps) {
+  const selectNodes = useCallback(() => toCanvasNodes(shown), [shown]);
   return (
     <div className="relative min-w-0 flex-1">
       <Canvas
         doc={doc}
         renderNode={renderNode}
-        selectNodes={selectDesignCanvasNodes}
+        selectNodes={selectNodes}
         layered
         origin={undoOrigin}
-        count={countText(nodes)}
+        count={countText(shown)}
         selectedIds={selection.selectedIds}
         onSelectedIdsChange={selection.setSelected}
         keepSelectionVisible
         viewRef={viewRef}
         {...tools.tool.pointerProps}
         panels={
-          <DesignToolPanels
-            tools={tools}
-            viewRef={viewRef}
-            pickerRef={pickerRef}
-          />
+          <>
+            <DesignToolPanels
+              tools={tools}
+              viewRef={viewRef}
+              pickerRef={pickerRef}
+            />
+            {selectionLayer && <SelectionLayer {...selectionLayer} />}
+          </>
         }
       />
     </div>
@@ -157,8 +170,16 @@ export function DesignCanvasEditor({
     select: selection.selectOne,
     ...(assets ? { assets } : {}),
   });
+  const { shown, shownById, layer } = useSelectionTool({
+    doc,
+    undoOrigin,
+    nodes,
+    ...selection,
+    active: tools.tool.selecting && tools.text.draft === null,
+    scope: scopeRef,
+  });
   return (
-    <EditorContexts byId={byId} assets={assets} text={tools.text.context}>
+    <EditorContexts byId={shownById} assets={assets} text={tools.text.context}>
       <div ref={scopeRef} className="flex h-full">
         <LayerPanel
           doc={doc}
@@ -170,7 +191,8 @@ export function DesignCanvasEditor({
         <EditorCanvas
           doc={doc}
           undoOrigin={undoOrigin}
-          nodes={nodes}
+          shown={shown}
+          selectionLayer={tools.tool.selecting ? layer : null}
           selection={selection}
           tools={tools}
           viewRef={viewRef}
