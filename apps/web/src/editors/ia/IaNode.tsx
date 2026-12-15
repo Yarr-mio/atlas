@@ -7,7 +7,7 @@ import {
   IA_NODE_WIDTH,
 } from '@/editors/ia/ia-config';
 import { useIaEditor } from '@/editors/ia/ia-editor-context';
-import { IA_KIND_CLASS } from '@/editors/ia/ia-kinds';
+import { iaNodeClass } from '@/editors/ia/ia-kinds';
 import { cx } from '@/ui';
 
 const EMPTY_HINT = '서비스의 메뉴와 화면 구조를 항목으로 추가하세요';
@@ -63,7 +63,7 @@ function EmptyStart({ id }: { id: string }) {
   );
 }
 
-/** 계층도 항목(IA-3): 구분별 모양 · 상위와 잇는 선 · 이동 연결 연결점. 더블클릭은 이름 고치기(IA-5) */
+/** 계층도 항목(IA-3): 흰 상자 · 상위와 잇는 선 · 이동 연결 연결점. 더블클릭은 이름 고치기(IA-5) */
 export function IaNode({ id }: { id: string }) {
   const { nodeById, empty, actions } = useIaEditor();
   const node = nodeById.get(id);
@@ -82,7 +82,7 @@ export function IaNode({ id }: { id: string }) {
       style={{ width: IA_NODE_WIDTH, height: IA_NODE_HEIGHT }}
       className={cx(
         'ia-node relative flex items-center rounded-card border px-3 text-body-sm font-medium',
-        IA_KIND_CLASS[node.kind],
+        iaNodeClass(node.kind),
       )}
     >
       <Connector id={id} />
