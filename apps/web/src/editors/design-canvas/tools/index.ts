@@ -12,3 +12,9 @@ export {
 } from '@/editors/design-canvas/tools/hooks/text-editing-context';
 export { strokeOf } from '@/editors/design-canvas/tools/lib/draw-geometry';
 export { frameAt } from '@/editors/design-canvas/tools/lib/placement';
+export {
+  DesignTool,
+  DISABLED_TOOLS,
+  TOOL_LABEL,
+  TOOL_SHORTCUT,
+} from '@/editors/design-canvas/tools/lib/design-tools';

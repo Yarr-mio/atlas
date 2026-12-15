@@ -247,3 +247,25 @@ export function screenAbsolutePosition(
   }
   return { x, y };
 }
+
+/** 고른 것 중 맨 위 노드만(조상이 함께 골라졌으면 뺀다), 레이어 순서로 */
+export function topScreenNodes(
+  nodes: readonly ScreenNodeView[],
+  ids: Iterable<string>,
+): ScreenNodeView[] {
+  const picked = new Set(ids);
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const covered = (node: ScreenNodeView): boolean => {
+    for (
+      let parent = byId.get(node.parent ?? '');
+      parent;
+      parent = byId.get(parent.parent ?? '')
+    ) {
+      if (picked.has(parent.id)) {
+        return true;
+      }
+    }
+    return false;
+  };
+  return nodes.filter((node) => picked.has(node.id) && !covered(node));
+}

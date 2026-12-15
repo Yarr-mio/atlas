@@ -1,4 +1,5 @@
 import { Panel } from '@xyflow/react';
+import type { ReactNode } from 'react';
 import { ChevronDown, LayoutGrid, Play, Plus } from 'lucide-react';
 import { FrameSizeItems } from '@/editors/design-canvas/tools/components/FrameSizeItems';
 import type { FramePreset } from '@/editors/design-canvas/lib/frame-presets';
@@ -29,11 +30,16 @@ export function AddFrameMenu({
   );
 }
 
-/** 캔버스 오른쪽 위: `프레임 추가 ⌄` · `UI 에셋`(W07-03) · `▶ 미리보기`(W07-02). 뒤 둘은 자리만 꺼 둔다 */
+/**
+ * 캔버스 오른쪽 위: `프레임 추가 ⌄` · `UI 에셋`(W07-03) · `▶ 미리보기`(W07-02) · 끝에 extra(`?` 단축키 표, W06-07).
+ * UI 에셋 · 미리보기는 자리만 꺼 둔다
+ */
 export function CanvasTopBar({
   onAddFrame,
+  extra,
 }: {
   onAddFrame: (preset: FramePreset) => void;
+  extra?: ReactNode;
 }) {
   return (
     <Panel position="top-right" className="flex items-center gap-2">
@@ -49,6 +55,7 @@ export function CanvasTopBar({
       <Button size="sm" variant="secondary" leadingIcon={<Play />} disabled>
         미리보기
       </Button>
+      {extra}
     </Panel>
   );
 }

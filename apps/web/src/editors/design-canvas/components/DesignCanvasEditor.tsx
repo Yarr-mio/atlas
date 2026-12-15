@@ -6,6 +6,13 @@ import {
 import { type ReactNode, type RefObject, useCallback, useMemo } from 'react';
 import type * as Y from 'yjs';
 import { Canvas, type CanvasView } from '@/editors/canvas';
+import {
+  CanvasZoomBinding,
+  DesignCommandOverlays,
+  type DesignCommands,
+  ShortcutsButton,
+  useDesignCommands,
+} from '@/editors/design-canvas/commands';
 import { ScreenNode } from '@/editors/design-canvas/components/ScreenNode';
 import { DesignCanvasContext } from '@/editors/design-canvas/hooks/design-canvas-context';
 import {
@@ -57,6 +64,7 @@ interface EditorCanvasProps {
   tools: DesignToolState;
   viewRef: RefObject<CanvasView | null>;
   pickerRef: RefObject<HTMLInputElement | null>;
+  commands: DesignCommands;
 }
 
 /** 공통 캔버스 + 도구 화면. 레이어 열 · 패널과 같은 선택을 쓴다 */
@@ -69,6 +77,7 @@ function EditorCanvas({
   tools,
   viewRef,
   pickerRef,
+  commands,
 }: EditorCanvasProps) {
   const selectNodes = useCallback(() => toCanvasNodes(shown), [shown]);
   return (
@@ -91,8 +100,14 @@ function EditorCanvas({
               tools={tools}
               viewRef={viewRef}
               pickerRef={pickerRef}
+              topBarExtra={
+                <ShortcutsButton
+                  onClick={() => commands.shortcuts.setOpen(true)}
+                />
+              }
             />
             {selectionLayer && <SelectionLayer {...selectionLayer} />}
+            <CanvasZoomBinding zoomRef={commands.zoomRef} />
           </>
         }
       />
@@ -146,16 +161,8 @@ function EditorPanel({
   ) : null;
 }
 
-/**
- * 디자인 캔버스(CV · C05): 공통 캔버스 위에 레이어 트리를 그린다. 프레임 = 부모 노드(자식을 자른다),
- * 레이어 순서 = 겹침 순서. 왼쪽 레이어 열(CV-34) · 캔버스 · 오른쪽 패널이 같은 선택을 쓰고, 하나만 고르면
- * 오른쪽 패널(CV-30 · 31)이 열린다. 도구 · 그리기(tools/) · 레이어 열(layers/) · 패널(panel/)은 하위 폴더다
- */
-export function DesignCanvasEditor({
-  doc,
-  undoOrigin,
-  assets,
-}: DesignCanvasEditorProps) {
+/** 편집기 상태: 문서 노드 · 함께 쓰는 선택 · 도구 · 편집 명령 · 고르기(끄는 중 미리보기) */
+function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
   const nodes = useDocSelector(doc, selectScreenNodes);
   const byId = useMemo(
     () => new Map(nodes.map((node) => [node.id, node])),
@@ -170,14 +177,45 @@ export function DesignCanvasEditor({
     select: selection.selectOne,
     ...(assets ? { assets } : {}),
   });
-  const { shown, shownById, layer } = useSelectionTool({
+  const commands = useDesignCommands({
+    doc,
+    undoOrigin,
+    nodes,
+    ...selection,
+    scope: scopeRef,
+    viewRef,
+  });
+  const selecting = useSelectionTool({
     doc,
     undoOrigin,
     nodes,
     ...selection,
     active: tools.tool.selecting && tools.text.draft === null,
     scope: scopeRef,
+    duplicateMove: commands.duplicateMove,
   });
+  return {
+    nodes,
+    byId,
+    selection,
+    tools,
+    refs: { scopeRef, viewRef, pickerRef },
+    commands,
+    ...selecting,
+  };
+}
+
+/**
+ * 디자인 캔버스(CV · C05): 공통 캔버스 위에 레이어 트리를 그린다. 프레임 = 부모 노드(자식을 자른다),
+ * 레이어 순서 = 겹침 순서. 왼쪽 레이어 열(CV-34) · 캔버스 · 오른쪽 패널이 같은 선택을 쓰고, 하나만 고르면
+ * 오른쪽 패널(CV-30 · 31)이 열린다. 도구 · 그리기(tools/) · 레이어 열(layers/) · 패널(panel/)은 하위 폴더다
+ */
+export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
+  const { doc, undoOrigin, assets } = props;
+  const { nodes, byId, selection, tools, refs, commands, ...selecting } =
+    useDesignEditor(props);
+  const { scopeRef, viewRef, pickerRef } = refs;
+  const { shown, shownById, layer } = selecting;
   return (
     <EditorContexts byId={shownById} assets={assets} text={tools.text.context}>
       <div ref={scopeRef} className="flex h-full">
@@ -187,6 +225,8 @@ export function DesignCanvasEditor({
           nodes={nodes}
           selectedIds={selection.selectedIds}
           onSelectedIdsChange={selection.setSelected}
+          renamingId={commands.rename.id}
+          onRenameEnd={commands.rename.end}
         />
         <EditorCanvas
           doc={doc}
@@ -197,6 +237,7 @@ export function DesignCanvasEditor({
           tools={tools}
           viewRef={viewRef}
           pickerRef={pickerRef}
+          commands={commands}
         />
       </div>
       <EditorPanel
@@ -207,6 +248,10 @@ export function DesignCanvasEditor({
           selection.onlyId === null ? undefined : byId.get(selection.onlyId)
         }
         onClose={() => selection.selectOne(null)}
+      />
+      <DesignCommandOverlays
+        commands={commands}
+        selectedCount={selection.selectedIds.size}
       />
     </EditorContexts>
   );

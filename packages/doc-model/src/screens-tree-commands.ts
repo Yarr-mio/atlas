@@ -134,3 +134,25 @@ export function setScreenNodeOrder(
   doc.transact(() => item.set(ItemKey.Pos, pos), origin);
   return true;
 }
+
+/**
+ * 한 부모 아래 형제 순서를 order대로(0 = 맨 뒤) 바꾼다(CV-23 겹침 순서). order에 없는 형제는 그 뒤에 남는다.
+ * 제자리인 노드는 쓰지 않는다. 한 트랜잭션
+ */
+export function setScreenSiblingOrder(
+  doc: Y.Doc,
+  parent: string | null,
+  order: readonly string[],
+  origin?: unknown,
+): void {
+  doc.transact(() => {
+    order.forEach((id, index) => {
+      const siblings = selectScreenNodes(doc).filter(
+        (node) => node.parent === parent,
+      );
+      if (siblings[index]?.id !== id && siblings.some((s) => s.id === id)) {
+        setScreenNodeOrder(doc, id, index, origin);
+      }
+    });
+  }, origin);
+}

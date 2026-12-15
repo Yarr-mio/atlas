@@ -251,7 +251,19 @@ export {
   type ScreenNodePlace,
   setScreenNodeOrder,
   setScreenNodeParent,
+  setScreenSiblingOrder,
 } from './screens-tree-commands.ts';
+export {
+  copyScreenNodes,
+  duplicateScreenNodes,
+  pasteScreenClip,
+  type ScreenPastePlace,
+} from './screens-clip-commands.ts';
+export {
+  groupScreenNodes,
+  type ScreenWrapType,
+  ungroupScreenNodes,
+} from './screens-group-commands.ts';
 export type { ScreenPoint } from './screens-structure.ts';
 export {
   screenAbsolutePosition,
@@ -259,4 +271,5 @@ export {
   type ScreenNodeView,
   selectScreenNodes,
   selectStoryboardFrames,
+  topScreenNodes,
 } from './screens-tree.ts';

@@ -23,3 +23,18 @@ export function applyPreview(
     return patch ? { ...node, ...patch } : node;
   });
 }
+
+/** 쓰는 자리 · 크기 정밀도(소수 둘째 자리, 선 점과 같음). 가이드에 붙은 값이 더하기 오차 없이 정확히 남는다 */
+const PRECISION = 100;
+
+/** 문서에 쓸 자리 · 크기를 소수 둘째 자리로 */
+export function rounded(
+  rect: Omit<NodePatch, 'points'>,
+): Omit<NodePatch, 'points'> {
+  return Object.fromEntries(
+    Object.entries(rect).map(([key, value]) => [
+      key,
+      Math.round(value * PRECISION) / PRECISION,
+    ]),
+  );
+}

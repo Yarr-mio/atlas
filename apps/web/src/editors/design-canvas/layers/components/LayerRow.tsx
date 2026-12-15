@@ -8,6 +8,7 @@ import {
   useRef,
 } from 'react';
 import { LAYER_ICON } from '@/editors/design-canvas/layers/components/layer-icons';
+import { LayerNameInput } from '@/editors/design-canvas/layers/components/LayerNameInput';
 import { LAYER_ROW_ATTR } from '@/editors/design-canvas/layers/hooks/use-layer-drag';
 import { LayerDropPosition } from '@/editors/design-canvas/layers/lib/layer-drop';
 import {
@@ -32,6 +33,8 @@ export interface LayerRowProps {
   onSelect: (id: string, additive: boolean) => void;
   onToggle: (id: string) => void;
   onPointerDown: (id: string, event: PointerEvent) => void;
+  /** 이름 바로 고치는 중(CV-25). 끝나면 새 이름, 취소면 null */
+  onRenamed?: ((name: string | null) => void) | undefined;
 }
 
 const isAdditive = (event: MouseEvent | KeyboardEvent) =>
@@ -89,6 +92,23 @@ function Toggle({
   );
 }
 
+/** 행 이름, 이름을 고치는 중이면 입력칸(CV-25) */
+function RowName({
+  row,
+  name,
+  onRenamed,
+}: Pick<LayerRowProps, 'row' | 'onRenamed'> & { name: string }) {
+  return onRenamed ? (
+    <LayerNameInput
+      initial={row.node.name}
+      placeholder={SCREEN_NODE_LABEL[row.node.type]}
+      onDone={onRenamed}
+    />
+  ) : (
+    <span className="min-w-0 flex-1 truncate">{name}</span>
+  );
+}
+
 /** 레이어 행(CV-34 · C05): 들여쓰기 = 깊이, ▾/▸, 종류 아이콘 · 이름, 오른쪽에 종류 이름 */
 export function LayerRow({
   row,
@@ -99,6 +119,7 @@ export function LayerRow({
   onSelect,
   onToggle,
   onPointerDown,
+  onRenamed,
 }: LayerRowProps) {
   const { node } = row;
   const name = layerName(node);
@@ -139,7 +160,7 @@ export function LayerRow({
     >
       <Toggle row={row} name={name} onToggle={onToggle} />
       {LAYER_ICON[node.type]}
-      <span className="min-w-0 flex-1 truncate">{name}</span>
+      <RowName row={row} name={name} onRenamed={onRenamed} />
       <span className="shrink-0 text-caption text-text-tertiary">
         {SCREEN_NODE_LABEL[node.type]}
       </span>
