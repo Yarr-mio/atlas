@@ -38,17 +38,22 @@ export interface ScreenNodeRecord {
   readonly item: ItemMap;
 }
 
-const POINT_DECIMALS = 100;
+/** 쓰는 자리 · 크기 · 점 정밀도(소수 둘째 자리) */
+const SCREEN_DECIMALS = 100;
 const POINT_SEPARATOR = ' ';
 const AXIS_SEPARATOR = ',';
 
-const round = (value: number) =>
-  Math.round(value * POINT_DECIMALS) / POINT_DECIMALS;
+/** 문서에 쓸 자리 · 크기 · 점 값을 소수 둘째 자리로(배율 · 빼기 오차가 긴 소수로 남지 않게). -0은 0으로 */
+export const roundScreenValue = (value: number) =>
+  Math.round(value * SCREEN_DECIMALS) / SCREEN_DECIMALS || 0;
 
 /** 점 목록 → 저장 문자열 "x,y x,y"(소수 둘째 자리까지) */
 export function formatScreenPoints(points: readonly ScreenPoint[]): string {
   return points
-    .map((point) => `${round(point.x)}${AXIS_SEPARATOR}${round(point.y)}`)
+    .map(
+      (point) =>
+        `${roundScreenValue(point.x)}${AXIS_SEPARATOR}${roundScreenValue(point.y)}`,
+    )
     .join(POINT_SEPARATOR);
 }
 

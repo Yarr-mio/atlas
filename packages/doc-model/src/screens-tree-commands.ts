@@ -3,6 +3,7 @@ import type * as Y from 'yjs';
 import {
   canContainScreenNodes,
   liveScreenNode,
+  roundScreenValue,
   ScreenKey,
 } from './screens-structure.ts';
 import {
@@ -90,8 +91,8 @@ export function moveScreenNode(
   doc.transact(() => {
     item.set(ScreenKey.Parent, parent);
     item.set(ItemKey.Pos, pos);
-    item.set(ItemKey.X, own.x - base.x);
-    item.set(ItemKey.Y, own.y - base.y);
+    item.set(ItemKey.X, roundScreenValue(own.x - base.x));
+    item.set(ItemKey.Y, roundScreenValue(own.y - base.y));
   }, origin);
   return true;
 }

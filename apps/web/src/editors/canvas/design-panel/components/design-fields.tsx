@@ -3,6 +3,12 @@ import { type ChangeEvent, useId, useState } from 'react';
 import { useThemeHex } from '@/editors/canvas/design-panel/hooks/theme-color';
 import { IconButton, Input } from '@/ui';
 
+/** 칸에 보이는 숫자 정밀도(소수 둘째 자리) */
+const SHOWN_PRECISION = 100;
+
+const shownNumber = (value: number) =>
+  String(Math.round(value * SHOWN_PRECISION) / SHOWN_PRECISION);
+
 export interface NumberFieldProps {
   label: string;
   value: number | undefined;
@@ -13,7 +19,7 @@ export interface NumberFieldProps {
 
 /**
  * 숫자 칸. 쓰는 동안은 친 글자 그대로 두고(예: "1."), 숫자가 되면 바로 쓴다.
- * 칸을 떠나 있으면 문서 값(팀원이 고친 값)을 보인다
+ * 칸을 떠나 있으면 문서 값(팀원이 고친 값)을 소수 둘째 자리까지 보인다
  */
 export function NumberField({
   label,
@@ -22,7 +28,7 @@ export function NumberField({
   onChange,
 }: NumberFieldProps) {
   const [draft, setDraft] = useState<string | null>(null);
-  const shown = value === undefined ? '' : String(value);
+  const shown = value === undefined ? '' : shownNumber(value);
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const text = event.target.value;
     setDraft(text);
