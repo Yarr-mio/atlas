@@ -32,6 +32,12 @@ function cachedDownloadUrls(target: AssetTarget): ImageUrlResolver {
   return (assetId) => {
     const cached = cache.get(assetId) ?? assetDownloadUrl(target, assetId);
     cache.set(assetId, cached);
+    // 리뷰(2026-12-17): 동작 바뀜. 실패한 주소 요청도 캐시에 남아 다시 마운트할 때까지 그 이미지를 영영 못 받았다. 실패하면 캐시에서 빼 다음에 다시 받는다
+    cached.catch(() => {
+      if (cache.get(assetId) === cached) {
+        cache.delete(assetId);
+      }
+    });
     return cached;
   };
 }
