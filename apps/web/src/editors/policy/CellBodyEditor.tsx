@@ -1,17 +1,12 @@
 import { ensurePolicyCellBody, policyCellBody } from '@polaris/doc-model';
-import {
-  type FocusEvent,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-} from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import type * as Y from 'yjs';
 import { BlockEditor } from '@/editors/blocks';
 import {
   CELL_MENU_ITEMS,
   createCellSetup,
 } from '@/editors/policy/cell-block-setup';
+import { onFocusLeave } from '@/editors/policy/focus-leave';
 import { usePolicyEditor } from '@/editors/policy/policy-editor-context';
 import type { CellRef } from '@/editors/policy/table-selection';
 import { useDocSelector } from '@/shared/collab';
@@ -49,14 +44,8 @@ export function CellBodyEditor({ cell, label, onDone }: CellBodyEditorProps) {
     }
   }, [body, doc, rowId, columnId]);
 
-  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) {
-      onDone();
-    }
-  };
-
   return (
-    <div className="nodrag nopan nowheel nokey" onBlur={handleBlur}>
+    <div className="nodrag nopan nowheel nokey" onBlur={onFocusLeave(onDone)}>
       {body && (
         <BlockEditor
           body={body}
