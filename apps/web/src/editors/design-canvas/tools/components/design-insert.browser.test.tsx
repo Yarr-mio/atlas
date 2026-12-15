@@ -150,6 +150,10 @@ describe('디자인 캔버스 텍스트 (CV-5)', () => {
     await vi.waitFor(() =>
       expect(flowNode(scope.element(), text!.id).textContent).toBe('공고 목록'),
     );
+    const box = flowNode(scope.element(), text!.id).querySelector(
+      '[data-screen-node]',
+    )!;
+    expect(box.scrollHeight).toBeLessThanOrEqual(box.clientHeight);
     await expect
       .element(scope.getByRole('button', { name: '선택' }))
       .toHaveAttribute('aria-pressed', 'true');

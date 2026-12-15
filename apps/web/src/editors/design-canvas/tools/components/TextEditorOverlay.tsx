@@ -9,6 +9,18 @@ import { useWebFont } from '@/shared/fonts';
 
 const Key = { Enter: 'Enter', Escape: 'Escape' } as const;
 
+/**
+ * 입력칸 크기(캔버스 px). offsetWidth는 정수로 내림해 저장한 상자가 글보다 조금 좁아져 줄이 바뀌므로,
+ * 화면 크기를 배율로 나눠 올림한다
+ */
+function canvasSize(field: HTMLTextAreaElement, zoom: number) {
+  const box = field.getBoundingClientRect();
+  return {
+    width: Math.ceil(box.width / zoom),
+    height: Math.ceil(box.height / zoom),
+  };
+}
+
 export interface TextEditorOverlayProps {
   draft: TextDraft;
   onDone: (result: TextResult) => void;
@@ -37,8 +49,7 @@ export function TextEditorOverlay({ draft, onDone }: TextEditorOverlayProps) {
     done.current = true;
     onDone({
       text: field.value,
-      width: field.offsetWidth,
-      height: field.offsetHeight,
+      ...canvasSize(field, zoom),
     });
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
