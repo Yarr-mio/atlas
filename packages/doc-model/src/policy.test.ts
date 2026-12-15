@@ -1,6 +1,6 @@
 import { POLICY_ROW_LIMIT, PolicyItemType } from '@polaris/schema';
 import { generateNKeysBetween } from 'fractional-indexing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import { checkDocument } from './json.ts';
 import { mergePolicyCells, setPolicyCell } from './policy-cell-commands.ts';
@@ -155,6 +155,17 @@ describe('정책 정의표 문서 모델', () => {
       '비고',
       '정책 코드',
     ]);
+  });
+
+  // 리뷰(2026-12-17): 같은 이름으로 고치면 문서를 쓰지 않는지 보는 회귀 테스트
+  it('열 이름을 같은 이름으로 고치면 문서를 쓰지 않는다(POL-25)', () => {
+    const { doc, tableId } = setup();
+    const columnId = table(doc, tableId).columns[0]!.id;
+    const title = table(doc, tableId).columns[0]!.title;
+    const updates = vi.fn();
+    doc.on('update', updates);
+    expect(renamePolicyColumn(doc, columnId, title)).toBe(true);
+    expect(updates).not.toHaveBeenCalled();
   });
 
   it('행 이동 · 높이는 표 안 순서만 바꾸고 다른 표 행과 섞이지 않는다(POL-24 · 26)', () => {
