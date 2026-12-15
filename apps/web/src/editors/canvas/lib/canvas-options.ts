@@ -1,4 +1,5 @@
 import type { CanvasNodeView } from '@polaris/doc-model';
+import type { PanelPosition } from '@xyflow/react';
 import type { ReactNode, Ref } from 'react';
 import type * as Y from 'yjs';
 import type { RenderCanvasNode } from '@/editors/canvas/hooks/canvas-render-context';
@@ -95,6 +96,8 @@ export interface CanvasChromeOptions {
   panels?: ReactNode;
   /** 왼쪽 아래 개수 글자(예: "표 3 · 표 관계 2 · 행 관계 1") [IA · 정책 · 흐름 · 디자인] */
   count?: ReactNode;
+  /** 확대 조절 자리. 없으면 오른쪽 아래 [디자인: 왼쪽 위] */
+  zoomPosition?: PanelPosition;
 }
 
 /** 기획 캔버스 공통 틀 옵션 */

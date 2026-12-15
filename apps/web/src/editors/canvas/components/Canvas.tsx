@@ -167,7 +167,7 @@ function CanvasViewBinding({
 }
 
 function CanvasFlow(props: CanvasFlowProps) {
-  const { toolbar, count, onDeleteEdge, panels, nodes } = props;
+  const { toolbar, count, onDeleteEdge, panels, nodes, zoomPosition } = props;
   const { flow, validate, edgeActions } = useFlowProps(props);
   useKeepSelectionVisible(props.keepSelectionVisible ?? false);
   const onPaneClick = usePaneClick(props.onPaneClick);
@@ -206,7 +206,9 @@ function CanvasFlow(props: CanvasFlowProps) {
         )}
         {toolbar && <CanvasToolbar {...toolbar} />}
         {panels}
-        <CanvasZoomControls />
+        <CanvasZoomControls
+          {...(zoomPosition ? { position: zoomPosition } : {})}
+        />
       </ReactFlow>
     </CanvasEdgeContext>
   );

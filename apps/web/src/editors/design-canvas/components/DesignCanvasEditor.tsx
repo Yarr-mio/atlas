@@ -94,6 +94,7 @@ function EditorCanvas({
         selectedIds={selection.selectedIds}
         onSelectedIdsChange={selection.setSelected}
         keepSelectionVisible
+        zoomPosition="top-left"
         viewRef={viewRef}
         {...tools.tool.pointerProps}
         panels={

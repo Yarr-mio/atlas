@@ -113,7 +113,11 @@ export function LayerPanel(props: LayerPanelProps) {
           {props.nodes.length}
         </span>
       </h2>
-      <LayerTree {...props} />
+      {props.nodes.length === 0 ? (
+        <p className="px-4 text-body-sm text-text-tertiary">레이어 없음</p>
+      ) : (
+        <LayerTree {...props} />
+      )}
     </aside>
   );
 }

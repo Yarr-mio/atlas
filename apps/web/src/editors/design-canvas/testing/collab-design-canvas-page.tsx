@@ -10,12 +10,26 @@ import { useDocUndo } from '@/shared/undo';
 
 export const PAGE_BOX = { width: 1000, height: 640 };
 
+/** 문서 화면 자리 크기(px): 레이어 열 + 캔버스 + 오른쪽 패널 */
+export interface PageBox {
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface RenderCollabDesignCanvasOptions {
+  /** 이미지를 올릴 프로젝트(CV-4 테스트) */
+  assets?: AssetTarget;
+  /** 문서 화면 자리 크기. 없으면 PAGE_BOX */
+  box?: PageBox;
+}
+
 export interface CollabDesignCanvasPageProps {
   label: string;
   documentId: string;
   onSynced: (doc: Y.Doc) => void;
   /** 이미지를 올릴 프로젝트(CV-4 테스트) */
   assets?: AssetTarget;
+  box?: PageBox;
 }
 
 /**
@@ -27,6 +41,7 @@ export function CollabDesignCanvasPage({
   documentId,
   onSynced,
   assets,
+  box = PAGE_BOX,
 }: CollabDesignCanvasPageProps) {
   const { doc, connection, awareness } = useCollabDocument(
     documentId,
@@ -42,7 +57,7 @@ export function CollabDesignCanvasPage({
     }
   }, [synced, doc, onSynced]);
   return (
-    <div ref={scope} data-testid={label} style={PAGE_BOX} className="flex">
+    <div ref={scope} data-testid={label} style={box} className="flex">
       <div className="min-w-0 flex-1">
         <CollabAwarenessProvider value={awareness}>
           <RightPanelSlotProvider value={panelSlot}>
@@ -66,7 +81,7 @@ export function CollabDesignCanvasPage({
 export async function renderCollabDesignCanvas<T>(
   seed: (doc: Y.Doc) => T,
   labels: readonly string[] = ['a'],
-  assets?: AssetTarget,
+  { assets, box }: RenderCollabDesignCanvasOptions = {},
 ) {
   const documentId = crypto.randomUUID();
   const opened = new Map<string, Y.Doc>();
@@ -79,6 +94,7 @@ export async function renderCollabDesignCanvas<T>(
           documentId={documentId}
           onSynced={(doc) => opened.set(label, doc)}
           {...(assets ? { assets } : {})}
+          {...(box ? { box } : {})}
         />
       ))}
     </StrictMode>,
