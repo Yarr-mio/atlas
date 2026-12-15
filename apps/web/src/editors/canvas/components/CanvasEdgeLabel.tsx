@@ -1,7 +1,8 @@
-import { type KeyboardEvent, type PointerEvent, useRef, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, useState } from 'react';
 import { useCanvasEdgeActions } from '@/editors/canvas/hooks/canvas-edge-context';
 import type { CanvasPoint } from '@/editors/canvas/lib/canvas-types';
 import { cx } from '@/ui';
+import { useFinishOnce } from '@/shared/use-finish-once';
 
 const EMPTY_LABEL = '이름 없음';
 const ENTER = 'Enter';
@@ -26,13 +27,8 @@ function LabelInput({
   onDone: (value: string | null) => void;
 }) {
   const [value, setValue] = useState(initial);
-  const done = useRef(false);
-  const finish = (result: string | null) => {
-    if (!done.current) {
-      done.current = true;
-      onDone(result);
-    }
-  };
+  // 리뷰(2026-12-17): 한 번만 끝내기 가드를 shared/use-finish-once로 옮겼다
+  const finish = useFinishOnce(onDone);
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     event.stopPropagation();
     if (event.key === ENTER) {

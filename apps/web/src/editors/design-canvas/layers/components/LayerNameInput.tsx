@@ -1,4 +1,5 @@
-import { type FocusEvent, useRef } from 'react';
+import type { FocusEvent } from 'react';
+import { useFinishOnce } from '@/shared/use-finish-once';
 
 const Key = { Enter: 'Enter', Escape: 'Escape' } as const;
 
@@ -20,13 +21,8 @@ export function LayerNameInput({
   placeholder,
   onDone,
 }: LayerNameInputProps) {
-  const done = useRef(false);
-  const finish = (name: string | null) => {
-    if (!done.current) {
-      done.current = true;
-      onDone(name);
-    }
-  };
+  // 리뷰(2026-12-17): 한 번만 끝내기 가드를 shared/use-finish-once로 옮겼다
+  const finish = useFinishOnce(onDone);
   return (
     <input
       aria-label="레이어 이름"
