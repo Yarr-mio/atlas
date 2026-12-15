@@ -4,6 +4,7 @@ import {
   type PolicyColumnRole,
   PolicyItemType,
   type PolicyTone,
+  type PrdNode,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { itemsOf, ItemKey, type ItemMap } from './structure.ts';
@@ -46,10 +47,10 @@ export interface PolicyColumnView {
 export interface PolicyRowView {
   readonly id: string;
   readonly height?: number;
-  /** 열 id → 값. 빈 셀은 없다 */
+  /** 열 id → 평문(블록을 줄바꿈으로 이음). 빈 셀은 없다 */
   readonly cells: Readonly<Record<string, string>>;
-  /** 열 id → 셀 서식(policy-cell-format) */
-  readonly formats: Readonly<Record<string, string>>;
+  /** 열 id → 블록 본문(읽기 전용 그리기). 예전 셀은 그 서식대로 읽은 블록 */
+  readonly blocks: Readonly<Record<string, readonly PrdNode[]>>;
 }
 
 /** 지금 행 · 열 순서로 푼 병합 사각형(양 끝 포함 인덱스) */

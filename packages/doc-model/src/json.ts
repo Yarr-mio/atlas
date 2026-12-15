@@ -3,18 +3,33 @@ import {
   PLANNING_CONTENT,
   type PlanningKind,
 } from '@polaris/schema';
-import type * as Y from 'yjs';
-import { hasPrd, prdJson } from './prd.ts';
-import { itemsOf, linksOf, metaOf } from './structure.ts';
+import * as Y from 'yjs';
+import { hasPrd, prdBodyJson, prdJson } from './prd.ts';
+import { itemsOf, linksOf, metaOf, storedItem } from './structure.ts';
 
 export type ContentCheck =
   { ok: true; content: DocumentContent } | { ok: false; paths: string[] };
+
+/** 항목 칸 JSON. 블록 본문 칸(정책 셀)은 PRD 본문과 같은 블록 JSON으로 */
+function itemsJson(doc: Y.Doc): Record<string, Record<string, unknown>> {
+  return Object.fromEntries(
+    [...itemsOf(doc).entries()].map(([id, item]) => [
+      id,
+      Object.fromEntries(
+        [...storedItem(item).entries()].map(([key, value]) => [
+          key,
+          value instanceof Y.XmlFragment ? prdBodyJson(value) : value,
+        ]),
+      ),
+    ]),
+  );
+}
 
 /** Y.Doc → JSON. 저장 검증 · 투영의 입력이다 */
 export function toDocumentJson(doc: Y.Doc): unknown {
   return {
     meta: metaOf(doc).toJSON(),
-    items: itemsOf(doc).toJSON(),
+    items: itemsJson(doc),
     links: linksOf(doc).toJSON(),
     ...(hasPrd(doc) ? { prd: prdJson(doc) } : {}),
   };

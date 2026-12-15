@@ -2,8 +2,8 @@ import { POLICY_ROW_LIMIT, PolicyItemType } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { appendItems } from './commands.ts';
 import { addPolicyColumn } from './policy-column-commands.ts';
+import { cellTextOf, writeCellText } from './policy-cell-body.ts';
 import {
-  cellFields,
   classifyPolicyImport,
   extraColumnTitles,
   importWidth,
@@ -14,7 +14,6 @@ import {
 import { liveOfType } from './policy-item.ts';
 import { selectPolicyTable } from './policy-selectors.ts';
 import {
-  cellKey,
   liveRowCount,
   PolicyKey,
   type PolicyTableView,
@@ -76,18 +75,21 @@ function columnsFor(
   };
 }
 
-/** CSV 열에 든 칸을 CSV 값으로 바꾼다(빈 값이면 지운다). CSV보다 넓은 표 열은 그대로 */
-function overwriteRow(
+/** CSV 열에 든 칸을 CSV 값으로 쓴다: 줄마다 문단, 빈 값이면 지운다. 같은 글이면 그대로 둔다 */
+function writeRowCells(
   doc: Y.Doc,
   rowId: string,
   columnIds: readonly string[],
   values: readonly string[],
 ): void {
   const row = liveOfType(doc, rowId, PolicyItemType.enum.policy_row);
+  if (!row) {
+    return;
+  }
   columnIds.forEach((columnId, index) => {
     const value = values[index]?.trim() ?? '';
-    if ((row?.get(cellKey(columnId)) ?? '') !== value) {
-      row?.set(cellKey(columnId), value);
+    if (cellTextOf(row, columnId) !== value) {
+      writeCellText(row, columnId, value);
     }
   });
 }
@@ -119,28 +121,33 @@ export function importPolicyCsv(
   let result: PolicyImportResult | null = null;
   doc.transact(() => {
     const { tableId, columnIds } = columnsFor(doc, resolved, input.source);
-    const added: { id: string; fields: Record<string, string> }[] = [];
+    const added: { id: string; values: readonly string[] }[] = [];
     const overwritten: string[] = [];
     statuses.forEach((status, index) => {
       const values = input.source.rows[index] ?? [];
       if (status.kind === PolicyImportKind.New) {
-        added.push({
-          id: crypto.randomUUID(),
-          fields: {
-            [PolicyKey.Type]: PolicyItemType.enum.policy_row,
-            [PolicyKey.Table]: tableId,
-            ...cellFields(columnIds, values),
-          },
-        });
+        added.push({ id: crypto.randomUUID(), values });
       } else if (
         status.kind === PolicyImportKind.Conflict &&
         input.overwrite.has(index)
       ) {
-        overwriteRow(doc, status.rowId, columnIds.slice(0, width), values);
+        writeRowCells(doc, status.rowId, columnIds.slice(0, width), values);
         overwritten.push(status.rowId);
       }
     });
-    appendItems(doc, added);
+    appendItems(
+      doc,
+      added.map(({ id }) => ({
+        id,
+        fields: {
+          [PolicyKey.Type]: PolicyItemType.enum.policy_row,
+          [PolicyKey.Table]: tableId,
+        },
+      })),
+    );
+    for (const row of added) {
+      writeRowCells(doc, row.id, columnIds, row.values);
+    }
     result = {
       tableId,
       addedRowIds: added.map((row) => row.id),

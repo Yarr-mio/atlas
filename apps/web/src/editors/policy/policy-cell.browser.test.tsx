@@ -1,0 +1,201 @@
+import {
+  addPolicyRow,
+  addPolicyTable,
+  DocShare,
+  ensureSchemaVersion,
+  type PolicyTableView,
+  selectPolicyTable,
+} from '@polaris/doc-model';
+import { PrdNodeType } from '@polaris/schema';
+import { useRef } from 'react';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import * as Y from 'yjs';
+import { PolicyEditor } from '@/editors/policy';
+import { CELL_MENU_ITEMS } from '@/editors/policy/cell-block-setup';
+import { useDocUndo } from '@/shared/undo';
+
+const N = PrdNodeType.enum;
+const VIEWPORT = { width: 1280, height: 900 };
+const BOX = { width: 1200, height: 760 };
+const CELL = '1행 정책명';
+const LAST_ITEM = '인라인 코드';
+const undoKeys = '{Control>}z{/Control}';
+
+function Editor({ doc }: { doc: Y.Doc }) {
+  const scope = useRef<HTMLDivElement>(null);
+  const undoOrigin = useDocUndo(doc, scope);
+  return (
+    <div ref={scope} style={BOX}>
+      <PolicyEditor doc={doc} undoOrigin={undoOrigin} />
+    </div>
+  );
+}
+
+/** 표 하나 + 행 둘(실행 취소 대상이 아니게 origin 없이) */
+function docWithTable() {
+  const doc = new Y.Doc();
+  ensureSchemaVersion(doc);
+  const { tableId } = addPolicyTable(doc, {
+    title: '회원',
+    at: { x: 0, y: 0 },
+  });
+  addPolicyRow(doc, tableId);
+  return { doc, tableId };
+}
+
+function tableOf(doc: Y.Doc, id: string): PolicyTableView {
+  const table = selectPolicyTable(doc, id);
+  if (!table) {
+    throw new Error('표가 없다');
+  }
+  return table;
+}
+
+/** 첫 행 정책명 셀의 블록 종류 */
+function nameBlockTypes(doc: Y.Doc, tableId: string): string[] {
+  const table = tableOf(doc, tableId);
+  const name = table.columns[1]!;
+  return (table.rows[0]!.blocks[name.id] ?? []).map((node) => node.type);
+}
+
+async function openCell(doc: Y.Doc) {
+  const screen = await render(<Editor doc={doc} />);
+  await screen.getByRole('gridcell', { name: CELL }).click();
+  const editor = screen.getByRole('textbox', { name: CELL });
+  await expect.element(editor).toHaveFocus();
+  return { screen, editor };
+}
+
+describe('정책 셀 블록 편집(POL-21)', () => {
+  const original = { width: window.innerWidth, height: window.innerHeight };
+  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
+  afterAll(() => page.viewport(original.width, original.height));
+
+  it('`/` 메뉴에 이미지 · 표가 없고, 방향키로 마지막 항목까지 내려가면 보인다', async () => {
+    const { doc } = docWithTable();
+    const { screen } = await openCell(doc);
+    await userEvent.keyboard('/');
+    const menu = screen.getByRole('listbox', { name: '블록 메뉴' });
+    await expect.element(menu).toBeVisible();
+    expect(
+      menu
+        .getByRole('option')
+        .elements()
+        .map((option) => option.textContent),
+    ).toEqual(CELL_MENU_ITEMS.map((item) => item.label));
+    await expect
+      .element(menu.getByRole('option', { name: '이미지' }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(menu.getByRole('option', { name: '표', exact: true }))
+      .not.toBeInTheDocument();
+
+    await userEvent.keyboard('{ArrowDown}'.repeat(CELL_MENU_ITEMS.length - 1));
+    const last = menu.getByRole('option', { name: LAST_ITEM });
+    await expect.element(last).toHaveAttribute('aria-selected', 'true');
+    await expect
+      .poll(() => {
+        const list = menu.element().getBoundingClientRect();
+        const item = last.element().getBoundingClientRect();
+        return item.top >= list.top && item.bottom <= list.bottom;
+      })
+      .toBe(true);
+
+    await userEvent.keyboard('{Escape}');
+    await expect.element(menu).not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole('textbox', { name: CELL }))
+      .toBeInTheDocument();
+  });
+
+  it('`/제목 2`를 고르면 그 블록이 제목이 되고 아래 빈 줄이 생기며, 빈 제목 맨 앞 Backspace로 텍스트로 돌아간다', async () => {
+    const { doc, tableId } = docWithTable();
+    await openCell(doc);
+    await userEvent.keyboard('/제목 2{Enter}');
+    await expect
+      .poll(() => nameBlockTypes(doc, tableId))
+      .toEqual([N.heading, N.paragraph]);
+    const name = tableOf(doc, tableId).columns[1]!;
+    expect(tableOf(doc, tableId).rows[0]!.blocks[name.id]![0]).toMatchObject({
+      attrs: { level: 2 },
+    });
+
+    await userEvent.keyboard('{Backspace}');
+    await expect
+      .poll(() => nameBlockTypes(doc, tableId))
+      .toEqual([N.paragraph, N.paragraph]);
+  });
+
+  it('Enter는 새 블록, Esc로 편집을 끝내면 블록 모양 그대로 보인다. 블록 손잡이는 없다', async () => {
+    const { doc, tableId } = docWithTable();
+    const { screen, editor } = await openCell(doc);
+    await userEvent.keyboard('가입 조건{Enter}만 14세 이상');
+    await expect
+      .poll(() => nameBlockTypes(doc, tableId))
+      .toEqual([N.paragraph, N.paragraph]);
+    await userEvent.hover(editor.getByText('가입 조건'));
+    await expect
+      .element(screen.getByRole('button', { name: '블록 손잡이' }))
+      .not.toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+    await expect.element(editor).not.toBeInTheDocument();
+    const name = tableOf(doc, tableId).columns[1]!;
+    expect(tableOf(doc, tableId).rows[0]!.cells[name.id]).toBe(
+      '가입 조건\n만 14세 이상',
+    );
+    const cell = screen.getByRole('gridcell', { name: CELL });
+    expect(
+      [...cell.element().querySelectorAll('p')].map((p) => p.textContent),
+    ).toEqual(['가입 조건', '만 14세 이상']);
+  });
+
+  it('⌘Z(Ctrl+Z)로 셀 입력을 되돌린다', async () => {
+    const { doc, tableId } = docWithTable();
+    const { editor } = await openCell(doc);
+    await userEvent.keyboard('가입 조건');
+    await userEvent.keyboard('{Escape}');
+    await expect.element(editor).not.toBeInTheDocument();
+    const name = tableOf(doc, tableId).columns[1]!;
+    expect(tableOf(doc, tableId).rows[0]!.cells[name.id]).toBe('가입 조건');
+
+    await userEvent.keyboard(undoKeys);
+    await vi.waitFor(() =>
+      expect(tableOf(doc, tableId).rows[0]!.cells[name.id]).toBeUndefined(),
+    );
+  });
+
+  it('예전 형식 셀(글자 + format:h1)이 그대로 보이고, 편집한 뒤에도 글이 남는다', async () => {
+    const { doc, tableId } = docWithTable();
+    const table = tableOf(doc, tableId);
+    const name = table.columns[1]!;
+    const row = doc
+      .getMap<Y.Map<unknown>>(DocShare.Items)
+      .get(table.rows[0]!.id)!;
+    row.set(`cell:${name.id}`, '가입 조건');
+    row.set(`format:${name.id}`, 'h1');
+    const screen = await render(<Editor doc={doc} />);
+    const cell = screen.getByRole('gridcell', { name: CELL });
+    await expect
+      .element(cell.getByRole('heading', { level: 3 }))
+      .toHaveTextContent('가입 조건');
+
+    await cell.click();
+    const editor = screen.getByRole('textbox', { name: CELL });
+    await expect.element(editor).toHaveFocus();
+    await expect
+      .element(editor.getByRole('heading', { level: 3 }))
+      .toHaveTextContent('가입 조건');
+    await userEvent.keyboard('{End} 만 14세');
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() =>
+      expect(tableOf(doc, tableId).rows[0]!.cells[name.id]).toBe(
+        '가입 조건 만 14세',
+      ),
+    );
+    expect(nameBlockTypes(doc, tableId)).toEqual([N.heading]);
+    expect(row.has(`format:${name.id}`)).toBe(false);
+  });
+});

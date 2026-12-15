@@ -21,6 +21,8 @@ export interface BlockEditorInput {
   /** 화면을 만들 때 부른다. 바뀌면 화면을 다시 만들므로 useCallback으로 넘긴다 */
   createSetup: () => BlockEditorSetup;
   awareness: Awareness | null;
+  /** 화면을 만들면 바로 입력을 받는다(정책 셀처럼 눌러야 열리는 편집기) */
+  autoFocus?: boolean;
 }
 
 export interface BlockEditorView {
@@ -37,6 +39,7 @@ export function useBlockEditor({
   label,
   createSetup,
   awareness,
+  autoFocus,
 }: BlockEditorInput): BlockEditorView {
   const [view, setView] = useState<EditorView | null>(null);
   const [state, setState] = useState<EditorState | null>(null);
@@ -55,6 +58,9 @@ export function useBlockEditor({
         awareness,
         onState: setState,
       });
+      if (autoFocus) {
+        editor.focus();
+      }
       setView(editor);
       setState(editor.state);
       return () => {
@@ -63,7 +69,7 @@ export function useBlockEditor({
         setState(null);
       };
     },
-    [body, label, createSetup, awareness],
+    [body, label, createSetup, awareness, autoFocus],
   );
 
   return { mount, view, state, menuKeysRef };

@@ -1,9 +1,11 @@
 import {
   type DocItem,
   POLICY_CELL_PREFIX,
+  PolicyCellValue,
   PolicyColumnRole,
   PolicyItemType,
 } from '@polaris/schema';
+import { blocksText } from './block-text.ts';
 import { PolicyKey } from './policy-structure.ts';
 import { ItemKey } from './structure.ts';
 
@@ -52,12 +54,20 @@ function roleColumns(items: Items): Map<string, RoleColumns> {
   return byTable;
 }
 
+/** 셀 평문: 블록 본문은 줄바꿈으로 잇고, 예전 셀은 글자 그대로 */
 function cellOf(item: DocItem, columnId: string | undefined): string {
-  const value =
-    columnId === undefined
-      ? undefined
-      : item[`${POLICY_CELL_PREFIX}${columnId}`];
-  return typeof value === 'string' ? value : '';
+  if (columnId === undefined) {
+    return '';
+  }
+  const parsed = PolicyCellValue.safeParse(
+    item[`${POLICY_CELL_PREFIX}${columnId}`],
+  );
+  if (!parsed.success) {
+    return '';
+  }
+  return typeof parsed.data === 'string'
+    ? parsed.data
+    : blocksText(parsed.data);
 }
 
 function contentOf(item: DocItem): Record<string, unknown> {

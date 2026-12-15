@@ -66,7 +66,7 @@ describe('정책 정의표 문서 모델', () => {
       '소개',
       '정책 정의',
     ]);
-    expect(view.rows).toEqual([{ id: rowId, cells: {}, formats: {} }]);
+    expect(view.rows).toEqual([{ id: rowId, cells: {}, blocks: {} }]);
     expect(checkDocument(doc, 'policy').ok).toBe(true);
     expect(selectPolicySummary(doc)).toMatchObject({
       tableCount: 1,
@@ -107,7 +107,7 @@ describe('정책 정의표 문서 모델', () => {
     expect(table(doc, tableId).rows.at(-1)).toEqual({
       id: rowId,
       cells: {},
-      formats: {},
+      blocks: {},
     });
     fillRows(doc, tableId, POLICY_ROW_LIMIT - 2);
     expect(selectPolicySummary(doc).rowCount).toBe(POLICY_ROW_LIMIT);

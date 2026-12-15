@@ -1,9 +1,7 @@
 import {
   addPolicyRow,
   addPolicyTable,
-  CellMark,
   ensureSchemaVersion,
-  parseCellFormat,
   type PolicyTableView,
   selectCanvasNodes,
   selectPolicyTable,
@@ -107,32 +105,6 @@ describe('정책 정의표 편집기', () => {
     await expect
       .element(toolbar.getByRole('button', { name: '관계 연결' }))
       .toBeEnabled();
-  });
-
-  it('셀을 눌러 바로 고치고, `/` 셀 서식에서 굵게를 고른다(POL-21)', async () => {
-    const { doc, tableId } = docWithTable();
-    const screen = await render(<Editor doc={doc} />);
-    const [, name] = tableOf(doc, tableId).columns;
-    const rowId = tableOf(doc, tableId).rows[0]!.id;
-
-    await screen.getByRole('gridcell', { name: '1행 정책명' }).click();
-    const input = screen.getByRole('textbox', { name: '1행 정책명' });
-    await input.fill('가입 조건 /굵');
-    await expect
-      .element(screen.getByRole('option', { name: '굵게' }))
-      .toBeVisible();
-    await userEvent.keyboard('{Enter}');
-    await userEvent.keyboard('{Escape}');
-
-    const row = tableOf(doc, tableId).rows[0]!;
-    expect(row.id).toBe(rowId);
-    expect(row.cells[name!.id]).toBe('가입 조건 ');
-    expect(parseCellFormat(row.formats[name!.id]).marks).toEqual([
-      CellMark.Bold,
-    ]);
-    await expect
-      .element(screen.getByRole('gridcell', { name: '1행 정책명' }))
-      .toHaveTextContent('가입 조건');
   });
 
   it('⌘Z(Ctrl+Z)로 셀 편집을 되돌린다', async () => {

@@ -1,9 +1,5 @@
 import { PolicyColumnRole } from '@polaris/schema';
-import {
-  cellKey,
-  type PolicyColumnView,
-  type PolicyTableView,
-} from './policy-structure.ts';
+import type { PolicyColumnView, PolicyTableView } from './policy-structure.ts';
 import {
   DEFAULT_POLICY_COLUMNS,
   type PolicyColumnSpec,
@@ -153,21 +149,6 @@ export function classifyPolicyImport(
     const rowId = existing.get(code);
     return rowId ? { kind: PolicyImportKind.Conflict, rowId } : NEW_ROW;
   });
-}
-
-/** 행 하나의 셀 칸: CSV 열 i → 열 id. 빈 값은 넣지 않는다 */
-export function cellFields(
-  columnIds: readonly string[],
-  row: readonly string[],
-): Record<string, string> {
-  const fields: Record<string, string> = {};
-  columnIds.forEach((columnId, index) => {
-    const value = row[index]?.trim() ?? '';
-    if (value !== '') {
-      fields[cellKey(columnId)] = value;
-    }
-  });
-  return fields;
 }
 
 /** CSV 열 순서로 들어갈 표 열 이름(미리보기 머리글). table이 없으면 새 표 */

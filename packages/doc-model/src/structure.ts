@@ -34,6 +34,14 @@ export type ItemFields = Readonly<Record<string, ItemValue>>;
 /** 항목 하나 = Y.Map<칸, 값>. 칸 단위로 동시 수정이 합쳐진다 */
 export type ItemMap = Y.Map<ItemValue>;
 
+/** 칸에 든 값: 평범한 값, 또는 정책 셀 칸의 블록 본문(POL-21) */
+export type StoredValue = ItemValue | Y.XmlFragment;
+
+/** 블록 본문 칸까지 읽고 쓰는 항목. 명령 입력(ItemFields)은 평범한 값만 받으므로 셀 명령 · JSON 변환만 쓴다 */
+export function storedItem(item: ItemMap): Y.Map<StoredValue> {
+  return item as unknown as Y.Map<StoredValue>;
+}
+
 export function metaOf(doc: Y.Doc): Y.Map<unknown> {
   return doc.getMap(DocShare.Meta);
 }

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DocItem, DocumentContent } from './document.ts';
+import { PrdNode } from './prd.ts';
 
 /** 문서당 정책 행 최대 개수(POL-6) */
 export const POLICY_ROW_LIMIT = 10_000;
@@ -30,10 +31,17 @@ export type PolicyTone = z.infer<typeof PolicyTone>;
 export const PolicyColumnRole = z.enum(['code', 'name']);
 export type PolicyColumnRole = z.infer<typeof PolicyColumnRole>;
 
-/** 행 항목의 셀 값 칸 이름 접두사: `cell:<열 id>` */
+/** 행 항목의 셀 칸 이름 접두사: `cell:<열 id>` */
 export const POLICY_CELL_PREFIX = 'cell:';
-/** 행 항목의 셀 서식 칸 이름 접두사: `format:<열 id>` */
+/** 예전 셀(W04 결정 3)의 셀 전체 서식 칸 이름 접두사: `format:<열 id>`. 읽기만 하고 새로 쓰지 않는다 */
 export const POLICY_FORMAT_PREFIX = 'format:';
+
+/**
+ * 셀 값 JSON(POL-21): 블록 편집기 본문(Y.XmlFragment → PRD 본문과 같은 블록 JSON).
+ * 예전 셀은 글자 하나(`format:` 칸이 셀 전체 서식)이고 편집을 시작할 때 블록으로 바뀐다
+ */
+export const PolicyCellValue = z.union([z.string(), z.array(PrdNode)]);
+export type PolicyCellValue = z.infer<typeof PolicyCellValue>;
 
 const Size = z.number().positive().finite();
 
@@ -55,7 +63,7 @@ export const PolicyColumnItem = DocItem.extend({
   columnWidth: Size.optional(),
 });
 
-/** 셀은 `cell:<열 id>` · `format:<열 id>` 글자 칸으로 행에 둔다. 칸 단위로 동시 편집이 합쳐진다 */
+/** 셀은 `cell:<열 id>` 칸에 블록 본문(Y.XmlFragment)으로 둔다. 셀마다 따로라 동시 편집이 합쳐진다 */
 export const PolicyRowItem = DocItem.extend({
   type: z.literal(PolicyItemType.enum.policy_row),
   table: z.uuid(),

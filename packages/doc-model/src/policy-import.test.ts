@@ -135,6 +135,30 @@ describe('정책 CSV 가져오기 명령(POL-10)', () => {
     expect(row.cells[detail!]).toBe('그대로');
   });
 
+  it('덮어쓰기는 평문을 줄마다 문단으로 넣는다', () => {
+    const { doc, tableId, columnIds } = withCodes();
+    const [, name] = columnIds;
+    importPolicyCsv(doc, {
+      target: { tableId },
+      source: { header: ['코드', '이름'], rows: [['A-1', '첫 줄\n둘째 줄']] },
+      overwrite: new Set([0]),
+    });
+    const row = table(doc, tableId).rows[0]!;
+    expect(row.cells[name!]).toBe('첫 줄\n둘째 줄');
+    expect(row.blocks[name!]).toEqual([
+      {
+        type: 'paragraph',
+        attrs: {},
+        content: [{ type: 'text', text: '첫 줄' }],
+      },
+      {
+        type: 'paragraph',
+        attrs: {},
+        content: [{ type: 'text', text: '둘째 줄' }],
+      },
+    ]);
+  });
+
   it('새 표: 열 이름을 기본 열 자리에 쓰고, 빈 행 없이 CSV 행만 넣는다', () => {
     const doc = newDoc();
     const result = importPolicyCsv(doc, {

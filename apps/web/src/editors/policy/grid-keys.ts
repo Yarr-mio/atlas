@@ -8,7 +8,7 @@ const ARROWS: ReadonlySet<string> = new Set([
 ]);
 const DELETE_KEYS: ReadonlySet<string> = new Set(['Delete', 'Backspace']);
 const ESCAPE = 'Escape';
-const TEXT_FIELD = 'input, textarea';
+const TEXT_FIELD = 'input, textarea, [contenteditable="true"]';
 
 function inTextField(target: EventTarget): boolean {
   return target instanceof Element && target.closest(TEXT_FIELD) !== null;

@@ -1,7 +1,7 @@
 import type { PolicyColumnView, PolicyRowView } from '@polaris/doc-model';
 import type { PointerEvent } from 'react';
-import { CellContent } from '@/editors/policy/CellContent';
-import { CellEditor } from '@/editors/policy/CellEditor';
+import { CellBlocks } from '@/editors/policy/CellBlocks';
+import { CellBodyEditor } from '@/editors/policy/CellBodyEditor';
 import {
   type CellSpan,
   columnLine,
@@ -10,6 +10,7 @@ import {
 import { useTableCard } from '@/editors/policy/table-card-context';
 import { inBox, isSingleCell } from '@/editors/policy/table-selection';
 import { cx } from '@/ui';
+import '@/editors/policy/policy-cell.css';
 
 export interface DataCellProps {
   row: PolicyRowView;
@@ -27,11 +28,12 @@ export function DataCell({
   columnIndex,
   span,
 }: DataCellProps) {
-  const { box, selection, editing, setEditing, commands } = useTableCard();
+  const { box, selection, editing, setEditing } = useTableCard();
   const cell = { rowId: row.id, columnId: column.id };
   const isEditing = editing?.rowId === row.id && editing.columnId === column.id;
   const selected = inBox(box, rowIndex, columnIndex);
   const label = `${rowIndex + 1}행 ${column.title}`;
+  const blocks = row.blocks[column.id];
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (isEditing || event.button !== 0) {
@@ -66,18 +68,15 @@ export function DataCell({
       )}
     >
       {isEditing ? (
-        <CellEditor
+        <CellBodyEditor
+          cell={cell}
           label={label}
-          value={row.cells[column.id] ?? ''}
-          onChange={(value) => commands.setCell(cell, value)}
-          onFormat={(option) => commands.formatCell(cell, option)}
           onDone={() => setEditing(null)}
         />
       ) : (
-        <CellContent
-          value={row.cells[column.id] ?? ''}
-          format={row.formats[column.id]}
-        />
+        blocks && (
+          <CellBlocks blocks={blocks} fallback={row.cells[column.id] ?? ''} />
+        )
       )}
     </div>
   );
