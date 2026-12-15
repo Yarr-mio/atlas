@@ -1,22 +1,22 @@
-export { Canvas, type CanvasProps } from '@/editors/canvas/Canvas';
+export { Canvas, type CanvasProps } from '@/editors/canvas/components/Canvas';
 export {
   CanvasDropZone,
   type CanvasDropZoneProps,
-} from '@/editors/canvas/CanvasDropZone';
+} from '@/editors/canvas/components/CanvasDropZone';
 export {
   CanvasHandle,
   type CanvasHandleProps,
   CanvasHandleSide,
-} from '@/editors/canvas/CanvasHandle';
+} from '@/editors/canvas/components/CanvasHandle';
 export {
   CANVAS_DRAG_HANDLE_CLASS,
   FIT_VIEW_OPTIONS,
   LOD_ZOOM,
-} from '@/editors/canvas/canvas-config';
+} from '@/editors/canvas/lib/canvas-config';
 export {
   CanvasEdgeRoute,
   CanvasPointerTool,
-} from '@/editors/canvas/canvas-types';
+} from '@/editors/canvas/lib/canvas-types';
 export type {
   CanvasAction,
   CanvasConnection,
@@ -27,6 +27,9 @@ export type {
   CanvasSideHandles,
   CanvasSize,
   CanvasToolbarProps,
-} from '@/editors/canvas/canvas-types';
-export { useCanvasFocus } from '@/editors/canvas/use-canvas-focus';
-export type { CanvasBox, CanvasView } from '@/editors/canvas/use-canvas-view';
+} from '@/editors/canvas/lib/canvas-types';
+export { useCanvasFocus } from '@/editors/canvas/hooks/use-canvas-focus';
+export type {
+  CanvasBox,
+  CanvasView,
+} from '@/editors/canvas/hooks/use-canvas-view';

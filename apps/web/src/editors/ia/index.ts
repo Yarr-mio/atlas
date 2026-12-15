@@ -1,1 +1,1 @@
-export { IaEditor, type IaEditorProps } from '@/editors/ia/IaEditor';
+export { IaEditor, type IaEditorProps } from '@/editors/ia/components/IaEditor';

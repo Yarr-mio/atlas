@@ -1,2 +1,2 @@
-export { PrdEditor } from '@/editors/prd/PrdEditor';
-export type { PrdEditorProps } from '@/editors/prd/PrdEditor';
+export { PrdEditor } from '@/editors/prd/components/PrdEditor';
+export type { PrdEditorProps } from '@/editors/prd/components/PrdEditor';

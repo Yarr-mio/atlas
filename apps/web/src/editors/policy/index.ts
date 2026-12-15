@@ -1,4 +1,4 @@
 export {
   PolicyEditor,
   type PolicyEditorProps,
-} from '@/editors/policy/PolicyEditor';
+} from '@/editors/policy/components/PolicyEditor';

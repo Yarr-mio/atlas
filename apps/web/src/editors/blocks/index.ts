@@ -1,23 +1,26 @@
-export { BlockEditor } from '@/editors/blocks/BlockEditor';
-export type { BlockEditorProps } from '@/editors/blocks/BlockEditor';
+export { BlockEditor } from '@/editors/blocks/components/BlockEditor';
+export type { BlockEditorProps } from '@/editors/blocks/components/BlockEditor';
 export {
   BlockId,
   blockMenuItems,
   replaceParagraph,
-} from '@/editors/blocks/block-menu';
-export type { BlockMenuItem } from '@/editors/blocks/block-menu';
+} from '@/editors/blocks/lib/block-menu';
+export type { BlockMenuItem } from '@/editors/blocks/lib/block-menu';
 export {
   BLOCK_GROUP,
   blockSchema,
   createBlockSchema,
   isEmptyParagraph,
-} from '@/editors/blocks/block-schema';
-export { emptyDocHint } from '@/editors/blocks/block-hint';
-export type { HintSpot, HintsOf } from '@/editors/blocks/block-hint';
+} from '@/editors/blocks/lib/block-schema';
+export { emptyDocHint } from '@/editors/blocks/lib/block-hint';
+export type { HintSpot, HintsOf } from '@/editors/blocks/lib/block-hint';
 export type {
   BlockEditorSetup,
   BlockViewProps,
-} from '@/editors/blocks/create-block-view';
-export { routeEditorWrites } from '@/editors/blocks/editor-origin';
-export { boxWithinEditor, caretBox } from '@/editors/blocks/overlay-position';
-export type { OverlayBox } from '@/editors/blocks/overlay-position';
+} from '@/editors/blocks/lib/create-block-view';
+export { routeEditorWrites } from '@/editors/blocks/lib/editor-origin';
+export {
+  boxWithinEditor,
+  caretBox,
+} from '@/editors/blocks/lib/overlay-position';
+export type { OverlayBox } from '@/editors/blocks/lib/overlay-position';

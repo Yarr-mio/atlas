@@ -8,7 +8,7 @@ import type { PrdNode } from '@polaris/schema';
 import { useRef, useState } from 'react';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
-import { PrdEditor } from '@/editors/prd/PrdEditor';
+import { PrdEditor } from '@/editors/prd/components/PrdEditor';
 import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
 
