@@ -1,6 +1,7 @@
 import type { ScreenNodeView } from '@polaris/doc-model';
 import type { ScreenNodeType } from '@polaris/schema';
 import type { ReactNode } from 'react';
+import '@/editors/design-canvas/components/screen-node.css';
 import { CANVAS_DRAG_HANDLE_CLASS } from '@/editors/canvas';
 import { FrameNode } from '@/editors/design-canvas/components/FrameNode';
 import { ImageNode } from '@/editors/design-canvas/components/ImageNode';
