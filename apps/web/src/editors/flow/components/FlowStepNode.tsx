@@ -9,7 +9,8 @@ import { FlowPlaceTool } from '@/editors/flow/lib/flow-tools';
 import { LabelEditor } from '@/editors/flow/components/LabelEditor';
 import { StepBar } from '@/editors/flow/components/StepBar';
 import { StepShape } from '@/editors/flow/components/StepShape';
-import { textStyle } from '@/editors/flow/lib/step-design-style';
+import { flowWebFont, textStyle } from '@/editors/flow/lib/step-design-style';
+import { useWebFont } from '@/shared/fonts';
 import { cx } from '@/ui';
 
 const SIDE_LABEL: Readonly<Record<CanvasHandleSide, string>> = {
@@ -28,6 +29,7 @@ const SIDES = Object.values(CanvasHandleSide);
 export function FlowStepNode({ step }: { step: FlowStepView }) {
   const { tool, editing, startEditing, finishEditing } = useFlowEditor();
   const { connectorStart, pickConnector } = useFlowEditor();
+  useWebFont(flowWebFont(step.design.font));
   const isEditing = editing?.id === step.id;
   const name = step.title === '' ? FLOW_STEP_LABEL[step.stepType] : step.title;
   return (

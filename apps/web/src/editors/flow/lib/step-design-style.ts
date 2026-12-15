@@ -4,18 +4,29 @@ import {
   type FlowStrokeStyle,
 } from '@polaris/schema';
 import type { CSSProperties } from 'react';
+import { type WebFont, webFontFamily } from '@/shared/fonts';
 
-/** 글꼴 8종(FL+3) → CSS 글꼴. 받지 않은 글꼴은 기본 글꼴로 보인다 */
-export const FONT_FAMILY: Readonly<Record<FlowFont, string>> = {
-  system: 'var(--font-sans)',
-  gowun_dodum: "'Gowun Dodum', var(--font-sans)",
-  gowun_batang: "'Gowun Batang', serif",
-  bm_jua: "'BM JUA', 'Jua', var(--font-sans)",
-  gaegu: "'Gaegu', var(--font-sans)",
-  inter: "'Inter', var(--font-sans)",
-  playfair_display: "'Playfair Display', serif",
-  ibm_plex_mono: "'IBM Plex Mono', var(--font-mono)",
+/** 글꼴 8종(FL+3) → 웹 글꼴. 시스템 기본은 받지 않는다 */
+const FLOW_WEB_FONT: Readonly<Record<FlowFont, WebFont | null>> = {
+  system: null,
+  gowun_dodum: 'gowun_dodum',
+  gowun_batang: 'gowun_batang',
+  bm_jua: 'jua',
+  gaegu: 'gaegu',
+  inter: 'inter',
+  playfair_display: 'playfair_display',
+  ibm_plex_mono: 'ibm_plex_mono',
 };
+const SYSTEM_FONT_FAMILY = 'var(--font-sans)';
+
+/** 단계가 쓰는 웹 글꼴. 고르지 않았거나 시스템 기본이면 null */
+export const flowWebFont = (font: FlowFont | undefined): WebFont | null =>
+  font ? FLOW_WEB_FONT[font] : null;
+
+function fontFamily(font: FlowFont): string {
+  const webFont = FLOW_WEB_FONT[font];
+  return webFont ? webFontFamily(webFont) : SYSTEM_FONT_FAMILY;
+}
 
 /** 선 스타일 → 점선 간격(선 두께 배수: 칠한 길이 · 빈 길이) */
 const DASH_ON = 4;
@@ -52,7 +63,7 @@ export function shapeStyle(design: FlowStepDesign): CSSProperties {
 /** 텍스트 칸(글꼴 · 굵기 · 크기 · 행간 · 자간 · 색 · 정렬) → 단계 이름 스타일 */
 export function textStyle(design: FlowStepDesign): CSSProperties {
   return defined({
-    fontFamily: design.font ? FONT_FAMILY[design.font] : undefined,
+    fontFamily: design.font ? fontFamily(design.font) : undefined,
     fontWeight: design.fontWeight,
     fontSize: design.fontSize,
     lineHeight:
