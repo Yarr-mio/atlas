@@ -1,0 +1,10 @@
+/* 이동 연결 연결점(○)은 항목에 올리거나 고를 때만 보인다 */
+.polaris-canvas .ia-node .canvas-handle {
+  opacity: 0;
+}
+
+.polaris-canvas .react-flow__node:hover .ia-node .canvas-handle,
+.polaris-canvas .react-flow__node.selected .ia-node .canvas-handle,
+.polaris-canvas .ia-node .canvas-handle.connectingfrom {
+  opacity: 1;
+}

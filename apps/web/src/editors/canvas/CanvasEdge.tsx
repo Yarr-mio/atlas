@@ -41,7 +41,7 @@ function EdgeEnds({ points }: { points: readonly CanvasPoint[] }) {
 export const CanvasEdge = memo(function CanvasEdge(
   props: EdgeProps<CanvasFlowEdge>,
 ) {
-  const { id, data, selected, markerEnd } = props;
+  const { id, data, selected, markerEnd, markerStart } = props;
   const { sourceX, sourceY, sourcePosition } = props;
   const { targetX, targetY, targetPosition } = props;
   const curveOf = useCallback(
@@ -57,7 +57,12 @@ export const CanvasEdge = memo(function CanvasEdge(
   const curve = curveOf(shape.bend);
   return (
     <>
-      <BaseEdge id={id} path={curvePath(curve)} markerEnd={markerEnd} />
+      <BaseEdge
+        id={id}
+        path={curvePath(curve)}
+        markerEnd={markerEnd}
+        markerStart={markerStart}
+      />
       {selected && <EdgeEnds points={[curve.start, curve.end]} />}
       <EdgeLabelRenderer>
         {selected && shape.editable && (

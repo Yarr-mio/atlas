@@ -42,9 +42,10 @@ const SHELL: FakeShell = {
 
 const KIND_LABELS = ['PRD', 'IA', '정책 정의표', '사용자 흐름', '화면 설계'];
 const PENDING_NOTICE = '이 문서의 편집 화면은 아직 준비 중입니다.';
-/** 편집기가 붙은 종류(W04-03 PRD · W04-04 정책 정의표 · W05-02 사용자 흐름). 나머지는 준비 중 안내 */
+/** 편집기가 붙은 종류(W04-03 PRD · W04-04 정책 정의표 · W05-01 IA · W05-02 사용자 흐름). 나머지는 준비 중 안내 */
 const KINDS_WITH_EDITOR: ReadonlySet<string> = new Set([
   'PRD',
+  'IA',
   '정책 정의표',
   '사용자 흐름',
 ]);

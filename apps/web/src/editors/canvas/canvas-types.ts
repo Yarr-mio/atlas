@@ -64,6 +64,8 @@ export interface CanvasEdgeView {
   readonly bend?: CanvasPoint;
   readonly labelAt?: number;
   readonly route?: CanvasEdgeRoute;
+  /** 양 끝 모두 화살표(양방향, IA-8) */
+  readonly bothWays?: boolean;
 }
 
 export interface CanvasEdgeData extends Record<string, unknown> {

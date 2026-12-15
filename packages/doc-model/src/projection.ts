@@ -7,6 +7,7 @@ import type {
 } from '@polaris/schema';
 import { PRD_SECTIONS } from '@polaris/schema';
 import { flowAnchorItems } from './flow-projection.ts';
+import { iaAnchorItems } from './ia-projection.ts';
 import { prdAssetIds } from './prd.ts';
 import {
   type AnchorSourceItem,
@@ -136,6 +137,7 @@ const allItems: AnchorSource = (items) =>
 
 /** 종류별 anchor 고르기(저장 노트 "문서 타입별 데이터 위치"). 없으면 모든 항목 */
 const ANCHOR_SOURCES: Partial<Record<PlanningKind, AnchorSource>> = {
+  ia: iaAnchorItems,
   policy: policyAnchorItems,
   flow: flowAnchorItems,
   prd: (items) =>

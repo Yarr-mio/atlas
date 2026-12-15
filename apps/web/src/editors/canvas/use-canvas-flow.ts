@@ -4,8 +4,8 @@ import {
   MarkerType,
   type NodeChangeset,
 } from '@xyflow/react';
-import { useCallback, useMemo } from 'react';
 import type { CanvasNodeView } from '@polaris/doc-model';
+import { useCallback, useMemo } from 'react';
 import type * as Y from 'yjs';
 import {
   CANVAS_EDGE_TYPE,
@@ -39,6 +39,8 @@ const ARROW = { type: MarkerType.ArrowClosed } as const;
 export interface CanvasFlowInput {
   doc: Y.Doc;
   edges: readonly CanvasEdgeView[];
+  /** 자동 배치 노드. 주면 문서 위치 대신 쓴다 */
+  nodes?: readonly CanvasNodeView[];
   onConnect?: (connection: CanvasConnection) => void;
   /** 선 끝을 다른 연결점에 놓았다(POL-15). 빈 곳에 놓으면 부르지 않아 제자리다 */
   onReconnect?: (edgeId: string, connection: CanvasConnection) => void;
@@ -74,6 +76,7 @@ function toFlowEdge(
     selected,
     reconnectable: selected,
     markerEnd: ARROW,
+    ...(edge.bothWays ? { markerStart: ARROW } : {}),
   };
 }
 
@@ -104,20 +107,30 @@ function useFlowEdges(
   );
 }
 
-/** React Flow에 넘길 노드 · 선 · 변경 처리기. 문서 쓰기와 하나 선택을 묶는다 */
-export function useCanvasFlow(input: CanvasFlowInput) {
-  const { doc, edges, onConnect, onReconnect, onDeleteEdge, origin } = input;
-  const { selectedIds, select, onSelectionChanges } = useCanvasSelection(
-    input.selection,
-  );
+/** 문서 노드(또는 자동 배치 노드) → React Flow 노드. 선이 붙은 연결점을 노드마다 둔다 */
+function useFlowNodes(
+  input: CanvasFlowInput,
+  selectedIds: ReadonlySet<string>,
+) {
+  const { doc, edges, origin } = input;
   const handles = useMemo(() => handlesByNode(edges), [edges]);
-  const { nodes, onNodesChange } = useCanvasNodes({
+  return useCanvasNodes({
     doc,
+    layout: input.nodes,
     selectedIds,
     handles,
     origin,
     ...(input.selectNodes ? { selectNodes: input.selectNodes } : {}),
   });
+}
+
+/** React Flow에 넘길 노드 · 선 · 변경 처리기. 문서 쓰기와 하나 선택을 묶는다 */
+export function useCanvasFlow(input: CanvasFlowInput) {
+  const { edges, onConnect, onReconnect, onDeleteEdge } = input;
+  const { selectedIds, select, onSelectionChanges } = useCanvasSelection(
+    input.selection,
+  );
+  const { nodes, onNodesChange } = useFlowNodes(input, selectedIds);
   const flowEdges = useFlowEdges(edges, nodes, selectedIds);
   const cancel = useConnectionCancel();
   const guardClick = useConnectClickGuard();
