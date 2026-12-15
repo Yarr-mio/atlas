@@ -231,7 +231,9 @@ describe('디자인 캔버스 렌더 (W06-01)', () => {
       text: '청년 창작 지원사업',
     });
     updateScreenNode(docs[0]!, seeded.back, { name: '바뀐 상자' });
-    await expect.element(b.getByText('청년 창작 지원사업')).toBeVisible();
+    await expect
+      .element(b.getByTestId('rf__wrapper').getByText('청년 창작 지원사업'))
+      .toBeVisible();
     await expect
       .element(b.getByRole('img', { name: '바뀐 상자' }))
       .toBeVisible();

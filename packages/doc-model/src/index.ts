@@ -241,6 +241,8 @@ export {
 } from './screens-commands.ts';
 export {
   canSetScreenParent,
+  moveScreenNode,
+  type ScreenNodePlace,
   setScreenNodeOrder,
   setScreenNodeParent,
 } from './screens-tree-commands.ts';

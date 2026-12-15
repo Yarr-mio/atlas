@@ -62,14 +62,20 @@ function posAt(
   return keyBetween(posOf(doc, siblings[at - 1]), posOf(doc, siblings[at]));
 }
 
+/** 레이어 트리 안 새 자리: 부모(null = 최상위)와 그 형제 사이 자리(0 = 맨 뒤) */
+export interface ScreenNodePlace {
+  readonly parent: string | null;
+  readonly index: number;
+}
+
 /**
- * 부모를 바꾼다. 캔버스에서 보이는 자리는 그대로 두고(부모 기준 위치를 다시 계산) 새 부모의 맨 앞에 선다.
- * 고를 수 없는 부모(자기 자신 · 하위 · 프레임 · 그룹이 아닌 것)면 false
+ * 부모와 형제 사이 자리를 한 번에 바꾼다(CV-34 끌기 한 번 = ⌘Z 한 번). 캔버스에서 보이는 자리는 그대로 둔다
+ * (부모 기준 위치를 다시 계산). 고를 수 없는 부모(자기 자신 · 하위 · 프레임 · 그룹이 아닌 것)면 false
  */
-export function setScreenNodeParent(
+export function moveScreenNode(
   doc: Y.Doc,
   id: string,
-  parent: string | null,
+  { parent, index }: ScreenNodePlace,
   origin?: unknown,
 ): boolean {
   const item = liveScreenNode(doc, id);
@@ -80,11 +86,7 @@ export function setScreenNodeParent(
   const own = screenAbsolutePosition(nodes, id);
   const base =
     parent === null ? { x: 0, y: 0 } : screenAbsolutePosition(nodes, parent);
-  const pos = posAt(doc, nodes, {
-    id,
-    parent,
-    index: Number.POSITIVE_INFINITY,
-  });
+  const pos = posAt(doc, nodes, { id, parent, index });
   doc.transact(() => {
     item.set(ScreenKey.Parent, parent);
     item.set(ItemKey.Pos, pos);
@@ -92,6 +94,24 @@ export function setScreenNodeParent(
     item.set(ItemKey.Y, own.y - base.y);
   }, origin);
   return true;
+}
+
+/**
+ * 부모를 바꾼다. 캔버스에서 보이는 자리는 그대로 두고(부모 기준 위치를 다시 계산) 새 부모의 맨 앞에 선다.
+ * 고를 수 없는 부모(자기 자신 · 하위 · 프레임 · 그룹이 아닌 것)면 false
+ */
+export function setScreenNodeParent(
+  doc: Y.Doc,
+  id: string,
+  parent: string | null,
+  origin?: unknown,
+): boolean {
+  return moveScreenNode(
+    doc,
+    id,
+    { parent, index: Number.POSITIVE_INFINITY },
+    origin,
+  );
 }
 
 /**
