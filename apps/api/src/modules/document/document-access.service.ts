@@ -37,15 +37,10 @@ export class DocumentAccessService {
     cookieHeader: string | null,
     documentName: string,
   ): Promise<CollabContext> {
-    const token = readCookie(cookieHeader ?? undefined, AuthCookie.Session);
-    const session = token ? await this.sessions.resolve(token) : null;
-    if (!session) {
-      throw new AppError(
-        ErrorCode.AuthUnauthenticated,
-        HttpStatus.UNAUTHORIZED,
-        '로그인이 필요합니다.',
-      );
-    }
+    // 리뷰(2026-12-17): 쿠키 → 세션 · 401을 SessionService.require로 옮겼다(세션 가드와 같은 본문)
+    const session = await this.sessions.require(
+      readCookie(cookieHeader ?? undefined, AuthCookie.Session),
+    );
     const documentId = DocumentId.safeParse(documentName);
     if (!documentId.success) {
       throw notFound();

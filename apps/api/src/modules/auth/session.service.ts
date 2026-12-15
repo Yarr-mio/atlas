@@ -21,6 +21,19 @@ export interface ActiveSession {
 }
 
 /** 서버 저장 세션 (S-1): 만들기 · 확인 · 목록 · 끊기 */
+const LOGIN_REQUIRED_DETAIL = '로그인이 필요합니다.';
+
+/** 로그인이 필요하다(401) */
+export function unauthenticated(
+  detail: string = LOGIN_REQUIRED_DETAIL,
+): AppError {
+  return new AppError(
+    ErrorCode.AuthUnauthenticated,
+    HttpStatus.UNAUTHORIZED,
+    detail,
+  );
+}
+
 @Injectable()
 export class SessionService {
   private readonly db: Database;
@@ -62,6 +75,19 @@ export class SessionService {
       });
     }
     return { sessionId: session.id, userId: session.userId };
+  }
+
+  // 리뷰(2026-12-17): 세션 가드 · 문서 연결 인증 · 로그인 수단 연결이 각자 쓰던 "쿠키 → 세션, 없으면 401"을 모았다
+  /** 살아 있는 세션. 토큰이 없거나 끝난 세션이면 401 */
+  async require(
+    token: string | null | undefined,
+    detail: string = LOGIN_REQUIRED_DETAIL,
+  ): Promise<ActiveSession> {
+    const session = token ? await this.resolve(token) : null;
+    if (!session) {
+      throw unauthenticated(detail);
+    }
+    return session;
   }
 
   async list(current: ActiveSession): Promise<DeviceSession[]> {

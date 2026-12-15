@@ -103,16 +103,11 @@ export class AuthFlowService {
     if (mode !== FlowMode.enum.link) {
       return null;
     }
-    const session = sessionToken
-      ? await this.sessions.resolve(sessionToken)
-      : null;
-    if (!session) {
-      throw new AppError(
-        ErrorCode.AuthUnauthenticated,
-        HttpStatus.UNAUTHORIZED,
-        '로그인 수단을 연결하려면 먼저 로그인해야 합니다.',
-      );
-    }
+    // 리뷰(2026-12-17): 세션 확인 · 401을 SessionService.require로 옮겼다(문구는 그대로)
+    const session = await this.sessions.require(
+      sessionToken,
+      '로그인 수단을 연결하려면 먼저 로그인해야 합니다.',
+    );
     return session.userId;
   }
 
