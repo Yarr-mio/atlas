@@ -10,11 +10,12 @@ const THIRDS = 3;
 const START_HEIGHT_RATIO = 1 / THIRDS;
 const HALF = 2;
 
+// 리뷰(2026-12-17): 이 파일 안에서만 쓰여 export를 뺐다
 /**
  * 빈 흐름으로 열면 맞춤 보기 뒤 `시작` 단계를 위쪽 3분의 1로 옮긴다(D12).
  * 도구 + Enter는 화면 가운데에 놓으므로 새 단계가 `시작`과 겹치지 않는다. React Flow 안에서 부른다
  */
-export function useStartUpperThird(empty: boolean): void {
+function useStartUpperThird(empty: boolean): void {
   const flow = useReactFlow();
   const { viewportStore } = useReactFlowStoreApi();
   const initialized = useNodesInitialized();

@@ -39,8 +39,9 @@ export type NodeEnv = z.infer<typeof NodeEnv>;
 export const MailTransport = z.enum(['ses', 'mailpit']);
 export type MailTransport = z.infer<typeof MailTransport>;
 
+// 리뷰(2026-12-17): 이 파일 안에서만 쓰여 export를 뺐다
 /** 서버 시작 시 검증하는 환경 변수 (API 계약 R-9) */
-export const EnvSchema = z
+const EnvSchema = z
   .object({
     NODE_ENV: NodeEnv.default('development'),
     PORT: z.coerce.number().int().positive().default(DEFAULT_PORT),
