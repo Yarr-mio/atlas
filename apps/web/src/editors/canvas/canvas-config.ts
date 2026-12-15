@@ -9,14 +9,16 @@ export const MAX_ZOOM = 2;
 /** 전체 보기는 작은 문서를 100%보다 키우지 않는다 */
 export const FIT_MAX_ZOOM = 1;
 
-/**
- * 전체 보기 · 노드 보여 주기의 둘레 여백. 숫자는 px로 읽히므로(0.1 → 0) 단위를 붙인다.
- * 아래는 도구 모음 · 확대 조절(가장자리 16 + 높이 약 50) 위로 띄운다
- */
+/** 화면 둘레 여백(px). 아래는 도구 모음 · 확대 조절(가장자리 16 + 높이 약 50) 위로 띄운다 */
+export const VIEW_MARGIN = { top: 40, x: 40, bottom: 80 } as const;
+
+export type ViewMargin = typeof VIEW_MARGIN;
+
+/** 전체 보기 · 노드 보여 주기의 둘레 여백. 숫자는 px로 읽히므로(0.1 → 0) 단위를 붙인다 */
 export const FIT_VIEW_PADDING: NonNullable<FitViewOptions['padding']> = {
-  top: '40px',
-  x: '40px',
-  bottom: '80px',
+  top: `${VIEW_MARGIN.top}px`,
+  x: `${VIEW_MARGIN.x}px`,
+  bottom: `${VIEW_MARGIN.bottom}px`,
 };
 
 export const FIT_VIEW_OPTIONS: FitViewOptions = {

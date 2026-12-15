@@ -29,7 +29,6 @@ export interface FlowEditorProps {
   undoOrigin: UndoOrigin;
 }
 
-const FIT_LABEL = '맞춤';
 const EMPTY_HINT = '아래 도구 모음에서 단계를 골라 캔버스에 놓으세요';
 /** 여러 개 선택 막대는 둘 이상 골랐을 때 보인다 */
 const MULTI_SELECTION = 2;
@@ -155,7 +154,7 @@ function FlowCanvas({
             count={`단계 ${steps.length} · 연결선 ${edges.length}`}
             origin={undoOrigin}
             viewRef={state.viewRef}
-            fitLabel={FIT_LABEL}
+            keepSelectionVisible
             {...state.canvasProps}
             panels={
               <FlowPanels

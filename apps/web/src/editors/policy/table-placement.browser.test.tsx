@@ -150,13 +150,13 @@ describe('정책 캔버스 배치 · 여백(W05-fix1)', () => {
     }
   });
 
-  it('`전체 보기` 뒤 모든 표가 둘레 여백을 두고 화면 안에 있다', async () => {
+  it('`맞춤` 뒤 모든 표가 둘레 여백을 두고 화면 안에 있다', async () => {
     const doc = docWithTables(3);
     const screen = await render(<Editor doc={doc} />);
     await expect
       .element(screen.getByText('표 3 · 표 관계 0 · 행 관계 0'))
       .toBeVisible();
-    await screen.getByRole('button', { name: '전체 보기' }).click();
+    await screen.getByRole('button', { name: '맞춤' }).click();
     const root = screen.container;
     await vi.waitFor(() => {
       const canvas = canvasOf(root);
@@ -173,7 +173,7 @@ describe('정책 캔버스 배치 · 여백(W05-fix1)', () => {
     const canvas = canvasOf(screen.container);
     const countRect = count.element().getBoundingClientRect();
     const zoom = screen
-      .getByRole('button', { name: '전체 보기' })
+      .getByRole('button', { name: '맞춤' })
       .element()
       .closest('.react-flow__panel');
     const zoomRect = zoom?.getBoundingClientRect();
