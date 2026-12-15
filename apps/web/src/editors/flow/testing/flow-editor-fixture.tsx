@@ -1,0 +1,67 @@
+import {
+  ensureSchemaVersion,
+  type FlowStepView,
+  seedFlow,
+  selectFlowCanvas,
+  selectFlows,
+} from '@polaris/doc-model';
+import { useRef } from 'react';
+import { afterAll, beforeAll, expect } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import * as Y from 'yjs';
+import { FlowEditor } from '@/editors/flow';
+import { useDocUndo } from '@/shared/undo';
+
+const VIEWPORT = { width: 1280, height: 900 };
+const BOX = { width: 1200, height: 760 };
+export const DRAG_STEPS = 10;
+export const UNDO_KEYS = '{Control>}z{/Control}';
+/** 빈 캔버스 자리(시작 단계 · 막대에 가리지 않는 곳, 캔버스 왼쪽 위 기준 px) */
+export const EMPTY_SPOT = { x: 260, y: 520 };
+export const OTHER_SPOT = { x: 900, y: 520 };
+/** 맞춤 보기가 끝나 단계가 가운데 왔는지 보는 오차(px) */
+export const FIT_TOLERANCE = 4;
+
+/** 문서 화면처럼 ⌘Z 범위를 둔 흐름 편집기 */
+function Editor({ doc }: { doc: Y.Doc }) {
+  const scope = useRef<HTMLDivElement>(null);
+  const undoOrigin = useDocUndo(doc, scope);
+  return (
+    <div ref={scope} data-testid="editor" style={BOX}>
+      <FlowEditor doc={doc} undoOrigin={undoOrigin} />
+    </div>
+  );
+}
+
+/** 빈 흐름 문서(C24): "흐름 1" + 시작 단계 */
+export function seededDoc() {
+  const doc = new Y.Doc();
+  ensureSchemaVersion(doc);
+  seedFlow(doc);
+  const flowId = selectFlows(doc)[0]!.id;
+  return { doc, flowId };
+}
+
+export const stepsOf = (doc: Y.Doc, flowId: string): readonly FlowStepView[] =>
+  selectFlowCanvas(doc, flowId).steps;
+export const edgesOf = (doc: Y.Doc, flowId: string) =>
+  selectFlowCanvas(doc, flowId).edges;
+
+export async function renderEditor(doc: Y.Doc) {
+  const screen = await render(<Editor doc={doc} />);
+  await expect
+    .element(screen.getByRole('group', { name: '시작 단계' }))
+    .toBeVisible();
+  const pane = page.elementLocator(
+    screen.getByTestId('editor').element().querySelector('.react-flow__pane')!,
+  );
+  return { screen, pane };
+}
+
+/** 캔버스를 쓰는 데스크톱 창 크기 */
+export function useDesktopViewport() {
+  const original = { width: window.innerWidth, height: window.innerHeight };
+  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
+  afterAll(() => page.viewport(original.width, original.height));
+}

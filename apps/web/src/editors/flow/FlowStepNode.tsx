@@ -1,0 +1,69 @@
+import type { FlowStepView } from '@polaris/doc-model';
+import {
+  CANVAS_DRAG_HANDLE_CLASS,
+  CanvasHandle,
+  CanvasHandleSide,
+} from '@/editors/canvas';
+import { useFlowEditor } from '@/editors/flow/flow-editor-context';
+import { FlowPlaceTool } from '@/editors/flow/flow-tools';
+import { LabelEditor } from '@/editors/flow/LabelEditor';
+import { StepShape } from '@/editors/flow/StepShape';
+import { cx } from '@/ui';
+
+const SIDE_LABEL: Readonly<Record<CanvasHandleSide, string>> = {
+  [CanvasHandleSide.Top]: '위',
+  [CanvasHandleSide.Right]: '오른쪽',
+  [CanvasHandleSide.Bottom]: '아래',
+  [CanvasHandleSide.Left]: '왼쪽',
+};
+
+const SIDES = Object.values(CanvasHandleSide);
+
+/**
+ * 단계(FL-4 · 6 · 7): 유형 도형 + 이름 + 네 변 연결점. 더블클릭하면 이름을 그 자리에서 고친다.
+ * 연결선 도구를 고른 동안에는 누르면 출발 · 도착으로 고른다
+ */
+export function FlowStepNode({ step }: { step: FlowStepView }) {
+  const { tool, editing, startEditing, finishEditing } = useFlowEditor();
+  const { connectorStart, pickConnector } = useFlowEditor();
+  const isEditing = editing?.id === step.id;
+  const name = step.title === '' ? step.stepType : step.title;
+  return (
+    <div
+      role="group"
+      aria-label={`${name} 단계`}
+      style={{ width: step.width, height: step.height }}
+      onDoubleClick={() => startEditing({ id: step.id })}
+      onClick={() => tool === FlowPlaceTool.Connector && pickConnector(step.id)}
+      className={cx(CANVAS_DRAG_HANDLE_CLASS, 'flow-step relative')}
+    >
+      <StepShape
+        stepType={step.stepType}
+        width={step.width}
+        height={step.height}
+        highlighted={connectorStart === step.id}
+      />
+      <div className="absolute inset-0 flex items-center justify-center px-4 text-center text-body-sm font-medium whitespace-pre-wrap text-text">
+        {isEditing ? (
+          <LabelEditor
+            label="단계 이름"
+            initial={editing.initial ?? step.title}
+            onDone={finishEditing}
+            selectAll={editing.initial === undefined}
+            className="w-full text-center"
+          />
+        ) : (
+          step.title
+        )}
+      </div>
+      {SIDES.map((side) => (
+        <CanvasHandle
+          key={side}
+          id={side}
+          side={side}
+          label={`${name} ${SIDE_LABEL[side]} 연결점`}
+        />
+      ))}
+    </div>
+  );
+}

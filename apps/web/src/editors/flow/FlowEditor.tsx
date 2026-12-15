@@ -1,0 +1,163 @@
+import '@/editors/flow/flow-editor.css';
+import {
+  deleteFlow,
+  type FlowInfo,
+  type FlowView,
+  updateFlowInfo,
+} from '@polaris/doc-model';
+import { useCallback, useRef, useState } from 'react';
+import type * as Y from 'yjs';
+import { Canvas } from '@/editors/canvas';
+import { DeleteSelectionDialog } from '@/editors/flow/DeleteSelectionDialog';
+import { FlowEditorContext } from '@/editors/flow/flow-editor-context';
+import { FlowInfoDialog } from '@/editors/flow/FlowInfoDialog';
+import { FlowNode } from '@/editors/flow/FlowNode';
+import { FlowPicker, type FlowPickerProps } from '@/editors/flow/FlowPicker';
+import { FlowToolbar, type FlowToolbarProps } from '@/editors/flow/FlowToolbar';
+import { SelectionBar } from '@/editors/flow/SelectionBar';
+import { useFlowCanvas } from '@/editors/flow/use-flow-canvas';
+import { useFlowChoice } from '@/editors/flow/use-flow-choice';
+import type { UndoOrigin } from '@/shared/undo';
+
+export interface FlowEditorProps {
+  doc: Y.Doc;
+  undoOrigin: UndoOrigin;
+}
+
+const FIT_LABEL = '맞춤';
+const EMPTY_HINT = '아래 도구 모음에서 단계를 골라 캔버스에 놓으세요';
+/** 여러 개 선택 막대는 둘 이상 골랐을 때 보인다 */
+const MULTI_SELECTION = 2;
+
+const renderNode = (id: string) => <FlowNode id={id} />;
+
+interface FlowCanvasProps extends FlowEditorProps {
+  flow: FlowView;
+  flows: readonly FlowView[];
+  onChoose: (id: string) => void;
+  onAdd: () => void;
+}
+
+/** 흐름 정보 창 열기 · 저장 · 흐름 삭제(FL-2) */
+function useFlowInfo(doc: Y.Doc, undoOrigin: UndoOrigin, flowId: string) {
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  const save = useCallback(
+    (info: FlowInfo) => {
+      updateFlowInfo(doc, flowId, info, undoOrigin);
+      setOpen(false);
+    },
+    [doc, flowId, undoOrigin],
+  );
+  const remove = useCallback(() => {
+    deleteFlow(doc, flowId, undoOrigin);
+    setOpen(false);
+  }, [doc, flowId, undoOrigin]);
+  return { open, show: () => setOpen(true), close, save, remove };
+}
+
+interface FlowPanelsProps {
+  picker: FlowPickerProps;
+  selectedCount: number;
+  onDeleteSelection: () => void;
+  toolbar: FlowToolbarProps;
+}
+
+/** 캔버스 위 막대: 흐름 고르기(왼쪽 위) · 여러 개 선택(위 가운데) · 도구 모음(아래 가운데) */
+function FlowPanels({
+  picker,
+  selectedCount,
+  onDeleteSelection,
+  toolbar,
+}: FlowPanelsProps) {
+  return (
+    <>
+      <FlowPicker {...picker} />
+      {selectedCount >= MULTI_SELECTION && (
+        <SelectionBar count={selectedCount} onDelete={onDeleteSelection} />
+      )}
+      <FlowToolbar {...toolbar} />
+    </>
+  );
+}
+
+/** 고른 흐름 하나의 캔버스. 흐름을 바꾸면 새로 그려 맞춤 보기로 연다 */
+function FlowCanvas({
+  doc,
+  undoOrigin,
+  flow,
+  flows,
+  onChoose,
+  onAdd,
+}: FlowCanvasProps) {
+  const scope = useRef<HTMLDivElement>(null);
+  const state = useFlowCanvas({ doc, undoOrigin, flowId: flow.id, scope });
+  const info = useFlowInfo(doc, undoOrigin, flow.id);
+  const { steps, edges, notes } = state.canvas;
+  const empty = steps.length <= 1 && edges.length === 0 && notes.length === 0;
+  return (
+    <FlowEditorContext value={state.context}>
+      <div ref={scope} className="relative h-full" {...state.wrapperProps}>
+        <Canvas
+          doc={doc}
+          renderNode={renderNode}
+          count={`단계 ${steps.length} · 연결선 ${edges.length}`}
+          origin={undoOrigin}
+          viewRef={state.viewRef}
+          fitLabel={FIT_LABEL}
+          {...state.canvasProps}
+          panels={
+            <FlowPanels
+              picker={{
+                flows,
+                currentId: flow.id,
+                onChoose,
+                onInfo: info.show,
+                onAdd,
+              }}
+              selectedCount={state.selectedNodeCount}
+              onDeleteSelection={state.deletion.request}
+              toolbar={{ tool: state.tool, onTool: state.chooseTool }}
+            />
+          }
+        />
+        {empty && (
+          <p className="pointer-events-none absolute inset-x-0 top-1/2 mt-10 text-center text-body-sm text-text-secondary">
+            {EMPTY_HINT}
+          </p>
+        )}
+      </div>
+      <FlowInfoDialog
+        flow={info.open ? flow : null}
+        canDelete={flows.length > 1}
+        onClose={info.close}
+        onSave={info.save}
+        onDelete={info.remove}
+      />
+      <DeleteSelectionDialog
+        open={state.deletion.asking}
+        onClose={state.deletion.cancel}
+        onConfirm={state.deletion.confirm}
+      />
+    </FlowEditorContext>
+  );
+}
+
+/** 사용자 흐름 편집기(FL-1~7 · 10~15): 공통 캔버스 위 흐름 하나씩 */
+export function FlowEditor({ doc, undoOrigin }: FlowEditorProps) {
+  const { flows, current, choose, addNew } = useFlowChoice(doc, undoOrigin);
+  if (!current) {
+    return null;
+  }
+  return (
+    <FlowCanvas
+      key={current.id}
+      doc={doc}
+      undoOrigin={undoOrigin}
+      flow={current}
+      flows={flows}
+      onChoose={choose}
+      onAdd={addNew}
+    />
+  );
+}
