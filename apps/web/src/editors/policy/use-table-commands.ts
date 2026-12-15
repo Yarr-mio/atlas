@@ -1,8 +1,6 @@
 import {
   addPolicyColumn,
   addPolicyRow,
-  applyPolicyCellFormat,
-  type CellFormatOption,
   clearPolicyCells,
   deletePolicyColumns,
   deletePolicyRows,
@@ -13,7 +11,6 @@ import {
   type PolicyCellRange,
   type PolicyTableStyle,
   renamePolicyColumn,
-  setPolicyCell,
   setPolicyColumnWidth,
   setPolicyRowHeight,
   unmergePolicyCells,
@@ -22,17 +19,12 @@ import {
 import { useMemo } from 'react';
 import { NEW_COLUMN_TITLE } from '@/editors/policy/policy-config';
 import { usePolicyEditor } from '@/editors/policy/policy-editor-context';
-import type { CellRef } from '@/editors/policy/table-selection';
 
 /** 표 하나의 doc-model 쓰기 명령. 모두 실행 취소 origin을 넘긴다(⌘Z) */
 export function useTableCommands(tableId: string) {
   const { doc, undoOrigin: origin } = usePolicyEditor();
   return useMemo(
     () => ({
-      setCell: (cell: CellRef, value: string) =>
-        setPolicyCell(doc, cell, value, origin),
-      formatCell: (cell: CellRef, option: CellFormatOption) =>
-        applyPolicyCellFormat(doc, cell, option, origin),
       clearCells: (range: PolicyCellRange) =>
         clearPolicyCells(doc, tableId, range, origin),
       merge: (range: PolicyCellRange) =>

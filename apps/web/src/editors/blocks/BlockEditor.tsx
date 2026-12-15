@@ -27,6 +27,8 @@ export interface BlockEditorProps {
   menuItems: readonly BlockMenuItem[];
   /** 왼쪽 블록 손잡이(PRD+6)를 둘지 */
   handle: boolean;
+  /** 화면을 만들면 바로 입력을 받을지(정책 셀) */
+  autoFocus?: boolean;
   /** 감싸개에 더할 class(문서별 모양) */
   className?: string;
   /** 편집기 위에 더 띄울 것(PRD 이미지 · 표 도구) */
@@ -43,6 +45,7 @@ export function BlockEditor({
   createSetup,
   menuItems,
   handle,
+  autoFocus,
   className,
   renderOverlay,
 }: BlockEditorProps) {
@@ -52,6 +55,7 @@ export function BlockEditor({
     label,
     createSetup,
     awareness,
+    autoFocus,
   });
   const menu = useSlashMenu(view, state, menuKeysRef, menuItems);
   const blockHandle = useBlockHandle(view, state);

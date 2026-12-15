@@ -1,12 +1,13 @@
 import {
   POLICY_CELL_PREFIX,
-  POLICY_FORMAT_PREFIX,
   PolicyColumnRole,
   PolicyItemType,
   PolicyRelationKind,
   PolicyTone,
+  type PrdNode,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
+import { cellBlocksOf, cellTextOf } from './policy-cell-body.ts';
 import { validMerges } from './policy-range.ts';
 import { selectPolicyRelations } from './policy-relations.ts';
 import {
@@ -65,15 +66,19 @@ function toColumn(id: string, item: ItemMap): PolicyColumnView & Sorted {
 
 function toRow(id: string, item: ItemMap): PolicyRowView & Sorted {
   const cells: Record<string, string> = {};
-  const formats: Record<string, string> = {};
-  for (const [key, value] of item.entries()) {
-    if (typeof value !== 'string' || value === '') {
+  const blocks: Record<string, PrdNode[]> = {};
+  for (const key of item.keys()) {
+    if (!key.startsWith(POLICY_CELL_PREFIX)) {
       continue;
     }
-    if (key.startsWith(POLICY_CELL_PREFIX)) {
-      cells[key.slice(POLICY_CELL_PREFIX.length)] = value;
-    } else if (key.startsWith(POLICY_FORMAT_PREFIX)) {
-      formats[key.slice(POLICY_FORMAT_PREFIX.length)] = value;
+    const columnId = key.slice(POLICY_CELL_PREFIX.length);
+    const value = cellTextOf(item, columnId);
+    if (value !== '') {
+      cells[columnId] = value;
+    }
+    const body = cellBlocksOf(item, columnId);
+    if (body.length > 0) {
+      blocks[columnId] = body;
     }
   }
   const height = size(item, PolicyKey.RowHeight);
@@ -81,7 +86,7 @@ function toRow(id: string, item: ItemMap): PolicyRowView & Sorted {
     id,
     pos: pos(item),
     cells,
-    formats,
+    blocks,
     ...(height === undefined ? {} : { height }),
   };
 }

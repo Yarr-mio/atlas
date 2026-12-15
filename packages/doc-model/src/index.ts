@@ -65,17 +65,8 @@ export {
   selectCanvasNodes,
   setCanvasRect,
 } from './canvas.ts';
+export { ensurePolicyCellBody, policyCellBody } from './policy-cell-body.ts';
 export {
-  applyCellFormat,
-  CellBlock,
-  type CellFormat,
-  type CellFormatOption,
-  CellMark,
-  parseCellFormat,
-  serializeCellFormat,
-} from './policy-cell-format.ts';
-export {
-  applyPolicyCellFormat,
   clearPolicyCells,
   mergePolicyCells,
   setPolicyCell,

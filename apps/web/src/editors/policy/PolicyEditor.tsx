@@ -1,8 +1,9 @@
 import { type PolicySummary, selectPolicySummary } from '@polaris/doc-model';
 import { POLICY_ROW_LIMIT } from '@polaris/schema';
 import { Download, Link2, Plus } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import type * as Y from 'yjs';
+import { routeEditorWrites } from '@/editors/blocks';
 import { Canvas, type CanvasToolbarProps } from '@/editors/canvas';
 import { AddTableDialog } from '@/editors/policy/AddTableDialog';
 import { CsvImport } from '@/editors/policy/csv/CsvImport';
@@ -74,6 +75,7 @@ function usePolicyToolbar({
 
 /** 정책 정의표 편집기(POL-1 · POL-T): 공통 캔버스 위 표 카드들과 관계선 */
 export function PolicyEditor({ doc, undoOrigin }: PolicyEditorProps) {
+  useEffect(() => routeEditorWrites(doc, undoOrigin), [doc, undoOrigin]);
   const summary = useDocSelector(doc, selectPolicySummary);
   const { naming, openNaming, closeNaming, createTable, viewRef, placement } =
     useNewTable(doc, undoOrigin);
