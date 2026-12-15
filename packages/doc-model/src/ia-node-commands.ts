@@ -1,5 +1,5 @@
 import { IaItemType, IaNodeKind } from '@polaris/schema';
-import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing';
+import { generateNKeysBetween } from 'fractional-indexing';
 import type * as Y from 'yjs';
 import { insertItem, moveItem } from './commands.ts';
 import { deleteIaLinksOf } from './ia-link-commands.ts';
@@ -10,6 +10,7 @@ import {
   type IaNodeView,
   selectIaNodes,
 } from './ia-tree.ts';
+import { itemPos, keyBetween } from './item-order.ts';
 import { itemsOf, ItemKey } from './structure.ts';
 
 /** 새 항목 이름(IA-4: 이름은 필수라 빈 이름으로 만들지 않는다) */
@@ -133,19 +134,9 @@ export function setIaParent(
 export const IaOrderStep = { Earlier: -1, Later: 1 } as const;
 export type IaOrderStep = (typeof IaOrderStep)[keyof typeof IaOrderStep];
 
-/** 두 pos 사이 키. 같은 pos(동시 삽입)면 아래쪽 경계를 비운다 */
-function keyBetween(lower: string | null, upper: string | null): string {
-  return lower !== null && upper !== null && lower >= upper
-    ? generateKeyBetween(null, upper)
-    : generateKeyBetween(lower, upper);
-}
-
-function posOf(doc: Y.Doc, node: IaNodeView | undefined): string | null {
-  if (!node) {
-    return null;
-  }
-  return String(itemsOf(doc).get(node.id)?.get(ItemKey.Pos) ?? '') || null;
-}
+// 리뷰(2026-12-17): keyBetween · posOf 본문을 item-order.ts로 옮겼다
+const posOf = (doc: Y.Doc, node: IaNodeView | undefined): string | null =>
+  itemPos(doc, node?.id);
 
 /** 형제 사이 순서를 한 칸 앞 · 뒤로(IA-6 `순서 앞으로` · `순서 뒤로`). 끝이라 못 옮기면 false */
 export function moveIaNodeOrder(

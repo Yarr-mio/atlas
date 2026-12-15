@@ -1,4 +1,3 @@
-import { generateKeyBetween } from 'fractional-indexing';
 import type * as Y from 'yjs';
 import {
   canContainScreenNodes,
@@ -12,7 +11,8 @@ import {
   type ScreenNodeView,
   selectScreenNodes,
 } from './screens-tree.ts';
-import { itemsOf, ItemKey } from './structure.ts';
+import { itemPos, keyBetween } from './item-order.ts';
+import { ItemKey } from './structure.ts';
 
 /** 부모로 고를 수 있는지: 살아 있는 프레임 · 그룹이고 자기 자신 · 자기 하위가 아니다. null은 최상위 */
 export function canSetScreenParent(
@@ -30,19 +30,9 @@ export function canSetScreenParent(
   );
 }
 
-/** 두 pos 사이 키. 같은 pos(동시 삽입)면 아래쪽 경계를 비운다 */
-function keyBetween(lower: string | null, upper: string | null): string {
-  return lower !== null && upper !== null && lower >= upper
-    ? generateKeyBetween(null, upper)
-    : generateKeyBetween(lower, upper);
-}
-
-function posOf(doc: Y.Doc, node: ScreenNodeView | undefined): string | null {
-  if (!node) {
-    return null;
-  }
-  return String(itemsOf(doc).get(node.id)?.get(ItemKey.Pos) ?? '') || null;
-}
+// 리뷰(2026-12-17): keyBetween · posOf 본문을 item-order.ts로 옮겼다
+const posOf = (doc: Y.Doc, node: ScreenNodeView | undefined): string | null =>
+  itemPos(doc, node?.id);
 
 /** 형제 사이 pos: index 자리(0 = 맨 뒤)에 서게 한다 */
 interface SiblingSlot {
