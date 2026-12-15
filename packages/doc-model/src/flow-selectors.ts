@@ -1,7 +1,9 @@
 import {
   DEFAULT_FLOW_EDGE_ROUTE,
+  FLOW_STEP_DESIGN_KEYS,
   FlowEdgeRoute,
   FlowItemType,
+  FlowStepDesign,
   FlowStepType,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
@@ -69,6 +71,26 @@ export function selectFlows(doc: Y.Doc): FlowView[] {
   }));
 }
 
+/** 단계 디자인 속성: 칸마다 검사해 맞는 값만 */
+function designOf(item: ItemMap): FlowStepDesign {
+  const parsed = FlowStepDesign.safeParse(
+    Object.fromEntries(
+      FLOW_STEP_DESIGN_KEYS.flatMap((key) => {
+        const value = item.get(key);
+        const field = FlowStepDesign.shape[key].safeParse(value);
+        return value !== undefined && field.success ? [[key, value]] : [];
+      }),
+    ),
+  );
+  return parsed.success ? parsed.data : {};
+}
+
+function bendOf(item: ItemMap): FlowEdgeView['bend'] {
+  const x = item.get(FlowKey.BendX);
+  const y = item.get(FlowKey.BendY);
+  return typeof x === 'number' && typeof y === 'number' ? { x, y } : undefined;
+}
+
 function toStep({ id, item }: FlowEntry): FlowStepView | undefined {
   const stepType = FlowStepType.safeParse(item.get(FlowKey.StepType));
   if (!stepType.success) {
@@ -82,6 +104,7 @@ function toStep({ id, item }: FlowEntry): FlowStepView | undefined {
     y: numberAt(item, ItemKey.Y),
     width: numberAt(item, ItemKey.Width),
     height: numberAt(item, ItemKey.Height),
+    design: designOf(item),
   };
 }
 
@@ -95,12 +118,14 @@ function toEdge(
     return undefined;
   }
   const route = FlowEdgeRoute.safeParse(item.get(FlowKey.Route));
+  const bend = bendOf(item);
   return {
     id,
     from,
     to,
     title: textAt(item, FlowKey.Title),
     route: route.success ? route.data : DEFAULT_FLOW_EDGE_ROUTE,
+    ...(bend ? { bend } : {}),
   };
 }
 

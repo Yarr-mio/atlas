@@ -122,7 +122,10 @@ export const FlowStepItem = DocItem.extend({
   ...FlowStepDesign.shape,
 });
 
-/** 연결선: 문서 안 연결이라 link로 투영하지 않는다. 끝 단계가 지워지면 함께 지운다 */
+/**
+ * 연결선: 문서 안 연결이라 link로 투영하지 않는다. 끝 단계가 지워지면 함께 지운다.
+ * 꺾임(bendX · bendY)은 직각 선의 가운데 꺾이는 자리를 기본 자리에서 옮긴 거리(캔버스 px, FL-9)
+ */
 export const FlowEdgeItem = DocItem.extend({
   type: z.literal(FlowItemType.enum.flow_edge),
   flow: z.uuid(),
@@ -130,6 +133,8 @@ export const FlowEdgeItem = DocItem.extend({
   to: z.uuid(),
   title: z.string(),
   route: FlowEdgeRoute.optional(),
+  bendX: Coordinate.optional(),
+  bendY: Coordinate.optional(),
 }).refine((edge) => edge.from !== edge.to, {
   message: '연결선의 출발과 도착은 다른 단계여야 한다',
 });

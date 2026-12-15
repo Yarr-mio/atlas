@@ -1,7 +1,8 @@
 import {
-  FlowItemType,
-  type FlowStepType,
   type FlowEdgeRoute,
+  FlowItemType,
+  type FlowStepDesign,
+  type FlowStepType,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { liveItem } from './commands.ts';
@@ -19,6 +20,8 @@ export const FlowKey = {
   From: 'from',
   To: 'to',
   Route: 'route',
+  BendX: 'bendX',
+  BendY: 'bendY',
   Text: 'text',
 } as const;
 
@@ -44,6 +47,14 @@ export interface FlowStepView {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+  /** 디자인 속성(FL-8). 고친 칸만 있다 */
+  readonly design: FlowStepDesign;
+}
+
+/** 직각 선 가운데 꺾임을 옮긴 거리(캔버스 px) */
+export interface FlowEdgeBend {
+  readonly x: number;
+  readonly y: number;
 }
 
 export interface FlowEdgeView {
@@ -52,6 +63,7 @@ export interface FlowEdgeView {
   readonly to: string;
   readonly title: string;
   readonly route: FlowEdgeRoute;
+  readonly bend?: FlowEdgeBend;
 }
 
 /** 텍스트 · 메모 */

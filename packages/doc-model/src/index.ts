@@ -119,6 +119,15 @@ export {
   updateFlowInfo,
 } from './flow-commands.ts';
 export {
+  type FlowEdgeEnds,
+  type FlowStepDesignPatch,
+  setFlowEdgeBend,
+  setFlowEdgeEnds,
+  setFlowEdgeRoute,
+  setFlowStepDesign,
+  setFlowStepType,
+} from './flow-edit-commands.ts';
+export {
   flowLetter,
   selectFlowCanvas,
   selectFlowNodes,
@@ -126,6 +135,7 @@ export {
 } from './flow-selectors.ts';
 export type {
   FlowCanvasView,
+  FlowEdgeBend,
   FlowEdgeView,
   FlowInfo,
   FlowNoteView,
