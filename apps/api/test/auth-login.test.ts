@@ -14,11 +14,10 @@ import {
   startTestDatabase,
   type TestDatabase,
 } from './support/test-database.ts';
+// 리뷰(2026-12-17): 쿠키 이름을 글자로 다시 두지 않고 AuthCookie를 쓴다(테스트 10곳 공통)
+import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
 
 const CONTAINER_TIMEOUT_MS = 120_000;
-const SESSION = 'polaris_session';
-const FLOW = 'polaris_oauth';
-const NOTICE = 'polaris_login_notice';
 
 let testDb: TestDatabase;
 let auth: AuthApp;
@@ -56,7 +55,7 @@ async function signInWith(
 ): Promise<Response> {
   const start = await fetch(`${auth.baseUrl}/auth/${provider}/${mode}`, {
     redirect: 'manual',
-    headers: { cookie: cookieHeader({ [SESSION]: session }) },
+    headers: { cookie: cookieHeader({ [AuthCookie.Session]: session }) },
   });
   expect(start.status).toBe(302);
   const state = new URL(start.headers.get('location') ?? '').searchParams.get(
@@ -70,8 +69,8 @@ async function signInWith(
       redirect: 'manual',
       headers: {
         cookie: cookieHeader({
-          [FLOW]: cookiesOf(start).get(FLOW),
-          [SESSION]: session,
+          [AuthCookie.OAuthFlow]: cookiesOf(start).get(AuthCookie.OAuthFlow),
+          [AuthCookie.Session]: session,
         }),
         'user-agent': 'Mozilla/5.0 (Macintosh) Chrome/131.0',
       },
@@ -86,7 +85,7 @@ async function signUpOwner(email: string): Promise<{
   const who = profile({ verifiedEmail: email });
   await testDb.prisma.user.deleteMany({ where: { email } });
   const res = await signInWith('google', who);
-  const session = cookiesOf(res).get(SESSION) ?? '';
+  const session = cookiesOf(res).get(AuthCookie.Session) ?? '';
   expect(session).not.toBe('');
   return { who, session };
 }
@@ -96,7 +95,7 @@ function api(path: string, session: string, init: RequestInit = {}) {
     ...init,
     headers: {
       'content-type': 'application/json',
-      cookie: cookieHeader({ [SESSION]: session }),
+      cookie: cookieHeader({ [AuthCookie.Session]: session }),
     },
   });
 }
@@ -109,13 +108,15 @@ describe('로그인 판정 순서 (API 통합)', () => {
     );
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).toBe(`${APP_ORIGIN}/w/new`);
-    expect(cookiesOf(res).get(SESSION)).toBeTruthy();
+    expect(cookiesOf(res).get(AuthCookie.Session)).toBeTruthy();
     const user = await testDb.prisma.user.findUniqueOrThrow({
       where: { email: ALLOWED_EMAIL },
       include: { identities: true, sessions: true },
     });
     expect(user.identities).toHaveLength(1);
-    expect(user.sessions[0]?.idHash).not.toBe(cookiesOf(res).get(SESSION));
+    expect(user.sessions[0]?.idHash).not.toBe(
+      cookiesOf(res).get(AuthCookie.Session),
+    );
   });
 
   it('기존 수단: 같은 user로 로그인하고 수단 이메일을 갱신한다 (AC-1)', async () => {
@@ -138,10 +139,12 @@ describe('로그인 판정 순서 (API 통합)', () => {
       profile({ verifiedEmail: 'Owner@Example.com' }),
     );
     expect(res.headers.get('location')).toBe(`${APP_ORIGIN}/login?notice=1`);
-    expect(cookiesOf(res).get(SESSION)).toBeFalsy();
+    expect(cookiesOf(res).get(AuthCookie.Session)).toBeFalsy();
     const notice = await fetch(`${auth.baseUrl}/auth/notice`, {
       headers: {
-        cookie: cookieHeader({ [NOTICE]: cookiesOf(res).get(NOTICE) }),
+        cookie: cookieHeader({
+          [AuthCookie.LoginNotice]: cookiesOf(res).get(AuthCookie.LoginNotice),
+        }),
       },
     });
     expect(await notice.json()).toEqual({
@@ -173,13 +176,16 @@ describe('로그인 판정 순서 (API 통합)', () => {
   it('인증된 이메일이 없으면 막는다 (AC-4, K05)', async () => {
     const res = await signInWith('github', profile({ verifiedEmail: null }));
     expect(res.headers.get('location')).toBe(`${APP_ORIGIN}/login?notice=1`);
-    expect(cookiesOf(res).get(SESSION)).toBeFalsy();
+    expect(cookiesOf(res).get(AuthCookie.Session)).toBeFalsy();
   });
 
   it('state가 다르면 400 auth.state_mismatch', async () => {
     const res = await fetch(
       `${auth.baseUrl}/auth/google/callback?code=x&state=forged`,
-      { redirect: 'manual', headers: { cookie: `${FLOW}=bogus` } },
+      {
+        redirect: 'manual',
+        headers: { cookie: `${AuthCookie.OAuthFlow}=bogus` },
+      },
     );
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ code: 'auth.state_mismatch' });
@@ -285,8 +291,9 @@ describe('세션 (S-1, F03)', () => {
   it('기기 목록 · 기기 끊기 · 다른 모든 기기 로그아웃 · 로그아웃', async () => {
     const { who, session: first } = await signUpOwner(ALLOWED_EMAIL);
     const second =
-      cookiesOf(await signInWith('google', who)).get(SESSION) ?? '';
-    const third = cookiesOf(await signInWith('google', who)).get(SESSION) ?? '';
+      cookiesOf(await signInWith('google', who)).get(AuthCookie.Session) ?? '';
+    const third =
+      cookiesOf(await signInWith('google', who)).get(AuthCookie.Session) ?? '';
 
     const list = (await (await api('/me/sessions', first)).json()) as {
       items: { id: string; current: boolean; userAgent: string }[];

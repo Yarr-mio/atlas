@@ -12,8 +12,9 @@ import type { TrashTarget } from '@/modules/trash/trash-target.ts';
 import { TrashTargets } from '@/modules/trash/trash-targets.service.ts';
 import { type AuthApp, cookieHeader, startAuthApp } from './auth-app.ts';
 import { startTestDatabase, type TestDatabase } from './test-database.ts';
+// 리뷰(2026-12-17): 쿠키 이름을 글자로 다시 두지 않고 AuthCookie를 쓴다(테스트 10곳 공통)
+import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
 
-const SESSION = 'polaris_session';
 const KEY = 'TRASH';
 export const TEST_KIND = 'dev_document';
 
@@ -177,6 +178,6 @@ export class TrashFixture {
       data: { workspaceId: this.workspaceId, userId: user.id, role },
     });
     const token = await this.auth.app.get(SessionService).create(user.id, null);
-    return cookieHeader({ [SESSION]: token });
+    return cookieHeader({ [AuthCookie.Session]: token });
   }
 }

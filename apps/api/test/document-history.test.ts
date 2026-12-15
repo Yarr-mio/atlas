@@ -29,10 +29,11 @@ import {
   startTestDatabase,
   type TestDatabase,
 } from './support/test-database.ts';
+// 리뷰(2026-12-17): 쿠키 이름을 글자로 다시 두지 않고 AuthCookie를 쓴다(테스트 10곳 공통)
+import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
 
 const CONTAINER_TIMEOUT_MS = 120_000;
 const STORE_TIMEOUT_MS = 20_000;
-const SESSION = 'polaris_session';
 /** 저장 틀이 다시 시도하는 횟수(document-store.service.ts) */
 const STORE_ATTEMPTS = 3;
 const NOTE = '설명';
@@ -56,7 +57,7 @@ async function signedInMember(): Promise<{ id: string; cookie: string }> {
     data: { workspaceId, userId: user.id, role: 'member' },
   });
   const token = await auth.app.get(SessionService).create(user.id, null);
-  return { id: user.id, cookie: cookieHeader({ [SESSION]: token }) };
+  return { id: user.id, cookie: cookieHeader({ [AuthCookie.Session]: token }) };
 }
 
 async function newTarget(): Promise<StoreTarget> {

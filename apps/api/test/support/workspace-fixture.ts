@@ -11,11 +11,11 @@ import {
   cookiesOf,
 } from './auth-app.ts';
 import type { TestDatabase } from './test-database.ts';
+// 리뷰(2026-12-17): 쿠키 이름을 글자로 다시 두지 않고 AuthCookie를 쓴다(테스트 10곳 공통)
+import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
 
-export const SESSION = 'polaris_session';
-export const INVITE = 'polaris_invite';
-const FLOW = 'polaris_oauth';
-const NOTICE = 'polaris_login_notice';
+export const SESSION = AuthCookie.Session;
+export const INVITE = AuthCookie.Invite;
 const DAY_MS = 86_400_000;
 const INVITE_PREFIX = `${APP_ORIGIN}/invite/`;
 
@@ -91,7 +91,7 @@ export class WorkspaceFixture {
         redirect: 'manual',
         headers: {
           cookie: cookieHeader({
-            [FLOW]: cookiesOf(start).get(FLOW),
+            [AuthCookie.OAuthFlow]: cookiesOf(start).get(AuthCookie.OAuthFlow),
             [INVITE]: invite,
           }),
         },
@@ -187,7 +187,11 @@ export class WorkspaceFixture {
   async notice(rejected: Response): Promise<unknown> {
     const res = await fetch(`${this.auth.baseUrl}/auth/notice`, {
       headers: {
-        cookie: cookieHeader({ [NOTICE]: cookiesOf(rejected).get(NOTICE) }),
+        cookie: cookieHeader({
+          [AuthCookie.LoginNotice]: cookiesOf(rejected).get(
+            AuthCookie.LoginNotice,
+          ),
+        }),
       },
     });
     return res.json();
