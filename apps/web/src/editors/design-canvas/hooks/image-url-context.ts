@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { type AssetTarget, assetDownloadUrl } from '@/shared/asset-upload';
 
 /** 파일 id → 보여 줄 주소(presigned GET). 없으면 이미지 자리만 그린다 */
@@ -33,4 +33,11 @@ export function useImageUrl(assetId: string | undefined): string | undefined {
     };
   }, [resolve, assetId]);
   return url && url.id === assetId ? url.url : undefined;
+}
+
+/** 편집기가 문맥에 거는 주소 받기. 올릴 프로젝트가 없으면 없음 */
+export function useImageUrlResolver(
+  assets: AssetTarget | undefined,
+): ImageUrlResolver | null {
+  return useMemo(() => (assets ? cachedImageUrls(assets) : null), [assets]);
 }

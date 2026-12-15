@@ -3,15 +3,17 @@ import {
   selectScreenNodes,
   selectStoryboardFrames,
 } from '@polaris/doc-model';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type * as Y from 'yjs';
 import { Canvas } from '@/editors/canvas';
 import { ScreenNode } from '@/editors/design-canvas/components/ScreenNode';
 import { DesignCanvasContext } from '@/editors/design-canvas/hooks/design-canvas-context';
 import {
-  cachedImageUrls,
   ImageUrlContext,
+  useImageUrlResolver,
 } from '@/editors/design-canvas/hooks/image-url-context';
+import { useDesignSelection } from '@/editors/design-canvas/hooks/use-design-selection';
+import { LayerPanel } from '@/editors/design-canvas/layers';
 import { selectDesignCanvasNodes } from '@/editors/design-canvas/lib/canvas-nodes';
 import {
   DesignToolPanels,
@@ -37,8 +39,8 @@ function countText(nodes: readonly ScreenNodeView[]): string {
 
 /**
  * 디자인 캔버스(CV · C05): 공통 캔버스 위에 레이어 트리를 그린다. 프레임 = 부모 노드(자식을 자른다),
- * 레이어 순서 = 겹침 순서. 도구 · 그리기는 tools/(W06-02), 레이어 열(W06-03) · 오른쪽 패널(W06-04)은
- * 이 폴더 아래 하위 폴더로 붙는다
+ * 레이어 순서 = 겹침 순서. 왼쪽 레이어 열(CV-34)과 캔버스가 같은 선택을 쓴다.
+ * 도구 · 그리기(tools/, W06-02) · 레이어 열(layers/, W06-03) · 오른쪽 패널(W06-04)은 이 폴더 아래 하위 폴더로 붙는다
  */
 export function DesignCanvasEditor({
   doc,
@@ -50,46 +52,49 @@ export function DesignCanvasEditor({
     () => new Map(nodes.map((node) => [node.id, node])),
     [nodes],
   );
-  const [chosenId, setSelectedId] = useState<string | null>(null);
-  const selectedId = chosenId !== null && byId.has(chosenId) ? chosenId : null;
+  const selection = useDesignSelection(byId);
   const { scopeRef, viewRef, pickerRef, ...tools } = useDesignCanvasTools({
     doc,
     undoOrigin,
     nodes,
-    selectedId,
-    select: setSelectedId,
+    selectedId: selection.onlyId,
+    select: selection.selectOne,
     ...(assets ? { assets } : {}),
   });
-  const imageUrls = useMemo(
-    () => (assets ? cachedImageUrls(assets) : null),
-    [assets],
-  );
+  const imageUrls = useImageUrlResolver(assets);
   return (
     <DesignCanvasContext value={byId}>
       <ImageUrlContext value={imageUrls}>
         <TextEditingContext value={tools.text.context}>
-          <div ref={scopeRef} className="relative h-full">
-            <Canvas
+          <div ref={scopeRef} className="flex h-full">
+            <LayerPanel
               doc={doc}
-              renderNode={renderNode}
-              selectNodes={selectDesignCanvasNodes}
-              layered
-              origin={undoOrigin}
-              count={countText(nodes)}
-              selectedId={selectedId}
-              onSelectionChange={setSelectedId}
-              viewRef={viewRef}
-              {...(tools.tool.pointerTool
-                ? { pointerTool: tools.tool.pointerTool }
-                : {})}
-              panels={
-                <DesignToolPanels
-                  tools={tools}
-                  viewRef={viewRef}
-                  pickerRef={pickerRef}
-                />
-              }
+              undoOrigin={undoOrigin}
+              nodes={nodes}
+              selectedIds={selection.selectedIds}
+              onSelectedIdsChange={selection.setSelected}
             />
+            <div className="relative min-w-0 flex-1">
+              <Canvas
+                doc={doc}
+                renderNode={renderNode}
+                selectNodes={selectDesignCanvasNodes}
+                layered
+                origin={undoOrigin}
+                count={countText(nodes)}
+                selectedIds={selection.selectedIds}
+                onSelectedIdsChange={selection.setSelected}
+                viewRef={viewRef}
+                {...tools.tool.pointerProps}
+                panels={
+                  <DesignToolPanels
+                    tools={tools}
+                    viewRef={viewRef}
+                    pickerRef={pickerRef}
+                  />
+                }
+              />
+            </div>
           </div>
         </TextEditingContext>
       </ImageUrlContext>

@@ -20,8 +20,8 @@ export function useDesignTool() {
     reset,
     holdHand: setHandHeld,
     drawing,
-    /** 손이면 끌기 = 화면 이동이고 노드를 옮기지 않는다. 선택은 공통 캔버스 기본(끌기 = 화면 이동 · 노드 옮기기) */
-    pointerTool:
-      active === DesignTool.Hand ? CanvasPointerTool.Hand : undefined,
+    /** 공통 캔버스 칸: 손이면 끌기 = 화면 이동이고 노드를 옮기지 않는다. 선택은 공통 캔버스 기본 */
+    pointerProps:
+      active === DesignTool.Hand ? { pointerTool: CanvasPointerTool.Hand } : {},
   };
 }
