@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import { DocumentContent } from './document.ts';
+import { FlowDocumentContent } from './flow.ts';
 import { PolicyDocumentContent } from './policy.ts';
 import { PrdDocumentContent } from './prd-table.ts';
 import type { PlanningKind } from './project.ts';
@@ -11,6 +12,6 @@ export const PLANNING_CONTENT: Readonly<
   prd: PrdDocumentContent,
   ia: DocumentContent,
   policy: PolicyDocumentContent,
-  flow: DocumentContent,
+  flow: FlowDocumentContent,
   screens: DocumentContent,
 };

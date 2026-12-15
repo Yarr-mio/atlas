@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { hasPrd, seedPrd } from '@polaris/doc-model';
+import { hasPrd, seedFlow, seedPrd } from '@polaris/doc-model';
 import { PlanningKind, type PrdInfo } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { Database } from '@/infra/prisma/index.ts';
@@ -20,7 +20,8 @@ export function writtenOn(date: Date): string {
 
 /**
  * 빈 문서 틀을 채운다(C21). 처음 불러올 때(R-6) PRD에 문서 정보 처음 값을 넣는다(PRD-2):
- * 제품명 = 프로젝트 이름, 작성자 = 프로젝트를 만든 사람(문서는 프로젝트와 함께 생긴다), 작성일 = 만든 날
+ * 제품명 = 프로젝트 이름, 작성자 = 프로젝트를 만든 사람(문서는 프로젝트와 함께 생긴다), 작성일 = 만든 날.
+ * 사용자 흐름은 "흐름 1"과 `시작` 단계(C24)
  */
 @Injectable()
 export class DocumentSeedService {
@@ -31,6 +32,10 @@ export class DocumentSeedService {
   }
 
   async seed(target: StoreTarget, doc: Y.Doc, origin: unknown): Promise<void> {
+    if (target.documentType === PlanningKind.enum.flow) {
+      seedFlow(doc, origin);
+      return;
+    }
     if (target.documentType !== PlanningKind.enum.prd || hasPrd(doc)) {
       return;
     }

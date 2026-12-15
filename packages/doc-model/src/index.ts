@@ -65,6 +65,38 @@ export {
   selectCanvasNodes,
   setCanvasRect,
 } from './canvas.ts';
+export {
+  addFlow,
+  addFlowEdge,
+  addFlowNote,
+  type AddFlowNoteInput,
+  addFlowStep,
+  type AddFlowStepInput,
+  canConnectFlowSteps,
+  deleteFlow,
+  deleteFlowItems,
+  FLOW_MEMO_SIZE,
+  FLOW_STEP_LABEL,
+  FLOW_STEP_SIZE,
+  hasFlow,
+  seedFlow,
+  setFlowLabel,
+  updateFlowInfo,
+} from './flow-commands.ts';
+export {
+  flowLetter,
+  selectFlowCanvas,
+  selectFlowNodes,
+  selectFlows,
+} from './flow-selectors.ts';
+export type {
+  FlowCanvasView,
+  FlowEdgeView,
+  FlowInfo,
+  FlowNoteView,
+  FlowStepView,
+  FlowView,
+} from './flow-structure.ts';
 export { ensurePolicyCellBody, policyCellBody } from './policy-cell-body.ts';
 export {
   clearPolicyCells,
