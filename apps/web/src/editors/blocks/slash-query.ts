@@ -1,5 +1,5 @@
 import type { EditorState } from 'prosemirror-state';
-import { prdNodes } from '@/editors/prd/prd-schema';
+import { blockNodesOf } from '@/editors/blocks/block-schema';
 
 const SLASH = '/';
 
@@ -21,7 +21,7 @@ export function slashQueryOf(state: EditorState): SlashQuery | null {
   const { $from } = selection;
   const text = $from.parent.textContent;
   if (
-    $from.parent.type !== prdNodes.paragraph ||
+    $from.parent.type !== blockNodesOf(state.schema).paragraph ||
     !text.startsWith(SLASH) ||
     $from.parentOffset !== text.length
   ) {

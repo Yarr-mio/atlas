@@ -13,10 +13,10 @@ import { PRESENCE_TOKEN } from '@/ui';
 
 /** yCursorPlugin이 내 커서를 싣는 awareness 필드 */
 const CURSOR_FIELD = 'cursor';
-const COLOR_PROPERTY = '--prd-remote-color';
-export const REMOTE_CURSOR_CLASS = 'prd-remote-cursor';
-const LABEL_CLASS = 'prd-remote-cursor-label';
-const SELECTION_CLASS = 'prd-remote-selection';
+const COLOR_PROPERTY = '--block-remote-color';
+export const REMOTE_CURSOR_CLASS = 'block-remote-cursor';
+const LABEL_CLASS = 'block-remote-cursor-label';
+const SELECTION_CLASS = 'block-remote-selection';
 /** 줄바꿈이 커서 옆에서 일어나지 않게 감싸는 글자(y-prosemirror 기본 커서와 같음) */
 const WORD_JOINER = '⁠';
 /** 같은 자리의 다른 위젯(내 입력 등)보다 뒤에 둔다 */
@@ -63,13 +63,13 @@ function cursorElement(user: PresenceUser): HTMLElement {
   return cursor;
 }
 
-/** 화면 문서 안에서 커서를 둘 수 있는 가장 가까운 자리. 빈 절(Y 쪽 내용 없음)의 0은 첫 빈 문단 안으로 옮긴다 */
+/** 화면 문서 안에서 커서를 둘 수 있는 가장 가까운 자리. 빈 본문(Y 쪽 내용 없음)의 0은 첫 빈 문단 안으로 옮긴다 */
 function nearestCursorPosition(state: EditorState, position: number): number {
   const within = Math.min(position, state.doc.content.size);
   return Selection.near(state.doc.resolve(within)).head;
 }
 
-/** 이 절 편집기 안에 있는 팀원 커서 · 선택. 다른 절 커서는 자리를 못 찾아(null) 빠진다 */
+/** 이 편집기 안에 있는 팀원 커서 · 선택. 다른 편집기 커서는 자리를 못 찾아(null) 빠진다 */
 function remoteDecorations(
   state: EditorState,
   awareness: Awareness,

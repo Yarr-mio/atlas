@@ -1,6 +1,6 @@
 import { addColumnAfter, addRowAfter } from 'prosemirror-tables';
 import type { EditorView } from 'prosemirror-view';
-import type { OverlayBox } from '@/editors/prd/overlay-position';
+import type { OverlayBox } from '@/editors/blocks';
 import { Button } from '@/ui';
 
 const TOOLBAR_GAP = 4;

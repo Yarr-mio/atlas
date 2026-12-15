@@ -3,33 +3,35 @@ import { PRD_SECTIONS } from '@polaris/schema';
 import type { Node } from 'prosemirror-model';
 import { type EditorState, NodeSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { type ReactNode, useMemo } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import type * as Y from 'yjs';
-import { BlockHandle } from '@/editors/prd/BlockHandle';
+import {
+  BlockEditor,
+  boxWithinEditor,
+  type OverlayBox,
+} from '@/editors/blocks';
 import { ImageToolbar } from '@/editors/prd/ImageToolbar';
 import {
-  boxWithinEditor,
-  caretBox,
-  type OverlayBox,
-} from '@/editors/prd/overlay-position';
+  type PrdBodyHandlers,
+  prdBodySetup,
+} from '@/editors/prd/prd-body-setup';
+import { prdMenuItems } from '@/editors/prd/prd-menu-items';
 import { prdNodes } from '@/editors/prd/prd-schema';
 import { sectionHeadingId } from '@/editors/prd/section-anchor';
 import { inputHint } from '@/editors/prd/section-hint';
-import { SlashMenuList } from '@/editors/prd/SlashMenuList';
 import { TableToolbar } from '@/editors/prd/TableToolbar';
-import type { SectionEditorHandlers } from '@/editors/prd/create-section-view';
-import { useBlockHandle } from '@/editors/prd/use-block-handle';
-import { useSectionEditor } from '@/editors/prd/use-section-editor';
-import { type SlashMenu, useSlashMenu } from '@/editors/prd/use-slash-menu';
-import { useCollabAwareness } from '@/shared/collab';
-
-const MENU_GAP = 4;
 
 function placeholderOf(section: PrdSectionView): string {
   return inputHint(PRD_SECTIONS[section.key].hint);
 }
 
-export interface ImageTools extends SectionEditorHandlers {
+export interface ImageTools extends PrdBodyHandlers {
   /** `/이미지`: 파일 고르는 창을 열고 고르면 커서 자리에 넣는다 */
   pickImage: (view: EditorView) => void;
 }
@@ -132,63 +134,13 @@ interface SectionBodyProps {
   tools: ImageTools;
 }
 
-interface Overlays {
-  menuBox: OverlayBox | null;
-  image: SelectedImage | null;
-  tableBox: OverlayBox | null;
-}
-
-/** 편집기 위에 띄울 것: `/` 메뉴 자리 · 고른 이미지 · 커서가 든 표 */
-function overlaysOf(
-  view: EditorView,
-  state: EditorState,
-  menu: SlashMenu | null,
-): Overlays {
+/** 편집기 위에 띄울 PRD 도구: 고른 이미지의 배치 도구 · 커서가 든 표의 행 · 열 추가 */
+function renderPrdOverlay(view: EditorView, state: EditorState): ReactNode {
   const image = selectedImage(view, state);
-  return {
-    menuBox: menu ? caretBox(view, menu.slash.to) : null,
-    image,
-    tableBox: image ? null : currentTableBox(view, state),
-  };
-}
-
-const NO_OVERLAYS: Overlays = { menuBox: null, image: null, tableBox: null };
-
-function SectionBody({
-  body,
-  label,
-  placeholderText,
-  tools,
-}: SectionBodyProps) {
-  const awareness = useCollabAwareness();
-  const { mount, view, state, menuKeysRef } = useSectionEditor({
-    body,
-    label,
-    placeholderText,
-    handlers: tools,
-    awareness,
-  });
-  const menu = useSlashMenu(view, state, menuKeysRef, tools.pickImage);
-  const handle = useBlockHandle(view, state);
-  const { menuBox, image, tableBox } =
-    view && state ? overlaysOf(view, state, menu) : NO_OVERLAYS;
-
+  const tableBox = image ? null : currentTableBox(view, state);
   return (
-    <div className="prd-body relative" {...handle.events}>
-      <div ref={mount} />
-      <BlockHandle
-        view={view}
-        target={handle.target}
-        onMenuOpenChange={handle.onMenuOpenChange}
-      />
-      {menu && menuBox && (
-        <SlashMenuList
-          menu={menu}
-          top={menuBox.bottom + MENU_GAP}
-          left={menuBox.left}
-        />
-      )}
-      {view && image && (
+    <>
+      {image && (
         <ImageToolbar
           key={image.pos}
           view={view}
@@ -199,7 +151,39 @@ function SectionBody({
           maxWidth={image.maxWidth}
         />
       )}
-      {view && tableBox && <TableToolbar view={view} box={tableBox} />}
-    </div>
+      {tableBox && <TableToolbar view={view} box={tableBox} />}
+    </>
+  );
+}
+
+function SectionBody({
+  body,
+  label,
+  placeholderText,
+  tools,
+}: SectionBodyProps) {
+  const toolsRef = useRef(tools);
+  useLayoutEffect(() => {
+    toolsRef.current = tools;
+  });
+  const createSetup = useCallback(
+    () => prdBodySetup(placeholderText, () => toolsRef.current),
+    [placeholderText],
+  );
+  const menuItems = useMemo(
+    () => prdMenuItems(tools.pickImage),
+    [tools.pickImage],
+  );
+
+  return (
+    <BlockEditor
+      body={body}
+      label={`${label} 본문`}
+      createSetup={createSetup}
+      menuItems={menuItems}
+      handle
+      className="prd-body"
+      renderOverlay={renderPrdOverlay}
+    />
   );
 }

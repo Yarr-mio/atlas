@@ -3,12 +3,11 @@ import type { EditorView } from 'prosemirror-view';
 import { type RefObject, useLayoutEffect, useState } from 'react';
 import {
   applyBlock,
-  type BlockId,
-  type BlockItem,
+  type BlockMenuItem,
   filterBlocks,
-} from '@/editors/prd/block-menu';
-import type { MenuKeyHandler } from '@/editors/prd/editor-plugins';
-import { type SlashQuery, slashQueryOf } from '@/editors/prd/slash-query';
+} from '@/editors/blocks/block-menu';
+import type { MenuKeyHandler } from '@/editors/blocks/block-plugins';
+import { type SlashQuery, slashQueryOf } from '@/editors/blocks/slash-query';
 import { isMenuNavigationKey, nextMenuIndex } from '@/ui/menu-navigation';
 
 const Key = {
@@ -18,9 +17,9 @@ const Key = {
 
 export interface SlashMenu {
   slash: SlashQuery;
-  items: BlockItem[];
+  items: BlockMenuItem[];
   activeIndex: number;
-  choose: (id: BlockId) => void;
+  choose: (item: BlockMenuItem) => void;
 }
 
 interface Cursor {
@@ -54,7 +53,7 @@ function menuKeyHandler({
     }
     const item = menu.items[menu.activeIndex];
     if (event.key === Key.Enter && item) {
-      menu.choose(item.id);
+      menu.choose(item);
       return true;
     }
     return false;
@@ -70,34 +69,34 @@ function openMenu(
   view: EditorView,
   slash: SlashQuery,
   cursor: Cursor,
-  onPickImage: (view: EditorView) => void,
+  allItems: readonly BlockMenuItem[],
 ): SlashMenu {
-  const items = filterBlocks(slash.query);
+  const items = filterBlocks(allItems, slash.query);
   const index = cursor.query === slash.query ? cursor.index : 0;
   return {
     slash,
     items,
     activeIndex: Math.min(index, Math.max(items.length - 1, 0)),
-    choose: (id) => applyBlock(view, id, slash, onPickImage),
+    choose: (item) => applyBlock(view, item, slash),
   };
 }
 
 /**
- * `/` 블록 메뉴 상태(PRD-6): 친 글자로 거르고, 방향키로 옮기고, Enter로 고르고, Esc로 닫는다.
+ * `/` 블록 메뉴 상태(PRD-6): items 중 친 글자로 거르고, 방향키로 옮기고, Enter로 고르고, Esc로 닫는다.
  * 포커스는 편집기에 남고 키는 menuKeysRef로 먼저 받는다
  */
 export function useSlashMenu(
   view: EditorView | null,
   state: EditorState | null,
   menuKeysRef: RefObject<MenuKeyHandler | null>,
-  onPickImage: (view: EditorView) => void,
+  items: readonly BlockMenuItem[],
 ): SlashMenu | null {
   const [cursor, setCursor] = useState<Cursor>({ query: '', index: 0 });
   const [dismissed, setDismissed] = useState<SlashQuery | null>(null);
   const slash = state ? slashQueryOf(state) : null;
   const menu =
     view && slash && !isDismissed(slash, dismissed)
-      ? openMenu(view, slash, cursor, onPickImage)
+      ? openMenu(view, slash, cursor, items)
       : null;
 
   const onKey = menu

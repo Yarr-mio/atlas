@@ -1,7 +1,7 @@
 import { lift, setBlockType } from 'prosemirror-commands';
 import { liftListItem } from 'prosemirror-schema-list';
 import { type Command, TextSelection } from 'prosemirror-state';
-import { prdNodes } from '@/editors/prd/prd-schema';
+import { blockNodesOf } from '@/editors/blocks/block-schema';
 
 /** 감싼 블록(목록 항목 · 인용) 안의 글 블록은 깊이 2부터 */
 const WRAPPED_DEPTH = 2;
@@ -16,18 +16,19 @@ export const resetBlockAtStart: Command = (state, dispatch) => {
   if (!$cursor || $cursor.parentOffset > 0) {
     return false;
   }
+  const nodes = blockNodesOf(state.schema);
   const block = $cursor.parent.type;
-  if (block === prdNodes.heading || block === prdNodes.code_block) {
-    return setBlockType(prdNodes.paragraph)(state, dispatch);
+  if (block === nodes.heading || block === nodes.code_block) {
+    return setBlockType(nodes.paragraph)(state, dispatch);
   }
   if ($cursor.depth < WRAPPED_DEPTH || $cursor.index(-1) > 0) {
     return false;
   }
   const wrapper = $cursor.node(-1).type;
-  if (wrapper === prdNodes.list_item) {
-    return liftListItem(prdNodes.list_item)(state, dispatch);
+  if (wrapper === nodes.list_item) {
+    return liftListItem(nodes.list_item)(state, dispatch);
   }
-  if (wrapper === prdNodes.blockquote) {
+  if (wrapper === nodes.blockquote) {
     return lift(state, dispatch);
   }
   return false;

@@ -2,11 +2,11 @@ import type { Node } from 'prosemirror-model';
 import type { EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { type FocusEvent, type MouseEvent, useState } from 'react';
-import { blockPosAt } from '@/editors/prd/block-kind';
+import { blockPosAt } from '@/editors/blocks/block-kind';
 import {
   boxWithinEditor,
   type OverlayBox,
-} from '@/editors/prd/overlay-position';
+} from '@/editors/blocks/overlay-position';
 
 /** 손잡이를 붙일 맨 위 블록 */
 export interface HandleTarget {
