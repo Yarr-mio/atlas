@@ -7,14 +7,11 @@ import {
 } from '@/editors/canvas/canvas-config';
 import { Button, IconButton } from '@/ui';
 
-const DEFAULT_FIT_LABEL = '전체 보기';
+/** 전체 보기 버튼 글자(POL-14 · IA-11 · FL-13) */
+const FIT_LABEL = '맞춤';
 
-/** 오른쪽 아래 확대 조절: − · 비율 · + · 전체 보기(POL-14, 사용자 흐름은 `맞춤` FL-13) */
-export function CanvasZoomControls({
-  fitLabel = DEFAULT_FIT_LABEL,
-}: {
-  fitLabel?: string;
-}) {
+/** 오른쪽 아래 확대 조절: − · 비율 · + · `맞춤`(전체 보기) */
+export function CanvasZoomControls() {
   const zoom = useViewportStore(selectZoom);
   const flow = useReactFlow();
   return (
@@ -45,7 +42,7 @@ export function CanvasZoomControls({
           size="sm"
           onClick={() => void flow.fitView(FIT_VIEW_OPTIONS)}
         >
-          {fitLabel}
+          {FIT_LABEL}
         </Button>
       </div>
     </Panel>

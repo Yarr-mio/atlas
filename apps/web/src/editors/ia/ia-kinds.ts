@@ -9,14 +9,13 @@ export const IA_KIND_LABEL: Readonly<Record<IaNodeKind, string>> = {
   external: '외부 연동',
 };
 
-/** 구분별 모양(IA+3): 서비스 검정 · 주요 메뉴 빨강 · 하위 그룹 회색 · 세부 항목 흰 상자 · 외부 연동 점선 */
-export const IA_KIND_CLASS: Readonly<Record<IaNodeKind, string>> = {
-  service: 'border-surface-inverse bg-surface-inverse text-text-inverse',
-  main_menu: 'border-danger bg-danger text-text-inverse',
-  sub_group: 'border-border bg-surface-muted text-text',
-  detail: 'border-border bg-surface text-text',
-  external: 'border-dashed border-border-strong bg-surface text-text-secondary',
-};
+const IA_NODE_CLASS = 'border-border bg-surface text-text';
+const IA_EXTERNAL_NODE_CLASS =
+  'border-dashed border-border-strong bg-surface text-text-secondary';
+
+/** 항목 모양(IA-3): 구분과 상관없이 흰 상자, 외부 연동만 점선. 구분은 오른쪽 패널에서 보인다 */
+export const iaNodeClass = (kind: IaNodeKind): string =>
+  kind === IaNodeKind.enum.external ? IA_EXTERNAL_NODE_CLASS : IA_NODE_CLASS;
 
 export const IA_KIND_OPTIONS = IaNodeKind.options.map((value) => ({
   value,

@@ -50,6 +50,7 @@ import { CanvasStepEdge } from '@/editors/canvas/CanvasStepEdge';
 import { CanvasToolbar } from '@/editors/canvas/CanvasToolbar';
 import { CanvasZoomControls } from '@/editors/canvas/CanvasZoomControls';
 import { useCanvasFlow } from '@/editors/canvas/use-canvas-flow';
+import { useKeepSelectionVisible } from '@/editors/canvas/use-keep-selection-visible';
 import {
   type CanvasView,
   useCanvasView,
@@ -98,8 +99,8 @@ export interface CanvasProps {
   selectNodes?: (doc: Y.Doc) => CanvasNodeView[];
   /** 캔버스 위에 떠 있는 편집기 막대(React Flow Panel). 가장자리 여백이 도구 모음과 같다 */
   panels?: ReactNode;
-  /** 오른쪽 아래 전체 보기 버튼 글자 */
-  fitLabel?: string;
+  /** 캔버스 크기가 바뀌어(오른쪽 패널이 열림) 하나만 고른 노드 · 선이 가려지면 화면을 옮겨 보여 준다 */
+  keepSelectionVisible?: boolean;
   /** React Flow 안에서 그릴 편집기 화면(예: 오른쪽 패널). useCanvasFocus를 쓸 수 있다 */
   children?: ReactNode;
   toolbar?: CanvasToolbarProps;
@@ -210,8 +211,9 @@ function CanvasViewBinding({
 }
 
 function CanvasFlow(props: CanvasFlowProps) {
-  const { toolbar, count, onDeleteEdge, panels, fitLabel, nodes } = props;
+  const { toolbar, count, onDeleteEdge, panels, nodes } = props;
   const { flow, validate, edgeActions } = useFlowProps(props);
+  useKeepSelectionVisible(props.keepSelectionVisible ?? false);
   const onPaneClick = usePaneClick(props.onPaneClick);
 
   return (
@@ -247,7 +249,7 @@ function CanvasFlow(props: CanvasFlowProps) {
         )}
         {toolbar && <CanvasToolbar {...toolbar} />}
         {panels}
-        <CanvasZoomControls {...(fitLabel ? { fitLabel } : {})} />
+        <CanvasZoomControls />
       </ReactFlow>
     </CanvasEdgeContext>
   );

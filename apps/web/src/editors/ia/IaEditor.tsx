@@ -174,12 +174,13 @@ export function IaEditor({ doc, undoOrigin }: IaEditorProps) {
           toolbar={ia.empty ? undefined : toolbar}
           origin={undoOrigin}
           viewRef={viewRef}
+          keepSelectionVisible
           {...canvas}
           selectedId={editing.selectedId}
           onSelectionChange={editing.actions.select}
         >
           <IaZoomKeys />
-          <IaAutoFit />
+          <IaAutoFit layout={ia.layout} />
           <IaPanel selectedId={editing.selectedId} onClose={editing.clear} />
         </Canvas>
         <IaLinkHint linking={editing.linking} />
