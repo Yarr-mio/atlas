@@ -1,6 +1,9 @@
 import type { ScreenPoint } from '@polaris/doc-model';
 import { moveEndpoint } from '@/editors/design-canvas/selection/lib/endpoint';
-import { boxBetween } from '@/editors/design-canvas/selection/lib/geometry';
+import {
+  boxBetween,
+  unionBox,
+} from '@/editors/design-canvas/selection/lib/geometry';
 import {
   DRAG_DISTANCE,
   type Gesture,
@@ -18,6 +21,12 @@ import {
   resizeBox,
   resizePreview,
 } from '@/editors/design-canvas/selection/lib/resize';
+import {
+  SNAP_DISTANCE,
+  snapMove,
+  snapResize,
+  snapTargets,
+} from '@/editors/design-canvas/selection/lib/snap';
 
 const delta = (a: ScreenPoint, b: ScreenPoint) => ({
   x: b.x - a.x,
@@ -37,15 +46,60 @@ function stepResize(
   now: PointerAt,
   ctx: GestureContext,
 ): Gesture {
-  const to = resizeBox(
+  const resized = resizeBox(
     gesture.from,
     gesture.handle,
     delta(gesture.start.canvas, now.canvas),
     { keepRatio: now.shift, fromCenter: now.alt },
   );
+  const { box: to, guides } =
+    now.ctrl || now.shift || now.alt
+      ? { box: resized, guides: [] }
+      : snapResize(
+          resized,
+          gesture.handle,
+          snapTargets(ctx.nodes, ctx.boxes, gesture.resizing),
+          SNAP_DISTANCE / ctx.zoom,
+        );
   return {
     ...gesture,
+    guides,
     preview: resizePreview(gesture.resizing, ctx.boxes, gesture.from, to),
+  };
+}
+
+type Moving = Extract<Gesture, { kind: typeof GestureKind.Move }>;
+
+/**
+ * 옮기기: Shift 축 고정, 같은 부모의 다른 노드 · 부모 프레임 가장자리 · 가운데에 붙고 가이드를 보인다(CV-12).
+ * Ctrl을 누르는 동안은 붙지 않는다
+ */
+function stepMove(
+  gesture: Moving,
+  now: PointerAt,
+  ctx: GestureContext,
+): Gesture {
+  const locked = lockAxis(delta(gesture.start.canvas, now.canvas), now.shift);
+  const box = unionBox(
+    gesture.moving.flatMap((node) => ctx.boxes.get(node.id) ?? []),
+  );
+  const snap =
+    box && !now.ctrl
+      ? snapMove(
+          { ...box, x: box.x + locked.x, y: box.y + locked.y },
+          snapTargets(ctx.nodes, ctx.boxes, gesture.moving),
+          SNAP_DISTANCE / ctx.zoom,
+          { x: !now.shift || locked.x !== 0, y: !now.shift || locked.y !== 0 },
+        )
+      : { offset: { x: 0, y: 0 }, guides: [] };
+  return {
+    ...gesture,
+    at: now,
+    guides: snap.guides,
+    preview: movePreview(gesture.moving, {
+      x: locked.x + snap.offset.x,
+      y: locked.y + snap.offset.y,
+    }),
   };
 }
 
@@ -85,14 +139,7 @@ export function stepGesture(
           )
         : gesture;
     case GestureKind.Move:
-      return {
-        ...gesture,
-        at: now,
-        preview: movePreview(
-          gesture.moving,
-          lockAxis(delta(start.canvas, now.canvas), now.shift),
-        ),
-      };
+      return stepMove(gesture, now, ctx);
     case GestureKind.Marquee: {
       const range = boxBetween(start.canvas, now.canvas);
       return {

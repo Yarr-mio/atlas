@@ -19,6 +19,7 @@ function contextOf(selected: readonly string[]): GestureContext {
     byId: new Map(NODES.map((node) => [node.id, node])),
     boxes: absoluteBoxes(NODES),
     selected: new Set(selected),
+    zoom: 1,
   };
 }
 
@@ -27,6 +28,8 @@ const at = (x: number, y: number, shift = false): PointerAt => ({
   client: { x, y },
   shift,
   alt: false,
+  meta: false,
+  ctrl: false,
 });
 
 const node = (id: string, label = false) =>
