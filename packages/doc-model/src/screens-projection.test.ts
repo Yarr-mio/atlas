@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { projectDocument } from './projection.ts';
+import {
+  addScreenNode,
+  deleteScreenNodes,
+  setScreenNodeRect,
+  updateScreenNode,
+} from './screens-commands.ts';
+import { add, BOX, content, setup } from './screens-test-fixture.ts';
+import { setScreenNodeOrder } from './screens-tree-commands.ts';
+
+describe('화면 설계 투영 (저장 노트 "문서 타입별 데이터 위치")', () => {
+  it('최상위 프레임(화면 ID가 코드)과 이름 붙인 요소만 anchor다', () => {
+    const { doc, frameA, header, button, frameB, memo } = setup();
+    updateScreenNode(doc, frameA, { screenId: 'SCR-010' });
+    const inner = add(doc, 'frame', frameB, { name: '' });
+    const anchors = projectDocument(content(doc), 'screens').anchors;
+    expect(anchors.map((a) => a.itemKey).sort()).toEqual(
+      [frameA, button, frameB].sort(),
+    );
+    expect(anchors.map((a) => a.itemKey)).not.toContain(header);
+    expect(anchors.map((a) => a.itemKey)).not.toContain(memo);
+    expect(anchors.map((a) => a.itemKey)).not.toContain(inner);
+    const byKey = new Map(anchors.map((a) => [a.itemKey, a]));
+    expect(byKey.get(frameA)).toMatchObject({
+      kind: 'screen',
+      label: '공고 목록',
+      code: 'SCR-010',
+      deleted: false,
+    });
+    expect(byKey.get(frameB)?.code).toBeNull();
+    expect(byKey.get(button)).toMatchObject({
+      label: '상세 보기 버튼',
+      code: null,
+    });
+  });
+
+  it('위치 · 순서 · 디자인 속성은 내용 해시를 바꾸지 않고, 지우면 deleted다', () => {
+    const { doc, frameA, button } = setup();
+    const hash = () =>
+      projectDocument(content(doc), 'screens').anchors.find(
+        (a) => a.itemKey === button,
+      )?.content;
+    const first = hash();
+    setScreenNodeRect(doc, button, { x: 300 });
+    setScreenNodeOrder(doc, button, 0);
+    updateScreenNode(doc, button, { fill: '#000000' });
+    expect(hash()).toBe(first);
+    updateScreenNode(doc, button, { name: '저장' });
+    expect(hash()).not.toBe(first);
+    const inner = add(doc, 'frame', frameA, { name: '' });
+    deleteScreenNodes(doc, [frameA]);
+    const anchors = projectDocument(content(doc), 'screens').anchors;
+    expect(anchors.find((a) => a.itemKey === button)?.deleted).toBe(true);
+    expect(anchors.find((a) => a.itemKey === frameA)?.deleted).toBe(true);
+    expect(anchors.some((a) => a.itemKey === inner)).toBe(false);
+  });
+
+  it('살아 있는 이미지 노드의 파일을 document_asset으로 모은다', () => {
+    const { doc, frameA } = setup();
+    const asset = crypto.randomUUID();
+    const image = addScreenNode(doc, {
+      type: 'image',
+      parent: frameA,
+      rect: BOX,
+      asset,
+    })!;
+    expect(projectDocument(content(doc), 'screens').assets).toEqual([asset]);
+    deleteScreenNodes(doc, [image]);
+    expect(projectDocument(content(doc), 'screens').assets).toEqual([]);
+  });
+});

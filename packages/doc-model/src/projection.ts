@@ -2,10 +2,9 @@ import type {
   AnchorKind,
   DocLink,
   DocumentContent,
-  PlanningKind,
   PrdContent,
 } from '@polaris/schema';
-import { PRD_SECTIONS } from '@polaris/schema';
+import { PlanningKind, PRD_SECTIONS } from '@polaris/schema';
 import { flowAnchorItems } from './flow-projection.ts';
 import { iaAnchorItems } from './ia-projection.ts';
 import { prdAssetIds } from './prd.ts';
@@ -14,6 +13,7 @@ import {
   policyAnchorItems,
 } from './policy-projection.ts';
 import { isPrdAnchorItem } from './prd-table.ts';
+import { screenAnchorItems, screenAssetIds } from './screens-projection.ts';
 import { ItemKey, MANAGED_ITEM_KEYS } from './structure.ts';
 
 /** 문서 종류 → 항목이 투영되는 anchor 종류(저장 노트 "문서 타입별 데이터 위치") */
@@ -140,6 +140,7 @@ const ANCHOR_SOURCES: Partial<Record<PlanningKind, AnchorSource>> = {
   ia: iaAnchorItems,
   policy: policyAnchorItems,
   flow: flowAnchorItems,
+  screens: screenAnchorItems,
   prd: (items) =>
     allItems(items).filter((item) => isPrdAnchorItem(item.fields)),
 };
@@ -161,6 +162,9 @@ export function projectDocument(
       linkKey,
       ...link,
     })),
-    assets: content.prd ? prdAssetIds(content.prd) : [],
+    assets: [
+      ...(content.prd ? prdAssetIds(content.prd) : []),
+      ...(documentType === PlanningKind.enum.screens ? screenAssetIds(content.items) : []),
+    ],
   };
 }
