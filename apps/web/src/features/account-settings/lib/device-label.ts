@@ -1,3 +1,5 @@
+import { MINUTE_MS } from '@/shared/time';
+
 interface Pattern {
   name: string;
   test: RegExp;
@@ -38,7 +40,7 @@ export function describeDevice(userAgent: string | null): string {
   return parts.length > 0 ? parts.join(SEPARATOR) : UNKNOWN_DEVICE;
 }
 
-const MINUTE_MS = 60_000;
+// 리뷰(2026-12-17): 따로 두던 MINUTE_MS를 shared/time 것으로 바꿨다
 const HOUR_MINUTES = 60;
 const DAY_HOURS = 24;
 

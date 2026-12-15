@@ -1,10 +1,8 @@
 import { AuditAction } from '@polaris/schema';
+import { calendarDays } from '@/shared/time';
 
-const DAY_MS = 86_400_000;
+// 리뷰(2026-12-17): DAY_MS · startOfDay와 날짜 수 계산을 shared/time의 calendarDays로 바꿨다(휴지통과 같은 본문)
 const PAD = 2;
-
-const startOfDay = (date: Date) =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 
 /** F05 만료 칸: "7일 후" · "오늘" · "만료됨". 보는 사람의 달력 날짜로 센다 */
 export function expiryLabel(expiresAt: string, now: Date): string {
@@ -12,7 +10,7 @@ export function expiryLabel(expiresAt: string, now: Date): string {
   if (expires.getTime() <= now.getTime()) {
     return '만료됨';
   }
-  const days = Math.round((startOfDay(expires) - startOfDay(now)) / DAY_MS);
+  const days = calendarDays(now, expires);
   return days === 0 ? '오늘' : `${days}일 후`;
 }
 
