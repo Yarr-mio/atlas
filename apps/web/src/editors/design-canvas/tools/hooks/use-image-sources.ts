@@ -2,8 +2,8 @@ import type { ScreenPoint } from '@polaris/doc-model';
 import { type RefObject, useEffect, useRef } from 'react';
 import type { CanvasView } from '@/editors/canvas';
 import { imageFiles } from '@/editors/design-canvas/tools/hooks/use-image-insert';
+import { isEditorTarget } from '@/shared/editor-target';
 
-const TEXT_FIELD_SELECTOR = 'input, textarea, [contenteditable]';
 const HALF = 2;
 
 export interface ImageSourcesInput {
@@ -19,17 +19,6 @@ export function visibleCenter(view: CanvasView | null): ScreenPoint | null {
   return box
     ? { x: box.x + box.width / HALF, y: box.y + box.height / HALF }
     : null;
-}
-
-/** 이 편집기(또는 아무것도 잡지 않은 화면)의 입력칸 밖에서 한 붙여넣기인지 */
-function isCanvasPaste(target: EventTarget | null, scope: Element): boolean {
-  if (target instanceof Element && target.closest(TEXT_FIELD_SELECTOR)) {
-    return false;
-  }
-  return (
-    target === document.body ||
-    (target instanceof Node && scope.contains(target))
-  );
 }
 
 const hasFiles = (event: DragEvent) =>
@@ -69,7 +58,8 @@ export function useImageSources({
       );
     };
     const onPaste = (event: ClipboardEvent) => {
-      if (!isCanvasPaste(event.target, element)) {
+      // 리뷰(2026-12-17): 따로 두던 isCanvasPaste(입력칸만 보고 열린 창은 안 봄)를 shared/editor-target으로 바꿨다. 동작 바뀜: 창 · 메뉴가 열려 있으면 이미지 붙여넣기를 캔버스에 넣지 않는다(명령 붙여넣기와 같은 조건)
+      if (!isEditorTarget(event.target, element)) {
         return;
       }
       const files = imageFiles(event.clipboardData?.files ?? []);

@@ -3,9 +3,8 @@ import {
   DesignTool,
   DISABLED_TOOLS,
 } from '@/editors/design-canvas/tools/lib/design-tools';
+import { isEditorTarget } from '@/shared/editor-target';
 
-const TEXT_FIELD_SELECTOR = 'input, textarea, select, [contenteditable]';
-const OPEN_DIALOG_SELECTOR = 'dialog[open], [popover]:popover-open';
 
 const Key = {
   Escape: 'Escape',
@@ -41,19 +40,14 @@ export interface ToolKeyActions {
   readonly holdHand: (held: boolean) => void;
 }
 
-/** 이 편집기 안(또는 아무것도 잡지 않은 화면)에서 입력칸 · 창 · 메뉴 밖으로 온 키인지 */
+/** 이 편집기 안(또는 아무것도 잡지 않은 화면)에서 입력칸 · 창 · 메뉴 밖으로 온, ⌘ · Ctrl 없는 키인지 */
 function isCanvasKey(event: KeyboardEvent, scope: Element | null): boolean {
-  const { target } = event;
-  if (!(target instanceof Element) || event.metaKey || event.ctrlKey) {
-    return false;
-  }
-  if (
-    target.closest(TEXT_FIELD_SELECTOR) ||
-    document.querySelector(OPEN_DIALOG_SELECTOR)
-  ) {
-    return false;
-  }
-  return target === document.body || scope?.contains(target) === true;
+  // 리뷰(2026-12-17): 입력칸 · 창 판정은 shared/editor-target으로 옮기고 이 도구 키만의 차이(⌘ · Ctrl 제외)만 남겼다
+  return (
+    !event.metaKey &&
+    !event.ctrlKey &&
+    isEditorTarget(event.target, scope)
+  );
 }
 
 function toolOf(event: KeyboardEvent): DesignTool | undefined {

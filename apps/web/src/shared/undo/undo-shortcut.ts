@@ -1,3 +1,5 @@
+import { TEXT_FIELD_SELECTOR } from '@/shared/editor-target';
+
 export const UndoAction = {
   Undo: 'undo',
   Redo: 'redo',
@@ -24,8 +26,8 @@ export function undoActionOf(event: ShortcutEvent): UndoAction | null {
   return event.shiftKey ? UndoAction.Redo : UndoAction.Undo;
 }
 
-const TEXT_FIELD_SELECTOR = 'input, textarea, select, [contenteditable]';
 
+// 리뷰(2026-12-17): 글자 칸 선택자를 shared/editor-target 하나로 모았다
 /** 문서 밖 입력칸(검색 · 설정 창 등)은 브라우저 기본 되돌리기를 그대로 쓴다 */
 export function isOutsideTextField(
   target: EventTarget | null,

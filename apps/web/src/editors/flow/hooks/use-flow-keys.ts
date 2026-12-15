@@ -1,7 +1,8 @@
 import { type RefObject, useEffect, useRef } from 'react';
+import { isEditorTarget } from '@/shared/editor-target';
 
-const TEXT_FIELD_SELECTOR = 'input, textarea, select, [contenteditable]';
-const OPEN_DIALOG_SELECTOR = 'dialog[open]';
+/** 흐름은 열린 창(dialog)에서만 키를 쉰다. 디자인 캔버스와 달리 열린 메뉴(popover)는 보지 않는다 */
+const FLOW_OPEN_DIALOG_SELECTOR = 'dialog[open]';
 
 export const FlowKey = {
   Escape: 'Escape',
@@ -34,18 +35,9 @@ const COMPOSITION_START = 'compositionstart';
 const COMPOSING_TEXT = '';
 
 /** 이 편집기 안(또는 아무것도 잡지 않은 화면)에서 입력칸 · 창 밖으로 온 입력인지 */
-function isCanvasTarget(target: EventTarget | null, scope: Element | null) {
-  if (!(target instanceof Element)) {
-    return false;
-  }
-  if (
-    target.closest(TEXT_FIELD_SELECTOR) ||
-    document.querySelector(OPEN_DIALOG_SELECTOR)
-  ) {
-    return false;
-  }
-  return target === document.body || scope?.contains(target) === true;
-}
+// 리뷰(2026-12-17): 판정 본문을 shared/editor-target으로 옮겼다. 열린 창 선택자는 흐름 것 그대로 넘겨 동작을 지킨다
+const isCanvasTarget = (target: EventTarget | null, scope: Element | null) =>
+  isEditorTarget(target, scope, { openDialogs: FLOW_OPEN_DIALOG_SELECTOR });
 
 const isCanvasKey = (event: KeyboardEvent, scope: Element | null): boolean =>
   !event.isComposing && isCanvasTarget(event.target, scope);
