@@ -164,7 +164,9 @@ export function projectDocument(
     })),
     assets: [
       ...(content.prd ? prdAssetIds(content.prd) : []),
-      ...(documentType === PlanningKind.enum.screens ? screenAssetIds(content.items) : []),
+      ...(documentType === PlanningKind.enum.screens
+        ? screenAssetIds(content.items)
+        : []),
     ],
   };
 }

@@ -102,7 +102,12 @@ describe('화면 설계 저장 (W06-01)', () => {
       name: '공고 저장 버튼',
     })!;
     addScreenNode(doc, { type: 'text', parent: button, rect: BOX });
-    addScreenNode(doc, { type: 'text', parent: frame, rect: BOX, text: '라벨' });
+    addScreenNode(doc, {
+      type: 'text',
+      parent: frame,
+      rect: BOX,
+      text: '라벨',
+    });
     addScreenNode(doc, { type: 'frame', parent: frame, rect: BOX, name: '' });
     addScreenNode(doc, { type: 'rectangle', parent: null, rect: BOX });
     await expect(store.store(target, doc)).resolves.toEqual({ ok: true });

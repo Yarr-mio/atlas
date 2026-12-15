@@ -1,6 +1,7 @@
 import {
   acknowledgeLink,
   addLink,
+  addScreenNode,
   addPrdRow,
   deleteItem,
   ensureSchemaVersion,
@@ -97,11 +98,26 @@ async function statusOf(draft: Draft, linkKey: string) {
   return linkStatus(link, link.target);
 }
 
-/** 출발 문서(항목 하나)와 대상 문서(항목 하나) */
+const FRAME_RECT = { x: 0, y: 0, width: 390, height: 844 };
+
+/** 화면 설계 문서의 최상위 프레임(anchor 대상) */
+function screenFrame(doc: Y.Doc, name: string): string {
+  const id = addScreenNode(doc, {
+    type: 'frame',
+    parent: null,
+    rect: FRAME_RECT,
+    name,
+  });
+  if (id === null) {
+    throw new Error('프레임을 만들지 못했다');
+  }
+  return id;
+}
+
+/** 출발 문서(항목 하나)와 대상 문서(최상위 프레임 하나) */
 async function linkedPair() {
   const target = await newDraft(workspaceId, 'screens');
-  const targetItem = randomUUID();
-  insertItem(target.doc, { id: targetItem, fields: { title: '로그인 화면' } });
+  const targetItem = screenFrame(target.doc, '로그인 화면');
   await target.save();
 
   const source = await newDraft();
@@ -237,11 +253,7 @@ describe('link 투영 · 재검토 판정 (S-2 · S-3)', () => {
 
   it('다른 팀 anchor로는 링크를 만들 수 없다 (ADR-009)', async () => {
     const foreign = await newDraft(otherWorkspaceId, 'screens');
-    const foreignItem = randomUUID();
-    insertItem(foreign.doc, {
-      id: foreignItem,
-      fields: { title: '남의 화면' },
-    });
+    const foreignItem = screenFrame(foreign.doc, '남의 화면');
     await foreign.save();
     const foreignAnchor = await anchorOf(foreign, foreignItem);
 

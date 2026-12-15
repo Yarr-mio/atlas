@@ -32,7 +32,10 @@ const TYPE_FIELDS: Readonly<Record<ScreenNodeType, Fields>> = {
   arrow: { points: '0,40 100,0' },
   freehand: { points: '0,0 10.5,3 20,-1.25' },
   text: { text: '공고 상세', fontSize: 14, textAlign: 'left' },
-  image: { asset: '00000000-0000-4000-8000-0000000000a1', imageCategory: '사진' },
+  image: {
+    asset: '00000000-0000-4000-8000-0000000000a1',
+    imageCategory: '사진',
+  },
 };
 
 function content(items: Record<string, Fields>) {
