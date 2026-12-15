@@ -87,7 +87,7 @@ describe('디자인 캔버스 막대 배치 (W07-fix2 · X2)', () => {
     }
   });
 
-  it('위 막대는 UI 에셋 · 미리보기 · ?만 있고, 빈 캔버스 가운데에 `프레임 추가`가 있다', async () => {
+  it('위 막대는 UI 에셋 · 미리보기 · ?만 있고, 빈 캔버스 가운데에 `프레임 추가`가 있다. 빈 레이어 열은 "레이어 없음"', async () => {
     const { screen } = await renderCollabDesignCanvas(() => undefined);
     const a = screen.getByTestId('a');
     const addFrame = a.getByRole('button', { name: '프레임 추가' });
@@ -104,5 +104,12 @@ describe('디자인 캔버스 막대 배치 (W07-fix2 · X2)', () => {
         (each) => each.getAttribute('aria-label') ?? each.textContent,
       ),
     ).toEqual(['UI 에셋', '미리보기', '단축키 표']);
+    await expect
+      .element(
+        a
+          .getByRole('complementary', { name: '레이어 열' })
+          .getByText('레이어 없음'),
+      )
+      .toBeVisible();
   });
 });
