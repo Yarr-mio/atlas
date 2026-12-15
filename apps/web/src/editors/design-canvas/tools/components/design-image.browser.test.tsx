@@ -35,8 +35,6 @@ const WIDE_IMAGE = 3000;
 const IMAGE_HEIGHT = 600;
 const MEBIBYTE = 1_048_576;
 const OVERSIZED_MEBIBYTES = 11;
-/** 줄이기 · 해시 · 올리기 · 완료 확인을 거쳐 노드가 생길 때까지(느린 CI에서 기본 1초를 넘는다) */
-const UPLOAD_TIMEOUT_MS = 10_000;
 
 const seedFrame = (doc: Y.Doc) =>
   addScreenNode(doc, {
@@ -143,9 +141,7 @@ describe('디자인 캔버스 이미지 (CV-4 · LB-4 · AC-PE-34)', () => {
       scope.getByLabelText('이미지 파일'),
       await pngOf(WIDE_IMAGE, IMAGE_HEIGHT),
     );
-    await vi.waitFor(() => expect(ofType(doc, 'image')).toHaveLength(1), {
-      timeout: UPLOAD_TIMEOUT_MS,
-    });
+    await vi.waitFor(() => expect(ofType(doc, 'image')).toHaveLength(1));
     const [image] = ofType(doc, 'image');
     expect(image).toMatchObject({
       asset: ASSET_ID,
@@ -174,9 +170,7 @@ describe('디자인 캔버스 이미지 (CV-4 · LB-4 · AC-PE-34)', () => {
         cancelable: true,
       }),
     );
-    await vi.waitFor(() => expect(ofType(doc, 'image')).toHaveLength(1), {
-      timeout: UPLOAD_TIMEOUT_MS,
-    });
+    await vi.waitFor(() => expect(ofType(doc, 'image')).toHaveLength(1));
     expect(ofType(doc, 'image')[0]).toMatchObject({
       parent: frame,
       width: 200,

@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
+import { TEST_WAIT_TIMEOUT_MS } from './src/shared/testing/wait-timeout';
 
 /** 개발 서버: /api(문서 웹소켓 포함)를 NestJS(apps/api)로 넘긴다. 쿠키가 웹 주소에 붙도록 같은 출처로 둔다 */
 const API_DEV_TARGET = 'http://localhost:3000';
@@ -66,7 +67,10 @@ export default defineConfig({
         test: {
           name: 'browser',
           include: ['src/**/*.browser.test.tsx'],
+          // 느린 CI 러너에서도 화면 반영을 기다리도록 기본 1초를 늘린다(vi.waitFor는 wait-default.ts)
+          expect: { poll: { timeout: TEST_WAIT_TIMEOUT_MS } },
           setupFiles: [
+            'src/shared/testing/wait-default.ts',
             'src/ui/global.css',
             'src/ui/testing/reset-pointer.ts',
             'src/shared/testing/fake-event-source.ts',
