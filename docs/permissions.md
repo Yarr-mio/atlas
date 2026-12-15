@@ -31,7 +31,7 @@ packages/policy/src/actions.ts   역할 → 허용 액션 목록
 - 원시 SQL은 `src/infra`에서만 쓰고, 쓸 때는 `workspace_id` 조건을 직접 넣는다.
 - soft delete는 정해진 몇 개 테이블만 쓴다(휴지통 대상). 나머지는 실제 삭제다.
 
-## 4. 에이전트(MCP) 권한 (W14 예정)
+## 4. 에이전트(MCP) 권한 (구현 예정)
 
 ```
 에이전트가 할 수 있는 일 = 그 사람의 역할로 되는 일(can()) ∩ 토큰 범위(scopes) ∩ 토큰 프로젝트
