@@ -264,7 +264,7 @@ export {
   type ScreenWrapType,
   ungroupScreenNodes,
 } from './screens-group-commands.ts';
-export type { ScreenPoint } from './screens-structure.ts';
+export { roundScreenValue, type ScreenPoint } from './screens-structure.ts';
 export {
   screenAbsolutePosition,
   screenDescendants,

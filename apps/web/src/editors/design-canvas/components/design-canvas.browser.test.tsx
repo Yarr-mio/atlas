@@ -28,6 +28,9 @@ const SCRIBBLE = [
   { x: 60, y: 40 },
   { x: 120, y: 10 },
 ];
+/** 원점에서 멀리 떨어진 최상위 프레임과 그 자식(위치는 부모 기준) */
+const FAR_FRAME = { x: 2000, y: 1200, width: 300, height: 400 };
+const FAR_CHILD = { x: 40, y: 40, width: 100, height: 40 };
 const DRAG = { x: 40, y: 30 };
 const DRAG_STEPS = 10;
 /** 요소 안 가로 자리 비율: 프레임 안 왼쪽 · 프레임 밖 오른쪽 */
@@ -230,6 +233,42 @@ describe('디자인 캔버스 렌더 (W06-01)', () => {
       expect(moved?.x).toBeLessThan(OVERFLOWING.x);
       expect(moved?.y).toBeGreaterThan(OVERFLOWING.y);
     });
+  });
+
+  it('원점에서 떨어진 프레임의 자식을 고르면 패널이 열려도 그 요소가 화면 안에 남는다', async () => {
+    const { screen, seeded } = await renderCollabDesignCanvas((doc) => {
+      const frame = add(doc, {
+        type: 'frame',
+        parent: null,
+        rect: FAR_FRAME,
+        name: '먼 화면',
+      });
+      const child = add(doc, {
+        type: 'rectangle',
+        parent: frame,
+        rect: FAR_CHILD,
+        name: '먼 화면 버튼',
+      });
+      return { child };
+    });
+    const a = screen.getByTestId('a');
+    await vi.waitFor(() => nodeOf(a.element(), seeded.child));
+    const child = a.getByRole('img', { name: '먼 화면 버튼' });
+    await child.click({ position: { x: 10, y: 10 } });
+    await expect
+      .element(a.getByRole('complementary', { name: '먼 화면 버튼' }))
+      .toBeVisible();
+    await expect.poll(() => settled(child.element())).toBe(true);
+
+    const shown = a
+      .getByTestId('rf__wrapper')
+      .element()
+      .getBoundingClientRect();
+    const box = child.element().getBoundingClientRect();
+    expect(box.left).toBeGreaterThanOrEqual(shown.left);
+    expect(box.top).toBeGreaterThanOrEqual(shown.top);
+    expect(box.right).toBeLessThanOrEqual(shown.right);
+    expect(box.bottom).toBeLessThanOrEqual(shown.bottom);
   });
 
   it('두 provider: 한쪽에서 만든 · 고친 노드가 다른 쪽에 보인다', async () => {

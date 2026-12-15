@@ -1,7 +1,7 @@
 import { SCREEN_CONTAINER_TYPES, ScreenNodeType } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { addScreenNode, deleteScreenNodes } from './screens-commands.ts';
-import type { ScreenPoint } from './screens-structure.ts';
+import { roundScreenValue, type ScreenPoint } from './screens-structure.ts';
 import {
   screenAbsolutePosition,
   type ScreenNodeView,
@@ -30,10 +30,10 @@ function wrapRect(
   const right = Math.max(...boxes.map((box) => box.x + box.width));
   const bottom = Math.max(...boxes.map((box) => box.y + box.height));
   return {
-    x: left - base.x,
-    y: top - base.y,
-    width: right - left,
-    height: bottom - top,
+    x: roundScreenValue(left - base.x),
+    y: roundScreenValue(top - base.y),
+    width: roundScreenValue(right - left),
+    height: roundScreenValue(bottom - top),
   };
 }
 

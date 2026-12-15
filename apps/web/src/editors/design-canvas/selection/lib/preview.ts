@@ -1,4 +1,8 @@
-import type { ScreenNodeView, ScreenPoint } from '@polaris/doc-model';
+import {
+  roundScreenValue,
+  type ScreenNodeView,
+  type ScreenPoint,
+} from '@polaris/doc-model';
 
 /** 끄는 동안 바뀐 칸(부모 기준). 놓으면 문서에 쓰고 비운다 */
 export type NodePatch = Partial<
@@ -24,17 +28,11 @@ export function applyPreview(
   });
 }
 
-/** 쓰는 자리 · 크기 정밀도(소수 둘째 자리, 선 점과 같음). 가이드에 붙은 값이 더하기 오차 없이 정확히 남는다 */
-const PRECISION = 100;
+type RectPatch = Omit<NodePatch, 'points'>;
 
-/** 문서에 쓸 자리 · 크기를 소수 둘째 자리로 */
-export function rounded(
-  rect: Omit<NodePatch, 'points'>,
-): Omit<NodePatch, 'points'> {
+/** 문서에 쓸 자리 · 크기를 소수 둘째 자리로(문서 모델과 같은 정밀도). 가이드에 붙은 값이 더하기 오차 없이 정확히 남는다 */
+export function rounded<T extends RectPatch>(rect: T): T {
   return Object.fromEntries(
-    Object.entries(rect).map(([key, value]) => [
-      key,
-      Math.round(value * PRECISION) / PRECISION,
-    ]),
-  );
+    Object.entries(rect).map(([key, value]) => [key, roundScreenValue(value)]),
+  ) as T;
 }

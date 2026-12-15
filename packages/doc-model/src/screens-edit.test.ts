@@ -178,6 +178,43 @@ describe('화면 설계 묶기 · 풀기 · 겹침 순서', () => {
     expect(groupScreenNodes(doc, [button, memo], 'group')).toBeNull();
   });
 
+  it('⌘⌥G 프레임 안에서 묶은 프레임은 "프레임 N"이고, 최상위 화면 번호는 그대로', () => {
+    const { doc, frameA, header, button } = setup();
+    const inner = groupScreenNodes(doc, [header, button], 'frame');
+    const named = (id: string | null) =>
+      selectScreenNodes(doc).find((n) => n.id === id)?.name;
+    expect(named(inner)).toBe('프레임 1');
+    expect(selectScreenNodes(doc).find((n) => n.id === inner)?.parent).toBe(
+      frameA,
+    );
+    expect(named(add(doc, 'frame', null))).toBe('화면 3');
+  });
+
+  it('묶을 때 다시 계산한 자리 · 크기는 소수 둘째 자리로', () => {
+    const doc = newDoc();
+    const frame = add(doc, 'frame', null, {
+      rect: { x: 0.1, y: 0.2, width: 400, height: 400 },
+    });
+    const a = add(doc, 'rectangle', frame, {
+      rect: {
+        x: 10.123456,
+        y: 20.987654,
+        width: 58.50003610099467,
+        height: 72.00000734257,
+      },
+    });
+    const group = groupScreenNodes(doc, [a], 'group');
+    const nodes = selectScreenNodes(doc);
+    const child = nodes.find((n) => n.id === a);
+    expect([child?.x, child?.y]).toEqual([0, 0]);
+    expect(nodes.find((n) => n.id === group)).toMatchObject({
+      x: 10.12,
+      y: 20.99,
+      width: 58.5,
+      height: 72,
+    });
+  });
+
   it('⌘⇧G는 자식을 그 자리 순서대로 꺼내고 묶음을 지운다', () => {
     const { doc, frameA, header, title, button } = setup();
     const undo = undoOf(doc);
