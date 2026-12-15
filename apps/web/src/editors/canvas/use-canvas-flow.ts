@@ -4,6 +4,7 @@ import {
   MarkerType,
   type NodeChangeset,
 } from '@xyflow/react';
+import type { CanvasNodeView } from '@polaris/doc-model';
 import { useCallback, useMemo } from 'react';
 import type * as Y from 'yjs';
 import { CANVAS_EDGE_TYPE } from '@/editors/canvas/canvas-config';
@@ -34,6 +35,8 @@ const ARROW = { type: MarkerType.ArrowClosed } as const;
 export interface CanvasFlowInput {
   doc: Y.Doc;
   edges: readonly CanvasEdgeView[];
+  /** 자동 배치 노드. 주면 문서 위치 대신 쓴다 */
+  nodes?: readonly CanvasNodeView[];
   onConnect?: (connection: CanvasConnection) => void;
   /** 선 끝을 다른 연결점에 놓았다(POL-15). 빈 곳에 놓으면 부르지 않아 제자리다 */
   onReconnect?: (edgeId: string, connection: CanvasConnection) => void;
@@ -61,6 +64,7 @@ function toFlowEdge(
     selected,
     reconnectable: selected,
     markerEnd: ARROW,
+    ...(edge.bothWays ? { markerStart: ARROW } : {}),
   };
 }
 
@@ -100,6 +104,7 @@ export function useCanvasFlow(input: CanvasFlowInput) {
   const handles = useMemo(() => handlesByNode(edges), [edges]);
   const { nodes, onNodesChange } = useCanvasNodes({
     doc,
+    layout: input.nodes,
     selectedId,
     handles,
     origin,

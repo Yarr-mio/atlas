@@ -6,6 +6,7 @@ export {
 } from '@/editors/canvas/CanvasHandle';
 export {
   CANVAS_DRAG_HANDLE_CLASS,
+  FIT_VIEW_OPTIONS,
   LOD_ZOOM,
 } from '@/editors/canvas/canvas-config';
 export type {

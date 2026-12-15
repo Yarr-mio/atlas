@@ -49,6 +49,8 @@ function withLocal(
  */
 export interface CanvasNodesInput {
   doc: Y.Doc;
+  /** 자동 배치 노드(예: IA 계층도). 주면 문서 위치 대신 그리고 위치를 문서에 쓰지 않는다 */
+  layout?: readonly CanvasNodeView[];
   selectedId: string | null;
   handles: NodeHandles;
   origin?: unknown;
@@ -56,11 +58,13 @@ export interface CanvasNodesInput {
 
 export function useCanvasNodes({
   doc,
+  layout,
   selectedId,
   handles,
   origin,
 }: CanvasNodesInput) {
-  const views: CanvasNodeView[] = useDocSelector(doc, selectCanvasNodes);
+  const stored: CanvasNodeView[] = useDocSelector(doc, selectCanvasNodes);
+  const views = layout ?? stored;
   const [locals, setLocals] = useState<NodeLocals>(() => new Map());
   const build = useMemo(() => createFlowNodeBuilder(), []);
   const nodes = useMemo(
@@ -76,13 +80,13 @@ export function useCanvasNodes({
         return;
       }
       for (const change of positions) {
-        if (!change.dragging && change.position) {
+        if (!layout && !change.dragging && change.position) {
           setCanvasRect(doc, change.id, change.position, origin);
         }
       }
       setLocals((current) => withLocal(current, dimensions, positions));
     },
-    [doc, origin],
+    [doc, origin, layout],
   );
 
   return { nodes, onNodesChange };

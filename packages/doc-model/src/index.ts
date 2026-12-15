@@ -39,6 +39,41 @@ export {
 } from './projection.ts';
 export { diffItems } from './diff.ts';
 export {
+  addIaLink,
+  type AddIaLinkInput,
+  canLinkIa,
+  deleteIaLink,
+  type IaLinkEnds,
+  type IaLinkPatch,
+  updateIaLink,
+} from './ia-link-commands.ts';
+export {
+  type IaLinkView,
+  type IaSummary,
+  selectIaLinks,
+  selectIaSummary,
+} from './ia-links.ts';
+export {
+  addIaNode,
+  type AddIaNodeInput,
+  canSetIaParent,
+  deleteIaNode,
+  hasIaNodes,
+  type IaNodePatch,
+  IaOrderStep,
+  moveIaNodeOrder,
+  NEW_IA_NODE_TITLE,
+  seedIa,
+  setIaParent,
+  updateIaNode,
+} from './ia-node-commands.ts';
+export {
+  iaDescendants,
+  type IaNodeView,
+  iaSiblings,
+  selectIaNodes,
+} from './ia-tree.ts';
+export {
   hasPrd,
   PRD_SHARE,
   prdAssetIds,
