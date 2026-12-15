@@ -4,7 +4,9 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import type * as Y from 'yjs';
 import { routeTree } from '@/routes/route-tree';
 import { createQueryClient } from '@/shared/query/query-client';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
@@ -13,17 +15,31 @@ import { type FakeShell, stubShellApi } from '@/shared/testing/fake-shell';
 const collab = vi.hoisted(() => ({ unsynced: 0 }));
 
 interface FakeProviderOptions {
+  document: Y.Doc;
   onUnsyncedChanges: (data: { number: number }) => void;
 }
 
-/** 서버 없이 문서 연결을 흉내 낸다. 저장 안 된 변경 수를 정해 보낼 수 있다 */
+/**
+ * 서버 없이 문서 연결을 흉내 낸다. 저장 안 된 변경 수를 정해 보낼 수 있다.
+ * 받은 문서에는 PRD · IA · 흐름 첫 내용을 넣어 둔다(종류마다 자기 부분만 읽는다)
+ */
 vi.mock('@hocuspocus/provider', async (importOriginal) => {
   const original =
     await importOriginal<typeof import('@hocuspocus/provider')>();
+  const model = await import('@polaris/doc-model');
   class FakeProvider {
     readonly awareness = null;
 
     constructor(options: FakeProviderOptions) {
+      const { document } = options;
+      model.ensureSchemaVersion(document);
+      model.seedPrd(document, {
+        product: '알림톡',
+        author: '민석',
+        writtenOn: '2026-12-15',
+      });
+      model.seedIa(document, '알림톡');
+      model.seedFlow(document);
       const { unsynced } = collab;
       if (unsynced > 0) {
         queueMicrotask(() => options.onUnsyncedChanges({ number: unsynced }));
@@ -49,6 +65,15 @@ const KINDS_WITH_EDITOR: ReadonlySet<string> = new Set([
   '정책 정의표',
   '사용자 흐름',
 ]);
+
+/** 종류마다 그 편집기에만 있는 것 */
+const EDITOR_MARK: Readonly<Record<string, (screen: Locator) => Locator>> = {
+  PRD: (screen) => screen.getByText('제품 요구사항 명세서'),
+  IA: (screen) => screen.getByRole('group', { name: '알림톡 항목' }),
+  '정책 정의표': (screen) =>
+    screen.getByRole('heading', { name: '아직 정책 표가 없습니다' }),
+  '사용자 흐름': (screen) => screen.getByRole('group', { name: '시작 단계' }),
+};
 
 async function renderAt(path: string) {
   const router = createRouter({
@@ -81,6 +106,19 @@ describe('기획 문서 공통 틀 (C01 머리 · AC-PE-01)', () => {
         expect(screen.getByText(PENDING_NOTICE).query()).toBeNull();
       } else {
         await expect.element(screen.getByText(PENDING_NOTICE)).toBeVisible();
+      }
+    }
+  });
+
+  it('종류를 바꾸면 그 종류의 편집기를 따로 받아 띄운다(PRD · IA · 정책 · 흐름, W04 브리핑 결정 10)', async () => {
+    const screen = await renderAt('/w/polaris/p/ATLAS/planning/flow');
+    const nav = screen.getByRole('navigation', { name: '영역 목록' });
+    const labels = [...KINDS_WITH_EDITOR];
+    for (const label of [...labels, labels[0]!]) {
+      await nav.getByRole('link', { name: label }).click();
+      await expect.element(EDITOR_MARK[label]!(screen.locator)).toBeVisible();
+      for (const other of labels.filter((item) => item !== label)) {
+        expect(EDITOR_MARK[other]!(screen.locator).query()).toBeNull();
       }
     }
   });
