@@ -4,9 +4,12 @@ import { type RefObject, useEffect, useRef, useState } from 'react';
 import { absoluteBoxes } from '@/editors/design-canvas/selection/lib/geometry';
 import {
   finishGesture,
+  guidesOf,
   previewOf,
   startGesture,
 } from '@/editors/design-canvas/selection/lib/gesture';
+import { stepInto } from '@/editors/design-canvas/selection/lib/pick';
+import type { Guide } from '@/editors/design-canvas/selection/lib/snap';
 import { stepGesture } from '@/editors/design-canvas/selection/lib/gesture-step';
 import {
   type Gesture,
@@ -81,12 +84,14 @@ function targetOf(element: Element): PressTarget {
 function contextOf(
   nodes: readonly ScreenNodeView[],
   selected: ReadonlySet<string>,
+  zoom: number,
 ): GestureContext {
   return {
     nodes,
     byId: new Map(nodes.map((node) => [node.id, node])),
     boxes: absoluteBoxes(nodes),
     selected,
+    zoom,
   };
 }
 
@@ -95,10 +100,19 @@ const marqueeOf = (gesture: Gesture | null): Marquee | null =>
     ? { range: gesture.range, picked: gesture.picked }
     : null;
 
+/** 끄는 중 고르기 층이 그릴 것: 범위 · 정렬 가이드 */
+export interface SelectionOverlay {
+  readonly marquee: Marquee | null;
+  readonly guides: readonly Guide[];
+}
+
+const NO_OVERLAY: SelectionOverlay = { marquee: null, guides: [] };
+
 interface Listeners {
   readonly latest: { current: SelectionGestureInput };
   readonly toCanvas: (client: ScreenPoint) => ScreenPoint;
-  readonly setMarquee: (marquee: Marquee | null) => void;
+  readonly zoom: () => number;
+  readonly setOverlay: (overlay: SelectionOverlay) => void;
 }
 
 function pointerAt(
@@ -111,17 +125,21 @@ function pointerAt(
     client,
     shift: event.shiftKey,
     alt: event.altKey,
+    meta: event.metaKey || event.ctrlKey,
+    ctrl: event.ctrlKey,
   };
 }
 
 /** 누르기 하나가 끝날 때까지 창에서 움직임 · 놓기 · Esc를 받는 끌기 하나 */
-function gestureSession({ latest, toCanvas, setMarquee }: Listeners) {
+function gestureSession({ latest, toCanvas, zoom, setOverlay }: Listeners) {
   let gesture: Gesture | null = null;
   let ctx: GestureContext | null = null;
   const pointerOf = (event: MouseEvent) => pointerAt(event, toCanvas);
   const show = (next: Gesture | null) => {
     latest.current.setPreview(previewOf(next));
-    setMarquee(marqueeOf(next));
+    setOverlay(
+      next ? { marquee: marqueeOf(next), guides: guidesOf(next) } : NO_OVERLAY,
+    );
   };
   const stop = () => {
     window.removeEventListener('pointermove', onMove);
@@ -155,7 +173,7 @@ function gestureSession({ latest, toCanvas, setMarquee }: Listeners) {
   };
   const begin = (target: Element, event: PointerEvent) => {
     const { nodes, selectedIds, setSelected } = latest.current;
-    ctx = contextOf(nodes, selectedIds);
+    ctx = contextOf(nodes, selectedIds, zoom());
     const started = startGesture(targetOf(target), pointerOf(event), ctx);
     if (started.selection) {
       setSelected(started.selection);
@@ -188,9 +206,26 @@ function listenGestures(root: HTMLElement, listeners: Listeners) {
     }
     session.begin(target, event);
   };
+  const onDoubleClick = (event: MouseEvent) => {
+    const id =
+      event.target instanceof Element
+        ? event.target.closest(NODE_SELECTOR)?.getAttribute(NODE_ID_ATTRIBUTE)
+        : undefined;
+    const { nodes, selectedIds, setSelected } = listeners.latest.current;
+    const inner = id
+      ? stepInto(new Map(nodes.map((node) => [node.id, node])), selectedIds, id)
+      : undefined;
+    if (inner) {
+      // 한 단계 안쪽으로 고르기만 한다(텍스트 고치기는 그 텍스트를 고른 뒤 다시 더블클릭)
+      event.stopPropagation();
+      setSelected(new Set([inner]));
+    }
+  };
   root.addEventListener('pointerdown', onDown);
+  root.addEventListener('dblclick', onDoubleClick, true);
   return () => {
     root.removeEventListener('pointerdown', onDown);
+    root.removeEventListener('dblclick', onDoubleClick, true);
     session.stop();
   };
 }
@@ -198,15 +233,15 @@ function listenGestures(root: HTMLElement, listeners: Listeners) {
 /**
  * 선택 도구의 왼쪽 버튼 포인터(CV-10 · 12 · 13): 캔버스(React Flow 바탕)에서 누르기 · 끌기 · 놓기를 받아
  * 순수 함수(lib/gesture)로 고르기 · 미리보기 · 쓰기를 정한다. 끄는 중에는 이 화면에만 보이고 놓을 때 한 번 쓴다.
- * Esc는 끌기를 취소한다. layer는 React Flow 안에 그린 고르기 층(그 캔버스 바탕을 찾는다)
+ * 더블클릭은 고른 그룹 · 프레임의 한 단계 안쪽을 고른다(CV-11). Esc는 끌기를 취소한다. layer는 React Flow 안에 그린 고르기 층(그 캔버스 바탕을 찾는다)
  */
 export function useSelectionGesture(
   layer: RefObject<HTMLElement | null>,
   input: SelectionGestureInput,
-): Marquee | null {
-  const { screenToFlowPosition } = useReactFlow();
+): SelectionOverlay {
+  const { screenToFlowPosition, getZoom } = useReactFlow();
   const latest = useRef(input);
-  const [marquee, setMarquee] = useState<Marquee | null>(null);
+  const [overlay, setOverlay] = useState<SelectionOverlay>(NO_OVERLAY);
   useEffect(() => {
     latest.current = input;
   });
@@ -216,9 +251,10 @@ export function useSelectionGesture(
       ? listenGestures(root, {
           latest,
           toCanvas: screenToFlowPosition,
-          setMarquee,
+          zoom: getZoom,
+          setOverlay,
         })
       : undefined;
-  }, [layer, screenToFlowPosition]);
-  return marquee;
+  }, [layer, screenToFlowPosition, getZoom]);
+  return overlay;
 }
