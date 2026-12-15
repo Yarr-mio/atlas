@@ -1,6 +1,6 @@
 import type { FlowStepDesign, FlowStepType } from '@polaris/schema';
 import type { ReactNode } from 'react';
-import { shapeStyle } from '@/editors/flow/lib/step-design-style';
+import { shapeStyle } from '@/editors/canvas';
 import { cx } from '@/ui';
 
 /** 선 두께 절반만큼 안쪽에 그려 테두리가 잘리지 않게 한다 */

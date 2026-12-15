@@ -3,13 +3,13 @@ import {
   CANVAS_DRAG_HANDLE_CLASS,
   CanvasHandle,
   CanvasHandleSide,
+  textStyle,
 } from '@/editors/canvas';
 import { useFlowEditor } from '@/editors/flow/hooks/flow-editor-context';
 import { FlowPlaceTool } from '@/editors/flow/lib/flow-tools';
 import { LabelEditor } from '@/editors/flow/components/LabelEditor';
 import { StepBar } from '@/editors/flow/components/StepBar';
 import { StepShape } from '@/editors/flow/components/StepShape';
-import { textStyle } from '@/editors/flow/lib/step-design-style';
 import { cx } from '@/ui';
 
 const SIDE_LABEL: Readonly<Record<CanvasHandleSide, string>> = {

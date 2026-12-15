@@ -1,4 +1,14 @@
-export { Canvas, type CanvasProps } from '@/editors/canvas/components/Canvas';
+export { Canvas } from '@/editors/canvas/components/Canvas';
+export type {
+  CanvasChromeOptions,
+  CanvasDocumentOptions,
+  CanvasEdgeOptions,
+  CanvasNodeInput,
+  CanvasNodeOptions,
+  CanvasPointerOptions,
+  CanvasProps,
+  CanvasSelectionOptions,
+} from '@/editors/canvas/lib/canvas-options';
 export {
   CanvasDropZone,
   type CanvasDropZoneProps,
@@ -18,9 +28,7 @@ export {
   CanvasPointerTool,
 } from '@/editors/canvas/lib/canvas-types';
 export type {
-  CanvasAction,
   CanvasConnection,
-  CanvasCreateAction,
   CanvasEdgePatch,
   CanvasEdgeView,
   CanvasPoint,
@@ -28,6 +36,7 @@ export type {
   CanvasSize,
   CanvasToolbarProps,
 } from '@/editors/canvas/lib/canvas-types';
+export { shapeStyle, textStyle } from '@/editors/canvas/lib/design-style';
 export { useCanvasFocus } from '@/editors/canvas/hooks/use-canvas-focus';
 export type {
   CanvasBox,

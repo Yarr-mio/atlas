@@ -10,6 +10,7 @@ import type {
 } from '@xyflow/react';
 import { useCallback, useMemo, useState } from 'react';
 import type * as Y from 'yjs';
+import type { CanvasNodeInput } from '@/editors/canvas/lib/canvas-options';
 import type { CanvasFlowNode } from '@/editors/canvas/lib/canvas-types';
 import {
   createFlowNodeBuilder,
@@ -55,7 +56,9 @@ export interface CanvasNodesInput {
   layout?: readonly CanvasNodeView[];
   handles: NodeHandles;
   /** 그릴 노드. 기본은 위치가 있는 모든 항목 */
-  selectNodes?: (doc: Y.Doc) => CanvasNodeView[];
+  selectNodes?: (doc: Y.Doc) => readonly CanvasNodeInput[];
+  /** 레이어 트리로 그린다(CanvasNodeOptions.layered) */
+  layered?: boolean;
   origin?: unknown;
 }
 
@@ -65,15 +68,16 @@ export function useCanvasNodes({
   layout,
   handles,
   selectNodes = selectCanvasNodes,
+  layered = false,
   origin,
 }: CanvasNodesInput) {
-  const stored: CanvasNodeView[] = useDocSelector(doc, selectNodes);
+  const stored: readonly CanvasNodeInput[] = useDocSelector(doc, selectNodes);
   const views = layout ?? stored;
   const [locals, setLocals] = useState<NodeLocals>(() => new Map());
   const build = useMemo(() => createFlowNodeBuilder(), []);
   const nodes = useMemo(
-    () => build(views, locals, selectedIds, handles),
-    [build, views, locals, selectedIds, handles],
+    () => build({ views, locals, selected: selectedIds, handles, layered }),
+    [build, views, locals, selectedIds, handles, layered],
   );
 
   const onNodesChange = useCallback(
