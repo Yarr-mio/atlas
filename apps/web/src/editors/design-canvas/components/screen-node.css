@@ -1,0 +1,8 @@
+/*
+ * 그려진 모양만 눌린다(결정 4): 도형 · 선 노드는 상자(React Flow 노드)가 포인터를 받지 않고,
+ * 안쪽 SVG 모양(도형) · 여유를 둔 보이지 않는 선(선 · 자유선)만 받는다. 상자 모서리 빈 곳은 아래 레이어가 받는다.
+ * React Flow가 노드 상자에 pointer-events를 인라인으로 쓰므로 !important로 덮는다
+ */
+.react-flow .react-flow__node:has([data-hit-shape]) {
+  pointer-events: none !important;
+}
