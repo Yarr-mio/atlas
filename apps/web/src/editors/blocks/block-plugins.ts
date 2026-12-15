@@ -12,32 +12,32 @@ import {
   sinkListItem,
   splitListItem,
 } from 'prosemirror-schema-list';
+import type { Schema } from 'prosemirror-model';
 import { Plugin } from 'prosemirror-state';
-import { goToNextCell, tableEditing } from 'prosemirror-tables';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import type { RefObject } from 'react';
 import { ySyncPlugin } from 'y-prosemirror';
 import type { Awareness } from 'y-protocols/awareness';
 import type * as Y from 'yjs';
-import { resetBlockAtStart } from '@/editors/prd/block-backspace';
-import { markdownShortcuts } from '@/editors/prd/markdown-shortcuts';
+import { resetBlockAtStart } from '@/editors/blocks/block-backspace';
+import type { HintsOf } from '@/editors/blocks/block-hint';
+import { blockMarksOf, blockNodesOf } from '@/editors/blocks/block-schema';
+import { markdownShortcuts } from '@/editors/blocks/markdown-shortcuts';
+import { remoteCursors } from '@/editors/blocks/remote-cursors';
 import { undoActionOf } from '@/shared/undo';
-import { prdMarks, prdNodes } from '@/editors/prd/prd-schema';
-import { remoteCursors } from '@/editors/prd/remote-cursors';
-import { hintSpots } from '@/editors/prd/section-hint';
 
 /** 열린 `/` 메뉴가 방향키 · Enter · Esc를 먼저 받는다. 처리했으면 true */
 export type MenuKeyHandler = (event: KeyboardEvent) => boolean;
 
-export const EMPTY_CLASS = 'prd-empty';
+export const EMPTY_CLASS = 'block-empty';
 export const PLACEHOLDER_ATTR = 'data-placeholder';
 
-/** 빈 본문 · 빈 소제목 아래 회색 안내 문구(PRD-4 · C21 · hintSpots) */
-function placeholder(text: string): Plugin {
+/** 빈 문단 회색 안내 문구(PRD-4 · C21). 자리는 문서마다 hintsOf가 정한다 */
+function placeholder(hintsOf: HintsOf): Plugin {
   return new Plugin({
     props: {
       decorations(state) {
-        const spots = hintSpots(state.doc, text);
+        const spots = hintsOf(state.doc);
         if (spots.length === 0) {
           return null;
         }
@@ -77,26 +77,22 @@ function passUndoKeys(): Plugin {
   });
 }
 
-const PREVIOUS = -1;
-const NEXT = 1;
-
 /** ⌘Z는 여기 두지 않는다: 문서 화면의 공통 실행 취소(useDocUndo)가 받는다(C-10) */
-function prdKeymap(): Plugin {
+function blockKeymap(schema: Schema): Plugin {
+  const nodes = blockNodesOf(schema);
+  const marks = blockMarksOf(schema);
   return keymap({
-    'Mod-b': toggleMark(prdMarks.strong),
-    'Mod-i': toggleMark(prdMarks.em),
-    'Mod-Shift-x': toggleMark(prdMarks.strike),
-    'Mod-e': toggleMark(prdMarks.code),
-    Enter: splitListItem(prdNodes.list_item),
-    Tab: chainCommands(sinkListItem(prdNodes.list_item), goToNextCell(NEXT)),
-    'Shift-Tab': chainCommands(
-      liftListItem(prdNodes.list_item),
-      goToNextCell(PREVIOUS),
-    ),
+    'Mod-b': toggleMark(marks.strong),
+    'Mod-i': toggleMark(marks.em),
+    'Mod-Shift-x': toggleMark(marks.strike),
+    'Mod-e': toggleMark(marks.code),
+    Enter: splitListItem(nodes.list_item),
+    Tab: sinkListItem(nodes.list_item),
+    'Shift-Tab': liftListItem(nodes.list_item),
     'Shift-Enter': chainCommands(exitCode, (state, dispatch) => {
       dispatch?.(
         state.tr
-          .replaceSelectionWith(prdNodes.hard_break.create())
+          .replaceSelectionWith(nodes.hard_break.create())
           .scrollIntoView(),
       );
       return true;
@@ -105,26 +101,29 @@ function prdKeymap(): Plugin {
   });
 }
 
-export interface SectionPluginsInput {
+export interface BlockPluginsInput {
   body: Y.XmlFragment;
-  placeholderText: string;
+  schema: Schema;
+  hintsOf: HintsOf;
+  /** 문서가 더하는 플러그인(PRD 표). 기본 키 처리 뒤에 둔다 */
+  extraPlugins: readonly Plugin[];
   menuKeysRef: RefObject<MenuKeyHandler | null>;
   /** 있으면 팀원 커서 · 이름표(C-13)를 그린다 */
   awareness: Awareness | null;
 }
 
-/** 절 편집기 하나의 플러그인. Y.XmlFragment가 원본이고 y-prosemirror가 화면과 맞춘다 */
-export function sectionPlugins(input: SectionPluginsInput): Plugin[] {
+/** 블록 편집기 하나의 플러그인. Y.XmlFragment가 원본이고 y-prosemirror가 화면과 맞춘다 */
+export function blockPlugins(input: BlockPluginsInput): Plugin[] {
   return [
     ySyncPlugin(input.body) as Plugin,
     passUndoKeys(),
     menuKeys(input.menuKeysRef),
-    markdownShortcuts(),
-    prdKeymap(),
+    markdownShortcuts(input.schema),
+    blockKeymap(input.schema),
     keymap(baseKeymap),
-    tableEditing(),
+    ...input.extraPlugins,
     dropCursor(),
-    placeholder(input.placeholderText),
+    placeholder(input.hintsOf),
     ...(input.awareness ? remoteCursors(input.awareness) : []),
   ];
 }

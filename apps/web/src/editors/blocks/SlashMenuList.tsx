@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef } from 'react';
-import type { SlashMenu } from '@/editors/prd/use-slash-menu';
+import type { SlashMenu } from '@/editors/blocks/use-slash-menu';
 import { cx } from '@/ui';
 
 export const NO_MATCH_MESSAGE = '일치하는 블록이 없습니다';
@@ -49,7 +49,7 @@ export function SlashMenuList({ menu, top, left }: SlashMenuListProps) {
             )}
             onMouseDown={(event) => {
               event.preventDefault();
-              menu.choose(item.id);
+              menu.choose(item);
             }}
           >
             {item.label}

@@ -4,7 +4,7 @@ import { describe, expect, inject, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import type * as Y from 'yjs';
-import { REMOTE_CURSOR_CLASS } from '@/editors/prd/remote-cursors';
+import { REMOTE_CURSOR_CLASS } from '@/editors/blocks/remote-cursors';
 import { bodyOf, PrdPage, textOf } from '@/editors/prd/testing/prd-page';
 import { CollabAwarenessProvider, useCollabDocument } from '@/shared/collab';
 import { PRESENCE_TOKEN } from '@/ui';

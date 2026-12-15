@@ -2,9 +2,9 @@ import { PrdImageAlign } from '@polaris/schema';
 import { AlignCenter, AlignLeft, AlignRight } from 'lucide-react';
 import type { Node } from 'prosemirror-model';
 import type { EditorView } from 'prosemirror-view';
+import type { OverlayBox } from '@/editors/blocks';
 import { IMAGE_MIN_WIDTH } from '@/editors/prd/image-view';
 import { ImageWidthInput } from '@/editors/prd/ImageWidthInput';
-import type { OverlayBox } from '@/editors/prd/overlay-position';
 import { ImageAttr } from '@/editors/prd/prd-schema';
 import { IconButton } from '@/ui';
 

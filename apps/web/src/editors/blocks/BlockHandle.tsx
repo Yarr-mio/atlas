@@ -8,9 +8,9 @@ import {
   changeBlockKind,
   deleteBlock,
   selectBlock,
-} from '@/editors/prd/block-kind';
-import { BLOCK_ITEMS, type BlockId } from '@/editors/prd/block-menu';
-import type { HandleTarget } from '@/editors/prd/use-block-handle';
+} from '@/editors/blocks/block-kind';
+import { blockMenuItems } from '@/editors/blocks/block-menu';
+import type { HandleTarget } from '@/editors/blocks/use-block-handle';
 import {
   IconButton,
   Menu,
@@ -27,8 +27,8 @@ export const DELETE_LABEL = '삭제';
 const HANDLE_SIZE = 28;
 const HALF = 2;
 
-const LABEL_OF: ReadonlyMap<BlockId, string> = new Map(
-  BLOCK_ITEMS.map((item) => [item.id, item.label]),
+const LABEL_OF: ReadonlyMap<string, string> = new Map(
+  blockMenuItems().map((item) => [item.id, item.label]),
 );
 
 interface HandleButtonProps {

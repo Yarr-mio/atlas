@@ -2,7 +2,7 @@ import { selectPrdSections } from '@polaris/doc-model';
 import { ASSET_IMAGE_MIME_TYPES } from '@polaris/schema';
 import { useEffect } from 'react';
 import type * as Y from 'yjs';
-import { routeEditorWrites } from '@/editors/prd/editor-origin';
+import { routeEditorWrites } from '@/editors/blocks';
 import { PrdInfoTable } from '@/editors/prd/PrdInfoTable';
 import { PrdSectionList } from '@/editors/prd/PrdSectionList';
 import { PrdToc } from '@/editors/prd/PrdToc';
@@ -14,7 +14,6 @@ import { useDocSelector } from '@/shared/collab';
 import { DocumentSheet } from '@/shared/document-sheet';
 import type { UndoOrigin } from '@/shared/undo';
 import { Toast } from '@/ui';
-import 'prosemirror-view/style/prosemirror.css';
 import 'prosemirror-tables/style/tables.css';
 import '@/editors/prd/prd-editor.css';
 

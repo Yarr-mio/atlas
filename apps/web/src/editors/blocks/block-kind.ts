@@ -1,12 +1,14 @@
-import { Fragment, type Node, type NodeType } from 'prosemirror-model';
+import { PrdNodeType } from '@polaris/schema';
+import { Fragment, type Node, type Schema } from 'prosemirror-model';
 import { type Command, NodeSelection, Selection } from 'prosemirror-state';
-import { BlockId, HEADING_IDS } from '@/editors/prd/block-menu';
+import { BlockId, HEADING_IDS } from '@/editors/blocks/block-menu';
 import {
+  blockNodesOf,
   HEADING_LEVELS,
   type HeadingLevel,
-  prdNodes,
-  prdSchema,
-} from '@/editors/prd/prd-schema';
+} from '@/editors/blocks/block-schema';
+
+const N = PrdNodeType.enum;
 
 /** 손잡이 메뉴로 바꿀 수 있는 블록 종류(PRD+6). 순서가 메뉴 순서다 */
 export const BLOCK_KINDS = [
@@ -28,16 +30,16 @@ const LEVEL_OF_KIND: ReadonlyMap<BlockKind, HeadingLevel> = new Map(
 );
 
 const KIND_OF_TYPE: Readonly<Partial<Record<string, BlockKind>>> = {
-  [prdNodes.paragraph.name]: BlockId.Text,
-  [prdNodes.bullet_list.name]: BlockId.BulletList,
-  [prdNodes.ordered_list.name]: BlockId.OrderedList,
-  [prdNodes.blockquote.name]: BlockId.Quote,
-  [prdNodes.code_block.name]: BlockId.CodeBlock,
+  [N.paragraph]: BlockId.Text,
+  [N.bullet_list]: BlockId.BulletList,
+  [N.ordered_list]: BlockId.OrderedList,
+  [N.blockquote]: BlockId.Quote,
+  [N.code_block]: BlockId.CodeBlock,
 };
 
 /** 맨 위 블록의 지금 종류. 표 · 이미지 · 구분선은 바꿀 수 없어 null */
 export function blockKindOf(node: Node): BlockKind | null {
-  if (node.type === prdNodes.heading) {
+  if (node.type.name === N.heading) {
     return HEADING_IDS[node.attrs.level as HeadingLevel];
   }
   return KIND_OF_TYPE[node.type.name] ?? null;
@@ -51,7 +53,7 @@ function linesOf(node: Node): Fragment[] {
     return node.textContent
       .split(LINE_BREAK)
       .map((line) =>
-        line ? Fragment.from(prdSchema.text(line)) : Fragment.empty,
+        line ? Fragment.from(node.type.schema.text(line)) : Fragment.empty,
       );
   }
   if (node.isTextblock) {
@@ -68,50 +70,64 @@ function plainText(lines: readonly Fragment[]): string {
     .join(LINE_BREAK);
 }
 
-function paragraphs(lines: readonly Fragment[]): Node[] {
-  return lines.map((line) => prdNodes.paragraph.create(null, line));
+type Build = (schema: Schema, lines: readonly Fragment[]) => Node[];
+
+const paragraphs: Build = (schema, lines) =>
+  lines.map((line) => blockNodesOf(schema).paragraph.create(null, line));
+
+function list(name: typeof N.bullet_list | typeof N.ordered_list): Build {
+  return (schema, lines) => {
+    const nodes = blockNodesOf(schema);
+    return [
+      nodes[name].create(
+        null,
+        paragraphs(schema, lines).map((paragraph) =>
+          nodes.list_item.create(null, paragraph),
+        ),
+      ),
+    ];
+  };
 }
 
-function list(type: NodeType) {
-  return (lines: readonly Fragment[]): Node[] => [
-    type.create(
+function headings(
+  schema: Schema,
+  level: HeadingLevel,
+  lines: readonly Fragment[],
+): Node[] {
+  return lines.map((line) =>
+    blockNodesOf(schema).heading.create({ level }, line),
+  );
+}
+
+const codeBlock: Build = (schema, lines) => {
+  const text = plainText(lines);
+  return [
+    blockNodesOf(schema).code_block.create(
       null,
-      paragraphs(lines).map((paragraph) =>
-        prdNodes.list_item.create(null, paragraph),
-      ),
+      text ? schema.text(text) : null,
     ),
   ];
-}
+};
 
-function headings(level: HeadingLevel, lines: readonly Fragment[]): Node[] {
-  return lines.map((line) => prdNodes.heading.create({ level }, line));
-}
-
-function codeBlock(lines: readonly Fragment[]): Node[] {
-  const text = plainText(lines);
-  return [prdNodes.code_block.create(null, text ? prdSchema.text(text) : null)];
-}
-
-const BUILD: Readonly<
-  Record<
-    Exclude<BlockKind, HeadingKind>,
-    (lines: readonly Fragment[]) => Node[]
-  >
-> = {
+const BUILD: Readonly<Record<Exclude<BlockKind, HeadingKind>, Build>> = {
   [BlockId.Text]: paragraphs,
-  [BlockId.BulletList]: list(prdNodes.bullet_list),
-  [BlockId.OrderedList]: list(prdNodes.ordered_list),
-  [BlockId.Quote]: (lines) => [
-    prdNodes.blockquote.create(null, paragraphs(lines)),
+  [BlockId.BulletList]: list(N.bullet_list),
+  [BlockId.OrderedList]: list(N.ordered_list),
+  [BlockId.Quote]: (schema, lines) => [
+    blockNodesOf(schema).blockquote.create(null, paragraphs(schema, lines)),
   ],
   [BlockId.CodeBlock]: codeBlock,
 };
 
-function build(kind: BlockKind, lines: readonly Fragment[]): Node[] {
+function build(
+  schema: Schema,
+  kind: BlockKind,
+  lines: readonly Fragment[],
+): Node[] {
   const level = LEVEL_OF_KIND.get(kind);
   return level
-    ? headings(level, lines)
-    : BUILD[kind as keyof typeof BUILD](lines);
+    ? headings(schema, level, lines)
+    : BUILD[kind as keyof typeof BUILD](schema, lines);
 }
 
 /** pos에 있는 맨 위 블록을 고른다(손잡이 누르기, PRD+6) */
@@ -136,7 +152,11 @@ export function changeBlockKind(pos: number, kind: BlockKind): Command {
     const tr =
       current === kind
         ? state.tr
-        : state.tr.replaceWith(pos, end, build(kind, linesOf(node)));
+        : state.tr.replaceWith(
+            pos,
+            end,
+            build(state.schema, kind, linesOf(node)),
+          );
     const newEnd = tr.mapping.map(end);
     dispatch?.(
       tr
@@ -147,7 +167,7 @@ export function changeBlockKind(pos: number, kind: BlockKind): Command {
   };
 }
 
-/** pos의 맨 위 블록을 지운다. 마지막 하나면 빈 문단으로 바꾼다(절 본문은 블록이 하나 이상) */
+/** pos의 맨 위 블록을 지운다. 마지막 하나면 빈 문단으로 바꾼다(본문은 블록이 하나 이상) */
 export function deleteBlock(pos: number): Command {
   return (state, dispatch) => {
     const node = state.doc.nodeAt(pos);
@@ -157,7 +177,11 @@ export function deleteBlock(pos: number): Command {
     const end = pos + node.nodeSize;
     const tr =
       state.doc.childCount === 1
-        ? state.tr.replaceWith(pos, end, prdNodes.paragraph.create())
+        ? state.tr.replaceWith(
+            pos,
+            end,
+            blockNodesOf(state.schema).paragraph.create(),
+          )
         : state.tr.delete(pos, end);
     const at = Math.min(pos, tr.doc.content.size);
     dispatch?.(

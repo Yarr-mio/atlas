@@ -1,6 +1,11 @@
 import { PRD_SCOPE_SUBHEADINGS } from '@polaris/schema';
 import type { Node } from 'prosemirror-model';
-import { isEmptyParagraph, prdNodes } from '@/editors/prd/prd-schema';
+import {
+  emptyDocHint,
+  type HintSpot,
+  isEmptyParagraph,
+} from '@/editors/blocks';
+import { prdNodes } from '@/editors/prd/prd-schema';
 import { withObjectParticle } from '@/shared/korean-particle';
 
 const HINT_TAIL = '입력하세요. /로 블록 넣기';
@@ -8,13 +13,6 @@ const HINT_TAIL = '입력하세요. /로 블록 넣기';
 /** 빈 본문 · 빈 소제목 아래 회색 안내(PRD-4 · C21): "개요를 입력하세요. /로 블록 넣기" */
 export function inputHint(name: string): string {
   return `${withObjectParticle(name)} ${HINT_TAIL}`;
-}
-
-/** 안내를 띄울 빈 문단 자리 */
-export interface HintSpot {
-  readonly from: number;
-  readonly to: number;
-  readonly text: string;
 }
 
 const SEEDED_SUBHEADINGS: ReadonlySet<string> = new Set(PRD_SCOPE_SUBHEADINGS);
@@ -32,8 +30,9 @@ function seededSubheading(node: Node | null): string {
  * 바로 아래 빈 문단마다 그 소제목의 안내. 사용자가 넣은 제목 아래에는 안내가 없다
  */
 export function hintSpots(doc: Node, bodyHint: string): HintSpot[] {
-  if (doc.childCount === 1 && isEmptyParagraph(doc.firstChild)) {
-    return [{ from: 0, to: doc.firstChild.nodeSize, text: bodyHint }];
+  const emptyBody = emptyDocHint(doc, bodyHint);
+  if (emptyBody) {
+    return [emptyBody];
   }
   const spots: HintSpot[] = [];
   let previous: Node | null = null;
