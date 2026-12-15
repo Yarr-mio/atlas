@@ -43,7 +43,7 @@ describe('화면 설계 레이어 트리', () => {
       'frame',
       ...ScreenNodeType.options,
     ]);
-    expect(nodes[0]).toMatchObject({ name: '프레임 1', start: false });
+    expect(nodes[0]).toMatchObject({ name: '화면 1', start: false });
     expect(
       nodes.find((n) => n.type === ScreenNodeType.enum.line)?.points,
     ).toEqual([
