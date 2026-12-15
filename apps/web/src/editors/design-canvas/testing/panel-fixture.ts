@@ -1,6 +1,4 @@
 import {
-  addScreenNode,
-  type AddScreenNodeInput,
   selectScreenNodes,
   setStartScreen,
   updateScreenNode,
@@ -8,6 +6,7 @@ import {
 import { vi } from 'vitest';
 import { type Locator, page } from 'vitest/browser';
 import type * as Y from 'yjs';
+import { addNode } from '@/editors/design-canvas/testing/add-node';
 
 export const FRAME_A = { x: 0, y: 0, width: 300, height: 400 };
 export const FRAME_B = { x: 400, y: 0, width: 300, height: 400 };
@@ -17,17 +16,11 @@ export const MEMO = { x: 0, y: 460, width: 200, height: 60 };
 /** 프레임 왼쪽 위 빈 자리(자식이 없는 곳, 노드 기준 px) */
 export const FRAME_CORNER = { x: 6, y: 6 };
 
-function add(doc: Y.Doc, input: AddScreenNodeInput): string {
-  const id = addScreenNode(doc, input);
-  if (id === null) {
-    throw new Error(`${input.type} 노드를 만들지 못했다`);
-  }
-  return id;
-}
+// 리뷰(2026-12-17): 같은 본문 add()를 testing/add-node의 addNode로 옮겼다
 
 /** SCR-010 공고 목록(시작) > 저장 버튼 · 제목 글, SCR-020 저장함, 프레임 밖 검토 메모 */
 export function seedPanelDoc(doc: Y.Doc) {
-  const frameA = add(doc, {
+  const frameA = addNode(doc, {
     type: 'frame',
     parent: null,
     rect: FRAME_A,
@@ -35,26 +28,26 @@ export function seedPanelDoc(doc: Y.Doc) {
   });
   updateScreenNode(doc, frameA, { screenId: 'SCR-010' });
   setStartScreen(doc, frameA);
-  const button = add(doc, {
+  const button = addNode(doc, {
     type: 'rectangle',
     parent: frameA,
     rect: BUTTON,
     name: '저장 버튼',
   });
-  const title = add(doc, {
+  const title = addNode(doc, {
     type: 'text',
     parent: frameA,
     rect: TITLE,
     text: '공고 목록',
   });
-  const frameB = add(doc, {
+  const frameB = addNode(doc, {
     type: 'frame',
     parent: null,
     rect: FRAME_B,
     name: '저장함',
   });
   updateScreenNode(doc, frameB, { screenId: 'SCR-020' });
-  const memo = add(doc, {
+  const memo = addNode(doc, {
     type: 'rectangle',
     parent: null,
     rect: MEMO,

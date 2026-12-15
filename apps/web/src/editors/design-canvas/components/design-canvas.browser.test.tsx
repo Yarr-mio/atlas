@@ -1,6 +1,4 @@
 import {
-  addScreenNode,
-  type AddScreenNodeInput,
   selectScreenNodes,
   setScreenNodeOrder,
   setStartScreen,
@@ -10,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type * as Y from 'yjs';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
+import { addNode } from '@/editors/design-canvas/testing/add-node';
 
 const VIEWPORT = { width: 1280, height: 1400 };
 const FRAME = { x: 0, y: 0, width: 300, height: 400 };
@@ -48,17 +47,11 @@ async function settled(element: Element): Promise<boolean> {
   return before.left === after.left && before.top === after.top;
 }
 
-function add(doc: Y.Doc, input: AddScreenNodeInput): string {
-  const id = addScreenNode(doc, input);
-  if (id === null) {
-    throw new Error(`${input.type} 노드를 만들지 못했다`);
-  }
-  return id;
-}
+// 리뷰(2026-12-17): 같은 본문 add()를 testing/add-node의 addNode로 옮겼다
 
 /** 고정 문서: 시작 프레임 안 넘치는 버튼 · 겹친 두 상자 · 직선 · 화살표 · 자유선 */
 function seed(doc: Y.Doc) {
-  const frame = add(doc, {
+  const frame = addNode(doc, {
     type: 'frame',
     parent: null,
     rect: FRAME,
@@ -66,33 +59,33 @@ function seed(doc: Y.Doc) {
   });
   updateScreenNode(doc, frame, { screenId: 'SCR-010' });
   setStartScreen(doc, frame);
-  const button = add(doc, {
+  const button = addNode(doc, {
     type: 'rectangle',
     parent: frame,
     rect: OVERFLOWING,
     name: '상세 보기 버튼',
   });
-  const back = add(doc, {
+  const back = addNode(doc, {
     type: 'rectangle',
     parent: null,
     rect: BACK,
     name: '뒤 상자',
   });
-  const front = add(doc, {
+  const front = addNode(doc, {
     type: 'ellipse',
     parent: null,
     rect: FRONT,
     name: '앞 타원',
   });
-  const line = add(doc, { type: 'line', parent: null, rect: LINE });
-  const arrow = add(doc, { type: 'arrow', parent: null, rect: ARROW });
-  const flat = add(doc, {
+  const line = addNode(doc, { type: 'line', parent: null, rect: LINE });
+  const arrow = addNode(doc, { type: 'arrow', parent: null, rect: ARROW });
+  const flat = addNode(doc, {
     type: 'line',
     parent: null,
     rect: FLAT_LINE,
     name: '가로 직선',
   });
-  const freehand = add(doc, {
+  const freehand = addNode(doc, {
     type: 'freehand',
     parent: null,
     rect: FREEHAND,
@@ -237,13 +230,13 @@ describe('디자인 캔버스 렌더 (W06-01)', () => {
 
   it('원점에서 떨어진 프레임의 자식을 고르면 패널이 열려도 그 요소가 화면 안에 남는다', async () => {
     const { screen, seeded } = await renderCollabDesignCanvas((doc) => {
-      const frame = add(doc, {
+      const frame = addNode(doc, {
         type: 'frame',
         parent: null,
         rect: FAR_FRAME,
         name: '먼 화면',
       });
-      const child = add(doc, {
+      const child = addNode(doc, {
         type: 'rectangle',
         parent: frame,
         rect: FAR_CHILD,
@@ -278,7 +271,7 @@ describe('디자인 캔버스 렌더 (W06-01)', () => {
     ]);
     const b = screen.getByTestId('b');
     await vi.waitFor(() => nodeOf(b.element(), seeded.button));
-    const text = add(docs[0]!, {
+    const text = addNode(docs[0]!, {
       type: 'text',
       parent: seeded.frame,
       rect: { x: 20, y: 120, width: 200, height: 24 },
