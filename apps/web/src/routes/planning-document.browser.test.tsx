@@ -50,13 +50,16 @@ const KINDS_WITH_EDITOR: ReadonlySet<string> = new Set([
   '사용자 흐름',
 ]);
 
-async function renderAt(path: string) {
-  const router = createRouter({
+function routerAt(path: string) {
+  return createRouter({
     routeTree,
     context: { queryClient: createQueryClient() },
     history: createMemoryHistory({ initialEntries: [path] }),
   });
-  return render(<RouterProvider router={router} />);
+}
+
+async function renderAt(path: string) {
+  return render(<RouterProvider router={routerAt(path)} />);
 }
 
 beforeEach(() => {
@@ -109,5 +112,46 @@ describe('기획 문서 공통 틀 (C01 머리 · AC-PE-01)', () => {
     const event = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(false);
+  });
+});
+
+describe('화면 설계 보기 탭 (C-3 · 0절 주소)', () => {
+  const SCREENS = '/w/polaris/p/ATLAS/planning/screens';
+
+  it('스토리보드가 먼저 열리고, `디자인 캔버스` 탭을 누르면 주소가 ?view=canvas가 되며 캔버스가 열린다', async () => {
+    const router = routerAt(SCREENS);
+    const screen = await render(<RouterProvider router={router} />);
+    const tabs = screen.getByRole('tablist', { name: '화면 설계 보기' });
+    const storyboard = tabs.getByRole('tab', { name: '스토리보드' });
+    const canvas = tabs.getByRole('tab', { name: '디자인 캔버스' });
+    await expect.element(storyboard).toHaveAttribute('aria-selected', 'true');
+    await expect.element(screen.getByText(PENDING_NOTICE)).toBeVisible();
+
+    await canvas.click();
+    await expect.element(canvas).toHaveAttribute('aria-selected', 'true');
+    expect(router.state.location.search).toEqual({ view: 'canvas' });
+    await expect.element(screen.getByText('화면 0 · 레이어 0')).toBeVisible();
+    expect(screen.getByText(PENDING_NOTICE).query()).toBeNull();
+
+    await storyboard.click();
+    await expect.element(screen.getByText(PENDING_NOTICE)).toBeVisible();
+    expect(router.state.location.search).toEqual({});
+  });
+
+  it('?view=canvas로 바로 열면 디자인 캔버스가 열리고, 다른 문서에는 탭이 없다', async () => {
+    const screen = await renderAt(`${SCREENS}?view=canvas`);
+    await expect
+      .element(screen.getByRole('tab', { name: '디자인 캔버스' }))
+      .toHaveAttribute('aria-selected', 'true');
+    await expect.element(screen.getByText('화면 0 · 레이어 0')).toBeVisible();
+
+    await screen
+      .getByRole('navigation', { name: '영역 목록' })
+      .getByRole('link', { name: 'IA' })
+      .click();
+    await expect
+      .element(screen.getByRole('heading', { level: 1, name: 'IA' }))
+      .toBeVisible();
+    expect(screen.getByRole('tablist').query()).toBeNull();
   });
 });

@@ -1,4 +1,5 @@
 import { Ellipsis } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { PLANNING_KIND_ICON, PLANNING_KIND_LABEL } from '@/features/app-shell';
 import type { PlanningKind } from '@/features/app-shell';
 import { IconButton, Menu, MenuItem, MenuSeparator } from '@/ui';
@@ -43,16 +44,26 @@ function MoreMenu({ kind }: { kind: PlanningKind }) {
  * 기획 문서 머리(DS-8 · Atlas/DocHeader) 1줄: 문서 아이콘 타일 · 종류 이름 · `⋯`.
  * 버전 · 승인 배지(W09) · 담당(W12) · `새 버전`은 그 웨이브에서 붙인다
  */
-export function DocHeader({ kind }: { kind: PlanningKind }) {
+export function DocHeader({
+  kind,
+  children,
+}: {
+  kind: PlanningKind;
+  /** 머리 아래 줄(예: 화면 설계 보기 탭, C-3) */
+  children?: ReactNode;
+}) {
   return (
-    <header className="flex shrink-0 items-center gap-3 border-b border-border-subtle bg-surface px-6 py-5">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-control bg-accent-subtle-hover text-icon-accent [&_svg]:size-4.5">
-        {PLANNING_KIND_ICON[kind]}
-      </span>
-      <h1 className="min-w-0 flex-1 truncate text-title font-bold text-text">
-        {PLANNING_KIND_LABEL[kind]}
-      </h1>
-      <MoreMenu kind={kind} />
+    <header className="shrink-0 border-b border-border-subtle bg-surface px-6">
+      <div className="flex items-center gap-3 py-5">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-control bg-accent-subtle-hover text-icon-accent [&_svg]:size-4.5">
+          {PLANNING_KIND_ICON[kind]}
+        </span>
+        <h1 className="min-w-0 flex-1 truncate text-title font-bold text-text">
+          {PLANNING_KIND_LABEL[kind]}
+        </h1>
+        <MoreMenu kind={kind} />
+      </div>
+      {children}
     </header>
   );
 }

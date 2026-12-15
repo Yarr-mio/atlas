@@ -5,6 +5,7 @@ import { IaEditor } from '@/editors/ia';
 import { PolicyEditor } from '@/editors/policy';
 import type { PlanningKind } from '@/features/app-shell';
 import { PrdDocument } from '@/features/planning-document/components/PrdDocument';
+import { ScreensDocument } from '@/features/planning-document/components/ScreensDocument';
 import type { UndoOrigin } from '@/shared/undo';
 
 /**
@@ -24,4 +25,5 @@ export const PLANNING_EDITORS: Partial<
   ia: IaEditor,
   policy: PolicyEditor,
   flow: FlowEditor,
+  screens: ScreensDocument,
 };

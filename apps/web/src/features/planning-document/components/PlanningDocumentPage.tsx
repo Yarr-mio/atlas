@@ -1,9 +1,10 @@
+import { PlanningKind } from '@polaris/schema';
 import { useRef } from 'react';
 import type * as Y from 'yjs';
-import type { PlanningKind } from '@/features/app-shell';
 import { DocHeader } from '@/features/planning-document/components/DocHeader';
 import { DocumentLayout } from '@/features/planning-document/components/DocumentLayout';
 import { EditorPending } from '@/features/planning-document/components/EditorPending';
+import { ScreensViewTabs } from '@/features/planning-document/components/ScreensViewTabs';
 import { PLANNING_EDITORS } from '@/features/planning-document/lib/planning-editors';
 import { useDocUndo } from '@/shared/undo';
 
@@ -19,7 +20,9 @@ export function PlanningDocumentPage({ kind, doc }: PlanningDocumentPageProps) {
   const Editor = PLANNING_EDITORS[kind];
   return (
     <div ref={pageRef} className="flex h-full flex-col">
-      <DocHeader kind={kind} />
+      <DocHeader kind={kind}>
+        {kind === PlanningKind.enum.screens && <ScreensViewTabs />}
+      </DocHeader>
       <DocumentLayout>
         {Editor ? (
           <Editor doc={doc} undoOrigin={undoOrigin} />
