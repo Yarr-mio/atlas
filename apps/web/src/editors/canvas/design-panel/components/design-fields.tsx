@@ -1,6 +1,6 @@
 import { RotateCcw } from 'lucide-react';
 import { type ChangeEvent, useId, useState } from 'react';
-import { useThemeHex } from '@/editors/flow/panel/hooks/theme-color';
+import { useThemeHex } from '@/editors/canvas/design-panel/hooks/theme-color';
 import { IconButton, Input } from '@/ui';
 
 export interface NumberFieldProps {

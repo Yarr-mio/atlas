@@ -46,3 +46,31 @@ export type {
   CanvasBox,
   CanvasView,
 } from '@/editors/canvas/hooks/use-canvas-view';
+export {
+  ColorField,
+  type ColorFieldProps,
+  NumberField,
+  type NumberFieldProps,
+} from '@/editors/canvas/design-panel/components/design-fields';
+export {
+  DesignSection,
+  type DesignSectionProps,
+} from '@/editors/canvas/design-panel/components/DesignSection';
+export {
+  type DesignFieldsProps,
+  DesignTextFields,
+} from '@/editors/canvas/design-panel/components/DesignTextFields';
+export {
+  DesignShapeFields,
+  type DesignShapeFieldsProps,
+} from '@/editors/canvas/design-panel/components/DesignShapeFields';
+export {
+  ALL_SHAPE_FIELDS,
+  type DesignValues,
+  type DesignWrite,
+  ShapeField,
+} from '@/editors/canvas/design-panel/lib/design-field-keys';
+export {
+  DEFAULT_OPTION,
+  optionValue,
+} from '@/editors/canvas/design-panel/lib/design-options';
