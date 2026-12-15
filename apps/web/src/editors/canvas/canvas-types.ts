@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type {
   CANVAS_EDGE_TYPE,
   CANVAS_NODE_TYPE,
+  CANVAS_STEP_EDGE_TYPE,
 } from '@/editors/canvas/canvas-config';
 
 export interface CanvasSize {
@@ -44,6 +45,14 @@ export interface CanvasSideHandles {
 /** 선 끝 연결점: 연결점 하나 또는 양옆 한 쌍 */
 export type CanvasEdgeHandle = string | CanvasSideHandles;
 
+/** 선 모양: 곡선(기본, 손잡이로 휜다) · 직각(꺾인 선) */
+export const CanvasEdgeRoute = {
+  Curve: 'curve',
+  Step: 'step',
+} as const;
+export type CanvasEdgeRoute =
+  (typeof CanvasEdgeRoute)[keyof typeof CanvasEdgeRoute];
+
 /** 편집기가 넘기는 선. 끝은 노드 id와 그 노드 안 연결점 id */
 export interface CanvasEdgeView {
   readonly id: string;
@@ -54,6 +63,7 @@ export interface CanvasEdgeView {
   readonly label?: string;
   readonly bend?: CanvasPoint;
   readonly labelAt?: number;
+  readonly route?: CanvasEdgeRoute;
 }
 
 export interface CanvasEdgeData extends Record<string, unknown> {
@@ -62,7 +72,18 @@ export interface CanvasEdgeData extends Record<string, unknown> {
   readonly labelAt: number | undefined;
 }
 
-export type CanvasFlowEdge = Edge<CanvasEdgeData, typeof CANVAS_EDGE_TYPE>;
+export type CanvasFlowEdge = Edge<
+  CanvasEdgeData,
+  typeof CANVAS_EDGE_TYPE | typeof CANVAS_STEP_EDGE_TYPE
+>;
+
+/** 캔버스 드래그 도구: 선택(빈 곳 끌기 = 범위 선택) · 손(끌기 = 화면 이동, 노드를 옮기지 않음) */
+export const CanvasPointerTool = {
+  Select: 'select',
+  Hand: 'hand',
+} as const;
+export type CanvasPointerTool =
+  (typeof CanvasPointerTool)[keyof typeof CanvasPointerTool];
 
 /** 사용자가 두 연결점을 이은 결과. 선을 만들지는 편집기가 doc-model 명령으로 정한다 */
 export interface CanvasConnection {

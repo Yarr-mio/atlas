@@ -45,27 +45,31 @@ function withLocal(
 
 /**
  * 캔버스 노드: 위치는 문서(doc-model)가 원본이고 React Flow는 controlled로 그린다.
- * 끄는 중에는 화면에만 두고, 끌기 끝 · 방향키 이동은 setCanvasRect로 문서에 쓴다
+ * 끄는 중에는 화면에만 두고, 끌기 끝 · 방향키 이동은 setCanvasRect로 문서에 쓴다.
+ * 여러 노드를 함께 옮기면 한 트랜잭션이라 실행 취소 한 번에 돌아온다
  */
 export interface CanvasNodesInput {
   doc: Y.Doc;
-  selectedId: string | null;
+  selectedIds: ReadonlySet<string>;
   handles: NodeHandles;
+  /** 그릴 노드. 기본은 위치가 있는 모든 항목 */
+  selectNodes?: (doc: Y.Doc) => CanvasNodeView[];
   origin?: unknown;
 }
 
 export function useCanvasNodes({
   doc,
-  selectedId,
+  selectedIds,
   handles,
+  selectNodes = selectCanvasNodes,
   origin,
 }: CanvasNodesInput) {
-  const views: CanvasNodeView[] = useDocSelector(doc, selectCanvasNodes);
+  const views: CanvasNodeView[] = useDocSelector(doc, selectNodes);
   const [locals, setLocals] = useState<NodeLocals>(() => new Map());
   const build = useMemo(() => createFlowNodeBuilder(), []);
   const nodes = useMemo(
-    () => build(views, locals, selectedId, handles),
-    [build, views, locals, selectedId, handles],
+    () => build(views, locals, selectedIds, handles),
+    [build, views, locals, selectedIds, handles],
   );
 
   const onNodesChange = useCallback(
@@ -75,11 +79,13 @@ export function useCanvasNodes({
       if (dimensions.length === 0 && positions.length === 0) {
         return;
       }
-      for (const change of positions) {
-        if (!change.dragging && change.position) {
-          setCanvasRect(doc, change.id, change.position, origin);
+      doc.transact(() => {
+        for (const change of positions) {
+          if (!change.dragging && change.position) {
+            setCanvasRect(doc, change.id, change.position, origin);
+          }
         }
-      }
+      }, origin);
       setLocals((current) => withLocal(current, dimensions, positions));
     },
     [doc, origin],

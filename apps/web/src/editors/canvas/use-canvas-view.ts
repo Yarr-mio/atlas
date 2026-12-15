@@ -10,7 +10,7 @@ import {
   FOCUS_DURATION_MS,
   MIN_ZOOM,
 } from '@/editors/canvas/canvas-config';
-import type { CanvasSize } from '@/editors/canvas/canvas-types';
+import type { CanvasPoint, CanvasSize } from '@/editors/canvas/canvas-types';
 
 /** 캔버스 좌표의 사각형(px) */
 export interface CanvasBox {
@@ -28,6 +28,8 @@ export interface CanvasView {
   nodeBoxes(fallback: CanvasSize): CanvasBox[];
   /** 그 자리가 다 보이지 않으면 화면을 옮겨 보여 준다(전체 보기와 같은 여백 · 최대 배율) */
   reveal(box: CanvasBox): void;
+  /** 화면 좌표(clientX · clientY) → 캔버스 좌표(예: 끌어 놓은 자리) */
+  toCanvasPoint(client: CanvasPoint): CanvasPoint;
 }
 
 const contains = (outer: CanvasBox, inner: CanvasBox): boolean =>
@@ -53,6 +55,7 @@ export function useCanvasView(ref: Ref<CanvasView> | undefined): void {
     };
     return {
       visibleBox,
+      toCanvasPoint: (client) => flow.screenToFlowPosition(client),
       nodeBoxes: (fallback) =>
         flow.getNodes().map((node) => ({
           ...node.position,

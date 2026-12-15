@@ -5,13 +5,18 @@ import {
   type NodeChangeset,
 } from '@xyflow/react';
 import { useCallback, useMemo } from 'react';
+import type { CanvasNodeView } from '@polaris/doc-model';
 import type * as Y from 'yjs';
-import { CANVAS_EDGE_TYPE } from '@/editors/canvas/canvas-config';
-import type {
-  CanvasConnection,
-  CanvasEdgeView,
-  CanvasFlowEdge,
-  CanvasFlowNode,
+import {
+  CANVAS_EDGE_TYPE,
+  CANVAS_STEP_EDGE_TYPE,
+} from '@/editors/canvas/canvas-config';
+import {
+  type CanvasConnection,
+  CanvasEdgeRoute,
+  type CanvasEdgeView,
+  type CanvasFlowEdge,
+  type CanvasFlowNode,
 } from '@/editors/canvas/canvas-types';
 import {
   type EdgeSides,
@@ -21,7 +26,7 @@ import {
 import { handlesByNode, nodeSpans } from '@/editors/canvas/flow-nodes';
 import { useCanvasNodes } from '@/editors/canvas/use-canvas-nodes';
 import {
-  type ControlledSelection,
+  type CanvasSelectionInput,
   useCanvasSelection,
 } from '@/editors/canvas/use-canvas-selection';
 import { useConnectClickGuard } from '@/editors/canvas/use-connect-click-guard';
@@ -39,9 +44,17 @@ export interface CanvasFlowInput {
   onReconnect?: (edgeId: string, connection: CanvasConnection) => void;
   /** 고른 선을 Delete · Backspace로 지운다 */
   onDeleteEdge?: (edgeId: string) => void;
-  selection?: ControlledSelection;
+  selection?: CanvasSelectionInput;
+  /** 그릴 노드. 기본은 위치가 있는 모든 항목 */
+  selectNodes?: (doc: Y.Doc) => CanvasNodeView[];
   origin?: unknown;
 }
+
+const EDGE_TYPE_OF: Readonly<Record<CanvasEdgeRoute, CanvasFlowEdge['type']>> =
+  {
+    [CanvasEdgeRoute.Curve]: CANVAS_EDGE_TYPE,
+    [CanvasEdgeRoute.Step]: CANVAS_STEP_EDGE_TYPE,
+  };
 
 function toFlowEdge(
   edge: CanvasEdgeView,
@@ -56,7 +69,7 @@ function toFlowEdge(
     target: edge.target,
     ...(sourceHandle === undefined ? {} : { sourceHandle }),
     ...(targetHandle === undefined ? {} : { targetHandle }),
-    type: CANVAS_EDGE_TYPE,
+    type: EDGE_TYPE_OF[edge.route ?? CanvasEdgeRoute.Curve],
     data: { label: edge.label ?? '', bend: edge.bend, labelAt: edge.labelAt },
     selected,
     reconnectable: selected,
@@ -75,7 +88,7 @@ const toConnection = (connection: Connection): CanvasConnection => ({
 function useFlowEdges(
   edges: readonly CanvasEdgeView[],
   nodes: readonly CanvasFlowNode[],
-  selectedId: string | null,
+  selectedIds: ReadonlySet<string>,
 ): CanvasFlowEdge[] {
   const spans = useMemo(() => nodeSpans(nodes), [nodes]);
   return useMemo(
@@ -83,28 +96,29 @@ function useFlowEdges(
       edges.map((edge) =>
         toFlowEdge(
           edge,
-          edge.id === selectedId,
+          selectedIds.has(edge.id),
           facingSides(spans.get(edge.source), spans.get(edge.target)),
         ),
       ),
-    [edges, selectedId, spans],
+    [edges, selectedIds, spans],
   );
 }
 
 /** React Flow에 넘길 노드 · 선 · 변경 처리기. 문서 쓰기와 하나 선택을 묶는다 */
 export function useCanvasFlow(input: CanvasFlowInput) {
   const { doc, edges, onConnect, onReconnect, onDeleteEdge, origin } = input;
-  const { selectedId, select, onSelectionChanges } = useCanvasSelection(
+  const { selectedIds, select, onSelectionChanges } = useCanvasSelection(
     input.selection,
   );
   const handles = useMemo(() => handlesByNode(edges), [edges]);
   const { nodes, onNodesChange } = useCanvasNodes({
     doc,
-    selectedId,
+    selectedIds,
     handles,
     origin,
+    ...(input.selectNodes ? { selectNodes: input.selectNodes } : {}),
   });
-  const flowEdges = useFlowEdges(edges, nodes, selectedId);
+  const flowEdges = useFlowEdges(edges, nodes, selectedIds);
   const cancel = useConnectionCancel();
   const guardClick = useConnectClickGuard();
   const handleNodesChange = useCallback(
