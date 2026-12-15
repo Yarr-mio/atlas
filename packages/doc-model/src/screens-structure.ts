@@ -5,7 +5,7 @@ import {
   ScreenNodeType,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
-import { itemsOf, ItemKey, type ItemMap } from './structure.ts';
+import { ItemKey, type ItemMap, itemsOf, textAt } from './structure.ts';
 
 /** 화면 설계 노드 칸 이름(@polaris/schema Screen*Item과 같다). 위치 · 크기는 ItemKey(canvas.ts) */
 export const ScreenKey = {
@@ -70,11 +70,6 @@ export function parseScreenPoints(value: unknown): ScreenPoint[] {
   });
 }
 
-export function textAt(item: ItemMap, key: string): string {
-  const value = item.get(key);
-  return typeof value === 'string' ? value : '';
-}
-
 export function numberAt(item: ItemMap, key: string): number {
   const value = item.get(key);
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
@@ -103,14 +98,6 @@ export function screenNodeRecords(doc: Y.Doc): Map<string, ScreenNodeRecord> {
     }
   }
   return records;
-}
-
-/** pos 순, 같은 pos(동시 삽입)는 id 순 */
-export function byPos(a: ScreenNodeRecord, b: ScreenNodeRecord): number {
-  if (a.pos !== b.pos) {
-    return a.pos < b.pos ? -1 : 1;
-  }
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
 export function liveScreenNode(doc: Y.Doc, id: string): ItemMap | undefined {

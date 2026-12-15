@@ -7,7 +7,6 @@ import {
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import {
-  byPos,
   numberAt,
   parseScreenPoints,
   ScreenKey,
@@ -15,9 +14,8 @@ import {
   screenNodeRecords,
   type ScreenNodeRecord,
   type ScreenPoint,
-  textAt,
 } from './screens-structure.ts';
-import { ItemKey } from './structure.ts';
+import { byPos, ItemKey, textAt } from './structure.ts';
 
 /** 화면이 그리는 노드. 위치는 부모 왼쪽 위 기준(최상위는 캔버스 기준) */
 export interface ScreenNodeView {

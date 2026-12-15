@@ -1,7 +1,7 @@
 import { IaLinkDirection } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { IaKey, isIaLink, isIaNode, liveIaNode } from './ia-structure.ts';
-import { itemsOf, ItemKey, type ItemMap } from './structure.ts';
+import { ItemKey, type ItemMap, itemsOf, textAt } from './structure.ts';
 
 /** 이동 연결(IA-8). 끝 노드가 살아 있을 때만 보인다 */
 export interface IaLinkView {
@@ -11,11 +11,6 @@ export interface IaLinkView {
   readonly title: string;
   readonly direction: IaLinkDirection;
 }
-
-const textAt = (item: ItemMap, key: string): string => {
-  const value = item.get(key);
-  return typeof value === 'string' ? value : '';
-};
 
 function toLink(id: string, item: ItemMap): IaLinkView {
   const direction = IaLinkDirection.safeParse(item.get(IaKey.Direction));

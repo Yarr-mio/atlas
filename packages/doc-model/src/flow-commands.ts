@@ -12,11 +12,10 @@ import {
   type FlowInfo,
   FlowKey,
   liveFlowItem,
-  textAt,
   typeOf,
 } from './flow-structure.ts';
 import { selectFlows } from './flow-selectors.ts';
-import { itemsOf, ItemKey } from './structure.ts';
+import { ItemKey, itemsOf, textAt } from './structure.ts';
 
 interface Point {
   readonly x: number;
