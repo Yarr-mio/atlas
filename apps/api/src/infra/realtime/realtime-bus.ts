@@ -38,7 +38,8 @@ export class RealtimeBus {
     this.listeners.set(workspaceId, set);
     return () => {
       set.delete(listener);
-      if (set.size === 0) {
+      // 리뷰(2026-12-17): 동작 바뀜. 끊기를 두 번 부르면, 그 사이 새로 생긴 같은 팀 구독 묶음까지 지웠다. 지금 묶음이 이 묶음일 때만 지운다
+      if (set.size === 0 && this.listeners.get(workspaceId) === set) {
         this.listeners.delete(workspaceId);
       }
     };
