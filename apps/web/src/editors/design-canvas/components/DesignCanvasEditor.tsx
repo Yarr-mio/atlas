@@ -183,6 +183,7 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
     ...selection,
     scope: scopeRef,
     viewRef,
+    assets,
   });
   const selecting = useSelectionTool({
     doc,
