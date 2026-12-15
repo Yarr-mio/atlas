@@ -1,58 +1,22 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
-  ASSET_TOO_LARGE_MESSAGE,
-  ASSET_TYPE_UNSUPPORTED_MESSAGE,
-  ASSET_UNVERIFIED_MESSAGE,
   type Asset,
   type AssetDownload,
-  type AssetImageRejection,
   type AssetUpload,
   type CreateAssetInput,
-  ErrorCode,
   rejectAssetImage,
 } from '@polaris/schema';
-import { createHash } from 'node:crypto';
-import { AppError } from '@/common/errors/app-error.ts';
 import { Database } from '@/infra/prisma/index.ts';
 import { OBJECT_STORAGE, type ObjectStorage } from '@/infra/storage/index.ts';
+import {
+  ASSET_REJECTIONS,
+  assetNotFound,
+  assetUnverified,
+  s3KeyOf,
+  storedBytesMatch,
+} from '@/modules/asset/asset-files.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
 import { WorkspaceAccess } from '@/modules/workspace/workspace-access.service.ts';
-
-/** 저장 구조 S-10 */
-function s3KeyOf(asset: {
-  workspaceId: string;
-  projectId: string;
-  id: string;
-}): string {
-  return `${asset.workspaceId}/${asset.projectId}/${asset.id}`;
-}
-
-const REJECTIONS: Record<AssetImageRejection, () => AppError> = {
-  type_unsupported: () =>
-    new AppError(
-      ErrorCode.AssetTypeUnsupported,
-      HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-      ASSET_TYPE_UNSUPPORTED_MESSAGE,
-    ),
-  too_large: () =>
-    new AppError(
-      ErrorCode.AssetTooLarge,
-      HttpStatus.PAYLOAD_TOO_LARGE,
-      ASSET_TOO_LARGE_MESSAGE,
-    ),
-};
-
-function sha256Hex(bytes: Uint8Array): string {
-  return createHash('sha256').update(bytes).digest('hex');
-}
-
-function assetNotFound(): AppError {
-  return new AppError(
-    ErrorCode.RequestNotFound,
-    HttpStatus.NOT_FOUND,
-    '파일을 찾을 수 없습니다.',
-  );
-}
 
 /** 프로젝트 파일: 팀원만 presigned PUT으로 올리고 presigned GET으로 받는다 */
 @Injectable()
@@ -82,7 +46,7 @@ export class AssetService {
   ): Promise<AssetUpload> {
     const rejection = rejectAssetImage(input);
     if (rejection) {
-      throw REJECTIONS[rejection]();
+      throw ASSET_REJECTIONS[rejection]();
     }
     const actor = await this.access.actorFor(ws, userId);
     const project = await this.projects.find(actor, projectKey);
@@ -142,17 +106,8 @@ export class AssetService {
     if (asset.verifiedAt) {
       return toAsset();
     }
-    const bytes = await this.storage.readObject(asset.s3Key);
-    if (
-      !bytes ||
-      bytes.byteLength !== asset.size ||
-      sha256Hex(bytes) !== asset.sha256
-    ) {
-      throw new AppError(
-        ErrorCode.AssetUnverified,
-        HttpStatus.UNPROCESSABLE_ENTITY,
-        ASSET_UNVERIFIED_MESSAGE,
-      );
+    if (!storedBytesMatch(await this.storage.readObject(asset.s3Key), asset)) {
+      throw assetUnverified();
     }
     await this.db.tenant(workspaceId).asset.update({
       where: { id: asset.id },

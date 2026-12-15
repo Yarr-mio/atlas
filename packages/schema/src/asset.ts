@@ -72,3 +72,16 @@ export const AssetDownload = z.object({
   expiresAt: z.iso.datetime(),
 });
 export type AssetDownload = z.infer<typeof AssetDownload>;
+
+/** 한 번에 다른 프로젝트로 복사할 수 있는 파일 수 */
+export const ASSET_COPY_MAX = 100;
+
+/** 같은 팀 다른 프로젝트의 파일을 요청 URL의 프로젝트로 복사한다(W06 결정 9 · AC-PE-07) */
+export const CopyAssetsInput = z.object({
+  sourceAssetIds: z.array(z.uuid()).min(1).max(ASSET_COPY_MAX),
+});
+export type CopyAssetsInput = z.infer<typeof CopyAssetsInput>;
+
+/** 원본 파일 id → 새 파일 id */
+export const CopiedAssets = z.record(z.uuid(), z.uuid());
+export type CopiedAssets = z.infer<typeof CopiedAssets>;

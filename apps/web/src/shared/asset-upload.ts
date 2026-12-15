@@ -2,6 +2,8 @@ import {
   Asset,
   AssetDownload,
   AssetUpload,
+  CopiedAssets,
+  type CopyAssetsInput,
   type CreateAssetInput,
 } from '@polaris/schema';
 import { ApiError, apiRequest } from '@/shared/api-client';
@@ -70,4 +72,16 @@ export async function assetDownloadUrl(
     AssetDownload,
   );
   return download.url;
+}
+
+/** 같은 팀 다른 프로젝트의 파일을 이 프로젝트로 복사한다(다른 프로젝트에 붙인 이미지). 원본 id → 새 id */
+export function copyAssets(
+  target: AssetTarget,
+  sourceAssetIds: readonly string[],
+): Promise<CopiedAssets> {
+  const input: CopyAssetsInput = { sourceAssetIds: [...sourceAssetIds] };
+  return apiRequest(`${assetsPath(target)}/copy`, CopiedAssets, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
 }
