@@ -3,7 +3,7 @@ import { useId } from 'react';
 import type { KeyboardEvent } from 'react';
 import { cx } from '@/ui/cx';
 import { FOCUS_RING } from '@/ui/focus';
-import { isMenuNavigationKey, nextMenuIndex } from '@/ui/menu-navigation';
+import { moveMenuFocus } from '@/ui/menu-navigation';
 import { Popover } from '@/ui/Popover';
 import type { PopoverTriggerProps } from '@/ui/Popover';
 
@@ -34,15 +34,9 @@ function focusSelectedOption(listbox: HTMLDivElement) {
   )?.focus();
 }
 
-function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
-  if (!isMenuNavigationKey(event.key)) {
-    return;
-  }
-  event.preventDefault();
-  const all = options(event.currentTarget);
-  const current = all.findIndex((option) => option === document.activeElement);
-  all[nextMenuIndex(current, all.length, event.key)]?.focus();
-}
+// 리뷰(2026-12-17): 본문을 menu-navigation의 moveMenuFocus로 옮겼다
+const moveFocus = (event: KeyboardEvent<HTMLDivElement>) =>
+  moveMenuFocus(event, OPTION_SELECTOR);
 
 /** 닫힌 상태에서 ↑ · ↓로도 연다(네이티브 select와 같게) */
 function openWithArrow(event: KeyboardEvent<HTMLButtonElement>) {

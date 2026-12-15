@@ -2,7 +2,7 @@ import { Check } from 'lucide-react';
 import { createContext, useContext } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { cx } from '@/ui/cx';
-import { isMenuNavigationKey, nextMenuIndex } from '@/ui/menu-navigation';
+import { moveMenuFocus } from '@/ui/menu-navigation';
 import { Popover } from '@/ui/Popover';
 import type { PopoverTriggerProps } from '@/ui/Popover';
 
@@ -18,15 +18,9 @@ function focusFirstItem(menu: HTMLElement) {
   menuItems(menu)[0]?.focus();
 }
 
-function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
-  if (!isMenuNavigationKey(event.key)) {
-    return;
-  }
-  event.preventDefault();
-  const items = menuItems(event.currentTarget);
-  const current = items.findIndex((item) => item === document.activeElement);
-  items[nextMenuIndex(current, items.length, event.key)]?.focus();
-}
+// 리뷰(2026-12-17): 본문을 menu-navigation의 moveMenuFocus로 옮겼다
+const moveFocus = (event: KeyboardEvent<HTMLDivElement>) =>
+  moveMenuFocus(event, ITEM_SELECTOR);
 
 export interface MenuProps {
   trigger: (props: PopoverTriggerProps) => ReactNode;
