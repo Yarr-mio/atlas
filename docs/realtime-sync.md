@@ -57,7 +57,7 @@ Yjs awareness로 커서 · 선택 · 접속자 아바타를 보낸다(`shared/co
 
 ## 6. 자주 밟은 함정
 
-- **React StrictMode 이중 마운트**: 개발 모드에서 effect · ref 콜백이 두 번 돈다. ProseMirror · CodeMirror를 ref 콜백에서 만들면 첫 인스턴스의 blur가 편집을 닫을 수 있다(W06-fix1). 편집기 테스트는 StrictMode + 실제 Hocuspocus 연결 조건으로 돌린다(`editors/*/testing`).
+- **React StrictMode 이중 마운트**: 개발 모드에서 effect · ref 콜백이 두 번 돈다. ProseMirror · CodeMirror를 ref 콜백에서 만들면 첫 인스턴스의 blur가 편집을 닫을 수 있다(정책 셀 편집기에서 실제로 났던 버그). 편집기 테스트는 StrictMode + 실제 Hocuspocus 연결 조건으로 돌린다(`editors/*/testing`).
 - **포커스 · 한글 IME**: 키 입력으로 새 입력칸을 여는 기능은 한글 조합 첫 음절이 끊길 수 있다(#126). 자동 테스트로 재현이 어려우니 사람이 Mac 한글 입력기로 확인한다.
 - **협업 테스트**: 두 사람 동작은 `editors/*/testing`의 협업 페이지(실제 provider · awareness · 공유 ⌘Z)로 확인한다. 가짜 provider로만 테스트하면 실제 연결에서만 나는 문제를 놓친다.
 - 로컬 개발 서버 콘솔에 보이는 `WebSocket is closed before the connection is established` 경고는 StrictMode 이중 연결 때문이며 정상이다.

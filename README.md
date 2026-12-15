@@ -78,11 +78,11 @@ pnpm dev                              # API :3000 · 웹 http://localhost:5173
 ### Git · PR
 
 - **main에 직접 push · force push 금지**(pre-push 훅이 막는다). 브랜치 → PR → CI 통과 → squash 머지.
-- 브랜치 이름: `<type>/<작업 키>-<slug>`. type은 `feat · fix · refactor · chore · docs · test · remove`, 작업 키는 `W06-01` · `W06-fix2` 같은 형식이다(`pr-meta` CI가 검사한다). 새 작업 묶음의 키 규칙이 필요하면 `.github/workflows/pr-meta.yml`의 패턴을 함께 고친다.
+- 브랜치 이름: `<type>/<작업 키>-<slug>`. type은 `feat · fix · refactor · chore · docs · test · remove`, 작업 키는 `W<두 자리>-<두 자리>` 형식이다(`pr-meta` CI가 검사한다). 예: `feat/W17-01-qa-model`. 형식을 바꾸려면 `.github/workflows/pr-meta.yml`의 패턴을 함께 고친다.
 - 커밋 · PR 제목: `prefix: 한국어 제목`. 본문은 `- 무엇을 / 왜` 불릿으로 쓴다. 커밋 하나는 작업 하나다.
 - PR 본문은 템플릿(`Closes #이슈` · 바꾼 것 · 테스트 · 스스로 정한 것 · 막힌 것)을 채운다.
 - 브랜치가 main보다 뒤처지면 rebase하지 말고 `git merge origin/main`으로 합친다(force push 금지 때문).
-- AI 루프는 머지를 `scripts/loop/merge.sh <PR>`로 한다. CI를 기다리고, 뒤처진 브랜치는 갱신한 뒤 squash 머지한다.
+- 머지는 CI 통과 뒤 squash로 한다. `scripts/loop/merge.sh <PR>`는 CI를 기다리고, 뒤처진 브랜치를 갱신한 뒤 머지해 준다.
 
 ### AGENTS.md
 

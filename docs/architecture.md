@@ -5,7 +5,7 @@ Atlas는 기획 → 개발 → QA 문서를 한 곳에서 함께 쓰는 **멀티
 ## 한 장 그림
 
 ```
-[브라우저: React SPA] ──REST · SSE──┐        ┌── 팀원 AI 에이전트 ── HTTPS /mcp (W14 예정)
+[브라우저: React SPA] ──REST · SSE──┐        ┌── 팀원 AI 에이전트 ── HTTPS /mcp (구현 예정)
                      ──WebSocket──┤        │
                                   ▼        ▼
                     [nginx] → [api: NestJS 프로세스 하나]
