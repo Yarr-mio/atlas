@@ -178,6 +178,18 @@ describe('화면 설계 묶기 · 풀기 · 겹침 순서', () => {
     expect(groupScreenNodes(doc, [button, memo], 'group')).toBeNull();
   });
 
+  it('⌘⌥G 프레임 안에서 묶은 프레임은 "프레임 N"이고, 최상위 화면 번호는 그대로', () => {
+    const { doc, frameA, header, button } = setup();
+    const inner = groupScreenNodes(doc, [header, button], 'frame');
+    const named = (id: string | null) =>
+      selectScreenNodes(doc).find((n) => n.id === id)?.name;
+    expect(named(inner)).toBe('프레임 1');
+    expect(selectScreenNodes(doc).find((n) => n.id === inner)?.parent).toBe(
+      frameA,
+    );
+    expect(named(add(doc, 'frame', null))).toBe('화면 3');
+  });
+
   it('⌘⇧G는 자식을 그 자리 순서대로 꺼내고 묶음을 지운다', () => {
     const { doc, frameA, header, title, button } = setup();
     const undo = undoOf(doc);
