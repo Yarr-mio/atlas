@@ -7,7 +7,7 @@ import {
   InviteCard,
   InviteUnavailableCard,
 } from '@/features/invite/components/InviteCards';
-import { ApiError } from '@/shared/api-client';
+import { ApiError, errorMessage } from '@/shared/api-client';
 import { inviteKeys } from '@/shared/query/keys';
 
 const FALLBACK_MESSAGE = '초대를 처리하지 못했습니다. 다시 시도해 주세요.';
@@ -24,9 +24,9 @@ interface Loaded {
   me: Me | null;
 }
 
-function messageOf(cause: unknown): string {
-  return cause instanceof ApiError ? cause.message : FALLBACK_MESSAGE;
-}
+// 리뷰(2026-12-17): 본문을 shared/api-client의 errorMessage로 바꿨다
+const messageOf = (cause: unknown): string =>
+  errorMessage(cause, FALLBACK_MESSAGE);
 
 function isMismatch(cause: unknown): boolean {
   return (

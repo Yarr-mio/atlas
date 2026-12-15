@@ -1,7 +1,5 @@
 import { AcceptedInvite, InvitePreview, Me } from '@polaris/schema';
-import { ApiError, apiRequest, NoContent } from '@/shared/api-client';
-
-const UNAUTHORIZED = 401;
+import { apiRequest, NoContent, nullIfUnauthorized } from '@/shared/api-client';
 
 export const inviteApi = {
   hold: (token: string) =>
@@ -15,14 +13,6 @@ export const inviteApi = {
   decline: () =>
     apiRequest('/invites/current', NoContent, { method: 'DELETE' }),
   /** 로그인 안 했으면 null */
-  me: async (): Promise<Me | null> => {
-    try {
-      return await apiRequest('/me', Me);
-    } catch (cause) {
-      if (cause instanceof ApiError && cause.status === UNAUTHORIZED) {
-        return null;
-      }
-      throw cause;
-    }
-  },
+  // 리뷰(2026-12-17): 401 → null 처리를 shared/api-client의 nullIfUnauthorized로 바꿨다(앱 틀과 같은 본문)
+  me: (): Promise<Me | null> => nullIfUnauthorized(apiRequest('/me', Me)),
 };

@@ -5,7 +5,7 @@ import {
   queryOptions,
   useSuspenseQuery,
 } from '@tanstack/react-query';
-import { ApiError, apiRequest } from '@/shared/api-client';
+import { apiRequest, nullIfUnauthorized } from '@/shared/api-client';
 import { meKeys } from '@/shared/query/keys';
 
 export interface ShellWorkspace {
@@ -23,8 +23,6 @@ export interface ShellData {
   me: ShellMe;
   workspaces: ShellWorkspace[];
 }
-
-const UNAUTHORIZED = 401;
 
 /**
  * 로그인 가드가 화면 이동마다 새로 읽고, 그 사이 바뀐 것은 SSE 무효화(workspace · membership · 재연결)와
@@ -53,18 +51,13 @@ const workspacesQuery = queryOptions({
 export async function loadShellData(
   client: QueryClient,
 ): Promise<ShellData | null> {
-  try {
-    const [me, workspaces] = await Promise.all([
+  // 리뷰(2026-12-17): 401 → null 처리를 shared/api-client의 nullIfUnauthorized로 바꿨다(초대 화면과 같은 본문)
+  return nullIfUnauthorized(
+    Promise.all([
       client.fetchQuery({ ...meQuery, staleTime: 0 }),
       client.fetchQuery({ ...workspacesQuery, staleTime: 0 }),
-    ]);
-    return { me, workspaces };
-  } catch (cause) {
-    if (cause instanceof ApiError && cause.status === UNAUTHORIZED) {
-      return null;
-    }
-    throw cause;
-  }
+    ]).then(([me, workspaces]) => ({ me, workspaces })),
+  );
 }
 
 /** 로그인 가드 아래에서 나와 내 팀. 가드가 캐시를 채워 두므로 기다리지 않는다 */

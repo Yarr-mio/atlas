@@ -4,7 +4,8 @@ import {
   Me,
   type UpdateMeInput,
 } from '@polaris/schema';
-import { apiRequest, NoContent } from '@/features/auth';
+// 리뷰(2026-12-17): features/auth가 다시 내보내던 api-client를 지우고 다른 기능처럼 shared에서 바로 가져온다
+import { apiRequest, NoContent } from '@/shared/api-client';
 
 export const accountApi = {
   me: () => apiRequest('/me', Me),

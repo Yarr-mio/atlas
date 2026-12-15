@@ -1,6 +1,6 @@
 import { EmailLoginResult } from '@polaris/schema';
 import { useCallback, useState } from 'react';
-import { ApiError, apiRequest, NoContent } from '@/shared/api-client';
+import { apiRequest, errorMessage, NoContent } from '@/shared/api-client';
 
 const SEND_PATH = '/auth/email/code';
 const VERIFY_PATH = '/auth/email/verify';
@@ -28,7 +28,8 @@ export function useEmailLogin(onComplete: (redirectTo: string) => void) {
     try {
       await task();
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : FALLBACK_ERROR);
+      // 리뷰(2026-12-17): 실패 문구 고르기를 shared/api-client의 errorMessage로 바꿨다
+      setError(errorMessage(cause, FALLBACK_ERROR));
     } finally {
       setPending(false);
     }

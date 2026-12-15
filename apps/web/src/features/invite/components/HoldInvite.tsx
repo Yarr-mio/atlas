@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { inviteApi } from '@/features/invite/api/api';
 import { InviteUnavailableCard } from '@/features/invite/components/InviteCards';
-import { ApiError } from '@/shared/api-client';
+import { errorMessage } from '@/shared/api-client';
 
 const FALLBACK_MESSAGE = '초대를 열지 못했습니다. 링크를 다시 확인해 주세요.';
 
@@ -19,10 +19,9 @@ export function HoldInvite({ token, onHeld, onHome }: HoldInviteProps) {
     inviteApi
       .hold(token)
       .then(onHeld)
+      // 리뷰(2026-12-17): 실패 문구 고르기를 shared/api-client의 errorMessage로 바꿨다
       .catch((cause: unknown) =>
-        setMessage(
-          cause instanceof ApiError ? cause.message : FALLBACK_MESSAGE,
-        ),
+        setMessage(errorMessage(cause, FALLBACK_MESSAGE)),
       );
   }, [token, onHeld]);
 

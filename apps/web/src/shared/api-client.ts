@@ -1,7 +1,13 @@
 /** 웹 주소 아래 API 경로 (개발 서버 프록시 · 운영 리버스 프록시) */
 export const API_BASE = '/api';
 
-const NO_CONTENT = 204;
+// 리뷰(2026-12-17): 기능 · 테스트 가짜 서버가 각자 두던 401 · 404 · 204 상수를 여기 한 벌로 모았다
+/** 화면이 따로 다루는 HTTP 상태 */
+export const HttpStatus = {
+  NoContent: 204,
+  Unauthorized: 401,
+  NotFound: 404,
+} as const;
 const JSON_TYPE = 'application/json';
 
 /** problem 응답(RFC 9457)을 담은 에러 */
@@ -50,8 +56,29 @@ export async function apiRequest<T>(
     throw await toApiError(response);
   }
   return schema.parse(
-    response.status === NO_CONTENT ? undefined : await response.json(),
+    response.status === HttpStatus.NoContent
+      ? undefined
+      : await response.json(),
   );
+}
+
+// 리뷰(2026-12-17): 같은 꼴로 4벌이던 "ApiError면 서버 문구, 아니면 기본 문구"와, 2벌이던 "401이면 null"을 모았다
+/** 보여 줄 실패 문구: 서버가 준 문구, 아니면 fallback */
+export const errorMessage = (cause: unknown, fallback: string): string =>
+  cause instanceof ApiError ? cause.message : fallback;
+
+/** 로그인 안 했으면(401) null. 다른 실패는 그대로 던진다 */
+export async function nullIfUnauthorized<T>(
+  request: Promise<T>,
+): Promise<T | null> {
+  try {
+    return await request;
+  } catch (cause) {
+    if (cause instanceof ApiError && cause.status === HttpStatus.Unauthorized) {
+      return null;
+    }
+    throw cause;
+  }
 }
 
 /** 본문 없는 응답(204)용 */

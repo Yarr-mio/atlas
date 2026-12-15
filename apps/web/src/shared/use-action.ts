@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ApiError } from '@/shared/api-client';
+import { errorMessage } from '@/shared/api-client';
 
 const FALLBACK_MESSAGE = '요청을 처리하지 못했습니다. 다시 시도해 주세요.';
 
@@ -16,9 +16,8 @@ export function useAction(onDone: () => void) {
         await action();
         onDone();
       } catch (cause) {
-        setMessage(
-          cause instanceof ApiError ? cause.message : FALLBACK_MESSAGE,
-        );
+        // 리뷰(2026-12-17): 실패 문구 고르기를 shared/api-client의 errorMessage로 바꿨다
+        setMessage(errorMessage(cause, FALLBACK_MESSAGE));
       } finally {
         setBusy(false);
       }
