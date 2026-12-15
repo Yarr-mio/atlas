@@ -4,13 +4,14 @@ import {
   CanvasDropZone,
   CanvasHandle,
   CanvasHandleSide,
+  flowWebFont,
+  textStyle,
 } from '@/editors/canvas';
 import { useFlowEditor } from '@/editors/flow/hooks/flow-editor-context';
 import { FlowPlaceTool } from '@/editors/flow/lib/flow-tools';
 import { LabelEditor } from '@/editors/flow/components/LabelEditor';
 import { StepBar } from '@/editors/flow/components/StepBar';
 import { StepShape } from '@/editors/flow/components/StepShape';
-import { flowWebFont, textStyle } from '@/editors/flow/lib/step-design-style';
 import { useWebFont } from '@/shared/fonts';
 import { cx } from '@/ui';
 

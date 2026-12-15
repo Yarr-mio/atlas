@@ -13,7 +13,10 @@ import {
   ConnectionNotices,
   PresenceAvatars,
 } from '@/features/document-presence';
-import { PlanningDocumentPage } from '@/features/planning-document';
+import {
+  parsePlanningSearch,
+  PlanningDocumentPage,
+} from '@/features/planning-document';
 import { ProjectSettingsPage, usePlanningDocument } from '@/features/project';
 import { TrashPage } from '@/features/trash';
 import { UnviewableDocument } from '@/features/unviewable-document';
@@ -64,6 +67,7 @@ export const planningRoute = createRoute({
   getParentRoute: () => projectRoute,
   path: 'planning/$kind',
   staticData: { area: 'planning', crumb: AREA_TITLE.planning },
+  validateSearch: parsePlanningSearch,
   beforeLoad: ({ params }) => {
     if (!isPlanningKind(params.kind)) {
       notFound({ throw: true });

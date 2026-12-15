@@ -1,0 +1,134 @@
+import { z } from 'zod';
+import { DocItem, DocumentContent } from './document.ts';
+import { FlowStepDesign } from './flow.ts';
+
+/**
+ * 화면 설계 레이어 노드 종류(CV-1 도구 모음과 같다). 프레임 · 그룹은 자식을 담고,
+ * 직선 · 화살표 · 자유선도 연결선이 아닌 노드다
+ */
+export const ScreenNodeType = z.enum([
+  'frame',
+  'group',
+  'rectangle',
+  'ellipse',
+  'diamond',
+  'line',
+  'arrow',
+  'freehand',
+  'text',
+  'image',
+]);
+export type ScreenNodeType = z.infer<typeof ScreenNodeType>;
+
+/** 자식을 담을 수 있는 종류. 프레임은 자식을 자기 영역으로 자르고 그룹은 묶기만 한다 */
+export const SCREEN_CONTAINER_TYPES: ReadonlySet<ScreenNodeType> = new Set([
+  ScreenNodeType.enum.frame,
+  ScreenNodeType.enum.group,
+]);
+
+/** 점 목록으로 그리는 종류 */
+export const SCREEN_STROKE_TYPES: ReadonlySet<ScreenNodeType> = new Set([
+  ScreenNodeType.enum.line,
+  ScreenNodeType.enum.arrow,
+  ScreenNodeType.enum.freehand,
+]);
+
+/**
+ * 디자인 속성(CV-30): 사용자 흐름 단계(FL-8)와 같은 칸 + 이미지 분류. 칸마다 따로라 동시 편집이 합쳐진다.
+ * 없으면 종류별 기본 모양
+ */
+export const ScreenNodeDesign = FlowStepDesign.extend({
+  imageCategory: z.string().optional(),
+});
+export type ScreenNodeDesign = z.infer<typeof ScreenNodeDesign>;
+export type ScreenNodeDesignKey = keyof ScreenNodeDesign;
+export const SCREEN_NODE_DESIGN_KEYS = ScreenNodeDesign.keyof().options;
+
+const NUMBER = String.raw`-?\d+(?:\.\d+)?`;
+const POINT = `${NUMBER},${NUMBER}`;
+
+/** 선 점 목록: 노드 왼쪽 위 기준 "x,y x,y …"(SVG polyline 형식), 두 점 이상 */
+export const ScreenPoints = z
+  .string()
+  .regex(new RegExp(`^${POINT}(?: ${POINT})+$`));
+
+const Coordinate = z.number().finite();
+const Extent = z.number().min(0).finite();
+
+/**
+ * 모든 노드 공통 칸. parent가 null이면 최상위, 위치(x · y)는 부모 왼쪽 위 기준(최상위는 캔버스 기준).
+ * 형제 순서는 공통 pos 순 = 그리는 순서(뒤 → 앞)
+ */
+const Node = {
+  name: z.string(),
+  parent: z.uuid().nullable(),
+  x: Coordinate,
+  y: Coordinate,
+  width: Extent,
+  height: Extent,
+  ...ScreenNodeDesign.shape,
+};
+
+/** 프레임만: 화면 ID · 화면 경로 · 시작 화면(CV-31). 시작 화면이 여럿이면 레이어 순서 첫 프레임만 시작이다 */
+export const ScreenFrameItem = DocItem.extend({
+  type: z.literal(ScreenNodeType.enum.frame),
+  ...Node,
+  screenId: z.string().optional(),
+  screenPath: z.string().optional(),
+  start: z.boolean().optional(),
+});
+
+export const ScreenGroupItem = DocItem.extend({
+  type: z.literal(ScreenNodeType.enum.group),
+  ...Node,
+});
+
+export const ScreenShapeItem = DocItem.extend({
+  type: z.enum([
+    ScreenNodeType.enum.rectangle,
+    ScreenNodeType.enum.ellipse,
+    ScreenNodeType.enum.diamond,
+  ]),
+  ...Node,
+});
+
+export const ScreenStrokeItem = DocItem.extend({
+  type: z.enum([
+    ScreenNodeType.enum.line,
+    ScreenNodeType.enum.arrow,
+    ScreenNodeType.enum.freehand,
+  ]),
+  ...Node,
+  points: ScreenPoints,
+});
+
+export const ScreenTextItem = DocItem.extend({
+  type: z.literal(ScreenNodeType.enum.text),
+  ...Node,
+  text: z.string(),
+});
+
+/** 이미지: 올린 파일(asset). 올리기 전 자리는 asset이 없다 */
+export const ScreenImageItem = DocItem.extend({
+  type: z.literal(ScreenNodeType.enum.image),
+  ...Node,
+  asset: z.uuid().optional(),
+});
+
+export const ScreenItem = z.discriminatedUnion('type', [
+  ScreenFrameItem,
+  ScreenGroupItem,
+  ScreenShapeItem,
+  ScreenStrokeItem,
+  ScreenTextItem,
+  ScreenImageItem,
+]);
+export type ScreenItem = z.infer<typeof ScreenItem>;
+
+/**
+ * 화면 설계 문서 JSON. 저장 때 이것으로 검증한다(S-6). 부모가 살아 있는 프레임 · 그룹인지는 동시 편집으로
+ * 어긋날 수 있어 선택 함수가 고친다. 한도는 문서 크기(명세 14절 LB-4)뿐이다
+ */
+export const ScreenDocumentContent = DocumentContent.extend({
+  items: z.record(z.uuid(), ScreenItem),
+});

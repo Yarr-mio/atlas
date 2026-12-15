@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { DOC_SCHEMA_VERSION } from './document.ts';
+import { PLANNING_CONTENT } from './planning-content.ts';
+import { ScreenDocumentContent, ScreenNodeType } from './screens.ts';
+
+const FRAME = '00000000-0000-4000-8000-000000000001';
+const CHILD = '00000000-0000-4000-8000-000000000002';
+
+type Fields = Record<string, unknown>;
+
+function node(type: string, extra: Fields = {}): Fields {
+  return {
+    type,
+    name: '',
+    parent: null,
+    x: 0,
+    y: 0,
+    width: 100,
+    height: 40,
+    pos: 'a0',
+    ...extra,
+  };
+}
+
+const TYPE_FIELDS: Readonly<Record<ScreenNodeType, Fields>> = {
+  frame: { screenId: 'SCR-010', screenPath: '/jobs', start: true },
+  group: {},
+  rectangle: { fill: '#1F5C4A', cornerRadius: 8 },
+  ellipse: {},
+  diamond: {},
+  line: { points: '0,0 100,40' },
+  arrow: { points: '0,40 100,0' },
+  freehand: { points: '0,0 10.5,3 20,-1.25' },
+  text: { text: '공고 상세', fontSize: 14, textAlign: 'left' },
+  image: {
+    asset: '00000000-0000-4000-8000-0000000000a1',
+    imageCategory: '사진',
+  },
+};
+
+function content(items: Record<string, Fields>) {
+  return {
+    meta: { schemaVersion: DOC_SCHEMA_VERSION },
+    items,
+    links: {},
+  };
+}
+
+describe('화면 설계 문서 검증 (S-6)', () => {
+  it('열 가지 노드 종류를 공통 칸 + 종류별 칸으로 받는다', () => {
+    for (const type of ScreenNodeType.options) {
+      const doc = content({ [FRAME]: node(type, TYPE_FIELDS[type]) });
+      expect(ScreenDocumentContent.safeParse(doc).success, type).toBe(true);
+    }
+  });
+
+  it('화면 설계 종류의 저장 검증으로 등록돼 있다', () => {
+    const doc = content({
+      [FRAME]: node('frame'),
+      [CHILD]: node('rectangle', { parent: FRAME, pos: 'a1' }),
+    });
+    expect(PLANNING_CONTENT.screens.safeParse(doc).success).toBe(true);
+    expect(
+      PLANNING_CONTENT.screens.safeParse(content({ [FRAME]: { title: 'x' } }))
+        .success,
+    ).toBe(false);
+  });
+
+  it('선 종류는 두 점 이상, 크기는 음수가 아니고, 색은 #RRGGBB다', () => {
+    const bad: Fields[] = [
+      node('line', { points: '0,0' }),
+      node('arrow', { points: '0,0 a,b' }),
+      node('freehand'),
+      node('rectangle', { width: -1 }),
+      node('rectangle', { fill: 'red' }),
+      node('text'),
+      node('frame', { parent: 'not-a-uuid' }),
+    ];
+    for (const item of bad) {
+      expect(
+        ScreenDocumentContent.safeParse(content({ [FRAME]: item })).success,
+        JSON.stringify(item),
+      ).toBe(false);
+    }
+  });
+});

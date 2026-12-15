@@ -54,18 +54,23 @@ export const CanvasEdgeRoute = {
 export type CanvasEdgeRoute =
   (typeof CanvasEdgeRoute)[keyof typeof CanvasEdgeRoute];
 
-/** 편집기가 넘기는 선. 끝은 노드 id와 그 노드 안 연결점 id */
+/** 편집기가 넘기는 선(CanvasEdgeOptions.edges). 끝은 노드 id와 그 노드 안 연결점 id. [ ]는 쓰는 편집기 */
 export interface CanvasEdgeView {
   readonly id: string;
   readonly source: string;
+  /** 양옆 한 쌍(CanvasSideHandles)은 [정책] */
   readonly sourceHandle?: CanvasEdgeHandle;
   readonly target: string;
   readonly targetHandle?: CanvasEdgeHandle;
+  /** [IA · 정책 · 흐름] */
   readonly label?: string;
+  /** [정책 · 흐름] */
   readonly bend?: CanvasPoint;
+  /** [정책] */
   readonly labelAt?: number;
+  /** 없으면 곡선. 직각 · 부드러운 선은 [흐름] */
   readonly route?: CanvasEdgeRoute;
-  /** 양 끝 모두 화살표(양방향, IA-8) */
+  /** 양 끝 모두 화살표(양방향, IA-8) [IA] */
   readonly bothWays?: boolean;
 }
 

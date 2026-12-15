@@ -38,4 +38,8 @@ export const PLANNING_EDITORS: Partial<Record<PlanningKind, PlanningEditor>> = {
     () => import('@/editors/flow'),
     (module) => module.FlowEditor,
   ),
+  screens: lazyEditor(
+    () => import('@/features/planning-document/components/ScreensDocument'),
+    (module) => module.ScreensDocument,
+  ),
 };

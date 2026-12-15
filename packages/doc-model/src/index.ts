@@ -228,3 +228,27 @@ export {
   deletePolicyTable,
   updatePolicyTable,
 } from './policy-table-commands.ts';
+export {
+  addScreenNode,
+  type AddScreenNodeInput,
+  deleteScreenNodes,
+  SCREEN_NODE_LABEL,
+  type ScreenNodePatch,
+  type ScreenRect,
+  setScreenNodeRect,
+  setStartScreen,
+  updateScreenNode,
+} from './screens-commands.ts';
+export {
+  canSetScreenParent,
+  setScreenNodeOrder,
+  setScreenNodeParent,
+} from './screens-tree-commands.ts';
+export type { ScreenPoint } from './screens-structure.ts';
+export {
+  screenAbsolutePosition,
+  screenDescendants,
+  type ScreenNodeView,
+  selectScreenNodes,
+  selectStoryboardFrames,
+} from './screens-tree.ts';

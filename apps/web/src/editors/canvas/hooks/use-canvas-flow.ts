@@ -7,6 +7,7 @@ import {
 import type { CanvasNodeView } from '@polaris/doc-model';
 import { useCallback, useMemo } from 'react';
 import type * as Y from 'yjs';
+import type { CanvasNodeInput } from '@/editors/canvas/lib/canvas-options';
 import {
   CANVAS_EDGE_TYPE,
   CANVAS_STEP_EDGE_TYPE,
@@ -48,7 +49,9 @@ export interface CanvasFlowInput {
   onDeleteEdge?: (edgeId: string) => void;
   selection?: CanvasSelectionInput;
   /** 그릴 노드. 기본은 위치가 있는 모든 항목 */
-  selectNodes?: (doc: Y.Doc) => CanvasNodeView[];
+  selectNodes?: (doc: Y.Doc) => readonly CanvasNodeInput[];
+  /** 레이어 트리로 그린다 */
+  layered?: boolean;
   origin?: unknown;
 }
 
@@ -128,6 +131,7 @@ function useFlowNodes(
     handles,
     origin,
     ...(input.selectNodes ? { selectNodes: input.selectNodes } : {}),
+    ...(input.layered ? { layered: true } : {}),
   });
 }
 

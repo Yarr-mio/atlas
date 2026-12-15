@@ -1,4 +1,3 @@
-import type { CanvasNodeView } from '@polaris/doc-model';
 import type { Dimensions, XYPosition } from '@xyflow/react';
 import {
   CANVAS_DRAG_HANDLE_CLASS,
@@ -9,7 +8,9 @@ import type {
   CanvasFlowNode,
   CanvasSize,
 } from '@/editors/canvas/lib/canvas-types';
+import type { CanvasNodeInput } from '@/editors/canvas/lib/canvas-options';
 import { handleIds, type NodeSpan } from '@/editors/canvas/lib/edge-sides';
+import { type LayerBox, layerClips } from '@/editors/canvas/lib/layer-clip';
 
 /** 문서에 없는, 이 화면에만 있는 노드 상태 */
 export interface NodeLocal {
@@ -64,18 +65,39 @@ export function nodeSpans(
   return spans;
 }
 
-function storedSize(view: CanvasNodeView): CanvasSize | undefined {
+function storedSize(view: CanvasNodeInput): CanvasSize | undefined {
   return view.width === undefined || view.height === undefined
     ? undefined
     : { width: view.width, height: view.height };
 }
 
-function toFlowNode(
-  view: CanvasNodeView,
-  local: NodeLocal | undefined,
-  selected: boolean,
-  handles: readonly string[],
-): CanvasFlowNode {
+/** 레이어 트리(layered)에서만 붙는 것: 부모 · 겹침 순서 · 프레임 자르기 */
+interface NodeLayer {
+  readonly parentId?: string;
+  readonly zIndex: number;
+  readonly clip?: string;
+}
+
+interface NodeState {
+  readonly local: NodeLocal | undefined;
+  readonly selected: boolean;
+  readonly handles: readonly string[];
+  readonly layer: NodeLayer | undefined;
+}
+
+function layerFields(layer: NodeLayer | undefined) {
+  if (!layer) {
+    return {};
+  }
+  return {
+    zIndex: layer.zIndex,
+    ...(layer.parentId === undefined ? {} : { parentId: layer.parentId }),
+    ...(layer.clip === undefined ? {} : { style: { clipPath: layer.clip } }),
+  };
+}
+
+function toFlowNode(view: CanvasNodeInput, state: NodeState): CanvasFlowNode {
+  const { local, selected, handles, layer } = state;
   const size = storedSize(view);
   return {
     id: view.id,
@@ -87,6 +109,7 @@ function toFlowNode(
     dragHandle: `.${CANVAS_DRAG_HANDLE_CLASS}`,
     ...(size ?? {}),
     ...(local?.measured ? { measured: local.measured } : {}),
+    ...layerFields(layer),
   };
 }
 
@@ -94,15 +117,58 @@ function sameSize(a?: Partial<CanvasSize>, b?: Partial<CanvasSize>): boolean {
   return a?.width === b?.width && a?.height === b?.height;
 }
 
+function sameLayer(a: CanvasFlowNode, b: CanvasFlowNode): boolean {
+  return (
+    a.parentId === b.parentId &&
+    a.zIndex === b.zIndex &&
+    a.style?.clipPath === b.style?.clipPath
+  );
+}
+
 function sameNode(a: CanvasFlowNode, b: CanvasFlowNode): boolean {
   return (
     a.position.x === b.position.x &&
     a.position.y === b.position.y &&
     a.selected === b.selected &&
+    sameLayer(a, b) &&
     sameSize(a.data.size, b.data.size) &&
     sameSize(a.measured, b.measured) &&
     a.data.handles.join() === b.data.handles.join()
   );
+}
+
+/** 레이어 트리 노드마다 부모 · 겹침 순서(배열 자리) · 자르기 */
+function layersOf(
+  views: readonly CanvasNodeInput[],
+  locals: NodeLocals,
+): ReadonlyMap<string, NodeLayer> {
+  const boxes: LayerBox[] = views.map((view) => ({
+    ...view,
+    ...locals.get(view.id)?.dragging,
+  }));
+  const clips = layerClips(boxes);
+  return new Map(
+    views.map((view, zIndex) => {
+      const clip = clips.get(view.id);
+      return [
+        view.id,
+        {
+          zIndex,
+          ...(view.parent === undefined ? {} : { parentId: view.parent }),
+          ...(clip === undefined ? {} : { clip }),
+        },
+      ];
+    }),
+  );
+}
+
+export interface FlowNodeBuildInput {
+  readonly views: readonly CanvasNodeInput[];
+  readonly locals: NodeLocals;
+  readonly selected: ReadonlySet<string>;
+  readonly handles: NodeHandles;
+  /** 레이어 트리로 그린다(CanvasNodeOptions.layered) */
+  readonly layered: boolean;
 }
 
 /**
@@ -111,20 +177,22 @@ function sameNode(a: CanvasFlowNode, b: CanvasFlowNode): boolean {
  */
 export function createFlowNodeBuilder() {
   let previous = new Map<string, CanvasFlowNode>();
-  return (
-    views: readonly CanvasNodeView[],
-    locals: NodeLocals,
-    selected: ReadonlySet<string>,
-    handles: NodeHandles,
-  ): CanvasFlowNode[] => {
+  return ({
+    views,
+    locals,
+    selected,
+    handles,
+    layered,
+  }: FlowNodeBuildInput): CanvasFlowNode[] => {
+    const layers = layered ? layersOf(views, locals) : undefined;
     const next = new Map<string, CanvasFlowNode>();
     const nodes = views.map((view) => {
-      const built = toFlowNode(
-        view,
-        locals.get(view.id),
-        selected.has(view.id),
-        handles.get(view.id) ?? NO_HANDLES,
-      );
+      const built = toFlowNode(view, {
+        local: locals.get(view.id),
+        selected: selected.has(view.id),
+        handles: handles.get(view.id) ?? NO_HANDLES,
+        layer: layers?.get(view.id),
+      });
       const kept = previous.get(view.id);
       const node = kept && sameNode(kept, built) ? kept : built;
       next.set(view.id, node);

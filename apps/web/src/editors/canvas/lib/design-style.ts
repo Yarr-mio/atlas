@@ -46,7 +46,7 @@ const defined = (style: CSSProperties): CSSProperties =>
     Object.entries(style).filter(([, value]) => value !== undefined),
   );
 
-/** 모양 칸(채우기 · 불투명도 · 선 색 · 두께 · 스타일) → 도형 SVG 스타일. 없는 칸은 테마 기본 */
+/** 모양 칸(채우기 · 불투명도 · 선 색 · 두께 · 스타일) → 도형 SVG 스타일. 없는 칸은 테마 기본 [흐름 · 디자인] */
 export function shapeStyle(design: FlowStepDesign): CSSProperties {
   const width = design.strokeWidth ?? DEFAULT_STROKE_WIDTH;
   const dash = DASH[design.strokeStyle ?? 'solid'];
@@ -60,7 +60,7 @@ export function shapeStyle(design: FlowStepDesign): CSSProperties {
   });
 }
 
-/** 텍스트 칸(글꼴 · 굵기 · 크기 · 행간 · 자간 · 색 · 정렬) → 단계 이름 스타일 */
+/** 텍스트 칸(글꼴 · 굵기 · 크기 · 행간 · 자간 · 색 · 정렬) → 글자 스타일 [흐름 · 디자인] */
 export function textStyle(design: FlowStepDesign): CSSProperties {
   return defined({
     fontFamily: design.font ? fontFamily(design.font) : undefined,

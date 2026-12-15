@@ -1,0 +1,80 @@
+import type { CanvasNodeInput } from '@/editors/canvas/lib/canvas-options';
+import type { CanvasPoint } from '@/editors/canvas/lib/canvas-types';
+
+interface Rect {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+/** 지금 자리의 레이어 노드: 위치는 부모 기준(끄는 중이면 끄는 자리) */
+export type LayerBox = Pick<
+  CanvasNodeInput,
+  'id' | 'parent' | 'clipsChildren' | 'width' | 'height'
+> &
+  CanvasPoint;
+
+/** 부모 왼쪽 위 기준 위치 → 캔버스 기준 영역 */
+function absoluteRect(box: LayerBox, parent: Rect | undefined): Rect {
+  const left = (parent?.left ?? 0) + box.x;
+  const top = (parent?.top ?? 0) + box.y;
+  return {
+    left,
+    top,
+    right: left + (box.width ?? 0),
+    bottom: top + (box.height ?? 0),
+  };
+}
+
+function intersect(a: Rect | undefined, b: Rect): Rect {
+  return a
+    ? {
+        left: Math.max(a.left, b.left),
+        top: Math.max(a.top, b.top),
+        right: Math.min(a.right, b.right),
+        bottom: Math.min(a.bottom, b.bottom),
+      }
+    : b;
+}
+
+/**
+ * 노드 상자 기준 inset. 음수는 상자 밖으로 그만큼 더 보인다는 뜻이라, 선택 테두리 · 선 두께처럼
+ * 상자 밖에 그려지는 것도 정확히 프레임 가장자리에서 잘린다
+ */
+function insetOf(box: Rect, clip: Rect): string {
+  const top = clip.top - box.top;
+  const right = box.right - clip.right;
+  const bottom = box.bottom - clip.bottom;
+  const left = clip.left - box.left;
+  return `inset(${top}px ${right}px ${bottom}px ${left}px)`;
+}
+
+/**
+ * 노드 id → CSS clip-path. 자식을 자르는 조상(프레임)들의 영역이 겹친 곳 밖을 잘라 낸다.
+ * React Flow는 자식 노드를 부모 DOM 안에 두지 않으므로 overflow 대신 노드마다 자른다.
+ * boxes는 부모가 자식보다 앞에 와야 한다. 자르는 조상이 없는 노드는 없다
+ */
+export function layerClips(
+  boxes: readonly LayerBox[],
+): ReadonlyMap<string, string> {
+  const rects = new Map<string, Rect>();
+  const clipFor = new Map<string, Rect | undefined>();
+  const clips = new Map<string, string>();
+  const ofParent = <T>(map: ReadonlyMap<string, T>, box: LayerBox) =>
+    box.parent === undefined ? undefined : map.get(box.parent);
+  for (const box of boxes) {
+    const rect = absoluteRect(box, ofParent(rects, box));
+    rects.set(box.id, rect);
+    const inherited = ofParent(clipFor, box);
+    const inset = inherited ? insetOf(rect, inherited) : undefined;
+    if (inset) {
+      clips.set(box.id, inset);
+    }
+    clipFor.set(
+      box.id,
+      box.clipsChildren ? intersect(inherited, rect) : inherited,
+    );
+  }
+  return clips;
+}
