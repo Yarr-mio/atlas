@@ -1,0 +1,44 @@
+import { RequirementPicker } from '@/editors/storyboard/components/RequirementPicker';
+import type { CardRequirement } from '@/editors/storyboard/lib/storyboard-cards';
+import { requirementLabel } from '@/editors/storyboard/lib/storyboard-types';
+import { Badge } from '@/ui';
+
+export interface CardFooterProps {
+  frameId: string;
+  screenName: string;
+  requirements: readonly CardRequirement[];
+}
+
+/**
+ * 카드 아래(SB-1): 이어진 요구사항 칩 · 기능 칩 자리 · `＋ 기능 연결`, 오른쪽에 개발 담당 · 개발 문서 상태 자리
+ * (W12 전까지 "담당 없음 · 개발 문서 없음")
+ */
+export function CardFooter({
+  frameId,
+  screenName,
+  requirements,
+}: CardFooterProps) {
+  return (
+    <footer className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3">
+      <ul
+        aria-label="연결된 기능 · 요구사항"
+        className="flex flex-1 flex-wrap gap-1"
+      >
+        {requirements.map(({ requirement }) => (
+          <li key={requirement.id}>
+            <Badge tone="neutral">{requirementLabel(requirement)}</Badge>
+          </li>
+        ))}
+      </ul>
+      <p className="flex gap-2 text-caption text-text-tertiary">
+        <span>개발</span>
+        <span>담당 없음 · 개발 문서 없음</span>
+      </p>
+      <RequirementPicker
+        frameId={frameId}
+        screenName={screenName}
+        linked={requirements}
+      />
+    </footer>
+  );
+}

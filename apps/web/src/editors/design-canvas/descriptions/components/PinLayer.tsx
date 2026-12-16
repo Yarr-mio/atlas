@@ -1,14 +1,13 @@
 import { pinLabel, type ScreenNodeView } from '@polaris/doc-model';
 import { useViewport } from '@xyflow/react';
 import { useDescriptionsContext } from '@/editors/design-canvas/descriptions/hooks/descriptions-context';
-import { pinPlaces } from '@/editors/design-canvas/descriptions/lib/pin-place';
+import {
+  PIN_GAP,
+  PIN_STEP,
+  pinPlaces,
+} from '@/editors/design-canvas/descriptions/lib/pin-place';
 import { PIN_ATTRIBUTE } from '@/editors/design-canvas/lib/pin-attribute';
 import { cx } from '@/ui';
-
-/** 핀과 요소 모서리 사이 틈(화면 px). 핀이 선택 손잡이 · 요소 내용을 가리지 않는다 */
-const PIN_GAP = 4;
-/** 한 요소의 핀 사이 거리(화면 px, 핀 지름 20 + 틈 4) */
-const PIN_STEP = 24;
 
 export interface PinLayerProps {
   /** 끄는 중 미리보기를 덮은 노드(핀이 요소를 따라 움직인다) */

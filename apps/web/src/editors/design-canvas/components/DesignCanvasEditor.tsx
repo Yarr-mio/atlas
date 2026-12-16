@@ -26,6 +26,10 @@ import {
   useImageUrlResolver,
 } from '@/editors/design-canvas/hooks/image-url-context';
 import { useDesignSelection } from '@/editors/design-canvas/hooks/use-design-selection';
+import {
+  type FocusRequestProps,
+  useFocusRequest,
+} from '@/editors/design-canvas/hooks/use-focus-request';
 import { LayerPanel } from '@/editors/design-canvas/layers';
 import { toCanvasNodes } from '@/editors/design-canvas/lib/canvas-nodes';
 import { ScreenPanel, ScreenPanelContext } from '@/editors/design-canvas/panel';
@@ -50,7 +54,8 @@ import type { AssetTarget } from '@/shared/asset-upload';
 import { useDocSelector } from '@/shared/collab';
 import type { UndoOrigin } from '@/shared/undo';
 
-export interface DesignCanvasEditorProps {
+/** focus: 열 때 할 일(스토리보드에서 넘어옴, SB-4 · 5 · 9). 처음 열 때 그 화면에 맞추고 한 번 고른다 */
+export interface DesignCanvasEditorProps extends FocusRequestProps {
   doc: Y.Doc;
   undoOrigin: UndoOrigin;
   /** 이미지를 올리고 보여 줄 프로젝트(CV-4). 없으면 이미지를 넣지 않고 자리만 그린다 */
@@ -81,6 +86,8 @@ interface EditorCanvasProps {
   preview: ReactNode;
   /** 번호 핀 도구로 누른 요소에 디스크립션을 붙인다(DS-2) */
   onPin: (nodeId: string) => void;
+  /** 처음 열 때 맞출 노드. 없으면 전체 */
+  initialFitIds: readonly string[] | undefined;
 }
 
 /** 공통 캔버스 + 도구 화면. 레이어 열 · 패널과 같은 선택을 쓴다 */
@@ -97,6 +104,7 @@ function EditorCanvas({
   commands,
   preview,
   onPin,
+  initialFitIds,
 }: EditorCanvasProps) {
   const selectNodes = useCallback(() => toCanvasNodes(shown), [shown]);
   return (
@@ -112,6 +120,7 @@ function EditorCanvas({
         onSelectedIdsChange={selection.setSelected}
         keepSelectionVisible
         zoomPosition="top-left"
+        {...(initialFitIds ? { initialFitIds } : {})}
         viewRef={viewRef}
         {...tools.tool.pointerProps}
         panels={
@@ -261,6 +270,7 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
   const editor = useDesignEditor(props);
   const { nodes, byId, selection, tools, commands, descriptions } = editor;
   const { scopeRef, viewRef, pickerRef } = editor.refs;
+  const initialFit = useFocusRequest(props, editor);
   const preview = useFlowPreviewOpen(nodes);
   return (
     <EditorContexts
@@ -292,6 +302,7 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
           commands={commands}
           preview={<PreviewButton {...preview.button} />}
           onPin={descriptions.pin}
+          initialFitIds={initialFit}
         />
       </div>
       <EditorPanel
