@@ -1,9 +1,11 @@
 import { pinLabel, type ScreenNodeView } from '@polaris/doc-model';
 import { useViewport } from '@xyflow/react';
+import { useMemo } from 'react';
 import { useDescriptionsContext } from '@/editors/design-canvas/descriptions/hooks/descriptions-context';
+import { pinName } from '@/editors/design-canvas/descriptions/lib/pin-name';
 import {
-  PIN_GAP,
-  PIN_STEP,
+  PIN_MARK_CLASS,
+  pinMarkPosition,
   pinPlaces,
 } from '@/editors/design-canvas/descriptions/lib/pin-place';
 import { PIN_ATTRIBUTE } from '@/editors/design-canvas/lib/pin-attribute';
@@ -24,6 +26,10 @@ export interface PinLayerProps {
 export function PinLayer({ shown, selectedId }: PinLayerProps) {
   const { descriptions, active, show } = useDescriptionsContext();
   const { x, y, zoom } = useViewport();
+  const byId = useMemo(
+    () => new Map(shown.map((node) => [node.id, node])),
+    [shown],
+  );
   return (
     <div className="pointer-events-none absolute inset-0 z-canvas-overlay overflow-hidden">
       {pinPlaces(shown, descriptions).map((place) => {
@@ -36,16 +42,17 @@ export function PinLayer({ shown, selectedId }: PinLayerProps) {
             key={place.description.id}
             type="button"
             {...{ [PIN_ATTRIBUTE]: place.description.id }}
-            aria-label={`번호 핀 ${label}`}
+            aria-label={pinName(
+              byId.get(place.description.frame ?? ''),
+              place.number,
+            )}
             aria-pressed={picked}
             className={cx(
-              'nodrag nopan pointer-events-auto absolute flex size-5 -translate-full items-center justify-center rounded-full bg-accent text-tiny font-semibold text-text-inverse',
+              'nodrag nopan pointer-events-auto',
+              PIN_MARK_CLASS,
               picked && 'outline-2 outline-offset-2 outline-accent',
             )}
-            style={{
-              left: place.x * zoom + x - PIN_GAP + place.slot * PIN_STEP,
-              top: place.y * zoom + y - PIN_GAP,
-            }}
+            style={pinMarkPosition(place, zoom, { x, y })}
             onClick={() => show(place.description)}
           >
             {label}

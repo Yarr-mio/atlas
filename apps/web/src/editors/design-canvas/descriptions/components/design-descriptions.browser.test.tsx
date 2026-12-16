@@ -13,6 +13,7 @@ import {
 } from '@/editors/design-canvas/testing/canvas-pointer';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import {
+  FRAME_CORNER,
   panelOf,
   pick,
   seedPanelDoc as seed,
@@ -23,6 +24,8 @@ import { useViewport } from '@/shared/testing/viewport';
 const VIEWPORT = { width: 1280, height: 900 };
 /** 핀이 요소 왼쪽 위 모서리 바깥에 붙었는지 볼 때 모서리와의 최대 거리(화면 px) */
 const PIN_NEAR = 8;
+const LIST_SCREEN = 'SCR-010 공고 목록';
+const OUTSIDE_FRAME = '프레임 밖';
 
 async function open() {
   const { screen, docs, seeded } = await renderCollabDesignCanvas(seed);
@@ -31,8 +34,16 @@ async function open() {
   return { doc: docs[0]!, seeded, scope };
 }
 
-const pinOf = (scope: Locator, label: string) =>
-  scope.getByRole('button', { name: `번호 핀 ${label}`, exact: true });
+const pinOf = (scope: Locator, label: string, screen = LIST_SCREEN) =>
+  scope.getByRole('button', {
+    name: `${screen} · 번호 핀 ${label}`,
+    exact: true,
+  });
+
+const pinTool = (scope: Locator) =>
+  scope
+    .getByRole('toolbar', { name: '디자인 도구' })
+    .getByRole('button', { name: '번호 핀' });
 
 const pinCount = (scope: Locator) =>
   scope.element().querySelectorAll('[data-description-pin]').length;
@@ -117,16 +128,13 @@ describe('디자인 캔버스 디스크립션 · 번호 핀 (DS-1 ~ DS-4 · DS-6
 
   it('번호 핀 도구(N)로 요소를 누르면 그 요소에 디스크립션 + 핀이 생기고 패널에서 바로 쓴다 (DS-2)', async () => {
     const { doc, seeded, scope } = await open();
-    await scope
-      .getByRole('toolbar', { name: '디자인 도구' })
-      .getByRole('button', { name: '번호 핀' })
-      .click();
+    await pinTool(scope).click();
     const overlay = scope.getByTestId('pin-tool-overlay');
     await clickOnCanvas(
       overlay,
       pointIn(flowNode(scope.element(), seeded.memo)),
     );
-    await expect.element(pinOf(scope, '01')).toBeVisible();
+    await expect.element(pinOf(scope, '01', OUTSIDE_FRAME)).toBeVisible();
     expect(overlay.query()).toBeNull();
     const panel = panelOf(scope);
     await expect
@@ -139,6 +147,56 @@ describe('디자인 캔버스 디스크립션 · 번호 핀 (DS-1 ~ DS-4 · DS-6
     await userEvent.keyboard('메모 설명{Enter}');
     await vi.waitFor(() => expect(titles(doc)).toEqual(['1:메모 설명']));
     expect(selectScreenDescriptions(doc)[0]?.target).toBe(seeded.memo);
+  });
+
+  it('번호 핀 도구로 프레임 빈 곳을 누르면 핀 없이 도구가 그대로이고, 요소에 붙였을 때만 선택 도구로 돌아간다 (DS-2 · 결정 8)', async () => {
+    const { doc, seeded, scope } = await open();
+    await pinTool(scope).click();
+    const overlay = scope.getByTestId('pin-tool-overlay');
+    const frame = flowNode(scope.element(), seeded.frameA);
+    const box = frame.getBoundingClientRect();
+    await clickOnCanvas(overlay, {
+      x: box.left + FRAME_CORNER.x,
+      y: box.top + FRAME_CORNER.y,
+    });
+    expect(selectScreenDescriptions(doc)).toEqual([]);
+    expect(pinCount(scope)).toBe(0);
+    await expect.element(overlay).toBeVisible();
+    await expect
+      .element(pinTool(scope))
+      .toHaveAttribute('aria-pressed', 'true');
+
+    await clickOnCanvas(
+      overlay,
+      pointIn(flowNode(scope.element(), seeded.button)),
+    );
+    await expect.element(pinOf(scope, '01')).toBeVisible();
+    expect(overlay.query()).toBeNull();
+    await expect
+      .element(pinTool(scope))
+      .toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('프레임마다 01부터인 핀도 접근성 이름에 화면 이름이 붙어 겹치지 않는다 (결정 9)', async () => {
+    const { seeded, scope } = await open();
+    for (const target of [seeded.button, seeded.memo]) {
+      await pinTool(scope).click();
+      await clickOnCanvas(
+        scope.getByTestId('pin-tool-overlay'),
+        pointIn(flowNode(scope.element(), target)),
+      );
+    }
+    await expect.element(pinOf(scope, '01')).toBeVisible();
+    await expect.element(pinOf(scope, '01', OUTSIDE_FRAME)).toBeVisible();
+    const names = scope
+      .getByRole('button', { name: /번호 핀 01$/ })
+      .elements()
+      .map((pin) => pin.getAttribute('aria-label'))
+      .sort();
+    expect(names).toEqual([
+      `${LIST_SCREEN} · 번호 핀 01`,
+      `${OUTSIDE_FRAME} · 번호 핀 01`,
+    ]);
   });
 
   it('프레임에는 핀 없는 화면 디스크립션을 더하고, 설명 편집 · 설명 삭제한다 (CV-31 · DS-4)', async () => {

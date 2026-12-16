@@ -85,7 +85,12 @@ describe('스토리보드 카드 (SB-1 · SB-3 · AC-PE-06 · 06b)', () => {
       '01목록에서 상세 열기공고를 연다',
     ]);
     await expect
-      .element(list.getByRole('button', { name: '번호 핀 01' }))
+      .element(
+        list.getByRole('button', {
+          name: 'AL-01 공고 목록 · 번호 핀 01',
+          exact: true,
+        }),
+      )
       .toBeVisible();
     await expect
       .element(list.getByText('담당 없음 · 개발 문서 없음'))
@@ -141,7 +146,12 @@ describe('카드에서 디자인 캔버스로 (SB-4 · SB-5 · SB-9)', () => {
     expect(onOpenCanvas).toHaveBeenLastCalledWith(pin);
 
     onOpenCanvas.mockClear();
-    await detail.getByRole('button', { name: '번호 핀 01' }).click();
+    await detail
+      .getByRole('button', {
+        name: 'AL-02 공고 상세 · 번호 핀 01',
+        exact: true,
+      })
+      .click();
     expect(onOpenCanvas).toHaveBeenLastCalledWith(pin);
 
     await detail.getByRole('button', { name: '디스크립션 추가' }).click();

@@ -67,9 +67,11 @@ export const AssetUpload = z.object({
 });
 export type AssetUpload = z.infer<typeof AssetUpload>;
 
+/** expiresIn: 주소를 만든 순간부터 쓸 수 있는 초. 받는 쪽 시계가 틀려도 이것으로 만료를 판단한다(W07 결정 7) */
 export const AssetDownload = z.object({
   url: z.url(),
   expiresAt: z.iso.datetime(),
+  expiresIn: z.int().positive(),
 });
 export type AssetDownload = z.infer<typeof AssetDownload>;
 

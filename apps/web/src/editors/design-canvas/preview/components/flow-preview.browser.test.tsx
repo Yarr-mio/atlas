@@ -1,4 +1,5 @@
 import {
+  addScreenDescription,
   type ScreenClick,
   setScreenClickAction,
   setStartScreen,
@@ -19,6 +20,10 @@ const TOP_BUTTON = { x: 20, y: 80, width: 350, height: 48 };
 const TITLE = { x: 20, y: 20, width: 200, height: 24 };
 const PREVIEW = '화면 흐름 미리보기';
 const FLOW = '화면 흐름 ·';
+const LIST_PIN = 'SCR-010 공고 목록 · 번호 핀';
+const ANY_PIN = /번호 핀/;
+/** 미리보기 핀이 요소 왼쪽 위 모서리 바깥에 붙었는지 볼 때 모서리와의 최대 거리(화면 px) */
+const PIN_NEAR = 8;
 const BACK: ScreenClick = { action: 'back' };
 const to = (target: string): ScreenClick => ({ action: 'navigate', target });
 
@@ -56,9 +61,20 @@ function seed(doc: Y.Doc, withStart = true) {
   const list = addFrame(doc, 1, 'SCR-010', '공고 목록');
   const detail = addFrame(doc, 2, 'SCR-012', '공고 상세');
   const saved = addFrame(doc, 3, 'SCR-020', '저장함');
-  addNode(doc, { type: 'text', parent: list, rect: TITLE, text: '공고 목록' });
+  const title = addNode(doc, {
+    type: 'text',
+    parent: list,
+    rect: TITLE,
+    text: '공고 목록',
+  });
   addButton(doc, { parent: onboarding, name: '시작하기', click: to(list) });
-  addButton(doc, { parent: list, name: '상세 보기 버튼', click: to(detail) });
+  const toDetail = addButton(doc, {
+    parent: list,
+    name: '상세 보기 버튼',
+    click: to(detail),
+  });
+  addScreenDescription(doc, title, { title: '목록 제목', body: '' });
+  addScreenDescription(doc, toDetail, { title: '상세 열기', body: '' });
   addButton(doc, { parent: detail, name: '공고 저장', click: to(saved) });
   addButton(doc, {
     parent: detail,
@@ -155,6 +171,41 @@ describe('화면 흐름 미리보기 (W07-02 · PV-1~4)', () => {
     await expect
       .element(dialog.getByRole('heading'))
       .toHaveTextContent(`${FLOW} SCR-010 공고 목록`);
+  });
+
+  it('캔버스와 같은 번호 핀이 같은 요소 위에 읽기 전용으로 보이고, 화면을 넘기면 그 화면 핀만 남는다 (PV-4 · C18)', async () => {
+    const { dialog } = await openPreview();
+    const pins = dialog.getByRole('img', { name: ANY_PIN });
+    await expect.element(pins.first()).toBeVisible();
+    expect(
+      pins.elements().map((pin) => pin.getAttribute('aria-label')),
+    ).toEqual([`${LIST_PIN} 01`, `${LIST_PIN} 02`]);
+    expect(pins.elements().map((pin) => pin.textContent)).toEqual(['01', '02']);
+    const second = dialog
+      .getByRole('img', { name: `${LIST_PIN} 02`, exact: true })
+      .element()
+      .getBoundingClientRect();
+    const target = dialog
+      .getByRole('button', {
+        name: '상세 보기 버튼 · 클릭 → SCR-012 공고 상세',
+      })
+      .element()
+      .getBoundingClientRect();
+    expect(target.left - second.right).toBeGreaterThanOrEqual(0);
+    expect(target.left - second.right).toBeLessThanOrEqual(PIN_NEAR);
+    expect(target.top - second.bottom).toBeGreaterThanOrEqual(0);
+    expect(target.top - second.bottom).toBeLessThanOrEqual(PIN_NEAR);
+    expect(dialog.getByRole('button', { name: ANY_PIN }).query()).toBeNull();
+
+    await dialog
+      .getByRole('button', {
+        name: '상세 보기 버튼 · 클릭 → SCR-012 공고 상세',
+      })
+      .click();
+    await expect
+      .element(dialog.getByRole('heading'))
+      .toHaveTextContent(`${FLOW} SCR-012 공고 상세`);
+    expect(dialog.getByRole('img', { name: ANY_PIN }).query()).toBeNull();
   });
 
   it('창 전체를 덮는 읽기 전용 화면이고 댓글은 자리만 꺼져 있다 (PV-3 · 4)', async () => {

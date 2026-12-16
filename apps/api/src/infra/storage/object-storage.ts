@@ -4,6 +4,8 @@ export interface PresignedRequest {
   /** 서명에 들어간 헤더. 보낼 때 그대로 싣는다 */
   headers: Record<string, string>;
   expiresAt: Date;
+  /** 서명 유효 시간(초) */
+  expiresIn: number;
 }
 
 /** 올릴 객체. 크기 · 형식은 서명에 넣어 S3가 다르면 거절한다 */

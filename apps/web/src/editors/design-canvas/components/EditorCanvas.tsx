@@ -41,8 +41,8 @@ export interface EditorCanvasProps {
   uiAssets: ReactNode;
   /** 오른쪽 위 `▶ 미리보기`(PV-1) */
   preview: ReactNode;
-  /** 번호 핀 도구로 누른 요소에 디스크립션을 붙인다(DS-2) */
-  onPin: (nodeId: string) => void;
+  /** 번호 핀 도구로 누른 요소에 디스크립션을 붙이고, 붙였는지 돌려준다(DS-2) */
+  onPin: (nodeId: string) => boolean;
   /** 처음 열 때 맞출 노드. 없으면 전체 */
   initialFitIds: readonly string[] | undefined;
 }
