@@ -40,6 +40,17 @@ const isTarget = (nodes: readonly ScreenNodeView[], id: string) =>
   selectStoryboardFrames(nodes).some((frame) => frame.id === id);
 
 /**
+ * 화면 흐름 미리보기 시작 화면(PV-1): 시작 화면으로 지정한 카드 프레임, 없으면 첫 카드 프레임(레이어 순서).
+ * 시작 표시가 프레임 안 프레임에 있으면 카드가 아니라 무시한다. 카드가 없으면 null
+ */
+export function previewStartFrame(
+  nodes: readonly ScreenNodeView[],
+): ScreenNodeView | null {
+  const frames = selectStoryboardFrames(nodes);
+  return frames.find((frame) => frame.start) ?? frames[0] ?? null;
+}
+
+/**
  * 노드의 클릭 동작. 프레임 밖 요소, 대상이 지워졌거나 최상위 프레임이 아닌 이동은 동작 없음으로 본다(R-6)
  */
 export function screenClickAction(

@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { checkDocument } from './json.ts';
-import { deleteScreenNodes } from './screens-commands.ts';
 import {
+  previewStartFrame,
   screenClickAction,
   screenFrameOf,
   setScreenClickAction,
 } from './screens-click.ts';
 import { ORIGIN, setup, sync, undoOf } from './screens-test-fixture.ts';
+import { deleteScreenNodes, setStartScreen } from './screens-commands.ts';
 import { setScreenNodeParent } from './screens-tree-commands.ts';
 import { selectScreenNodes } from './screens-tree.ts';
 
@@ -77,5 +78,27 @@ describe('화면 설계 클릭 동작 (CV-32)', () => {
     const mine = screenClickAction(selectScreenNodes(doc), button);
     expect(mine).toEqual(screenClickAction(selectScreenNodes(other), button));
     expect([BACK, to(frameB)]).toContainEqual(mine);
+  });
+});
+
+describe('화면 흐름 미리보기 시작 화면 (PV-1)', () => {
+  const start = (doc: Y.Doc) => previewStartFrame(selectScreenNodes(doc))?.id;
+
+  it('시작 화면으로 지정한 프레임부터, 없으면 첫 카드 프레임부터', () => {
+    const { doc, frameA, frameB } = setup();
+    expect(start(doc)).toBe(frameA);
+    setStartScreen(doc, frameB);
+    expect(start(doc)).toBe(frameB);
+    setStartScreen(doc, null);
+    expect(start(doc)).toBe(frameA);
+  });
+
+  it('시작 표시가 프레임 안 프레임이면 첫 카드부터, 카드가 없으면 null', () => {
+    const { doc, frameA, frameB, memo } = setup();
+    setScreenNodeParent(doc, frameB, frameA);
+    setStartScreen(doc, frameB);
+    expect(start(doc)).toBe(frameA);
+    deleteScreenNodes(doc, [frameA, memo]);
+    expect(start(doc)).toBeUndefined();
   });
 });
