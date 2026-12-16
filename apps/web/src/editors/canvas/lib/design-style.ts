@@ -41,7 +41,6 @@ const DASH: Readonly<Record<FlowStrokeStyle, readonly number[]>> = {
 };
 const DEFAULT_STROKE_WIDTH = 1.5;
 
-// 리뷰(2026-12-17): PERCENT는 canvas-config 것을 쓰고, 디자인 캔버스 node-style에 같은 본문으로 있던 defined를 내보내 한 벌로 모았다
 /** 값이 없는(undefined) 칸을 뺀 스타일. 빈 칸은 테마 기본을 따르게 한다 */
 export const definedStyle = (style: CSSProperties): CSSProperties =>
   Object.fromEntries(

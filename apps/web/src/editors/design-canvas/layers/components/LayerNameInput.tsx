@@ -21,7 +21,6 @@ export function LayerNameInput({
   placeholder,
   onDone,
 }: LayerNameInputProps) {
-  // 리뷰(2026-12-17): 한 번만 끝내기 가드를 shared/use-finish-once로 옮겼다
   const finish = useFinishOnce(onDone);
   return (
     <input
@@ -35,7 +34,6 @@ export function LayerNameInput({
       onBlur={(event) => finish(event.currentTarget.value)}
       onKeyDown={(event) => {
         event.stopPropagation();
-        // 리뷰(2026-12-17): 동작 바뀜. 한글 조합을 끝내는 Enter가 이름을 바로 써 마지막 글자가 빠질 수 있었다. 다른 입력칸처럼 조합 중 키는 넘긴다
         if (event.nativeEvent.isComposing) {
           return;
         }

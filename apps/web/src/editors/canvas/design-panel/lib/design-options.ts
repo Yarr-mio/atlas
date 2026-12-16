@@ -33,7 +33,6 @@ const STROKE_LABEL: Readonly<Record<FlowStrokeStyle, string>> = {
 
 const FONT_WEIGHT_STEP = 100;
 const FONT_WEIGHT_STEPS = 9;
-// 리뷰(2026-12-17): 이 파일 안에서만 쓰여 export를 뺐다
 const FONT_WEIGHTS = Array.from({ length: FONT_WEIGHT_STEPS }, (_, index) =>
   String((index + 1) * FONT_WEIGHT_STEP),
 );

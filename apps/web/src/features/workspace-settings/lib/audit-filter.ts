@@ -1,5 +1,4 @@
 import type { AuditAction, AuditLogQuery } from '@polaris/schema';
-// 리뷰(2026-12-17): 따로 두던 DAY_MS를 shared/time 것으로 바꿨다
 import { DAY_MS } from '@/shared/time';
 
 /** F07 기간 선택지. 지금부터 거슬러 센다 */

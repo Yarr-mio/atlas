@@ -20,7 +20,6 @@ interface Drag {
 
 function shapeOf(tool: DrawTool, { first, last, points }: Drag): ReactNode {
   const box = rectBetween(first, last);
-  // 리뷰(2026-12-17): 가운데 계산을 canvas의 boxCenter로 바꿨다
   const mid = boxCenter(box);
   switch (tool) {
     case DesignTool.Rectangle:

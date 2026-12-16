@@ -21,7 +21,6 @@ export interface ApiReply {
 }
 
 const OK = 200;
-// 리뷰(2026-12-17): 따로 두던 204 상수를 shared/api-client의 HttpStatus로 바꿨다
 
 function toResponse({ status = OK, body }: ApiReply): Response {
   if (status === HttpStatus.NoContent) {

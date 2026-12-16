@@ -43,7 +43,6 @@ export function renamePolicyColumn(
   if (!item) {
     return false;
   }
-  // 리뷰(2026-12-17): 동작 바뀜. 이름을 고치지 않고 칸을 떠나도 같은 값을 써 빈 되돌리기 단계 · 업데이트가 생겼다. 같은 이름이면 쓰지 않는다(표 설정처럼)
   if (item.get(PolicyKey.Title) !== title) {
     doc.transact(() => item.set(PolicyKey.Title, title), origin);
   }

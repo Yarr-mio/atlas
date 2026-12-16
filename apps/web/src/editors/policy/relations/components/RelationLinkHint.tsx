@@ -16,7 +16,6 @@ export function RelationLinkHint({ linking, notice }: RelationLinkHintProps) {
     return null;
   }
   return (
-    // 리뷰(2026-12-17): 알약 마크업을 canvas의 CanvasHint로 옮겼다(IA와 같은 마크업)
     <CanvasHint>
       {notice ?? (linking.start ? PICK_TARGET : PICK_START)}
     </CanvasHint>

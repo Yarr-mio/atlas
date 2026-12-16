@@ -24,7 +24,6 @@ import {
 } from '@/modules/auth/oauth-flow.ts';
 import { SessionService } from '@/modules/auth/session.service.ts';
 
-// 리뷰(2026-12-17): 이 파일 안에서만 쓰여 export를 뺐다
 /** 웹 주소 아래 API가 붙는 경로 (개발 서버 · 운영 프록시) */
 const API_BASE_PATH = '/api';
 
@@ -104,7 +103,6 @@ export class AuthFlowService {
     if (mode !== FlowMode.enum.link) {
       return null;
     }
-    // 리뷰(2026-12-17): 세션 확인 · 401을 SessionService.require로 옮겼다(문구는 그대로)
     const session = await this.sessions.require(
       sessionToken,
       '로그인 수단을 연결하려면 먼저 로그인해야 합니다.',

@@ -10,7 +10,6 @@ import type { CollabContext } from '@/modules/document/collab-context.ts';
 
 const DocumentId = z.uuid();
 
-// 리뷰(2026-12-17): 404 만들기를 common/errors의 notFoundError로 바꿨다
 const notFound = (): AppError => notFoundError('문서를 찾을 수 없습니다.');
 
 /** 문서 연결 인증: 세션 쿠키 → 사용자, 팀원이 아니거나 없는 문서는 같은 404(I05), can()으로 편집 여부(S-6 ①) */
@@ -31,7 +30,6 @@ export class DocumentAccessService {
     cookieHeader: string | null,
     documentName: string,
   ): Promise<CollabContext> {
-    // 리뷰(2026-12-17): 쿠키 → 세션 · 401을 SessionService.require로 옮겼다(세션 가드와 같은 본문)
     const session = await this.sessions.require(
       readCookie(cookieHeader ?? undefined, AuthCookie.Session),
     );

@@ -1,7 +1,6 @@
 import type { Asset, TenantClient } from '@/infra/prisma/index.ts';
 import { s3KeyOf } from '@/modules/asset/asset-files.ts';
 
-// 리뷰(2026-12-17): 업로드(asset.service)와 프로젝트 사이 복사(asset-copy.service)가 같은 본문으로 두던 행 만들기 · 확인 표시를 모았다
 export interface NewAssetRow {
   workspaceId: string;
   projectId: string;

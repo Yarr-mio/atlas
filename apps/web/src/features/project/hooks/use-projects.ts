@@ -29,8 +29,6 @@ export function usePlanningDocuments(ws: string, key: string) {
   });
 }
 
-// 리뷰(2026-12-17): 따로 두던 404 상수를 shared/api-client의 HttpStatus로 바꿨다
-
 export interface PlanningDocumentLookup {
   documentId: string | undefined;
   /** 다른 팀 · 지운 · 없는 프로젝트(404)이거나 그 종류의 문서가 없다(I05) */

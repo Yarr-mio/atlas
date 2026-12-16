@@ -28,7 +28,6 @@ export class AppError extends Error {
   }
 }
 
-// 리뷰(2026-12-17): 서비스마다 새로 만들던 404 AppError(지역 notFound 3벌 · 그대로 쓴 것 7곳)를 모았다
 /** 없거나 볼 수 없다(404). 다른 팀 것도 같은 응답(I05) */
 export function notFoundError(detail: string): AppError {
   return new AppError(ErrorCode.RequestNotFound, HttpStatus.NOT_FOUND, detail);

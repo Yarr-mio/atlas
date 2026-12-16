@@ -15,7 +15,6 @@ import type {
   UploadTarget,
 } from '@/infra/storage/object-storage.ts';
 
-// 리뷰(2026-12-17): 이 파일 안에서만 쓰여 export를 뺐다
 /** presigned URL 유효 시간 */
 const PRESIGN_TTL_SECONDS = 600;
 const MS_PER_SECOND = 1000;

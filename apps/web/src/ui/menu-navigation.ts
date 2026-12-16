@@ -40,7 +40,6 @@ interface NavigationEvent {
   preventDefault(): void;
 }
 
-// 리뷰(2026-12-17): 메뉴 · 고르기 칸 · 캔버스 우클릭 메뉴가 각자 두던 moveFocus(같은 본문 3벌)를 모았다. 항목 선택자는 부르는 쪽이 그대로 넘긴다
 /** 메뉴 이동 키면 기본 동작을 막고, 키를 받은 칸 안 selector 항목 사이로 포커스를 옮긴다 */
 export function moveMenuFocus(event: NavigationEvent, selector: string): void {
   if (!isMenuNavigationKey(event.key)) {

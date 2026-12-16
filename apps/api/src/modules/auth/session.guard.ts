@@ -28,7 +28,6 @@ export class SessionGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthedRequest>();
-    // 리뷰(2026-12-17): 쿠키 → 세션 · 401을 SessionService.require로 옮겼다(문서 연결 인증과 같은 본문)
     request.authSession = await this.sessions.require(
       readAuthCookie(request, AuthCookie.Session),
     );

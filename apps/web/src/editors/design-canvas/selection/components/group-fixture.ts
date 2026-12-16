@@ -10,8 +10,6 @@ export const GROUP = { x: 40, y: 40, width: 200, height: 120 };
 export const SHAPE = { x: 60, y: 300, width: 100, height: 60 };
 export const GROUP_NAMES = ['화면', 'G', 'R1', 'R2', 'S'] as const;
 
-// 리뷰(2026-12-17): 같은 본문 add()를 testing/add-node의 addNode로 옮겼다
-
 export function seedGroup(doc: Y.Doc) {
   const frame = addNode(doc, {
     type: 'frame',

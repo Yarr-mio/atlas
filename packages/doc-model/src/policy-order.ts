@@ -27,7 +27,6 @@ function posAt(others: readonly Sibling[], index: number): string {
   const at = Math.max(0, Math.min(index, others.length));
   const before = others[at - 1]?.pos ?? null;
   const after = others[at]?.pos ?? null;
-  // 리뷰(2026-12-17): 같은 pos 처리를 item-order의 keyAfter로 옮겼다(문서 공통 넣기 명령도 같이 쓴다)
   return keyAfter(before, after);
 }
 

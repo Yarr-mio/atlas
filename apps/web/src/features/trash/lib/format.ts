@@ -1,7 +1,6 @@
 import type { TrashKind } from '@polaris/schema';
 import { calendarDays, HOUR_MS, MINUTE_MS } from '@/shared/time';
 
-// 리뷰(2026-12-17): 시간 상수 · startOfDay · calendarDays를 shared/time으로 옮겼다
 const YESTERDAY = 1;
 
 export const KIND_LABEL: Record<TrashKind, string> = {

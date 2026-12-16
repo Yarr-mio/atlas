@@ -20,7 +20,6 @@ import { useAuditLog } from '@/features/workspace-settings/hooks/use-audit-log';
 const COLUMNS = ['시각', '사람', '동작', '대상'];
 const SYSTEM_ACTOR = '시스템';
 
-// 리뷰(2026-12-17): 이 파일 안에서만 쓰여 export를 뺐다
 /** F07 감사 로그 표. 사람이 아닌 기록은 "시스템" */
 function AuditTable({ items }: { items: AuditEntry[] }) {
   return (

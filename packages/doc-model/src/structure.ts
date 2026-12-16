@@ -37,7 +37,6 @@ export type ItemMap = Y.Map<ItemValue>;
 /** 칸에 든 값: 평범한 값, 또는 정책 셀 칸의 블록 본문(POL-21) */
 export type StoredValue = ItemValue | Y.XmlFragment;
 
-// 리뷰(2026-12-17): 흐름 · 화면 · IA · 정책이 각자 두던 textAt · byPos(같은 본문)를 여기 한 벌로 모았다
 /** 글 칸 값. 없거나 글이 아니면 빈 글 */
 export function textAt(item: ItemMap, key: string): string {
   const value = item.get(key);

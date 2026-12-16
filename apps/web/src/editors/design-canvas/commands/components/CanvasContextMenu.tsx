@@ -94,7 +94,6 @@ async function menuClipText(): Promise<string | null> {
   );
 }
 
-// 리뷰(2026-12-17): 본문을 ui/menu-navigation의 moveMenuFocus로 옮겼다(항목 선택자는 그대로)
 const moveFocus = (event: KeyboardEvent<HTMLDivElement>) =>
   moveMenuFocus(event, ITEM_SELECTOR);
 

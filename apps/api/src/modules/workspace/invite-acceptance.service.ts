@@ -29,8 +29,6 @@ import {
   matchesInviteEmail,
 } from '@/modules/workspace/invite-state.ts';
 
-// 리뷰(2026-12-17): 감사 대상 종류를 audit.service의 AuditTarget으로 바꿨다
-
 type AcceptClient = Pick<
   TenantClient,
   'workspaceInvite' | 'workspaceMember' | 'auditLog' | 'user' | 'workspace'

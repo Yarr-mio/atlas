@@ -7,7 +7,6 @@ import {
   SseEntity,
   SseOp,
 } from '@polaris/schema';
-// 리뷰(2026-12-17): 지역 notFound · 그대로 쓰던 404 AppError를 common/errors의 notFoundError로 바꿨다
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import {
   Database,
@@ -24,8 +23,6 @@ import {
   AuditTarget,
 } from '@/modules/workspace/audit.service.ts';
 import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
-
-// 리뷰(2026-12-17): 감사 대상 종류를 audit.service의 AuditTarget으로 바꿨다
 
 type MemberClient = Pick<TenantClient, 'workspaceMember'>;
 

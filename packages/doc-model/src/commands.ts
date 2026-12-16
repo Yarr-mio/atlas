@@ -41,7 +41,6 @@ function posAfter(doc: Y.Doc, placement: ItemPlacement, self?: string): string {
     placement.after === null
       ? -1
       : items.findIndex((item) => item.id === placement.after);
-  // 리뷰(2026-12-17): 동작 바뀜. 동시 삽입으로 다음 항목 pos가 같으면 generateKeyBetween이 예외를 던졌다. 같은 pos 묶음 바로 뒤로 둔다(keyAfter)
   return keyAfter(items[index]?.pos ?? null, items[index + 1]?.pos ?? null);
 }
 

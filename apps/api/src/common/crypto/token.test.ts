@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newRandomToken, sha256Hex } from '@/common/crypto/token.ts';
 
-// 리뷰(2026-12-17): 모은 토큰 · 해시 도우미의 테스트
 describe('무작위 토큰 · 해시', () => {
   it('토큰은 매번 다르고 URL에 그대로 실을 수 있다', () => {
     const token = newRandomToken();

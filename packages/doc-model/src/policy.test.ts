@@ -157,7 +157,6 @@ describe('정책 정의표 문서 모델', () => {
     ]);
   });
 
-  // 리뷰(2026-12-17): 같은 이름으로 고치면 문서를 쓰지 않는지 보는 회귀 테스트
   it('열 이름을 같은 이름으로 고치면 문서를 쓰지 않는다(POL-25)', () => {
     const { doc, tableId } = setup();
     const columnId = table(doc, tableId).columns[0]!.id;

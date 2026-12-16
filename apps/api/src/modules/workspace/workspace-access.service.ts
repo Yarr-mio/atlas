@@ -1,7 +1,6 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { type Action, type Actor, can } from '@polaris/policy';
 import { ErrorCode } from '@polaris/schema';
-// 리뷰(2026-12-17): 지역 notFound · 그대로 쓰던 404 AppError를 common/errors의 notFoundError로 바꿨다
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import { Database } from '@/infra/prisma/index.ts';
 

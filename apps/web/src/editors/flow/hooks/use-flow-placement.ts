@@ -112,7 +112,6 @@ export function useFlowPlacement({
 
   /** 단계 도구를 고른 채 Enter: 보이는 화면 가운데 */
   const placeAtCenter = useCallback((): boolean => {
-    // 리뷰(2026-12-17): 보이는 화면 가운데 계산을 canvas의 visibleCenter로 바꿨다(디자인 캔버스와 같은 함수)
     const center = visibleCenter(viewRef.current);
     if (!center || !isStepTool(tool)) {
       return false;

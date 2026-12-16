@@ -87,7 +87,6 @@ export function useTextDraft({
         return;
       }
       const { id } = finished;
-      // 리뷰(2026-12-17): 동작 바뀜. 다른 편집(그리기 · 옮기기 · 명령)과 달리 asUndoStep 없이 써, 바로 앞 편집과 되돌리기 한 번으로 묶일 수 있었다. 글 고치기를 따로 된 단계로 둔다
       asUndoStep(undoOrigin, () => {
         if (isBlank(result.text)) {
           deleteScreenNodes(doc, [id], undoOrigin);

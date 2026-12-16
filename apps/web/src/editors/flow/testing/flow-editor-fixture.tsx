@@ -16,7 +16,6 @@ import { useDocUndo } from '@/shared/undo';
 
 const VIEWPORT = { width: 1280, height: 900 };
 const BOX = { width: 1200, height: 760 };
-// 리뷰(2026-12-17): 여기 두던 UNDO_KEYS를 shared/testing/keys로 옮겼다(테스트 18곳 공통)
 export const DRAG_STEPS = 10;
 /** 빈 캔버스 자리(시작 단계 · 막대에 가리지 않는 곳, 캔버스 왼쪽 위 기준 px) */
 export const EMPTY_SPOT = { x: 260, y: 520 };

@@ -4,7 +4,6 @@ import type {
   CanvasView,
 } from '@/editors/canvas/hooks/use-canvas-view';
 
-// 리뷰(2026-12-17): 공통 캔버스 · 흐름 · 디자인 캔버스가 각자 쓰던 "상자 가운데" · "보이는 화면 가운데" 계산을 한곳에 모았다
 const HALF = 2;
 
 /** 상자 가운데 점 */

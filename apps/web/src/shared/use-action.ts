@@ -16,7 +16,6 @@ export function useAction(onDone: () => void) {
         await action();
         onDone();
       } catch (cause) {
-        // 리뷰(2026-12-17): 실패 문구 고르기를 shared/api-client의 errorMessage로 바꿨다
         setMessage(errorMessage(cause, FALLBACK_MESSAGE));
       } finally {
         setBusy(false);

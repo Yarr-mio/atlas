@@ -1,7 +1,6 @@
 import { AuditAction } from '@polaris/schema';
 import { calendarDays } from '@/shared/time';
 
-// 리뷰(2026-12-17): DAY_MS · startOfDay와 날짜 수 계산을 shared/time의 calendarDays로 바꿨다(휴지통과 같은 본문)
 const PAD = 2;
 
 /** F05 만료 칸: "7일 후" · "오늘" · "만료됨". 보는 사람의 달력 날짜로 센다 */

@@ -29,7 +29,6 @@ export async function fetchProvider<T extends z.ZodType>(
   if (!response.ok) {
     throw providerFailed();
   }
-  // 리뷰(2026-12-17): 동작 바뀜. 제공자가 JSON이 아닌 본문을 주면 response.json()이 던져 500이 됐다. 검증 실패와 같은 502로
   const parsed = schema.safeParse(await response.json().catch(() => undefined));
   if (!parsed.success) {
     throw providerFailed();
@@ -37,7 +36,6 @@ export async function fetchProvider<T extends z.ZodType>(
   return parsed.data;
 }
 
-// 리뷰(2026-12-17): Google · GitHub 클라이언트가 각자 두던 같은 토큰 응답 스키마를 모았다
 /** 인가 코드 → 접근 토큰 응답 */
 export const AccessTokenResponse = z.object({ access_token: z.string() });
 

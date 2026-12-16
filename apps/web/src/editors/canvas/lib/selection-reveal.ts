@@ -10,7 +10,6 @@ import type { CanvasBox } from '@/editors/canvas/hooks/use-canvas-view';
 
 const HALF = 2;
 
-// 리뷰(2026-12-17): 따로 두던 상자 가운데 계산을 canvas/lib/box-center로 모았다
 /** 두 노드를 잇는 선의 자리: 두 노드 가운데의 중간 점 */
 function edgeBox(
   edge: Edge,

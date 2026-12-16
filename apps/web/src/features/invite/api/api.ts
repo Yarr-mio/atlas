@@ -13,6 +13,5 @@ export const inviteApi = {
   decline: () =>
     apiRequest('/invites/current', NoContent, { method: 'DELETE' }),
   /** 로그인 안 했으면 null */
-  // 리뷰(2026-12-17): 401 → null 처리를 shared/api-client의 nullIfUnauthorized로 바꿨다(앱 틀과 같은 본문)
   me: (): Promise<Me | null> => nullIfUnauthorized(apiRequest('/me', Me)),
 };

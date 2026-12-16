@@ -47,8 +47,6 @@ async function settled(element: Element): Promise<boolean> {
   return before.left === after.left && before.top === after.top;
 }
 
-// 리뷰(2026-12-17): 같은 본문 add()를 testing/add-node의 addNode로 옮겼다
-
 /** 고정 문서: 시작 프레임 안 넘치는 버튼 · 겹친 두 상자 · 직선 · 화살표 · 자유선 */
 function seed(doc: Y.Doc) {
   const frame = addNode(doc, {

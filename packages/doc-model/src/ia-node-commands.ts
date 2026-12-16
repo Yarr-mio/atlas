@@ -134,7 +134,6 @@ export function setIaParent(
 export const IaOrderStep = { Earlier: -1, Later: 1 } as const;
 export type IaOrderStep = (typeof IaOrderStep)[keyof typeof IaOrderStep];
 
-// 리뷰(2026-12-17): keyBetween · posOf 본문을 item-order.ts로 옮겼다
 const posOf = (doc: Y.Doc, node: IaNodeView | undefined): string | null =>
   itemPos(doc, node?.id);
 

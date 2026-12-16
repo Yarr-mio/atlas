@@ -16,8 +16,6 @@ export const MEMO = { x: 0, y: 460, width: 200, height: 60 };
 /** 프레임 왼쪽 위 빈 자리(자식이 없는 곳, 노드 기준 px) */
 export const FRAME_CORNER = { x: 6, y: 6 };
 
-// 리뷰(2026-12-17): 같은 본문 add()를 testing/add-node의 addNode로 옮겼다
-
 /** SCR-010 공고 목록(시작) > 저장 버튼 · 제목 글, SCR-020 저장함, 프레임 밖 검토 메모 */
 export function seedPanelDoc(doc: Y.Doc) {
   const frameA = addNode(doc, {

@@ -1,5 +1,4 @@
 import { SseEntity, type SseOp } from '@polaris/schema';
-// 리뷰(2026-12-17): 지역 notFound · 그대로 쓰던 404 AppError를 common/errors의 notFoundError로 바꿨다
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import type { TenantClient, WorkspaceInvite } from '@/infra/prisma/index.ts';
 import { auditLogAdded, type Change } from '@/infra/realtime/index.ts';

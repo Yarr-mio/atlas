@@ -14,8 +14,6 @@ export const ARROW = { x: 500, y: 200, width: 120, height: 60 };
 /** 배율 반올림 오차(캔버스 px) */
 export const TOLERANCE = 2;
 
-// 리뷰(2026-12-17): 같은 본문 add()를 testing/add-node의 addNode로 옮겼다
-
 export function seedSelection(doc: Y.Doc) {
   const frame = addNode(doc, {
     type: 'frame',

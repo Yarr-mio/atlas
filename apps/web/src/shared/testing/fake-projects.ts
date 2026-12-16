@@ -4,7 +4,6 @@ import { HttpStatus } from '@/shared/api-client';
 import type { ApiCall, ApiReply } from '@/shared/testing/stub-api';
 
 const CREATED_AT = '2026-12-10T00:00:00.000Z';
-// 리뷰(2026-12-17): 따로 두던 404 상수를 shared/api-client의 HttpStatus로 바꿨다
 const PROJECT_PATH =
   /^\/workspaces\/([^/]+)\/projects(?:\/([^/]+))?(\/planning-documents)?$/;
 

@@ -1,13 +1,10 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { type DeviceSession, ErrorCode } from '@polaris/schema';
-// 리뷰(2026-12-17): 지역 notFound · 그대로 쓰던 404 AppError를 common/errors의 notFoundError로 바꿨다
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import { newRandomToken, sha256Hex } from '@/common/crypto/token.ts';
 import { DAY_MS, MINUTE_MS } from '@/common/time/durations.ts';
 import { Database } from '@/infra/prisma/index.ts';
 
-// 리뷰(2026-12-17): 토큰 만들기 · 해시를 common/crypto/token으로 옮겼다(세션 · 초대 같은 본문)
-// 리뷰(2026-12-17): 시간 단위 상수를 common/time/durations로 옮겼다
 const SESSION_TTL_DAYS = 30;
 const TOUCH_INTERVAL_MINUTES = 5;
 /** 로그인 유지 기간 */
@@ -78,7 +75,6 @@ export class SessionService {
     return { sessionId: session.id, userId: session.userId };
   }
 
-  // 리뷰(2026-12-17): 세션 가드 · 문서 연결 인증 · 로그인 수단 연결이 각자 쓰던 "쿠키 → 세션, 없으면 401"을 모았다
   /** 살아 있는 세션. 토큰이 없거나 끝난 세션이면 401 */
   async require(
     token: string | null | undefined,

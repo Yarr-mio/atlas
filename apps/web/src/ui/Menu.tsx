@@ -18,7 +18,6 @@ function focusFirstItem(menu: HTMLElement) {
   menuItems(menu)[0]?.focus();
 }
 
-// 리뷰(2026-12-17): 본문을 menu-navigation의 moveMenuFocus로 옮겼다
 const moveFocus = (event: KeyboardEvent<HTMLDivElement>) =>
   moveMenuFocus(event, ITEM_SELECTOR);
 

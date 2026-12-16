@@ -113,7 +113,6 @@ export class AssetCopyService {
     source: SourceAsset,
   ): Promise<string> {
     const tenant = this.db.tenant(workspaceId);
-    // 리뷰(2026-12-17): 행 만들기 · 확인 표시를 asset-rows로 옮겼다(업로드와 같은 본문)
     const asset = await createAssetRow(tenant, {
       workspaceId,
       projectId,

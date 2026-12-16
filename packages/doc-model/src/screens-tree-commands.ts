@@ -30,7 +30,6 @@ export function canSetScreenParent(
   );
 }
 
-// 리뷰(2026-12-17): keyBetween · posOf 본문을 item-order.ts로 옮겼다
 const posOf = (doc: Y.Doc, node: ScreenNodeView | undefined): string | null =>
   itemPos(doc, node?.id);
 

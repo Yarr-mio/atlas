@@ -13,7 +13,6 @@ export interface FakeShell {
   workspaces: Pick<WorkspaceSummary, 'slug' | 'name' | 'role'>[];
 }
 
-// 리뷰(2026-12-17): 따로 두던 401 상수를 shared/api-client의 HttpStatus로 바꿨다
 const ME_PATH = '/me';
 const WORKSPACES_PATH = '/workspaces';
 

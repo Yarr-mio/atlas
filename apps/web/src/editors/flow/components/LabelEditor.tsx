@@ -24,7 +24,6 @@ export function LabelEditor({
   const [value, setValue] = useState(initial);
   const field = useRef<HTMLTextAreaElement>(null);
   useFocusWhenShown(field);
-  // 리뷰(2026-12-17): 한 번만 끝내기 가드를 shared/use-finish-once로 옮겼다
   const finish = useFinishOnce(onDone);
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     event.stopPropagation();

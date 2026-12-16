@@ -51,7 +51,6 @@ const workspacesQuery = queryOptions({
 export async function loadShellData(
   client: QueryClient,
 ): Promise<ShellData | null> {
-  // 리뷰(2026-12-17): 401 → null 처리를 shared/api-client의 nullIfUnauthorized로 바꿨다(초대 화면과 같은 본문)
   return nullIfUnauthorized(
     Promise.all([
       client.fetchQuery({ ...meQuery, staleTime: 0 }),

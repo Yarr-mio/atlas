@@ -31,7 +31,6 @@ import { PERCENT } from '@/editors/canvas';
 import { cx } from '@/ui';
 
 const HALF = 2;
-// 리뷰(2026-12-17): 따로 두던 PERCENT를 canvas 것으로, Math.round만 감싸던 round를 지우고 Math.round를 바로 쓴다
 const LINE_TYPES: ReadonlySet<string> = new Set([
   ScreenNodeType.enum.line,
   ScreenNodeType.enum.arrow,

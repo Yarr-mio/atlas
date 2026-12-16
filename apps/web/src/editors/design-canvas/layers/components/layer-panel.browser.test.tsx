@@ -18,8 +18,6 @@ const ROW_MIDDLE = 14;
 const ROW_BOTTOM = 25;
 const ROW_X = 120;
 
-// 리뷰(2026-12-17): 같은 본문 add()를 testing/add-node의 addNode로 옮겼다
-
 /** 프레임 SCR-010 공고 목록 > (그룹 헤더 > 텍스트 제목) · 저장 버튼, 프레임 SCR-012 공고 상세, 프레임 밖 검토 메모 */
 function seed(doc: Y.Doc) {
   const list = addNode(doc, {

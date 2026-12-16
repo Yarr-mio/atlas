@@ -35,7 +35,6 @@ const COMPOSITION_START = 'compositionstart';
 const COMPOSING_TEXT = '';
 
 /** 이 편집기 안(또는 아무것도 잡지 않은 화면)에서 입력칸 · 창 밖으로 온 입력인지 */
-// 리뷰(2026-12-17): 판정 본문을 shared/editor-target으로 옮겼다. 열린 창 선택자는 흐름 것 그대로 넘겨 동작을 지킨다
 const isCanvasTarget = (target: EventTarget | null, scope: Element | null) =>
   isEditorTarget(target, scope, { openDialogs: FLOW_OPEN_DIALOG_SELECTOR });
 

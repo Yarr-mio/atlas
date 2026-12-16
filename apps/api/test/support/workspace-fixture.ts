@@ -11,7 +11,6 @@ import {
   cookiesOf,
 } from './auth-app.ts';
 import type { TestDatabase } from './test-database.ts';
-// 리뷰(2026-12-17): 쿠키 이름을 글자로 다시 두지 않고 AuthCookie를 쓴다(테스트 10곳 공통)
 import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
 
 export const SESSION = AuthCookie.Session;

@@ -70,7 +70,6 @@ export function useCommandKeys(
       if (
         event.defaultPrevented ||
         event.repeat ||
-        // 리뷰(2026-12-17): 같은 본문이던 commands/lib/command-target을 지우고 shared/editor-target을 쓴다
         !isEditorTarget(event.target, scope.current)
       ) {
         return;

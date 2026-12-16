@@ -150,7 +150,6 @@ export function stepGesture(
     case GestureKind.Move:
       return stepMove(gesture, now, ctx);
     case GestureKind.Marquee: {
-      // 리뷰(2026-12-17): 본문이 같던 selection/lib/geometry의 boxBetween을 지우고 그리기의 rectBetween을 쓴다
       const range = rectBetween(start.canvas, now.canvas);
       return {
         ...gesture,

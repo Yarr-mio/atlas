@@ -13,7 +13,6 @@ const UNDO_TOAST_MS = 6000;
  */
 export function useMoveToTrash(ws: string, projectKey: string) {
   const client = useQueryClient();
-  // 리뷰(2026-12-17): 타이머 효과를 shared/use-expiring-state로 옮겼다(팀 설정 Toast와 같은 본문)
   const [moved, setMoved] = useExpiringState<TrashItem>(UNDO_TOAST_MS);
 
   const refresh = useCallback(

@@ -13,8 +13,6 @@ import {
 } from '@/modules/workspace/audit.service.ts';
 import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
 
-// 리뷰(2026-12-17): 감사 대상 종류를 audit.service의 AuditTarget으로 바꿨다
-
 /** 팀 에이전트 지침 (F06, MCP M-6): 팀원 읽기, owner · admin 저장 */
 @Injectable()
 export class AgentGuideService {

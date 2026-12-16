@@ -53,7 +53,6 @@ export class AssetService {
     }
     const actor = await this.access.actorFor(ws, userId);
     const project = await this.projects.find(actor, projectKey);
-    // 리뷰(2026-12-17): 행 만들기를 asset-rows의 createAssetRow로 옮겼다(복사와 같은 본문)
     const asset = await createAssetRow(this.db.tenant(actor.workspaceId), {
       workspaceId: actor.workspaceId,
       projectId: project.id,
@@ -102,7 +101,6 @@ export class AssetService {
     if (!storedBytesMatch(await this.storage.readObject(asset.s3Key), asset)) {
       throw assetUnverified();
     }
-    // 리뷰(2026-12-17): 확인 표시를 asset-rows의 markAssetVerified로 옮겼다(복사와 같은 본문)
     await markAssetVerified(this.db.tenant(workspaceId), asset.id);
     return toAsset();
   }

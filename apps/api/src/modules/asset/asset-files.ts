@@ -7,7 +7,6 @@ import {
   ErrorCode,
 } from '@polaris/schema';
 import { sha256Hex } from '@/common/crypto/token.ts';
-// 리뷰(2026-12-17): 지역 notFound · 그대로 쓰던 404 AppError를 common/errors의 notFoundError로 바꿨다
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 
 /** 저장 구조 S-10 */
@@ -56,7 +55,6 @@ export function storedBytesMatch(
   return (
     bytes !== null &&
     bytes.byteLength === asset.size &&
-    // 리뷰(2026-12-17): sha256 hex를 common/crypto/token의 sha256Hex로 바꿨다
     sha256Hex(bytes) === asset.sha256
   );
 }

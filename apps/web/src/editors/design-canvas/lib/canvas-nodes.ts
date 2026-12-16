@@ -16,7 +16,6 @@ export function boxSize(node: Pick<ScreenNodeView, 'width' | 'height'>): {
   };
 }
 
-// 리뷰(2026-12-17): 아무도 쓰지 않던 selectDesignCanvasNodes(selectScreenNodes + toCanvasNodes)를 지웠다
 /**
  * 레이어 트리 → 공통 캔버스 노드. 프레임 = 부모 노드(자식을 자른다), 레이어 순서 = 배열 순서 = 겹침 순서.
  * 위치는 부모 기준이라 React Flow parentId와 그대로 맞는다

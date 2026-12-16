@@ -31,8 +31,6 @@ const UNDER = {
   line: '선 아래 글',
 } as const;
 
-// 리뷰(2026-12-17): 같은 본문 add()를 testing/add-node의 addNode로 옮겼다
-
 /** 텍스트 위에 같은 상자의 마름모 · 타원 · 선을 겹친다(뒤에 넣은 것이 위). 오른쪽 패널에 가리지 않게 세로로 놓는다 */
 function seedOverlaps(doc: Y.Doc) {
   const rect = (row: number) => ({

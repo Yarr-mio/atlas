@@ -11,7 +11,6 @@ export const TONE_LABEL: Readonly<Record<PolicyTone, string>> = {
   danger: '빨강',
 };
 
-// 리뷰(2026-12-17): 이 파일 안에서만 쓰여 export를 뺐다
 const TONE_TEXT: Readonly<Record<PolicyTone, string>> = {
   default: 'text-text',
   neutral: 'text-status-neutral-fg',
@@ -22,7 +21,6 @@ const TONE_TEXT: Readonly<Record<PolicyTone, string>> = {
   danger: 'text-status-danger-fg',
 };
 
-// 리뷰(2026-12-17): 이 파일 안에서만 쓰여 export를 뺐다
 const TONE_FILL: Readonly<Record<PolicyTone, string>> = {
   default: 'bg-surface',
   neutral: 'bg-status-neutral-bg',
@@ -33,7 +31,6 @@ const TONE_FILL: Readonly<Record<PolicyTone, string>> = {
   danger: 'bg-status-danger-bg',
 };
 
-// 리뷰(2026-12-17): 이 파일 안에서만 쓰여 export를 뺐다
 /** 머리글 테마: 기본은 옅은 회색 바탕 */
 const TONE_HEADER: Readonly<Record<PolicyTone, string>> = {
   ...TONE_FILL,

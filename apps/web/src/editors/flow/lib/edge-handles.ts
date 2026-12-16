@@ -28,7 +28,6 @@ const LEFT: EdgeHandles = {
  * 아래에 있으면 아래 → 위, 오른쪽에 있으면 오른쪽 → 왼쪽
  */
 export function edgeHandles(source: CanvasBox, target: CanvasBox): EdgeHandles {
-  // 리뷰(2026-12-17): 따로 두던 상자 가운데 계산 · 상자 타입(Rect)을 canvas의 boxCenter · CanvasBox로 바꿨다
   const from = boxCenter(source);
   const to = boxCenter(target);
   const dx = to.x - from.x;

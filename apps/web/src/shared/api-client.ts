@@ -1,7 +1,6 @@
 /** 웹 주소 아래 API 경로 (개발 서버 프록시 · 운영 리버스 프록시) */
 export const API_BASE = '/api';
 
-// 리뷰(2026-12-17): 기능 · 테스트 가짜 서버가 각자 두던 401 · 404 · 204 상수를 여기 한 벌로 모았다
 /** 화면이 따로 다루는 HTTP 상태 */
 export const HttpStatus = {
   NoContent: 204,
@@ -62,7 +61,6 @@ export async function apiRequest<T>(
   );
 }
 
-// 리뷰(2026-12-17): 같은 꼴로 4벌이던 "ApiError면 서버 문구, 아니면 기본 문구"와, 2벌이던 "401이면 null"을 모았다
 /** 보여 줄 실패 문구: 서버가 준 문구, 아니면 fallback */
 export const errorMessage = (cause: unknown, fallback: string): string =>
   cause instanceof ApiError ? cause.message : fallback;

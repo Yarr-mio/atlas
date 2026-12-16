@@ -35,7 +35,6 @@ export interface TextEditorOverlayProps {
 export function TextEditorOverlay({ draft, onDone }: TextEditorOverlayProps) {
   const { x, y, zoom } = useViewport();
   const [value, setValue] = useState(draft.initial);
-  // 리뷰(2026-12-17): 한 번만 끝내기 가드를 shared/use-finish-once로 옮겼다
   const finishOnce = useFinishOnce(onDone);
   useWebFont(flowWebFont(draft.design.font));
   const focusOnMount = useCallback((field: HTMLTextAreaElement | null) => {

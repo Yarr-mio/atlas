@@ -48,12 +48,10 @@ export function useImageSources({
       );
     };
     const onPaste = (event: ClipboardEvent) => {
-      // 리뷰(2026-12-17): 따로 두던 isCanvasPaste(입력칸만 보고 열린 창은 안 봄)를 shared/editor-target으로 바꿨다. 동작 바뀜: 창 · 메뉴가 열려 있으면 이미지 붙여넣기를 캔버스에 넣지 않는다(명령 붙여넣기와 같은 조건)
       if (!isEditorTarget(event.target, element)) {
         return;
       }
       const files = imageFiles(event.clipboardData?.files ?? []);
-      // 리뷰(2026-12-17): visibleCenter를 이 파일에서 canvas/lib/box-center로 옮겼다(흐름도 같이 쓴다)
       const at = visibleCenter(viewRef.current);
       if (files.length > 0 && at && latest.current(files, at)) {
         event.preventDefault();

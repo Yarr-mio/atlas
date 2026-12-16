@@ -16,7 +16,6 @@ export function HoldInvite({ token, onHeld, onHome }: HoldInviteProps) {
   const [message, setMessage] = useState<string>();
 
   useEffect(() => {
-    // 리뷰(2026-12-17): 동작 바뀜. 효과를 정리해도(StrictMode 다시 실행 · 토큰 바뀜) 앞 요청의 응답이 onHeld · 문구를 불렀다. 정리된 요청의 응답은 버린다
     let active = true;
     inviteApi
       .hold(token)
@@ -25,7 +24,6 @@ export function HoldInvite({ token, onHeld, onHome }: HoldInviteProps) {
           onHeld();
         }
       })
-      // 리뷰(2026-12-17): 실패 문구 고르기를 shared/api-client의 errorMessage로 바꿨다
       .catch((cause: unknown) => {
         if (active) {
           setMessage(errorMessage(cause, FALLBACK_MESSAGE));

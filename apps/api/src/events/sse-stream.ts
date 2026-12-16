@@ -1,7 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { SSE_EVENT_NAME, type SseEvent } from '@polaris/schema';
 
-// 리뷰(2026-12-17): 이 파일 안에서만 쓰여 export를 뺐다
 /** 연결이 중간 장비에서 끊기지 않게 보내는 주석 줄 간격 */
 const SSE_PING_MS = 25_000;
 
