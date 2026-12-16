@@ -16,14 +16,13 @@ import {
   IMAGE_MAX_EDGE,
   IMAGE_PLACE_EDGE,
 } from '@/editors/design-canvas/tools/hooks/use-image-insert';
-import { type ApiCall, HttpMethod, stubApi } from '@/shared/testing/stub-api';
+import { HttpMethod, stubApi } from '@/shared/testing/stub-api';
 import { useViewport } from '@/shared/testing/viewport';
+import { ASSET_ID, replyAssets } from '@/shared/testing/fake-assets';
 
 const VIEWPORT = { width: 1280, height: 1000 };
 const FRAME = { x: 0, y: 0, width: 390, height: 600 };
 const ASSETS = { ws: 'acme', projectKey: 'ATLAS' };
-const ASSETS_PATH = '/workspaces/acme/projects/ATLAS/assets';
-const ASSET_ID = '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
 const WIDE_IMAGE = 3000;
 const IMAGE_HEIGHT = 600;
 const MEBIBYTE = 1_048_576;
@@ -54,33 +53,6 @@ async function openWithFrame() {
     scope,
     overlay: scope.getByTestId('draw-overlay'),
   };
-}
-
-function replyAssets(call: ApiCall) {
-  if (call.path === `${ASSETS_PATH}/${ASSET_ID}/complete`) {
-    return { body: { id: ASSET_ID, mime: 'image/png', size: 1 } };
-  }
-  if (call.path === `${ASSETS_PATH}/${ASSET_ID}`) {
-    return {
-      body: {
-        url: 'http://s3.test/image.png',
-        expiresAt: new Date().toISOString(),
-      },
-    };
-  }
-  if (call.method === HttpMethod.Post) {
-    return {
-      status: 201,
-      body: {
-        asset: { id: ASSET_ID, mime: 'image/png', size: 1 },
-        url: 'http://s3.test/upload',
-        method: 'PUT',
-        headers: { 'content-type': 'image/png' },
-        expiresAt: new Date().toISOString(),
-      },
-    };
-  }
-  return {};
 }
 
 /** 편집기 안 캔버스 면(붙여넣기 · 끌어 놓기를 받는 곳) */
