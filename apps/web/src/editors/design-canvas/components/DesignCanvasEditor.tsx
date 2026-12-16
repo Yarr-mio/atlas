@@ -30,6 +30,11 @@ import { LayerPanel } from '@/editors/design-canvas/layers';
 import { toCanvasNodes } from '@/editors/design-canvas/lib/canvas-nodes';
 import { ScreenPanel, ScreenPanelContext } from '@/editors/design-canvas/panel';
 import {
+  FlowPreview,
+  PreviewButton,
+  useFlowPreviewOpen,
+} from '@/editors/design-canvas/preview';
+import {
   SelectionLayer,
   type SelectionLayerProps,
   useSelectionTool,
@@ -72,6 +77,8 @@ interface EditorCanvasProps {
   viewRef: RefObject<CanvasView | null>;
   pickerRef: RefObject<HTMLInputElement | null>;
   commands: DesignCommands;
+  /** 오른쪽 위 `▶ 미리보기`(PV-1) */
+  preview: ReactNode;
   /** 번호 핀 도구로 누른 요소에 디스크립션을 붙인다(DS-2) */
   onPin: (nodeId: string) => void;
 }
@@ -88,6 +95,7 @@ function EditorCanvas({
   viewRef,
   pickerRef,
   commands,
+  preview,
   onPin,
 }: EditorCanvasProps) {
   const selectNodes = useCallback(() => toCanvasNodes(shown), [shown]);
@@ -115,9 +123,12 @@ function EditorCanvas({
               pickerRef={pickerRef}
               onPin={onPin}
               topBarExtra={
-                <ShortcutsButton
-                  onClick={() => commands.shortcuts.setOpen(true)}
-                />
+                <>
+                  {preview}
+                  <ShortcutsButton
+                    onClick={() => commands.shortcuts.setOpen(true)}
+                  />
+                </>
               }
             />
             {selectionLayer && <SelectionLayer {...selectionLayer} />}
@@ -243,13 +254,14 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
  * 디자인 캔버스(CV · C05): 공통 캔버스 위에 레이어 트리를 그린다. 프레임 = 부모 노드(자식을 자른다),
  * 레이어 순서 = 겹침 순서. 왼쪽 레이어 열(CV-34) · 캔버스 · 오른쪽 패널이 같은 선택을 쓰고, 하나만 고르면
  * 오른쪽 패널(CV-30 · 31)이 열린다. 요소 디스크립션은 번호 핀으로 보인다(DS-1). 도구 · 그리기(tools/) · 레이어 열(layers/) ·
- * 패널(panel/) · 디스크립션 · 핀(descriptions/)은 하위 폴더다
+ * 패널(panel/) · 디스크립션 · 핀(descriptions/) · 화면 흐름 미리보기(preview/)는 하위 폴더다
  */
 export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
   const { doc, undoOrigin, assets } = props;
   const editor = useDesignEditor(props);
   const { nodes, byId, selection, tools, commands, descriptions } = editor;
   const { scopeRef, viewRef, pickerRef } = editor.refs;
+  const preview = useFlowPreviewOpen(nodes);
   return (
     <EditorContexts
       byId={editor.shownById}
@@ -278,6 +290,7 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
           viewRef={viewRef}
           pickerRef={pickerRef}
           commands={commands}
+          preview={<PreviewButton {...preview.button} />}
           onPin={descriptions.pin}
         />
       </div>
@@ -290,6 +303,7 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
         }
         onClose={() => selection.selectOne(null)}
       />
+      <FlowPreview {...preview.dialog} nodes={nodes} />
       <DesignCommandOverlays
         commands={commands}
         selectedCount={selection.selectedIds.size}
