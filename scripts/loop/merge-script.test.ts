@@ -14,3 +14,24 @@ describe('merge.sh', () => {
     expect(MERGE_SCRIPT).not.toContain('--delete-branch');
   });
 });
+
+const REQUIRE_REVIEW = MERGE_SCRIPT.slice(
+  MERGE_SCRIPT.indexOf('require_review() {'),
+  MERGE_SCRIPT.indexOf('main() {'),
+);
+
+describe('merge.sh 리뷰 확인', () => {
+  it('머지 직전에 확인한 sha로 review-gate.ts를 부른다', () => {
+    const reviewAt = MERGE_SCRIPT.indexOf('    require_review "$sha"');
+    expect(reviewAt).toBeGreaterThan(-1);
+    expect(reviewAt).toBeLessThan(MERGE_SCRIPT.indexOf('gh pr merge "$PR"'));
+    expect(MERGE_SCRIPT).toMatch(/REVIEW_GATE=.*\/review-gate\.ts"/);
+    expect(REQUIRE_REVIEW).toContain('node "$REVIEW_GATE" "$REPO" "$PR" "$1"');
+  });
+
+  it('리뷰 미통과는 종료 코드 3으로 끝내고 loop:blocked 라벨을 붙이지 않는다', () => {
+    expect(MERGE_SCRIPT).toContain('EXIT_REVIEW_NOT_PASSED=3');
+    expect(REQUIRE_REVIEW).toContain('exit "$EXIT_REVIEW_NOT_PASSED"');
+    expect(REQUIRE_REVIEW).not.toContain('blocked');
+  });
+});

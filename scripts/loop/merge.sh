@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # 루프 머지 스크립트 (루프 운영 노트 3절). 사용: scripts/loop/merge.sh <PR 번호>
-# CI 대기 → 잠금 → main 최신 · 필수 검사 재확인 → 확인한 sha로 squash 머지.
+# CI 대기 → 잠금 → main 최신 · 필수 검사 재확인 → 다른 세션 리뷰 확인 → 확인한 sha로 squash 머지.
 # GitHub Free 비공개 레포라 서버가 머지를 막지 않는다. 이 스크립트를 거치지 않은 머지는 규칙 위반이다.
-# 종료 코드: 0 머지됨 · 1 CI 실패(고쳐서 다시 부른다) · 2 막힘(loop:blocked)
+# 리뷰 확인(review-gate.ts): 첫 줄이 '리뷰 판정:'인 마지막 PR 댓글이 아래 꼴이어야 한다.
+#   리뷰 판정: 통과
+#   검토 커밋: <sha 앞 7자리 이상>
+# 검토 커밋이 head이거나, 그 뒤 커밋이 모두 main 따라잡기 merge(부모 둘 중 하나가 main에 있음)여야 통과다.
+# 종료 코드: 0 머지됨 · 1 CI 실패(고쳐서 다시 부른다) · 2 막힘(loop:blocked) · 3 리뷰 미통과(리뷰를 요청한다)
 set -euo pipefail
 
 PR="${1:?사용: scripts/loop/merge.sh <PR 번호>}"
@@ -13,6 +17,8 @@ POLL_SECONDS=20
 CI_TIMEOUT_SECONDS=3600
 LOCK_RETRY_SECONDS=30
 LOCK_TIMEOUT_SECONDS=1200
+REVIEW_GATE="$(dirname "${BASH_SOURCE[0]}")/review-gate.ts"
+EXIT_REVIEW_NOT_PASSED=3
 
 log() { printf '[merge.sh #%s] %s\n' "$PR" "$*" >&2; }
 
@@ -87,6 +93,15 @@ is_up_to_date() {
   [[ "$(gh api "repos/$REPO/compare/main...$1" --jq .behind_by)" == "0" ]]
 }
 
+# 4. 다른 세션 리뷰 통과 확인(머지할 sha 기준). 리뷰를 요청하면 되는 상태라 라벨은 붙이지 않는다.
+require_review() {
+  local reason
+  if ! reason=$(node "$REVIEW_GATE" "$REPO" "$PR" "$1"); then
+    log "리뷰 미통과 (sha ${1:0:7}): ${reason:-리뷰 확인 실패}. 리뷰 세션에 리뷰를 요청한 뒤 다시 부른다."
+    exit "$EXIT_REVIEW_NOT_PASSED"
+  fi
+}
+
 main() {
   local sha
   while true; do
@@ -108,7 +123,8 @@ main() {
       trap - EXIT
       continue
     fi
-    # 4. 확인한 sha 그대로 squash 머지. -R을 주면 gh가 로컬 브랜치를 건드리지 않는다(worktree 안전).
+    require_review "$sha"
+    # 5. 확인한 sha 그대로 squash 머지. -R을 주면 gh가 로컬 브랜치를 건드리지 않는다(worktree 안전).
     #    원격 브랜치는 레포 설정 delete_branch_on_merge가 지운다(gh의 브랜치 삭제 옵션을 함께 쓰면 404로 실패한다).
     gh pr merge "$PR" -R "$REPO" --squash --match-head-commit "$sha"
     log "머지 완료 (sha ${sha:0:7})"
