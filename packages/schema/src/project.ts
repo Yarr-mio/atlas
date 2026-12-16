@@ -1,7 +1,7 @@
 import { z } from 'zod';
+import { WorkspaceSlugParam } from './workspace.ts';
 
 export const PROJECT_NAME_MAX = 80;
-const SLUG_MAX = 64;
 
 /** 대문자로 시작하는 대문자 · 숫자 2~10자. 이슈 번호 앞에 붙는다(ATLAS-1) */
 export const PROJECT_KEY_PATTERN = /^[A-Z][A-Z0-9]{1,9}$/;
@@ -15,12 +15,9 @@ export const ProjectName = z.string().trim().min(1).max(PROJECT_NAME_MAX);
 export const PlanningKind = z.enum(['prd', 'ia', 'policy', 'flow', 'screens']);
 export type PlanningKind = z.infer<typeof PlanningKind>;
 
-export const WorkspaceParam = z.object({
-  ws: z.string().min(1).max(SLUG_MAX),
+export const ProjectParam = WorkspaceSlugParam.extend({
+  projectKey: ProjectKey,
 });
-export type WorkspaceParam = z.infer<typeof WorkspaceParam>;
-
-export const ProjectParam = WorkspaceParam.extend({ projectKey: ProjectKey });
 export type ProjectParam = z.infer<typeof ProjectParam>;
 
 export const Project = z.object({
