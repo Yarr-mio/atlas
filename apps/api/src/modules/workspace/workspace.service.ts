@@ -27,22 +27,8 @@ export class WorkspaceService {
   }
 
   async listMine(userId: string): Promise<WorkspaceSummary[]> {
-    const user = await this.db.global.user.findUnique({
-      where: { id: userId },
-      select: {
-        memberships: {
-          orderBy: { createdAt: 'asc' },
-          select: {
-            role: true,
-            workspace: { select: { id: true, slug: true, name: true } },
-          },
-        },
-      },
-    });
-    return (user?.memberships ?? []).map(({ role, workspace }) => ({
-      ...workspace,
-      role,
-    }));
+    const memberships = await this.db.memberships(userId);
+    return memberships.map(({ role, workspace }) => ({ ...workspace, role }));
   }
 
   /** 만든 사람이 owner. 새 팀 id로 멤버를 같은 쓰기 안에서 만든다 */
@@ -61,14 +47,10 @@ export class WorkspaceService {
         '이미 쓰고 있는 팀 주소입니다.',
       );
     }
-    const workspace = await this.db.global.workspace.create({
-      data: {
-        slug: input.slug,
-        name: input.name,
-        members: { create: { userId, role: WorkspaceRole.owner } },
-      },
-      select: { id: true, slug: true, name: true },
-    });
+    const workspace = await this.db.createWorkspaceWithOwner(
+      { slug: input.slug, name: input.name },
+      userId,
+    );
     this.events.publish(workspace.id, {
       entity: SseEntity.enum.workspace,
       op: SseOp.enum.created,

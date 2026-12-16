@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { checkAgentsLength } from './repo-rules/agents-length.ts';
 import { checkAppliedMigrations } from './repo-rules/applied-migrations.ts';
 import { checkEnvFiles } from './repo-rules/env-files.ts';
 import { checkFixBranchTest } from './repo-rules/fix-branch-test.ts';
+import { checkGlobalDb, type SourceFile } from './repo-rules/global-db.ts';
 import {
   changedFiles,
   currentBranch,
@@ -40,11 +41,19 @@ function report(violations: Violation[]): void {
   }
 }
 
+function readSources(paths: string[]): SourceFile[] {
+  return paths
+    .filter((path) => path.endsWith('.ts') && existsSync(path))
+    .map((path) => ({ path, text: readFileSync(path, 'utf8') }));
+}
+
 const tracked = trackedFiles();
+const present = [...tracked, ...untrackedFiles()];
 const violations = [
   ...checkAgentsLength(readFileSync('AGENTS.md', 'utf8')),
   ...checkEnvFiles(tracked),
-  ...checkRequiredTests([...tracked, ...untrackedFiles()]),
+  ...checkRequiredTests(present),
+  ...checkGlobalDb(readSources(present)),
   ...diffRules(),
 ];
 

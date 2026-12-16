@@ -29,6 +29,30 @@ packages/policy/src/actions.ts   역할 → 허용 액션 목록
 - 서비스는 `this.db.tenant(actor.workspaceId)`로 **팀 범위가 고정된 Prisma 클라이언트**를 쓴다(`infra/prisma/tenant-client.ts`). 이 클라이언트는 읽기 · 쓰기에 `workspace_id` 조건을 자동으로 붙인다.
 - **새 테넌트 테이블을 만들면** `infra/prisma/tenant-scope.ts`의 `TENANT_SCALARS`에 추가한다. 빠뜨리면 범위 고정이 적용되지 않는다.
 - 원시 SQL은 `src/infra`에서만 쓰고, 쓸 때는 `workspace_id` 조건을 직접 넣는다.
+- **`db.global`은 테넌트 범위 가드를 지나지 않는다.** 그래서 허용 목록으로만 쓴다. 목록 밖 파일에서 쓰면 `pnpm check:repo`(`scripts/repo-rules/global-db.ts`)가 실패한다.
+  - 팀 테이블을 건너는 읽기 · 쓰기는 `Database`(`infra/prisma/database.ts`)의 이름 있는 함수로만 한다.
+
+    | 함수                                     | 하는 일                          | 팀 범위를 못 쓰는 이유   |
+    | ---------------------------------------- | -------------------------------- | ------------------------ |
+    | `membership(slug, userId)`               | 팀 주소 + 사용자 → 멤버십        | actor를 정하기 전이다    |
+    | `memberships(userId)`                    | 내 팀 목록                       | 여러 팀을 건넌다         |
+    | `createWorkspaceWithOwner(team, userId)` | 새 팀 + owner 멤버십을 한 쓰기로 | 팀 id가 아직 없다        |
+    | `inviteWorkspace(tokenHash)`             | 초대 토큰 → 팀 id                | 토큰만으로는 팀을 모른다 |
+    | `documentWorkspace(documentId)`          | 문서 id → 팀 id(문서 연결 인증)  | actor를 정하기 전이다    |
+    | `workspacesWithTrashBefore(before)`      | 30일 휴지통 정리 대상 팀         | 여러 팀을 건넌다         |
+
+  - 전역 테이블 · 팀 행 자체만 다루는 파일은 `db.global`을 직접 써도 된다. 이 파일들에서 팀 테이블 관계(`members` · `memberships` · `invites` …)를 읽거나 쓰지 않는다. 필요하면 위 표에 함수를 더한다.
+
+    | 파일                                             | 다루는 것                                 |
+    | ------------------------------------------------ | ----------------------------------------- |
+    | `modules/auth/session.service.ts`                | session                                   |
+    | `modules/auth/login.service.ts`                  | user · auth_identity                      |
+    | `modules/auth/email-login.service.ts`            | email_login_code                          |
+    | `modules/account/account.service.ts`             | user · auth_identity                      |
+    | `modules/workspace/workspace.service.ts`         | 팀 행: 주소 중복 확인 · 이름 바꾸기       |
+    | `modules/workspace/agent-guide.service.ts`       | 팀 행: 에이전트 지침 칸 · 고친 사람 이름  |
+    | `modules/workspace/invite-acceptance.service.ts` | 초대 미리보기: 팀 이름 · 초대한 사람 이름 |
+    | `modules/workspace/email-invites.service.ts`     | 초대 메일: 초대한 사람 이름               |
 - soft delete는 정해진 몇 개 테이블만 쓴다(휴지통 대상). 나머지는 실제 삭제다.
 
 ## 4. 에이전트(MCP) 권한 (구현 예정)
