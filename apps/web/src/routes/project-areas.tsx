@@ -46,7 +46,7 @@ function DocumentSession({ documentId, kind }: DocumentSessionProps) {
       </TopBarPresence>
       <ConnectionNotices connection={connection} />
       <CollabAwarenessProvider value={awareness}>
-        <PlanningDocumentPage kind={kind} doc={doc} />
+        <PlanningDocumentPage kind={kind} doc={doc} connection={connection} />
       </CollabAwarenessProvider>
     </>
   );

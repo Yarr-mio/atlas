@@ -26,6 +26,8 @@ export interface CollabConnection {
   status: WebSocketStatus;
   /** 서버와 첫 동기화를 마쳤고 연결이 살아 있다 */
   synced: boolean;
+  /** 서버 내용을 한 번이라도 다 받았다. 다시 연결 중에도 남는다(C+10) */
+  loaded: boolean;
   /** 연결 거절 이유(I05) */
   denied: CollabDenyReason | null;
   /** 마지막 저장 검증 실패 신호(D07). 다음 저장이 성공해도 남는다 */
@@ -37,6 +39,7 @@ export interface CollabConnection {
 const INITIAL: CollabConnection = {
   status: WebSocketStatus.Connecting,
   synced: false,
+  loaded: false,
   denied: null,
   storeRejected: null,
   pending: false,
@@ -113,7 +116,8 @@ export class CollabSession {
           status,
           synced: this.state.synced && status === WebSocketStatus.Connected,
         }),
-      onSynced: ({ state }) => this.update({ synced: state }),
+      onSynced: ({ state }) =>
+        this.update({ synced: state, loaded: this.state.loaded || state }),
       onAuthenticationFailed: ({ reason }) => {
         const denied = CollabDenyReason.safeParse(reason);
         this.update({ denied: denied.success ? denied.data : 'not_found' });
