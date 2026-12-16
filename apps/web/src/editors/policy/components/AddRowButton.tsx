@@ -2,6 +2,8 @@ import { POLICY_ROW_LIMIT } from '@polaris/schema';
 import { Plus } from 'lucide-react';
 import { usePolicyEditor } from '@/editors/policy/hooks/policy-editor-context';
 import { formatCount } from '@/shared/number-format';
+import { cx } from '@/ui';
+import { FOCUS_RING } from '@/ui/focus';
 
 export interface AddRowButtonProps {
   onAdd: () => void;
@@ -18,7 +20,10 @@ export function AddRowButton({ onAdd }: AddRowButtonProps) {
       onClick={onAdd}
       disabled={rowLimitReached}
       title={rowLimitReached ? LIMIT_TEXT : undefined}
-      className="flex h-8 w-full items-center gap-1 rounded-b-card px-3 text-caption text-text-secondary hover:bg-surface-hover disabled:cursor-not-allowed disabled:text-text-disabled [&_svg]:size-3.5"
+      className={cx(
+        'flex h-8 w-full items-center gap-1 rounded-b-card px-3 text-caption text-text-secondary hover:bg-surface-hover disabled:cursor-not-allowed disabled:text-text-disabled [&_svg]:size-3.5',
+        FOCUS_RING,
+      )}
     >
       <Plus aria-hidden />
       정책 행 추가
