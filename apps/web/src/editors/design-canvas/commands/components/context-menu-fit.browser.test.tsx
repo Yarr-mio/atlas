@@ -16,6 +16,7 @@ const FRAME = { x: 0, y: 0, width: 390, height: 844 };
 /** 프레임 아래 끝에서 위로 떨어진 우클릭 자리(노드 기준 px) */
 const BOTTOM_GAP = 12;
 const LEFT_GAP = 20;
+const PNG_TYPE = 'image/png';
 
 const seed = (doc: Y.Doc) =>
   addNode(doc, { type: 'frame', parent: null, rect: FRAME, name: '공고 목록' });
@@ -57,8 +58,11 @@ function hitAtCenter(element: Element): boolean {
   return hit !== null && element.contains(hit);
 }
 
-/** 내보내기 내려받기(링크 누르기)를 가로챈다 */
+/** 내보내기를 가로챈다: PNG 인코딩(toBlob)은 바로 끝내고, 내려받기(링크 누르기)는 기록만 한다 */
 function catchDownloads() {
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(
+    (callback: BlobCallback) => callback(new Blob([], { type: PNG_TYPE })),
+  );
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:export');
   return vi
     .spyOn(HTMLAnchorElement.prototype, 'click')
