@@ -7,6 +7,7 @@
   --xy-connectionline-stroke: var(--color-canvas-connector-selected);
   --xy-handle-background-color: var(--color-surface);
   --xy-handle-border-color: var(--color-canvas-connector);
+  --canvas-handle-hit: 16px;
 }
 
 /* 왼쪽 아래 개수 · 아래 가운데 도구 모음 · 오른쪽 아래 확대 조절은 가장자리에서 16px(React Flow 기본 15px) */
@@ -25,6 +26,17 @@
 .polaris-canvas .canvas-handle {
   width: 10px;
   height: 10px;
+}
+
+.polaris-canvas .canvas-handle::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, calc(var(--canvas-handle-hit) / var(--canvas-zoom, 1)));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
 }
 
 .polaris-canvas .canvas-handle:hover,
@@ -55,4 +67,18 @@
 /* 선 이름 · 가운데 손잡이(◆)가 고른 선(위로 올라온 선의 누름 영역)에 가리지 않게 선보다 위에 둔다 */
 .polaris-canvas .react-flow__edgelabel-renderer {
   z-index: 1001;
+}
+
+.planning-canvas .react-flow__node.draggable,
+.planning-canvas .react-flow__nodesselection-rect {
+  cursor: pointer;
+}
+
+.planning-canvas .react-flow__node.draggable.dragging {
+  cursor: grabbing;
+}
+
+.planning-canvas .react-flow__pane.selection,
+.planning-canvas .react-flow__pane.selection::before {
+  cursor: default;
 }
