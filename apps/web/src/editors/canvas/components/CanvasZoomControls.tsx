@@ -1,4 +1,5 @@
 import {
+  type FitViewOptions,
   Panel,
   type PanelPosition,
   useReactFlow,
@@ -18,8 +19,10 @@ const FIT_LABEL = '맞춤';
 /** 확대 조절(기본 오른쪽 아래): − · 비율 · + · `맞춤`(전체 보기) */
 export function CanvasZoomControls({
   position = 'bottom-right',
+  fitOptions = FIT_VIEW_OPTIONS,
 }: {
   position?: PanelPosition;
+  fitOptions?: FitViewOptions;
 }) {
   const zoom = useViewportStore(selectZoom);
   const flow = useReactFlow();
@@ -49,7 +52,7 @@ export function CanvasZoomControls({
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => void flow.fitView(FIT_VIEW_OPTIONS)}
+          onClick={() => void flow.fitView(fitOptions)}
         >
           {FIT_LABEL}
         </Button>

@@ -112,6 +112,33 @@ describe('디자인 캔버스 UI 에셋 (CV-3 · CV+4 · AC-PE-38)', () => {
     ).toEqual([]);
   });
 
+  it('카드를 레이어 열에 끌어 놓으면 받지 않아 아무것도 들어가지 않는다 (W08-fix1 · 결정 3)', async () => {
+    const { doc, scope, panel } = await openPanel();
+    const card = panel.getByRole('button', { name: DIALOG }).element();
+    const layers = scope
+      .getByRole('complementary', { name: '레이어 열' })
+      .element();
+    const at = pointIn(layers, 0.5, 0.5);
+    const data = new DataTransfer();
+    card.dispatchEvent(
+      new DragEvent('dragstart', { dataTransfer: data, bubbles: true }),
+    );
+    const dropAt = {
+      dataTransfer: data,
+      clientX: at.x,
+      clientY: at.y,
+      bubbles: true,
+      cancelable: true,
+    };
+    const over = new DragEvent('dragover', dropAt);
+    layers.dispatchEvent(over);
+    expect(over.defaultPrevented).toBe(false);
+    const drop = new DragEvent('drop', dropAt);
+    layers.dispatchEvent(drop);
+    expect(drop.defaultPrevented).toBe(false);
+    expect(groupNamed(doc, DIALOG)).toBeUndefined();
+  });
+
   it('카드를 캔버스 프레임 위에 끌어 놓으면 놓은 자리가 가운데가 되게 그 프레임 안에 들어간다', async () => {
     const { doc, frame, scope, panel } = await openPanel();
     const card = panel.getByRole('button', { name: DIALOG }).element();

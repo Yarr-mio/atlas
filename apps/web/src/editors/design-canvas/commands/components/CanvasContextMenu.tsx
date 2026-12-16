@@ -3,6 +3,7 @@ import {
   type ReactNode,
   type ToggleEvent,
   useEffect,
+  useLayoutEffect,
   useRef,
 } from 'react';
 import { clipMemory } from '@/editors/design-canvas/commands/lib/clip-text';
@@ -20,6 +21,7 @@ import {
 } from '@/editors/design-canvas/commands/lib/arrange';
 import type { ContextMenuAt } from '@/editors/design-canvas/commands/hooks/use-canvas-context-menu';
 import type { RunCommand } from '@/editors/design-canvas/commands/hooks/use-command-keys';
+import { useMenuPlace } from '@/editors/design-canvas/commands/hooks/use-menu-place';
 import { MenuItem, MenuSeparator } from '@/ui';
 import { moveMenuFocus } from '@/ui/menu-navigation';
 
@@ -153,10 +155,12 @@ export function CanvasContextMenu({
   nodeExtra,
 }: CanvasContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    ref.current?.showPopover();
+  }, []);
+  const place = useMenuPlace(ref, at.client);
   useEffect(() => {
-    const menu = ref.current;
-    menu?.showPopover();
-    menu?.querySelector<HTMLElement>(ITEM_SELECTOR)?.focus();
+    ref.current?.querySelector<HTMLElement>(ITEM_SELECTOR)?.focus();
   }, []);
   const act = async (command: DesignCommand) => {
     onClose();
@@ -179,14 +183,14 @@ export function CanvasContextMenu({
       popover="auto"
       role="menu"
       aria-label="편집 메뉴"
-      style={{ left: at.client.x, top: at.client.y }}
+      style={place}
       onToggle={(event: ToggleEvent<HTMLDivElement>) => {
         if (event.newState === CLOSED) {
           onClose();
         }
       }}
       onKeyDown={moveFocus}
-      className="inset-auto m-0 max-h-[80vh] min-w-56 overflow-y-auto rounded-control border border-border-subtle bg-surface p-1 text-text shadow-popover"
+      className="inset-auto m-0 min-w-56 overflow-y-auto rounded-control border border-border-subtle bg-surface p-1 text-text shadow-popover"
     >
       <MenuGroups
         groups={at.onNode ? NODE_MENU : EMPTY_MENU}

@@ -100,6 +100,8 @@ export interface CanvasChromeOptions {
   zoomPosition?: PanelPosition;
   /** 처음 열 때 이 노드들만 화면에 맞춘다. 없으면 전체 [디자인: 스토리보드에서 넘어온 화면] */
   initialFitIds?: readonly string[];
+  /** 처음 맞춤 · `맞춤`이 위 막대 높이만큼 위 여백을 더 둔다(TOP_BAR_FIT_VIEW_OPTIONS) [디자인] */
+  fitBelowTopBar?: boolean;
 }
 
 /** 기획 캔버스 공통 틀 옵션 */

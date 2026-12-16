@@ -26,6 +26,7 @@ import {
   FIT_VIEW_OPTIONS,
   MAX_ZOOM,
   MIN_ZOOM,
+  TOP_BAR_FIT_VIEW_OPTIONS,
 } from '@/editors/canvas/lib/canvas-config';
 import { CanvasRenderContext } from '@/editors/canvas/hooks/canvas-render-context';
 import {
@@ -165,11 +166,14 @@ function useFlowProps(props: CanvasFlowProps) {
 }
 
 /** 처음 맞출 노드. React Flow는 처음 한 번만 읽어 첫 값을 그대로 둔다 */
-function useInitialFit(ids: readonly string[] | undefined): FitViewOptions {
+function useInitialFit(
+  ids: readonly string[] | undefined,
+  base: FitViewOptions,
+): FitViewOptions {
   const [options] = useState<FitViewOptions>(() =>
     ids && ids.length > 0
-      ? { ...FIT_VIEW_OPTIONS, nodes: ids.map((id) => ({ id })) }
-      : FIT_VIEW_OPTIONS,
+      ? { ...base, nodes: ids.map((id) => ({ id })) }
+      : base,
   );
   return options;
 }
@@ -186,7 +190,10 @@ function CanvasViewBinding({
 function CanvasFlow(props: CanvasFlowProps) {
   const { toolbar, count, onDeleteEdge, panels, nodes, zoomPosition } = props;
   const { flow, validate, edgeActions } = useFlowProps(props);
-  const fitViewOptions = useInitialFit(props.initialFitIds);
+  const fitOptions = props.fitBelowTopBar
+    ? TOP_BAR_FIT_VIEW_OPTIONS
+    : FIT_VIEW_OPTIONS;
+  const fitViewOptions = useInitialFit(props.initialFitIds, fitOptions);
   useKeepSelectionVisible(props.keepSelectionVisible ?? false);
   const onPaneClick = usePaneClick(props.onPaneClick);
 
@@ -226,6 +233,7 @@ function CanvasFlow(props: CanvasFlowProps) {
         {panels}
         <CanvasZoomControls
           {...(zoomPosition ? { position: zoomPosition } : {})}
+          fitOptions={fitOptions}
         />
       </ReactFlow>
     </CanvasEdgeContext>
