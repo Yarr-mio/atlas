@@ -271,6 +271,7 @@ export {
   isScreenNode,
   nextPinNumber,
   pinLabel,
+  rootFrame,
   type ScreenDescriptionView,
   screenDescriptionsOf,
   selectScreenDescriptions,

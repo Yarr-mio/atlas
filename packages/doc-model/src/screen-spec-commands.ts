@@ -189,8 +189,9 @@ export function updateFeatureSpec(
   );
 }
 
-function liveUse(doc: Y.Doc, feature: string, target: string): boolean {
-  return [...itemsOf(doc).values()].some(
+/** 그 (기능, 대상) 쌍의 살아 있는 연결 항목. 동시 편집으로 둘 이상일 수 있다 */
+function liveUses(doc: Y.Doc, feature: string, target: string): ItemMap[] {
+  return [...itemsOf(doc).values()].filter(
     (item) =>
       isLive(item) &&
       screenSpecTypeOf(item) === ScreenSpecType.enum.feature_use &&
@@ -212,24 +213,31 @@ export function linkFeatureSpec(
   if (
     !liveSpecItem(doc, feature, ScreenSpecType.enum.feature_spec) ||
     !isLiveTarget(doc, target) ||
-    liveUse(doc, feature, target)
+    liveUses(doc, feature, target).length > 0
   ) {
     return null;
   }
   return create(doc, useFields(feature, target), origin);
 }
 
-/** 기능 연결 해제: 그 대상에서만 뗀다. 기능 명세는 남아 다시 이을 수 있다 */
+/**
+ * 기능 연결 해제: 그 대상에서만 뗀다(동시 편집으로 같은 쌍이 여럿이면 모두). 기능 명세는 남아 다시 이을 수 있다.
+ * 이은 적이 없으면 false
+ */
 export function unlinkFeatureSpec(
   doc: Y.Doc,
-  useId: string,
+  feature: string,
+  target: string,
   origin?: unknown,
 ): boolean {
-  return softDelete(
-    doc,
-    liveSpecItem(doc, useId, ScreenSpecType.enum.feature_use),
-    origin,
-  );
+  const uses = liveUses(doc, feature, target);
+  if (uses.length === 0) {
+    return false;
+  }
+  doc.transact(() => {
+    uses.forEach((use) => use.set(ItemKey.Deleted, true));
+  }, origin);
+  return true;
 }
 
 /** 인수 기준 추가(SP-7). 기능 명세가 살아 있지 않으면 null */

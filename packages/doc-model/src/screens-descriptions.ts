@@ -69,8 +69,11 @@ function regionOf(item: ItemMap): ImageRegion | null {
   return region.success ? region.data : null;
 }
 
-/** 노드가 속한 최상위 노드가 프레임이면 그 프레임(자기 자신 포함), 아니면 null */
-function rootFrame(
+/**
+ * 노드가 속한 최상위 노드가 프레임이면 그 프레임(자기 자신 포함), 아니면 null. 디스크립션 번호 범위 · 연결 명세의
+ * "같은 화면"이 이 규칙을 함께 쓴다
+ */
+export function rootFrame(
   byId: ReadonlyMap<string, ScreenNodeView>,
   id: string,
 ): string | null {

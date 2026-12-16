@@ -4,6 +4,7 @@ import {
   isScreenDescription,
   isScreenNode,
   REGION_KEYS,
+  rootFrame,
   ScreenDescriptionKey,
 } from './screens-descriptions.ts';
 import { type ScreenNodeView, selectScreenNodes } from './screens-tree.ts';
@@ -14,8 +15,8 @@ function liveDescription(doc: Y.Doc, id: string): ItemMap | undefined {
   return item && isScreenDescription(item) && isLive(item) ? item : undefined;
 }
 
-function nodeView(doc: Y.Doc, id: string): ScreenNodeView | undefined {
-  return selectScreenNodes(doc).find((node) => node.id === id);
+function nodesById(doc: Y.Doc): Map<string, ScreenNodeView> {
+  return new Map(selectScreenNodes(doc).map((node) => [node.id, node]));
 }
 
 /** 핀이 붙을 요소(살아 있고 최상위 프레임이 아닌 노드)인지 */
@@ -41,8 +42,8 @@ function retarget(
 }
 
 /**
- * `기존 설명 연결`(SP-4): 화면 디스크립션(최상위 프레임에 붙은 핀 없는 설명)을 요소에 잇는다. 이으면 그 요소의 번호 핀이 된다.
- * 이미 요소에 이어진 설명은 막는다(false). 대상이 핀을 붙일 요소가 아니어도 false
+ * `기존 설명 연결`(SP-4): 화면 디스크립션(최상위 프레임에 붙은 핀 없는 설명)을 그 화면 안 요소에 잇는다. 이으면 그 요소의
+ * 번호 핀이 된다. 이미 요소에 이어진 설명은 막는다(false). 대상이 그 화면 안 요소가 아니어도 false
  */
 export function connectScreenDescription(
   doc: Y.Doc,
@@ -51,13 +52,17 @@ export function connectScreenDescription(
   origin?: unknown,
 ): boolean {
   const item = liveDescription(doc, id);
+  const byId = nodesById(doc);
   const current = item
-    ? nodeView(doc, textAt(item, ScreenDescriptionKey.Target))
+    ? byId.get(textAt(item, ScreenDescriptionKey.Target))
     : undefined;
   if (!item || !current || !isScreenNode(current)) {
     return false;
   }
-  if (!isElement(nodeView(doc, element))) {
+  if (
+    !isElement(byId.get(element)) ||
+    rootFrame(byId, element) !== current.id
+  ) {
     return false;
   }
   retarget(doc, item, element, origin);
@@ -65,7 +70,8 @@ export function connectScreenDescription(
 }
 
 /**
- * `설명 다시 연결`(SP-4): 요소에 이어진 설명을 다른 요소로 옮긴다. 화면 디스크립션 · 같은 요소 · 요소가 아닌 대상은 false
+ * `설명 다시 연결`(SP-4): 요소에 이어진 설명을 같은 화면(프레임 밖이면 프레임 밖)의 다른 요소로 옮긴다.
+ * 화면 디스크립션 · 같은 요소 · 다른 화면 · 요소가 아닌 대상은 false
  */
 export function reconnectScreenDescription(
   doc: Y.Doc,
@@ -74,12 +80,14 @@ export function reconnectScreenDescription(
   origin?: unknown,
 ): boolean {
   const item = liveDescription(doc, id);
+  const byId = nodesById(doc);
   const currentId = item ? textAt(item, ScreenDescriptionKey.Target) : '';
   if (
     !item ||
     currentId === element ||
-    !isElement(nodeView(doc, currentId)) ||
-    !isElement(nodeView(doc, element))
+    !isElement(byId.get(currentId)) ||
+    !isElement(byId.get(element)) ||
+    rootFrame(byId, currentId) !== rootFrame(byId, element)
   ) {
     return false;
   }
@@ -99,7 +107,7 @@ export function setDescriptionRegion(
 ): boolean {
   const item = liveDescription(doc, id);
   const target = item
-    ? nodeView(doc, textAt(item, ScreenDescriptionKey.Target))
+    ? nodesById(doc).get(textAt(item, ScreenDescriptionKey.Target))
     : undefined;
   if (!item || target?.type !== ScreenNodeType.enum.image) {
     return false;

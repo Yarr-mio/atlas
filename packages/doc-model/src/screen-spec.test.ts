@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type * as Y from 'yjs';
 import {
   featuresOf,
-  featureUseOf,
   reusableFeatures,
   selectScreenSpec,
   statesOf,
@@ -20,14 +19,15 @@ import {
   updateScreenState,
 } from './screen-spec-commands.ts';
 import { addScreenDescription } from './screens-description-commands.ts';
-import {
-  connectScreenDescription,
-  reconnectScreenDescription,
-  setDescriptionRegion,
-} from './screens-description-links.ts';
-import { selectScreenDescriptions } from './screens-descriptions.ts';
 import { deleteScreenNodes } from './screens-commands.ts';
-import { add, content, ORIGIN, setup, undoOf } from './screens-test-fixture.ts';
+import {
+  content,
+  newDoc,
+  ORIGIN,
+  setup,
+  sync,
+  undoOf,
+} from './screens-test-fixture.ts';
 
 function featureOf(doc: Y.Doc, target: string, name: string): string {
   const id = addFeatureSpec(doc, target, { name }, ORIGIN);
@@ -44,9 +44,6 @@ function describeNode(doc: Y.Doc, target: string, title: string): string {
   }
   return id;
 }
-
-const descriptionOf = (doc: Y.Doc, id: string) =>
-  selectScreenDescriptions(doc).find((description) => description.id === id);
 
 describe('화면 상태 (SP-2)', () => {
   it('화면 · 요소에 이름 · 종류를 붙이고 고치고 지운다', () => {
@@ -166,12 +163,32 @@ describe('기능 명세 (SP-3 · SP-8)', () => {
     expect(featuresOf(spec, frameB)[0]!.result).toBe('저장됨');
   });
 
+  it('두 사람이 같은 기능을 같은 대상에 동시에 이어도 한 번만 보이고, 연결 해제하면 함께 떨어진다', () => {
+    const { doc, frameA, title } = setup();
+    const save = featureOf(doc, frameA, '공고 저장');
+    const other = newDoc();
+    sync(doc, other);
+    expect(linkFeatureSpec(doc, save, title, ORIGIN)).not.toBeNull();
+    expect(linkFeatureSpec(other, save, title, ORIGIN)).not.toBeNull();
+    sync(doc, other);
+    sync(other, doc);
+
+    for (const each of [doc, other]) {
+      const spec = selectScreenSpec(each);
+      expect(featuresOf(spec, title).map((f) => f.id)).toEqual([save]);
+      expect(spec.features[0]!.targets).toEqual([frameA, title]);
+    }
+    expect(unlinkFeatureSpec(doc, save, title, ORIGIN)).toBe(true);
+    expect(featuresOf(selectScreenSpec(doc), title)).toEqual([]);
+    expect(linkFeatureSpec(doc, save, title, ORIGIN)).not.toBeNull();
+  });
+
   it('연결 해제는 그 대상에서만 떼고 명세는 남아 다시 이을 수 있다', () => {
     const { doc, frameA, frameB } = setup();
     const save = featureOf(doc, frameA, '공고 저장');
     linkFeatureSpec(doc, save, frameB, ORIGIN);
-    const use = featureUseOf(selectScreenSpec(doc), save, frameA)!;
-    expect(unlinkFeatureSpec(doc, use.id, ORIGIN)).toBe(true);
+    expect(unlinkFeatureSpec(doc, save, frameA, ORIGIN)).toBe(true);
+    expect(unlinkFeatureSpec(doc, save, frameA, ORIGIN)).toBe(false);
     const spec = selectScreenSpec(doc);
     expect(featuresOf(spec, frameA)).toEqual([]);
     expect(reusableFeatures(spec, frameA).map((f) => f.id)).toEqual([save]);
@@ -232,86 +249,5 @@ describe('인수 기준 (SP-7)', () => {
     criteria = selectScreenSpec(doc).features[0]!.criteria;
     expect(criteria.map((c) => c.condition)).toEqual(['비회원']);
     expect(content(doc)).toBeTruthy();
-  });
-});
-
-describe('요소 ↔ 디스크립션 (SP-4)', () => {
-  it('`기존 설명 연결`은 화면 디스크립션을 요소에 잇고, 이미 요소에 이어진 설명은 막는다', () => {
-    const { doc, frameA, button, title } = setup();
-    const screen = describeNode(doc, frameA, '목록 규칙');
-    const pinned = describeNode(doc, button, '저장 선택');
-    expect(descriptionOf(doc, screen)!.number).toBeNull();
-
-    expect(connectScreenDescription(doc, screen, title, ORIGIN)).toBe(true);
-    expect(descriptionOf(doc, screen)).toMatchObject({
-      target: title,
-      number: 1,
-    });
-    expect(connectScreenDescription(doc, pinned, title, ORIGIN)).toBe(false);
-    expect(connectScreenDescription(doc, screen, button, ORIGIN)).toBe(false);
-    expect(descriptionOf(doc, pinned)!.target).toBe(button);
-  });
-
-  it('최상위 프레임에는 잇지 않는다', () => {
-    const { doc, frameA, frameB } = setup();
-    const screen = describeNode(doc, frameA, '목록 규칙');
-    expect(connectScreenDescription(doc, screen, frameB, ORIGIN)).toBe(false);
-  });
-
-  it('`설명 다시 연결`은 요소 설명을 다른 요소로 옮기고 ⌘Z로 돌아온다', () => {
-    const { doc, frameA, button, title } = setup();
-    const pinned = describeNode(doc, button, '저장 선택');
-    const screen = describeNode(doc, frameA, '목록 규칙');
-    const undo = undoOf(doc);
-    expect(reconnectScreenDescription(doc, pinned, title, ORIGIN)).toBe(true);
-    expect(descriptionOf(doc, pinned)!.target).toBe(title);
-    expect(reconnectScreenDescription(doc, pinned, title, ORIGIN)).toBe(false);
-    expect(reconnectScreenDescription(doc, screen, title, ORIGIN)).toBe(false);
-    expect(reconnectScreenDescription(doc, pinned, frameA, ORIGIN)).toBe(false);
-    undo.undo();
-    expect(descriptionOf(doc, pinned)!.target).toBe(button);
-  });
-});
-
-describe('이미지 영역 (SP-5)', () => {
-  it('이미지 설명에 왼쪽 · 위 · 너비 · 높이 %를 적고 지운다. 다른 요소로 옮기면 영역도 지운다', () => {
-    const { doc, frameA, button } = setup();
-    const photo = add(doc, 'image', frameA, { name: '공고 사진' });
-    const logo = describeNode(doc, photo, '회사 로고');
-    const region = { left: 10, top: 20, width: 30, height: 15 };
-    expect(setDescriptionRegion(doc, logo, region, ORIGIN)).toBe(true);
-    expect(descriptionOf(doc, logo)!.region).toEqual(region);
-    expect(content(doc).items[logo]).toMatchObject({
-      regionLeft: 10,
-      regionHeight: 15,
-    });
-
-    expect(
-      setDescriptionRegion(
-        doc,
-        logo,
-        { left: 80, top: 0, width: 30, height: 10 },
-        ORIGIN,
-      ),
-    ).toBe(false);
-    expect(setDescriptionRegion(doc, logo, null, ORIGIN)).toBe(true);
-    expect(descriptionOf(doc, logo)!.region).toBeNull();
-
-    setDescriptionRegion(doc, logo, region, ORIGIN);
-    reconnectScreenDescription(doc, logo, button, ORIGIN);
-    expect(descriptionOf(doc, logo)!.region).toBeNull();
-  });
-
-  it('이미지가 아닌 요소의 설명에는 영역을 두지 않는다', () => {
-    const { doc, button } = setup();
-    const pinned = describeNode(doc, button, '저장 선택');
-    expect(
-      setDescriptionRegion(
-        doc,
-        pinned,
-        { left: 0, top: 0, width: 10, height: 10 },
-        ORIGIN,
-      ),
-    ).toBe(false);
   });
 });

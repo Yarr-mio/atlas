@@ -127,6 +127,22 @@ function stateOf({ id, item }: Stored): ScreenStateView {
 }
 
 /**
+ * (기능, 대상) 쌍마다 가장 앞(pos)의 연결 하나만 남긴다. 두 사람이 같은 쌍을 동시에 이으면 연결 항목이 둘 생기므로
+ * 읽을 때 하나로 본다(pos 순으로 받는다)
+ */
+function uniqueUses(uses: readonly FeatureUseView[]): FeatureUseView[] {
+  const seen = new Set<string>();
+  return uses.filter((use) => {
+    const pair = JSON.stringify([use.feature, use.target]);
+    if (seen.has(pair)) {
+      return false;
+    }
+    seen.add(pair);
+    return true;
+  });
+}
+
+/**
  * 연결 명세를 읽는다. 지운 화면 · 요소 · 디스크립션에 붙은 상태 · 기능 연결은 뺀다(⌘Z로 대상을 살리면 다시 보인다).
  * 기능 명세 자체는 쓰이는 곳이 없어도 남아 `기존 기능 연결`로 다시 쓸 수 있다
  */
@@ -147,15 +163,13 @@ export function screenSpecOf(
   const featureIds = new Set(
     list(ScreenSpecType.enum.feature_spec).map(({ id }) => id),
   );
-  const uses = list(ScreenSpecType.enum.feature_use)
-    .map(({ id, item }) => ({
+  const uses = uniqueUses(
+    list(ScreenSpecType.enum.feature_use).map(({ id, item }) => ({
       id,
       feature: textAt(item, ScreenSpecKey.Feature),
       target: textAt(item, ScreenSpecKey.Target),
-    }))
-    .filter(
-      (use) => featureIds.has(use.feature) && liveTargets.has(use.target),
-    );
+    })),
+  ).filter((use) => featureIds.has(use.feature) && liveTargets.has(use.target));
   const criteria = list(ScreenSpecType.enum.acceptance_criterion).map(
     ({ id, item }) => ({
       id,
@@ -199,17 +213,6 @@ export function featuresOf(
   return spec.uses
     .filter((use) => use.target === target)
     .flatMap((use) => byId.get(use.feature) ?? []);
-}
-
-/** 그 대상에 이은 기능 연결 하나(연결 해제용) */
-export function featureUseOf(
-  spec: ScreenSpecView,
-  feature: string,
-  target: string,
-): FeatureUseView | undefined {
-  return spec.uses.find(
-    (use) => use.feature === feature && use.target === target,
-  );
 }
 
 /** `기존 기능 연결`로 고를 수 있는 기능 명세: 그 대상에 아직 잇지 않은 것 */
