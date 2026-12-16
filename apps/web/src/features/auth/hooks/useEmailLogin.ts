@@ -1,12 +1,15 @@
 import { EmailLoginResult } from '@polaris/schema';
 import { useCallback, useState } from 'react';
-import { apiRequest, errorMessage, NoContent } from '@/shared/api-client';
+import { apiRequest, NoContent } from '@/shared/api-client';
+import { useAction } from '@/shared/use-action';
 
 const SEND_PATH = '/auth/email/code';
 const VERIFY_PATH = '/auth/email/verify';
 const FALLBACK_ERROR =
   '요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
 const RESENT_MESSAGE = '새 인증번호를 보냈습니다. 이전 번호는 쓸 수 없습니다.';
+
+const NOTHING_AFTER = () => undefined;
 
 const postJson = (body: unknown): RequestInit => ({
   method: 'POST',
@@ -17,22 +20,17 @@ const postJson = (body: unknown): RequestInit => ({
 export function useEmailLogin(onComplete: (redirectTo: string) => void) {
   /** 번호를 보낸 주소. 없으면 주소 입력 단계 */
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const action = useAction(NOTHING_AFTER, FALLBACK_ERROR);
+  const { run: runAction, clearMessage } = action;
 
-  const run = useCallback(async (task: () => Promise<void>) => {
-    setPending(true);
-    setError(null);
-    setStatus(null);
-    try {
-      await task();
-    } catch (cause) {
-      setError(errorMessage(cause, FALLBACK_ERROR));
-    } finally {
-      setPending(false);
-    }
-  }, []);
+  const run = useCallback(
+    (task: () => Promise<void>) => {
+      setStatus(null);
+      return runAction(task);
+    },
+    [runAction],
+  );
 
   const send = useCallback(
     (email: string) =>
@@ -71,9 +69,18 @@ export function useEmailLogin(onComplete: (redirectTo: string) => void) {
 
   const changeEmail = useCallback(() => {
     setSentTo(null);
-    setError(null);
+    clearMessage();
     setStatus(null);
-  }, []);
+  }, [clearMessage]);
 
-  return { sentTo, error, status, pending, send, resend, verify, changeEmail };
+  return {
+    sentTo,
+    error: action.message ?? null,
+    status,
+    pending: action.busy,
+    send,
+    resend,
+    verify,
+    changeEmail,
+  };
 }
