@@ -19,6 +19,7 @@ import {
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import { CLICK_SHAPE_SIZE } from '@/editors/design-canvas/tools/lib/draw-geometry';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { HALF } from '@/shared/geometry';
 
 const VIEWPORT = { width: 1280, height: 1000 };
 const FRAME = { x: 0, y: 0, width: 390, height: 600 };
@@ -26,7 +27,6 @@ const FRAME = { x: 0, y: 0, width: 390, height: 600 };
 const DRAG = { x: 120, y: 80 };
 /** 배율 때문에 생기는 반올림 오차(캔버스 px) */
 const TOLERANCE = 4;
-const HALF = 2;
 /** 문서 · 패널 숫자 정밀도(소수 둘째 자리) */
 const PRECISION = 100;
 const atMostTwoDecimals = (value: number) =>

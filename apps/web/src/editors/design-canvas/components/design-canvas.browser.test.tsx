@@ -9,6 +9,7 @@ import { page, userEvent } from 'vitest/browser';
 import type * as Y from 'yjs';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import { addNode } from '@/editors/design-canvas/testing/add-node';
+import { HALF } from '@/shared/geometry';
 
 const VIEWPORT = { width: 1280, height: 1400 };
 const FRAME = { x: 0, y: 0, width: 300, height: 400 };
@@ -35,7 +36,6 @@ const DRAG_STEPS = 10;
 /** 요소 안 가로 자리 비율: 프레임 안 왼쪽 · 프레임 밖 오른쪽 */
 const INSIDE_PART = 0.25;
 const OUTSIDE_PART = 0.75;
-const HALF = 2;
 /** 패널이 열려 캔버스가 고른 노드 쪽으로 움직이는 동안 기다리는 간격(ms) */
 const SETTLE_MS = 150;
 

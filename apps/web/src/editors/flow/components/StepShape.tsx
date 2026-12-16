@@ -2,6 +2,7 @@ import type { FlowStepDesign, FlowStepType } from '@polaris/schema';
 import type { ReactNode } from 'react';
 import { DEFAULT_STROKE_WIDTH, shapeStyle } from '@/editors/canvas';
 import { cx } from '@/ui';
+import { HALF } from '@/shared/geometry';
 
 /** 선 두께 절반만큼 안쪽에 그려 테두리가 잘리지 않게 한다 */
 const INSET = 1;
@@ -13,7 +14,6 @@ const DOCUMENT_WAVE = 8;
 const DATABASE_LID = 10;
 const BOX_RADIUS = 6;
 const SCREEN_BAR = 10;
-const HALF = 2;
 /** 문서 아래 물결이 솟는 자리(가로 비율) */
 const WAVE_CREST = 0.75;
 

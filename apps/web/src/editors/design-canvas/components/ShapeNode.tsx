@@ -6,8 +6,7 @@ import { diamondPoints } from '@/editors/design-canvas/lib/diamond';
 import { HIT_SHAPE } from '@/editors/design-canvas/lib/hit-area';
 import { nodeOpacity, svgStyle } from '@/editors/design-canvas/lib/node-style';
 import { cx } from '@/ui';
-
-const HALF = 2;
+import { HALF } from '@/shared/geometry';
 
 function geometry(shape: ScreenNodeView): ReactNode {
   const { width: w, height: h } = shape;

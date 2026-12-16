@@ -5,8 +5,7 @@ import {
   IA_NODE_WIDTH,
   IA_ROW_GAP,
 } from '@/editors/ia/lib/ia-config';
-
-const HALF = 2;
+import { HALF } from '@/shared/geometry';
 
 /**
  * 상위와 잇는 계층선(C02), 자기 상자 왼쪽 위 기준 SVG 경로.

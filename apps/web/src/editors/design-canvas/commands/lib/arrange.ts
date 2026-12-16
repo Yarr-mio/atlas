@@ -7,6 +7,7 @@ import {
   topSelected,
   unionBox,
 } from '@/editors/design-canvas/selection';
+import { HALF } from '@/shared/geometry';
 
 /** 정렬(CV-24): 고른 것을 감싸는 상자의 변 · 가운데에 맞춘다 */
 export const AlignEdge = {
@@ -27,7 +28,6 @@ export const MIN_ALIGN = 2;
 export const MIN_DISTRIBUTE = 3;
 /** 가로 자동 배치(Shift+A) 사이 간격(캔버스 px) */
 export const ROW_GAP = 16;
-const HALF = 2;
 
 interface Placed {
   readonly node: ScreenNodeView;

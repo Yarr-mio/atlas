@@ -8,11 +8,9 @@ import {
 import type * as Y from 'yjs';
 import { setCanvasRect } from './canvas.ts';
 import { updateItem } from './commands.ts';
-import { canConnectFlowSteps, FLOW_STEP_SIZE } from './flow-commands.ts';
+import { canConnectFlowSteps, FLOW_STEP_SIZE, HALF } from './flow-commands.ts';
 import { type FlowEdgeBend, FlowKey, liveFlowItem } from './flow-structure.ts';
 import { ItemKey, numberAt, textAt } from './structure.ts';
-
-const HALF = 2;
 
 /**
  * 단계 유형을 바꾼다(FL-8). 도형이 달라 그 유형의 기본 크기로 바꾸고 가운데는 그대로 둔다.

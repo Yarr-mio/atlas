@@ -5,6 +5,7 @@ import {
   parentOrigin,
 } from '@/editors/design-canvas/selection/lib/geometry';
 import type { Preview } from '@/editors/design-canvas/selection/lib/preview';
+import { HALF } from '@/shared/geometry';
 
 /** 선택 테두리 손잡이(CV-13): 변 넷 · 모서리 넷 */
 export const ResizeHandle = {
@@ -22,7 +23,6 @@ export const RESIZE_HANDLES = Object.values(ResizeHandle);
 
 /** 크기를 줄여도 이보다 작아지지 않는다(뒤집지 않음, 캔버스 px) */
 export const MIN_SIZE = 1;
-const HALF = 2;
 
 export interface ResizeOptions {
   /** Shift: 비율 유지 */

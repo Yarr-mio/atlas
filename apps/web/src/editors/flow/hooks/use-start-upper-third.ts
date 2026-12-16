@@ -4,11 +4,11 @@ import {
   useReactFlowStoreApi,
 } from '@xyflow/react';
 import { useEffect, useRef } from 'react';
+import { HALF } from '@/shared/geometry';
 
 const THIRDS = 3;
 /** 빈 흐름의 `시작` 단계 가운데를 캔버스 높이의 이 비율에 둔다(위쪽 3분의 1, C24) */
 const START_HEIGHT_RATIO = 1 / THIRDS;
-const HALF = 2;
 
 /**
  * 빈 흐름으로 열면 맞춤 보기 뒤 `시작` 단계를 위쪽 3분의 1로 옮긴다(D12).

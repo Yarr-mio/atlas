@@ -10,8 +10,7 @@ import {
   DesignTool,
   type DrawTool,
 } from '@/editors/design-canvas/tools/lib/design-tools';
-
-const HALF = 2;
+import { HALF } from '@/shared/geometry';
 
 interface Drag {
   readonly first: ScreenPoint;

@@ -3,8 +3,7 @@ import type {
   CanvasBox,
   CanvasView,
 } from '@/editors/canvas/hooks/use-canvas-view';
-
-const HALF = 2;
+import { HALF } from '@/shared/geometry';
 
 /** 상자 가운데 점 */
 export const boxCenter = (box: CanvasBox): CanvasPoint => ({

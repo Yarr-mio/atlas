@@ -13,6 +13,7 @@ import {
 } from '@/editors/design-canvas/testing/canvas-pointer';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import { addNode } from '@/editors/design-canvas/testing/add-node';
+import { HALF } from '@/shared/geometry';
 
 const VIEWPORT = { width: 1400, height: 1000 };
 const BOX = { width: 200, height: 120 };
@@ -21,7 +22,6 @@ const GAP = 80;
 const CORNER = 0.08;
 /** 선 기본 두께(캔버스 px) */
 const LINE_WIDTH = 2;
-const HALF = 2;
 /** 선에서 여유 밖으로 떨어진 거리(화면 px) */
 const FAR = 24;
 

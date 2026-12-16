@@ -29,8 +29,8 @@ import {
 } from '@/editors/design-canvas/selection/lib/snap';
 import { PERCENT } from '@/editors/canvas';
 import { cx } from '@/ui';
+import { HALF } from '@/shared/geometry';
 
-const HALF = 2;
 const LINE_TYPES: ReadonlySet<string> = new Set([
   ScreenNodeType.enum.line,
   ScreenNodeType.enum.arrow,
