@@ -15,7 +15,7 @@ import {
   typeOf,
 } from './flow-structure.ts';
 import { selectFlows } from './flow-selectors.ts';
-import { ItemKey, itemsOf, textAt } from './structure.ts';
+import { isLive, itemsOf, textAt } from './structure.ts';
 
 interface Point {
   readonly x: number;
@@ -293,7 +293,7 @@ function edgesTouching(doc: Y.Doc, steps: ReadonlySet<string>): string[] {
   const ids: string[] = [];
   for (const [id, item] of itemsOf(doc).entries()) {
     if (
-      item.get(ItemKey.Deleted) !== true &&
+      isLive(item) &&
       typeOf(item) === FlowItemType.enum.flow_edge &&
       (steps.has(textAt(item, FlowKey.From)) ||
         steps.has(textAt(item, FlowKey.To)))
@@ -320,7 +320,7 @@ export function deleteFlowItems(
     const item = items.get(id);
     if (
       item === undefined ||
-      item.get(ItemKey.Deleted) === true ||
+      !isLive(item) ||
       !FLOW_CHILD_TYPES.has(typeOf(item))
     ) {
       continue;

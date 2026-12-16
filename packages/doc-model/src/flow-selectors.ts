@@ -19,7 +19,16 @@ import {
   type FlowView,
   typeOf,
 } from './flow-structure.ts';
-import { ItemKey, type ItemMap, itemsOf, textAt } from './structure.ts';
+import {
+  byPos,
+  isLive,
+  ItemKey,
+  type ItemMap,
+  itemsOf,
+  numberAt,
+  type Positioned,
+  textAt,
+} from './structure.ts';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
@@ -34,33 +43,17 @@ export function flowLetter(index: number): string {
   return letter;
 }
 
-interface Sorted {
-  readonly id: string;
-  readonly pos: string;
-}
-
-const bySortKey = (a: Sorted, b: Sorted): number =>
-  a.pos === b.pos ? (a.id < b.id ? -1 : 1) : a.pos < b.pos ? -1 : 1;
-
 const posOf = (item: ItemMap): string => textAt(item, ItemKey.Pos);
-
-const numberAt = (item: ItemMap, key: string): number => {
-  const value = item.get(key);
-  return typeof value === 'number' ? value : 0;
-};
 
 /** 문서 안 흐름을 순서대로(FL-1 드롭다운) */
 export function selectFlows(doc: Y.Doc): FlowView[] {
-  const flows: (Sorted & { item: ItemMap })[] = [];
+  const flows: (Positioned & { item: ItemMap })[] = [];
   for (const [id, item] of itemsOf(doc).entries()) {
-    if (
-      item.get(ItemKey.Deleted) !== true &&
-      typeOf(item) === FlowItemType.enum.flow
-    ) {
+    if (isLive(item) && typeOf(item) === FlowItemType.enum.flow) {
       flows.push({ id, pos: posOf(item), item });
     }
   }
-  return flows.sort(bySortKey).map(({ id, item }, index) => ({
+  return flows.sort(byPos).map(({ id, item }, index) => ({
     id,
     letter: flowLetter(index),
     title: textAt(item, FlowKey.Title),
@@ -99,10 +92,10 @@ function toStep({ id, item }: FlowEntry): FlowStepView | undefined {
     id,
     stepType: stepType.data,
     title: textAt(item, FlowKey.Title),
-    x: numberAt(item, ItemKey.X),
-    y: numberAt(item, ItemKey.Y),
-    width: numberAt(item, ItemKey.Width),
-    height: numberAt(item, ItemKey.Height),
+    x: numberAt(item, ItemKey.X, 0),
+    y: numberAt(item, ItemKey.Y, 0),
+    width: numberAt(item, ItemKey.Width, 0),
+    height: numberAt(item, ItemKey.Height, 0),
     design: designOf(item),
   };
 }
@@ -138,8 +131,8 @@ function toNote({ id, item }: FlowEntry): FlowNoteView | undefined {
       id,
       type,
       text: textAt(item, FlowKey.Text),
-      width: numberAt(item, ItemKey.Width),
-      height: numberAt(item, ItemKey.Height),
+      width: numberAt(item, ItemKey.Width, 0),
+      height: numberAt(item, ItemKey.Height, 0),
     };
   }
   return undefined;
@@ -148,7 +141,7 @@ function toNote({ id, item }: FlowEntry): FlowNoteView | undefined {
 function sorted(entries: readonly FlowEntry[]): FlowEntry[] {
   return entries
     .map((entry) => ({ ...entry, pos: posOf(entry.item) }))
-    .sort(bySortKey);
+    .sort(byPos);
 }
 
 const defined = <T>(value: T | undefined): value is T => value !== undefined;

@@ -3,7 +3,7 @@ import type * as Y from 'yjs';
 import { deleteItem, insertItem } from './commands.ts';
 import { liveIaLinkEntries } from './ia-links.ts';
 import { IaKey, isIaLink, liveIaNode } from './ia-structure.ts';
-import { itemsOf, ItemKey, type ItemFields } from './structure.ts';
+import { isLive, itemsOf, ItemKey, type ItemFields } from './structure.ts';
 
 export interface IaLinkEnds {
   readonly from: string;
@@ -60,9 +60,7 @@ export interface IaLinkPatch {
 
 function liveLink(doc: Y.Doc, id: string) {
   const item = itemsOf(doc).get(id);
-  return item && isIaLink(item) && item.get(ItemKey.Deleted) !== true
-    ? item
-    : undefined;
+  return item && isIaLink(item) && isLive(item) ? item : undefined;
 }
 
 /** 이름 · 방향 · 출발 · 도착을 고친다(IA-9). 없는 연결이거나 끝이 맞지 않으면 false */

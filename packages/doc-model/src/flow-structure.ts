@@ -6,7 +6,7 @@ import {
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { liveItem } from './commands.ts';
-import { itemsOf, ItemKey, type ItemMap } from './structure.ts';
+import { isLive, itemsOf, type ItemMap } from './structure.ts';
 
 /** 흐름 항목 칸 이름(@polaris/schema Flow*Item과 같다) */
 export const FlowKey = {
@@ -115,7 +115,7 @@ export function flowChildren(doc: Y.Doc, flowId: string): FlowEntry[] {
   const entries: FlowEntry[] = [];
   for (const [id, item] of itemsOf(doc).entries()) {
     if (
-      item.get(ItemKey.Deleted) !== true &&
+      isLive(item) &&
       FLOW_CHILD_TYPES.has(typeOf(item)) &&
       item.get(FlowKey.Flow) === flowId
     ) {

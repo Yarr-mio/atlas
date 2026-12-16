@@ -5,7 +5,7 @@ import {
   ScreenNodeType,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
-import { ItemKey, type ItemMap, itemsOf, textAt } from './structure.ts';
+import { isLive, ItemKey, type ItemMap, itemsOf, textAt } from './structure.ts';
 
 /** 화면 설계 노드 칸 이름(@polaris/schema Screen*Item과 같다). 위치 · 크기는 ItemKey(canvas.ts) */
 export const ScreenKey = {
@@ -70,11 +70,6 @@ export function parseScreenPoints(value: unknown): ScreenPoint[] {
   });
 }
 
-export function numberAt(item: ItemMap, key: string): number {
-  const value = item.get(key);
-  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
-}
-
 function typeOf(item: ItemMap): ScreenNodeType | undefined {
   const type = ScreenNodeType.safeParse(item.get(ScreenKey.Type));
   return type.success ? type.data : undefined;
@@ -92,7 +87,7 @@ export function screenNodeRecords(doc: Y.Doc): Map<string, ScreenNodeRecord> {
         pos: textAt(item, ItemKey.Pos),
         type,
         parent: typeof parent === 'string' ? parent : null,
-        live: item.get(ItemKey.Deleted) !== true,
+        live: isLive(item),
         item,
       });
     }
@@ -102,9 +97,7 @@ export function screenNodeRecords(doc: Y.Doc): Map<string, ScreenNodeRecord> {
 
 export function liveScreenNode(doc: Y.Doc, id: string): ItemMap | undefined {
   const item = itemsOf(doc).get(id);
-  return item && typeOf(item) && item.get(ItemKey.Deleted) !== true
-    ? item
-    : undefined;
+  return item && typeOf(item) && isLive(item) ? item : undefined;
 }
 
 /** 디자인 속성: 칸마다 검사해 맞는 값만 */

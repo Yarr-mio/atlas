@@ -1,6 +1,6 @@
 import { IaItemType, IaNodeKind } from '@polaris/schema';
 import type * as Y from 'yjs';
-import { ItemKey, type ItemMap, itemsOf, textAt } from './structure.ts';
+import { isLive, ItemKey, type ItemMap, itemsOf, textAt } from './structure.ts';
 
 /** IA 항목 칸 이름(@polaris/schema IaItem과 같다) */
 export const IaKey = {
@@ -32,7 +32,7 @@ function toRecord(id: string, item: ItemMap): IaNodeRecord {
     title: textAt(item, IaKey.Title),
     kind: kind.success ? kind.data : IaNodeKind.enum.detail,
     parent: typeof parent === 'string' ? parent : null,
-    live: item.get(ItemKey.Deleted) !== true,
+    live: isLive(item),
   };
 }
 
@@ -57,7 +57,5 @@ export function iaNodeRecords(doc: Y.Doc): Map<string, IaNodeRecord> {
 
 export function liveIaNode(doc: Y.Doc, id: string): ItemMap | undefined {
   const item = itemsOf(doc).get(id);
-  return item && isIaNode(item) && item.get(ItemKey.Deleted) !== true
-    ? item
-    : undefined;
+  return item && isIaNode(item) && isLive(item) ? item : undefined;
 }

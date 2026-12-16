@@ -1,7 +1,7 @@
 import type * as Y from 'yjs';
 import { liveItem } from './commands.ts';
 import { selectItems } from './selectors.ts';
-import { itemsOf, ItemKey, type ItemMap } from './structure.ts';
+import { itemsOf, ItemKey, type ItemMap, numberAt } from './structure.ts';
 
 /** 캔버스 노드의 위치 · 크기(캔버스 좌표 px). 크기가 없으면 화면이 내용을 재어 그린다 */
 export interface CanvasRect {
@@ -21,11 +21,6 @@ const RECT_KEYS = {
   width: ItemKey.Width,
   height: ItemKey.Height,
 } as const satisfies Record<keyof CanvasRect, string>;
-
-function numberAt(item: ItemMap, key: string): number | undefined {
-  const value = item.get(key);
-  return typeof value === 'number' ? value : undefined;
-}
 
 function rectOf(id: string, item: ItemMap): CanvasNodeView | undefined {
   const x = numberAt(item, ItemKey.X);
