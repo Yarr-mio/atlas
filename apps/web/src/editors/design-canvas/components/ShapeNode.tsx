@@ -2,6 +2,7 @@ import { SCREEN_NODE_LABEL, type ScreenNodeView } from '@polaris/doc-model';
 import { ScreenNodeType } from '@polaris/schema';
 import type { ReactNode } from 'react';
 import { CANVAS_DRAG_HANDLE_CLASS } from '@/editors/canvas';
+import { diamondPoints } from '@/editors/design-canvas/lib/diamond';
 import { HIT_SHAPE } from '@/editors/design-canvas/lib/hit-area';
 import { nodeOpacity, svgStyle } from '@/editors/design-canvas/lib/node-style';
 import { cx } from '@/ui';
@@ -24,14 +25,12 @@ function geometry(shape: ScreenNodeView): ReactNode {
     );
   }
   if (shape.type === ScreenNodeType.enum.diamond) {
-    const points = [
-      [w / HALF, 0],
-      [w, h / HALF],
-      [w / HALF, h],
-      [0, h / HALF],
-    ];
     return (
-      <polygon points={points.join(' ')} style={style} pointerEvents="all" />
+      <polygon
+        points={diamondPoints({ x: 0, y: 0, width: w, height: h })}
+        style={style}
+        pointerEvents="all"
+      />
     );
   }
   return (

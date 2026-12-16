@@ -1,6 +1,7 @@
 import type { ScreenPoint } from '@polaris/doc-model';
 import type { ReactNode } from 'react';
 import { boxCenter } from '@/editors/canvas';
+import { diamondPoints } from '@/editors/design-canvas/lib/diamond';
 import {
   MIN_STROKE_POINTS,
   rectBetween,
@@ -34,16 +35,7 @@ function shapeOf(tool: DrawTool, { first, last, points }: Drag): ReactNode {
         />
       );
     case DesignTool.Diamond:
-      return (
-        <polygon
-          points={[
-            [mid.x, box.y],
-            [box.x + box.width, mid.y],
-            [mid.x, box.y + box.height],
-            [box.x, mid.y],
-          ].join(' ')}
-        />
-      );
+      return <polygon points={diamondPoints(box)} />;
     case DesignTool.Freehand:
       return <polyline points={points.map((p) => `${p.x},${p.y}`).join(' ')} />;
     default:
