@@ -28,13 +28,7 @@ import {
 import { useDesignSelection } from '@/editors/design-canvas/hooks/use-design-selection';
 import { LayerPanel } from '@/editors/design-canvas/layers';
 import { toCanvasNodes } from '@/editors/design-canvas/lib/canvas-nodes';
-import {
-  LinkedSpecContext,
-  ScreenPanel,
-  ScreenPanelContext,
-  useLinkedSpec,
-} from '@/editors/design-canvas/panel';
-import type { LinkedSpecValue } from '@/editors/design-canvas/panel/linked-spec';
+import { DesignPanel, useLinkedSpec } from '@/editors/design-canvas/panel';
 import {
   FlowPreview,
   PreviewButton,
@@ -177,38 +171,6 @@ function EditorContexts({
   );
 }
 
-interface EditorPanelProps {
-  doc: Y.Doc;
-  undoOrigin: UndoOrigin;
-  nodes: readonly ScreenNodeView[];
-  /** 하나만 고른 노드. 없으면 패널을 닫는다 */
-  node: ScreenNodeView | undefined;
-  linkedSpec: LinkedSpecValue;
-  onClose: () => void;
-}
-
-/** 오른쪽 패널(CV-30 · 31): 하나만 골랐을 때 */
-function EditorPanel({
-  doc,
-  undoOrigin,
-  nodes,
-  node,
-  linkedSpec,
-  onClose,
-}: EditorPanelProps) {
-  const panel = useMemo(
-    () => ({ doc, undoOrigin, nodes }),
-    [doc, undoOrigin, nodes],
-  );
-  return node ? (
-    <ScreenPanelContext value={panel}>
-      <LinkedSpecContext value={linkedSpec}>
-        <ScreenPanel node={node} onClose={onClose} />
-      </LinkedSpecContext>
-    </ScreenPanelContext>
-  ) : null;
-}
-
 /** 편집기 상태: 문서 노드 · 함께 쓰는 선택 · 도구 · 편집 명령 · 고르기(끄는 중 미리보기) */
 function useDesignEditor(props: DesignCanvasEditorProps) {
   const { doc, undoOrigin, assets, specFocus = null } = props;
@@ -314,7 +276,7 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
           onPin={descriptions.pin}
         />
       </div>
-      <EditorPanel
+      <DesignPanel
         doc={doc}
         undoOrigin={undoOrigin}
         nodes={nodes}
