@@ -6,7 +6,7 @@ import {
 import { type ReactNode, type RefObject, useCallback, useMemo } from 'react';
 import type * as Y from 'yjs';
 import { Canvas, type CanvasView } from '@/editors/canvas';
-import { UiAssetsButton, useUiAssets } from '@/editors/design-canvas/assets';
+import { UiAssetsButton } from '@/editors/design-canvas/assets';
 import {
   CanvasZoomBinding,
   DesignCommandOverlays,
@@ -16,20 +16,27 @@ import {
 } from '@/editors/design-canvas/commands';
 import { ScreenNode } from '@/editors/design-canvas/components/ScreenNode';
 import {
-  ExportMenuItem,
-  ExportNotice,
-  usePngExport,
-} from '@/editors/design-canvas/export';
+  DescriptionsContext,
+  type DescriptionsValue,
+  PinLayer,
+  useDescriptions,
+} from '@/editors/design-canvas/descriptions';
+import { ExportNotice, exportMenuItems } from '@/editors/design-canvas/export';
 import { DesignCanvasContext } from '@/editors/design-canvas/hooks/design-canvas-context';
 import {
   ImageUrlContext,
-  type ImageUrlResolver,
   useImageUrlResolver,
 } from '@/editors/design-canvas/hooks/image-url-context';
+import { useDesignAddons } from '@/editors/design-canvas/hooks/use-design-addons';
 import { useDesignSelection } from '@/editors/design-canvas/hooks/use-design-selection';
 import { LayerPanel } from '@/editors/design-canvas/layers';
 import { toCanvasNodes } from '@/editors/design-canvas/lib/canvas-nodes';
 import { ScreenPanel, ScreenPanelContext } from '@/editors/design-canvas/panel';
+import {
+  FlowPreview,
+  PreviewButton,
+  useFlowPreviewOpen,
+} from '@/editors/design-canvas/preview';
 import {
   SelectionLayer,
   type SelectionLayerProps,
@@ -73,8 +80,12 @@ interface EditorCanvasProps {
   viewRef: RefObject<CanvasView | null>;
   pickerRef: RefObject<HTMLInputElement | null>;
   commands: DesignCommands;
-  /** 위 막대 `UI 에셋` 단추 */
+  /** 오른쪽 위 `UI 에셋`(CV-3) */
   uiAssets: ReactNode;
+  /** 오른쪽 위 `▶ 미리보기`(PV-1) */
+  preview: ReactNode;
+  /** 번호 핀 도구로 누른 요소에 디스크립션을 붙인다(DS-2) */
+  onPin: (nodeId: string) => void;
 }
 
 /** 공통 캔버스 + 도구 화면. 레이어 열 · 패널과 같은 선택을 쓴다 */
@@ -90,6 +101,8 @@ function EditorCanvas({
   pickerRef,
   commands,
   uiAssets,
+  preview,
+  onPin,
 }: EditorCanvasProps) {
   const selectNodes = useCallback(() => toCanvasNodes(shown), [shown]);
   return (
@@ -109,15 +122,20 @@ function EditorCanvas({
         {...tools.tool.pointerProps}
         panels={
           <>
+            <PinLayer shown={shown} selectedId={selection.onlyId} />
             <DesignToolPanels
               tools={tools}
               viewRef={viewRef}
               pickerRef={pickerRef}
+              onPin={onPin}
               topBarAssets={uiAssets}
               topBarExtra={
-                <ShortcutsButton
-                  onClick={() => commands.shortcuts.setOpen(true)}
-                />
+                <>
+                  {preview}
+                  <ShortcutsButton
+                    onClick={() => commands.shortcuts.setOpen(true)}
+                  />
+                </>
               }
             />
             {selectionLayer && <SelectionLayer {...selectionLayer} />}
@@ -131,22 +149,28 @@ function EditorCanvas({
 
 interface EditorContextsProps {
   byId: ReadonlyMap<string, ScreenNodeView>;
-  imageUrls: ImageUrlResolver | null;
+  assets: AssetTarget | undefined;
   text: TextEditingValue;
+  descriptions: DescriptionsValue;
   children: ReactNode;
 }
 
-/** 노드 · 이미지 주소 · 텍스트 고치기 문맥 */
+/** 노드 · 이미지 주소 · 텍스트 고치기 · 디스크립션 문맥 */
 function EditorContexts({
   byId,
-  imageUrls,
+  assets,
   text,
+  descriptions,
   children,
 }: EditorContextsProps) {
   return (
     <DesignCanvasContext value={byId}>
-      <ImageUrlContext value={imageUrls}>
-        <TextEditingContext value={text}>{children}</TextEditingContext>
+      <ImageUrlContext value={useImageUrlResolver(assets)}>
+        <TextEditingContext value={text}>
+          <DescriptionsContext value={descriptions}>
+            {children}
+          </DescriptionsContext>
+        </TextEditingContext>
       </ImageUrlContext>
     </DesignCanvasContext>
   );
@@ -214,19 +238,12 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
     scope: scopeRef,
     duplicateMove: commands.duplicateMove,
   });
-  const imageUrls = useImageUrlResolver(assets);
-  const pngExport = usePngExport({
-    nodes,
-    selectedId: selection.onlyId,
-    resolveImage: imageUrls,
-  });
-  const insertAsset = useUiAssets({
+  const descriptions = useDescriptions({
     doc,
     undoOrigin,
     nodes,
+    select: selection.selectOne,
     viewRef,
-    setSelected: selection.setSelected,
-    scope: scopeRef,
   });
   return {
     nodes,
@@ -235,9 +252,7 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
     tools,
     refs: { scopeRef, viewRef, pickerRef },
     commands,
-    imageUrls,
-    pngExport,
-    insertAsset,
+    descriptions,
     ...selecting,
   };
 }
@@ -245,20 +260,23 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
 /**
  * 디자인 캔버스(CV · C05): 공통 캔버스 위에 레이어 트리를 그린다. 프레임 = 부모 노드(자식을 자른다),
  * 레이어 순서 = 겹침 순서. 왼쪽 레이어 열(CV-34) · 캔버스 · 오른쪽 패널이 같은 선택을 쓰고, 하나만 고르면
- * 오른쪽 패널(CV-30 · 31)이 열린다. 도구 · 그리기(tools/) · 레이어 열(layers/) · 패널(panel/) · UI 에셋(assets/) ·
- * PNG 내보내기(export/)는 하위 폴더다
+ * 오른쪽 패널(CV-30 · 31)이 열린다. 요소 디스크립션은 번호 핀으로 보인다(DS-1). 도구 · 그리기(tools/) · 레이어 열(layers/) ·
+ * 패널(panel/) · 디스크립션 · 핀(descriptions/) · 화면 흐름 미리보기(preview/) · UI 에셋(assets/) · PNG 내보내기(export/)는
+ * 하위 폴더다
  */
 export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
-  const { doc, undoOrigin } = props;
-  const { nodes, byId, selection, tools, refs, commands, ...more } =
-    useDesignEditor(props);
-  const { scopeRef, viewRef, pickerRef } = refs;
-  const { imageUrls, pngExport, insertAsset, shown, shownById, layer } = more;
+  const { doc, undoOrigin, assets } = props;
+  const editor = useDesignEditor(props);
+  const { nodes, byId, selection, tools, commands, descriptions } = editor;
+  const { scopeRef, viewRef, pickerRef } = editor.refs;
+  const preview = useFlowPreviewOpen(nodes);
+  const addons = useDesignAddons(props, editor);
   return (
     <EditorContexts
-      byId={shownById}
-      imageUrls={imageUrls}
+      byId={editor.shownById}
+      assets={assets}
       text={tools.text.context}
+      descriptions={descriptions.value}
     >
       <div ref={scopeRef} className="flex h-full">
         <LayerPanel
@@ -273,15 +291,17 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
         <EditorCanvas
           doc={doc}
           undoOrigin={undoOrigin}
-          shown={shown}
+          shown={editor.shown}
           count={countText(nodes)}
-          selectionLayer={tools.tool.selecting ? layer : null}
+          selectionLayer={tools.tool.selecting ? editor.layer : null}
           selection={selection}
           tools={tools}
           viewRef={viewRef}
           pickerRef={pickerRef}
           commands={commands}
-          uiAssets={<UiAssetsButton insert={insertAsset} />}
+          uiAssets={<UiAssetsButton insert={addons.insertAsset} />}
+          preview={<PreviewButton {...preview.button} />}
+          onPin={descriptions.pin}
         />
       </div>
       <EditorPanel
@@ -293,14 +313,13 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
         }
         onClose={() => selection.selectOne(null)}
       />
+      <FlowPreview {...preview.dialog} nodes={nodes} />
       <DesignCommandOverlays
         commands={commands}
         selectedCount={selection.selectedIds.size}
-        menuNodeExtra={(close) => (
-          <ExportMenuItem exporter={pngExport} onClose={close} />
-        )}
+        menuNodeExtra={exportMenuItems(addons.pngExport)}
       />
-      <ExportNotice exporter={pngExport} />
+      <ExportNotice exporter={addons.pngExport} />
     </EditorContexts>
   );
 }

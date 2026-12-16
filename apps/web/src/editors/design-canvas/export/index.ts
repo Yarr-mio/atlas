@@ -1,4 +1,4 @@
-export { ExportMenuItem } from '@/editors/design-canvas/export/components/ExportMenuItem';
+export { exportMenuItems } from '@/editors/design-canvas/export/components/ExportMenuItem';
 export { ExportNotice } from '@/editors/design-canvas/export/components/ExportNotice';
 export {
   type PngExport,

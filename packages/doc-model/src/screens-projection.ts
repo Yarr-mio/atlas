@@ -47,7 +47,7 @@ function isTopFrame(item: DocItem, items: Items): boolean {
 
 /**
  * 화면 설계 anchor(저장 노트 "문서 타입별 데이터 위치"): 최상위 프레임(이름 = 화면 이름, 코드 = 화면 ID)과
- * 이름 붙인 요소(이름이 빈 칸이 아닌 노드). 핀은 W07-01
+ * 이름 붙인 요소(이름이 빈 칸이 아닌 노드). 디스크립션(핀)은 anchor 종류 "설명 핀"과 함께 문서 간 연결(W08 TR-1)에서 더한다
  */
 export function screenAnchorItems(items: Items): AnchorSourceItem[] {
   return Object.entries(items)

@@ -25,6 +25,7 @@ import type { Box } from '@/editors/design-canvas/selection/lib/geometry';
 import type { Preview } from '@/editors/design-canvas/selection/lib/preview';
 import type { Reparent } from '@/editors/design-canvas/selection/lib/reparent';
 import { RESIZE_HANDLES } from '@/editors/design-canvas/selection/lib/resize';
+import { PIN_ATTRIBUTE } from '@/editors/design-canvas/lib/pin-attribute';
 
 /** 고르기 층이 눌린 곳을 알아보는 표시 */
 export const HANDLE_ATTRIBUTE = 'data-resize-handle';
@@ -34,9 +35,8 @@ export const FRAME_LABEL_ATTRIBUTE = 'data-frame-label';
 const PRIMARY_BUTTON = 0;
 const NODE_SELECTOR = '.react-flow__node';
 const NODE_ID_ATTRIBUTE = 'data-id';
-/** 캔버스 위 막대 · 입력칸은 고르기 층이 건드리지 않는다 */
-const OUTSIDE_SELECTOR =
-  '.react-flow__panel, input, textarea, [contenteditable]';
+/** 캔버스 위 막대 · 입력칸 · 번호 핀은 고르기 층이 건드리지 않는다 */
+const OUTSIDE_SELECTOR = `.react-flow__panel, input, textarea, [contenteditable], [${PIN_ATTRIBUTE}]`;
 const ESCAPE = 'Escape';
 const FLOW_SELECTOR = '.react-flow';
 

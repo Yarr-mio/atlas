@@ -21,3 +21,8 @@ export function ExportMenuItem({
     </MenuItem>
   );
 }
+
+/** 우클릭 메뉴 노드 묶음 자리(nodeExtra)에 넘길 `PNG로 내보내기` 그리기 */
+export const exportMenuItems = (exporter: PngExport) => (close: () => void) => (
+  <ExportMenuItem exporter={exporter} onClose={close} />
+);

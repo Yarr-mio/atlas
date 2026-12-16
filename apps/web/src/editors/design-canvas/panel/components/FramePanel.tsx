@@ -1,4 +1,5 @@
 import type { ScreenNodeView } from '@polaris/doc-model';
+import { FrameDescriptionSection } from '@/editors/design-canvas/panel/components/DescriptionSections';
 import { FrameFields } from '@/editors/design-canvas/panel/components/FrameFields';
 import {
   PanelSummary,
@@ -27,11 +28,7 @@ export function FramePanel({ frame, onClose }: FramePanelProps) {
         note="개발 담당 · 개발 문서 · API · 테이블 연결은 아직 준비 중입니다."
       />
       <FrameFields frame={frame} />
-      <PendingSection
-        title="화면 디스크립션"
-        note="화면 디스크립션이 없습니다."
-        action="화면 디스크립션 추가 (핀 없음)"
-      />
+      <FrameDescriptionSection key={frame.id} frame={frame} />
       <PendingRelated />
       <PendingLinkSpec />
     </RightPanel>
