@@ -8,7 +8,6 @@ import { ClickActionSection } from '@/editors/design-canvas/panel/components/Cli
 import { ElementDesignSection } from '@/editors/design-canvas/panel/components/ElementDesignSection';
 import {
   PanelSummary,
-  PendingLinkSpec,
   PendingRelated,
 } from '@/editors/design-canvas/panel/components/PanelSections';
 import { useScreenPanel } from '@/editors/design-canvas/panel/hooks/screen-panel-context';
@@ -16,6 +15,7 @@ import {
   elementTitle,
   screenTitle,
 } from '@/editors/design-canvas/panel/lib/screen-title';
+import { LinkedSpecSection } from '@/editors/design-canvas/panel/linked-spec';
 import { RightPanel } from '@/shared/right-panel';
 
 export interface ElementPanelProps {
@@ -40,7 +40,7 @@ export function ElementPanel({ node, onClose }: ElementPanelProps) {
       <PendingRelated />
       <ElementDesignSection node={node} />
       <ClickActionSection node={node} />
-      <PendingLinkSpec />
+      <LinkedSpecSection node={node} />
     </RightPanel>
   );
 }

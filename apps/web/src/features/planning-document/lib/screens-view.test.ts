@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+import {
+  linkedSpecSearch,
+  parsePlanningSearch,
+} from '@/features/planning-document/lib/screens-view';
+
+const NODE = '00000000-0000-4000-8000-000000000001';
+
+describe('기획 문서 주소 search (0절 · SP-11)', () => {
+  it('보기와 연결 명세를 펼칠 노드를 읽고, 모르는 값 · 빈 값은 뺀다', () => {
+    expect(parsePlanningSearch({ view: 'canvas', spec: NODE })).toEqual({
+      view: 'canvas',
+      spec: NODE,
+    });
+    expect(parsePlanningSearch({ view: 'storyboard', spec: '' })).toEqual({});
+    expect(parsePlanningSearch({ view: 'grid', spec: 3 })).toEqual({});
+  });
+
+  it('흐름 단계에서 열 주소는 디자인 캔버스 + 그 노드다', () => {
+    expect(parsePlanningSearch({ ...linkedSpecSearch(NODE) })).toEqual({
+      view: 'canvas',
+      spec: NODE,
+    });
+  });
+});

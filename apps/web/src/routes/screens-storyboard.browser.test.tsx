@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, type Locator, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import type * as Y from 'yjs';
+import { linkedSpecSearch } from '@/features/planning-document';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import { stubShellApi } from '@/shared/testing/fake-shell';
 import { useViewport } from '@/shared/testing/viewport';
@@ -167,5 +168,32 @@ describe('화면 설계 스토리보드 → 디자인 캔버스 (AC-PE-02 · SB-
           .map((card) => card.getAttribute('aria-label')),
       )
       .toEqual(['공고 상세']);
+  });
+});
+
+describe('흐름 단계 주소로 연결 명세 열기 (SP-11 · ?spec=)', () => {
+  useViewport(VIEWPORT);
+
+  it('?view=canvas&spec=<노드>로 가면 그 노드를 고르고 연결 명세를 펼친 뒤 주소에서 spec을 뺀다', async () => {
+    const router = routerAt(`${SCREENS}?view=canvas`);
+    const screen = await render(<RouterProvider router={router} />);
+    await expect.element(screen.getByText('화면 2 · 레이어 6')).toBeVisible();
+    const first =
+      screen.container.querySelector<HTMLElement>('.react-flow__node');
+    const nodeId = first?.dataset['id'] ?? '';
+    expect(nodeId).not.toBe('');
+
+    await router.navigate({
+      to: '.',
+      search: { ...linkedSpecSearch(nodeId) },
+    });
+    const toggle = screen
+      .getByRole('complementary')
+      .last()
+      .getByRole('button', { name: '연결 명세' });
+    await expect.element(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect
+      .poll(() => router.state.location.search)
+      .toEqual({ view: 'canvas' });
   });
 });

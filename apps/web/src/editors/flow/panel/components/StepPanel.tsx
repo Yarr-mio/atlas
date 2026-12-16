@@ -5,7 +5,7 @@ import {
   setFlowStepType,
 } from '@polaris/doc-model';
 import { FlowStepType } from '@polaris/schema';
-import { ExternalLink, Plus, Spline, Trash2 } from 'lucide-react';
+import { ExternalLink, ListTree, Plus, Spline, Trash2 } from 'lucide-react';
 import { PANEL_SECTION, PANEL_SECTION_TITLE } from '@/editors/canvas';
 import { useFlowEditor } from '@/editors/flow/hooks/flow-editor-context';
 import { useFlowSelectionContext } from '@/editors/flow/hooks/flow-selection-context';
@@ -40,7 +40,7 @@ function RelatedSection() {
   );
 }
 
-/** 단계 속성: 이름(실시간) · 유형 · 연결할 화면 · 요소(W08 전까지 꺼 둠) */
+/** 단계 속성: 이름(실시간) · 유형 · 연결할 화면 · 요소 · 연결 명세 열기(SP-11, 화면 연결 W08 전까지 꺼 둠) */
 function StepFields({ step }: { step: FlowStepView }) {
   const { doc, undoOrigin } = useFlowEditor();
   return (
@@ -82,6 +82,16 @@ function StepFields({ step }: { step: FlowStepView }) {
         onChange={() => undefined}
         disabled
       />
+      {/* SP-11: 연결한 화면 · 요소가 생기면(W08) 디자인 캔버스 ?view=canvas&spec=<노드>로 연다 */}
+      <Button
+        variant="ghost"
+        size="sm"
+        leadingIcon={<ListTree />}
+        disabled
+        className="self-start"
+      >
+        연결 명세 열기
+      </Button>
     </section>
   );
 }

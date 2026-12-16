@@ -28,7 +28,7 @@ import {
   useFocusRequest,
 } from '@/editors/design-canvas/hooks/use-focus-request';
 import { LayerPanel } from '@/editors/design-canvas/layers';
-import { ScreenPanel, ScreenPanelContext } from '@/editors/design-canvas/panel';
+import { DesignPanel, useLinkedSpec } from '@/editors/design-canvas/panel';
 import {
   FlowPreview,
   PreviewButton,
@@ -44,7 +44,7 @@ import type { AssetTarget } from '@/shared/asset-upload';
 import { useDocSelector } from '@/shared/collab';
 import type { UndoOrigin } from '@/shared/undo';
 
-/** focus: 열 때 할 일(스토리보드에서 넘어옴, SB-4 · 5 · 9). 처음 열 때 그 화면에 맞추고 한 번 고른다 */
+/** focus: 열 때 할 일(스토리보드 SB-4 · 5 · 9, 흐름 단계의 연결 명세 SP-11). 처음 열 때 그 노드에 맞추고 한 번 한다 */
 export interface DesignCanvasEditorProps extends FocusRequestProps {
   doc: Y.Doc;
   undoOrigin: UndoOrigin;
@@ -85,36 +85,9 @@ function EditorContexts({
   );
 }
 
-interface EditorPanelProps {
-  doc: Y.Doc;
-  undoOrigin: UndoOrigin;
-  nodes: readonly ScreenNodeView[];
-  /** 하나만 고른 노드. 없으면 패널을 닫는다 */
-  node: ScreenNodeView | undefined;
-  onClose: () => void;
-}
-
-/** 오른쪽 패널(CV-30 · 31): 하나만 골랐을 때 */
-function EditorPanel({
-  doc,
-  undoOrigin,
-  nodes,
-  node,
-  onClose,
-}: EditorPanelProps) {
-  const panel = useMemo(
-    () => ({ doc, undoOrigin, nodes }),
-    [doc, undoOrigin, nodes],
-  );
-  return node ? (
-    <ScreenPanelContext value={panel}>
-      <ScreenPanel node={node} onClose={onClose} />
-    </ScreenPanelContext>
-  ) : null;
-}
-
 /** 편집기 상태: 문서 노드 · 함께 쓰는 선택 · 도구 · 편집 명령 · 고르기(끄는 중 미리보기) */
-function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
+function useDesignEditor(props: DesignCanvasEditorProps) {
+  const { doc, undoOrigin, assets } = props;
   const nodes = useDocSelector(doc, selectScreenNodes);
   const byId = useMemo(
     () => new Map(nodes.map((node) => [node.id, node])),
@@ -154,8 +127,11 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
     select: selection.selectOne,
     viewRef,
   });
+  const linkedSpec = useLinkedSpec({ nodes, ...selection, viewRef });
   return {
     nodes,
+    linkedSpec,
+    picked: selection.onlyId === null ? undefined : byId.get(selection.onlyId),
     byId,
     selection,
     tools,
@@ -176,7 +152,7 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
 export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
   const { doc, undoOrigin, assets } = props;
   const editor = useDesignEditor(props);
-  const { nodes, byId, selection, tools, commands, descriptions } = editor;
+  const { nodes, selection, tools, commands, descriptions } = editor;
   const { scopeRef, viewRef, pickerRef } = editor.refs;
   const initialFit = useFocusRequest(props, editor);
   const preview = useFlowPreviewOpen(nodes);
@@ -215,13 +191,12 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
           initialFitIds={initialFit}
         />
       </div>
-      <EditorPanel
+      <DesignPanel
         doc={doc}
         undoOrigin={undoOrigin}
         nodes={nodes}
-        node={
-          selection.onlyId === null ? undefined : byId.get(selection.onlyId)
-        }
+        node={editor.picked}
+        linkedSpec={editor.linkedSpec}
         onClose={() => selection.selectOne(null)}
       />
       <FlowPreview {...preview.dialog} nodes={nodes} />

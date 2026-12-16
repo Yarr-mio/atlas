@@ -15,16 +15,27 @@ export const SCREENS_VIEW_LABEL: Readonly<Record<ScreensView, string>> = {
 export interface PlanningSearch {
   /** 화면 설계만 읽는다. 기본 보기면 주소에서 뺀다 */
   view?: ScreensView;
+  /** 화면 설계 디자인 캔버스에서 고르고 연결 명세를 펼칠 노드(SP-11, 흐름 단계에서 열기) */
+  spec?: string;
 }
 
 function isScreensView(value: unknown): value is ScreensView {
   return SCREENS_VIEWS.some((view) => view === value);
 }
 
-/** /…/planning/screens?view=canvas. 모르는 값은 기본 보기 */
+/** /…/planning/screens?view=canvas&spec=<노드 id>. 모르는 값은 기본 보기, 빈 spec은 뺀다 */
 export function parsePlanningSearch(
   search: Record<string, unknown>,
 ): PlanningSearch {
   const view = search['view'];
-  return isScreensView(view) && view !== ScreensView.Storyboard ? { view } : {};
+  const spec = search['spec'];
+  return {
+    ...(isScreensView(view) && view !== ScreensView.Storyboard ? { view } : {}),
+    ...(typeof spec === 'string' && spec !== '' ? { spec } : {}),
+  };
+}
+
+/** 그 노드의 연결 명세를 펼친 디자인 캔버스 주소 search(SP-11). 흐름 단계 `화면 열기`가 화면 연결(W08)과 함께 쓴다 */
+export function linkedSpecSearch(nodeId: string): PlanningSearch {
+  return { view: ScreensView.Canvas, spec: nodeId };
 }

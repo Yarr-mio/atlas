@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import type { ScreenNodeView } from '@polaris/doc-model';
+import { useEffect, useRef, useState } from 'react';
 import type { DescriptionsValue } from '@/editors/design-canvas/descriptions';
 import {
   type CanvasFocus,
   CanvasFocusKind,
+  focusNodeOf,
 } from '@/editors/design-canvas/lib/canvas-focus';
 
 export interface FocusRequestProps {
@@ -12,23 +14,42 @@ export interface FocusRequestProps {
 }
 
 export interface FocusRequestEditor {
+  nodes: readonly ScreenNodeView[];
   selection: { selectOne: (id: string | null) => void };
   descriptions: { value: DescriptionsValue };
+  /** 노드를 골라 보여 주고 연결 명세를 펼친다(SP-11) */
+  linkedSpec: { openOn: (nodeId: string) => void };
 }
 
 /**
- * 캔버스를 열 때 넘겨받은 할 일(스토리보드 ↗ · 번호 · 디스크립션 추가)을 한 번 한다: 고르기 · 핀 강조 ·
- * 화면 디스크립션 입력칸 열기. 처음 맞출 노드(그 화면 프레임)를 돌려주고, 맞춤은 캔버스가 처음 열 때 한다
+ * 캔버스를 열 때 넘겨받은 할 일(스토리보드 ↗ · 번호 · 디스크립션 추가 · 흐름 단계의 연결 명세)을 한 번 한다:
+ * 고르기 · 핀 강조 · 화면 디스크립션 입력칸 열기 · 연결 명세 펼치기. 처음 맞출 노드를 돌려주고, 맞춤은 캔버스가
+ * 처음 열 때 한다. 연결 명세 대상이 아직 문서에 없으면(불러오는 중) 생길 때 한다. 그 사이 바뀌면 마지막 것만 한다
  */
 export function useFocusRequest(
   { focus, onFocused }: FocusRequestProps,
-  { selection, descriptions }: FocusRequestEditor,
+  { nodes, selection, descriptions, linkedSpec }: FocusRequestEditor,
 ): readonly string[] | undefined {
-  const [initialFit] = useState(() => focus && [focus.frameId]);
+  const [initialFit] = useState(() => focus && [focusNodeOf(focus)]);
   const { selectOne } = selection;
+  const { openOn } = linkedSpec;
   const { descriptions: list, pick, setDescribing } = descriptions.value;
+  const specTarget =
+    focus?.kind === CanvasFocusKind.Spec &&
+    nodes.some((node) => node.id === focus.nodeId)
+      ? focus.nodeId
+      : null;
+  const handledSpec = useRef<CanvasFocus | null>(null);
   useEffect(() => {
-    if (!focus) {
+    if (specTarget === null || !focus || handledSpec.current === focus) {
+      return;
+    }
+    handledSpec.current = focus;
+    openOn(specTarget);
+    onFocused?.();
+  }, [focus, specTarget, openOn, onFocused]);
+  useEffect(() => {
+    if (!focus || focus.kind === CanvasFocusKind.Spec) {
       return;
     }
     const pinned =

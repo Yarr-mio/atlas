@@ -272,23 +272,6 @@ export {
   type ScreenWrapType,
   ungroupScreenNodes,
 } from './screens-group-commands.ts';
-export {
-  descriptionsOfFrame,
-  descriptionsOfNode,
-  hasDescriptionsWithin,
-  isScreenNode,
-  nextPinNumber,
-  pinLabel,
-  type ScreenDescriptionView,
-  screenDescriptionsOf,
-  selectScreenDescriptions,
-} from './screens-descriptions.ts';
-export {
-  addScreenDescription,
-  deleteScreenDescription,
-  type ScreenDescriptionText,
-  updateScreenDescription,
-} from './screens-description-commands.ts';
 export { roundScreenValue, type ScreenPoint } from './screens-structure.ts';
 export {
   screenAbsolutePosition,
@@ -298,3 +281,4 @@ export {
   selectStoryboardFrames,
   topScreenNodes,
 } from './screens-tree.ts';
+export * from './screens-spec-exports.ts';

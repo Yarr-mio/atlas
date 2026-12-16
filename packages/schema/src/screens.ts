@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { DocItem, DocumentContent } from './document.ts';
 import { FlowStepDesign } from './flow.ts';
 import { ProjectParam } from './project.ts';
+import { ImageRegionFields, ScreenSpecItem } from './screen-spec.ts';
 
 /**
  * 화면 설계 레이어 노드 종류(CV-1 도구 모음과 같다). 프레임 · 그룹은 자식을 담고,
@@ -151,13 +152,16 @@ export const ScreenDescriptionItem = DocItem.extend({
   target: z.uuid(),
   title: z.string(),
   body: z.string(),
+  /** 이미지 노드에 붙었을 때 가리키는 이미지 일부(SP-5) */
+  ...ImageRegionFields,
 });
 export type ScreenDescriptionItem = z.infer<typeof ScreenDescriptionItem>;
 
-/** 화면 설계 문서 항목: 레이어 노드 또는 디스크립션 */
+/** 화면 설계 문서 항목: 레이어 노드 · 디스크립션 · 연결 명세(10절) */
 export const ScreenDocumentItem = z.discriminatedUnion('type', [
   ...ScreenItem.options,
   ScreenDescriptionItem,
+  ...ScreenSpecItem.options,
 ]);
 
 /**

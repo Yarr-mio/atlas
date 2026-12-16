@@ -1,4 +1,8 @@
-import { SCREEN_DESCRIPTION_TYPE, ScreenNodeType } from '@polaris/schema';
+import {
+  ImageRegion,
+  SCREEN_DESCRIPTION_TYPE,
+  ScreenNodeType,
+} from '@polaris/schema';
 import type * as Y from 'yjs';
 import { ScreenKey } from './screens-structure.ts';
 import {
@@ -20,7 +24,19 @@ export const ScreenDescriptionKey = {
   Target: 'target',
   Title: 'title',
   Body: 'body',
+  RegionLeft: 'regionLeft',
+  RegionTop: 'regionTop',
+  RegionWidth: 'regionWidth',
+  RegionHeight: 'regionHeight',
 } as const;
+
+/** 이미지 영역 칸(SP-5): 영역 값 이름 → 저장 칸 */
+export const REGION_KEYS = {
+  left: ScreenDescriptionKey.RegionLeft,
+  top: ScreenDescriptionKey.RegionTop,
+  width: ScreenDescriptionKey.RegionWidth,
+  height: ScreenDescriptionKey.RegionHeight,
+} as const satisfies Record<keyof ImageRegion, string>;
 
 /** 화면이 그리는 디스크립션 */
 export interface ScreenDescriptionView {
@@ -33,6 +49,8 @@ export interface ScreenDescriptionView {
   readonly frame: string | null;
   /** 요소 디스크립션 번호(1부터, 같은 프레임 안에서 이어진다). 화면 디스크립션은 null(핀 없음) */
   readonly number: number | null;
+  /** 이미지 일부를 가리키는 영역(SP-5). 없으면 이미지 전체 */
+  readonly region: ImageRegion | null;
 }
 
 /** 디스크립션 항목인지 */
@@ -40,8 +58,22 @@ export function isScreenDescription(item: ItemMap): boolean {
   return item.get(ScreenKey.Type) === SCREEN_DESCRIPTION_TYPE;
 }
 
-/** 노드가 속한 최상위 노드가 프레임이면 그 프레임(자기 자신 포함), 아니면 null */
-function rootFrame(
+/** 저장된 이미지 영역. 칸이 모자라거나 맞지 않으면 null */
+function regionOf(item: ItemMap): ImageRegion | null {
+  const region = ImageRegion.safeParse({
+    left: item.get(REGION_KEYS.left),
+    top: item.get(REGION_KEYS.top),
+    width: item.get(REGION_KEYS.width),
+    height: item.get(REGION_KEYS.height),
+  });
+  return region.success ? region.data : null;
+}
+
+/**
+ * 노드가 속한 최상위 노드가 프레임이면 그 프레임(자기 자신 포함), 아니면 null. 디스크립션 번호 범위 · 연결 명세의
+ * "같은 화면"이 이 규칙을 함께 쓴다
+ */
+export function rootFrame(
   byId: ReadonlyMap<string, ScreenNodeView>,
   id: string,
 ): string | null {
@@ -103,6 +135,7 @@ export function screenDescriptionsOf(
       body: textAt(item, ScreenDescriptionKey.Body),
       frame,
       number,
+      region: regionOf(item),
     };
   });
 }

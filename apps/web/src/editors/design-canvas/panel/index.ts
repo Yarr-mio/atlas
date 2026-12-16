@@ -1,2 +1,2 @@
-export { ScreenPanel } from '@/editors/design-canvas/panel/components/ScreenPanel';
-export { ScreenPanelContext } from '@/editors/design-canvas/panel/hooks/screen-panel-context';
+export { DesignPanel } from '@/editors/design-canvas/panel/components/DesignPanel';
+export { useLinkedSpec } from '@/editors/design-canvas/panel/linked-spec';
