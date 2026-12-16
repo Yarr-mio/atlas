@@ -26,7 +26,7 @@
 
 ## 4. 공통 컴포넌트 (`@/ui`)
 
-`Button`(Primary · Secondary · Ghost · Danger × sm · md · lg) · `IconButton` · `Input` · `TextArea` · `Select` · `Menu` · `Popover` · `Dialog` · `Toast` · `Badge` · `Avatar` · `Card`(설정 묶음) · `SettingsTable`(설정 · 휴지통 표) · `cx`
+`Button`(Primary · Secondary · Ghost · Danger × sm · md · lg) · `IconButton` · `Input` · `TextArea` · `Select` · `Menu` · `Popover` · `Dialog` · `Toast` · `Badge` · `Avatar` · `Card`(설정 묶음) · `SettingsTable`(설정 · 휴지통 표) · `FilePicker`(숨은 파일 칸 + 막힘 토스트) · `cx`
 
 - 버튼 · 입력칸 · 메뉴 · 대화상자를 화면에서 새로 만들지 않고 이것을 쓴다. 변형이 모자라면 `ui`에 변형을 추가하고 브라우저 테스트를 붙인다.
 - 아이콘만 있는 버튼은 `IconButton` + `aria-label`(+ 툴팁)을 쓴다.

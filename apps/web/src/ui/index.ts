@@ -9,6 +9,8 @@ export type { CardProps, CardTone } from '@/ui/Card';
 export { cx } from '@/ui/cx';
 export { Dialog } from '@/ui/Dialog';
 export type { DialogProps, DialogSize } from '@/ui/Dialog';
+export { FilePicker } from '@/ui/FilePicker';
+export type { FilePickerProps } from '@/ui/FilePicker';
 export { IconButton } from '@/ui/IconButton';
 export type {
   IconButtonProps,

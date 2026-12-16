@@ -5,7 +5,7 @@ import { CsvImportDialog } from '@/editors/policy/csv/components/CsvImportDialog
 import { useCsvFile } from '@/editors/policy/csv/hooks/use-csv-file';
 import type { TablePlacement } from '@/editors/policy/hooks/use-table-placement';
 import type { UndoOrigin } from '@/shared/undo';
-import { Toast } from '@/ui';
+import { FilePicker } from '@/ui';
 
 export interface CsvImportProps {
   doc: Y.Doc;
@@ -26,24 +26,14 @@ export function CsvImport({
   const { onPicked, csv, close, message, clearMessage } = useCsvFile();
   return (
     <>
-      <input
-        ref={inputRef}
-        type="file"
+      <FilePicker
+        inputRef={inputRef}
+        label="CSV 파일"
         accept={CSV_ACCEPT}
-        aria-label="CSV 파일"
-        className="hidden"
-        onChange={(event) => {
-          void onPicked(event.target.files?.[0]);
-          event.target.value = '';
-        }}
+        onPicked={(files) => void onPicked(files[0])}
+        message={message}
+        onDismiss={clearMessage}
       />
-      {message && (
-        <div className="fixed bottom-6 left-1/2 z-20 -translate-x-1/2">
-          <Toast tone="danger" onDismiss={clearMessage}>
-            {message}
-          </Toast>
-        </div>
-      )}
       {csv && (
         <CsvImportDialog
           doc={doc}
