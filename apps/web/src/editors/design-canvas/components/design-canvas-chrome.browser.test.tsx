@@ -175,4 +175,40 @@ describe('디자인 캔버스 막대 배치 (W07-fix2 · X2)', () => {
       )
       .toBeVisible();
   });
+
+  it('오른쪽 패널이 열린 좁은 캔버스에서 `UI 에셋` 창 전체가 캔버스 안에 있고 확대 조절에 가리지 않는다 (W08-fix1 · 결정 4)', async () => {
+    const { screen } = await renderCollabDesignCanvas(seed, ['a'], {
+      box: DOCUMENT_BOX,
+    });
+    const a = screen.getByTestId('a');
+    await a.getByRole('button', { name: 'UI 에셋' }).click();
+    const assets = a.getByRole('dialog', { name: 'UI 에셋' });
+    await expect.element(assets).toBeVisible();
+    await a
+      .getByRole('img', { name: '신청 버튼' })
+      .click({ position: { x: 10, y: 10 } });
+    await expect
+      .element(a.getByRole('complementary', { name: '신청 버튼' }))
+      .toBeVisible();
+
+    const canvas = a.getByTestId('rf__wrapper').element();
+    await vi.waitFor(() =>
+      expect(canvas.getBoundingClientRect().width).toBe(CANVAS_WIDTH),
+    );
+    await vi.waitFor(() =>
+      expect(
+        inside(
+          canvas.getBoundingClientRect(),
+          assets.element().getBoundingClientRect(),
+        ),
+      ).toBe(true),
+    );
+    const title = assets.getByRole('heading', { name: 'UI 에셋' }).element();
+    expect(
+      inside(canvas.getBoundingClientRect(), title.getBoundingClientRect()),
+    ).toBe(true);
+    const titleBox = title.getBoundingClientRect();
+    const hit = document.elementFromPoint(titleBox.left, titleBox.top);
+    expect(hit !== null && assets.element().contains(hit)).toBe(true);
+  });
 });

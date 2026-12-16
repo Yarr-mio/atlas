@@ -1,5 +1,5 @@
 import { LayoutGrid } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { AssetPanel } from '@/editors/design-canvas/assets/components/AssetPanel';
 import type { InsertUiAsset } from '@/editors/design-canvas/assets/hooks/use-ui-asset-insert';
 import { Button } from '@/ui';
@@ -8,8 +8,9 @@ import { Button } from '@/ui';
 export function UiAssetsButton({ insert }: { insert: InsertUiAsset }) {
   const panelId = useId();
   const [open, setOpen] = useState(false);
+  const anchorRef = useRef<HTMLDivElement>(null);
   return (
-    <div className="relative">
+    <div ref={anchorRef} className="relative">
       <Button
         size="sm"
         variant="secondary"
@@ -23,6 +24,7 @@ export function UiAssetsButton({ insert }: { insert: InsertUiAsset }) {
       {open && (
         <AssetPanel
           id={panelId}
+          anchorRef={anchorRef}
           onInsert={(asset) => insert(asset)}
           onClose={() => setOpen(false)}
         />
