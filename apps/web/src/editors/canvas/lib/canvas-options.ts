@@ -98,6 +98,8 @@ export interface CanvasChromeOptions {
   count?: ReactNode;
   /** 확대 조절 자리. 없으면 오른쪽 아래 [디자인: 왼쪽 위] */
   zoomPosition?: PanelPosition;
+  /** 처음 열 때 이 노드들만 화면에 맞춘다. 없으면 전체 [디자인: 스토리보드에서 넘어온 화면] */
+  initialFitIds?: readonly string[];
 }
 
 /** 기획 캔버스 공통 틀 옵션 */

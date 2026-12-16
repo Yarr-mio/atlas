@@ -1,6 +1,11 @@
 import type { ScreenDescriptionView, ScreenNodeView } from '@polaris/doc-model';
 import { absoluteBoxes } from '@/editors/design-canvas/selection';
 
+/** 핀과 요소 모서리 사이 틈(화면 px). 핀이 선택 손잡이 · 요소 내용을 가리지 않는다 */
+export const PIN_GAP = 4;
+/** 한 요소의 핀 사이 거리(화면 px, 핀 지름 20 + 틈 4) */
+export const PIN_STEP = 24;
+
 /** 번호 핀 하나의 자리: 붙은 요소의 왼쪽 위 모서리(캔버스 좌표)와 그 요소 안 차례(0부터) */
 export interface PinPlace {
   readonly description: ScreenDescriptionView;

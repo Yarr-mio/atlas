@@ -3,7 +3,13 @@ import {
   selectScreenNodes,
   selectStoryboardFrames,
 } from '@polaris/doc-model';
-import { type ReactNode, type RefObject, useCallback, useMemo } from 'react';
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useMemo,
+  useState,
+} from 'react';
 import type * as Y from 'yjs';
 import { Canvas, type CanvasView } from '@/editors/canvas';
 import {
@@ -26,6 +32,8 @@ import {
   useImageUrlResolver,
 } from '@/editors/design-canvas/hooks/image-url-context';
 import { useDesignSelection } from '@/editors/design-canvas/hooks/use-design-selection';
+import { useFocusRequest } from '@/editors/design-canvas/hooks/use-focus-request';
+import type { CanvasFocus } from '@/editors/design-canvas/lib/canvas-focus';
 import { LayerPanel } from '@/editors/design-canvas/layers';
 import { toCanvasNodes } from '@/editors/design-canvas/lib/canvas-nodes';
 import { ScreenPanel, ScreenPanelContext } from '@/editors/design-canvas/panel';
@@ -50,6 +58,10 @@ export interface DesignCanvasEditorProps {
   undoOrigin: UndoOrigin;
   /** 이미지를 올리고 보여 줄 프로젝트(CV-4). 없으면 이미지를 넣지 않고 자리만 그린다 */
   assets?: AssetTarget;
+  /** 열 때 할 일(스토리보드에서 넘어옴, SB-4 · 5 · 9). 처음 열 때 그 화면에 맞추고 한 번 고른다 */
+  focus?: CanvasFocus;
+  /** focus를 마쳤다 */
+  onFocused?: () => void;
 }
 
 const renderNode = (id: string) => <ScreenNode id={id} />;
@@ -74,6 +86,8 @@ interface EditorCanvasProps {
   commands: DesignCommands;
   /** 번호 핀 도구로 누른 요소에 디스크립션을 붙인다(DS-2) */
   onPin: (nodeId: string) => void;
+  /** 처음 열 때 맞출 노드. 없으면 전체 */
+  initialFitIds: readonly string[] | undefined;
 }
 
 /** 공통 캔버스 + 도구 화면. 레이어 열 · 패널과 같은 선택을 쓴다 */
@@ -89,6 +103,7 @@ function EditorCanvas({
   pickerRef,
   commands,
   onPin,
+  initialFitIds,
 }: EditorCanvasProps) {
   const selectNodes = useCallback(() => toCanvasNodes(shown), [shown]);
   return (
@@ -104,6 +119,7 @@ function EditorCanvas({
         onSelectedIdsChange={selection.setSelected}
         keepSelectionVisible
         zoomPosition="top-left"
+        {...(initialFitIds ? { initialFitIds } : {})}
         viewRef={viewRef}
         {...tools.tool.pointerProps}
         panels={
@@ -250,6 +266,13 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
   const editor = useDesignEditor(props);
   const { nodes, byId, selection, tools, commands, descriptions } = editor;
   const { scopeRef, viewRef, pickerRef } = editor.refs;
+  const [initialFit] = useState(() => props.focus && [props.focus.frameId]);
+  useFocusRequest({
+    focus: props.focus,
+    onFocused: props.onFocused,
+    selectOne: selection.selectOne,
+    descriptions: descriptions.value,
+  });
   return (
     <EditorContexts
       byId={editor.shownById}
@@ -279,6 +302,7 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
           pickerRef={pickerRef}
           commands={commands}
           onPin={descriptions.pin}
+          initialFitIds={initialFit}
         />
       </div>
       <EditorPanel
