@@ -17,6 +17,8 @@ import {
   auditLogAdded,
   type Change,
   RealtimeBus,
+  RevocationBus,
+  RevocationKind,
 } from '@/infra/realtime/index.ts';
 import { AuditTarget, recordAudit } from '@/modules/workspace/audit.service.ts';
 import {
@@ -32,15 +34,18 @@ export class MembersService {
   private readonly db: Database;
   private readonly access: WorkspaceAccess;
   private readonly events: RealtimeBus;
+  private readonly revocations: RevocationBus;
 
   constructor(
     @Inject(Database) db: Database,
     @Inject(WorkspaceAccess) access: WorkspaceAccess,
     @Inject(RealtimeBus) events: RealtimeBus,
+    @Inject(RevocationBus) revocations: RevocationBus,
   ) {
     this.db = db;
     this.access = access;
     this.events = events;
+    this.revocations = revocations;
   }
 
   async list(userId: string, ws: string): Promise<Member[]> {
@@ -111,7 +116,7 @@ export class MembersService {
     this.publish(actor, userId, SseOp.enum.deleted);
   }
 
-  /** 멤버 id는 사용자 id다. 받는 쪽 연결이 그 사람이면 역할을 다시 읽거나 스트림을 닫는다 */
+  /** 멤버 id는 사용자 id다. 알린 뒤 그 사람의 이 팀 협업 · SSE 연결을 닫는다(다시 연결하면 새 권한으로 판정) */
   private publish(actor: WorkspaceActor, userId: string, op: SseOp): void {
     const membership: Change = {
       entity: SseEntity.enum.membership,
@@ -123,6 +128,11 @@ export class MembersService {
       membership,
       auditLogAdded(actor.workspaceId),
     );
+    this.revocations.revoke({
+      kind: RevocationKind.Membership,
+      workspaceId: actor.workspaceId,
+      userId,
+    });
   }
 
   /** owner는 소유권 이전(workspace.transfer)으로만 바뀐다. 그래서 owner 1명 이상이 유지된다 */

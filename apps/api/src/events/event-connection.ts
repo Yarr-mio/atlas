@@ -1,42 +1,38 @@
-import { SseEntity, type SseEvent } from '@polaris/schema';
+import type { SseEvent } from '@polaris/schema';
 import { canReceive, type Viewer } from '@/events/audience.ts';
 import type { SseStream } from '@/events/sse-stream.ts';
+import {
+  type ConnectionOwner,
+  type Revocation,
+  revokes,
+} from '@/infra/realtime/index.ts';
 
-/** 지금 역할을 다시 읽는다. 팀에서 빠졌으면 null */
-export type ReloadViewer = () => Promise<Viewer | null>;
-
-/** 한 사람의 스트림: 받는 사람 규칙으로 거르고, 내 멤버십이 바뀌면 역할을 다시 읽거나 닫는다 */
+/** 한 사람의 스트림: 연 때의 역할로 받는 사람 규칙을 거르고, 그 사람의 권한이 바뀌면 닫는다 */
 export class EventConnection {
-  private viewer: Viewer;
+  private readonly viewer: Viewer;
+  private readonly owner: ConnectionOwner;
   private readonly stream: SseStream;
-  private readonly reload: ReloadViewer;
 
-  constructor(viewer: Viewer, stream: SseStream, reload: ReloadViewer) {
+  constructor(viewer: Viewer, sessionId: string, stream: SseStream) {
     this.viewer = viewer;
+    this.owner = {
+      workspaceId: viewer.workspaceId,
+      userId: viewer.userId,
+      sessionId,
+    };
     this.stream = stream;
-    this.reload = reload;
   }
 
   handle(event: SseEvent): void {
-    if (
-      event.entity === SseEntity.enum.membership &&
-      event.id === this.viewer.userId
-    ) {
-      void this.refresh(event);
-      return;
-    }
     if (canReceive(this.viewer, event)) {
       this.stream.send(event);
     }
   }
 
-  private async refresh(event: SseEvent): Promise<void> {
-    const viewer = await this.reload().catch(() => null);
-    if (!viewer) {
+  /** 역할 변경도 닫는다. 다시 연결하면 새 역할로 연다 */
+  revoke(revocation: Revocation): void {
+    if (revokes(revocation, this.owner)) {
       this.stream.close();
-      return;
     }
-    this.viewer = viewer;
-    this.stream.send(event);
   }
 }
