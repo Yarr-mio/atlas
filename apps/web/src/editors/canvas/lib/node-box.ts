@@ -1,5 +1,8 @@
 import type { Node } from '@xyflow/react';
-import type { CanvasSize } from '@/editors/canvas/lib/canvas-types';
+import type {
+  CanvasPoint,
+  CanvasSize,
+} from '@/editors/canvas/lib/canvas-types';
 import type { CanvasBox } from '@/editors/canvas/hooks/use-canvas-view';
 
 /**
@@ -35,4 +38,24 @@ export function canvasNodeBoxes(
 ): CanvasBox[] {
   const nodeById = new Map(nodes.map((node) => [node.id, node]));
   return nodes.map((node) => canvasNodeBox(node, nodeById, fallback));
+}
+
+/** 부모 왼쪽 위 기준 위치를 가진 노드. 최상위는 parent가 없다 */
+export interface ParentRelativeNode extends CanvasPoint {
+  readonly parent?: string | null;
+}
+
+/**
+ * 부모 기준 위치 → 캔버스 기준 왼쪽 위. origins에는 부모의 캔버스 기준 왼쪽 위가 먼저 들어 있어야 한다
+ * (노드를 부모가 자식보다 앞인 레이어 순서로 돌며 쌓는다). 부모를 못 찾으면 최상위로 본다
+ */
+export function absoluteOrigin(
+  node: ParentRelativeNode,
+  origins: ReadonlyMap<string, CanvasPoint>,
+): CanvasPoint {
+  const base =
+    node.parent === null || node.parent === undefined
+      ? undefined
+      : origins.get(node.parent);
+  return { x: (base?.x ?? 0) + node.x, y: (base?.y ?? 0) + node.y };
 }

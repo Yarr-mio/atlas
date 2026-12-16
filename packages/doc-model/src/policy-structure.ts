@@ -7,7 +7,7 @@ import {
   type PrdNode,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
-import { itemsOf, ItemKey, type ItemMap } from './structure.ts';
+import { isLive, itemsOf, type ItemMap } from './structure.ts';
 
 /** 정책 항목 칸 이름(@polaris/schema PolicyItem과 같다) */
 export const PolicyKey = {
@@ -90,10 +90,6 @@ export interface PolicyCellRange {
 export interface PolicyEntry {
   readonly id: string;
   readonly item: ItemMap;
-}
-
-export function isLive(item: ItemMap): boolean {
-  return item.get(ItemKey.Deleted) !== true;
 }
 
 export function typeOf(item: ItemMap): unknown {

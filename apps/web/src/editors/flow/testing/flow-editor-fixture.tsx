@@ -5,14 +5,15 @@ import {
   selectFlowCanvas,
   selectFlows,
 } from '@polaris/doc-model';
-import { useRef, useState } from 'react';
-import { afterAll, beforeAll, expect } from 'vitest';
+import { useRef } from 'react';
+import { expect } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import { FlowEditor } from '@/editors/flow';
-import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
+import { useViewport } from '@/shared/testing/viewport';
+import { FixedPanelSlot } from '@/editors/canvas/testing/panel-layout';
 
 const VIEWPORT = { width: 1280, height: 900 };
 const BOX = { width: 1200, height: 760 };
@@ -26,9 +27,6 @@ export const FIT_TOLERANCE = 4;
 export const APP_WIDTH_AT_1280 = 1024;
 
 /** 두 화면 사각형이 겹치는지 */
-export const overlaps = (a: DOMRect, b: DOMRect): boolean =>
-  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-
 interface EditorProps {
   doc: Y.Doc;
   width: number;
@@ -51,19 +49,15 @@ const PANEL_WIDTH = 360;
 function PanelEditor({ doc, width }: EditorProps) {
   const scope = useRef<HTMLDivElement>(null);
   const undoOrigin = useDocUndo(doc, scope);
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
     <div
       ref={scope}
       data-testid="editor"
       style={{ ...BOX, width, display: 'flex' }}
     >
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <RightPanelSlotProvider value={slot}>
-          <FlowEditor doc={doc} undoOrigin={undoOrigin} />
-        </RightPanelSlotProvider>
-      </div>
-      <div ref={setSlot} style={{ width: PANEL_WIDTH }} />
+      <FixedPanelSlot width={PANEL_WIDTH}>
+        <FlowEditor doc={doc} undoOrigin={undoOrigin} />
+      </FixedPanelSlot>
     </div>
   );
 }
@@ -104,7 +98,5 @@ export async function renderEditor(
 
 /** 캔버스를 쓰는 데스크톱 창 크기 */
 export function useDesktopViewport() {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 }

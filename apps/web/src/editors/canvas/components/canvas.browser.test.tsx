@@ -5,8 +5,8 @@ import {
 } from '@polaris/doc-model';
 import { Download, Link2, Plus } from 'lucide-react';
 import { useEffect } from 'react';
-import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { describe, expect, inject, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import {
@@ -19,6 +19,8 @@ import {
   LOD_ZOOM,
 } from '@/editors/canvas';
 import { useCollabDocument } from '@/shared/collab';
+import { useViewport } from '@/shared/testing/viewport';
+import { zoomPercent } from '@/editors/canvas/testing/zoom';
 
 const DRAG = { x: 60, y: 40 };
 const DRAG_STEPS = 10;
@@ -107,16 +109,11 @@ function nodeIn(frame: Element, id: string): HTMLElement {
   return node;
 }
 
-const zoomPercent = (frame: Element) =>
-  Number.parseInt(
-    frame.querySelector('output[aria-label="확대 비율"]')?.textContent ?? '',
-    10,
-  );
+const zoomOutput = (frame: Element) =>
+  frame.querySelector('output[aria-label="확대 비율"]');
 
 describe('공통 캔버스', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('두 provider: 한쪽에서 노드를 끌면 다른 쪽 위치가 같아진다', async () => {
     const documentId = crypto.randomUUID();
@@ -180,21 +177,23 @@ describe('공통 캔버스', () => {
       .element(frame.getByTestId('canvas-node').first())
       .toBeVisible();
     await vi.waitFor(() =>
-      expect(zoomPercent(frame.element())).toBeLessThan(PERCENT),
+      expect(zoomPercent(zoomOutput(frame.element()))).toBeLessThan(PERCENT),
     );
-    const fitted = zoomPercent(frame.element());
+    const fitted = zoomPercent(zoomOutput(frame.element()));
 
     await frame.getByRole('button', { name: '확대' }).click();
     await vi.waitFor(() =>
-      expect(zoomPercent(frame.element())).toBeGreaterThan(fitted),
+      expect(zoomPercent(zoomOutput(frame.element()))).toBeGreaterThan(fitted),
     );
     await frame.getByRole('button', { name: '축소' }).click();
     await frame.getByRole('button', { name: '축소' }).click();
     await vi.waitFor(() =>
-      expect(zoomPercent(frame.element())).toBeLessThan(fitted),
+      expect(zoomPercent(zoomOutput(frame.element()))).toBeLessThan(fitted),
     );
     await frame.getByRole('button', { name: '맞춤' }).click();
-    await vi.waitFor(() => expect(zoomPercent(frame.element())).toBe(fitted));
+    await vi.waitFor(() =>
+      expect(zoomPercent(zoomOutput(frame.element()))).toBe(fitted),
+    );
   });
 
   it('도구 모음: 보조 동작 아이콘 버튼 · 툴팁 · 구분선 · 만들기 버튼', async () => {
@@ -284,11 +283,11 @@ describe('공통 캔버스', () => {
     const card = frame.getByTestId('canvas-node').first().element();
     const canvasWidth =
       card.getBoundingClientRect().width /
-      (zoomPercent(frame.element()) / PERCENT);
+      (zoomPercent(zoomOutput(frame.element())) / PERCENT);
 
     const zoomOut = frame.getByRole('button', { name: '축소' });
     for (let click = 0; click < MAX_ZOOM_OUT_CLICKS; click += 1) {
-      if (zoomPercent(frame.element()) < LOD_ZOOM * PERCENT) {
+      if (zoomPercent(zoomOutput(frame.element())) < LOD_ZOOM * PERCENT) {
         break;
       }
       await zoomOut.click();
@@ -301,7 +300,7 @@ describe('공통 캔버스', () => {
     const box = frame.getByTestId('canvas-simple-node').first().element();
     const boxWidth =
       box.getBoundingClientRect().width /
-      (zoomPercent(frame.element()) / PERCENT);
+      (zoomPercent(zoomOutput(frame.element())) / PERCENT);
     expect(Math.abs(boxWidth - canvasWidth)).toBeLessThan(WIDTH_TOLERANCE_PX);
 
     await frame.getByRole('button', { name: '맞춤' }).click();

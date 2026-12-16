@@ -7,13 +7,14 @@ import {
   selectPolicyTable,
 } from '@polaris/doc-model';
 import { useRef } from 'react';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import { PolicyEditor } from '@/editors/policy';
 import { useDocUndo } from '@/shared/undo';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { useViewport } from '@/shared/testing/viewport';
 
 /** 캔버스를 쓰는 데스크톱 폭(도구 모음과 확대 조절이 겹치지 않게) */
 const VIEWPORT = { width: 1280, height: 900 };
@@ -57,9 +58,7 @@ function tableOf(doc: Y.Doc, id: string): PolicyTableView {
 }
 
 describe('정책 정의표 편집기', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('빈 문서(C23) → 표 추가(POL-2): 기본 열 · 빈 행 하나, 도구 모음의 CSV 가져오기 · 관계 연결이 켜져 있다', async () => {
     const doc = newDoc();

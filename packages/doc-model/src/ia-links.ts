@@ -1,7 +1,7 @@
 import { IaLinkDirection } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { IaKey, isIaLink, isIaNode, liveIaNode } from './ia-structure.ts';
-import { ItemKey, type ItemMap, itemsOf, textAt } from './structure.ts';
+import { isLive, ItemKey, type ItemMap, itemsOf, textAt } from './structure.ts';
 
 /** 이동 연결(IA-8). 끝 노드가 살아 있을 때만 보인다 */
 export interface IaLinkView {
@@ -28,7 +28,7 @@ function toLink(id: string, item: ItemMap): IaLinkView {
 /** 살아 있는 이동 연결 항목(끝이 지워졌는지는 보지 않는다) */
 export function liveIaLinkEntries(doc: Y.Doc): [string, ItemMap][] {
   return [...itemsOf(doc).entries()].filter(
-    ([, item]) => isIaLink(item) && item.get(ItemKey.Deleted) !== true,
+    ([, item]) => isIaLink(item) && isLive(item),
   );
 }
 
@@ -57,7 +57,7 @@ export interface IaSummary {
 export function selectIaSummary(doc: Y.Doc): IaSummary {
   let nodeCount = 0;
   for (const item of itemsOf(doc).values()) {
-    if (isIaNode(item) && item.get(ItemKey.Deleted) !== true) {
+    if (isIaNode(item) && isLive(item)) {
       nodeCount += 1;
     }
   }

@@ -1,12 +1,12 @@
-import { StrictMode, useEffect, useRef, useState } from 'react';
+import { StrictMode, useEffect, useRef } from 'react';
 import { expect, inject } from 'vitest';
 import { render } from 'vitest-browser-react';
 import type * as Y from 'yjs';
 import { DesignCanvasEditor } from '@/editors/design-canvas/components/DesignCanvasEditor';
 import type { AssetTarget } from '@/shared/asset-upload';
 import { CollabAwarenessProvider, useCollabDocument } from '@/shared/collab';
-import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
+import { PanelSlot } from '@/editors/canvas/testing/panel-layout';
 
 export const PAGE_BOX = { width: 1000, height: 640 };
 
@@ -49,7 +49,6 @@ export function CollabDesignCanvasPage({
   );
   const scope = useRef<HTMLDivElement>(null);
   const undoOrigin = useDocUndo(doc, scope);
-  const [panelSlot, setPanelSlot] = useState<HTMLElement | null>(null);
   const { synced } = connection;
   useEffect(() => {
     if (synced) {
@@ -58,18 +57,15 @@ export function CollabDesignCanvasPage({
   }, [synced, doc, onSynced]);
   return (
     <div ref={scope} data-testid={label} style={box} className="flex">
-      <div className="min-w-0 flex-1">
+      <PanelSlot>
         <CollabAwarenessProvider value={awareness}>
-          <RightPanelSlotProvider value={panelSlot}>
-            <DesignCanvasEditor
-              doc={doc}
-              undoOrigin={undoOrigin}
-              {...(assets ? { assets } : {})}
-            />
-          </RightPanelSlotProvider>
+          <DesignCanvasEditor
+            doc={doc}
+            undoOrigin={undoOrigin}
+            {...(assets ? { assets } : {})}
+          />
         </CollabAwarenessProvider>
-      </div>
-      <div ref={setPanelSlot} className="w-90 shrink-0 empty:hidden" />
+      </PanelSlot>
     </div>
   );
 }

@@ -3,7 +3,7 @@ import type * as Y from 'yjs';
 import { keyAfter } from './item-order.ts';
 import { liveOfType } from './policy-item.ts';
 import { childrenOf, PolicyKey } from './policy-structure.ts';
-import { ItemKey } from './structure.ts';
+import { byPos, ItemKey, type Positioned, textAt } from './structure.ts';
 
 export interface MoveTarget {
   readonly id: string;
@@ -12,18 +12,8 @@ export interface MoveTarget {
   readonly index: number;
 }
 
-const sortKey = (pos: unknown): string => (typeof pos === 'string' ? pos : '');
-
-interface Sibling {
-  readonly id: string;
-  readonly pos: string;
-}
-
-const bySortKey = (a: Sibling, b: Sibling): number =>
-  a.pos === b.pos ? (a.id < b.id ? -1 : 1) : a.pos < b.pos ? -1 : 1;
-
 /** 형제들 사이 index 자리의 pos. 같은 pos가 겹친 드문 경우는 앞 형제 바로 뒤로 */
-function posAt(others: readonly Sibling[], index: number): string {
+function posAt(others: readonly Positioned[], index: number): string {
   const at = Math.max(0, Math.min(index, others.length));
   const before = others[at - 1]?.pos ?? null;
   const after = others[at]?.pos ?? null;
@@ -47,9 +37,9 @@ export function moveWithinTable(
     .map(({ id: key, item }) => ({
       id: key,
       item,
-      pos: sortKey(item.get(ItemKey.Pos)),
+      pos: textAt(item, ItemKey.Pos),
     }))
-    .sort(bySortKey);
+    .sort(byPos);
   const self = entries.find((entry) => entry.id === id);
   if (!self) {
     return false;

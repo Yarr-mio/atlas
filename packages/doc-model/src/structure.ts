@@ -43,6 +43,23 @@ export function textAt(item: ItemMap, key: string): string {
   return typeof value === 'string' ? value : '';
 }
 
+/** 숫자 칸 값. 없거나 유한한 숫자가 아니면 fallback */
+export function numberAt(item: ItemMap, key: string): number | undefined;
+export function numberAt(item: ItemMap, key: string, fallback: number): number;
+export function numberAt(
+  item: ItemMap,
+  key: string,
+  fallback?: number,
+): number | undefined {
+  const value = item.get(key);
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+/** 지우지 않은(휴지통 표시가 없는) 항목인지 */
+export function isLive(item: ItemMap): boolean {
+  return item.get(ItemKey.Deleted) !== true;
+}
+
 /** 순서를 매길 항목 기록 */
 export interface Positioned {
   readonly id: string;

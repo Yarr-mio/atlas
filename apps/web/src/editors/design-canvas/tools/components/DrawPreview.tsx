@@ -1,6 +1,7 @@
 import type { ScreenPoint } from '@polaris/doc-model';
 import type { ReactNode } from 'react';
-import { boxCenter } from '@/editors/canvas';
+import { boxCenter, DEFAULT_STROKE_WIDTH } from '@/editors/canvas';
+import { diamondPoints } from '@/editors/design-canvas/lib/diamond';
 import {
   MIN_STROKE_POINTS,
   rectBetween,
@@ -9,8 +10,7 @@ import {
   DesignTool,
   type DrawTool,
 } from '@/editors/design-canvas/tools/lib/design-tools';
-
-const HALF = 2;
+import { HALF } from '@/shared/geometry';
 
 interface Drag {
   readonly first: ScreenPoint;
@@ -34,16 +34,7 @@ function shapeOf(tool: DrawTool, { first, last, points }: Drag): ReactNode {
         />
       );
     case DesignTool.Diamond:
-      return (
-        <polygon
-          points={[
-            [mid.x, box.y],
-            [box.x + box.width, mid.y],
-            [mid.x, box.y + box.height],
-            [box.x, mid.y],
-          ].join(' ')}
-        />
-      );
+      return <polygon points={diamondPoints(box)} />;
     case DesignTool.Freehand:
       return <polyline points={points.map((p) => `${p.x},${p.y}`).join(' ')} />;
     default:
@@ -72,7 +63,8 @@ export function DrawPreview({
   return (
     <svg
       aria-hidden
-      className="pointer-events-none absolute inset-0 size-full fill-none stroke-canvas-selection stroke-[1.5]"
+      style={{ strokeWidth: DEFAULT_STROKE_WIDTH }}
+      className="pointer-events-none absolute inset-0 size-full fill-none stroke-canvas-selection"
     >
       {shapeOf(tool, { first, last, points })}
     </svg>

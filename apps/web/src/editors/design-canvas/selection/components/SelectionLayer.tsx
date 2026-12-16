@@ -29,8 +29,8 @@ import {
 } from '@/editors/design-canvas/selection/lib/snap';
 import { PERCENT } from '@/editors/canvas';
 import { cx } from '@/ui';
+import { HALF } from '@/shared/geometry';
 
-const HALF = 2;
 const LINE_TYPES: ReadonlySet<string> = new Set([
   ScreenNodeType.enum.line,
   ScreenNodeType.enum.arrow,
@@ -234,7 +234,7 @@ export function SelectionLayer({
   return (
     <div
       ref={layer}
-      className="pointer-events-none absolute inset-0 z-[5] overflow-hidden"
+      className="pointer-events-none absolute inset-0 z-canvas-overlay overflow-hidden"
     >
       {marquee && (
         <MarqueeView marquee={marquee} boxes={boxes} viewport={viewport} />

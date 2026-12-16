@@ -2,9 +2,9 @@ import type { ScreenPoint } from '@polaris/doc-model';
 import { expect, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import type { Locator } from 'vitest/browser';
+import { HALF } from '@/shared/geometry';
 
 const DRAG_STEPS = 12;
-const HALF = 2;
 
 /** 캔버스 노드 DOM(React Flow 노드 상자) */
 export function flowNode(scope: Element, id: string): HTMLElement {

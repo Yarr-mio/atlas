@@ -74,7 +74,7 @@ export function TextEditorOverlay({ draft, onDone }: TextEditorOverlayProps) {
         ...(draft.width === undefined ? {} : { width: draft.width }),
         ...textStyle(draft.design),
       }}
-      className="nodrag nopan nowheel absolute z-[5] origin-top-left resize-none overflow-hidden whitespace-pre-wrap bg-transparent p-0 text-body text-text outline-1 outline-canvas-selection field-sizing-content"
+      className="nodrag nopan nowheel absolute z-canvas-overlay origin-top-left resize-none overflow-hidden whitespace-pre-wrap bg-transparent p-0 text-body text-text outline-1 outline-canvas-selection field-sizing-content"
     />
   );
 }

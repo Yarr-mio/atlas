@@ -1,6 +1,7 @@
 import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing';
 import * as Y from 'yjs';
 import {
+  isLive,
   itemsOf,
   ItemKey,
   type ItemFields,
@@ -46,7 +47,7 @@ function posAfter(doc: Y.Doc, placement: ItemPlacement, self?: string): string {
 
 export function liveItem(doc: Y.Doc, id: string): ItemMap | undefined {
   const item = itemsOf(doc).get(id);
-  return item && item.get(ItemKey.Deleted) !== true ? item : undefined;
+  return item && isLive(item) ? item : undefined;
 }
 
 function setFields(item: ItemMap, fields: ItemFields): void {

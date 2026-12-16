@@ -8,16 +8,9 @@ import {
 import type * as Y from 'yjs';
 import { setCanvasRect } from './canvas.ts';
 import { updateItem } from './commands.ts';
-import { canConnectFlowSteps, FLOW_STEP_SIZE } from './flow-commands.ts';
+import { canConnectFlowSteps, FLOW_STEP_SIZE, HALF } from './flow-commands.ts';
 import { type FlowEdgeBend, FlowKey, liveFlowItem } from './flow-structure.ts';
-import { ItemKey, type ItemMap, textAt } from './structure.ts';
-
-const HALF = 2;
-
-const numberAt = (item: ItemMap, key: string): number => {
-  const value = item.get(key);
-  return typeof value === 'number' ? value : 0;
-};
+import { ItemKey, numberAt, textAt } from './structure.ts';
 
 /**
  * 단계 유형을 바꾼다(FL-8). 도형이 달라 그 유형의 기본 크기로 바꾸고 가운데는 그대로 둔다.
@@ -35,9 +28,9 @@ export function setFlowStepType(
   }
   const size = FLOW_STEP_SIZE[stepType];
   const centerX =
-    numberAt(step, ItemKey.X) + numberAt(step, ItemKey.Width) / HALF;
+    numberAt(step, ItemKey.X, 0) + numberAt(step, ItemKey.Width, 0) / HALF;
   const centerY =
-    numberAt(step, ItemKey.Y) + numberAt(step, ItemKey.Height) / HALF;
+    numberAt(step, ItemKey.Y, 0) + numberAt(step, ItemKey.Height, 0) / HALF;
   doc.transact(() => {
     updateItem(doc, id, { [FlowKey.StepType]: stepType });
     setCanvasRect(doc, id, {

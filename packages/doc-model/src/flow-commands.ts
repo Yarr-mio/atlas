@@ -15,7 +15,7 @@ import {
   typeOf,
 } from './flow-structure.ts';
 import { selectFlows } from './flow-selectors.ts';
-import { ItemKey, itemsOf, textAt } from './structure.ts';
+import { isLive, itemsOf, textAt } from './structure.ts';
 
 interface Point {
   readonly x: number;
@@ -60,7 +60,8 @@ export const FLOW_STEP_LABEL: Readonly<Record<FlowStepType, string>> = {
 export const FLOW_MEMO_SIZE: Size = { width: 160, height: 120 };
 
 const DEFAULT_FLOW_TITLE = '흐름';
-const HALF = 2;
+/** 가운데 · 반지름을 구할 때 나누는 수 */
+export const HALF = 2;
 /** 빈 흐름의 시작 단계 자리(C24: 캔버스 가운데 위쪽) */
 const START_AT: Point = { x: 0, y: 0 };
 
@@ -293,7 +294,7 @@ function edgesTouching(doc: Y.Doc, steps: ReadonlySet<string>): string[] {
   const ids: string[] = [];
   for (const [id, item] of itemsOf(doc).entries()) {
     if (
-      item.get(ItemKey.Deleted) !== true &&
+      isLive(item) &&
       typeOf(item) === FlowItemType.enum.flow_edge &&
       (steps.has(textAt(item, FlowKey.From)) ||
         steps.has(textAt(item, FlowKey.To)))
@@ -320,7 +321,7 @@ export function deleteFlowItems(
     const item = items.get(id);
     if (
       item === undefined ||
-      item.get(ItemKey.Deleted) === true ||
+      !isLive(item) ||
       !FLOW_CHILD_TYPES.has(typeOf(item))
     ) {
       continue;

@@ -1,6 +1,7 @@
 import type { ScreenNodeView, ScreenPoint } from '@polaris/doc-model';
 import type { Box } from '@/editors/design-canvas/selection/lib/geometry';
 import type { ResizeHandle } from '@/editors/design-canvas/selection/lib/resize';
+import { HALF } from '@/shared/geometry';
 
 /** 이 거리(화면 px) 안이면 가이드에 붙는다(CV-12). 캔버스 거리는 배율로 나눈다 */
 export const SNAP_DISTANCE = 6;
@@ -16,8 +17,6 @@ export interface Guide {
   readonly from: number;
   readonly to: number;
 }
-
-const HALF = 2;
 
 /** 상자의 세 줄(시작 · 가운데 · 끝) */
 function lines(box: Box, axis: GuideAxis): readonly number[] {

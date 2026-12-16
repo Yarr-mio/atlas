@@ -1,5 +1,5 @@
 import { addScreenNode, selectScreenNodes } from '@polaris/doc-model';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type * as Y from 'yjs';
 import {
@@ -12,6 +12,7 @@ import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab
 import { frameSizeText } from '@/editors/design-canvas/tools/lib/design-tools';
 import { FRAME_PRESETS } from '@/editors/design-canvas/lib/frame-presets';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1280, height: 1000 };
 const FRAME = { x: 0, y: 0, width: 390, height: 600 };
@@ -45,9 +46,7 @@ async function openWithFrame() {
 }
 
 describe('디자인 캔버스 빈 화면 · 프레임 추가 (CV-E · CV-2 · AC-PE-01)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('빈 캔버스는 가운데 안내와 `프레임 추가 ⌄`, 도구 모음이 있고 오른쪽 패널은 없다. 빈 캔버스 단추 · 도구 모음 프레임 도구로 고른 크기 4종이 빈 자리 최상위에 생긴다', async () => {
     const { screen, docs } = await renderCollabDesignCanvas(() => undefined);
@@ -119,9 +118,7 @@ describe('디자인 캔버스 빈 화면 · 프레임 추가 (CV-E · CV-2 · AC
 });
 
 describe('디자인 캔버스 텍스트 (CV-5)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('T로 누른 자리에서 바로 한글을 입력하고 Enter로 끝내면 프레임 자식 텍스트가 되고, ⌘Z 한 번에 사라진다', async () => {
     const { doc, frame, scope, overlay } = await openWithFrame();

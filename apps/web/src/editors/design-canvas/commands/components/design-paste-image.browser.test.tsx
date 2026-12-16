@@ -1,20 +1,13 @@
 import { addScreenNode, selectScreenNodes } from '@polaris/doc-model';
 import { ScreenNodeType } from '@polaris/schema';
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { Locator } from 'vitest/browser';
 import type * as Y from 'yjs';
 import { pasteImagesFailedMessage } from '@/editors/design-canvas/commands/hooks/use-clip-assets';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import { type ApiCall, stubApi } from '@/shared/testing/stub-api';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1400, height: 1000 };
 const SOURCE = { ws: 'acme', projectKey: 'ATLAS' };
@@ -111,9 +104,7 @@ afterEach(() => {
 });
 
 describe('다른 프로젝트에 붙인 이미지 (W06 결정 9 · AC-PE-07)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('다른 프로젝트에 붙이면 서버가 파일을 복사하고, 새 파일로 이미지가 보인다', async () => {
     const copiedUrl = await pngUrl();

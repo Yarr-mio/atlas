@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { Locator } from 'vitest/browser';
 import {
@@ -8,7 +8,7 @@ import {
   pointerAt,
   RECT_A,
   RECT_B,
-  TOLERANCE,
+  near,
   viewOf,
 } from '@/editors/design-canvas/selection/components/selection-fixture';
 import {
@@ -19,12 +19,10 @@ import {
   zoomOf,
 } from '@/editors/design-canvas/testing/canvas-pointer';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1400, height: 1000 };
 const GROW = { x: 40, y: 20 };
-
-const near = (actual: number, expected: number) =>
-  expect(Math.abs(actual - expected)).toBeLessThan(TOLERANCE);
 
 function handle(scope: Locator, name: string): Element {
   const element = scope
@@ -55,9 +53,7 @@ async function dragHandle(
 }
 
 describe('디자인 캔버스 크기 (W06-05 · CV-13)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('모서리를 끌면 그만큼, 아래에 크기를 보이고, ⌘Z 한 번에 돌아온다. Shift는 비율을 지킨다', async () => {
     const { doc, seeded, scope } = await openSelection();
@@ -150,9 +146,7 @@ describe('디자인 캔버스 크기 (W06-05 · CV-13)', () => {
 });
 
 describe('디자인 캔버스 끌기 동시 편집 (W06-05)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('두 provider: 끄는 동안 팀원 화면은 그대로, 놓으면 같아진다', async () => {
     const { docs, seeded, screen } = await openSelection(['a', 'b']);

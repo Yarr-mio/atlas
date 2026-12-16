@@ -1,6 +1,6 @@
 import { addScreenNode, selectScreenNodes } from '@polaris/doc-model';
 import { ScreenNodeType } from '@polaris/schema';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { Locator } from 'vitest/browser';
 import type * as Y from 'yjs';
@@ -8,7 +8,7 @@ import { isMacPlatform } from '@/editors/design-canvas/commands/lib/command-keys
 import {
   MEMO,
   openSelection,
-  TOLERANCE,
+  near,
   viewOf,
 } from '@/editors/design-canvas/selection/components/selection-fixture';
 import {
@@ -21,6 +21,7 @@ import {
 } from '@/editors/design-canvas/testing/canvas-pointer';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1400, height: 1000 };
 const ALT_MOVE = { x: 120, y: 0 };
@@ -38,9 +39,6 @@ const menuItem = (name: string) =>
   page
     .getByRole('menu', { name: '편집 메뉴' })
     .getByRole('menuitem', { name: new RegExp(`^${name}`) });
-const near = (actual: number, expected: number) =>
-  expect(Math.abs(actual - expected)).toBeLessThan(TOLERANCE);
-
 /** 화면 점 → 지금 보기의 캔버스 점(React Flow 화면 변환을 거꾸로) */
 function canvasPointOf(scope: Locator, client: { x: number; y: number }) {
   const flow = scope.element().querySelector('.react-flow')!;
@@ -66,9 +64,7 @@ function seedTarget(doc: Y.Doc) {
 }
 
 describe('디자인 캔버스 편집 명령 (W06-07 · CV-20 · 21 · 22)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('⌘G로 묶고 ⌘Z로 풀고, ⌘C · ⌘V로 다른 문서에 붙여도 그룹 · 하위 레이어가 그대로다', async () => {
     const { doc, seeded, scope } = await openSelection();

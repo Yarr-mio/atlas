@@ -9,17 +9,13 @@ import {
 } from '@polaris/doc-model';
 import { ScreenNodeDesign } from '@polaris/schema';
 import { useMemo } from 'react';
+import { designPatchFits } from '@/editors/canvas';
 import { useScreenPanel } from '@/editors/design-canvas/panel/hooks/screen-panel-context';
 
 export interface ScreenSize {
   width?: number;
   height?: number;
 }
-
-const definedValues = (patch: object) =>
-  Object.fromEntries(
-    Object.entries(patch).filter(([, value]) => value !== null),
-  );
 
 /**
  * 노드 하나에 doc-model 명령으로 쓴다(즉시 반영 · ⌘Z 대상). 모양에 맞지 않는 값(음수 크기 · 크기 0 글자 등)은
@@ -32,9 +28,7 @@ export function useScreenWriter(id: string) {
       patch: (patch: ScreenNodePatch) =>
         updateScreenNode(doc, id, patch, undoOrigin),
       design: (patch: FlowStepDesignPatch) => {
-        if (
-          ScreenNodeDesign.partial().safeParse(definedValues(patch)).success
-        ) {
+        if (designPatchFits(ScreenNodeDesign.partial(), patch)) {
           updateScreenNode(doc, id, patch, undoOrigin);
         }
       },

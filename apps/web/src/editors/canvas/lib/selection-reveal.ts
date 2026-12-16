@@ -7,8 +7,7 @@ import type { CanvasSize } from '@/editors/canvas/lib/canvas-types';
 import { boxCenter } from '@/editors/canvas/lib/box-center';
 import { canvasNodeBox } from '@/editors/canvas/lib/node-box';
 import type { CanvasBox } from '@/editors/canvas/hooks/use-canvas-view';
-
-const HALF = 2;
+import { HALF } from '@/shared/geometry';
 
 /** 두 노드를 잇는 선의 자리: 두 노드 가운데의 중간 점 */
 function edgeBox(

@@ -1,5 +1,6 @@
 import type * as Y from 'yjs';
 import {
+  isLive,
   itemsOf,
   ItemKey,
   type ItemMap,
@@ -46,7 +47,7 @@ export function selectSchemaVersion(doc: Y.Doc): number | undefined {
 export function selectItems(doc: Y.Doc): ItemView[] {
   const views: ItemView[] = [];
   for (const [id, item] of itemsOf(doc).entries()) {
-    if (item.get(ItemKey.Deleted) !== true) {
+    if (isLive(item)) {
       views.push(toView(id, item));
     }
   }
@@ -55,7 +56,7 @@ export function selectItems(doc: Y.Doc): ItemView[] {
 
 export function selectItem(doc: Y.Doc, id: string): ItemView | undefined {
   const item = itemsOf(doc).get(id);
-  if (!item || item.get(ItemKey.Deleted) === true) {
+  if (!item || !isLive(item)) {
     return undefined;
   }
   return toView(id, item);

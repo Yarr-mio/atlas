@@ -6,10 +6,10 @@ import type {
 import { type ScreenClip, ScreenNodeType } from '@polaris/schema';
 import { unionBox } from '@/editors/design-canvas/selection';
 import { frameAt } from '@/editors/design-canvas/tools';
+import { HALF } from '@/shared/geometry';
 
 /** ⌘V · ⌘D가 원본에서 비켜 놓는 거리(캔버스 px) */
 export const PASTE_OFFSET: ScreenPoint = { x: 16, y: 16 };
-const HALF = 2;
 
 /**
  * 붙여 넣을 자리(R-6): here가 있으면(여기에 붙여넣기) 묶음 왼쪽 위를 그 점에, 없으면 원래 자리에서 PASTE_OFFSET만큼.

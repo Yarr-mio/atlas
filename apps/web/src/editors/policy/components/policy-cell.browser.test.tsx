@@ -8,12 +8,13 @@ import {
   selectPolicyTable,
 } from '@polaris/doc-model';
 import { PrdNodeType } from '@polaris/schema';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import type * as Y from 'yjs';
 import { CELL_MENU_ITEMS } from '@/editors/policy/lib/cell-block-setup';
 import { renderCollabPolicy } from '@/editors/policy/testing/collab-policy-page';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { useViewport } from '@/shared/testing/viewport';
 
 const N = PrdNodeType.enum;
 const VIEWPORT = { width: 1280, height: 900 };
@@ -67,9 +68,7 @@ async function openCell() {
 }
 
 describe('정책 셀 블록 편집(POL-21)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('셀을 누르면 편집기가 열린 채 남고, 친 글자가 셀에 들어간다', async () => {
     const { screen, editor, doc, tableId } = await openCell();

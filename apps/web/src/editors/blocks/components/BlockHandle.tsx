@@ -18,6 +18,7 @@ import {
   MenuSeparator,
   type PopoverTriggerProps,
 } from '@/ui';
+import { HALF } from '@/shared/geometry';
 
 export const HANDLE_LABEL = '블록 손잡이';
 export const HANDLE_MENU_LABEL = '블록 편집';
@@ -25,7 +26,6 @@ export const DELETE_LABEL = '삭제';
 
 /** IconButton size sm(size-7)의 폭 · 높이 */
 const HANDLE_SIZE = 28;
-const HALF = 2;
 
 const LABEL_OF: ReadonlyMap<string, string> = new Map(
   blockMenuItems().map((item) => [item.id, item.label]),

@@ -1,6 +1,10 @@
 import type { Node } from '@xyflow/react';
 import { describe, expect, it } from 'vitest';
-import { canvasNodeBox, canvasNodeBoxes } from '@/editors/canvas/lib/node-box';
+import {
+  absoluteOrigin,
+  canvasNodeBox,
+  canvasNodeBoxes,
+} from '@/editors/canvas/lib/node-box';
 
 const FALLBACK = { width: 320, height: 160 };
 
@@ -56,5 +60,28 @@ describe('canvasNodeBox', () => {
       { x: 500, y: 0, ...FALLBACK },
       { x: 510, y: 10, ...FALLBACK },
     ]);
+  });
+});
+
+describe('absoluteOrigin', () => {
+  const origins = new Map([['frame', { x: 100, y: 50 }]]);
+
+  it('부모가 없거나(null · undefined) 못 찾으면 자기 위치 그대로', () => {
+    expect(absoluteOrigin({ x: 3, y: 4, parent: null }, origins)).toEqual({
+      x: 3,
+      y: 4,
+    });
+    expect(absoluteOrigin({ x: 3, y: 4 }, origins)).toEqual({ x: 3, y: 4 });
+    expect(absoluteOrigin({ x: 3, y: 4, parent: 'missing' }, origins)).toEqual({
+      x: 3,
+      y: 4,
+    });
+  });
+
+  it('부모의 캔버스 기준 왼쪽 위를 더한다(0 · 음수 위치 포함)', () => {
+    expect(absoluteOrigin({ x: 0, y: -10, parent: 'frame' }, origins)).toEqual({
+      x: 100,
+      y: 40,
+    });
   });
 });

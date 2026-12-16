@@ -11,7 +11,6 @@ import { cellBlocksOf, cellTextOf } from './policy-cell-body.ts';
 import { validMerges } from './policy-range.ts';
 import { selectPolicyRelations } from './policy-relations.ts';
 import {
-  isLive,
   liveRowCount,
   PolicyKey,
   type PolicyCellRange,
@@ -23,6 +22,7 @@ import {
 } from './policy-structure.ts';
 import {
   byPos,
+  isLive,
   ItemKey,
   type ItemMap,
   itemsOf,

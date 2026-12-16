@@ -7,15 +7,16 @@ import {
   selectPolicyTable,
 } from '@polaris/doc-model';
 import { PolicyRelationKind } from '@polaris/schema';
-import { useRef, useState } from 'react';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { useRef } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import { PolicyEditor } from '@/editors/policy';
-import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { useViewport } from '@/shared/testing/viewport';
+import { FixedPanelSlot } from '@/editors/canvas/testing/panel-layout';
 
 const VIEWPORT = { width: 1440, height: 900 };
 const BOX = { width: 1400, height: 760 };
@@ -30,15 +31,11 @@ const END_TOLERANCE = 3;
 function Editor({ doc }: { doc: Y.Doc }) {
   const scope = useRef<HTMLDivElement>(null);
   const undoOrigin = useDocUndo(doc, scope);
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
     <div ref={scope} data-testid="editor" style={{ ...BOX, display: 'flex' }}>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <RightPanelSlotProvider value={slot}>
-          <PolicyEditor doc={doc} undoOrigin={undoOrigin} />
-        </RightPanelSlotProvider>
-      </div>
-      <div ref={setSlot} style={{ width: PANEL_WIDTH }} />
+      <FixedPanelSlot width={PANEL_WIDTH}>
+        <PolicyEditor doc={doc} undoOrigin={undoOrigin} />
+      </FixedPanelSlot>
     </div>
   );
 }
@@ -65,9 +62,7 @@ function docWithRows() {
 const relationsOf = (doc: Y.Doc) => selectPolicyRelations(doc);
 
 describe('정책 관계선', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('`관계 연결` → 표 머리 → 표 머리로 표 관계를 만들고 이름을 붙인다. 같은 쌍은 막고 Esc로 취소한다(POL-7)', async () => {
     const doc = newDoc();

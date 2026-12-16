@@ -7,10 +7,12 @@ import {
   IA_NODE_WIDTH,
   IA_ROW_GAP,
 } from '@/editors/ia/lib/ia-config';
+import { HALF } from '@/shared/geometry';
 
 const COLUMN_Y = IA_NODE_HEIGHT + IA_ROW_GAP;
 const LIST_STEP = IA_NODE_HEIGHT + IA_LIST_GAP;
-const HALF = 2;
+/** 열 바로 아래 목록의 들여쓰기 단계. 그 아래 단계는 하나씩 더 들여 쓴다 */
+const FIRST_LIST_LEVEL = 1;
 
 function childrenOf(
   nodes: readonly IaNodeView[],
@@ -54,7 +56,7 @@ export function layoutIa(nodes: readonly IaNodeView[]): CanvasNodeView[] {
         walk(kid.id, level + 1);
       }
     };
-    walk(column.id, 1);
+    walk(column.id, FIRST_LIST_LEVEL);
     return right;
   };
 

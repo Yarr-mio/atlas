@@ -11,13 +11,13 @@ import {
   APP_WIDTH_AT_1280,
   DRAG_STEPS,
   edgesOf,
-  overlaps,
   renderEditor,
   seededDoc,
   stepsOf,
   useDesktopViewport,
 } from '@/editors/flow/testing/flow-editor-fixture';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { overlaps } from '@/shared/testing/rect';
 
 const BEND_DRAG = { x: 50, y: 0 };
 /** 사용자가 고른 채우기 색(문서 데이터, 테마 색 아님) */

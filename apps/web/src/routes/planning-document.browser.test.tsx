@@ -1,16 +1,11 @@
-import {
-  createMemoryHistory,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { RouterProvider } from '@tanstack/react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import type * as Y from 'yjs';
-import { routeTree } from '@/routes/route-tree';
-import { createQueryClient } from '@/shared/query/query-client';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
-import { type FakeShell, stubShellApi } from '@/shared/testing/fake-shell';
+import { stubShellApi } from '@/shared/testing/fake-shell';
+import { OWNER_SHELL, renderAt, routerAt } from '@/routes/testing/render-route';
 
 const collab = vi.hoisted(() => ({ unsynced: 0 }));
 
@@ -51,11 +46,6 @@ vi.mock('@hocuspocus/provider', async (importOriginal) => {
   return { ...original, HocuspocusProvider: FakeProvider };
 });
 
-const SHELL: FakeShell = {
-  me: { name: '민석', email: 'minseok@example.com' },
-  workspaces: [{ slug: 'polaris', name: 'Polaris 팀', role: 'owner' }],
-};
-
 const KIND_LABELS = ['PRD', 'IA', '정책 정의표', '사용자 흐름', '화면 설계'];
 const PENDING_NOTICE = '이 문서의 편집 화면은 아직 준비 중입니다.';
 /** 편집기가 붙은 종류(W04-03 PRD · W04-04 정책 정의표 · W05-01 IA · W05-02 사용자 흐름). 나머지는 준비 중 안내 */
@@ -75,26 +65,14 @@ const EDITOR_MARK: Readonly<Record<string, (screen: Locator) => Locator>> = {
   '사용자 흐름': (screen) => screen.getByRole('group', { name: '시작 단계' }),
 };
 
-function routerAt(path: string) {
-  return createRouter({
-    routeTree,
-    context: { queryClient: createQueryClient() },
-    history: createMemoryHistory({ initialEntries: [path] }),
-  });
-}
-
-async function renderAt(path: string) {
-  return render(<RouterProvider router={routerAt(path)} />);
-}
-
 beforeEach(() => {
   collab.unsynced = 0;
-  stubShellApi(SHELL, readProjects(fakeProjects()));
+  stubShellApi(OWNER_SHELL, readProjects(fakeProjects()));
 });
 
 describe('기획 문서 공통 틀 (C01 머리 · AC-PE-01)', () => {
   it('사이드바의 다섯 문서가 각각 열리고 머리에 종류 이름이 보인다. 만들기 · 지우기 버튼은 없다', async () => {
-    const screen = await renderAt('/w/polaris/p/ATLAS/planning/prd');
+    const { screen } = await renderAt('/w/polaris/p/ATLAS/planning/prd');
     const nav = screen.getByRole('navigation', { name: '영역 목록' });
     await expect.element(nav.getByRole('link', { name: 'PRD' })).toBeVisible();
     expect(nav.getByRole('link').all()).toHaveLength(KIND_LABELS.length);
@@ -114,7 +92,7 @@ describe('기획 문서 공통 틀 (C01 머리 · AC-PE-01)', () => {
   });
 
   it('종류를 바꾸면 그 종류의 편집기를 따로 받아 띄운다(PRD · IA · 정책 · 흐름, W04 브리핑 결정 10)', async () => {
-    const screen = await renderAt('/w/polaris/p/ATLAS/planning/flow');
+    const { screen } = await renderAt('/w/polaris/p/ATLAS/planning/flow');
     const nav = screen.getByRole('navigation', { name: '영역 목록' });
     const labels = [...KINDS_WITH_EDITOR];
     for (const label of [...labels, labels[0]!]) {
@@ -128,7 +106,7 @@ describe('기획 문서 공통 틀 (C01 머리 · AC-PE-01)', () => {
 
   it('저장 안 된 변경이 있으면 탭 닫기 · 새로고침에 브라우저 이탈 확인을 띄운다 (LB-6b)', async () => {
     collab.unsynced = 1;
-    const screen = await renderAt('/w/polaris/p/ATLAS/planning/policy');
+    const { screen } = await renderAt('/w/polaris/p/ATLAS/planning/policy');
     await expect
       .element(screen.getByRole('heading', { level: 1, name: '정책 정의표' }))
       .toBeVisible();
@@ -143,7 +121,7 @@ describe('기획 문서 공통 틀 (C01 머리 · AC-PE-01)', () => {
   });
 
   it('저장 안 된 변경이 없으면 이탈 확인이 없다', async () => {
-    const screen = await renderAt('/w/polaris/p/ATLAS/planning/policy');
+    const { screen } = await renderAt('/w/polaris/p/ATLAS/planning/policy');
     await expect
       .element(screen.getByRole('heading', { level: 1, name: '정책 정의표' }))
       .toBeVisible();
@@ -177,7 +155,7 @@ describe('화면 설계 보기 탭 (C-3 · 0절 주소)', () => {
   });
 
   it('?view=canvas로 바로 열면 디자인 캔버스가 열리고, 다른 문서에는 탭이 없다', async () => {
-    const screen = await renderAt(`${SCREENS}?view=canvas`);
+    const { screen } = await renderAt(`${SCREENS}?view=canvas`);
     await expect
       .element(screen.getByRole('tab', { name: '디자인 캔버스' }))
       .toHaveAttribute('aria-selected', 'true');

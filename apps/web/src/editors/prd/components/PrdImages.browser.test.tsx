@@ -7,10 +7,13 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { bodyOf, openPrd } from '@/editors/prd/testing/prd-page';
-import { type ApiCall, HttpMethod, stubApi } from '@/shared/testing/stub-api';
+import { HttpMethod, stubApi } from '@/shared/testing/stub-api';
+import {
+  ASSET_ID,
+  ASSETS_PATH,
+  replyAssets,
+} from '@/shared/testing/fake-assets';
 
-const ASSET_ID = '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
-const ASSETS_PATH = '/workspaces/acme/projects/ATLAS/assets';
 const WIDE_IMAGE = 3000;
 const IMAGE_HEIGHT = 10;
 const MEBIBYTE = 1_048_576;
@@ -25,33 +28,6 @@ async function pngOf(width: number, height: number): Promise<File> {
   canvas.getContext('2d')?.fillRect(0, 0, width, height);
   const blob = await canvas.convertToBlob({ type: 'image/png' });
   return new File([blob], 'wide.png', { type: 'image/png' });
-}
-
-function replyAssets(call: ApiCall) {
-  if (call.path === `${ASSETS_PATH}/${ASSET_ID}/complete`) {
-    return { body: { id: ASSET_ID, mime: 'image/png', size: 1 } };
-  }
-  if (call.path === `${ASSETS_PATH}/${ASSET_ID}`) {
-    return {
-      body: {
-        url: 'http://s3.test/image.png',
-        expiresAt: new Date().toISOString(),
-      },
-    };
-  }
-  if (call.method === HttpMethod.Post) {
-    return {
-      status: 201,
-      body: {
-        asset: { id: ASSET_ID, mime: 'image/png', size: 1 },
-        url: 'http://s3.test/upload',
-        method: 'PUT',
-        headers: { 'content-type': 'image/png' },
-        expiresAt: new Date().toISOString(),
-      },
-    };
-  }
-  return {};
 }
 
 function pasteFile(target: Element, file: File): void {

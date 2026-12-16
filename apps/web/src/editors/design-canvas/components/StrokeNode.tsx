@@ -7,12 +7,12 @@ import { boxSize } from '@/editors/design-canvas/lib/canvas-nodes';
 import { HIT_SHAPE, lineHitWidth } from '@/editors/design-canvas/lib/hit-area';
 import { nodeOpacity, svgStyle } from '@/editors/design-canvas/lib/node-style';
 import { cx } from '@/ui';
+import { HALF } from '@/shared/geometry';
 
 /** 화살촉 크기(선 두께 배수) */
 const ARROW_SIZE = 4;
 const ARROW_PATH = 'M0,0 L4,2 L0,4 z';
 const DEFAULT_STROKE_WIDTH = 2;
-const HALF = 2;
 /** useId 값은 url(#…)에 못 쓰는 글자를 담을 수 있다 */
 const NOT_ID = /[^\w-]/g;
 const ZOOM_INDEX = 2;

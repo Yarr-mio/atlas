@@ -180,6 +180,9 @@
   --shadow-modal:
     0 4px 12px color-mix(in srgb, var(--palette-shadow) 8%, transparent),
     0 20px 48px -8px color-mix(in srgb, var(--palette-shadow) 18%, transparent);
+  --z-index-canvas-hint: 4;
+  --z-index-canvas-overlay: 5;
+
   --shadow-focus: 0 0 0 3px
     color-mix(in srgb, var(--palette-blue-500) 25%, transparent);
 }

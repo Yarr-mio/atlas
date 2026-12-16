@@ -1,4 +1,5 @@
 import type { ScreenNodeView, ScreenPoint } from '@polaris/doc-model';
+import { absoluteOrigin } from '@/editors/canvas';
 
 /** 캔버스 기준 상자(px) */
 export interface Box {
@@ -14,10 +15,8 @@ export function absoluteBoxes(
 ): Map<string, Box> {
   const boxes = new Map<string, Box>();
   for (const node of nodes) {
-    const parent = node.parent === null ? undefined : boxes.get(node.parent);
     boxes.set(node.id, {
-      x: (parent?.x ?? 0) + node.x,
-      y: (parent?.y ?? 0) + node.y,
+      ...absoluteOrigin(node, boxes),
       width: node.width,
       height: node.height,
     });

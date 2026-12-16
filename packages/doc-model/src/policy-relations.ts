@@ -1,7 +1,13 @@
 import { PolicyItemType, PolicyRelationKind } from '@polaris/schema';
 import type * as Y from 'yjs';
-import { isLive, PolicyKey, typeOf } from './policy-structure.ts';
-import { itemsOf, ItemKey, type ItemMap } from './structure.ts';
+import { PolicyKey, typeOf } from './policy-structure.ts';
+import {
+  isLive,
+  itemsOf,
+  ItemKey,
+  type ItemMap,
+  numberAt,
+} from './structure.ts';
 
 /** 관계선 한쪽 끝: 표 id 또는 행 id와 그것이 놓인 표(캔버스 노드) */
 export interface PolicyRelationEnd {
@@ -57,11 +63,6 @@ export function endOf(
     ? { id, table }
     : undefined;
 }
-
-const numberAt = (item: ItemMap, key: string): number | undefined => {
-  const value = item.get(key);
-  return typeof value === 'number' ? value : undefined;
-};
 
 function shapeOf(item: ItemMap): Pick<PolicyRelationView, 'bend' | 'labelAt'> {
   const x = numberAt(item, PolicyKey.BendX);

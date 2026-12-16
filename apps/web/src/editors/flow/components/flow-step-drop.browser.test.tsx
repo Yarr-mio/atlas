@@ -10,10 +10,10 @@ import {
   stepsOf,
   useDesktopViewport,
 } from '@/editors/flow/testing/flow-editor-fixture';
+import { zoomPercent } from '@/editors/canvas/testing/zoom';
 
 /** 축소 배율 확인: 이 배율 이하로 줄이되 단순 상자(LOD)보다는 크게 */
 const SMALL_ZOOM_PERCENT = 60;
-const ZOOM_PATTERN = /(\d+)%/;
 const MAX_ZOOM_OUT_CLICKS = 10;
 const NO_SHADOW = 'none';
 const DROP_ZONE = '.canvas-drop-zone';
@@ -43,9 +43,6 @@ function dropZoneOf(step: Locator): Element {
   }
   return zone;
 }
-
-const zoomPercent = (output: Locator) =>
-  Number(ZOOM_PATTERN.exec(output.element().textContent)?.[1]);
 
 const onlyEdge = (doc: Y.Doc, flowId: string) => edgesOf(doc, flowId)[0];
 
@@ -99,12 +96,15 @@ describe('흐름 연결선을 도착 단계 몸통에 놓기(FL-7 · W06-09)', (
     const zoomOut = screen.getByRole('button', { name: '축소' });
     for (
       let clicks = 0;
-      clicks < MAX_ZOOM_OUT_CLICKS && zoomPercent(output) > SMALL_ZOOM_PERCENT;
+      clicks < MAX_ZOOM_OUT_CLICKS &&
+      zoomPercent(output.element()) > SMALL_ZOOM_PERCENT;
       clicks += 1
     ) {
       await zoomOut.click();
     }
-    expect(zoomPercent(output)).toBeLessThanOrEqual(SMALL_ZOOM_PERCENT);
+    expect(zoomPercent(output.element())).toBeLessThanOrEqual(
+      SMALL_ZOOM_PERCENT,
+    );
 
     await userEvent.dragAndDrop(
       screen.getByLabelText('시작 아래 연결점', { exact: true }),

@@ -9,7 +9,7 @@ export function EmptyCanvas({
   onAddFrame: (preset: FramePreset) => void;
 }) {
   return (
-    <div className="pointer-events-none absolute inset-0 z-[4] flex items-center justify-center">
+    <div className="pointer-events-none absolute inset-0 z-canvas-hint flex items-center justify-center">
       <div className="pointer-events-auto flex w-100 flex-col items-center gap-2 rounded-card border border-dashed border-border-strong bg-surface/60 px-8 py-8 text-center">
         <span className="flex size-10 items-center justify-center rounded-control bg-accent-subtle-hover text-icon-accent [&_svg]:size-5">
           <Frame aria-hidden />

@@ -41,10 +41,16 @@ export type {
 export {
   definedStyle,
   flowWebFont,
+  DEFAULT_STROKE_WIDTH,
   shapeStyle,
   textStyle,
 } from '@/editors/canvas/lib/design-style';
 export { boxCenter, visibleCenter } from '@/editors/canvas/lib/box-center';
+export { designPatchFits } from '@/editors/canvas/lib/design-patch';
+export {
+  absoluteOrigin,
+  type ParentRelativeNode,
+} from '@/editors/canvas/lib/node-box';
 export {
   PANEL_SECTION,
   PANEL_SECTION_TITLE,

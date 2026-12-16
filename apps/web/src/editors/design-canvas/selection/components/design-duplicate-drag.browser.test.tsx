@@ -1,6 +1,6 @@
 import { selectScreenNodes } from '@polaris/doc-model';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import type { Locator } from 'vitest/browser';
 import type * as Y from 'yjs';
 import {
@@ -15,6 +15,7 @@ import {
   waitForNode,
 } from '@/editors/design-canvas/testing/canvas-pointer';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1400, height: 1000 };
 const ALT_MOVE = { x: 140, y: 60 };
@@ -63,9 +64,7 @@ function watchNodes(scope: Element, id: string) {
 }
 
 describe('디자인 캔버스 복제 끌기 모습 (W07-fix3 · 결정 10)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('실제 포인터: Option/Alt로 끄는 동안 원본은 제자리이고 복사본 미리보기가 움직인다. 놓으면 복사본, ⌘Z 한 번', async () => {
     const { doc, seeded, scope } = await openSelection();
