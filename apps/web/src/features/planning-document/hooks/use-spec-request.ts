@@ -13,14 +13,15 @@ export function useSpecRequest() {
     () => (spec ? { kind: CanvasFocusKind.Spec, nodeId: spec } : undefined),
     [spec],
   );
-  const clear = useCallback(
-    () =>
-      void navigate({
-        to: '.',
-        replace: true,
-        search: (prev) => ({ ...prev, spec: undefined }),
-      }),
-    [navigate],
-  );
+  const clear = useCallback(() => {
+    if (!spec) {
+      return;
+    }
+    void navigate({
+      to: '.',
+      replace: true,
+      search: (prev) => ({ ...prev, spec: undefined }),
+    });
+  }, [navigate, spec]);
   return { focus, clear };
 }
