@@ -10,7 +10,7 @@ export interface CollabReader {
 
 /**
  * 다른 문서를 읽기만 하려고 연결한다. 접속자로 알리지 않아 그 문서의 "함께 보는 팀원"에 보이지 않는다.
- * 읽기는 useDocSelector. 이 문서에 쓰지 않는다
+ * 읽기는 useDocSelector. 서버에는 쓰기 가능한 보통 연결이라(읽기 전용은 이 훅의 약속일 뿐) 이 doc에 쓰지 않는다
  */
 export function useCollabReader(
   documentId: string,
