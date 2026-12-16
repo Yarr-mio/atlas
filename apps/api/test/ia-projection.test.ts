@@ -17,8 +17,8 @@ import {
   startTestDatabase,
   type TestDatabase,
 } from './support/test-database.ts';
+import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
-const CONTAINER_TIMEOUT_MS = 120_000;
 const SERVER = 'server';
 const PROJECT_NAME = '알림톡';
 

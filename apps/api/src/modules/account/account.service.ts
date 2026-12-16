@@ -7,7 +7,12 @@ import {
   type UpdateMeInput,
 } from '@polaris/schema';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
-import { Database, type User } from '@/infra/prisma/index.ts';
+import {
+  Database,
+  lockUser,
+  onUniqueViolation,
+  type User,
+} from '@/infra/prisma/index.ts';
 
 function toMe(user: User): Me {
   return {
@@ -16,6 +21,14 @@ function toMe(user: User): Me {
     email: user.email,
     avatarUrl: user.avatarUrl,
   };
+}
+
+function emailTaken(): AppError {
+  return new AppError(
+    ErrorCode.AuthEmailTaken,
+    HttpStatus.CONFLICT,
+    '다른 계정이 이미 이 이메일을 쓰고 있습니다.',
+  );
 }
 
 /** 개인 설정: 프로필 · 계정 이메일 · 로그인 방법 (AC-3 · AC-4, K01) */
@@ -38,14 +51,18 @@ export class AccountService {
   }
 
   async update(userId: string, input: UpdateMeInput): Promise<Me> {
-    const email = input.email?.toLowerCase();
+    const { email } = input;
     if (email !== undefined) {
       await this.assertSelectableEmail(userId, email);
     }
-    const user = await this.db.global.user.update({
-      where: { id: userId },
-      data: { name: input.name, email },
-    });
+    const user = await onUniqueViolation(
+      () =>
+        this.db.global.user.update({
+          where: { id: userId },
+          data: { name: input.name, email },
+        }),
+      emailTaken,
+    );
     return toMe(user);
   }
 
@@ -72,6 +89,7 @@ export class AccountService {
   /** 해제는 최소 1개가 남을 때만 (AC-3). 계정 이메일을 주는 수단은 이메일을 먼저 바꾼다 */
   async unlink(userId: string, identityId: string): Promise<void> {
     await this.db.global.$transaction(async (tx) => {
+      await lockUser(tx, userId);
       const user = await tx.user.findUniqueOrThrow({
         where: { id: userId },
         include: { identities: true },
@@ -123,11 +141,7 @@ export class AccountService {
       select: { id: true },
     });
     if (taken) {
-      throw new AppError(
-        ErrorCode.AuthEmailTaken,
-        HttpStatus.CONFLICT,
-        '다른 계정이 이미 이 이메일을 쓰고 있습니다.',
-      );
+      throw emailTaken();
     }
   }
 }

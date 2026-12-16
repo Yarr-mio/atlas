@@ -6,7 +6,7 @@ import {
 } from '@polaris/schema';
 import { ENV } from '@/common/env/env.module.ts';
 import type { Env } from '@/common/env/env.ts';
-import { Database } from '@/infra/prisma/index.ts';
+import { Database, isUniqueViolation } from '@/infra/prisma/index.ts';
 import {
   DecisionKind,
   decideLogin,
@@ -70,6 +70,7 @@ export class LoginService {
     this.allowlist = new Set(env.SIGNUP_ALLOWLIST);
   }
 
+  /** 가입 · 연결이 동시 요청과 경합해 유일 제약을 어기면 한 번 다시 판정해 먼저 검사할 때와 같은 결과를 낸다 */
   async complete(
     provider: LoginProvider,
     profile: ProviderProfile,
@@ -80,9 +81,22 @@ export class LoginService {
       profile,
       email: profile.verifiedEmail?.toLowerCase() ?? null,
     };
+    try {
+      return await this.decideAndApply(attempt, context);
+    } catch (error) {
+      if (!isUniqueViolation(error)) {
+        throw error;
+      }
+      return this.decideAndApply(attempt, context);
+    }
+  }
+
+  private async decideAndApply(
+    attempt: Attempt,
+    context: LoginContext,
+  ): Promise<LoginResult> {
     const facts = await this.gatherFacts(attempt, context);
-    const decision = decideLogin(facts);
-    return this.apply(decision, attempt, context, facts.invite);
+    return this.apply(decideLogin(facts), attempt, context, facts.invite);
   }
 
   private async gatherFacts(

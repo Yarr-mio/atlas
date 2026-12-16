@@ -30,8 +30,8 @@ import {
   type TestDatabase,
 } from './support/test-database.ts';
 import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
+import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
-const CONTAINER_TIMEOUT_MS = 120_000;
 const STORE_TIMEOUT_MS = 20_000;
 /** 저장 틀이 다시 시도하는 횟수(document-store.service.ts) */
 const STORE_ATTEMPTS = 3;

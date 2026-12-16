@@ -13,8 +13,8 @@ import {
 } from './support/test-database.ts';
 import { INVITE, WorkspaceFixture } from './support/workspace-fixture.ts';
 import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
+import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
-const CONTAINER_TIMEOUT_MS = 120_000;
 const RESEND_GAP_MS = 61_000;
 
 let testDb: TestDatabase;

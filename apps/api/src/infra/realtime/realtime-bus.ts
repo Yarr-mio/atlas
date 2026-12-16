@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { SseEntity, SseEvent, SseOp } from '@polaris/schema';
 
 /** 바뀐 대상 하나. 팀 id와 시각은 발행할 때 붙는다 */
@@ -18,6 +18,7 @@ export type SseListener = (event: SseEvent) => void;
  */
 @Injectable()
 export class RealtimeBus {
+  private readonly logger = new Logger(RealtimeBus.name);
   private readonly listeners = new Map<string, Set<SseListener>>();
 
   publish(workspaceId: string, ...changes: Change[]): void {
@@ -26,8 +27,25 @@ export class RealtimeBus {
     for (const change of changes) {
       const event: SseEvent = { ...change, workspaceId, at };
       for (const listener of listeners) {
-        listener(event);
+        this.deliver(listener, event);
       }
+    }
+  }
+
+  /** 리스너 하나가 던져도 나머지에는 전달한다. 로그에는 무엇이 바뀌었는지만 남긴다(L-2) */
+  private deliver(listener: SseListener, event: SseEvent): void {
+    try {
+      listener(event);
+    } catch (error) {
+      this.logger.error(
+        {
+          errorName: error instanceof Error ? error.name : typeof error,
+          workspaceId: event.workspaceId,
+          entity: event.entity,
+          op: event.op,
+        },
+        '실시간 이벤트 전달 실패',
+      );
     }
   }
 

@@ -12,7 +12,7 @@ import {
   PrdNodeType,
   PrdSectionKey,
 } from '@polaris/schema';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { SessionService } from '@/modules/auth/session.service.ts';
@@ -36,8 +36,10 @@ import {
   type StorageSettings,
 } from './support/test-storage.ts';
 import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
+import { STORAGE_CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
+import { sha256Hex } from '@/common/crypto/token.ts';
+import { type JsonInit, jsonRequest } from './support/json-request.ts';
 
-const CONTAINER_TIMEOUT_MS = 180_000;
 const PROJECT_KEY = 'ATLAS';
 const PROJECT_NAME = '알림톡';
 const MEMBER_NAME = '민석';
@@ -54,18 +56,11 @@ let projectId: string;
 let memberId: string;
 let memberCookie: string;
 
-function sha256(bytes: Uint8Array): string {
-  return createHash('sha256').update(bytes).digest('hex');
-}
-
-function assetsCall(path: string, init: { method?: string; body?: unknown }) {
-  return fetch(
+function assetsCall(path: string, init: JsonInit) {
+  return jsonRequest(
     `${auth.baseUrl}/workspaces/${ws}/projects/${PROJECT_KEY}/assets${path}`,
-    {
-      method: init.method ?? 'GET',
-      headers: { cookie: memberCookie, 'content-type': 'application/json' },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-    },
+    memberCookie,
+    init,
   );
 }
 
@@ -76,7 +71,7 @@ async function upload(
 ): Promise<string> {
   const created = await assetsCall('', {
     method: 'POST',
-    body: { mime: PNG, size: claimed.length, sha256: sha256(claimed) },
+    body: { mime: PNG, size: claimed.length, sha256: sha256Hex(claimed) },
   });
   const target = (await created.json()) as AssetUpload;
   if (sent) {
@@ -171,7 +166,7 @@ beforeAll(async () => {
   });
   const token = await auth.app.get(SessionService).create(user.id, null);
   memberCookie = cookieHeader({ [AuthCookie.Session]: token });
-}, CONTAINER_TIMEOUT_MS);
+}, STORAGE_CONTAINER_TIMEOUT_MS);
 
 afterAll(async () => {
   await auth.app.close();

@@ -7,15 +7,10 @@ import { CollabSignal, CollabSignalType } from '@polaris/schema';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { SessionService } from '@/modules/auth/session.service.ts';
 import type { DocumentStoreStep } from '@/modules/document/document-store-steps.ts';
 import { DocumentStoreService } from '@/modules/document/document-store.service.ts';
 import { ChangeAuthors } from '@/modules/history/change-authors.ts';
-import {
-  type AuthApp,
-  cookieHeader,
-  startAuthApp,
-} from './support/auth-app.ts';
+import { type AuthApp, startAuthApp } from './support/auth-app.ts';
 import {
   type CollabClient,
   connect,
@@ -26,9 +21,9 @@ import {
   startTestDatabase,
   type TestDatabase,
 } from './support/test-database.ts';
-import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
+import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
+import { signedInUser } from './support/signed-in-user.ts';
 
-const CONTAINER_TIMEOUT_MS = 120_000;
 const STORE_TIMEOUT_MS = 20_000;
 
 let testDb: TestDatabase;
@@ -52,14 +47,6 @@ function presenceOf(client: CollabClient) {
   return signal?.type === CollabSignalType.enum.presence_self
     ? signal.user
     : undefined;
-}
-
-async function signedInUser(): Promise<{ id: string; cookie: string }> {
-  const user = await testDb.db.global.user.create({
-    data: { email: `${randomUUID()}@example.com`, name: '민석' },
-  });
-  const token = await auth.app.get(SessionService).create(user.id, null);
-  return { id: user.id, cookie: cookieHeader({ [AuthCookie.Session]: token }) };
 }
 
 /** 프로젝트를 만들면 생기는 기획 문서 하나 */
@@ -87,18 +74,18 @@ beforeAll(async () => {
     data: { slug: `team-${randomUUID().slice(0, 8)}`, name: '팀' },
   });
   workspaceId = workspace.id;
-  const member = await signedInUser();
+  const member = await signedInUser(testDb, auth);
   await testDb.db.tenant(workspaceId).workspaceMember.create({
     data: { workspaceId, userId: member.id, role: 'member' },
   });
   memberId = member.id;
   memberCookie = member.cookie;
-  const teammate = await signedInUser();
+  const teammate = await signedInUser(testDb, auth);
   await testDb.db.tenant(workspaceId).workspaceMember.create({
     data: { workspaceId, userId: teammate.id, role: 'member' },
   });
   teammateCookie = teammate.cookie;
-  outsiderCookie = (await signedInUser()).cookie;
+  outsiderCookie = (await signedInUser(testDb, auth)).cookie;
 }, CONTAINER_TIMEOUT_MS);
 
 afterAll(async () => {

@@ -56,10 +56,13 @@ export type Me = z.infer<typeof Me>;
 
 const NAME_MAX = 80;
 
+/** 앞뒤 공백을 빼고 소문자로 맞춘 이메일 (AC-9 provider_user_id) */
+export const NormalizedEmail = z.string().trim().toLowerCase().pipe(z.email());
+
 export const UpdateMeInput = z
   .object({
     name: z.string().trim().min(1).max(NAME_MAX).optional(),
-    email: z.email().optional(),
+    email: NormalizedEmail.optional(),
   })
   .refine((v) => v.name !== undefined || v.email !== undefined, {
     message: 'name · email 중 하나는 있어야 한다',
@@ -100,9 +103,6 @@ export const EmailCodePolicy = {
 } as const;
 
 const EMAIL_CODE_PATTERN = new RegExp(`^\\d{${EmailCodePolicy.length}}$`);
-
-/** 앞뒤 공백을 빼고 소문자로 맞춘 이메일 (AC-9 provider_user_id) */
-const NormalizedEmail = z.string().trim().toLowerCase().pipe(z.email());
 
 export const SendEmailCodeInput = z.object({ email: NormalizedEmail });
 export type SendEmailCodeInput = z.infer<typeof SendEmailCodeInput>;

@@ -17,8 +17,8 @@ import {
   type TestDatabase,
 } from './support/test-database.ts';
 import { SESSION } from './support/workspace-fixture.ts';
+import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
-const CONTAINER_TIMEOUT_MS = 120_000;
 /** docker-compose.yml과 같은 버전 */
 const MAILPIT_IMAGE = 'axllent/mailpit:v1.34.1';
 const MAILPIT_HTTP_PORT = 8025;

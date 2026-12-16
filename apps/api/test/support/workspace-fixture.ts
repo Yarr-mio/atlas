@@ -11,6 +11,7 @@ import {
   cookiesOf,
 } from './auth-app.ts';
 import type { TestDatabase } from './test-database.ts';
+import { oauthFlow } from './oauth-flow.ts';
 import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
 
 export const SESSION = AuthCookie.Session;
@@ -71,31 +72,12 @@ export class WorkspaceFixture {
   }
 
   /** 시작 → 가짜 제공자 → 콜백. 초대 쿠키를 실어 보낸다 */
-  async signInWith(
+  signInWith(
     provider: OAuthProvider,
     who: ProviderProfile,
     invite?: string,
   ): Promise<Response> {
-    const start = await fetch(`${this.auth.baseUrl}/auth/${provider}/login`, {
-      redirect: 'manual',
-    });
-    const state = new URL(start.headers.get('location') ?? '').searchParams.get(
-      'state',
-    );
-    const code = randomUUID();
-    this.auth.fakes[provider].profiles.set(code, who);
-    return fetch(
-      `${this.auth.baseUrl}/auth/${provider}/callback?code=${code}&state=${state}`,
-      {
-        redirect: 'manual',
-        headers: {
-          cookie: cookieHeader({
-            [AuthCookie.OAuthFlow]: cookiesOf(start).get(AuthCookie.OAuthFlow),
-            [INVITE]: invite,
-          }),
-        },
-      },
-    );
+    return oauthFlow(this.auth, provider, who, { invite });
   }
 
   /** 허용 목록 계정으로 가입하고 팀을 만든다 */
@@ -135,6 +117,14 @@ export class WorkspaceFixture {
       },
     });
     return token;
+  }
+
+  /** 사용자를 만들고 owner의 이메일 초대를 수락해 팀에 넣는다. 그 사용자의 세션을 돌려준다 */
+  async joinByInvite(email: string): Promise<string> {
+    const session = await this.createUser(email);
+    const invite = await this.inviteEmail(email);
+    await this.post('/invites/current/accept', { session, invite });
+    return session;
   }
 
   /** owner가 초대 메일을 보내고 그 메일의 토큰을 돌려준다 */
