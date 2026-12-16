@@ -23,9 +23,6 @@ export const PressKind = {
   Empty: 'empty',
 } as const;
 
-/** 누른 채 이만큼(화면 px) 움직여야 끌기다 */
-export const DRAG_DISTANCE = 3;
-
 /** 포인터 한 순간(캔버스 · 화면 좌표와 보조 키) */
 export interface PointerAt {
   readonly canvas: ScreenPoint;

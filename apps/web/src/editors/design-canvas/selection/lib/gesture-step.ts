@@ -2,8 +2,8 @@ import type { ScreenPoint } from '@polaris/doc-model';
 import { moveEndpoint } from '@/editors/design-canvas/selection/lib/endpoint';
 import { unionBox } from '@/editors/design-canvas/selection/lib/geometry';
 import { rectBetween } from '@/editors/design-canvas/tools';
+import { DRAG_START_DISTANCE } from '@/editors/design-canvas/lib/drag-start';
 import {
-  DRAG_DISTANCE,
   type Gesture,
   type GestureContext,
   GestureKind,
@@ -33,7 +33,7 @@ const delta = (a: ScreenPoint, b: ScreenPoint) => ({
 
 const moved = (start: PointerAt, now: PointerAt) =>
   Math.hypot(now.client.x - start.client.x, now.client.y - start.client.y) >=
-  DRAG_DISTANCE;
+  DRAG_START_DISTANCE;
 
 type Resizing = Extract<Gesture, { kind: typeof GestureKind.Resize }>;
 type Ending = Extract<Gesture, { kind: typeof GestureKind.End }>;

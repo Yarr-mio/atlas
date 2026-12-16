@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { DRAG_START_DISTANCE } from '@/editors/design-canvas/lib/drag-start';
 import {
   canContainLayers,
   type LayerDropTarget,
@@ -15,8 +16,6 @@ import type { LayerRow } from '@/editors/design-canvas/layers/lib/layer-rows';
 
 /** 행마다 붙이는 노드 id 속성. 끄는 동안 포인터 아래 행을 찾는다 */
 export const LAYER_ROW_ATTR = 'data-layer-id';
-/** 누른 채 이만큼(px) 움직여야 끌기로 본다. 그 전에 떼면 누르기(고르기)다 */
-const DRAG_START_PX = 4;
 const MAIN_BUTTON = 0;
 
 export interface LayerDrop {
@@ -65,7 +64,8 @@ function dropAt(
 }
 
 const moved = (press: Press, event: ReactPointerEvent) =>
-  Math.hypot(event.clientX - press.x, event.clientY - press.y) >= DRAG_START_PX;
+  Math.hypot(event.clientX - press.x, event.clientY - press.y) >=
+  DRAG_START_DISTANCE;
 
 /**
  * 레이어 행 끌기(CV-34): 행을 누른 채 움직이면 끌고, 포인터 아래 행 사이(표시선) · 안(자식)을 놓을 자리로 본다.
