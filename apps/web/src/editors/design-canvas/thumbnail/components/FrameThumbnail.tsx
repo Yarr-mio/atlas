@@ -14,14 +14,19 @@ import {
   ImageUrlContext,
   useImageUrlResolver,
 } from '@/editors/design-canvas/hooks/image-url-context';
-import { ThumbnailLayer } from '@/editors/design-canvas/thumbnail/components/ThumbnailLayer';
 import {
   childrenByParent,
+  fitScale,
+  PreviewLayer,
+} from '@/editors/design-canvas/preview';
+import {
   type ThumbnailBounds,
   thumbnailPins,
-  thumbnailScale,
 } from '@/editors/design-canvas/thumbnail/lib/thumbnail-layout';
 import type { AssetTarget } from '@/shared/asset-upload';
+
+/** 상자(카드 와이어프레임 칸)가 이미 여백을 가져 맞출 때 여백을 빼지 않는다 */
+const NO_PADDING = 0;
 
 export interface FrameThumbnailProps extends ThumbnailBounds {
   /** 레이어 순서 노드(selectScreenNodes) */
@@ -37,7 +42,8 @@ export interface FrameThumbnailProps extends ThumbnailBounds {
 
 /**
  * 프레임 하나의 작은 읽기 전용 그림(스토리보드 카드 와이어프레임, SB-1): 상자에 맞춰 줄이고 그림은 누를 수 없다.
- * 위에 요소 디스크립션 번호 핀을 같은 자리 규칙으로 올린다. 선 노드가 캔버스 배율을 읽어 빈 React Flow 저장소를 둔다
+ * 레이어 그림 · 배율은 화면 흐름 미리보기(preview/)와 같은 것을 쓰고, 위에 요소 디스크립션 번호 핀을 같은 자리 규칙으로
+ * 올린다. 선 노드가 캔버스 배율을 읽어 빈 React Flow 저장소를 둔다
  */
 export function FrameThumbnail({
   nodes,
@@ -48,7 +54,11 @@ export function FrameThumbnail({
   maxWidth,
   maxHeight,
 }: FrameThumbnailProps) {
-  const scale = thumbnailScale(frame, { maxWidth, maxHeight });
+  const scale = fitScale(
+    frame,
+    { width: maxWidth, height: maxHeight },
+    NO_PADDING,
+  );
   const byId = useMemo(
     () => new Map(nodes.map((node) => [node.id, node])),
     [nodes],
@@ -68,7 +78,7 @@ export function FrameThumbnail({
         <DesignCanvasContext value={byId}>
           <ImageUrlContext value={useImageUrlResolver(assets)}>
             <ReactFlowProvider>
-              <ThumbnailLayer node={frame} childrenOf={childrenOf} root />
+              <PreviewLayer node={frame} childrenOf={childrenOf} root />
             </ReactFlowProvider>
           </ImageUrlContext>
         </DesignCanvasContext>
