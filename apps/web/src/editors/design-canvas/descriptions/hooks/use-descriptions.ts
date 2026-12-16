@@ -70,19 +70,24 @@ export function useDescriptions({
   });
   const [editing, setEditing] = useState<string | null>(null);
   const [describing, setDescribing] = useState<string | null>(null);
-  /** 번호 핀 도구(DS-2): 요소에 빈 디스크립션을 붙이고 패널에서 바로 쓰게 한다. 최상위 프레임은 핀이 없어 건너뛴다 */
+  /**
+   * 번호 핀 도구(DS-2): 요소에 빈 디스크립션을 붙이고 패널에서 바로 쓰게 한다. 최상위 프레임은 핀이 없어 건너뛴다.
+   * 핀을 붙였는지 돌려준다
+   */
   const pin = useCallback(
-    (nodeId: string) => {
+    (nodeId: string): boolean => {
       const node = nodes.find((each) => each.id === nodeId);
       if (!node || isScreenNode(node)) {
-        return;
+        return false;
       }
       const id = addScreenDescription(doc, nodeId, EMPTY_TEXT, undoOrigin);
-      if (id !== null) {
-        select(nodeId);
-        setActive(id);
-        setEditing(id);
+      if (id === null) {
+        return false;
       }
+      select(nodeId);
+      setActive(id);
+      setEditing(id);
+      return true;
     },
     [doc, nodes, select, setActive, undoOrigin],
   );

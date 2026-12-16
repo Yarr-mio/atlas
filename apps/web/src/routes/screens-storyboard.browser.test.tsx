@@ -116,7 +116,11 @@ describe('화면 설계 스토리보드 → 디자인 캔버스 (AC-PE-02 · SB-
       .toBeVisible();
     await expect
       .element(
-        screen.getByRole('button', { name: '번호 핀 01', pressed: true }),
+        screen.getByRole('button', {
+          name: 'AL-02 공고 상세 · 번호 핀 01',
+          exact: true,
+          pressed: true,
+        }),
       )
       .toBeVisible();
   });
