@@ -1,5 +1,5 @@
-import { SCREEN_NODE_LABEL } from '@polaris/doc-model';
 import { MousePointer2 } from 'lucide-react';
+import { elementTitle } from '@/editors/design-canvas/lib/node-title';
 import type { PreviewHotspot } from '@/editors/design-canvas/preview/lib/preview-layers';
 import { cx } from '@/ui';
 import { FOCUS_RING_INVERSE } from '@/ui/focus';
@@ -25,7 +25,7 @@ export function PreviewHotspotButton({
   return (
     <button
       type="button"
-      aria-label={`${node.name || SCREEN_NODE_LABEL[node.type]} · ${pill}`}
+      aria-label={`${elementTitle(node)} · ${pill}`}
       onClick={onClick}
       style={{
         left: hotspot.x * scale,

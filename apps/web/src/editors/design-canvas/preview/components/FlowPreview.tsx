@@ -2,11 +2,11 @@ import type { ScreenNodeView } from '@polaris/doc-model';
 import { useMemo } from 'react';
 import { useDescriptionsContext } from '@/editors/design-canvas/descriptions/hooks/descriptions-context';
 import { DesignCanvasContext } from '@/editors/design-canvas/hooks/design-canvas-context';
+import { screenTitle } from '@/editors/design-canvas/lib/node-title';
 import { PreviewBar } from '@/editors/design-canvas/preview/components/PreviewBar';
 import { PreviewInfo } from '@/editors/design-canvas/preview/components/PreviewInfo';
 import { PreviewScreen } from '@/editors/design-canvas/preview/components/PreviewScreen';
 import { usePreviewFlow } from '@/editors/design-canvas/preview/hooks/use-preview-flow';
-import { previewScreenName } from '@/editors/design-canvas/preview/lib/preview-layers';
 import {
   TextEditingContext,
   type TextEditingValue,
@@ -38,7 +38,7 @@ function PreviewBody({ nodes, onClose }: Omit<FlowPreviewProps, 'open'>) {
     <DesignCanvasContext value={byId}>
       <TextEditingContext value={READ_ONLY_TEXT}>
         <PreviewBar
-          screenName={current ? previewScreenName(current) : ''}
+          screenName={current ? screenTitle(current) : ''}
           canGoBack={flow.canGoBack}
           onBack={flow.back}
           onRestart={flow.restart}
@@ -53,7 +53,7 @@ function PreviewBody({ nodes, onClose }: Omit<FlowPreviewProps, 'open'>) {
           />
         )}
         {start && (
-          <PreviewInfo startName={previewScreenName(start)} step={flow.step} />
+          <PreviewInfo startName={screenTitle(start)} step={flow.step} />
         )}
       </TextEditingContext>
     </DesignCanvasContext>

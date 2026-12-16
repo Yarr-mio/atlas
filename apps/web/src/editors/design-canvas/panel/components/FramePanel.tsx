@@ -6,7 +6,7 @@ import {
   PendingRelated,
   PendingSection,
 } from '@/editors/design-canvas/panel/components/PanelSections';
-import { screenTitle } from '@/editors/design-canvas/panel/lib/screen-title';
+import { screenTitle } from '@/editors/design-canvas/lib/node-title';
 import { LinkedSpecSection } from '@/editors/design-canvas/panel/linked-spec';
 import { RightPanel } from '@/shared/right-panel';
 

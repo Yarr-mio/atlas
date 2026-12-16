@@ -19,8 +19,8 @@ import {
 import {
   childrenByParent,
   fitScale,
-  PreviewLayer,
-} from '@/editors/design-canvas/preview';
+  StaticLayer,
+} from '@/editors/design-canvas/static-layer';
 import type { ThumbnailBounds } from '@/editors/design-canvas/thumbnail/lib/thumbnail-layout';
 import type { AssetTarget } from '@/shared/asset-upload';
 
@@ -41,7 +41,7 @@ export interface FrameThumbnailProps extends ThumbnailBounds {
 
 /**
  * 프레임 하나의 작은 읽기 전용 그림(스토리보드 카드 와이어프레임, SB-1): 상자에 맞춰 줄이고 그림은 누를 수 없다.
- * 레이어 그림 · 배율은 화면 흐름 미리보기(preview/)와 같은 것을 쓰고, 위에 요소 디스크립션 번호 핀을 같은 자리 규칙으로
+ * 레이어 그림 · 배율은 화면 흐름 미리보기와 같은 정적 그림(static-layer/)을 쓰고, 위에 요소 디스크립션 번호 핀을 같은 자리 규칙으로
  * 올린다. 선 노드가 캔버스 배율을 읽어 빈 React Flow 저장소를 둔다
  */
 export function FrameThumbnail({
@@ -77,7 +77,7 @@ export function FrameThumbnail({
         <DesignCanvasContext value={byId}>
           <ImageUrlContext value={useImageUrlResolver(assets)}>
             <ReactFlowProvider>
-              <PreviewLayer node={frame} childrenOf={childrenOf} root />
+              <StaticLayer node={frame} childrenOf={childrenOf} root />
             </ReactFlowProvider>
           </ImageUrlContext>
         </DesignCanvasContext>

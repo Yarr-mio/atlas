@@ -5,15 +5,15 @@ import type {
 } from '@polaris/doc-model';
 import { ReactFlowProvider } from '@xyflow/react';
 import { useMemo, useRef } from 'react';
+import { screenTitle } from '@/editors/design-canvas/lib/node-title';
 import { PreviewHotspotButton } from '@/editors/design-canvas/preview/components/PreviewHotspotButton';
-import { PreviewLayer } from '@/editors/design-canvas/preview/components/PreviewLayer';
 import { PreviewPins } from '@/editors/design-canvas/preview/components/PreviewPins';
 import { useFitScale } from '@/editors/design-canvas/preview/hooks/use-fit-scale';
+import { previewHotspots } from '@/editors/design-canvas/preview/lib/preview-layers';
 import {
   childrenByParent,
-  previewHotspots,
-  previewScreenName,
-} from '@/editors/design-canvas/preview/lib/preview-layers';
+  StaticLayer,
+} from '@/editors/design-canvas/static-layer';
 
 export interface PreviewScreenProps {
   nodes: readonly ScreenNodeView[];
@@ -46,7 +46,7 @@ export function PreviewScreen({
     >
       <div
         role="region"
-        aria-label={previewScreenName(frame)}
+        aria-label={screenTitle(frame)}
         className="relative shrink-0"
         style={{ width: frame.width * scale, height: frame.height * scale }}
       >
@@ -55,7 +55,7 @@ export function PreviewScreen({
           style={{ transform: `scale(${scale})` }}
         >
           <ReactFlowProvider>
-            <PreviewLayer node={frame} childrenOf={childrenOf} root />
+            <StaticLayer node={frame} childrenOf={childrenOf} root />
           </ReactFlowProvider>
         </div>
         {hotspots.map((hotspot) => (
