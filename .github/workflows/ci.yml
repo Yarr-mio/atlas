@@ -39,6 +39,45 @@ jobs:
           TURBO_SCM_BASE: origin/${{ github.base_ref }}
       - run: pnpm check:repo
 
+  # 실제 앱(웹 + API + Postgres)을 띄워 디자인 캔버스 단축키를 확인한다(e2e/, Playwright)
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: polaris
+          POSTGRES_PASSWORD: polaris
+          POSTGRES_DB: polaris
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U polaris"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgresql://polaris:polaris@localhost:5432/polaris
+      E2E_DATABASE_URL: postgresql://polaris:polaris@localhost:5432/polaris
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @polaris/api exec prisma migrate deploy
+      - run: pnpm e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results
+          path: e2e/test-results
+          retention-days: 7
+
   gitleaks:
     name: gitleaks
     runs-on: ubuntu-latest

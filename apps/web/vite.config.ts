@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config';
 import { TEST_WAIT_TIMEOUT_MS } from './src/shared/testing/wait-timeout';
 
 /** 개발 서버: /api(문서 웹소켓 포함)를 NestJS(apps/api)로 넘긴다. 쿠키가 웹 주소에 붙도록 같은 출처로 둔다 */
-const API_DEV_TARGET = 'http://localhost:3000';
+const API_DEV_TARGET = process.env.API_DEV_TARGET ?? 'http://localhost:3000';
 const API_PREFIX = /^\/api/;
 
 /**

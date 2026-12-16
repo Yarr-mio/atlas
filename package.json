@@ -11,6 +11,7 @@
     "dev": "turbo run dev",
     "db:up": "docker compose up -d",
     "db:migrate": "pnpm --filter @polaris/api db:migrate",
+    "e2e": "pnpm --filter @polaris/e2e e2e",
     "check": "prettier --write . --log-level warn && turbo run typecheck lint test --affected && pnpm check:repo",
     "check:repo": "node scripts/check-repo.ts",
     "loop:notify": "node scripts/loop/notify-discord.ts"

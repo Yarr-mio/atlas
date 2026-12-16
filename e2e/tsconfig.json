@@ -1,0 +1,11 @@
+{
+  "extends": "@polaris/config/tsconfig/node.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom"],
+    "paths": {
+      "@/*": ["./*"]
+    }
+  },
+  "include": ["**/*.ts", "*.config.js"],
+  "exclude": ["node_modules"]
+}

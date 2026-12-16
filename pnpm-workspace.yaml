@@ -2,6 +2,7 @@ packages:
   - apps/*
   - packages/*
   - scripts
+  - e2e
 
 # 공급망 보호: 공개된 지 7일(분)이 지난 버전만 설치한다 (S-4)
 minimumReleaseAge: 10080
