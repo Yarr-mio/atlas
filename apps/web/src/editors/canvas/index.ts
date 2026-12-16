@@ -43,6 +43,7 @@ export {
   flowWebFont,
   DEFAULT_STROKE_WIDTH,
   shapeStyle,
+  strokeDash,
   textStyle,
 } from '@/editors/canvas/lib/design-style';
 export { boxCenter, visibleCenter } from '@/editors/canvas/lib/box-center';

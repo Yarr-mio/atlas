@@ -48,17 +48,21 @@ export const definedStyle = (style: CSSProperties): CSSProperties =>
     Object.entries(style).filter(([, value]) => value !== undefined),
   );
 
+/** 선 스타일 칸 → 점선 간격(px). 실선이면 빈 목록. 두께 칸이 비었으면 테마 기본 두께 기준 [흐름 · 디자인 · PNG 내보내기] */
+export function strokeDash(design: FlowStepDesign): number[] {
+  const width = design.strokeWidth ?? DEFAULT_STROKE_WIDTH;
+  return DASH[design.strokeStyle ?? 'solid'].map((step) => step * width);
+}
+
 /** 모양 칸(채우기 · 불투명도 · 선 색 · 두께 · 스타일) → 도형 SVG 스타일. 없는 칸은 테마 기본 [흐름 · 디자인] */
 export function shapeStyle(design: FlowStepDesign): CSSProperties {
-  const width = design.strokeWidth ?? DEFAULT_STROKE_WIDTH;
-  const dash = DASH[design.strokeStyle ?? 'solid'];
+  const dash = strokeDash(design);
   return definedStyle({
     fill: design.fill,
     fillOpacity: design.opacity,
     stroke: design.strokeColor,
     strokeWidth: design.strokeWidth,
-    strokeDasharray:
-      dash.length > 0 ? dash.map((step) => step * width).join(' ') : undefined,
+    strokeDasharray: dash.length > 0 ? dash.join(' ') : undefined,
   });
 }
 
