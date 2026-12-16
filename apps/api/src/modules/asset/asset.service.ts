@@ -116,6 +116,7 @@ export class AssetService {
     return {
       url: download.url,
       expiresAt: download.expiresAt.toISOString(),
+      expiresIn: download.expiresIn,
     };
   }
 

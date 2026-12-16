@@ -83,6 +83,7 @@ export class S3Storage implements ObjectStorage {
       url,
       headers: { 'content-type': target.contentType },
       expiresAt: expiresAt(),
+      expiresIn: PRESIGN_TTL_SECONDS,
     };
   }
 
@@ -92,7 +93,12 @@ export class S3Storage implements ObjectStorage {
       new GetObjectCommand({ Bucket: this.bucket, Key: key }),
       { expiresIn: PRESIGN_TTL_SECONDS },
     );
-    return { url, headers: {}, expiresAt: expiresAt() };
+    return {
+      url,
+      headers: {},
+      expiresAt: expiresAt(),
+      expiresIn: PRESIGN_TTL_SECONDS,
+    };
   }
 
   async readObject(key: string): Promise<Uint8Array | null> {

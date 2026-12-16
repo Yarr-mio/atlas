@@ -111,7 +111,8 @@ describe('파일 업로드 (S-10 · DEC-14)', () => {
 
     const download = await call(`/${upload.asset.id}`, memberCookie);
     expect(download.status).toBe(200);
-    const { url } = (await download.json()) as AssetDownload;
+    const { url, expiresIn } = (await download.json()) as AssetDownload;
+    expect(expiresIn).toBeGreaterThan(0);
     const object = await fetch(url);
     expect(object.status).toBe(200);
     expect(object.headers.get('content-type')).toBe(PNG);
