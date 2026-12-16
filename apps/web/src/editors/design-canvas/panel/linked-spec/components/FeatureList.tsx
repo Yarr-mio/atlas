@@ -20,7 +20,6 @@ import { Button, cx, Menu, MenuItem } from '@/ui';
 interface FeatureItemProps {
   feature: FeatureSpecView;
   node: ScreenNodeView;
-  spec: ScreenSpecView;
   expanded: boolean;
   fresh: boolean;
   onExpand: (expanded: boolean) => void;
@@ -30,7 +29,6 @@ interface FeatureItemProps {
 function FeatureItem({
   feature,
   node,
-  spec,
   expanded,
   fresh,
   onExpand,
@@ -59,7 +57,6 @@ function FeatureItem({
         <FeatureDetail
           feature={feature}
           node={node}
-          spec={spec}
           fresh={fresh}
           onBack={() => {
             onExpand(false);
@@ -128,7 +125,6 @@ export function FeatureList({ node, spec }: FeatureListProps) {
               key={feature.id}
               feature={feature}
               node={node}
-              spec={spec}
               expanded={expanded === feature.id}
               fresh={fresh === feature.id}
               onExpand={(on) => setExpanded(on ? feature.id : null)}

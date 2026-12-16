@@ -1,6 +1,7 @@
 import {
   isScreenNode,
   pinLabel,
+  rootFrame,
   type ScreenDescriptionView,
   type ScreenNodeView,
 } from '@polaris/doc-model';
@@ -8,18 +9,6 @@ import {
   elementTitle,
   screenTitle,
 } from '@/editors/design-canvas/panel/lib/screen-title';
-
-/** 노드가 속한 최상위 프레임(자기 자신 포함). 프레임 밖이면 null */
-export function topFrameOf(
-  byId: ReadonlyMap<string, ScreenNodeView>,
-  id: string,
-): string | null {
-  let node = byId.get(id);
-  while (node?.parent) {
-    node = byId.get(node.parent);
-  }
-  return node && isScreenNode(node) ? node.id : null;
-}
 
 /** 디스크립션 이름: "디스크립션 01 · 제목" 또는 "화면 디스크립션 · 제목" */
 export function descriptionLabel(description: ScreenDescriptionView): string {
@@ -56,11 +45,11 @@ export function elementsBeside(
   exclude: string,
 ): ScreenNodeView[] {
   const byId = new Map(nodes.map((node) => [node.id, node]));
-  const frame = topFrameOf(byId, id);
+  const frame = rootFrame(byId, id);
   return nodes.filter(
     (node) =>
       node.id !== exclude &&
       !isScreenNode(node) &&
-      topFrameOf(byId, node.id) === frame,
+      rootFrame(byId, node.id) === frame,
   );
 }

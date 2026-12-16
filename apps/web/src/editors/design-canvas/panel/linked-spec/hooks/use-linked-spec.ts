@@ -74,11 +74,11 @@ export function useLinkedSpec({
     () => ({
       open,
       setOpen,
-      canReturn: place !== null,
+      canReturn: place.kept,
       returnToDesign,
       reveal,
     }),
-    [open, setOpen, place, returnToDesign, reveal],
+    [open, setOpen, place.kept, returnToDesign, reveal],
   );
 }
 

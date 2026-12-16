@@ -44,8 +44,8 @@ export function useSpecWriter() {
         updateFeatureSpec(doc, id, patch, undoOrigin),
       linkFeature: (feature: string, target: string) =>
         linkFeatureSpec(doc, feature, target, undoOrigin),
-      unlinkFeature: (useId: string) =>
-        unlinkFeatureSpec(doc, useId, undoOrigin),
+      unlinkFeature: (feature: string, target: string) =>
+        unlinkFeatureSpec(doc, feature, target, undoOrigin),
       addCriterion: (feature: string) =>
         addAcceptance(doc, feature, EMPTY_CRITERION, undoOrigin),
       updateCriterion: (id: string, patch: Partial<AcceptanceFields>) =>

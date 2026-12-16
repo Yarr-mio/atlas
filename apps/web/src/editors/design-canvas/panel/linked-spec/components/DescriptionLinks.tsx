@@ -1,5 +1,6 @@
 import {
   descriptionsOfFrame,
+  rootFrame,
   descriptionsOfNode,
   isScreenNode,
   type ScreenDescriptionView,
@@ -17,10 +18,7 @@ import {
 } from '@/editors/design-canvas/panel/linked-spec/components/SpecGroup';
 import { useLinkedSpecContext } from '@/editors/design-canvas/panel/linked-spec/hooks/linked-spec-context';
 import { useSpecWriter } from '@/editors/design-canvas/panel/linked-spec/hooks/use-spec-writer';
-import {
-  descriptionLabel,
-  topFrameOf,
-} from '@/editors/design-canvas/panel/linked-spec/lib/spec-targets';
+import { descriptionLabel } from '@/editors/design-canvas/panel/linked-spec/lib/spec-targets';
 import { useDescriptionWriter } from '@/editors/design-canvas/panel/hooks/use-description-writer';
 import { useScreenPanel } from '@/editors/design-canvas/panel/hooks/screen-panel-context';
 import { Button, Menu, MenuItem } from '@/ui';
@@ -69,7 +67,7 @@ function ExistingDescriptionMenu({ node }: { node: ScreenNodeView }) {
   const { nodes } = useScreenPanel();
   const { descriptions } = useDescriptionsContext();
   const writer = useSpecWriter();
-  const frame = topFrameOf(
+  const frame = rootFrame(
     new Map(nodes.map((each) => [each.id, each])),
     node.id,
   );

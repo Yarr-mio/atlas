@@ -1,9 +1,8 @@
 import {
   descriptionsOfFrame,
-  featureUseOf,
+  rootFrame,
   type FeatureSpecView,
   type ScreenNodeView,
-  type ScreenSpecView,
 } from '@polaris/doc-model';
 import { Link2 } from 'lucide-react';
 import { useDescriptionsContext } from '@/editors/design-canvas/descriptions';
@@ -12,7 +11,6 @@ import { useSpecWriter } from '@/editors/design-canvas/panel/linked-spec/hooks/u
 import {
   descriptionLabel,
   targetLabel,
-  topFrameOf,
 } from '@/editors/design-canvas/panel/linked-spec/lib/spec-targets';
 import { useScreenPanel } from '@/editors/design-canvas/panel/hooks/screen-panel-context';
 import { Button, Menu, MenuItem } from '@/ui';
@@ -20,7 +18,6 @@ import { Button, Menu, MenuItem } from '@/ui';
 export interface FeatureTargetsProps {
   feature: FeatureSpecView;
   node: ScreenNodeView;
-  spec: ScreenSpecView;
 }
 
 /** 이 기능에 이을 수 있는 같은 화면의 설명(아직 잇지 않은 것) */
@@ -30,7 +27,7 @@ function useLinkableDescriptions(
 ) {
   const { nodes } = useScreenPanel();
   const { descriptions } = useDescriptionsContext();
-  const frame = topFrameOf(
+  const frame = rootFrame(
     new Map(nodes.map((each) => [each.id, each])),
     node.id,
   );
@@ -44,10 +41,7 @@ function useLinkableDescriptions(
 }
 
 /** `설명 연결`: 같은 화면의 설명에 이 기능을 잇는다 */
-function DescriptionLinkMenu({
-  feature,
-  node,
-}: Omit<FeatureTargetsProps, 'spec'>) {
+function DescriptionLinkMenu({ feature, node }: FeatureTargetsProps) {
   const writer = useSpecWriter();
   const linkable = useLinkableDescriptions(feature, node);
   return (
@@ -77,12 +71,11 @@ function DescriptionLinkMenu({
 }
 
 /** 연결된 화면 · 요소 · 설명(SP+2) · `설명 연결` · 이 대상에서 `연결 해제` */
-export function FeatureTargets({ feature, node, spec }: FeatureTargetsProps) {
+export function FeatureTargets({ feature, node }: FeatureTargetsProps) {
   const { nodes } = useScreenPanel();
   const { descriptions } = useDescriptionsContext();
   const writer = useSpecWriter();
   const byId = new Map(nodes.map((each) => [each.id, each]));
-  const use = featureUseOf(spec, feature.id, node.id);
   return (
     <SpecGroup
       title="연결된 화면 · 요소 · 설명"
@@ -97,11 +90,11 @@ export function FeatureTargets({ feature, node, spec }: FeatureTargetsProps) {
       </ul>
       <div className="flex flex-wrap gap-1">
         <DescriptionLinkMenu feature={feature} node={node} />
-        {use && (
+        {feature.targets.includes(node.id) && (
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => writer.unlinkFeature(use.id)}
+            onClick={() => writer.unlinkFeature(feature.id, node.id)}
           >
             연결 해제
           </Button>

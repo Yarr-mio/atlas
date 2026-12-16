@@ -1,8 +1,4 @@
-import type {
-  FeatureSpecView,
-  ScreenNodeView,
-  ScreenSpecView,
-} from '@polaris/doc-model';
+import type { FeatureSpecView, ScreenNodeView } from '@polaris/doc-model';
 import type { FeatureSpecFields } from '@polaris/schema';
 import { CornerUpLeft } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
@@ -92,7 +88,6 @@ function Placeholder({
 export interface FeatureDetailProps {
   feature: FeatureSpecView;
   node: ScreenNodeView;
-  spec: ScreenSpecView;
   /** 막 만든 기능이면 바로 `기능 편집` */
   fresh: boolean;
   /** `이전 위치`: 접고 목록의 그 기능으로 돌아간다 */
@@ -106,7 +101,6 @@ export interface FeatureDetailProps {
 export function FeatureDetail({
   feature,
   node,
-  spec,
   fresh,
   onBack,
 }: FeatureDetailProps) {
@@ -140,7 +134,7 @@ export function FeatureDetail({
       />
       <AcceptanceList feature={feature} />
       <Placeholder title="적용 정책">적용된 공통 정책이 없습니다.</Placeholder>
-      <FeatureTargets feature={feature} node={node} spec={spec} />
+      <FeatureTargets feature={feature} node={node} />
     </div>
   );
 }
