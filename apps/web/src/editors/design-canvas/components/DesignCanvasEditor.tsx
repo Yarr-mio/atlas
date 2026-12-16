@@ -6,6 +6,7 @@ import {
 import { type ReactNode, type RefObject, useCallback, useMemo } from 'react';
 import type * as Y from 'yjs';
 import { Canvas, type CanvasView } from '@/editors/canvas';
+import { UiAssetsButton, useUiAssets } from '@/editors/design-canvas/assets';
 import {
   CanvasZoomBinding,
   DesignCommandOverlays,
@@ -72,6 +73,8 @@ interface EditorCanvasProps {
   viewRef: RefObject<CanvasView | null>;
   pickerRef: RefObject<HTMLInputElement | null>;
   commands: DesignCommands;
+  /** 위 막대 `UI 에셋` 단추 */
+  uiAssets: ReactNode;
 }
 
 /** 공통 캔버스 + 도구 화면. 레이어 열 · 패널과 같은 선택을 쓴다 */
@@ -86,6 +89,7 @@ function EditorCanvas({
   viewRef,
   pickerRef,
   commands,
+  uiAssets,
 }: EditorCanvasProps) {
   const selectNodes = useCallback(() => toCanvasNodes(shown), [shown]);
   return (
@@ -109,6 +113,7 @@ function EditorCanvas({
               tools={tools}
               viewRef={viewRef}
               pickerRef={pickerRef}
+              topBarAssets={uiAssets}
               topBarExtra={
                 <ShortcutsButton
                   onClick={() => commands.shortcuts.setOpen(true)}
@@ -215,6 +220,14 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
     selectedId: selection.onlyId,
     resolveImage: imageUrls,
   });
+  const insertAsset = useUiAssets({
+    doc,
+    undoOrigin,
+    nodes,
+    viewRef,
+    setSelected: selection.setSelected,
+    scope: scopeRef,
+  });
   return {
     nodes,
     byId,
@@ -224,6 +237,7 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
     commands,
     imageUrls,
     pngExport,
+    insertAsset,
     ...selecting,
   };
 }
@@ -231,15 +245,15 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
 /**
  * 디자인 캔버스(CV · C05): 공통 캔버스 위에 레이어 트리를 그린다. 프레임 = 부모 노드(자식을 자른다),
  * 레이어 순서 = 겹침 순서. 왼쪽 레이어 열(CV-34) · 캔버스 · 오른쪽 패널이 같은 선택을 쓰고, 하나만 고르면
- * 오른쪽 패널(CV-30 · 31)이 열린다. 도구 · 그리기(tools/) · 레이어 열(layers/) · 패널(panel/) · PNG 내보내기(export/)는
- * 하위 폴더다
+ * 오른쪽 패널(CV-30 · 31)이 열린다. 도구 · 그리기(tools/) · 레이어 열(layers/) · 패널(panel/) · UI 에셋(assets/) ·
+ * PNG 내보내기(export/)는 하위 폴더다
  */
 export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
   const { doc, undoOrigin } = props;
   const { nodes, byId, selection, tools, refs, commands, ...more } =
     useDesignEditor(props);
   const { scopeRef, viewRef, pickerRef } = refs;
-  const { imageUrls, pngExport, shown, shownById, layer } = more;
+  const { imageUrls, pngExport, insertAsset, shown, shownById, layer } = more;
   return (
     <EditorContexts
       byId={shownById}
@@ -267,6 +281,7 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
           viewRef={viewRef}
           pickerRef={pickerRef}
           commands={commands}
+          uiAssets={<UiAssetsButton insert={insertAsset} />}
         />
       </div>
       <EditorPanel

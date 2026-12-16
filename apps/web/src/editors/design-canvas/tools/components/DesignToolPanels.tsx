@@ -22,6 +22,8 @@ export interface DesignToolPanelsProps {
   tools: DesignToolState;
   viewRef: RefObject<CanvasView | null>;
   pickerRef: RefObject<HTMLInputElement | null>;
+  /** 오른쪽 위 막대 맨 앞 `UI 에셋` */
+  topBarAssets?: ReactNode;
   /** 오른쪽 위 막대 끝에 붙일 것(`?` 단축키 표) */
   topBarExtra?: ReactNode;
 }
@@ -30,6 +32,7 @@ export function DesignToolPanels({
   tools,
   viewRef,
   pickerRef,
+  topBarAssets,
   topBarExtra,
 }: DesignToolPanelsProps) {
   const { tool, text, image, creators } = tools;
@@ -55,7 +58,7 @@ export function DesignToolPanels({
         />
       )}
       {tools.empty && <EmptyCanvas onAddFrame={creators.addFrame} />}
-      <CanvasTopBar extra={topBarExtra} />
+      <CanvasTopBar assets={topBarAssets} extra={topBarExtra} />
       <DesignToolbar
         tool={tool.tool}
         onTool={tools.choose}
