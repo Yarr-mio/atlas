@@ -1,7 +1,7 @@
 import type { AnchorProjection } from '@polaris/doc-model';
 import type { StoreTx } from '@/modules/document/document-store-steps.ts';
 import { contentHash } from '@/modules/projection/content-hash.ts';
-import { hasChanges } from '@/modules/projection/has-changes.ts';
+import { diffRows, rowsByKey } from '@/modules/projection/row-diff.ts';
 
 export interface DocumentRef {
   workspaceId: string;
@@ -39,31 +39,28 @@ export async function syncAnchors(
     where: { documentId },
     select: ANCHOR_SELECT,
   });
-  const before = new Map(existing.map((row) => [row.itemKey, row]));
   const rows = anchors.map(({ content, ...anchor }) => ({
     ...anchor,
     contentHash: contentHash(content),
   }));
+  const { created, changed, gone } = diffRows(
+    rowsByKey(existing, (row) => row.itemKey),
+    rows,
+    (row) => row.itemKey,
+  );
 
-  const created = rows.filter((row) => !before.has(row.itemKey));
   if (created.length > 0) {
     await tx.anchor.createMany({
       data: created.map((row) => ({ workspaceId, documentId, ...row })),
     });
   }
-  for (const row of rows) {
-    const old = before.get(row.itemKey);
-    if (old && hasChanges(old, row)) {
-      await tx.anchor.update({ where: { id: old.id }, data: row });
-    }
+  for (const { id, row } of changed) {
+    await tx.anchor.update({ where: { id }, data: row });
   }
-  const present = new Set(rows.map((row) => row.itemKey));
-  const gone = existing
-    .filter((row) => !present.has(row.itemKey) && !row.deleted)
-    .map((row) => row.id);
-  if (gone.length > 0) {
+  const softDeleted = gone.filter((row) => !row.deleted).map((row) => row.id);
+  if (softDeleted.length > 0) {
     await tx.anchor.updateMany({
-      where: { id: { in: gone } },
+      where: { id: { in: softDeleted } },
       data: { deleted: true },
     });
   }
@@ -72,5 +69,5 @@ export async function syncAnchors(
     where: { documentId },
     select: ANCHOR_SELECT,
   });
-  return new Map(after.map((row) => [row.itemKey, row]));
+  return rowsByKey(after, (row) => row.itemKey);
 }

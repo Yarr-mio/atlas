@@ -22,9 +22,9 @@ import {
   CreateProjectDto,
   ProjectParamDto,
   UpdateProjectDto,
-  WorkspaceParamDto,
 } from '@/modules/project/dto.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
+import { WorkspaceSlugParamDto } from '@/modules/workspace/dto.ts';
 
 /** 팀(slug) 아래 프로젝트 */
 @Controller('workspaces/:ws/projects')
@@ -39,7 +39,7 @@ export class ProjectController {
   @Get()
   async list(
     @CurrentSession() session: ActiveSession,
-    @Param() params: WorkspaceParamDto,
+    @Param() params: WorkspaceSlugParamDto,
   ): Promise<ProjectList> {
     return { items: await this.projects.list(session.userId, params.ws) };
   }
@@ -47,7 +47,7 @@ export class ProjectController {
   @Post()
   create(
     @CurrentSession() session: ActiveSession,
-    @Param() params: WorkspaceParamDto,
+    @Param() params: WorkspaceSlugParamDto,
     @Body() body: CreateProjectDto,
   ): Promise<Project> {
     return this.projects.create(session.userId, params.ws, body);

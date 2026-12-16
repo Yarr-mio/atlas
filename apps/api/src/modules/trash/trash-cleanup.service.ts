@@ -19,6 +19,7 @@ export class TrashCleanup
   private readonly expiry: TrashExpiry;
   private readonly logger = new Logger(TrashCleanup.name);
   private timer: NodeJS.Timeout | undefined;
+  private running = false;
 
   constructor(@Inject(TrashExpiry) expiry: TrashExpiry) {
     this.expiry = expiry;
@@ -33,11 +34,18 @@ export class TrashCleanup
     clearInterval(this.timer);
   }
 
-  private async run(): Promise<void> {
+  /** 앞선 정리가 아직 돌고 있으면 이번 차례는 건너뛴다 */
+  async run(): Promise<void> {
+    if (this.running) {
+      return;
+    }
+    this.running = true;
     try {
       await this.expiry.purgeExpired(new Date());
     } catch (error) {
       this.logger.error(error, '휴지통 30일 정리 실패');
+    } finally {
+      this.running = false;
     }
   }
 }

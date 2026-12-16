@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NormalizedEmail } from './auth.ts';
 import { PageQuery, pageOf } from './pagination.ts';
 
 /** 팀(워크스페이스) 역할 (테넌시 "역할") */
@@ -11,7 +12,7 @@ export type InviteRole = z.infer<typeof InviteRole>;
 
 const NAME_MAX = 80;
 const SLUG_MIN = 2;
-const SLUG_MAX = 40;
+export const WORKSPACE_SLUG_MAX = 40;
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** 앱 경로와 겹치는 주소 (`/w/new`) */
 const RESERVED_SLUGS: ReadonlySet<string> = new Set(['new']);
@@ -20,7 +21,7 @@ const RESERVED_SLUGS: ReadonlySet<string> = new Set(['new']);
 export const WorkspaceSlug = z
   .string()
   .min(SLUG_MIN)
-  .max(SLUG_MAX)
+  .max(WORKSPACE_SLUG_MAX)
   .regex(SLUG_PATTERN, '소문자 · 숫자 · 하이픈만 쓸 수 있습니다.')
   .refine((slug) => !RESERVED_SLUGS.has(slug), '쓸 수 없는 주소입니다.');
 
@@ -71,7 +72,7 @@ export type UpdateMemberInput = z.infer<typeof UpdateMemberInput>;
 
 const INVITE_EMAILS_MAX = 20;
 
-export const EmailAddress = z.email();
+export const EmailAddress = NormalizedEmail;
 
 /** H04 팀 초대: 이메일 여러 개 + 역할 */
 export const CreateEmailInvitesInput = z.object({

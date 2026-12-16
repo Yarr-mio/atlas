@@ -60,7 +60,7 @@ export class EmailInvitesService {
     input: CreateEmailInvitesInput,
   ): Promise<void> {
     const actor = await this.access.authorize(ws, userId, 'member.invite');
-    const emails = [...new Set(input.emails.map((e) => e.toLowerCase()))];
+    const emails = [...new Set(input.emails)];
     const members = await this.db
       .tenant(actor.workspaceId)
       .workspaceMember.findMany({

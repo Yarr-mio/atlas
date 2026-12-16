@@ -13,7 +13,7 @@ import {
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import {
   Database,
-  isUniqueViolation,
+  onUniqueViolation,
   type Project as ProjectRow,
   type TenantClient,
 } from '@/infra/prisma/index.ts';
@@ -39,6 +39,23 @@ function keyTaken(): AppError {
     HttpStatus.CONFLICT,
     '이 팀에서 이미 쓰는 키입니다.',
   );
+}
+
+function projectNotFound(): AppError {
+  return notFoundError('프로젝트를 찾을 수 없습니다.');
+}
+
+async function findLive(
+  client: Pick<TenantClient, 'project'>,
+  key: string,
+): Promise<ProjectRow> {
+  const row = await client.project.findFirst({
+    where: { key, deletedAt: null },
+  });
+  if (!row) {
+    throw projectNotFound();
+  }
+  return row;
 }
 
 /** 프로젝트 만들기(A05) · 목록(B01) · 설정 일반(F08) · 기획 문서 자리(명세 C-1) */
@@ -74,10 +91,9 @@ export class ProjectService {
     input: CreateProjectInput,
   ): Promise<Project> {
     const actor = await this.access.authorize(ws, userId, 'project.create');
-    try {
-      const row = await this.db
-        .tenant(actor.workspaceId)
-        .$transaction(async (tx) => {
+    const row = await onUniqueViolation(
+      () =>
+        this.tenant(actor).$transaction(async (tx) => {
           const project = await tx.project.create({
             data: {
               workspaceId: actor.workspaceId,
@@ -94,15 +110,11 @@ export class ProjectService {
             })),
           });
           return project;
-        });
-      this.publish(actor, row.id, SseOp.enum.created);
-      return toProject(row);
-    } catch (error) {
-      if (isUniqueViolation(error)) {
-        throw keyTaken();
-      }
-      throw error;
-    }
+        }),
+      keyTaken,
+    );
+    this.publish(actor, row.id, SseOp.enum.created);
+    return toProject(row);
   }
 
   async get(userId: string, ws: string, key: string): Promise<Project> {
@@ -117,31 +129,43 @@ export class ProjectService {
     input: UpdateProjectInput,
   ): Promise<Project> {
     const actor = await this.access.authorize(ws, userId, 'project.manage');
-    const current = await this.find(actor, key);
-    const settings = readProjectSettings(current.settings);
-    const row = await this.tenant(actor).project.update({
-      where: { id: current.id },
-      data: {
-        name: input.name,
-        settings: {
-          ...settings,
-          agentDirectEdit: input.agentDirectEdit ?? settings.agentDirectEdit,
+    const row = await this.tenant(actor).$transaction(async (tx) => {
+      const current = await findLive(tx, key);
+      const settings = readProjectSettings(current.settings);
+      const [updated] = await tx.project.updateManyAndReturn({
+        where: { id: current.id, deletedAt: null },
+        data: {
+          name: input.name,
+          settings: {
+            ...settings,
+            agentDirectEdit: input.agentDirectEdit ?? settings.agentDirectEdit,
+          },
         },
-      },
+      });
+      if (!updated) {
+        throw projectNotFound();
+      }
+      return updated;
     });
     this.publish(actor, row.id, SseOp.enum.updated);
     return toProject(row);
   }
 
-  /** 소프트 삭제(ERD E-4). 같은 키는 다시 쓸 수 있다 */
+  /** 소프트 삭제(ERD E-4). 같은 키는 다시 쓸 수 있다. 동시에 지우면 한 요청만 지우고 나머지는 404 */
   async remove(userId: string, ws: string, key: string): Promise<void> {
     const actor = await this.access.authorize(ws, userId, 'project.manage');
-    const current = await this.find(actor, key);
-    await this.tenant(actor).project.update({
-      where: { id: current.id },
-      data: { deletedAt: new Date() },
+    const projectId = await this.tenant(actor).$transaction(async (tx) => {
+      const current = await findLive(tx, key);
+      const { count } = await tx.project.updateMany({
+        where: { id: current.id, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
+      if (count === 0) {
+        throw projectNotFound();
+      }
+      return current.id;
     });
-    this.publish(actor, current.id, SseOp.enum.deleted);
+    this.publish(actor, projectId, SseOp.enum.deleted);
   }
 
   async planningDocuments(
@@ -176,13 +200,7 @@ export class ProjectService {
   }
 
   /** 지워지지 않은 프로젝트. 없으면 404 */
-  async find(actor: Actor, key: string): Promise<ProjectRow> {
-    const row = await this.tenant(actor).project.findFirst({
-      where: { key, deletedAt: null },
-    });
-    if (!row) {
-      throw notFoundError('프로젝트를 찾을 수 없습니다.');
-    }
-    return row;
+  find(actor: Actor, key: string): Promise<ProjectRow> {
+    return findLive(this.tenant(actor), key);
   }
 }

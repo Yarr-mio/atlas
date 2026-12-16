@@ -95,7 +95,7 @@ export class EmailLoginService {
     if (!latest || !isCodeUsable(latest, now)) {
       throw codeExpired(EXPIRED_DETAIL);
     }
-    const counted = await this.db.global.emailLoginCode.updateMany({
+    const [counted] = await this.db.global.emailLoginCode.updateManyAndReturn({
       where: {
         id: latest.id,
         consumedAt: null,
@@ -103,12 +103,13 @@ export class EmailLoginService {
         attempts: { lt: EmailCodePolicy.maxAttempts },
       },
       data: { attempts: { increment: 1 } },
+      select: { attempts: true },
     });
-    if (counted.count === 0) {
+    if (!counted) {
       throw codeExpired(EXPIRED_DETAIL);
     }
     if (!emailCodeMatches(input.email, input.code, latest.codeHash)) {
-      throw this.wrongCode(latest.attempts + 1);
+      throw this.wrongCode(counted.attempts);
     }
     await this.consume(latest.id);
     return this.login.complete(

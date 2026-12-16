@@ -1,4 +1,4 @@
-import { AuditAction } from '@polaris/schema';
+import { AuditAction, WORKSPACE_SLUG_MAX } from '@polaris/schema';
 import { calendarDays } from '@/shared/time';
 
 const PAD = 2;
@@ -42,13 +42,11 @@ export function auditActionLabel(action: string): string {
   return AUDIT_ACTION_LABEL[action] ?? action;
 }
 
-const SLUG_MAX = 40;
-
 /** 팀 이름 → 주소 제안. 영문 · 숫자만 남기고, 남는 게 없으면 빈 값 */
 export function suggestSlug(name: string): string {
   return name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, SLUG_MAX);
+    .slice(0, WORKSPACE_SLUG_MAX);
 }

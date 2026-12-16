@@ -1,19 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { WorkspaceRole } from '@/infra/prisma/index.ts';
-import { SessionService } from '@/modules/auth/session.service.ts';
-import {
-  type AuthApp,
-  cookieHeader,
-  startAuthApp,
-} from './support/auth-app.ts';
+import { type AuthApp, startAuthApp } from './support/auth-app.ts';
 import {
   startTestDatabase,
   type TestDatabase,
 } from './support/test-database.ts';
-import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
-
-const CONTAINER_TIMEOUT_MS = 120_000;
+import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
+import { addMember, signedInUser } from './support/signed-in-user.ts';
+import { type JsonInit, jsonRequest } from './support/json-request.ts';
 
 let testDb: TestDatabase;
 let auth: AuthApp;
@@ -21,34 +15,16 @@ let ws: string;
 let memberCookie: string;
 let outsiderCookie: string;
 
-async function signedInUser(): Promise<{ id: string; cookie: string }> {
-  const user = await testDb.db.global.user.create({
-    data: { email: `${randomUUID()}@example.com`, name: '민석' },
-  });
-  const token = await auth.app.get(SessionService).create(user.id, null);
-  return { id: user.id, cookie: cookieHeader({ [AuthCookie.Session]: token }) };
-}
-
-async function join(
-  workspaceId: string,
-  userId: string,
-  role: WorkspaceRole,
-): Promise<void> {
-  await testDb.db.tenant(workspaceId).workspaceMember.create({
-    data: { workspaceId, userId, role },
-  });
-}
-
 function call(
   path: string,
   cookie: string,
-  init: { method?: string; body?: unknown } = {},
+  init: JsonInit = {},
 ): Promise<Response> {
-  return fetch(`${auth.baseUrl}/workspaces/${ws}/projects${path}`, {
-    method: init.method ?? 'GET',
-    headers: { cookie, 'content-type': 'application/json' },
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
-  });
+  return jsonRequest(
+    `${auth.baseUrl}/workspaces/${ws}/projects${path}`,
+    cookie,
+    init,
+  );
 }
 
 function uniqueKey(): string {
@@ -64,10 +40,10 @@ beforeAll(async () => {
   const workspace = await testDb.db.global.workspace.create({
     data: { slug: ws, name: 'Polaris 팀' },
   });
-  const member = await signedInUser();
-  await join(workspace.id, member.id, 'member');
+  const member = await signedInUser(testDb, auth);
+  await addMember(testDb, workspace.id, member.id);
   memberCookie = member.cookie;
-  outsiderCookie = (await signedInUser()).cookie;
+  outsiderCookie = (await signedInUser(testDb, auth)).cookie;
 }, CONTAINER_TIMEOUT_MS);
 
 afterAll(async () => {

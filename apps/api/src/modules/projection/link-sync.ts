@@ -6,7 +6,7 @@ import type {
   AnchorRow,
   DocumentRef,
 } from '@/modules/projection/anchor-sync.ts';
-import { hasChanges } from '@/modules/projection/has-changes.ts';
+import { diffRows, rowsByKey } from '@/modules/projection/row-diff.ts';
 
 type TargetKey = `${string}:${string}`;
 
@@ -99,11 +99,14 @@ function linkRow(
 async function writeLinks(
   tx: StoreTx,
   workspaceId: string,
-  existing: readonly Link[],
+  before: ReadonlyMap<string, Link>,
   rows: readonly LinkRowData[],
 ): Promise<void> {
-  const before = new Map(existing.map((row) => [row.linkKey, row]));
-  const created = rows.filter((row) => !before.has(row.linkKey));
+  const { created, changed, gone } = diffRows(
+    before,
+    rows,
+    (row) => row.linkKey,
+  );
   if (created.length > 0) {
     await tx.link.createMany({
       data: created.map((row) => ({
@@ -113,18 +116,13 @@ async function writeLinks(
       })),
     });
   }
-  for (const row of rows) {
-    const old = before.get(row.linkKey);
-    if (old && hasChanges(old, row)) {
-      await tx.link.update({ where: { id: old.id }, data: row });
-    }
+  for (const { id, row } of changed) {
+    await tx.link.update({ where: { id }, data: row });
   }
-  const present = new Set(rows.map((row) => row.linkKey));
-  const gone = existing
-    .filter((row) => !present.has(row.linkKey))
-    .map((row) => row.id);
   if (gone.length > 0) {
-    await tx.link.deleteMany({ where: { id: { in: gone } } });
+    await tx.link.deleteMany({
+      where: { id: { in: gone.map((row) => row.id) } },
+    });
   }
 }
 
@@ -144,7 +142,7 @@ export async function syncLinks(
       sourceAnchorId: { in: [...ownAnchors.values()].map((a) => a.id) },
     },
   });
-  const before = new Map(existing.map((row) => [row.linkKey, row]));
+  const before = rowsByKey(existing, (row) => row.linkKey);
   const targets = await resolveTargets(tx, documentId, links, ownAnchors);
   const rows = links.flatMap((link) => {
     const source = ownAnchors.get(link.source);
@@ -154,5 +152,5 @@ export async function syncLinks(
       ? [linkRow(link, source, target, before.get(link.linkKey))]
       : [];
   });
-  await writeLinks(tx, workspaceId, existing, rows);
+  await writeLinks(tx, workspaceId, before, rows);
 }

@@ -10,8 +10,8 @@ import {
   type TestDatabase,
 } from './support/test-database.ts';
 import { WorkspaceFixture } from './support/workspace-fixture.ts';
+import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
-const CONTAINER_TIMEOUT_MS = 120_000;
 const WS = 'acme';
 const MEMBER_EMAIL = 'plain@example.com';
 const PROMOTED_EMAIL = 'jieun@example.com';
@@ -22,20 +22,13 @@ let t: WorkspaceFixture;
 let member: string;
 let outsider: string;
 
-async function join(email: string): Promise<string> {
-  const session = await t.createUser(email);
-  const invite = await t.inviteEmail(email);
-  await t.post('/invites/current/accept', { session, invite });
-  return session;
-}
-
 beforeAll(async () => {
   testDb = await startTestDatabase();
   auth = await startAuthApp(testDb.databaseUrl);
   t = new WorkspaceFixture(testDb, auth, WS);
   await t.createOwnerTeam();
-  member = await join(MEMBER_EMAIL);
-  await join(PROMOTED_EMAIL);
+  member = await t.joinByInvite(MEMBER_EMAIL);
+  await t.joinByInvite(PROMOTED_EMAIL);
   outsider = await t.createUser('outsider@example.com');
 }, CONTAINER_TIMEOUT_MS);
 

@@ -1,4 +1,5 @@
 import {
+  type afterUnloadDocumentPayload,
   type beforeUnloadDocumentPayload,
   Document,
   type onChangePayload,
@@ -21,6 +22,7 @@ function setup() {
       store,
       noteAuthor: (documentId: string, userId: string) =>
         authors.add(documentId, userId),
+      forgetAuthors: (documentId: string) => authors.take(documentId),
     },
   } as unknown as CollabServices;
   const hooks = collabHooks(services);
@@ -42,6 +44,10 @@ function setup() {
       } as onStoreDocumentPayload),
     unload: () =>
       hooks.beforeUnloadDocument?.({ document } as beforeUnloadDocumentPayload),
+    afterUnload: () =>
+      hooks.afterUnloadDocument?.({
+        documentName: document.name,
+      } as afterUnloadDocumentPayload),
     change: (context: object) =>
       hooks.onChange?.({
         documentName: document.name,
@@ -78,5 +84,14 @@ describe('collabHooks 저장 실패 (W03-05)', () => {
     await change({ userId });
     await change({});
     expect(authors.take(document.name)).toEqual([userId]);
+  });
+
+  it('검증에 실패해 저장하지 못한 작성자는 문서를 내리면 버린다', async () => {
+    const { store, authors, document, change, save, afterUnload } = setup();
+    store.mockResolvedValue({ ok: false, paths: ['meta'] });
+    await change({ userId: randomUUID() });
+    await save();
+    await afterUnload();
+    expect(authors.take(document.name)).toEqual([]);
   });
 });
