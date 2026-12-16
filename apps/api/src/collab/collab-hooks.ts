@@ -57,13 +57,45 @@ function rejectedSignal(paths: string[]): string {
   return JSON.stringify(signal);
 }
 
+type StoreHooks = Pick<
+  Extension,
+  | 'onChange'
+  | 'onStoreDocument'
+  | 'beforeUnloadDocument'
+  | 'afterUnloadDocument'
+>;
+
+/** 작성자 모으기 · 저장 · 내리기 전 저장 · 내린 뒤 작성자 정리 */
+function storeHooks(store: DocumentStoreService): StoreHooks {
+  const unsaved = unsavedDocuments(store);
+  return {
+    onChange({ documentName, context }) {
+      noteAuthor(store, documentName, context);
+      return Promise.resolve();
+    },
+    async onStoreDocument({ document, lastContext }) {
+      const target = targetOf(lastContext as CollabContext);
+      const result = await unsaved.save(target, document);
+      if (!result.ok) {
+        document.broadcastStateless(rejectedSignal(result.paths));
+      }
+    },
+    beforeUnloadDocument({ document }) {
+      return unsaved.saveBeforeUnload(document);
+    },
+    afterUnloadDocument({ documentName }) {
+      store.forgetAuthors(documentName);
+      return Promise.resolve();
+    },
+  };
+}
+
 /** Hocuspocus 훅 → 문서 모듈 서비스(어댑터는 서비스만 부른다, F-3) */
 export function collabHooks({
   access,
   content,
   store,
 }: CollabServices): Extension {
-  const unsaved = unsavedDocuments(store);
   return {
     async onAuthenticate({ requestHeaders, documentName, connectionConfig }) {
       try {
@@ -106,19 +138,6 @@ export function collabHooks({
         SERVER_ORIGIN,
       );
     },
-    onChange({ documentName, context }) {
-      noteAuthor(store, documentName, context);
-      return Promise.resolve();
-    },
-    async onStoreDocument({ document, lastContext }) {
-      const target = targetOf(lastContext as CollabContext);
-      const result = await unsaved.save(target, document);
-      if (!result.ok) {
-        document.broadcastStateless(rejectedSignal(result.paths));
-      }
-    },
-    beforeUnloadDocument({ document }) {
-      return unsaved.saveBeforeUnload(document);
-    },
+    ...storeHooks(store),
   };
 }

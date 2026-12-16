@@ -6,8 +6,8 @@ import {
   type TestDatabase,
 } from './support/test-database.ts';
 import { WorkspaceFixture } from './support/workspace-fixture.ts';
+import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
-const CONTAINER_TIMEOUT_MS = 120_000;
 const WS = 'acme';
 const ADMIN_EMAIL = 'jieun@example.com';
 const MEMBER_EMAIL = 'plain@example.com';
@@ -21,13 +21,6 @@ let auth: AuthApp;
 let t: WorkspaceFixture;
 let admin: string;
 let member: string;
-
-async function join(email: string): Promise<string> {
-  const session = await t.createUser(email);
-  const invite = await t.inviteEmail(email);
-  await t.post('/invites/current/accept', { session, invite });
-  return session;
-}
 
 async function auditLogs(
   query: Record<string, string>,
@@ -62,8 +55,8 @@ beforeAll(async () => {
   auth = await startAuthApp(testDb.databaseUrl);
   t = new WorkspaceFixture(testDb, auth, WS);
   await t.createOwnerTeam();
-  admin = await join(ADMIN_EMAIL);
-  member = await join(MEMBER_EMAIL);
+  admin = await t.joinByInvite(ADMIN_EMAIL);
+  member = await t.joinByInvite(MEMBER_EMAIL);
   const promote = await t.api(
     `/workspaces/${WS}/members/${await t.userId(ADMIN_EMAIL)}`,
     { session: t.owner },

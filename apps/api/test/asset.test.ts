@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import {
   ASSET_IMAGE_MAX_BYTES,
   ASSET_TOO_LARGE_MESSAGE,
@@ -6,12 +6,7 @@ import {
   type AssetUpload,
 } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SessionService } from '@/modules/auth/session.service.ts';
-import {
-  type AuthApp,
-  cookieHeader,
-  startAuthApp,
-} from './support/auth-app.ts';
+import { type AuthApp, startAuthApp } from './support/auth-app.ts';
 import {
   startTestDatabase,
   type TestDatabase,
@@ -20,9 +15,11 @@ import {
   startTestStorage,
   type StorageSettings,
 } from './support/test-storage.ts';
-import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
+import { STORAGE_CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
+import { signedInUser } from './support/signed-in-user.ts';
+import { type JsonInit, jsonRequest } from './support/json-request.ts';
+import { sha256Hex } from '@/common/crypto/token.ts';
 
-const CONTAINER_TIMEOUT_MS = 180_000;
 const PROJECT_KEY = 'ATLAS';
 const PNG = 'image/png';
 const IMAGE_BYTES = 2048;
@@ -34,31 +31,16 @@ let ws: string;
 let memberCookie: string;
 let outsiderCookie: string;
 
-async function signedInUser(): Promise<{ id: string; cookie: string }> {
-  const user = await testDb.db.global.user.create({
-    data: { email: `${randomUUID()}@example.com`, name: '민석' },
-  });
-  const token = await auth.app.get(SessionService).create(user.id, null);
-  return { id: user.id, cookie: cookieHeader({ [AuthCookie.Session]: token }) };
-}
-
 function call(
   path: string,
   cookie: string,
-  init: { method?: string; body?: unknown } = {},
+  init: JsonInit = {},
 ): Promise<Response> {
-  return fetch(
+  return jsonRequest(
     `${auth.baseUrl}/workspaces/${ws}/projects/${PROJECT_KEY}/assets${path}`,
-    {
-      method: init.method ?? 'GET',
-      headers: { cookie, 'content-type': 'application/json' },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-    },
+    cookie,
+    init,
   );
-}
-
-function sha256(bytes: Uint8Array): string {
-  return createHash('sha256').update(bytes).digest('hex');
 }
 
 function requestUpload(
@@ -67,7 +49,7 @@ function requestUpload(
 ): Promise<Response> {
   return call('', cookie, {
     method: 'POST',
-    body: { sha256: sha256(new Uint8Array()), ...file },
+    body: { sha256: sha256Hex(new Uint8Array()), ...file },
   });
 }
 
@@ -94,13 +76,13 @@ beforeAll(async () => {
   await testDb.db.tenant(workspace.id).project.create({
     data: { workspaceId: workspace.id, key: PROJECT_KEY, name: 'Atlas' },
   });
-  const member = await signedInUser();
+  const member = await signedInUser(testDb, auth);
   await testDb.db.tenant(workspace.id).workspaceMember.create({
     data: { workspaceId: workspace.id, userId: member.id, role: 'member' },
   });
   memberCookie = member.cookie;
-  outsiderCookie = (await signedInUser()).cookie;
-}, CONTAINER_TIMEOUT_MS);
+  outsiderCookie = (await signedInUser(testDb, auth)).cookie;
+}, STORAGE_CONTAINER_TIMEOUT_MS);
 
 afterAll(async () => {
   await auth.app.close();
@@ -113,7 +95,7 @@ describe('파일 업로드 (S-10 · DEC-14)', () => {
     const created = await requestUpload(memberCookie, {
       mime: PNG,
       size: bytes.length,
-      sha256: sha256(bytes),
+      sha256: sha256Hex(bytes),
     });
     expect(created.status).toBe(201);
     const upload = (await created.json()) as AssetUpload;
@@ -123,7 +105,7 @@ describe('파일 업로드 (S-10 · DEC-14)', () => {
       where: { id: upload.asset.id },
     });
     expect(row.s3Key).toBe(`${row.workspaceId}/${row.projectId}/${row.id}`);
-    expect(row.sha256).toBe(sha256(bytes));
+    expect(row.sha256).toBe(sha256Hex(bytes));
 
     expect((await putObject(upload, bytes)).status).toBe(200);
 

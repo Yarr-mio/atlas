@@ -8,9 +8,21 @@ import {
   type WorkspaceSummary,
 } from '@polaris/schema';
 import { AppError } from '@/common/errors/app-error.ts';
-import { Database, WorkspaceRole } from '@/infra/prisma/index.ts';
+import {
+  Database,
+  onUniqueViolation,
+  WorkspaceRole,
+} from '@/infra/prisma/index.ts';
 import { RealtimeBus } from '@/infra/realtime/index.ts';
 import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
+
+function slugTaken(): AppError {
+  return new AppError(
+    ErrorCode.WorkspaceSlugTaken,
+    HttpStatus.CONFLICT,
+    '이미 쓰고 있는 팀 주소입니다.',
+  );
+}
 
 /** 팀 만들기(A04) · 내 팀 목록(G01) · 팀 이름(F04 일반) */
 @Injectable()
@@ -55,20 +67,20 @@ export class WorkspaceService {
       select: { id: true },
     });
     if (taken) {
-      throw new AppError(
-        ErrorCode.WorkspaceSlugTaken,
-        HttpStatus.CONFLICT,
-        '이미 쓰고 있는 팀 주소입니다.',
-      );
+      throw slugTaken();
     }
-    const workspace = await this.db.global.workspace.create({
-      data: {
-        slug: input.slug,
-        name: input.name,
-        members: { create: { userId, role: WorkspaceRole.owner } },
-      },
-      select: { id: true, slug: true, name: true },
-    });
+    const workspace = await onUniqueViolation(
+      () =>
+        this.db.global.workspace.create({
+          data: {
+            slug: input.slug,
+            name: input.name,
+            members: { create: { userId, role: WorkspaceRole.owner } },
+          },
+          select: { id: true, slug: true, name: true },
+        }),
+      slugTaken,
+    );
     this.events.publish(workspace.id, {
       entity: SseEntity.enum.workspace,
       op: SseOp.enum.created,

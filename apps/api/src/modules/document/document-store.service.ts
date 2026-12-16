@@ -43,6 +43,11 @@ export class DocumentStoreService {
     this.authors.add(documentId, userId);
   }
 
+  /** 문서를 내리면 저장하지 못한 작성자를 버린다(검증 실패로 남은 작성자가 메모리에 쌓이지 않게) */
+  forgetAuthors(documentId: string): void {
+    this.authors.take(documentId);
+  }
+
   /**
    * 검증에 실패하면 저장 · 투영하지 않고 마지막 정상 상태를 둔다(S-6 안전망).
    * 모은 작성자는 여기서 꺼내고, 다시 시도까지 끝내 실패하면 되돌린다

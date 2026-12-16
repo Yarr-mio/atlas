@@ -15,8 +15,8 @@ import {
   type TestDatabase,
 } from './support/test-database.ts';
 import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
-
-const CONTAINER_TIMEOUT_MS = 120_000;
+import { type OAuthFlowOptions, oauthFlow } from './support/oauth-flow.ts';
+import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
 let testDb: TestDatabase;
 let auth: AuthApp;
@@ -41,40 +41,12 @@ function profile(overrides: Partial<ProviderProfile> = {}): ProviderProfile {
   };
 }
 
-interface FlowOptions {
-  mode?: 'login' | 'link';
-  session?: string;
-}
-
-/** 시작 → 가짜 제공자 → 콜백까지 한 번 돈다 */
-async function signInWith(
+function signInWith(
   provider: OAuthProvider,
   who: ProviderProfile,
-  { mode = 'login', session }: FlowOptions = {},
+  options: OAuthFlowOptions = {},
 ): Promise<Response> {
-  const start = await fetch(`${auth.baseUrl}/auth/${provider}/${mode}`, {
-    redirect: 'manual',
-    headers: { cookie: cookieHeader({ [AuthCookie.Session]: session }) },
-  });
-  expect(start.status).toBe(302);
-  const state = new URL(start.headers.get('location') ?? '').searchParams.get(
-    'state',
-  );
-  const code = randomUUID();
-  auth.fakes[provider].profiles.set(code, who);
-  return fetch(
-    `${auth.baseUrl}/auth/${provider}/callback?code=${code}&state=${state}`,
-    {
-      redirect: 'manual',
-      headers: {
-        cookie: cookieHeader({
-          [AuthCookie.OAuthFlow]: cookiesOf(start).get(AuthCookie.OAuthFlow),
-          [AuthCookie.Session]: session,
-        }),
-        'user-agent': 'Mozilla/5.0 (Macintosh) Chrome/131.0',
-      },
-    },
-  );
+  return oauthFlow(auth, provider, who, options);
 }
 
 async function signUpOwner(email: string): Promise<{

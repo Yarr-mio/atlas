@@ -17,8 +17,7 @@ import {
   startTestDatabase,
   type TestDatabase,
 } from './support/test-database.ts';
-
-const CONTAINER_TIMEOUT_MS = 120_000;
+import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
 let testDb: TestDatabase;
 let auth: AuthApp;

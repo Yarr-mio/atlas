@@ -7,8 +7,8 @@ import {
   type TestDatabase,
 } from './support/test-database.ts';
 import { WorkspaceFixture } from './support/workspace-fixture.ts';
+import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
-const CONTAINER_TIMEOUT_MS = 120_000;
 const WS = 'acme';
 const OTHER_WS = 'other';
 const MEMBER_EMAIL = 'plain@example.com';
@@ -21,13 +21,6 @@ let auth: AuthApp;
 let t: WorkspaceFixture;
 let member: string;
 const open: SseReader[] = [];
-
-async function join(email: string): Promise<string> {
-  const session = await t.createUser(email);
-  const invite = await t.inviteEmail(email);
-  await t.post('/invites/current/accept', { session, invite });
-  return session;
-}
 
 async function connect(ws: string, session: string): Promise<SseReader> {
   const res = await t.api(`/workspaces/${ws}/events`, { session });
@@ -54,7 +47,7 @@ beforeAll(async () => {
   auth = await startAuthApp(testDb.databaseUrl);
   t = new WorkspaceFixture(testDb, auth, WS);
   await t.createOwnerTeam();
-  member = await join(MEMBER_EMAIL);
+  member = await t.joinByInvite(MEMBER_EMAIL);
   const other = await t.post(
     '/workspaces',
     { session: t.owner },
@@ -128,7 +121,7 @@ describe('GET /workspaces/:ws/events', () => {
   });
 
   it('내보낸 사람의 스트림은 닫히고 다시 열면 404', async () => {
-    const leaver = await join(LEAVER_EMAIL);
+    const leaver = await t.joinByInvite(LEAVER_EMAIL);
     const leaverStream = await connect(WS, leaver);
     const ownerStream = await connect(WS, t.owner);
     const removed = await t.api(
