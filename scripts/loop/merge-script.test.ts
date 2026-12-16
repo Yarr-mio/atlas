@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -64,10 +65,60 @@ describe('merge.sh 필수 검사', () => {
     );
   });
 
-  it('새 필수 검사가 없는 커밋(그 검사 전에 갈라진 PR)은 시간 초과까지 기다리지 않고 브랜치를 업데이트한다', () => {
-    expect(MERGE_SCRIPT).toMatch(/missing\) missing=1 ;;/);
+  it('stale이면 main보다 뒤처졌을 때 시간 초과까지 기다리지 않고 브랜치를 업데이트한다', () => {
     expect(WAIT_FOR_CI).toMatch(
       /stale\)\n\s+if ! is_up_to_date "\$sha"; then[\s\S]*update_branch "\$sha"/,
     );
+  });
+});
+
+const CHECKS_STATE = MERGE_SCRIPT.slice(
+  MERGE_SCRIPT.indexOf('checks_state() {'),
+  MERGE_SCRIPT.indexOf('update_branch() {'),
+);
+const SETTINGS = MERGE_SCRIPT.slice(
+  MERGE_SCRIPT.indexOf('REQUIRED_CHECKS='),
+  MERGE_SCRIPT.indexOf('POLL_SECONDS='),
+);
+
+/** 검사 이름 → 결과를 주고 merge.sh의 checks_state를 bash로 돌린다(빠진 이름은 missing) */
+function stateOf(results: Record<string, string>): string {
+  const stub = Object.entries(results)
+    .map(
+      ([name, result]) =>
+        `[[ "$2" == ${name} ]] && { echo ${result}; return; }`,
+    )
+    .join('\n');
+  const script = `set -euo pipefail
+${SETTINGS}
+log() { :; }
+check_result() {
+${stub}
+echo missing
+}
+${CHECKS_STATE}
+checks_state abc`;
+  return execFileSync('bash', ['-c', script], { encoding: 'utf8' }).trim();
+}
+
+describe('merge.sh checks_state', () => {
+  it('모두 success면 green, 하나라도 실패면 red, 진행 중이면 pending', () => {
+    const all = { check: 'success', 'pr-meta': 'success', gitleaks: 'success' };
+    expect(stateOf({ ...all, e2e: 'success' })).toBe('green');
+    expect(stateOf({ ...all, e2e: 'failure' })).toBe('red');
+    expect(stateOf({ ...all, e2e: 'in_progress' })).toBe('pending');
+  });
+
+  it('막 push해 검사가 하나도 없는 head는 stale이 아니라 pending이다', () => {
+    expect(stateOf({})).toBe('pending');
+    expect(stateOf({ 'pr-meta': 'success', gitleaks: 'success' })).toBe(
+      'pending',
+    );
+  });
+
+  it('check가 success인데 e2e만 없으면 e2e 전 갈라진 커밋(stale)이다', () => {
+    expect(
+      stateOf({ check: 'success', 'pr-meta': 'success', gitleaks: 'success' }),
+    ).toBe('stale');
   });
 });

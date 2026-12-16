@@ -15,6 +15,8 @@ PR="${1:?사용: scripts/loop/merge.sh <PR 번호>}"
 REPO="${POLARIS_REPO:-Yarr-mio/atlas}"
 LOCK_DIR="${POLARIS_LOOP_DIR:-$HOME/.config/polaris-loop}/merge.lock"
 REQUIRED_CHECKS=(check pr-meta gitleaks e2e)
+# REQUIRED_CHECKS 중 ci.yml 작업. 이것이 끝났는데 다른 ci.yml 검사가 없으면 그 검사 전 커밋이다
+CI_WORKFLOW_CHECK=check
 POLL_SECONDS=20
 CI_TIMEOUT_SECONDS=3600
 LOCK_RETRY_SECONDS=30
@@ -40,13 +42,14 @@ check_result() {
 }
 
 # 필수 검사 셋의 상태: green(모두 success) · red(하나라도 실패) · pending ·
-# stale(나머지는 모두 success인데 없는 검사가 있다 = 그 검사를 더하기 전 main에서 갈라진 커밋)
+# stale(같은 ci 워크플로의 check가 끝나 success인데 없는 검사가 있다 = 그 검사를 더하기 전 main에서 갈라진 커밋).
+# 막 push해 검사가 아직 생기지 않은 head는 check도 없으므로 pending으로 기다린다
 checks_state() {
-  local sha="$1" name result state=green missing=0
+  local sha="$1" name result state=green missing=0 ci_done=0
   for name in "${REQUIRED_CHECKS[@]}"; do
     result=$(check_result "$sha" "$name")
     case "$result" in
-      success) ;;
+      success) [[ "$name" == "$CI_WORKFLOW_CHECK" ]] && ci_done=1 ;;
       missing) missing=1 ;;
       queued | in_progress | pending | waiting | requested) state=pending ;;
       *)
@@ -57,7 +60,7 @@ checks_state() {
     esac
   done
   if ((missing)); then
-    [[ "$state" == green ]] && state=stale || state=pending
+    [[ "$state" == green ]] && ((ci_done)) && state=stale || state=pending
   fi
   echo "$state"
 }
