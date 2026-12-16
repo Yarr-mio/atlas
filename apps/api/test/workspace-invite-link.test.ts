@@ -15,8 +15,8 @@ import {
   tokenOf,
   WorkspaceFixture,
 } from './support/workspace-fixture.ts';
+import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
-const CONTAINER_TIMEOUT_MS = 120_000;
 const WS = 'acme';
 
 let testDb: TestDatabase;

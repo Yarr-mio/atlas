@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import {
   ASSET_COPY_MAX,
   type Asset,
@@ -7,12 +7,7 @@ import {
   type CopiedAssets,
 } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SessionService } from '@/modules/auth/session.service.ts';
-import {
-  type AuthApp,
-  cookieHeader,
-  startAuthApp,
-} from './support/auth-app.ts';
+import { type AuthApp, startAuthApp } from './support/auth-app.ts';
 import {
   startTestDatabase,
   type TestDatabase,
@@ -21,9 +16,11 @@ import {
   startTestStorage,
   type StorageSettings,
 } from './support/test-storage.ts';
-import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
+import { STORAGE_CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
+import { sha256Hex } from '@/common/crypto/token.ts';
+import { addMember, signedInUser } from './support/signed-in-user.ts';
+import { type JsonInit, jsonRequest } from './support/json-request.ts';
 
-const CONTAINER_TIMEOUT_MS = 180_000;
 const PNG = 'image/png';
 const IMAGE_BYTES = 2048;
 /** 원본 프로젝트 · 같은 팀 다른 프로젝트 · 다른 팀 프로젝트 */
@@ -49,14 +46,6 @@ interface Workspace {
   slug: string;
 }
 
-async function signedInUser(): Promise<{ id: string; cookie: string }> {
-  const user = await testDb.db.global.user.create({
-    data: { email: `${randomUUID()}@example.com`, name: '민석' },
-  });
-  const token = await auth.app.get(SessionService).create(user.id, null);
-  return { id: user.id, cookie: cookieHeader({ [AuthCookie.Session]: token }) };
-}
-
 async function team(keys: readonly string[]): Promise<Workspace> {
   const workspace = await testDb.db.global.workspace.create({
     data: { slug: `team-${randomUUID().slice(0, 8)}`, name: 'Polaris 팀' },
@@ -69,16 +58,8 @@ async function team(keys: readonly string[]): Promise<Workspace> {
   return workspace;
 }
 
-async function join(workspaceId: string, userId: string): Promise<void> {
-  await testDb.db.tenant(workspaceId).workspaceMember.create({
-    data: { workspaceId, userId, role: 'member' },
-  });
-}
-
-interface Call {
+interface Call extends JsonInit {
   cookie: string;
-  method?: string;
-  body?: unknown;
 }
 
 function assets(
@@ -87,13 +68,10 @@ function assets(
   path: string,
   { cookie, ...init }: Call,
 ): Promise<Response> {
-  return fetch(
+  return jsonRequest(
     `${auth.baseUrl}/workspaces/${ws}/projects/${key}/assets${path}`,
-    {
-      method: init.method ?? 'GET',
-      headers: { cookie, 'content-type': 'application/json' },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-    },
+    cookie,
+    init,
   );
 }
 
@@ -123,7 +101,7 @@ async function uploaded(
     body: {
       mime: PNG,
       size: bytes.length,
-      sha256: createHash('sha256').update(bytes).digest('hex'),
+      sha256: sha256Hex(bytes),
     },
   });
   const upload = (await created.json()) as AssetUpload;
@@ -172,14 +150,14 @@ beforeAll(async () => {
   teamId = first.id;
   otherWs = second.slug;
   otherTeamId = second.id;
-  const both = await signedInUser();
-  await join(teamId, both.id);
-  await join(otherTeamId, both.id);
+  const both = await signedInUser(testDb, auth);
+  await addMember(testDb, teamId, both.id);
+  await addMember(testDb, otherTeamId, both.id);
   bothCookie = both.cookie;
-  const otherOnly = await signedInUser();
-  await join(otherTeamId, otherOnly.id);
+  const otherOnly = await signedInUser(testDb, auth);
+  await addMember(testDb, otherTeamId, otherOnly.id);
   otherOnlyCookie = otherOnly.cookie;
-}, CONTAINER_TIMEOUT_MS);
+}, STORAGE_CONTAINER_TIMEOUT_MS);
 
 afterAll(async () => {
   await auth.app.close();

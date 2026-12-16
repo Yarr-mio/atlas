@@ -17,8 +17,8 @@ import {
   startTestDatabase,
   type TestDatabase,
 } from './support/test-database.ts';
+import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
-const CONTAINER_TIMEOUT_MS = 120_000;
 const SERVER = 'server';
 const PHONE = { x: 0, y: 0, width: 390, height: 844 };
 const BOX = { x: 24, y: 612, width: 292, height: 44 };

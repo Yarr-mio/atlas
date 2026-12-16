@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TrashExpiry } from '@/modules/trash/trash-expiry.service.ts';
 import { TEST_KIND, TrashFixture } from './support/trash-fixture.ts';
+import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
-const CONTAINER_TIMEOUT_MS = 120_000;
 const DAY_MS = 86_400_000;
 
 let f: TrashFixture;
