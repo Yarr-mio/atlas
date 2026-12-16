@@ -14,12 +14,16 @@ const ASSETS = { ws: 'acme', projectKey: 'ATLAS' };
 const FRAME = { x: 0, y: 0, width: 300, height: 400 };
 const BUTTON = { x: 40, y: 300, width: 200, height: 44 };
 const IMAGE = { x: 40, y: 60, width: 100, height: 100 };
-/** 프레임 오른쪽 밖으로 삐져나온 자식(프레임이 자른다) */
-const OVERFLOW = { x: 260, y: 200, width: 100, height: 40 };
+/** 프레임 안 프레임(내보낼 프레임 기준) */
+const INNER = { x: 40, y: 180, width: 120, height: 80 };
+/** 안쪽 프레임 오른쪽 밖으로 삐져나온 자식(안쪽 프레임 기준). 안쪽 프레임 가장자리에서 잘려야 한다 */
+const OVERFLOW = { x: 60, y: 20, width: 120, height: 40 };
+/** 안쪽 프레임 가장자리에서 안 · 밖으로 떨어진 거리(px) */
+const EDGE_GAP = 10;
 /** 프레임 위에 겹친 최상위 메모(프레임 자식이 아니라 그리지 않는다) */
 const MEMO = { x: 10, y: 10, width: 50, height: 50 };
 /** 프레임 안 자식이 없는 자리(노드 기준 px) */
-const FRAME_EMPTY_SPOT = { x: 150, y: 260 };
+const FRAME_EMPTY_SPOT = { x: 220, y: 120 };
 const RGB_RED = [255, 0, 0];
 const RGB_GREEN = [0, 255, 0];
 const RGB_BLUE = [0, 0, 255];
@@ -49,9 +53,15 @@ function seed(doc: Y.Doc) {
   });
   updateScreenNode(doc, button, { fill: RED, strokeWidth: 0 });
   addNode(doc, { type: 'image', parent: frame, rect: IMAGE, asset: ASSET_ID });
+  const inner = addNode(doc, {
+    type: 'frame',
+    parent: frame,
+    rect: INNER,
+    name: '안쪽 프레임',
+  });
   const overflow = addNode(doc, {
     type: 'rectangle',
-    parent: frame,
+    parent: inner,
     rect: OVERFLOW,
   });
   updateScreenNode(doc, overflow, { fill: RED, strokeWidth: 0 });
@@ -122,6 +132,21 @@ async function rightClick(
     .click({ button: 'right', position });
 }
 
+/** 이미지 파일 주소가 url인 화면 설계를 연다 */
+async function openWithImage(url: string) {
+  stubApi((call) =>
+    call.path === `${ASSETS_PATH}/${ASSET_ID}`
+      ? { body: { url, expiresAt: new Date().toISOString() } }
+      : {},
+  );
+  const { screen, seeded } = await renderCollabDesignCanvas(seed, ['a'], {
+    assets: ASSETS,
+  });
+  const scope = screen.getByTestId('a');
+  await waitForNode(scope.element(), seeded.frame);
+  return { scope, seeded };
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -129,18 +154,8 @@ afterEach(() => {
 describe('디자인 캔버스 PNG 내보내기 (CV-33 · AC-PE-35)', () => {
   useViewport(VIEWPORT);
 
-  it('노드 우클릭 메뉴 `PNG로 내보내기`는 그룹 · 프레임에서만 켜지고, 프레임을 내보내면 프레임 크기 PNG가 내려받아진다. 이미지 · 도형은 화면과 같고 프레임 밖 · 다른 레이어는 없다', async () => {
-    const url = await blueImageUrl();
-    stubApi((call) =>
-      call.path === `${ASSETS_PATH}/${ASSET_ID}`
-        ? { body: { url, expiresAt: new Date().toISOString() } }
-        : {},
-    );
-    const { screen, seeded } = await renderCollabDesignCanvas(seed, ['a'], {
-      assets: ASSETS,
-    });
-    const scope = screen.getByTestId('a');
-    await waitForNode(scope.element(), seeded.frame);
+  it('노드 우클릭 메뉴 `PNG로 내보내기`는 그룹 · 프레임에서만 켜지고, 프레임을 내보내면 프레임 크기 PNG가 내려받아진다. 이미지 · 도형은 화면과 같고 프레임 안 프레임이 자식을 자르고 다른 레이어는 없다', async () => {
+    const { scope, seeded } = await openWithImage(await blueImageUrl());
     const files = catchDownload();
     await rightClick(scope, seeded.button, { x: 10, y: 10 });
     await expect.element(exportItem()).toBeDisabled();
@@ -162,6 +177,9 @@ describe('디자인 캔버스 PNG 내보내기 (CV-33 · AC-PE-35)', () => {
     expect(png.at(BUTTON.x + BUTTON.width / 2, BUTTON.y + 20)).toEqual(RGB_RED);
     expect(png.at(IMAGE.x + IMAGE.width / 2, IMAGE.y + 50)).toEqual(RGB_BLUE);
     expect(png.at(MEMO.x + 20, MEMO.y + 20)).toEqual(RGB_WHITE);
-    expect(png.at(FRAME.width - 20, OVERFLOW.y + 20)).toEqual(RGB_RED);
+    const innerRight = INNER.x + INNER.width;
+    const overflowY = INNER.y + OVERFLOW.y + OVERFLOW.height / 2;
+    expect(png.at(innerRight - EDGE_GAP, overflowY)).toEqual(RGB_RED);
+    expect(png.at(innerRight + EDGE_GAP, overflowY)).toEqual(RGB_WHITE);
   });
 });

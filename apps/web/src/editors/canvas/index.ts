@@ -53,6 +53,12 @@ export {
   type ParentRelativeNode,
 } from '@/editors/canvas/lib/node-box';
 export {
+  type ClipRect,
+  type LayerArea,
+  type LayerBox,
+  layerAreas,
+} from '@/editors/canvas/lib/layer-clip';
+export {
   PANEL_SECTION,
   PANEL_SECTION_TITLE,
 } from '@/editors/canvas/lib/panel-section';

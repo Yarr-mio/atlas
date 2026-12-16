@@ -1,5 +1,6 @@
 import { screenDescendants, type ScreenNodeView } from '@polaris/doc-model';
 import { SCREEN_CONTAINER_TYPES, ScreenNodeType } from '@polaris/schema';
+import { type ClipRect, type LayerBox, layerAreas } from '@/editors/canvas';
 
 /** 내보낼 그림 기준 영역(px, 내보낼 노드 왼쪽 위 = 0,0) */
 export interface SceneRect {
@@ -27,65 +28,50 @@ export interface ExportScene {
 export const isExportable = (node: ScreenNodeView | undefined): boolean =>
   node !== undefined && SCREEN_CONTAINER_TYPES.has(node.type);
 
-function intersect(a: SceneRect | null, b: SceneRect): SceneRect {
-  if (!a) {
-    return b;
-  }
-  const x = Math.max(a.x, b.x);
-  const y = Math.max(a.y, b.y);
+const sceneRect = (clip: ClipRect | undefined): SceneRect | null =>
+  clip
+    ? {
+        x: clip.left,
+        y: clip.top,
+        width: Math.max(0, clip.right - clip.left),
+        height: Math.max(0, clip.bottom - clip.top),
+      }
+    : null;
+
+/** 화면 캔버스(toCanvasNodes)와 같은 레이어 상자. 내보낼 노드가 0,0 최상위다 */
+function layerBox(node: ScreenNodeView, rootId: string): LayerBox {
+  const root = node.id === rootId;
   return {
-    x,
-    y,
-    width: Math.max(0, Math.min(a.x + a.width, b.x + b.width) - x),
-    height: Math.max(0, Math.min(a.y + a.height, b.y + b.height) - y),
+    id: node.id,
+    x: root ? 0 : node.x,
+    y: root ? 0 : node.y,
+    width: node.width,
+    height: node.height,
+    ...(root || node.parent === null ? {} : { parent: node.parent }),
+    ...(node.type === ScreenNodeType.enum.frame ? { clipsChildren: true } : {}),
   };
 }
 
-/** 자식이 받는 자르기 영역: 부모가 프레임이면 부모 영역과 겹친 곳, 아니면 부모가 받은 그대로 */
-function childClip(
-  parent: ScreenNodeView | undefined,
-  origin: { x: number; y: number },
-  inherited: SceneRect | null,
-): SceneRect | null {
-  return parent?.type === ScreenNodeType.enum.frame
-    ? intersect(inherited, {
-        ...origin,
-        width: parent.width,
-        height: parent.height,
-      })
-    : inherited;
-}
-
 /**
- * 노드와 모든 하위를 그릴 목록으로. 화면처럼 프레임은 자식을 자기 영역으로 자르고, 내보낼 노드 밖은 그림 크기가 자른다.
- * nodes는 selectScreenNodes 순서(부모가 자식보다 앞 = 그리는 순서). 그룹 · 프레임이 아니면 null
+ * 노드와 모든 하위를 그릴 목록으로. 자르기 영역은 화면과 같은 계산(layerAreas)이라 프레임이 자식을 자기 영역으로 자르고,
+ * 내보낼 노드 밖은 그림 크기가 자른다. nodes는 selectScreenNodes 순서(부모가 자식보다 앞 = 그리는 순서). 그룹 · 프레임이 아니면 null
  */
 export function exportScene(
   nodes: readonly ScreenNodeView[],
   rootId: string,
 ): ExportScene | null {
-  const byId = new Map(nodes.map((node) => [node.id, node]));
-  const root = byId.get(rootId);
+  const root = nodes.find((node) => node.id === rootId);
   if (!root || !isExportable(root)) {
     return null;
   }
   const inside = screenDescendants(nodes, rootId);
-  const placed = new Map<string, { x: number; y: number }>([
-    [rootId, { x: 0, y: 0 }],
-  ]);
-  const clips = new Map<string, SceneRect | null>([[rootId, null]]);
-  const items: SceneItem[] = [{ node: root, x: 0, y: 0, clip: null }];
-  for (const node of nodes) {
-    const parent = node.parent;
-    const origin = parent === null ? undefined : placed.get(parent);
-    if (!inside.has(node.id) || parent === null || !origin) {
-      continue;
-    }
-    const at = { x: origin.x + node.x, y: origin.y + node.y };
-    const clip = childClip(byId.get(parent), origin, clips.get(parent) ?? null);
-    placed.set(node.id, at);
-    clips.set(node.id, clip);
-    items.push({ node, ...at, clip });
-  }
+  const drawn = nodes.filter(
+    (node) => node.id === rootId || inside.has(node.id),
+  );
+  const areas = layerAreas(drawn.map((node) => layerBox(node, rootId)));
+  const items = drawn.flatMap((node) => {
+    const area = areas.get(node.id);
+    return area ? [{ node, ...area.origin, clip: sceneRect(area.clip) }] : [];
+  });
   return { root, items };
 }
