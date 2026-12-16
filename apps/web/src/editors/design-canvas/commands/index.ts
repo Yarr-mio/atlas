@@ -6,3 +6,4 @@ export {
   type DesignCommandsInput,
   useDesignCommands,
 } from '@/editors/design-canvas/commands/hooks/use-design-commands';
+export { pastePlace } from '@/editors/design-canvas/commands/lib/paste-place';

@@ -66,7 +66,7 @@ describe('디자인 캔버스 빈 화면 · 프레임 추가 (CV-E · CV-2 · AC
     ).toEqual(['레이어 열']);
     await expect
       .element(scope.getByRole('button', { name: 'UI 에셋' }))
-      .toBeDisabled();
+      .toBeEnabled();
     await expect
       .element(scope.getByRole('button', { name: '미리보기' }))
       .toBeDisabled();
