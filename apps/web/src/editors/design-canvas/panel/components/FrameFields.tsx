@@ -1,9 +1,6 @@
 import type { ScreenNodeView } from '@polaris/doc-model';
 import { SizeFields } from '@/editors/design-canvas/panel/components/SizeFields';
-import {
-  PANEL_SECTION,
-  PANEL_SECTION_TITLE,
-} from '@/editors/design-canvas/panel/components/PanelSections';
+import { PANEL_SECTION, PANEL_SECTION_TITLE } from '@/editors/canvas';
 import { useScreenWriter } from '@/editors/design-canvas/panel/hooks/use-screen-writer';
 import {
   CUSTOM_SIZE,

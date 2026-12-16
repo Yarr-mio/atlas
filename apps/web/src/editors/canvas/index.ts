@@ -45,6 +45,10 @@ export {
   textStyle,
 } from '@/editors/canvas/lib/design-style';
 export { boxCenter, visibleCenter } from '@/editors/canvas/lib/box-center';
+export {
+  PANEL_SECTION,
+  PANEL_SECTION_TITLE,
+} from '@/editors/canvas/lib/panel-section';
 export { useCanvasFocus } from '@/editors/canvas/hooks/use-canvas-focus';
 export type {
   CanvasBox,
