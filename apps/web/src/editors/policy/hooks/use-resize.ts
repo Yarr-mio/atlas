@@ -1,4 +1,10 @@
-import { type PointerEvent, useCallback, useState } from 'react';
+import {
+  type PointerEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 /** 표 카드 루트 표시. 캔버스 배율을 잴 때 쓴다 */
 export const CARD_ATTRIBUTE = 'data-policy-card';
@@ -29,15 +35,22 @@ function scaleOf(element: Element): number {
 }
 
 /**
- * 열 너비 · 행 높이 끌기(POL-26). 끄는 동안은 화면에만 보이고, 놓을 때 문서에 한 번 쓴다
+ * 열 너비 · 행 높이 끌기(POL-26). 끄는 동안은 화면에만 보이고, 놓을 때 문서에 한 번 쓴다.
+ * 포인터 취소(pointercancel)는 쓰지 않고 끝낸다. 끄는 중에 화면에서 빠지면 리스너만 뗀다
  */
 export function useResize() {
   const [preview, setPreview] = useState<ResizePreview | null>(null);
+  const detach = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const active = detach;
+    return () => active.current?.();
+  }, []);
 
   const start = useCallback(
     (event: PointerEvent<HTMLElement>, input: ResizeStart) => {
       event.preventDefault();
       event.stopPropagation();
+      detach.current?.();
       const scale = scaleOf(event.currentTarget);
       const along = (e: { clientX: number; clientY: number }) =>
         input.axis === ResizeAxis.Width ? e.clientX : e.clientY;
@@ -49,17 +62,27 @@ export function useResize() {
         );
       const move = (e: globalThis.PointerEvent) =>
         setPreview({ id: input.id, size: sizeAt(e) });
-      const up = (e: globalThis.PointerEvent) => {
+      const remove = () => {
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', cancel);
+        detach.current = null;
+      };
+      const cancel = () => {
+        remove();
         setPreview(null);
+      };
+      const up = (e: globalThis.PointerEvent) => {
+        cancel();
         const size = sizeAt(e);
         if (size !== input.size) {
           input.commit(size);
         }
       };
+      detach.current = remove;
       window.addEventListener('pointermove', move);
       window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', cancel);
     },
     [],
   );

@@ -21,7 +21,7 @@ function px(value: number): string {
 }
 
 /**
- * 본문 이미지(PRD-12 · 13). 정렬 · 너비는 노드 속성, 오른쪽 아래 손잡이를 끌면 너비가 바뀐다.
+ * 본문 이미지(PRD-12 · 13). 정렬 · 너비는 노드 속성, 오른쪽 아래 손잡이를 끌면 너비가 바뀐다(포인터 취소면 그대로).
  * 문단 사이로 끌어 옮기기는 노드의 draggable(ProseMirror)이 한다
  */
 export class ImageView implements NodeView {
@@ -30,6 +30,8 @@ export class ImageView implements NodeView {
   private readonly img: HTMLImageElement;
   private readonly handle: HTMLElement;
   private node: Node;
+  /** 손잡이를 끄는 중이면 그 리스너를 떼는 함수 */
+  private stopResize: (() => void) | null = null;
 
   constructor(
     node: Node,
@@ -91,6 +93,7 @@ export class ImageView implements NodeView {
 
   destroy(): void {
     this.handle.removeEventListener('pointerdown', this.startResize);
+    this.stopResize?.();
   }
 
   private render(): void {
@@ -101,6 +104,7 @@ export class ImageView implements NodeView {
 
   private readonly startResize = (event: PointerEvent): void => {
     event.preventDefault();
+    this.stopResize?.();
     const startX = event.clientX;
     const startWidth = this.img.getBoundingClientRect().width;
     const maxWidth = this.dom.clientWidth;
@@ -116,10 +120,19 @@ export class ImageView implements NodeView {
       );
       this.img.style.width = px(width);
     };
-    const onUp = () => {
+    const stop = () => {
       this.handle.removeEventListener('pointermove', onMove);
       this.handle.removeEventListener('pointerup', onUp);
+      this.handle.removeEventListener('pointercancel', onCancel);
       this.dom.draggable = true;
+      this.stopResize = null;
+    };
+    const onCancel = () => {
+      stop();
+      this.render();
+    };
+    const onUp = () => {
+      stop();
       const pos = this.getPos();
       if (pos !== undefined) {
         this.view.dispatch(
@@ -131,7 +144,9 @@ export class ImageView implements NodeView {
         );
       }
     };
+    this.stopResize = stop;
     this.handle.addEventListener('pointermove', onMove);
     this.handle.addEventListener('pointerup', onUp);
+    this.handle.addEventListener('pointercancel', onCancel);
   };
 }
