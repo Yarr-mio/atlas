@@ -2,6 +2,7 @@ import { updateScreenNode } from '@polaris/doc-model';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Locator, page, userEvent } from 'vitest/browser';
 import type * as Y from 'yjs';
+import { missingImagesMessage } from '@/editors/design-canvas/export/hooks/use-png-export';
 import { addNode } from '@/editors/design-canvas/testing/add-node';
 import { waitForNode } from '@/editors/design-canvas/testing/canvas-pointer';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
@@ -10,6 +11,8 @@ import { useViewport } from '@/shared/testing/viewport';
 import { ASSET_ID, ASSETS_PATH } from '@/shared/testing/fake-assets';
 
 const VIEWPORT = { width: 1280, height: 1000 };
+/** 그림으로 못 읽는 파일 주소(CORS · 만료와 같은 결과) */
+const BROKEN_IMAGE_URL = 'data:image/png;base64,AAAA';
 const ASSETS = { ws: 'acme', projectKey: 'ATLAS' };
 const FRAME = { x: 0, y: 0, width: 300, height: 400 };
 const BUTTON = { x: 40, y: 300, width: 200, height: 44 };
@@ -181,5 +184,23 @@ describe('디자인 캔버스 PNG 내보내기 (CV-33 · AC-PE-35)', () => {
     const overflowY = INNER.y + OVERFLOW.y + OVERFLOW.height / 2;
     expect(png.at(innerRight - EDGE_GAP, overflowY)).toEqual(RGB_RED);
     expect(png.at(innerRight + EDGE_GAP, overflowY)).toEqual(RGB_WHITE);
+    expect(page.getByRole('alert').elements()).toEqual([]);
+  });
+
+  it('이미지 파일을 못 읽으면 자리 표시로 넣어 PNG는 내려받고, "이미지 N개를 읽지 못해…" 안내를 띄운다', async () => {
+    const { scope, seeded } = await openWithImage(BROKEN_IMAGE_URL);
+    const files = catchDownload();
+    await rightClick(scope, seeded.frame, FRAME_EMPTY_SPOT);
+    await exportItem().click();
+
+    await vi.waitFor(() => expect(files).toHaveLength(1));
+    const notice = page.getByRole('alert');
+    await expect.element(notice).toHaveTextContent(missingImagesMessage(1));
+    const png = await pixelsOf(files[0]!.blob);
+    expect(png.at(IMAGE.x + IMAGE.width / 2, IMAGE.y + 50)).not.toEqual(
+      RGB_BLUE,
+    );
+    await notice.getByRole('button').click();
+    await expect.element(notice).not.toBeInTheDocument();
   });
 });
