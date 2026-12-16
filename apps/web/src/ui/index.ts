@@ -32,5 +32,7 @@ export type {
   SettingsTableProps,
   TableColumn,
 } from '@/ui/SettingsTable';
+export { Skeleton } from '@/ui/Skeleton';
+export type { SkeletonProps } from '@/ui/Skeleton';
 export { Toast } from '@/ui/Toast';
 export type { ToastAction, ToastProps, ToastTone } from '@/ui/Toast';

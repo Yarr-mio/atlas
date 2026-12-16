@@ -3,19 +3,27 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import type * as Y from 'yjs';
+import { ConnectionStatus } from '@/shared/collab';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import { stubShellApi } from '@/shared/testing/fake-shell';
 import { OWNER_SHELL, renderAt, routerAt } from '@/routes/testing/render-route';
 
-const collab = vi.hoisted(() => ({ unsynced: 0 }));
+const collab = vi.hoisted(() => ({
+  unsynced: 0,
+  holdSync: false,
+  waiting: [] as Array<() => void>,
+  providers: [] as FakeProviderOptions[],
+}));
 
 interface FakeProviderOptions {
   document: Y.Doc;
+  onSynced: (data: { state: boolean }) => void;
+  onStatus: (data: { status: ConnectionStatus }) => void;
   onUnsyncedChanges: (data: { number: number }) => void;
 }
 
 /**
- * 서버 없이 문서 연결을 흉내 낸다. 저장 안 된 변경 수를 정해 보낼 수 있다.
+ * 서버 없이 문서 연결을 흉내 낸다. 저장 안 된 변경 수를 정해 보낼 수 있고, 받기를 멈춰 둘 수 있다.
  * 받은 문서에는 PRD · IA · 흐름 첫 내용을 넣어 둔다(종류마다 자기 부분만 읽는다)
  */
 vi.mock('@hocuspocus/provider', async (importOriginal) => {
@@ -27,14 +35,24 @@ vi.mock('@hocuspocus/provider', async (importOriginal) => {
 
     constructor(options: FakeProviderOptions) {
       const { document } = options;
-      model.ensureSchemaVersion(document);
-      model.seedPrd(document, {
-        product: '알림톡',
-        author: '민석',
-        writtenOn: '2026-12-15',
-      });
-      model.seedIa(document, '알림톡');
-      model.seedFlow(document);
+      collab.providers.push(options);
+      const sync = () => {
+        model.ensureSchemaVersion(document);
+        model.seedPrd(document, {
+          product: '알림톡',
+          author: '민석',
+          writtenOn: '2026-12-15',
+        });
+        model.seedIa(document, '알림톡');
+        model.seedFlow(document);
+        options.onStatus({ status: original.WebSocketStatus.Connected });
+        options.onSynced({ state: true });
+      };
+      if (collab.holdSync) {
+        collab.waiting.push(sync);
+      } else {
+        queueMicrotask(sync);
+      }
       const { unsynced } = collab;
       if (unsynced > 0) {
         queueMicrotask(() => options.onUnsyncedChanges({ number: unsynced }));
@@ -45,6 +63,18 @@ vi.mock('@hocuspocus/provider', async (importOriginal) => {
   }
   return { ...original, HocuspocusProvider: FakeProvider };
 });
+
+const releaseSync = () => {
+  for (const sync of collab.waiting.splice(0)) {
+    sync();
+  }
+};
+
+const setStatus = (status: ConnectionStatus) => {
+  for (const provider of collab.providers) {
+    provider.onStatus({ status });
+  }
+};
 
 const KIND_LABELS = ['PRD', 'IA', '정책 정의표', '사용자 흐름', '화면 설계'];
 const PENDING_NOTICE = '이 문서의 편집 화면은 아직 준비 중입니다.';
@@ -71,6 +101,9 @@ const EDITOR_MARK: Readonly<Record<string, (screen: Locator) => Locator>> = {
 
 beforeEach(() => {
   collab.unsynced = 0;
+  collab.holdSync = false;
+  collab.waiting = [];
+  collab.providers = [];
   stubShellApi(OWNER_SHELL, readProjects(fakeProjects()));
 });
 
@@ -179,5 +212,117 @@ describe('화면 설계 보기 탭 (C-3 · 0절 주소)', () => {
       .element(screen.getByRole('heading', { level: 1, name: 'IA' }))
       .toBeVisible();
     expect(screen.getByRole('tablist').query()).toBeNull();
+  });
+});
+
+describe('문서 내용을 받는 동안 (C+10)', () => {
+  const PLANNING = '/w/polaris/p/ATLAS/planning';
+  const LOADING = '편집 화면을 불러오는 중입니다.';
+  const EMPTY_POLICY = '아직 정책 표가 없습니다';
+  const EMPTY_FLOW = '아래 도구 모음에서 단계를 골라 캔버스에 놓으세요';
+  const SCREENS_SKELETON = '화면 설계를 불러오는 중';
+  const GIVE_UP_TIMEOUT_MS = 3000;
+  const SETTLE_MS = 500;
+
+  const openHeld = async (path: string, heading: string) => {
+    collab.holdSync = true;
+    const rendered = await renderAt(path);
+    await expect
+      .element(
+        rendered.screen.getByRole('heading', { level: 1, name: heading }),
+      )
+      .toBeVisible();
+    return rendered;
+  };
+
+  it('정책 정의표: 받는 동안 빈 안내 없이 빈 캔버스, 0.5초 전엔 로딩 없음 · 넘으면 로딩, 받으면 빈 안내', async () => {
+    const { screen } = await openHeld(`${PLANNING}/policy`, '정책 정의표');
+    expect(screen.getByText(LOADING).query()).toBeNull();
+    expect(
+      screen.getByRole('heading', { name: EMPTY_POLICY }).query(),
+    ).toBeNull();
+
+    await expect.element(screen.getByText(LOADING)).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: EMPTY_POLICY }).query(),
+    ).toBeNull();
+
+    releaseSync();
+    await expect
+      .element(screen.getByRole('heading', { name: EMPTY_POLICY }))
+      .toBeVisible();
+    expect(screen.getByText(LOADING).query()).toBeNull();
+  });
+
+  it.each(['PRD', 'IA', '사용자 흐름'])(
+    '%s: 받는 동안 빈 안내 없이 비어 있고 오래 걸리면 로딩, 받으면 내용이 보인다',
+    async (label) => {
+      const kind = { PRD: 'prd', IA: 'ia', '사용자 흐름': 'flow' }[label];
+      const { screen } = await openHeld(`${PLANNING}/${kind}`, label);
+      await expect.element(screen.getByText(LOADING)).toBeVisible();
+      await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+      await expect.element(screen.getByText(LOADING)).toBeVisible();
+      expect(screen.getByText(EMPTY_FLOW).query()).toBeNull();
+      expect(EDITOR_MARK[label]!(screen.locator).query()).toBeNull();
+
+      releaseSync();
+      await expect.element(EDITOR_MARK[label]!(screen.locator)).toBeVisible();
+      expect(screen.getByText(LOADING).query()).toBeNull();
+    },
+  );
+
+  it('화면 설계 스토리보드: 받는 동안 스켈레톤, 받은 뒤 비었으면 빈 안내', async () => {
+    const { screen } = await openHeld(`${PLANNING}/screens`, '화면 설계');
+    await expect
+      .element(screen.getByRole('status', { name: SCREENS_SKELETON }))
+      .toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: EMPTY_STORYBOARD }).query(),
+    ).toBeNull();
+
+    releaseSync();
+    await expect
+      .element(screen.getByRole('heading', { name: EMPTY_STORYBOARD }))
+      .toBeVisible();
+    expect(
+      screen.getByRole('status', { name: SCREENS_SKELETON }).query(),
+    ).toBeNull();
+  });
+
+  it('화면 설계 디자인 캔버스: 받는 동안 스켈레톤, 받은 뒤 비었으면 빈 안내', async () => {
+    const { screen } = await openHeld(
+      `${PLANNING}/screens?view=canvas`,
+      '화면 설계',
+    );
+    await expect
+      .element(screen.getByRole('status', { name: SCREENS_SKELETON }))
+      .toBeVisible();
+    expect(screen.getByText('아직 프레임이 없습니다').query()).toBeNull();
+
+    releaseSync();
+    await expect
+      .element(screen.getByText('아직 프레임이 없습니다'))
+      .toBeVisible();
+  });
+
+  it('한 번 받은 뒤 다시 연결 중이면 내용을 그대로 보인다', async () => {
+    const { screen } = await renderAt(`${PLANNING}/flow`);
+    const start = EDITOR_MARK['사용자 흐름']!(screen.locator);
+    await expect.element(start).toBeVisible();
+
+    setStatus(ConnectionStatus.Disconnected);
+    setStatus(ConnectionStatus.Connecting);
+    await expect.element(start).toBeVisible();
+    expect(screen.getByText(LOADING).query()).toBeNull();
+  });
+
+  it('받기 전에 연결이 끊기면 끊김 토스트와 같은 시간 뒤 편집기를 보인다(로딩에 갇히지 않음)', async () => {
+    const { screen } = await openHeld(`${PLANNING}/policy`, '정책 정의표');
+    setStatus(ConnectionStatus.Disconnected);
+    await expect
+      .element(screen.getByRole('heading', { name: EMPTY_POLICY }), {
+        timeout: GIVE_UP_TIMEOUT_MS,
+      })
+      .toBeVisible();
   });
 });
