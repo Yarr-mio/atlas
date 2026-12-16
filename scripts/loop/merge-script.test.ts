@@ -51,3 +51,23 @@ describe('merge.sh 리뷰 확인', () => {
     expect(REQUIRE_REVIEW).not.toContain('blocked');
   });
 });
+
+const WAIT_FOR_CI = MERGE_SCRIPT.slice(
+  MERGE_SCRIPT.indexOf('wait_for_ci() {'),
+  MERGE_SCRIPT.indexOf('release_lock() {'),
+);
+
+describe('merge.sh 필수 검사', () => {
+  it('E2E(e2e 작업)도 필수 검사로 기다린다', () => {
+    expect(MERGE_SCRIPT).toContain(
+      'REQUIRED_CHECKS=(check pr-meta gitleaks e2e)',
+    );
+  });
+
+  it('새 필수 검사가 없는 커밋(그 검사 전에 갈라진 PR)은 시간 초과까지 기다리지 않고 브랜치를 업데이트한다', () => {
+    expect(MERGE_SCRIPT).toMatch(/missing\) missing=1 ;;/);
+    expect(WAIT_FOR_CI).toMatch(
+      /stale\)\n\s+if ! is_up_to_date "\$sha"; then[\s\S]*update_branch "\$sha"/,
+    );
+  });
+});
