@@ -240,6 +240,7 @@ export {
   updateScreenNode,
 } from './screens-commands.ts';
 export {
+  previewStartFrame,
   type ScreenClick,
   screenClickAction,
   screenFrameOf,

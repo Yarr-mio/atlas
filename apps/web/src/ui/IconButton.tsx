@@ -2,13 +2,15 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cx } from '@/ui/cx';
 import { FOCUS_RING } from '@/ui/focus';
 
-export type IconButtonVariant = 'secondary' | 'ghost';
+export type IconButtonVariant = 'secondary' | 'ghost' | 'inverse';
 export type IconButtonSize = 'sm' | 'md';
 
 const VARIANT_CLASS: Record<IconButtonVariant, string> = {
-  secondary: 'border border-border bg-surface hover:bg-surface-hover',
+  secondary: 'border border-border bg-surface text-icon hover:bg-surface-hover',
   ghost:
-    'hover:bg-surface-hover aria-pressed:bg-accent-subtle aria-pressed:text-icon-accent',
+    'text-icon hover:bg-surface-hover aria-pressed:bg-accent-subtle aria-pressed:text-icon-accent',
+  /** 어두운 바탕(surface-inverse) 위 */
+  inverse: 'text-icon-inverse hover:bg-text-inverse/10',
 };
 
 const SIZE_CLASS: Record<IconButtonSize, string> = {
@@ -44,7 +46,7 @@ export function IconButton({
       title={label}
       aria-pressed={selected}
       className={cx(
-        'inline-flex shrink-0 items-center justify-center rounded-control text-icon disabled:cursor-not-allowed disabled:text-text-disabled',
+        'inline-flex shrink-0 items-center justify-center rounded-control disabled:cursor-not-allowed disabled:text-text-disabled',
         FOCUS_RING,
         VARIANT_CLASS[variant],
         SIZE_CLASS[size],
