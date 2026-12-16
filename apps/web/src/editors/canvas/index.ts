@@ -59,6 +59,7 @@ export { useCanvasFocus } from '@/editors/canvas/hooks/use-canvas-focus';
 export type {
   CanvasBox,
   CanvasView,
+  CanvasViewport,
 } from '@/editors/canvas/hooks/use-canvas-view';
 export {
   ColorField,

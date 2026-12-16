@@ -1,4 +1,4 @@
-import { ChevronRight, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { PANEL_SECTION, PANEL_SECTION_TITLE } from '@/editors/canvas';
 import { Button } from '@/ui';
@@ -37,24 +37,6 @@ export function PendingSection({ title, note, action }: PendingSectionProps) {
         </Button>
       )}
     </section>
-  );
-}
-
-/** 접힌 연결 명세 절의 자리(10절, W07-05가 채운다) */
-export function PendingLinkSpec() {
-  return (
-    <details className="group border-t border-border-subtle">
-      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
-        <ChevronRight
-          aria-hidden
-          className="size-4 text-icon transition-transform group-open:rotate-90"
-        />
-        <span className={PANEL_SECTION_TITLE}>연결 명세</span>
-      </summary>
-      <p className="px-4 pb-4 text-body-sm text-text-tertiary">
-        연결 명세는 아직 준비 중입니다.
-      </p>
-    </details>
   );
 }
 

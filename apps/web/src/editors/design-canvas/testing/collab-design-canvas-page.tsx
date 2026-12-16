@@ -30,6 +30,8 @@ export interface CollabDesignCanvasPageProps {
   /** 이미지를 올릴 프로젝트(CV-4 테스트) */
   assets?: AssetTarget;
   box?: PageBox;
+  /** 밖에서 연 노드(SP-11 테스트) */
+  specFocus?: string | null;
 }
 
 /**
@@ -42,6 +44,7 @@ export function CollabDesignCanvasPage({
   onSynced,
   assets,
   box = PAGE_BOX,
+  specFocus = null,
 }: CollabDesignCanvasPageProps) {
   const { doc, connection, awareness } = useCollabDocument(
     documentId,
@@ -62,6 +65,7 @@ export function CollabDesignCanvasPage({
           <DesignCanvasEditor
             doc={doc}
             undoOrigin={undoOrigin}
+            specFocus={specFocus}
             {...(assets ? { assets } : {})}
           />
         </CollabAwarenessProvider>

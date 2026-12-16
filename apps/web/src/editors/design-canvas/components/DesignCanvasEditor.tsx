@@ -28,7 +28,13 @@ import {
 import { useDesignSelection } from '@/editors/design-canvas/hooks/use-design-selection';
 import { LayerPanel } from '@/editors/design-canvas/layers';
 import { toCanvasNodes } from '@/editors/design-canvas/lib/canvas-nodes';
-import { ScreenPanel, ScreenPanelContext } from '@/editors/design-canvas/panel';
+import {
+  LinkedSpecContext,
+  ScreenPanel,
+  ScreenPanelContext,
+  useLinkedSpec,
+} from '@/editors/design-canvas/panel';
+import type { LinkedSpecValue } from '@/editors/design-canvas/panel/linked-spec';
 import {
   SelectionLayer,
   type SelectionLayerProps,
@@ -50,6 +56,8 @@ export interface DesignCanvasEditorProps {
   undoOrigin: UndoOrigin;
   /** 이미지를 올리고 보여 줄 프로젝트(CV-4). 없으면 이미지를 넣지 않고 자리만 그린다 */
   assets?: AssetTarget;
+  /** 밖(흐름 단계 등)에서 연 노드. 바뀔 때마다 그 노드를 골라 연결 명세를 펼친다(SP-11). 마지막 값만 따른다 */
+  specFocus?: string | null;
 }
 
 const renderNode = (id: string) => <ScreenNode id={id} />;
@@ -164,6 +172,7 @@ interface EditorPanelProps {
   nodes: readonly ScreenNodeView[];
   /** 하나만 고른 노드. 없으면 패널을 닫는다 */
   node: ScreenNodeView | undefined;
+  linkedSpec: LinkedSpecValue;
   onClose: () => void;
 }
 
@@ -173,6 +182,7 @@ function EditorPanel({
   undoOrigin,
   nodes,
   node,
+  linkedSpec,
   onClose,
 }: EditorPanelProps) {
   const panel = useMemo(
@@ -181,13 +191,16 @@ function EditorPanel({
   );
   return node ? (
     <ScreenPanelContext value={panel}>
-      <ScreenPanel node={node} onClose={onClose} />
+      <LinkedSpecContext value={linkedSpec}>
+        <ScreenPanel node={node} onClose={onClose} />
+      </LinkedSpecContext>
     </ScreenPanelContext>
   ) : null;
 }
 
 /** 편집기 상태: 문서 노드 · 함께 쓰는 선택 · 도구 · 편집 명령 · 고르기(끄는 중 미리보기) */
-function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
+function useDesignEditor(props: DesignCanvasEditorProps) {
+  const { doc, undoOrigin, assets, specFocus = null } = props;
   const nodes = useDocSelector(doc, selectScreenNodes);
   const byId = useMemo(
     () => new Map(nodes.map((node) => [node.id, node])),
@@ -227,8 +240,15 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
     select: selection.selectOne,
     viewRef,
   });
+  const linkedSpec = useLinkedSpec({
+    nodes,
+    ...selection,
+    viewRef,
+    focus: specFocus,
+  });
   return {
     nodes,
+    linkedSpec,
     byId,
     selection,
     tools,
@@ -288,6 +308,7 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
         node={
           selection.onlyId === null ? undefined : byId.get(selection.onlyId)
         }
+        linkedSpec={editor.linkedSpec}
         onClose={() => selection.selectOne(null)}
       />
       <DesignCommandOverlays

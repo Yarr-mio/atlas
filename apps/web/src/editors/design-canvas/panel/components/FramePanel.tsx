@@ -3,11 +3,11 @@ import { FrameDescriptionSection } from '@/editors/design-canvas/panel/component
 import { FrameFields } from '@/editors/design-canvas/panel/components/FrameFields';
 import {
   PanelSummary,
-  PendingLinkSpec,
   PendingRelated,
   PendingSection,
 } from '@/editors/design-canvas/panel/components/PanelSections';
 import { screenTitle } from '@/editors/design-canvas/panel/lib/screen-title';
+import { LinkedSpecSection } from '@/editors/design-canvas/panel/linked-spec';
 import { RightPanel } from '@/shared/right-panel';
 
 export interface FramePanelProps {
@@ -30,7 +30,7 @@ export function FramePanel({ frame, onClose }: FramePanelProps) {
       <FrameFields frame={frame} />
       <FrameDescriptionSection key={frame.id} frame={frame} />
       <PendingRelated />
-      <PendingLinkSpec />
+      <LinkedSpecSection node={frame} />
     </RightPanel>
   );
 }

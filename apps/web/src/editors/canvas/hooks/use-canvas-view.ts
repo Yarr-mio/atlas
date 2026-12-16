@@ -24,6 +24,13 @@ export interface CanvasBox {
   readonly height: number;
 }
 
+/** 화면 시점: 옮긴 거리(화면 px)와 배율 */
+export interface CanvasViewport {
+  readonly x: number;
+  readonly y: number;
+  readonly zoom: number;
+}
+
 /** 편집기가 캔버스 밖(예: 새 표 이름 창)에서 화면을 읽고 옮길 때 쓰는 손잡이 */
 export interface CanvasView {
   /** 지금 화면에 보이는 영역(캔버스 좌표) */
@@ -34,6 +41,10 @@ export interface CanvasView {
   reveal(box: CanvasBox): void;
   /** 화면 좌표(clientX · clientY) → 캔버스 좌표(예: 끌어 놓은 자리) */
   toCanvasPoint(client: CanvasPoint): CanvasPoint;
+  /** 지금 시점(위치 · 확대). 나중에 restore로 돌아온다 */
+  viewport(): CanvasViewport;
+  /** 저장해 둔 시점으로 돌아간다 */
+  restore(viewport: CanvasViewport): void;
 }
 
 const contains = (outer: CanvasBox, inner: CanvasBox): boolean =>
@@ -61,6 +72,9 @@ export function useCanvasView(ref: Ref<CanvasView> | undefined): void {
       visibleBox,
       toCanvasPoint: (client) => flow.screenToFlowPosition(client),
       nodeBoxes: (fallback) => canvasNodeBoxes(flow.getNodes(), fallback),
+      viewport: () => flow.getViewport(),
+      restore: (viewport) =>
+        void flow.setViewport(viewport, { duration: FOCUS_DURATION_MS }),
       reveal: (box) => {
         if (contains(visibleBox(), box)) {
           return;
