@@ -1,0 +1,19 @@
+{
+  "name": "@polaris/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright install chromium --only-shell && playwright test",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@polaris/config": "workspace:*",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
+    "eslint": "^10.0.0",
+    "pg": "^8.23.1",
+    "typescript": "~6.0.3"
+  }
+}

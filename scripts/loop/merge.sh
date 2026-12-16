@@ -14,7 +14,9 @@ set -euo pipefail
 PR="${1:?사용: scripts/loop/merge.sh <PR 번호>}"
 REPO="${POLARIS_REPO:-Yarr-mio/atlas}"
 LOCK_DIR="${POLARIS_LOOP_DIR:-$HOME/.config/polaris-loop}/merge.lock"
-REQUIRED_CHECKS=(check pr-meta gitleaks)
+REQUIRED_CHECKS=(check pr-meta gitleaks e2e)
+# REQUIRED_CHECKS 중 ci.yml 작업. 이것이 끝났는데 다른 ci.yml 검사가 없으면 그 검사 전 커밋이다
+CI_WORKFLOW_CHECK=check
 POLL_SECONDS=20
 CI_TIMEOUT_SECONDS=3600
 LOCK_RETRY_SECONDS=30
@@ -39,14 +41,17 @@ check_result() {
     --jq '[.check_runs[]] | sort_by(.started_at) | last | (.conclusion // .status) // "missing"'
 }
 
-# 필수 검사 셋의 상태: green(모두 success) · red(하나라도 실패) · pending
+# 필수 검사 셋의 상태: green(모두 success) · red(하나라도 실패) · pending ·
+# stale(같은 ci 워크플로의 check가 끝나 success인데 없는 검사가 있다 = 그 검사를 더하기 전 main에서 갈라진 커밋).
+# 막 push해 검사가 아직 생기지 않은 head는 check도 없으므로 pending으로 기다린다
 checks_state() {
-  local sha="$1" name result state=green
+  local sha="$1" name result state=green missing=0 ci_done=0
   for name in "${REQUIRED_CHECKS[@]}"; do
     result=$(check_result "$sha" "$name")
     case "$result" in
-      success) ;;
-      queued | in_progress | pending | waiting | requested | missing) state=pending ;;
+      success) [[ "$name" == "$CI_WORKFLOW_CHECK" ]] && ci_done=1 ;;
+      missing) missing=1 ;;
+      queued | in_progress | pending | waiting | requested) state=pending ;;
       *)
         log "필수 검사 '$name' = $result (sha ${sha:0:7})"
         echo red
@@ -54,7 +59,15 @@ checks_state() {
         ;;
     esac
   done
+  if ((missing)); then
+    [[ "$state" == green ]] && ((ci_done)) && state=stale || state=pending
+  fi
   echo "$state"
+}
+
+update_branch() {
+  gh api -X PUT "repos/$REPO/pulls/$PR/update-branch" -f expected_head_sha="$1" >/dev/null ||
+    blocked "브랜치 업데이트 실패(충돌일 수 있다). git merge origin/main으로 풀고 push한 뒤 다시 부른다."
 }
 
 # 1. CI가 끝날 때까지 기다린다(잠금 없이).
@@ -69,6 +82,12 @@ wait_for_ci() {
       red)
         log "CI 실패. 고쳐서 push한 뒤 다시 부른다. (gh pr checks $PR)"
         exit 1
+        ;;
+      stale)
+        if ! is_up_to_date "$sha"; then
+          log "새 필수 검사가 없는 커밋(그 검사 전 main에서 갈라짐) → 브랜치 업데이트 후 CI를 다시 기다린다."
+          update_branch "$sha"
+        fi
         ;;
     esac
     ((waited >= CI_TIMEOUT_SECONDS)) && blocked "CI가 ${CI_TIMEOUT_SECONDS}초 안에 끝나지 않았다."
@@ -116,8 +135,7 @@ main() {
       log "main보다 뒤처짐 → 브랜치 업데이트 후 CI를 다시 기다린다."
       release_lock
       trap - EXIT
-      gh api -X PUT "repos/$REPO/pulls/$PR/update-branch" -f expected_head_sha="$sha" >/dev/null ||
-        blocked "브랜치 업데이트 실패(충돌일 수 있다). git merge origin/main으로 풀고 push한 뒤 다시 부른다."
+      update_branch "$sha"
       sleep "$POLL_SECONDS"
       continue
     fi

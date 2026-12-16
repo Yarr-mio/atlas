@@ -39,6 +39,68 @@ jobs:
           TURBO_SCM_BASE: origin/${{ github.base_ref }}
       - run: pnpm check:repo
 
+  # 실제 앱(웹 + API + Postgres)을 띄워 디자인 캔버스 단축키를 확인한다(e2e/, Playwright)
+  # 작업 전체가 3분을 넘어(W08-fix8 측정 3분 12초) PR에서 바뀐 파일이 모두 앱 실행과 무관한 곳일 때만 단계를 건너뛴다.
+  # 웹은 main.tsx에서 모든 편집기를 정적으로 불러와 다른 편집기 · API도 캔버스 화면에 닿으므로 포함 목록이 아니라 제외 목록을 쓴다.
+  # main push는 늘 돈다. 작업째 건너뛰면 결과가 skipped라 merge.sh가 실패로 읽으므로 단계만 건너뛰어 success로 남긴다
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: polaris
+          POSTGRES_PASSWORD: polaris
+          POSTGRES_DB: polaris
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U polaris"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgresql://polaris:polaris@localhost:5432/polaris
+      E2E_DATABASE_URL: postgresql://polaris:polaris@localhost:5432/polaris
+      # 앱 실행 · E2E에 쓰이지 않는 파일: 문서 · 단위/브라우저 테스트 · API 통합 테스트 · 레포 스크립트 · 에이전트 설정 · git 훅 · PR 템플릿 · pr-meta
+      E2E_SKIP_PATTERN: '^(docs/|scripts/|apps/api/test/|\.claude/|\.githooks/|\.github/(pull_request_template\.md|workflows/pr-meta\.yml)$)|\.md$|\.test\.tsx?$'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      # PR 체크아웃은 main 위 merge 커밋이라 첫 부모와 비교하면 이 PR이 바꾼 파일이다
+      - id: scope
+        if: github.event_name == 'pull_request'
+        name: 앱에 닿는 변경 확인
+        run: |
+          if git diff --name-only HEAD^1 HEAD | grep -qvE "$E2E_SKIP_PATTERN"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::바뀐 파일이 모두 문서 · 테스트 · 스크립트라 E2E를 건너뛴다(main push에서는 돈다)"
+          fi
+      - if: steps.scope.outputs.run != 'false'
+        uses: pnpm/action-setup@v6
+      - if: steps.scope.outputs.run != 'false'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.scope.outputs.run != 'false'
+        run: pnpm install --frozen-lockfile
+      - if: steps.scope.outputs.run != 'false'
+        run: pnpm --filter @polaris/api exec prisma migrate deploy
+      - if: steps.scope.outputs.run != 'false'
+        run: pnpm e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results
+          path: e2e/test-results
+          retention-days: 7
+
   gitleaks:
     name: gitleaks
     runs-on: ubuntu-latest

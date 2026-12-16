@@ -2,7 +2,7 @@
 
 ## 명령어
 
-pnpm dev | pnpm check (작업 끝에 반드시, 통과할 때까지) | pnpm test --filter <pkg> | pnpm db:migrate
+pnpm dev | pnpm check (작업 끝에 반드시, 통과할 때까지) | pnpm test --filter <pkg> | pnpm db:migrate | pnpm e2e (db:up · db:migrate 뒤)
 
 ## 구조
 
