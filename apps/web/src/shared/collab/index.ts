@@ -16,6 +16,10 @@ export {
   useCollabDocument,
 } from '@/shared/collab/use-collab-document';
 export {
+  type CollabReader,
+  useCollabReader,
+} from '@/shared/collab/use-collab-reader';
+export {
   type DocSelector,
   useDocSelector,
 } from '@/shared/collab/use-doc-selector';

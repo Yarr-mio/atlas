@@ -58,6 +58,14 @@ function parseSignal(payload: string): CollabSignal | null {
   }
 }
 
+export interface CollabSessionOptions {
+  /**
+   * 접속자로 알릴지(C-13). 끄면 awareness에 내 이름표를 싣지 않아 그 문서의 "함께 보는 팀원"에 보이지 않는다.
+   * 다른 문서 항목을 읽기만 할 때(예: 스토리보드가 PRD 요구사항을 읽음) 끈다
+   */
+  readonly announce?: boolean;
+}
+
 /** 문서 하나의 Y.Doc + Hocuspocus 연결. 연결 상태는 외부 스토어(useSyncExternalStore)로 읽는다 */
 export class CollabSession {
   readonly doc = new Y.Doc();
@@ -65,14 +73,20 @@ export class CollabSession {
   readonly presence = new CollabPresenceStore();
   private readonly url: string;
   private readonly documentId: string;
+  private readonly announce: boolean;
   private provider: HocuspocusProvider | null = null;
   private stopTrackingEditing: (() => void) | null = null;
   private state: CollabConnection = INITIAL;
   private readonly listeners = new Set<() => void>();
 
-  constructor(url: string, documentId: string) {
+  constructor(
+    url: string,
+    documentId: string,
+    { announce = true }: CollabSessionOptions = {},
+  ) {
     this.url = url;
     this.documentId = documentId;
+    this.announce = announce;
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -107,7 +121,7 @@ export class CollabSession {
       onUnsyncedChanges: ({ number }) => this.update({ pending: number > 0 }),
       onStateless: ({ payload }) => this.receive(payload),
     });
-    if (this.provider.awareness) {
+    if (this.provider.awareness && this.announce) {
       this.presence.attach(this.provider.awareness);
       this.stopTrackingEditing = trackEditing(this.provider.awareness);
     }
