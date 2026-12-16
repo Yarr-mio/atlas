@@ -19,7 +19,7 @@ packages/policy/src/actions.ts   역할 → 허용 액션 목록
 ```
 
 - **새 기능에 권한이 필요하면 `ACTIONS`에 액션을 추가하고 역할에 배정**한다(예: QA라면 `qa.*`). 서비스에서 `role === 'admin'`처럼 역할을 직접 비교하지 않는다.
-- REST: 컨트롤러가 세션(`SessionGuard`) → `WorkspaceAccessService.authorize(slug, userId, action)` → actor를 얻고 서비스에 넘긴다.
+- **권한 확인은 서비스 층 한 곳**에서 한다. 컨트롤러는 세션(`SessionGuard`)의 `userId`와 URL의 팀 주소만 넘기고, 서비스가 `WorkspaceAccess.actorFor(slug, userId)`(멤버십) 또는 `authorize(slug, userId, action)`(멤버십 + `can()`)로 actor를 얻는다. MCP · 협업 · SSE 어댑터도 같은 서비스를 부르므로 입구마다 판정이 같다.
 - 실시간 문서: `DocumentAccessService`가 연결할 때 판정한다. 편집 권한이 없으면 읽기 전용으로 연결된다.
 - 프론트는 서버가 내려 준 actor · 역할로 버튼을 숨기거나 끈다. 이것은 **보여 주기용**이고, 막는 것은 항상 서버다.
 

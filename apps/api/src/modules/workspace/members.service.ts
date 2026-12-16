@@ -18,11 +18,11 @@ import {
   type Change,
   RealtimeBus,
 } from '@/infra/realtime/index.ts';
+import { AuditTarget, recordAudit } from '@/modules/workspace/audit.service.ts';
 import {
-  AuditService,
-  AuditTarget,
-} from '@/modules/workspace/audit.service.ts';
-import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
+  WorkspaceAccess,
+  type WorkspaceActor,
+} from '@/modules/workspace/workspace-access.service.ts';
 
 type MemberClient = Pick<TenantClient, 'workspaceMember'>;
 
@@ -30,20 +30,21 @@ type MemberClient = Pick<TenantClient, 'workspaceMember'>;
 @Injectable()
 export class MembersService {
   private readonly db: Database;
-  private readonly audit: AuditService;
+  private readonly access: WorkspaceAccess;
   private readonly events: RealtimeBus;
 
   constructor(
     @Inject(Database) db: Database,
-    @Inject(AuditService) audit: AuditService,
+    @Inject(WorkspaceAccess) access: WorkspaceAccess,
     @Inject(RealtimeBus) events: RealtimeBus,
   ) {
     this.db = db;
-    this.audit = audit;
+    this.access = access;
     this.events = events;
   }
 
-  async list(actor: WorkspaceActor): Promise<Member[]> {
+  async list(userId: string, ws: string): Promise<Member[]> {
+    const actor = await this.access.actorFor(ws, userId);
     const rows = await this.db
       .tenant(actor.workspaceId)
       .workspaceMember.findMany({
@@ -60,10 +61,12 @@ export class MembersService {
   }
 
   async changeRole(
-    actor: WorkspaceActor,
+    actorUserId: string,
+    ws: string,
     userId: string,
     role: InviteRole,
   ): Promise<void> {
+    const actor = await this.access.authorize(ws, actorUserId, 'member.role');
     const changed = await this.db
       .tenant(actor.workspaceId)
       .$transaction(async (tx) => {
@@ -75,7 +78,7 @@ export class MembersService {
           where: { userId },
           data: { role },
         });
-        await this.audit.record(tx, {
+        await recordAudit(tx, {
           workspaceId: actor.workspaceId,
           actorUserId: actor.userId,
           action: AuditAction.MemberRoleChange,
@@ -91,11 +94,12 @@ export class MembersService {
     }
   }
 
-  async remove(actor: WorkspaceActor, userId: string): Promise<void> {
+  async remove(actorUserId: string, ws: string, userId: string): Promise<void> {
+    const actor = await this.access.authorize(ws, actorUserId, 'member.role');
     await this.db.tenant(actor.workspaceId).$transaction(async (tx) => {
       const target = await this.editableMember(tx, userId);
       await tx.workspaceMember.deleteMany({ where: { userId } });
-      await this.audit.record(tx, {
+      await recordAudit(tx, {
         workspaceId: actor.workspaceId,
         actorUserId: actor.userId,
         action: AuditAction.MemberRemove,

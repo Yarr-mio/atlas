@@ -10,19 +10,22 @@ import {
 import { AppError } from '@/common/errors/app-error.ts';
 import { Database, WorkspaceRole } from '@/infra/prisma/index.ts';
 import { RealtimeBus } from '@/infra/realtime/index.ts';
-import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
+import { WorkspaceAccess } from '@/modules/workspace/workspace-access.service.ts';
 
 /** 팀 만들기(A04) · 내 팀 목록(G01) · 팀 이름(F04 일반) */
 @Injectable()
 export class WorkspaceService {
   private readonly db: Database;
+  private readonly access: WorkspaceAccess;
   private readonly events: RealtimeBus;
 
   constructor(
     @Inject(Database) db: Database,
+    @Inject(WorkspaceAccess) access: WorkspaceAccess,
     @Inject(RealtimeBus) events: RealtimeBus,
   ) {
     this.db = db;
+    this.access = access;
     this.events = events;
   }
 
@@ -59,7 +62,8 @@ export class WorkspaceService {
     return { ...workspace, role: WorkspaceRole.owner };
   }
 
-  summary(actor: WorkspaceActor): WorkspaceSummary {
+  async summary(userId: string, ws: string): Promise<WorkspaceSummary> {
+    const actor = await this.access.actorFor(ws, userId);
     return {
       id: actor.workspaceId,
       slug: actor.slug,
@@ -69,9 +73,11 @@ export class WorkspaceService {
   }
 
   async rename(
-    actor: WorkspaceActor,
+    userId: string,
+    ws: string,
     input: UpdateWorkspaceInput,
   ): Promise<WorkspaceSummary> {
+    const actor = await this.access.authorize(ws, userId, 'workspace.settings');
     const workspace = await this.db.global.workspace.update({
       where: { id: actor.workspaceId },
       data: { name: input.name },

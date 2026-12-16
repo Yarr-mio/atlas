@@ -11,7 +11,7 @@ import type { TrashItem as TrashItemRow } from '@/infra/prisma/index.ts';
 import { auditLogAdded, RealtimeBus } from '@/infra/realtime/index.ts';
 import type { TrashClient, TrashTarget } from '@/modules/trash/trash-target.ts';
 import { TrashTargets } from '@/modules/trash/trash-targets.service.ts';
-import { AuditService } from '@/modules/workspace/audit.service.ts';
+import { recordAudit } from '@/modules/workspace/audit.service.ts';
 
 export interface TrashActor {
   workspaceId: string;
@@ -23,16 +23,13 @@ export interface TrashActor {
 @Injectable()
 export class TrashSteps {
   private readonly targets: TrashTargets;
-  private readonly audit: AuditService;
   private readonly events: RealtimeBus;
 
   constructor(
     @Inject(TrashTargets) targets: TrashTargets,
-    @Inject(AuditService) audit: AuditService,
     @Inject(RealtimeBus) events: RealtimeBus,
   ) {
     this.targets = targets;
-    this.audit = audit;
     this.events = events;
   }
 
@@ -82,7 +79,7 @@ export class TrashSteps {
     action: AuditAction,
     item: TrashItemRow,
   ): Promise<void> {
-    return this.audit.record(tx, {
+    return recordAudit(tx, {
       workspaceId: actor.workspaceId,
       actorUserId: actor.userId,
       action,
