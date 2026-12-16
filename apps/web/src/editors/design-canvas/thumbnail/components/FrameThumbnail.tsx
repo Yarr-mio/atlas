@@ -5,9 +5,11 @@ import {
 } from '@polaris/doc-model';
 import { ReactFlowProvider } from '@xyflow/react';
 import { useMemo } from 'react';
+import { pinName } from '@/editors/design-canvas/descriptions/lib/pin-name';
 import {
-  PIN_GAP,
-  PIN_STEP,
+  framePinPlaces,
+  PIN_MARK_CLASS,
+  pinMarkPosition,
 } from '@/editors/design-canvas/descriptions/lib/pin-place';
 import { DesignCanvasContext } from '@/editors/design-canvas/hooks/design-canvas-context';
 import {
@@ -19,10 +21,7 @@ import {
   fitScale,
   PreviewLayer,
 } from '@/editors/design-canvas/preview';
-import {
-  type ThumbnailBounds,
-  thumbnailPins,
-} from '@/editors/design-canvas/thumbnail/lib/thumbnail-layout';
+import type { ThumbnailBounds } from '@/editors/design-canvas/thumbnail/lib/thumbnail-layout';
 import type { AssetTarget } from '@/shared/asset-upload';
 
 /** 상자(카드 와이어프레임 칸)가 이미 여백을 가져 맞출 때 여백을 빼지 않는다 */
@@ -64,7 +63,7 @@ export function FrameThumbnail({
     [nodes],
   );
   const childrenOf = useMemo(() => childrenByParent(nodes), [nodes]);
-  const pins = thumbnailPins(nodes, descriptions, frame);
+  const pins = framePinPlaces(nodes, descriptions, frame);
   return (
     <div
       className="relative shrink-0"
@@ -87,12 +86,9 @@ export function FrameThumbnail({
         <button
           key={pin.description.id}
           type="button"
-          aria-label={`번호 핀 ${pinLabel(pin.number)}`}
-          className="absolute flex size-5 -translate-full items-center justify-center rounded-full bg-accent text-tiny font-semibold text-text-inverse"
-          style={{
-            left: pin.x * scale - PIN_GAP + pin.slot * PIN_STEP,
-            top: pin.y * scale - PIN_GAP,
-          }}
+          aria-label={pinName(frame, pin.number)}
+          className={PIN_MARK_CLASS}
+          style={pinMarkPosition(pin, scale)}
           onClick={() => onPin(pin.description)}
         >
           {pinLabel(pin.number)}
