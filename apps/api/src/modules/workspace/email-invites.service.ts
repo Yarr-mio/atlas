@@ -8,10 +8,7 @@ import { newRandomToken, sha256Hex } from '@/common/crypto/token.ts';
 import type { MailMessage } from '@/infra/mail/index.ts';
 import { Database, InviteKind } from '@/infra/prisma/index.ts';
 import { RealtimeBus } from '@/infra/realtime/index.ts';
-import {
-  AuditService,
-  AuditTarget,
-} from '@/modules/workspace/audit.service.ts';
+import { AuditTarget, recordAudit } from '@/modules/workspace/audit.service.ts';
 import {
   type Inviter,
   InviteMailer,
@@ -26,7 +23,10 @@ import {
   inviteNotFound,
   pendingInvite,
 } from '@/modules/workspace/pending-invite.ts';
-import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
+import {
+  WorkspaceAccess,
+  type WorkspaceActor,
+} from '@/modules/workspace/workspace-access.service.ts';
 
 interface CreatedEmailInvite {
   inviteId: string;
@@ -37,27 +37,29 @@ interface CreatedEmailInvite {
 @Injectable()
 export class EmailInvitesService {
   private readonly db: Database;
-  private readonly audit: AuditService;
+  private readonly access: WorkspaceAccess;
   private readonly mails: InviteMailer;
   private readonly events: RealtimeBus;
 
   constructor(
     @Inject(Database) db: Database,
-    @Inject(AuditService) audit: AuditService,
+    @Inject(WorkspaceAccess) access: WorkspaceAccess,
     @Inject(InviteMailer) mails: InviteMailer,
     @Inject(RealtimeBus) events: RealtimeBus,
   ) {
     this.db = db;
-    this.audit = audit;
+    this.access = access;
     this.mails = mails;
     this.events = events;
   }
 
   /** 같은 주소의 대기 중 초대는 끄고 새로 만든다(이전 토큰 무효). 이미 멤버인 주소는 건너뛴다 */
   async inviteEmails(
-    actor: WorkspaceActor,
+    userId: string,
+    ws: string,
     input: CreateEmailInvitesInput,
   ): Promise<void> {
+    const actor = await this.access.authorize(ws, userId, 'member.invite');
     const emails = [...new Set(input.emails)];
     const members = await this.db
       .tenant(actor.workspaceId)
@@ -82,7 +84,8 @@ export class EmailInvitesService {
     await this.mails.sendAll(created.map(({ mail }) => mail));
   }
 
-  async resend(actor: WorkspaceActor, inviteId: string): Promise<void> {
+  async resend(userId: string, ws: string, inviteId: string): Promise<void> {
+    const actor = await this.access.authorize(ws, userId, 'member.invite');
     const inviter = await this.inviterOf(actor);
     const mail = await this.db
       .tenant(actor.workspaceId)
@@ -99,7 +102,7 @@ export class EmailInvitesService {
             expiresAt: daysFrom(new Date(), EMAIL_INVITE_DAYS),
           },
         });
-        await this.audit.record(tx, {
+        await recordAudit(tx, {
           workspaceId: actor.workspaceId,
           actorUserId: actor.userId,
           action: AuditAction.InviteResend,
@@ -144,7 +147,7 @@ export class EmailInvitesService {
         invitedBy: actor.userId,
       },
     });
-    await this.audit.record(tx, {
+    await recordAudit(tx, {
       workspaceId: actor.workspaceId,
       actorUserId: actor.userId,
       action: AuditAction.InviteCreate,

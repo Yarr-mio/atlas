@@ -17,6 +17,9 @@ import { DocumentStoreService } from '@/modules/document/document-store.service.
 
 const UPGRADE = 'upgrade';
 const URL_BASE = 'http://collab.local';
+/** 협업 경로가 아닌 업그레이드 요청에 돌려주는 응답 */
+const NOT_FOUND_RESPONSE =
+  'HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n';
 
 function isCollabPath(request: IncomingMessage): boolean {
   return new URL(request.url ?? '/', URL_BASE).pathname === COLLAB_PATH;
@@ -28,6 +31,7 @@ export class CollabServer implements OnApplicationBootstrap, OnModuleDestroy {
   /** listen하지 않는다. 업그레이드 요청만 넘겨받아 Hocuspocus의 웹소켓 처리를 그대로 쓴다 */
   private readonly server: Server<CollabContext>;
   private readonly adapterHost: HttpAdapterHost;
+  private detach = (): void => {};
 
   constructor(
     @Inject(HttpAdapterHost) adapterHost: HttpAdapterHost,
@@ -51,10 +55,12 @@ export class CollabServer implements OnApplicationBootstrap, OnModuleDestroy {
   onApplicationBootstrap(): void {
     const http = this.adapterHost.httpAdapter.getHttpServer() as HttpServer;
     http.on(UPGRADE, this.upgrade);
+    this.detach = () => http.off(UPGRADE, this.upgrade);
   }
 
-  /** 열린 연결을 닫고 남은 저장을 끝낸다 */
+  /** 업그레이드 리스너를 떼고, 열린 연결을 닫고 남은 저장을 끝낸다 */
   async onModuleDestroy(): Promise<void> {
+    this.detach();
     await this.server.destroy();
   }
 
@@ -65,6 +71,8 @@ export class CollabServer implements OnApplicationBootstrap, OnModuleDestroy {
   ): void => {
     if (isCollabPath(request)) {
       this.server.httpServer.emit(UPGRADE, request, socket, head);
+      return;
     }
+    socket.end(NOT_FOUND_RESPONSE);
   };
 }

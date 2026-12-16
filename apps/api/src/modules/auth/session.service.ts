@@ -4,6 +4,7 @@ import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import { newRandomToken, sha256Hex } from '@/common/crypto/token.ts';
 import { DAY_MS, MINUTE_MS } from '@/common/time/durations.ts';
 import { Database } from '@/infra/prisma/index.ts';
+import { RevocationBus, RevocationKind } from '@/infra/realtime/index.ts';
 
 const SESSION_TTL_DAYS = 30;
 const TOUCH_INTERVAL_MINUTES = 5;
@@ -35,9 +36,14 @@ export function unauthenticated(
 @Injectable()
 export class SessionService {
   private readonly db: Database;
+  private readonly revocations: RevocationBus;
 
-  constructor(@Inject(Database) db: Database) {
+  constructor(
+    @Inject(Database) db: Database,
+    @Inject(RevocationBus) revocations: RevocationBus,
+  ) {
     this.db = db;
+    this.revocations = revocations;
   }
 
   async create(userId: string, userAgent: string | null): Promise<string> {
@@ -109,6 +115,7 @@ export class SessionService {
     if (count === 0) {
       throw notFoundError('로그인 기기를 찾을 수 없습니다.');
     }
+    this.revocations.revoke({ kind: RevocationKind.Session, sessionId });
   }
 
   /** 지금 기기만 남기고 끊는다 (F03 다른 모든 기기에서 로그아웃) */
@@ -116,11 +123,25 @@ export class SessionService {
     await this.db.global.session.deleteMany({
       where: { userId: current.userId, id: { not: current.sessionId } },
     });
+    this.revocations.revoke({
+      kind: RevocationKind.OtherSessions,
+      userId: current.userId,
+      keepSessionId: current.sessionId,
+    });
   }
 
   async revokeToken(token: string): Promise<void> {
-    await this.db.global.session.deleteMany({
+    const session = await this.db.global.session.findUnique({
       where: { idHash: sha256Hex(token) },
+      select: { id: true },
+    });
+    if (!session) {
+      return;
+    }
+    await this.db.global.session.deleteMany({ where: { id: session.id } });
+    this.revocations.revoke({
+      kind: RevocationKind.Session,
+      sessionId: session.id,
     });
   }
 }

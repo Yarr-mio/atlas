@@ -16,7 +16,6 @@ import {
   UpdateWorkspaceDto,
   WorkspaceSlugParamDto,
 } from '@/modules/workspace/dto.ts';
-import { WorkspaceAccess } from '@/modules/workspace/workspace-access.service.ts';
 import { WorkspaceService } from '@/modules/workspace/workspace.service.ts';
 
 /** 내 팀 목록(G01) · 팀 만들기(A04) · 팀 일반 설정(F04) */
@@ -24,14 +23,9 @@ import { WorkspaceService } from '@/modules/workspace/workspace.service.ts';
 @UseGuards(SessionGuard)
 export class WorkspacesController {
   private readonly workspaces: WorkspaceService;
-  private readonly access: WorkspaceAccess;
 
-  constructor(
-    @Inject(WorkspaceService) workspaces: WorkspaceService,
-    @Inject(WorkspaceAccess) access: WorkspaceAccess,
-  ) {
+  constructor(@Inject(WorkspaceService) workspaces: WorkspaceService) {
     this.workspaces = workspaces;
-    this.access = access;
   }
 
   @Get()
@@ -48,25 +42,19 @@ export class WorkspacesController {
   }
 
   @Get(':ws')
-  async get(
+  get(
     @CurrentSession() session: ActiveSession,
     @Param() params: WorkspaceSlugParamDto,
   ): Promise<WorkspaceSummary> {
-    const actor = await this.access.actorFor(params.ws, session.userId);
-    return this.workspaces.summary(actor);
+    return this.workspaces.summary(session.userId, params.ws);
   }
 
   @Patch(':ws')
-  async rename(
+  rename(
     @CurrentSession() session: ActiveSession,
     @Param() params: WorkspaceSlugParamDto,
     @Body() body: UpdateWorkspaceDto,
   ): Promise<WorkspaceSummary> {
-    const actor = await this.access.authorize(
-      params.ws,
-      session.userId,
-      'workspace.settings',
-    );
-    return this.workspaces.rename(actor, body);
+    return this.workspaces.rename(session.userId, params.ws, body);
   }
 }

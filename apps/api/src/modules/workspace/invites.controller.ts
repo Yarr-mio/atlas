@@ -21,10 +21,6 @@ import {
 } from '@/modules/workspace/dto.ts';
 import { EmailInvitesService } from '@/modules/workspace/email-invites.service.ts';
 import { InvitesService } from '@/modules/workspace/invites.service.ts';
-import {
-  type WorkspaceActor,
-  WorkspaceAccess,
-} from '@/modules/workspace/workspace-access.service.ts';
 
 /** 팀 설정 > 초대 (F05 · H04 · K04): 모두 member.invite */
 @Controller('workspaces/:ws')
@@ -32,24 +28,21 @@ import {
 export class InvitesController {
   private readonly invites: InvitesService;
   private readonly emailInvites: EmailInvitesService;
-  private readonly access: WorkspaceAccess;
 
   constructor(
     @Inject(InvitesService) invites: InvitesService,
     @Inject(EmailInvitesService) emailInvites: EmailInvitesService,
-    @Inject(WorkspaceAccess) access: WorkspaceAccess,
   ) {
     this.invites = invites;
     this.emailInvites = emailInvites;
-    this.access = access;
   }
 
   @Get('invites')
-  async overview(
+  overview(
     @CurrentSession() session: ActiveSession,
     @Param() params: WorkspaceSlugParamDto,
   ): Promise<InviteOverview> {
-    return this.invites.overview(await this.inviter(params.ws, session));
+    return this.invites.overview(session.userId, params.ws);
   }
 
   @Post('invites')
@@ -59,10 +52,7 @@ export class InvitesController {
     @Param() params: WorkspaceSlugParamDto,
     @Body() body: CreateEmailInvitesDto,
   ): Promise<void> {
-    await this.emailInvites.inviteEmails(
-      await this.inviter(params.ws, session),
-      body,
-    );
+    await this.emailInvites.inviteEmails(session.userId, params.ws, body);
   }
 
   @Post('invites/:id/resend')
@@ -71,10 +61,7 @@ export class InvitesController {
     @CurrentSession() session: ActiveSession,
     @Param() params: InviteParamDto,
   ): Promise<void> {
-    await this.emailInvites.resend(
-      await this.inviter(params.ws, session),
-      params.id,
-    );
+    await this.emailInvites.resend(session.userId, params.ws, params.id);
   }
 
   @Delete('invites/:id')
@@ -83,25 +70,15 @@ export class InvitesController {
     @CurrentSession() session: ActiveSession,
     @Param() params: InviteParamDto,
   ): Promise<void> {
-    await this.invites.revoke(
-      await this.inviter(params.ws, session),
-      params.id,
-    );
+    await this.invites.revoke(session.userId, params.ws, params.id);
   }
 
   @Post('invite-links')
-  async createLink(
+  createLink(
     @CurrentSession() session: ActiveSession,
     @Param() params: WorkspaceSlugParamDto,
     @Body() body: CreateInviteLinkDto,
   ): Promise<CreatedInviteLink> {
-    return this.invites.createLink(
-      await this.inviter(params.ws, session),
-      body,
-    );
-  }
-
-  private inviter(ws: string, session: ActiveSession): Promise<WorkspaceActor> {
-    return this.access.authorize(ws, session.userId, 'member.invite');
+    return this.invites.createLink(session.userId, params.ws, body);
   }
 }

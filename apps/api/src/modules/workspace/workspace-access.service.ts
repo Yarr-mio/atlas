@@ -22,34 +22,14 @@ export class WorkspaceAccess {
 
   /** 팀이 없거나 구성원이 아니면 같은 404 (다른 팀의 존재를 드러내지 않는다) */
   async actorFor(slug: string, userId: string): Promise<WorkspaceActor> {
-    const actor = await this.findActor(slug, userId);
-    if (!actor) {
+    const membership = await this.db.membership(slug, userId);
+    if (!membership) {
       throw notFoundError('팀을 찾을 수 없습니다.');
     }
-    return actor;
-  }
-
-  /** 팀이 없거나 구성원이 아니면 null */
-  async findActor(
-    slug: string,
-    userId: string,
-  ): Promise<WorkspaceActor | null> {
-    const workspace = await this.db.global.workspace.findUnique({
-      where: { slug },
-      select: {
-        id: true,
-        slug: true,
-        name: true,
-        members: { where: { userId }, select: { role: true } },
-      },
-    });
-    const membership = workspace?.members[0];
-    if (!workspace || !membership) {
-      return null;
-    }
+    const { workspace, role } = membership;
     return {
       workspaceId: workspace.id,
-      role: membership.role,
+      role,
       userId,
       slug: workspace.slug,
       name: workspace.name,

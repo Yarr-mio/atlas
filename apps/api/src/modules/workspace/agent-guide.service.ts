@@ -7,47 +7,38 @@ import {
 } from '@polaris/schema';
 import { Database } from '@/infra/prisma/index.ts';
 import { auditLogAdded, RealtimeBus } from '@/infra/realtime/index.ts';
-import {
-  AuditService,
-  AuditTarget,
-} from '@/modules/workspace/audit.service.ts';
-import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
+import { AuditTarget, recordAudit } from '@/modules/workspace/audit.service.ts';
+import { WorkspaceAccess } from '@/modules/workspace/workspace-access.service.ts';
 
 /** 팀 에이전트 지침 (F06, MCP M-6): 팀원 읽기, owner · admin 저장 */
 @Injectable()
 export class AgentGuideService {
   private readonly db: Database;
-  private readonly audit: AuditService;
+  private readonly access: WorkspaceAccess;
   private readonly events: RealtimeBus;
 
   constructor(
     @Inject(Database) db: Database,
-    @Inject(AuditService) audit: AuditService,
+    @Inject(WorkspaceAccess) access: WorkspaceAccess,
     @Inject(RealtimeBus) events: RealtimeBus,
   ) {
     this.db = db;
-    this.audit = audit;
+    this.access = access;
     this.events = events;
   }
 
-  async get(actor: WorkspaceActor): Promise<AgentGuide> {
-    const workspace = await this.db.global.workspace.findUniqueOrThrow({
-      where: { id: actor.workspaceId },
-      select: {
-        agentGuide: true,
-        agentGuideUpdatedAt: true,
-        agentGuideEditor: { select: { name: true } },
-      },
-    });
-    return {
-      content: workspace.agentGuide ?? '',
-      updatedBy: workspace.agentGuideEditor?.name ?? null,
-      updatedAt: workspace.agentGuideUpdatedAt?.toISOString() ?? null,
-    };
+  async get(userId: string, ws: string): Promise<AgentGuide> {
+    const actor = await this.access.actorFor(ws, userId);
+    return this.read(actor.workspaceId);
   }
 
   /** 이전 내용은 감사 로그 metadata에 남긴다 */
-  async update(actor: WorkspaceActor, content: string): Promise<AgentGuide> {
+  async update(
+    userId: string,
+    ws: string,
+    content: string,
+  ): Promise<AgentGuide> {
+    const actor = await this.access.authorize(ws, userId, 'workspace.settings');
     await this.db.tenant(actor.workspaceId).$transaction(async (tx) => {
       const before = await tx.workspace.findUniqueOrThrow({
         where: { id: actor.workspaceId },
@@ -61,7 +52,7 @@ export class AgentGuideService {
           agentGuideUpdatedAt: new Date(),
         },
       });
-      await this.audit.record(tx, {
+      await recordAudit(tx, {
         workspaceId: actor.workspaceId,
         actorUserId: actor.userId,
         action: AuditAction.AgentGuideUpdate,
@@ -80,6 +71,22 @@ export class AgentGuideService {
       },
       auditLogAdded(actor.workspaceId),
     );
-    return this.get(actor);
+    return this.read(actor.workspaceId);
+  }
+
+  private async read(workspaceId: string): Promise<AgentGuide> {
+    const workspace = await this.db.global.workspace.findUniqueOrThrow({
+      where: { id: workspaceId },
+      select: {
+        agentGuide: true,
+        agentGuideUpdatedAt: true,
+        agentGuideEditor: { select: { name: true } },
+      },
+    });
+    return {
+      content: workspace.agentGuide ?? '',
+      updatedBy: workspace.agentGuideEditor?.name ?? null,
+      updatedAt: workspace.agentGuideUpdatedAt?.toISOString() ?? null,
+    };
   }
 }

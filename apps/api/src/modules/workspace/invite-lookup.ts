@@ -7,7 +7,7 @@ export interface FoundInvite {
 }
 
 /**
- * 토큰 → 초대. 토큰만으로는 팀을 모르므로 전역 workspace에서 팀 id만 찾고, 초대 행은 그 팀 범위로 읽는다.
+ * 토큰 → 초대. 토큰만으로는 팀을 모르므로 팀 범위 밖에서 팀 id만 찾고, 초대 행은 그 팀 범위로 읽는다.
  * 로그인 판정(보관한 초대)과 초대 수락이 함께 쓴다.
  */
 export async function findInviteByToken(
@@ -15,15 +15,12 @@ export async function findInviteByToken(
   token: string,
 ): Promise<FoundInvite | null> {
   const tokenHash = sha256Hex(token);
-  const workspace = await db.global.workspace.findFirst({
-    where: { invites: { some: { tokenHash } } },
-    select: { id: true },
-  });
-  if (!workspace) {
+  const workspaceId = await db.inviteWorkspace(tokenHash);
+  if (workspaceId === null) {
     return null;
   }
   const invite = await db
-    .tenant(workspace.id)
+    .tenant(workspaceId)
     .workspaceInvite.findFirst({ where: { tokenHash } });
-  return invite ? { workspaceId: workspace.id, invite } : null;
+  return invite ? { workspaceId, invite } : null;
 }
