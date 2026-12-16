@@ -14,9 +14,15 @@ import {
   useDesignCommands,
 } from '@/editors/design-canvas/commands';
 import { ScreenNode } from '@/editors/design-canvas/components/ScreenNode';
+import {
+  ExportMenuItem,
+  ExportNotice,
+  usePngExport,
+} from '@/editors/design-canvas/export';
 import { DesignCanvasContext } from '@/editors/design-canvas/hooks/design-canvas-context';
 import {
   ImageUrlContext,
+  type ImageUrlResolver,
   useImageUrlResolver,
 } from '@/editors/design-canvas/hooks/image-url-context';
 import { useDesignSelection } from '@/editors/design-canvas/hooks/use-design-selection';
@@ -120,16 +126,21 @@ function EditorCanvas({
 
 interface EditorContextsProps {
   byId: ReadonlyMap<string, ScreenNodeView>;
-  assets: AssetTarget | undefined;
+  imageUrls: ImageUrlResolver | null;
   text: TextEditingValue;
   children: ReactNode;
 }
 
 /** 노드 · 이미지 주소 · 텍스트 고치기 문맥 */
-function EditorContexts({ byId, assets, text, children }: EditorContextsProps) {
+function EditorContexts({
+  byId,
+  imageUrls,
+  text,
+  children,
+}: EditorContextsProps) {
   return (
     <DesignCanvasContext value={byId}>
-      <ImageUrlContext value={useImageUrlResolver(assets)}>
+      <ImageUrlContext value={imageUrls}>
         <TextEditingContext value={text}>{children}</TextEditingContext>
       </ImageUrlContext>
     </DesignCanvasContext>
@@ -198,6 +209,12 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
     scope: scopeRef,
     duplicateMove: commands.duplicateMove,
   });
+  const imageUrls = useImageUrlResolver(assets);
+  const pngExport = usePngExport({
+    nodes,
+    selectedId: selection.onlyId,
+    resolveImage: imageUrls,
+  });
   return {
     nodes,
     byId,
@@ -205,6 +222,8 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
     tools,
     refs: { scopeRef, viewRef, pickerRef },
     commands,
+    imageUrls,
+    pngExport,
     ...selecting,
   };
 }
@@ -212,16 +231,21 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
 /**
  * 디자인 캔버스(CV · C05): 공통 캔버스 위에 레이어 트리를 그린다. 프레임 = 부모 노드(자식을 자른다),
  * 레이어 순서 = 겹침 순서. 왼쪽 레이어 열(CV-34) · 캔버스 · 오른쪽 패널이 같은 선택을 쓰고, 하나만 고르면
- * 오른쪽 패널(CV-30 · 31)이 열린다. 도구 · 그리기(tools/) · 레이어 열(layers/) · 패널(panel/)은 하위 폴더다
+ * 오른쪽 패널(CV-30 · 31)이 열린다. 도구 · 그리기(tools/) · 레이어 열(layers/) · 패널(panel/) · PNG 내보내기(export/)는
+ * 하위 폴더다
  */
 export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
-  const { doc, undoOrigin, assets } = props;
-  const { nodes, byId, selection, tools, refs, commands, ...selecting } =
+  const { doc, undoOrigin } = props;
+  const { nodes, byId, selection, tools, refs, commands, ...more } =
     useDesignEditor(props);
   const { scopeRef, viewRef, pickerRef } = refs;
-  const { shown, shownById, layer } = selecting;
+  const { imageUrls, pngExport, shown, shownById, layer } = more;
   return (
-    <EditorContexts byId={shownById} assets={assets} text={tools.text.context}>
+    <EditorContexts
+      byId={shownById}
+      imageUrls={imageUrls}
+      text={tools.text.context}
+    >
       <div ref={scopeRef} className="flex h-full">
         <LayerPanel
           doc={doc}
@@ -257,7 +281,11 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
       <DesignCommandOverlays
         commands={commands}
         selectedCount={selection.selectedIds.size}
+        menuNodeExtra={(close) => (
+          <ExportMenuItem exporter={pngExport} onClose={close} />
+        )}
       />
+      <ExportNotice exporter={pngExport} />
     </EditorContexts>
   );
 }

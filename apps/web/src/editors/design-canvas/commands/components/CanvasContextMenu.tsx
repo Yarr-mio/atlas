@@ -1,4 +1,10 @@
-import { type KeyboardEvent, type ToggleEvent, useEffect, useRef } from 'react';
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type ToggleEvent,
+  useEffect,
+  useRef,
+} from 'react';
 import { clipMemory } from '@/editors/design-canvas/commands/lib/clip-text';
 import {
   chordText,
@@ -134,6 +140,8 @@ export interface CanvasContextMenuProps {
   selectedCount: number;
   run: RunCommand;
   onClose: () => void;
+  /** 노드 위 메뉴 맨 아래 묶음(편집 명령이 아닌 항목, 예: PNG로 내보내기). close로 메뉴를 닫는다 */
+  nodeExtra?: (close: () => void) => ReactNode;
 }
 
 /** 우클릭 메뉴(CV-20): 편집 명령과 운영체제에 맞는 단축키 글자. 고를 수 없는 명령은 꺼 둔다 */
@@ -142,6 +150,7 @@ export function CanvasContextMenu({
   selectedCount,
   run,
   onClose,
+  nodeExtra,
 }: CanvasContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -184,6 +193,12 @@ export function CanvasContextMenu({
         selectedCount={selectedCount}
         onSelect={(command) => void act(command)}
       />
+      {at.onNode && nodeExtra && (
+        <>
+          <MenuSeparator />
+          {nodeExtra(onClose)}
+        </>
+      )}
     </div>
   );
 }
