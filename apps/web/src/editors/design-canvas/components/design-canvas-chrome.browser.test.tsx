@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type * as Y from 'yjs';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import { useViewport } from '@/shared/testing/viewport';
+import { overlaps } from '@/shared/testing/rect';
 
 /** 노트북 창(X2) */
 const VIEWPORT = { width: 1280, height: 800 };
@@ -26,9 +27,6 @@ function seed(doc: Y.Doc) {
     name: '신청 버튼',
   });
 }
-
-const overlaps = (a: DOMRect, b: DOMRect) =>
-  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 const inside = (outer: DOMRect, inner: DOMRect) =>
   inner.left >= outer.left &&

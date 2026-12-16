@@ -27,9 +27,6 @@ export const FIT_TOLERANCE = 4;
 export const APP_WIDTH_AT_1280 = 1024;
 
 /** 두 화면 사각형이 겹치는지 */
-export const overlaps = (a: DOMRect, b: DOMRect): boolean =>
-  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-
 interface EditorProps {
   doc: Y.Doc;
   width: number;

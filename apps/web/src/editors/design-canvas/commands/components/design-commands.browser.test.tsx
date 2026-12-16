@@ -8,7 +8,7 @@ import { isMacPlatform } from '@/editors/design-canvas/commands/lib/command-keys
 import {
   MEMO,
   openSelection,
-  TOLERANCE,
+  near,
   viewOf,
 } from '@/editors/design-canvas/selection/components/selection-fixture';
 import {
@@ -39,9 +39,6 @@ const menuItem = (name: string) =>
   page
     .getByRole('menu', { name: '편집 메뉴' })
     .getByRole('menuitem', { name: new RegExp(`^${name}`) });
-const near = (actual: number, expected: number) =>
-  expect(Math.abs(actual - expected)).toBeLessThan(TOLERANCE);
-
 /** 화면 점 → 지금 보기의 캔버스 점(React Flow 화면 변환을 거꾸로) */
 function canvasPointOf(scope: Locator, client: { x: number; y: number }) {
   const flow = scope.element().querySelector('.react-flow')!;

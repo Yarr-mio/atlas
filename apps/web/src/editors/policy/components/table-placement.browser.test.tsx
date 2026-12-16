@@ -10,6 +10,7 @@ import * as Y from 'yjs';
 import { PolicyEditor } from '@/editors/policy';
 import { useDocUndo } from '@/shared/undo';
 import { useViewport } from '@/shared/testing/viewport';
+import { overlaps } from '@/shared/testing/rect';
 
 const VIEWPORT = { width: 1280, height: 900 };
 const BOX = { width: 1200, height: 760 };
@@ -66,9 +67,6 @@ const within = (outer: DOMRect, inner: DOMRect, margin = 0): boolean =>
   inner.top >= outer.top + margin &&
   inner.right <= outer.right - margin &&
   inner.bottom <= outer.bottom - margin;
-
-const overlaps = (a: DOMRect, b: DOMRect): boolean =>
-  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 async function addTable(screen: Awaited<ReturnType<typeof render>>) {
   await screen.getByRole('button', { name: '표 추가' }).click();

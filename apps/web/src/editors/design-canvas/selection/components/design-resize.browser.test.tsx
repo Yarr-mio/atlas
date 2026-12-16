@@ -8,7 +8,7 @@ import {
   pointerAt,
   RECT_A,
   RECT_B,
-  TOLERANCE,
+  near,
   viewOf,
 } from '@/editors/design-canvas/selection/components/selection-fixture';
 import {
@@ -23,9 +23,6 @@ import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1400, height: 1000 };
 const GROW = { x: 40, y: 20 };
-
-const near = (actual: number, expected: number) =>
-  expect(Math.abs(actual - expected)).toBeLessThan(TOLERANCE);
 
 function handle(scope: Locator, name: string): Element {
   const element = scope

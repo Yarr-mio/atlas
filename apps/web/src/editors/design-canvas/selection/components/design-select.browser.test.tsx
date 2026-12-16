@@ -7,7 +7,7 @@ import {
   pointerAt,
   RECT_A,
   RECT_B,
-  TOLERANCE,
+  near,
   viewOf,
 } from '@/editors/design-canvas/selection/components/selection-fixture';
 import {
@@ -24,9 +24,6 @@ import { useViewport } from '@/shared/testing/viewport';
 const VIEWPORT = { width: 1400, height: 1000 };
 const MOVE = { x: 60, y: 40 };
 const GAP = 30;
-
-const near = (actual: number, expected: number) =>
-  expect(Math.abs(actual - expected)).toBeLessThan(TOLERANCE);
 
 describe('디자인 캔버스 고르기 (W06-05 · CV-10 · 11)', () => {
   useViewport(VIEWPORT);

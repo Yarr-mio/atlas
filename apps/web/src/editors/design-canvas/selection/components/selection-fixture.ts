@@ -14,6 +14,10 @@ export const ARROW = { x: 500, y: 200, width: 120, height: 60 };
 /** 배율 반올림 오차(캔버스 px) */
 export const TOLERANCE = 2;
 
+/** 값이 기대값과 TOLERANCE 안으로 같다 */
+export const near = (actual: number, expected: number) =>
+  expect(Math.abs(actual - expected)).toBeLessThan(TOLERANCE);
+
 export function seedSelection(doc: Y.Doc) {
   const frame = addNode(doc, {
     type: 'frame',

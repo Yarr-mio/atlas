@@ -12,12 +12,12 @@ import type * as Y from 'yjs';
 import { rowDropHandle } from '@/editors/policy/relations/lib/relation-connection';
 import { renderCollabPolicy } from '@/editors/policy/testing/collab-policy-page';
 import { useViewport } from '@/shared/testing/viewport';
+import { zoomPercent } from '@/editors/canvas/testing/zoom';
 
 const VIEWPORT = { width: 1440, height: 900 };
 const DRAG_STEPS = 10;
 /** 축소 배율 확인(결정 11): 이 배율 이하로 줄이되 단순 상자(LOD)보다는 크게 */
 const SMALL_ZOOM_PERCENT = 60;
-const ZOOM_PATTERN = /(\d+)%/;
 const MAX_ZOOM_OUT_CLICKS = 10;
 const NO_SHADOW = 'none';
 
@@ -68,9 +68,6 @@ function dropZoneOf(grid: Locator, rowId: string): Element {
   }
   return zone;
 }
-
-const zoomPercent = (output: Locator) =>
-  Number(ZOOM_PATTERN.exec(output.element().textContent)?.[1]);
 
 describe('정책 행 관계를 대상 행 전체에 놓기(POL-8 · 결정 11)', () => {
   useViewport(VIEWPORT);
@@ -125,12 +122,15 @@ describe('정책 행 관계를 대상 행 전체에 놓기(POL-8 · 결정 11)',
     const zoomOut = screen.getByRole('button', { name: '축소' });
     for (
       let clicks = 0;
-      clicks < MAX_ZOOM_OUT_CLICKS && zoomPercent(output) > SMALL_ZOOM_PERCENT;
+      clicks < MAX_ZOOM_OUT_CLICKS &&
+      zoomPercent(output.element()) > SMALL_ZOOM_PERCENT;
       clicks += 1
     ) {
       await zoomOut.click();
     }
-    expect(zoomPercent(output)).toBeLessThanOrEqual(SMALL_ZOOM_PERCENT);
+    expect(zoomPercent(output.element())).toBeLessThanOrEqual(
+      SMALL_ZOOM_PERCENT,
+    );
 
     await userEvent.dragAndDrop(
       start,
