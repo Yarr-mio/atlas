@@ -39,7 +39,8 @@ const DASH: Readonly<Record<FlowStrokeStyle, readonly number[]>> = {
   dashed: [DASH_ON, DASH_OFF],
   dotted: [DOT_ON, DOT_OFF],
 };
-const DEFAULT_STROKE_WIDTH = 1.5;
+/** 선 두께 칸이 비었을 때 테마 기본 선 두께(px) */
+export const DEFAULT_STROKE_WIDTH = 1.5;
 
 /** 값이 없는(undefined) 칸을 뺀 스타일. 빈 칸은 테마 기본을 따르게 한다 */
 export const definedStyle = (style: CSSProperties): CSSProperties =>

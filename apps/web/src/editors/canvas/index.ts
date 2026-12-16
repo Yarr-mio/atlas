@@ -41,6 +41,7 @@ export type {
 export {
   definedStyle,
   flowWebFont,
+  DEFAULT_STROKE_WIDTH,
   shapeStyle,
   textStyle,
 } from '@/editors/canvas/lib/design-style';

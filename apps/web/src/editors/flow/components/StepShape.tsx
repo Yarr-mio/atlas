@@ -1,6 +1,6 @@
 import type { FlowStepDesign, FlowStepType } from '@polaris/schema';
 import type { ReactNode } from 'react';
-import { shapeStyle } from '@/editors/canvas';
+import { DEFAULT_STROKE_WIDTH, shapeStyle } from '@/editors/canvas';
 import { cx } from '@/ui';
 
 /** 선 두께 절반만큼 안쪽에 그려 테두리가 잘리지 않게 한다 */
@@ -188,9 +188,9 @@ export function StepShape({
       aria-hidden
       width={width}
       height={height}
-      style={shapeStyle(design)}
+      style={{ strokeWidth: DEFAULT_STROKE_WIDTH, ...shapeStyle(design) }}
       className={cx(
-        'absolute inset-0 fill-surface stroke-[1.5]',
+        'absolute inset-0 fill-surface',
         highlighted
           ? 'stroke-canvas-connector-selected'
           : 'stroke-border-strong',

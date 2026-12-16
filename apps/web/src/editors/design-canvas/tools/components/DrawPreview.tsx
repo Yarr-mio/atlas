@@ -1,6 +1,6 @@
 import type { ScreenPoint } from '@polaris/doc-model';
 import type { ReactNode } from 'react';
-import { boxCenter } from '@/editors/canvas';
+import { boxCenter, DEFAULT_STROKE_WIDTH } from '@/editors/canvas';
 import { diamondPoints } from '@/editors/design-canvas/lib/diamond';
 import {
   MIN_STROKE_POINTS,
@@ -64,7 +64,8 @@ export function DrawPreview({
   return (
     <svg
       aria-hidden
-      className="pointer-events-none absolute inset-0 size-full fill-none stroke-canvas-selection stroke-[1.5]"
+      style={{ strokeWidth: DEFAULT_STROKE_WIDTH }}
+      className="pointer-events-none absolute inset-0 size-full fill-none stroke-canvas-selection"
     >
       {shapeOf(tool, { first, last, points })}
     </svg>

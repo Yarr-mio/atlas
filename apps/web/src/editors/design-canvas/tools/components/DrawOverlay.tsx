@@ -28,7 +28,7 @@ export function DrawOverlay({ tool, onGesture }: DrawOverlayProps) {
   return (
     <div
       data-testid="draw-overlay"
-      className="nodrag nopan absolute inset-0 z-[5] cursor-crosshair touch-none"
+      className="nodrag nopan absolute inset-0 z-canvas-overlay cursor-crosshair touch-none"
       {...handlers}
       onWheel={passWheel}
     >

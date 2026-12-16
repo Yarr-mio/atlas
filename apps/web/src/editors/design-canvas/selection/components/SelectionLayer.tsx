@@ -234,7 +234,7 @@ export function SelectionLayer({
   return (
     <div
       ref={layer}
-      className="pointer-events-none absolute inset-0 z-[5] overflow-hidden"
+      className="pointer-events-none absolute inset-0 z-canvas-overlay overflow-hidden"
     >
       {marquee && (
         <MarqueeView marquee={marquee} boxes={boxes} viewport={viewport} />
