@@ -13,3 +13,8 @@ export function ExportNotice({ exporter }: { exporter: PngExport }) {
     </div>
   ) : null;
 }
+
+/** 편집 메뉴 덮개 안내 자리(notice)에 넘길 내보내기 안내 */
+export const exportNotice = (exporter: PngExport) => (
+  <ExportNotice exporter={exporter} />
+);

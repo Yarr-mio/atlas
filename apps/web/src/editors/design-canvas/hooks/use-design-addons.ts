@@ -3,7 +3,11 @@ import type { RefObject } from 'react';
 import type * as Y from 'yjs';
 import type { CanvasView } from '@/editors/canvas';
 import { useUiAssets } from '@/editors/design-canvas/assets';
-import { usePngExport } from '@/editors/design-canvas/export';
+import {
+  exportMenuItems,
+  exportNotice,
+  usePngExport,
+} from '@/editors/design-canvas/export';
 import { useImageUrlResolver } from '@/editors/design-canvas/hooks/image-url-context';
 import type { AssetTarget } from '@/shared/asset-upload';
 import type { UndoOrigin } from '@/shared/undo';
@@ -45,5 +49,12 @@ export function useDesignAddons(
     setSelected: selection.setSelected,
     scope: refs.scopeRef,
   });
-  return { pngExport, insertAsset };
+  return {
+    insertAsset,
+    /** 편집 메뉴 덮개(DesignCommandOverlays)에 얹는 `PNG로 내보내기` 항목과 안내 */
+    commandOverlays: {
+      menuNodeExtra: exportMenuItems(pngExport),
+      notice: exportNotice(pngExport),
+    },
+  };
 }

@@ -9,11 +9,14 @@ export function DesignCommandOverlays({
   commands,
   selectedCount,
   menuNodeExtra,
+  notice,
 }: {
   commands: DesignCommands;
   selectedCount: number;
   /** 노드 위 우클릭 메뉴 맨 아래 묶음 */
   menuNodeExtra?: (close: () => void) => ReactNode;
+  /** 메뉴 항목이 띄우는 안내(예: PNG 내보내기 실패) */
+  notice?: ReactNode;
 }) {
   const { menu, shortcuts, run, pasteNotice } = commands;
   return (
@@ -39,6 +42,7 @@ export function DesignCommandOverlays({
           </Toast>
         </div>
       )}
+      {notice}
     </>
   );
 }
