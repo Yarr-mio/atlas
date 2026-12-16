@@ -1,9 +1,16 @@
 import {
+  previewStartFrame,
   type ScreenNodeView,
   selectScreenNodes,
   selectStoryboardFrames,
 } from '@polaris/doc-model';
-import { type ReactNode, type RefObject, useCallback, useMemo } from 'react';
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useMemo,
+  useState,
+} from 'react';
 import type * as Y from 'yjs';
 import { Canvas, type CanvasView } from '@/editors/canvas';
 import {
@@ -23,6 +30,7 @@ import { useDesignSelection } from '@/editors/design-canvas/hooks/use-design-sel
 import { LayerPanel } from '@/editors/design-canvas/layers';
 import { toCanvasNodes } from '@/editors/design-canvas/lib/canvas-nodes';
 import { ScreenPanel, ScreenPanelContext } from '@/editors/design-canvas/panel';
+import { FlowPreview, PreviewButton } from '@/editors/design-canvas/preview';
 import {
   SelectionLayer,
   type SelectionLayerProps,
@@ -66,6 +74,8 @@ interface EditorCanvasProps {
   viewRef: RefObject<CanvasView | null>;
   pickerRef: RefObject<HTMLInputElement | null>;
   commands: DesignCommands;
+  /** 오른쪽 위 `▶ 미리보기`(PV-1) */
+  preview: ReactNode;
 }
 
 /** 공통 캔버스 + 도구 화면. 레이어 열 · 패널과 같은 선택을 쓴다 */
@@ -80,6 +90,7 @@ function EditorCanvas({
   viewRef,
   pickerRef,
   commands,
+  preview,
 }: EditorCanvasProps) {
   const selectNodes = useCallback(() => toCanvasNodes(shown), [shown]);
   return (
@@ -104,9 +115,12 @@ function EditorCanvas({
               viewRef={viewRef}
               pickerRef={pickerRef}
               topBarExtra={
-                <ShortcutsButton
-                  onClick={() => commands.shortcuts.setOpen(true)}
-                />
+                <>
+                  {preview}
+                  <ShortcutsButton
+                    onClick={() => commands.shortcuts.setOpen(true)}
+                  />
+                </>
               }
             />
             {selectionLayer && <SelectionLayer {...selectionLayer} />}
@@ -212,7 +226,8 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
 /**
  * 디자인 캔버스(CV · C05): 공통 캔버스 위에 레이어 트리를 그린다. 프레임 = 부모 노드(자식을 자른다),
  * 레이어 순서 = 겹침 순서. 왼쪽 레이어 열(CV-34) · 캔버스 · 오른쪽 패널이 같은 선택을 쓰고, 하나만 고르면
- * 오른쪽 패널(CV-30 · 31)이 열린다. 도구 · 그리기(tools/) · 레이어 열(layers/) · 패널(panel/)은 하위 폴더다
+ * 오른쪽 패널(CV-30 · 31)이 열린다. 도구 · 그리기(tools/) · 레이어 열(layers/) · 패널(panel/) · 화면 흐름 미리보기(preview/)는
+ * 하위 폴더다
  */
 export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
   const { doc, undoOrigin, assets } = props;
@@ -220,6 +235,7 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
     useDesignEditor(props);
   const { scopeRef, viewRef, pickerRef } = refs;
   const { shown, shownById, layer } = selecting;
+  const [previewing, setPreviewing] = useState(false);
   return (
     <EditorContexts byId={shownById} assets={assets} text={tools.text.context}>
       <div ref={scopeRef} className="flex h-full">
@@ -243,6 +259,12 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
           viewRef={viewRef}
           pickerRef={pickerRef}
           commands={commands}
+          preview={
+            <PreviewButton
+              disabled={previewStartFrame(nodes) === null}
+              onClick={() => setPreviewing(true)}
+            />
+          }
         />
       </div>
       <EditorPanel
@@ -253,6 +275,11 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
           selection.onlyId === null ? undefined : byId.get(selection.onlyId)
         }
         onClose={() => selection.selectOne(null)}
+      />
+      <FlowPreview
+        open={previewing}
+        nodes={nodes}
+        onClose={() => setPreviewing(false)}
       />
       <DesignCommandOverlays
         commands={commands}
