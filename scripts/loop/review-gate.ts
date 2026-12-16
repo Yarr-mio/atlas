@@ -1,7 +1,7 @@
 // 리뷰를 통과하면 종료 코드 0, 아니면 막은 이유를 stdout에 남기고 1 (merge.sh가 종료 코드 3으로 바꾼다)
 import { execFileSync } from 'node:child_process';
 import {
-  type CommitInfo,
+  type CommitRange,
   latestVerdict,
   reviewFailure,
 } from './review-verdict.ts';
@@ -11,9 +11,8 @@ const FIRST_ARG_INDEX = 2;
 const BASE_BRANCH = 'main';
 const ANCESTOR_STATUSES = new Set(['ahead', 'identical']);
 
-interface CompareResult {
+interface CompareResult extends CommitRange {
   status: string;
-  commits: CommitInfo[];
 }
 
 const ghApi = (path: string, jq: string, paginate = false): string =>
@@ -38,7 +37,7 @@ function fetchCommentBodies(repo: string, pr: string): string[] {
 function compare(repo: string, base: string, head: string): CompareResult {
   const json = ghApi(
     `repos/${repo}/compare/${base}...${head}`,
-    '{status, commits: [.commits[] | {sha, parents: [.parents[].sha]}]}',
+    '{status, totalCommits: .total_commits, commits: [.commits[] | {sha, parents: [.parents[].sha], committer: .committer.login}]}',
   );
   return JSON.parse(json) as CompareResult;
 }
@@ -48,18 +47,16 @@ function commitsSince(
   repo: string,
   reviewed: string,
   head: string,
-): CommitInfo[] | undefined {
+): CommitRange | undefined {
   try {
     const result = compare(repo, reviewed, head);
-    return ANCESTOR_STATUSES.has(result.status) ? result.commits : undefined;
+    return ANCESTOR_STATUSES.has(result.status) ? result : undefined;
   } catch {
     return undefined;
   }
 }
 
-/** `git rev-list main..<head>`의 sha */
-const branchShas = (repo: string, head: string): Set<string> =>
-  new Set(compare(repo, BASE_BRANCH, head).commits.map((commit) => commit.sha));
+const NO_COMMITS: CommitRange = { commits: [], totalCommits: 0 };
 
 function main(): void {
   const [repo, pr, headSha] = process.argv.slice(FIRST_ARG_INDEX);
@@ -67,16 +64,18 @@ function main(): void {
     throw new Error('사용: node review-gate.ts <repo> <PR 번호> <head sha>');
   }
   const verdict = latestVerdict(fetchCommentBodies(repo, pr));
-  const commitsSinceReview =
+  const sinceReview =
     verdict?.approved === true && verdict.reviewedSha !== undefined
       ? commitsSince(repo, verdict.reviewedSha, headSha)
       : undefined;
   const failure = reviewFailure({
     verdict,
     headSha,
-    commitsSinceReview,
-    branchShas:
-      commitsSinceReview === undefined ? new Set() : branchShas(repo, headSha),
+    sinceReview,
+    branch:
+      sinceReview === undefined
+        ? NO_COMMITS
+        : compare(repo, BASE_BRANCH, headSha),
   });
   if (failure !== undefined) {
     console.log(failure);

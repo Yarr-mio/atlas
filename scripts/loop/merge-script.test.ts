@@ -29,6 +29,13 @@ describe('merge.sh 리뷰 확인', () => {
     expect(REQUIRE_REVIEW).toContain('node "$REVIEW_GATE" "$REPO" "$PR" "$1"');
   });
 
+  it('CI를 기다리기 전에도 리뷰를 한 번 확인한다', () => {
+    const mainBody = MERGE_SCRIPT.slice(MERGE_SCRIPT.indexOf('main() {'));
+    const precheckAt = mainBody.indexOf('require_review "$(head_sha)"');
+    expect(precheckAt).toBeGreaterThan(-1);
+    expect(precheckAt).toBeLessThan(mainBody.indexOf('wait_for_ci'));
+  });
+
   it('리뷰 미통과는 종료 코드 3으로 끝내고 loop:blocked 라벨을 붙이지 않는다', () => {
     expect(MERGE_SCRIPT).toContain('EXIT_REVIEW_NOT_PASSED=3');
     expect(REQUIRE_REVIEW).toContain('exit "$EXIT_REVIEW_NOT_PASSED"');

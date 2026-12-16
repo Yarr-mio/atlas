@@ -5,7 +5,9 @@
 # 리뷰 확인(review-gate.ts): 첫 줄이 '리뷰 판정:'인 마지막 PR 댓글이 아래 꼴이어야 한다.
 #   리뷰 판정: 통과
 #   검토 커밋: <sha 앞 7자리 이상>
-# 검토 커밋이 head이거나, 그 뒤 커밋이 모두 main 따라잡기 merge(부모 둘 중 하나가 main에 있음)여야 통과다.
+# 검토 커밋이 head이거나, 그 뒤 커밋이 모두 GitHub 브랜치 업데이트(update-branch)로 생긴 main 따라잡기 merge
+# (committer가 web-flow · 부모 둘 중 하나가 main)여야 통과다. 로컬에서 만든 merge는 충돌이 없어도 다시 리뷰받는다.
+# 한계: GitHub 웹 화면의 충돌 편집기로 만든 merge도 committer가 web-flow라 면제된다.
 # 종료 코드: 0 머지됨 · 1 CI 실패(고쳐서 다시 부른다) · 2 막힘(loop:blocked) · 3 리뷰 미통과(리뷰를 요청한다)
 set -euo pipefail
 
@@ -104,6 +106,7 @@ require_review() {
 
 main() {
   local sha
+  require_review "$(head_sha)" # 리뷰 없는 PR이 CI를 다 기다리지 않게 먼저 한 번 본다
   while true; do
     wait_for_ci
     acquire_lock
