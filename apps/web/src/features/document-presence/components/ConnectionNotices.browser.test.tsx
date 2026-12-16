@@ -7,6 +7,7 @@ import { type CollabConnection, ConnectionStatus } from '@/shared/collab';
 const SYNCED: CollabConnection = {
   status: ConnectionStatus.Connected,
   synced: true,
+  loaded: true,
   denied: null,
   storeRejected: null,
   pending: false,
