@@ -6,12 +6,19 @@ import {
   type Connection,
   ConnectionMode,
   type Edge,
+  type FitViewOptions,
   Panel,
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
 } from '@xyflow/react';
-import { type MouseEvent, type Ref, useCallback, useMemo } from 'react';
+import {
+  type MouseEvent,
+  type Ref,
+  useCallback,
+  useMemo,
+  useState,
+} from 'react';
 import {
   CANVAS_EDGE_TYPE,
   CANVAS_NODE_TYPE,
@@ -157,6 +164,16 @@ function useFlowProps(props: CanvasFlowProps) {
   return { flow, validate, edgeActions };
 }
 
+/** 처음 맞출 노드. React Flow는 처음 한 번만 읽어 첫 값을 그대로 둔다 */
+function useInitialFit(ids: readonly string[] | undefined): FitViewOptions {
+  const [options] = useState<FitViewOptions>(() =>
+    ids && ids.length > 0
+      ? { ...FIT_VIEW_OPTIONS, nodes: ids.map((id) => ({ id })) }
+      : FIT_VIEW_OPTIONS,
+  );
+  return options;
+}
+
 function CanvasViewBinding({
   viewRef,
 }: {
@@ -169,6 +186,7 @@ function CanvasViewBinding({
 function CanvasFlow(props: CanvasFlowProps) {
   const { toolbar, count, onDeleteEdge, panels, nodes, zoomPosition } = props;
   const { flow, validate, edgeActions } = useFlowProps(props);
+  const fitViewOptions = useInitialFit(props.initialFitIds);
   useKeepSelectionVisible(props.keepSelectionVisible ?? false);
   const onPaneClick = usePaneClick(props.onPaneClick);
 
@@ -184,7 +202,7 @@ function CanvasFlow(props: CanvasFlowProps) {
         minZoom={MIN_ZOOM}
         maxZoom={MAX_ZOOM}
         fitView
-        fitViewOptions={FIT_VIEW_OPTIONS}
+        fitViewOptions={fitViewOptions}
         onlyRenderVisibleElements
         panOnScroll
         nodesDraggable={nodes === undefined}

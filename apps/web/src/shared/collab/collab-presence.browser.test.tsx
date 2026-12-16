@@ -1,10 +1,14 @@
 import { HocuspocusProvider } from '@hocuspocus/provider';
-import { insertItem } from '@polaris/doc-model';
+import { insertItem, selectItems } from '@polaris/doc-model';
 import { useState } from 'react';
 import { describe, expect, inject, it } from 'vitest';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
-import { useCollabDocument } from '@/shared/collab';
+import {
+  useCollabDocument,
+  useCollabReader,
+  useDocSelector,
+} from '@/shared/collab';
 
 const EDITING_MARK = '*';
 
@@ -41,6 +45,14 @@ function Room({ documentId }: { documentId: string }) {
       </button>
     </>
   );
+}
+
+const countItems = (doc: Y.Doc) => selectItems(doc).length;
+
+/** 읽기만 하는 연결(스토리보드가 PRD를 읽듯): 문서 내용만 보여 준다 */
+function Reader({ documentId }: { documentId: string }) {
+  const { doc } = useCollabReader(documentId, inject('collabUrl'));
+  return <p data-testid="reader-count">{useDocSelector(doc, countItems)}</p>;
 }
 
 /** 서버 신호를 awareness에 싣지 않는 연결(에이전트처럼 사람 정보가 없는 연결) */
@@ -83,5 +95,23 @@ describe('접속자 (awareness)', () => {
     await screen.getByRole('button', { name: 'b 닫기' }).click();
     await expect.element(screen.getByTestId('a-others')).toBeEmptyDOMElement();
     bare.destroy();
+  });
+
+  it('읽기만 하는 연결은 문서 내용은 받지만 접속자로 보이지 않는다', async () => {
+    const documentId = crypto.randomUUID();
+    const screen = await render(
+      <>
+        <Viewer label="a" documentId={documentId} />
+        <Reader documentId={documentId} />
+      </>,
+    );
+    await expect
+      .element(screen.getByTestId('a-self'))
+      .not.toBeEmptyDOMElement();
+    await screen.getByRole('button', { name: 'a 편집' }).click();
+    await expect
+      .element(screen.getByTestId('reader-count'))
+      .toHaveTextContent('1');
+    expect(screen.getByTestId('a-others').element()).toBeEmptyDOMElement();
   });
 });

@@ -23,6 +23,31 @@ export interface DescriptionsInput {
 
 const EMPTY_TEXT = { title: '', body: '' };
 
+type PinPickInput = Pick<DescriptionsInput, 'nodes' | 'select' | 'viewRef'>;
+
+/** 고른 핀: 고르기(요소 선택 + 핀 강조)와 캔버스에서 보기(고르고 화면을 옮김, DS-3) */
+function usePinPick({ nodes, select, viewRef }: PinPickInput) {
+  const [active, setActive] = useState<string | null>(null);
+  const pick = useCallback(
+    (description: ScreenDescriptionView) => {
+      select(description.target);
+      setActive(description.id);
+    },
+    [select],
+  );
+  const show = useCallback(
+    (description: ScreenDescriptionView) => {
+      pick(description);
+      const box = absoluteBoxes(nodes).get(description.target);
+      if (box) {
+        viewRef.current?.reveal(box);
+      }
+    },
+    [nodes, pick, viewRef],
+  );
+  return { active, setActive, pick, show };
+}
+
 /**
  * 디스크립션 · 번호 핀 상태(DS-1 ~ DS-4): 문서의 디스크립션, 고른 핀, 패널에서 고치는 중인 것,
  * 캔버스에서 보기, 번호 핀 도구(N)로 요소에 붙이기
@@ -38,19 +63,13 @@ export function useDescriptions({
     () => screenDescriptionsOf(doc, nodes),
     [doc, nodes],
   );
-  const [active, setActive] = useState<string | null>(null);
+  const { active, setActive, pick, show } = usePinPick({
+    nodes,
+    select,
+    viewRef,
+  });
   const [editing, setEditing] = useState<string | null>(null);
-  const show = useCallback(
-    (description: ScreenDescriptionView) => {
-      select(description.target);
-      setActive(description.id);
-      const box = absoluteBoxes(nodes).get(description.target);
-      if (box) {
-        viewRef.current?.reveal(box);
-      }
-    },
-    [nodes, select, viewRef],
-  );
+  const [describing, setDescribing] = useState<string | null>(null);
   /** 번호 핀 도구(DS-2): 요소에 빈 디스크립션을 붙이고 패널에서 바로 쓰게 한다. 최상위 프레임은 핀이 없어 건너뛴다 */
   const pin = useCallback(
     (nodeId: string) => {
@@ -65,11 +84,20 @@ export function useDescriptions({
         setEditing(id);
       }
     },
-    [doc, nodes, select, undoOrigin],
+    [doc, nodes, select, setActive, undoOrigin],
   );
   const value = useMemo<DescriptionsValue>(
-    () => ({ descriptions, active, editing, setEditing, show }),
-    [descriptions, active, editing, show],
+    () => ({
+      descriptions,
+      active,
+      editing,
+      setEditing,
+      describing,
+      setDescribing,
+      pick,
+      show,
+    }),
+    [descriptions, active, editing, describing, pick, show],
   );
   return { value, pin };
 }

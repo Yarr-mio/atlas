@@ -38,6 +38,13 @@ export {
   projectDocument,
 } from './projection.ts';
 export { diffItems } from './diff.ts';
+export { type LinkView, selectLinks } from './links.ts';
+export {
+  type FrameLinkTargets,
+  frameLinkTargets,
+  linkScreen,
+  unlinkScreen,
+} from './screens-links.ts';
 export {
   addIaLink,
   type AddIaLinkInput,
