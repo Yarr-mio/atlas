@@ -161,6 +161,7 @@ export function useFlowCanvas({
     scope,
     tools,
     selection,
+    edges: content.canvas.edges,
     startEditing: editing.startEditing,
     continueTyping: editing.continueTyping,
     isLabeled: (id) => content.steps.has(id) || content.notes.has(id),
