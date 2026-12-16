@@ -21,6 +21,7 @@ export {
 } from '@/editors/canvas/components/CanvasHandle';
 export {
   CANVAS_DRAG_HANDLE_CLASS,
+  CANVAS_FLOW_SELECTOR,
   FIT_VIEW_OPTIONS,
   LOD_ZOOM,
   PERCENT,

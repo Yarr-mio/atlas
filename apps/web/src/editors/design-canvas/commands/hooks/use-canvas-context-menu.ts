@@ -1,6 +1,6 @@
 import type { ScreenNodeView, ScreenPoint } from '@polaris/doc-model';
 import { type RefObject, useEffect, useRef, useState } from 'react';
-import type { CanvasView } from '@/editors/canvas';
+import { CANVAS_FLOW_SELECTOR, type CanvasView } from '@/editors/canvas';
 import { selectableOf } from '@/editors/design-canvas/selection';
 
 /** 우클릭 메뉴(CV-20) 자리 */
@@ -13,7 +13,6 @@ export interface ContextMenuAt {
   readonly onNode: boolean;
 }
 
-const FLOW_SELECTOR = '.react-flow';
 const PANEL_SELECTOR = '.react-flow__panel';
 const NODE_SELECTOR = '.react-flow__node';
 const NODE_ID_ATTRIBUTE = 'data-id';
@@ -29,7 +28,7 @@ export interface ContextMenuInput {
 function canvasTarget(event: Event): Element | null {
   const { target } = event;
   return target instanceof Element &&
-    target.closest(FLOW_SELECTOR) &&
+    target.closest(CANVAS_FLOW_SELECTOR) &&
     !target.closest(PANEL_SELECTOR)
     ? target
     : null;

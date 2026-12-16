@@ -26,6 +26,9 @@ export const FIT_VIEW_OPTIONS: FitViewOptions = {
   maxZoom: FIT_MAX_ZOOM,
 };
 
+/** React Flow 캔버스 바탕 요소(떠 있는 막대 포함) */
+export const CANVAS_FLOW_SELECTOR = '.react-flow';
+
 /** 한 번도 재지 않은 노드(처음부터 축소 배율로 연 문서)의 단순 상자 크기 */
 export const LOD_FALLBACK_SIZE = { width: 320, height: 160 } as const;
 
