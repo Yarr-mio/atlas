@@ -27,8 +27,8 @@ export interface DesignToolPanelsProps {
   topBarAssets?: ReactNode;
   /** 오른쪽 위 막대 뒤에 붙일 것(`▶ 미리보기` · `?` 단축키 표) */
   topBarExtra?: ReactNode;
-  /** 번호 핀 도구로 누른 요소(DS-2) */
-  onPin: (nodeId: string) => void;
+  /** 번호 핀 도구로 누른 요소(DS-2). 핀을 붙였으면 true(그때만 선택 도구로 돌아간다) */
+  onPin: (nodeId: string) => boolean;
 }
 
 /** 고른 도구가 캔버스 포인터를 받는 덮개: 그리기 · 텍스트 자리(DrawOverlay) · 번호 핀(PinToolOverlay) */
@@ -52,8 +52,9 @@ function PointerOverlays({
       {tool.tool === DesignTool.Pin && (
         <PinToolOverlay
           onPick={(nodeId) => {
-            tool.reset();
-            onPin(nodeId);
+            if (onPin(nodeId)) {
+              tool.reset();
+            }
           }}
         />
       )}

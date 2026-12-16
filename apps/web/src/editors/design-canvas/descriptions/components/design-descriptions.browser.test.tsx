@@ -13,6 +13,7 @@ import {
 } from '@/editors/design-canvas/testing/canvas-pointer';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import {
+  FRAME_CORNER,
   panelOf,
   pick,
   seedPanelDoc as seed,
@@ -146,6 +147,34 @@ describe('디자인 캔버스 디스크립션 · 번호 핀 (DS-1 ~ DS-4 · DS-6
     await userEvent.keyboard('메모 설명{Enter}');
     await vi.waitFor(() => expect(titles(doc)).toEqual(['1:메모 설명']));
     expect(selectScreenDescriptions(doc)[0]?.target).toBe(seeded.memo);
+  });
+
+  it('번호 핀 도구로 프레임 빈 곳을 누르면 핀 없이 도구가 그대로이고, 요소에 붙였을 때만 선택 도구로 돌아간다 (DS-2 · 결정 8)', async () => {
+    const { doc, seeded, scope } = await open();
+    await pinTool(scope).click();
+    const overlay = scope.getByTestId('pin-tool-overlay');
+    const frame = flowNode(scope.element(), seeded.frameA);
+    const box = frame.getBoundingClientRect();
+    await clickOnCanvas(overlay, {
+      x: box.left + FRAME_CORNER.x,
+      y: box.top + FRAME_CORNER.y,
+    });
+    expect(selectScreenDescriptions(doc)).toEqual([]);
+    expect(pinCount(scope)).toBe(0);
+    await expect.element(overlay).toBeVisible();
+    await expect
+      .element(pinTool(scope))
+      .toHaveAttribute('aria-pressed', 'true');
+
+    await clickOnCanvas(
+      overlay,
+      pointIn(flowNode(scope.element(), seeded.button)),
+    );
+    await expect.element(pinOf(scope, '01')).toBeVisible();
+    expect(overlay.query()).toBeNull();
+    await expect
+      .element(pinTool(scope))
+      .toHaveAttribute('aria-pressed', 'false');
   });
 
   it('프레임마다 01부터인 핀도 접근성 이름에 화면 이름이 붙어 겹치지 않는다 (결정 9)', async () => {
