@@ -64,7 +64,7 @@ export function DataCell({
       className={cx(
         'min-w-0 border-r border-b border-border-subtle px-2 py-1.5 text-body-sm',
         selected && 'bg-surface-selected',
-        isEditing && 'ring-2 ring-border-focus ring-inset',
+        isEditing && 'cursor-text ring-2 ring-border-focus ring-inset',
       )}
     >
       {isEditing ? (

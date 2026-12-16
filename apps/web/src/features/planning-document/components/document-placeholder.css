@@ -1,0 +1,9 @@
+/* 캔버스 편집기(editors/canvas)의 점 배경과 같은 바탕 */
+.document-blank-canvas {
+  background-color: var(--color-surface-canvas);
+  background-image: radial-gradient(
+    var(--color-canvas-grid-dot) 1px,
+    transparent 1px
+  );
+  background-size: 20px 20px;
+}

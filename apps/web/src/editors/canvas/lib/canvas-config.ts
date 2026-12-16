@@ -38,6 +38,10 @@ export const TOP_BAR_FIT_VIEW_OPTIONS: FitViewOptions = {
   },
 };
 
+export const CANVAS_ZOOM_VARIABLE = '--canvas-zoom';
+
+export const PLANNING_CANVAS_CLASS = 'planning-canvas';
+
 /** React Flow 캔버스 바탕 요소(떠 있는 막대 포함) */
 export const CANVAS_FLOW_SELECTOR = '.react-flow';
 

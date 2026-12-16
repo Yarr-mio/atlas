@@ -1,4 +1,4 @@
-import { addFlowEdge, addFlowStep } from '@polaris/doc-model';
+import { addFlowEdge, addFlowStep, setFlowLabel } from '@polaris/doc-model';
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import {
@@ -63,7 +63,7 @@ describe('사용자 흐름 연결선 · 선택', () => {
       .toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('Shift로 더해 고른 단계를 확인 창 뒤 지우면 붙은 연결선도 지워지고, `다시는 묻지 않기` 뒤로는 바로 지운다. ⌘Z로 돌아온다(FL-10 · FL-11)', async () => {
+  it('Shift로 더해 고른 단계에 붙은 연결선이 있으면 확인 창 뒤 지우고 붙은 연결선도 지워지고, `다시는 묻지 않기` 뒤로는 바로 지운다. ⌘Z로 돌아온다(FL-10 · FL-11)', async () => {
     const { doc, flowId } = seededDoc();
     const [start] = stepsOf(doc, flowId);
     const action = addFlowStep(doc, {
@@ -110,6 +110,61 @@ describe('사용자 흐름 연결선 · 선택', () => {
     expect(
       screen.getByRole('dialog', { name: '선택 삭제' }).query(),
     ).toBeNull();
+  });
+
+  it('붙은 연결선이 없는 단계는 확인 창 없이 바로 지우고 ⌘Z로 돌아온다(FL-11)', async () => {
+    const { doc, flowId } = seededDoc();
+    const [start] = stepsOf(doc, flowId);
+    addFlowStep(doc, { flowId, stepType: 'action', at: { x: 0, y: 160 } });
+    const end = addFlowStep(doc, {
+      flowId,
+      stepType: 'end',
+      at: { x: 320, y: 0 },
+    })!;
+    addFlowEdge(doc, start!.id, end);
+    const { screen } = await renderEditor(doc);
+
+    await screen.getByRole('group', { name: '행동 단계' }).click();
+    await userEvent.keyboard('{Delete}');
+    await vi.waitFor(() => expect(stepsOf(doc, flowId)).toHaveLength(2));
+    expect(
+      screen.getByRole('dialog', { name: '선택 삭제' }).query(),
+    ).toBeNull();
+    expect(edgesOf(doc, flowId)).toHaveLength(1);
+
+    await userEvent.keyboard(UNDO_KEYS);
+    await vi.waitFor(() => expect(stepsOf(doc, flowId)).toHaveLength(3));
+
+    await screen.getByRole('group', { name: '행동 단계' }).click();
+    await userEvent.keyboard('{Backspace}');
+    await vi.waitFor(() => expect(stepsOf(doc, flowId)).toHaveLength(2));
+    expect(
+      screen.getByRole('dialog', { name: '선택 삭제' }).query(),
+    ).toBeNull();
+  });
+
+  it('연결선만 골라 지우면 확인 창 없이 바로 지우고 단계는 남는다. ⌘Z로 돌아온다(FL-11)', async () => {
+    const { doc, flowId } = seededDoc();
+    const [start] = stepsOf(doc, flowId);
+    const action = addFlowStep(doc, {
+      flowId,
+      stepType: 'action',
+      at: { x: 0, y: 160 },
+    })!;
+    const edge = addFlowEdge(doc, start!.id, action)!;
+    setFlowLabel(doc, edge, '상세 열기');
+    const { screen } = await renderEditor(doc);
+
+    await screen.getByText('상세 열기', { exact: true }).click();
+    await userEvent.keyboard('{Delete}');
+    await vi.waitFor(() => expect(edgesOf(doc, flowId)).toEqual([]));
+    expect(
+      screen.getByRole('dialog', { name: '선택 삭제' }).query(),
+    ).toBeNull();
+    expect(stepsOf(doc, flowId)).toHaveLength(2);
+
+    await userEvent.keyboard(UNDO_KEYS);
+    await vi.waitFor(() => expect(edgesOf(doc, flowId)).toHaveLength(1));
   });
 
   it('선택 도구로 빈 곳을 끌면 범위 안 단계를 고르고, Esc로 선택을 푼다(FL-10 · FL-15)', async () => {

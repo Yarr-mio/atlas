@@ -1,3 +1,4 @@
+import type { FlowEdgeView } from '@polaris/doc-model';
 import { type RefObject, useCallback, useRef } from 'react';
 import type * as Y from 'yjs';
 import type { CanvasPoint, CanvasView } from '@/editors/canvas';
@@ -40,6 +41,7 @@ export interface FlowInteractionsInput {
   scope: RefObject<HTMLDivElement | null>;
   tools: FlowTools;
   selection: ReturnType<typeof useFlowSelection>;
+  edges: readonly FlowEdgeView[];
   startEditing: (editing: FlowEditing) => void;
   continueTyping: (char: string) => boolean;
   isLabeled: (id: string) => boolean;
@@ -53,6 +55,7 @@ export function useFlowInteractions({
   scope,
   tools,
   selection,
+  edges,
   startEditing,
   continueTyping,
   isLabeled,
@@ -73,6 +76,7 @@ export function useFlowInteractions({
     doc,
     undoOrigin,
     selectedIds: selection.selectedIds,
+    edges,
     onDeleted: selection.clear,
   });
   const pointer = usePointerAt();
