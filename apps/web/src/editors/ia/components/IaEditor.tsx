@@ -139,6 +139,7 @@ export function IaEditor({ doc, undoOrigin }: IaEditorProps) {
   const ia = useIaDocument(doc);
   const editing = useIaEditing({ doc, undoOrigin, nodeById: ia.nodeById });
   const viewRef = useRef<CanvasView>(null);
+  const scope = useRef<HTMLDivElement>(null);
   const canvas = useIaCanvas({
     doc,
     undoOrigin,
@@ -152,6 +153,7 @@ export function IaEditor({ doc, undoOrigin }: IaEditorProps) {
     linking: editing.linking !== null,
   });
   useIaKeys({
+    scope,
     onEscape: editing.clear,
     onRename: editing.requestRename,
   });
@@ -165,7 +167,7 @@ export function IaEditor({ doc, undoOrigin }: IaEditorProps) {
   });
   return (
     <IaEditorContext value={context}>
-      <div className="relative h-full">
+      <div ref={scope} className="relative h-full">
         <Canvas
           doc={doc}
           renderNode={renderNode}
@@ -179,7 +181,7 @@ export function IaEditor({ doc, undoOrigin }: IaEditorProps) {
           selectedId={editing.selectedId}
           onSelectionChange={editing.actions.select}
         >
-          <IaZoomKeys />
+          <IaZoomKeys scope={scope} />
           <IaAutoFit layout={ia.layout} />
           <IaPanel selectedId={editing.selectedId} onClose={editing.clear} />
         </Canvas>
