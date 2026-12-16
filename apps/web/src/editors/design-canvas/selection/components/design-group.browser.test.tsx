@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { Locator } from 'vitest/browser';
 import {
@@ -20,6 +20,7 @@ import {
   zoomOf,
 } from '@/editors/design-canvas/testing/canvas-pointer';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1400, height: 1000 };
 /** 붙는 거리(화면 6px) 안의 어긋남(캔버스 px) */
@@ -29,9 +30,7 @@ const node = (scope: Locator, id: string) =>
   page.elementLocator(flowNode(scope.element(), id));
 
 describe('디자인 캔버스 그룹 안 고르기 (W06-06 · CV-11)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('누르기는 그룹, ⌘/Ctrl+누르기는 가장 안쪽, 그 뒤 같은 그룹 안 누르기는 그 요소', async () => {
     const { seeded, scope } = await openGroup();
@@ -68,9 +67,7 @@ describe('디자인 캔버스 그룹 안 고르기 (W06-06 · CV-11)', () => {
 });
 
 describe('디자인 캔버스 정렬 가이드 · 자동 맞춤 (W06-06 · CV-12)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('끌어서 다른 레이어 가장자리에 가까이 가면 가이드가 보이고 붙는다. Ctrl을 누르는 동안은 붙지 않는다', async () => {
     const { doc, seeded, scope } = await openGroup();

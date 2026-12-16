@@ -8,7 +8,7 @@ import {
   selectIaNodes,
 } from '@polaris/doc-model';
 import { useRef, useState } from 'react';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
@@ -16,6 +16,7 @@ import { IaEditor } from '@/editors/ia';
 import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1440, height: 900 };
 const BOX = { width: 1400, height: 760 };
@@ -62,9 +63,7 @@ const nodeOf = (screen: { getByRole: typeof page.getByRole }, title: string) =>
 const nameField = () => page.getByRole('textbox', { name: '항목 이름' });
 
 describe('IA 편집기', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('빈 IA는 프로젝트 이름의 최상위 항목 하나와 `＋ 하위 항목`이다(IA-1 · AC-PE-01)', async () => {
     const doc = seeded();

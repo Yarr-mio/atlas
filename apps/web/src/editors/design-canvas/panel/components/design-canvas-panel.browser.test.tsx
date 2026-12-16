@@ -1,6 +1,6 @@
 import { screenClickAction, selectScreenNodes } from '@polaris/doc-model';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import {
   choose,
@@ -13,6 +13,7 @@ import {
 } from '@/editors/design-canvas/testing/panel-fixture';
 import { WEB_FONTS } from '@/shared/fonts';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1280, height: 900 };
 const NEW_WIDTH = 220;
@@ -28,9 +29,7 @@ const pickedHex = `#${[PICKED.r, PICKED.g, PICKED.b]
   .join('')}`;
 
 describe('디자인 캔버스 오른쪽 패널 (CV-30 · 31 · 32)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('요소를 고르면 요소 패널이 열리고, 이름 · 크기 · 모양 칸이 캔버스에 바로 보인다', async () => {
     const { screen, docs, seeded } = await renderCollabDesignCanvas(seed);

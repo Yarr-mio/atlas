@@ -1,6 +1,5 @@
 import { insertItem, setCanvasRect } from '@polaris/doc-model';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import {
@@ -10,6 +9,7 @@ import {
   CanvasHandleSide,
   LOD_ZOOM,
 } from '@/editors/canvas';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1024, height: 900 };
 const BOX = { width: 800, height: 400 };
@@ -38,9 +38,7 @@ function place(doc: Y.Doc, id: string, at: { x: number; y: number }): void {
 }
 
 describe('공통 캔버스 LOD 선', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('처음부터 축소 배율로 열어 크게 그린 적 없는 카드도 선을 긋는다', async () => {
     const doc = new Y.Doc();

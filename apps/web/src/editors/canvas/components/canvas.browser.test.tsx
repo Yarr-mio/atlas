@@ -5,8 +5,8 @@ import {
 } from '@polaris/doc-model';
 import { Download, Link2, Plus } from 'lucide-react';
 import { useEffect } from 'react';
-import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { describe, expect, inject, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import {
@@ -19,6 +19,7 @@ import {
   LOD_ZOOM,
 } from '@/editors/canvas';
 import { useCollabDocument } from '@/shared/collab';
+import { useViewport } from '@/shared/testing/viewport';
 
 const DRAG = { x: 60, y: 40 };
 const DRAG_STEPS = 10;
@@ -114,9 +115,7 @@ const zoomPercent = (frame: Element) =>
   );
 
 describe('공통 캔버스', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('두 provider: 한쪽에서 노드를 끌면 다른 쪽 위치가 같아진다', async () => {
     const documentId = crypto.randomUUID();

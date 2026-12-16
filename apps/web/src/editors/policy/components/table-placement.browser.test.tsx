@@ -4,12 +4,12 @@ import {
   selectCanvasNodes,
 } from '@polaris/doc-model';
 import { useRef } from 'react';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import { PolicyEditor } from '@/editors/policy';
 import { useDocUndo } from '@/shared/undo';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1280, height: 900 };
 const BOX = { width: 1200, height: 760 };
@@ -99,9 +99,7 @@ async function expectShownApart(root: HTMLElement, doc: Y.Doc, id: string) {
 }
 
 describe('정책 캔버스 배치 · 여백(W05-fix1)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('표 둘이 있을 때 `＋ 표 추가` → 새 표가 화면 안, 다른 표와 겹치지 않는 자리에 생긴다', async () => {
     const doc = docWithTables(2);

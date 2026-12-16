@@ -4,7 +4,7 @@ import {
   type ScreenNodeView,
   selectScreenNodes,
 } from '@polaris/doc-model';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type * as Y from 'yjs';
 import {
@@ -20,6 +20,7 @@ import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab
 import { CLICK_SHAPE_SIZE } from '@/editors/design-canvas/tools/lib/draw-geometry';
 import { UNDO_KEYS } from '@/shared/testing/keys';
 import { HALF } from '@/shared/geometry';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1280, height: 1000 };
 const FRAME = { x: 0, y: 0, width: 390, height: 600 };
@@ -67,9 +68,7 @@ async function open() {
 }
 
 describe('디자인 캔버스 그리기 (W06-02 · CV-1)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('도형 도구로 프레임 안을 끌면 그 크기로 프레임 자식이 되고, 선택 도구로 돌아가 새 요소가 골라진다', async () => {
     const { doc, frame, scope, toolbar, overlay } = await open();

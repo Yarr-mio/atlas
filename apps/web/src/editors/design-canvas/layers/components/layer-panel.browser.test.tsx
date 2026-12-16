@@ -3,12 +3,13 @@ import {
   selectStoryboardFrames,
   updateScreenNode,
 } from '@polaris/doc-model';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type Locator, page, userEvent } from 'vitest/browser';
 import type * as Y from 'yjs';
 import { addNode } from '@/editors/design-canvas/testing/add-node';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1280, height: 900 };
 const DRAG_STEPS = 10;
@@ -97,9 +98,7 @@ const drag = (from: Locator, to: Locator, y: number) =>
   });
 
 describe('디자인 캔버스 레이어 열(CV-34 · W06-03)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('레이어 순서대로 깊이만큼 들여 쓴 행과 종류를 보이고, ▾/▸로 접고 편다', async () => {
     const { tree, screen } = await renderLayers();

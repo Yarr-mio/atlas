@@ -1,5 +1,5 @@
 import { selectScreenNodes } from '@polaris/doc-model';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { Locator } from 'vitest/browser';
 import type * as Y from 'yjs';
@@ -13,6 +13,7 @@ import {
   viewOf,
 } from '@/editors/design-canvas/selection/components/selection-fixture';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1400, height: 1000 };
 const FULL = '100%';
@@ -37,9 +38,7 @@ const zoomText = (scope: Locator) =>
   scope.getByRole('status', { name: '확대 비율' }).element().textContent;
 
 describe('디자인 캔버스 배치 · 이름 · 단축키 표 (W06-07 · CV-23~28)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('Alt+A · H 정렬, Alt+Shift+H 간격 균등(3개), Shift+A 가로 자동 배치, 각각 ⌘Z 한 번', async () => {
     const { doc, seeded, scope } = await openSelection();

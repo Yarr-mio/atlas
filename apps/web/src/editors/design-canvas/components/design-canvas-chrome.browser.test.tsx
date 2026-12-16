@@ -1,8 +1,8 @@
 import { addScreenNode } from '@polaris/doc-model';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { describe, expect, it, vi } from 'vitest';
 import type * as Y from 'yjs';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
+import { useViewport } from '@/shared/testing/viewport';
 
 /** 노트북 창(X2) */
 const VIEWPORT = { width: 1280, height: 800 };
@@ -45,9 +45,7 @@ function panelOf(element: Element): DOMRect {
 }
 
 describe('디자인 캔버스 막대 배치 (W07-fix2 · X2)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('1280×800에서 레이어 열 + 패널이 열려도 도구 모음 · 확대 조절 · 위 막대가 서로 가리지 않는다', async () => {
     const { screen } = await renderCollabDesignCanvas(seed, ['a'], {

@@ -8,8 +8,8 @@ import {
   setPolicyCell,
 } from '@polaris/doc-model';
 import { useRef } from 'react';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import { PolicyEditor } from '@/editors/policy';
@@ -19,6 +19,7 @@ import {
 } from '@/editors/policy/csv/lib/csv-config';
 import { useDocUndo } from '@/shared/undo';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1280, height: 900 };
 const BOX = { width: 1200, height: 760 };
@@ -80,9 +81,7 @@ const namesOf = (table: PolicyTableView) => {
 };
 
 describe('CSV 가져오기(POL-10)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('미리보기에서 겹침 · 잘못된 행을 가르고, 하나는 건너뛰고 하나는 덮어쓴다. ⌘Z 한 번에 되돌린다(AC-PE-15)', async () => {
     const { doc, tableId } = docWithMembers();

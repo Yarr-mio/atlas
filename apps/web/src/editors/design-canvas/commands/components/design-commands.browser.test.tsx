@@ -1,6 +1,6 @@
 import { addScreenNode, selectScreenNodes } from '@polaris/doc-model';
 import { ScreenNodeType } from '@polaris/schema';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { Locator } from 'vitest/browser';
 import type * as Y from 'yjs';
@@ -21,6 +21,7 @@ import {
 } from '@/editors/design-canvas/testing/canvas-pointer';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1400, height: 1000 };
 const ALT_MOVE = { x: 120, y: 0 };
@@ -66,9 +67,7 @@ function seedTarget(doc: Y.Doc) {
 }
 
 describe('디자인 캔버스 편집 명령 (W06-07 · CV-20 · 21 · 22)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('⌘G로 묶고 ⌘Z로 풀고, ⌘C · ⌘V로 다른 문서에 붙여도 그룹 · 하위 레이어가 그대로다', async () => {
     const { doc, seeded, scope } = await openSelection();

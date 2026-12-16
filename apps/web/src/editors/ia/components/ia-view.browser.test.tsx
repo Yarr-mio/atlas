@@ -5,7 +5,7 @@ import {
   selectIaNodes,
 } from '@polaris/doc-model';
 import { useRef } from 'react';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
@@ -15,6 +15,7 @@ import {
 } from '@/editors/canvas/testing/panel-layout';
 import { IaEditor } from '@/editors/ia';
 import { useDocUndo } from '@/shared/undo';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1280, height: 900 };
 /** 패널이 열리면 캔버스가 640px로 좁아진다(브리핑 O1의 좁은 캔버스) */
@@ -55,9 +56,7 @@ const nodeOf = (screen: { getByRole: typeof page.getByRole }, title: string) =>
 const nameField = () => page.getByRole('textbox', { name: '항목 이름' });
 
 describe('IA 화면 · 모양', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('패널이 열린 채 형제 4개를 연달아 더해도 계층도 전체가 캔버스 안에 있다(결정 3 · O1)', async () => {
     const doc = seeded();

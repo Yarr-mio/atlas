@@ -8,7 +8,7 @@ import {
 } from '@polaris/doc-model';
 import { PolicyRelationKind } from '@polaris/schema';
 import { useRef, useState } from 'react';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
@@ -16,6 +16,7 @@ import { PolicyEditor } from '@/editors/policy';
 import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1440, height: 900 };
 const BOX = { width: 1400, height: 760 };
@@ -65,9 +66,7 @@ function docWithRows() {
 const relationsOf = (doc: Y.Doc) => selectPolicyRelations(doc);
 
 describe('정책 관계선', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('`관계 연결` → 표 머리 → 표 머리로 표 관계를 만들고 이름을 붙인다. 같은 쌍은 막고 Esc로 취소한다(POL-7)', async () => {
     const doc = newDoc();

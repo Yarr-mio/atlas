@@ -3,15 +3,7 @@ import {
   ASSET_IMAGE_MAX_BYTES,
   ASSET_TOO_LARGE_MESSAGE,
 } from '@polaris/schema';
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type * as Y from 'yjs';
 import {
@@ -25,6 +17,7 @@ import {
   IMAGE_PLACE_EDGE,
 } from '@/editors/design-canvas/tools/hooks/use-image-insert';
 import { type ApiCall, HttpMethod, stubApi } from '@/shared/testing/stub-api';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1280, height: 1000 };
 const FRAME = { x: 0, y: 0, width: 390, height: 600 };
@@ -107,9 +100,7 @@ afterEach(() => {
 });
 
 describe('디자인 캔버스 이미지 (CV-4 · LB-4 · AC-PE-34)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('10MB를 넘는 이미지를 붙여넣으면 올리지 않고 "사진 크기를 줄여 주세요"', async () => {
     const { doc, scope } = await openWithFrame();

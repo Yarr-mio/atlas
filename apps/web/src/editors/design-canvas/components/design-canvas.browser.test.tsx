@@ -4,12 +4,13 @@ import {
   setStartScreen,
   updateScreenNode,
 } from '@polaris/doc-model';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import type * as Y from 'yjs';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import { addNode } from '@/editors/design-canvas/testing/add-node';
 import { HALF } from '@/shared/geometry';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1280, height: 1400 };
 const FRAME = { x: 0, y: 0, width: 300, height: 400 };
@@ -113,9 +114,7 @@ function topNodeAt(x: number, y: number): string | null {
 }
 
 describe('디자인 캔버스 렌더 (W06-01)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('프레임은 부모 노드다: 안의 요소는 프레임 밖으로 잘려 보이고, 이름표에 화면 ID · 시작이 보인다', async () => {
     const { screen, seeded } = await renderCollabDesignCanvas(seed);

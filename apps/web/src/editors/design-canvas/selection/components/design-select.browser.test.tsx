@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import {
   expectSelected,
@@ -19,6 +19,7 @@ import {
   zoomOf,
 } from '@/editors/design-canvas/testing/canvas-pointer';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1400, height: 1000 };
 const MOVE = { x: 60, y: 40 };
@@ -28,9 +29,7 @@ const near = (actual: number, expected: number) =>
   expect(Math.abs(actual - expected)).toBeLessThan(TOLERANCE);
 
 describe('디자인 캔버스 고르기 (W06-05 · CV-10 · 11)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('누르면 하나, Shift+누르기는 더하고 빼고, ⌘/Ctrl+A는 같은 단계 전체, Esc는 해제', async () => {
     const { seeded, scope } = await openSelection();
@@ -103,9 +102,7 @@ describe('디자인 캔버스 고르기 (W06-05 · CV-10 · 11)', () => {
 });
 
 describe('디자인 캔버스 끌기 취소(리뷰 #2)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('끄는 중 포인터가 취소(pointercancel)되면 범위 · 옮기기가 풀리고 문서는 그대로다', async () => {
     const { doc, seeded, scope } = await openSelection();
@@ -132,9 +129,7 @@ describe('디자인 캔버스 끌기 취소(리뷰 #2)', () => {
 });
 
 describe('디자인 캔버스 옮기기 (W06-05 · CV-12)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('고른 여러 개를 함께 옮기고, 놓기 전에는 문서가 그대로, ⌘Z 한 번에 돌아온다', async () => {
     const { doc, seeded, scope } = await openSelection();

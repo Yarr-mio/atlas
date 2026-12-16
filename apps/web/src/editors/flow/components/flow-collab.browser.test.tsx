@@ -7,7 +7,7 @@ import {
   setFlowStepDesign,
 } from '@polaris/doc-model';
 import { useEffect, useRef, useState } from 'react';
-import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
+import { describe, expect, inject, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import type * as Y from 'yjs';
@@ -16,6 +16,7 @@ import { useCollabDocument } from '@/shared/collab';
 import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1280, height: 1300 };
 const BOX = { width: 1200, height: 620 };
@@ -54,9 +55,7 @@ function CollabEditor({
 }
 
 describe('사용자 흐름 동시 편집', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('두 provider: 한쪽에서 만든 단계 · 고친 이름이 다른 쪽에 보이고, ⌘Z는 내 변경만 되돌린다', async () => {
     const documentId = crypto.randomUUID();

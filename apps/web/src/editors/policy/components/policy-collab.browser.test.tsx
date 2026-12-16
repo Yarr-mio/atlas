@@ -1,12 +1,13 @@
 import { addPolicyTable, selectPolicyTable } from '@polaris/doc-model';
 import { useEffect, useRef } from 'react';
-import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { describe, expect, inject, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import type * as Y from 'yjs';
 import { PolicyEditor } from '@/editors/policy';
 import { useCollabDocument } from '@/shared/collab';
 import { useDocUndo } from '@/shared/undo';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1280, height: 1200 };
 const BOX = { width: 1200, height: 560 };
@@ -37,9 +38,7 @@ function CollabEditor({
 }
 
 describe('정책 정의표 동시 편집', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('두 provider: 한쪽에서 만든 표 · 고친 셀이 다른 쪽에 보인다', async () => {
     const documentId = crypto.randomUUID();

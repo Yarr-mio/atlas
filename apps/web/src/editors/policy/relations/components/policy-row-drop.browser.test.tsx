@@ -6,11 +6,12 @@ import {
   selectPolicyTable,
 } from '@polaris/doc-model';
 import { PolicyRelationKind } from '@polaris/schema';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type Locator, page, userEvent } from 'vitest/browser';
 import type * as Y from 'yjs';
 import { rowDropHandle } from '@/editors/policy/relations/lib/relation-connection';
 import { renderCollabPolicy } from '@/editors/policy/testing/collab-policy-page';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1440, height: 900 };
 const DRAG_STEPS = 10;
@@ -72,9 +73,7 @@ const zoomPercent = (output: Locator) =>
   Number(ZOOM_PATTERN.exec(output.element().textContent)?.[1]);
 
 describe('정책 행 관계를 대상 행 전체에 놓기(POL-8 · 결정 11)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   it('행 연결점에서 끌어 다른 표 행의 칸 가운데에 놓으면 행 관계가 생기고 관계선 속성 패널이 열린다', async () => {
     const { screen, doc, tables, notices, start } = await renderTables();

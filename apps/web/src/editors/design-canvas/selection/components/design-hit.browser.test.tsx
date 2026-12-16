@@ -1,5 +1,5 @@
 import { ScreenNodeType } from '@polaris/schema';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import type { Locator } from 'vitest/browser';
 import type * as Y from 'yjs';
@@ -14,6 +14,7 @@ import {
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import { addNode } from '@/editors/design-canvas/testing/add-node';
 import { HALF } from '@/shared/geometry';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1400, height: 1000 };
 const BOX = { width: 200, height: 120 };
@@ -94,9 +95,7 @@ async function expectPicked(scope: Locator, name: string, settle: string) {
 }
 
 describe('디자인 캔버스 누르는 자리 (W07-fix3 · 결정 4)', () => {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 
   async function open() {
     const { screen, seeded } = await renderCollabDesignCanvas(seedOverlaps, [

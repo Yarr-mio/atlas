@@ -6,13 +6,14 @@ import {
   selectFlows,
 } from '@polaris/doc-model';
 import { useRef, useState } from 'react';
-import { afterAll, beforeAll, expect } from 'vitest';
+import { expect } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import { FlowEditor } from '@/editors/flow';
 import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
+import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1280, height: 900 };
 const BOX = { width: 1200, height: 760 };
@@ -104,7 +105,5 @@ export async function renderEditor(
 
 /** 캔버스를 쓰는 데스크톱 창 크기 */
 export function useDesktopViewport() {
-  const original = { width: window.innerWidth, height: window.innerHeight };
-  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
-  afterAll(() => page.viewport(original.width, original.height));
+  useViewport(VIEWPORT);
 }
