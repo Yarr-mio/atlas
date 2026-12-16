@@ -26,6 +26,18 @@ export const FIT_VIEW_OPTIONS: FitViewOptions = {
   maxZoom: FIT_MAX_ZOOM,
 };
 
+/** 위에 떠 있는 막대(확대 조절 · 오른쪽 위 단추)가 차지하는 높이(px): 가장자리 16 + 막대 40 */
+export const TOP_BAR_INSET = 56;
+
+/** 위 막대가 있는 캔버스의 전체 보기: 위 여백에 막대 높이를 더해 프레임 이름표가 막대 아래로 보인다 */
+export const TOP_BAR_FIT_VIEW_OPTIONS: FitViewOptions = {
+  ...FIT_VIEW_OPTIONS,
+  padding: {
+    ...FIT_VIEW_PADDING,
+    top: `${VIEW_MARGIN.top + TOP_BAR_INSET}px`,
+  },
+};
+
 /** React Flow 캔버스 바탕 요소(떠 있는 막대 포함) */
 export const CANVAS_FLOW_SELECTOR = '.react-flow';
 

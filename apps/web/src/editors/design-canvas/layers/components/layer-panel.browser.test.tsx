@@ -150,6 +150,7 @@ describe('디자인 캔버스 레이어 열(CV-34 · W06-03)', () => {
 
     await tree.getByRole('button', { name: 'SCR-010 공고 목록 접기' }).click();
     await expect.element(row(tree, '제목')).not.toBeInTheDocument();
+    await scope.getByRole('button', { name: '맞춤' }).click();
     // 캔버스에서 그룹 안 요소를 누르면 그룹을 고른다(CV-11, 안쪽 바로 고르기는 W06-06)
     await nodeOf(scope, seeded.title).click();
     await expect

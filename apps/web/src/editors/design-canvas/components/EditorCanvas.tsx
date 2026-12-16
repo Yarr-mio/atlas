@@ -78,6 +78,7 @@ export function EditorCanvas({
         onSelectedIdsChange={selection.setSelected}
         keepSelectionVisible
         zoomPosition="top-left"
+        fitBelowTopBar
         {...(initialFitIds ? { initialFitIds } : {})}
         viewRef={viewRef}
         {...tools.tool.pointerProps}

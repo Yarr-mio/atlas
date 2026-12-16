@@ -22,7 +22,8 @@ import { UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1400, height: 1000 };
-const GROW = { x: 40, y: 20 };
+/** 손잡이를 끄는 거리(화면 px). 끈 변이 프레임 가운데 가이드(SNAP_DISTANCE) 안에 들지 않게 짧다 */
+const GROW = { x: 16, y: 20 };
 
 function handle(scope: Locator, name: string): Element {
   const element = scope

@@ -1,6 +1,13 @@
-import { addScreenNode } from '@polaris/doc-model';
+import {
+  addScreenNode,
+  setStartScreen,
+  updateScreenNode,
+} from '@polaris/doc-model';
 import { describe, expect, it, vi } from 'vitest';
+import type { Locator } from 'vitest/browser';
 import type * as Y from 'yjs';
+import { FRAME_LABEL_ATTRIBUTE } from '@/editors/design-canvas/selection';
+import { waitForNode } from '@/editors/design-canvas/testing/canvas-pointer';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import { useViewport } from '@/shared/testing/viewport';
 import { overlaps } from '@/shared/testing/rect';
@@ -13,6 +20,12 @@ const DOCUMENT_BOX = { width: 1024, height: 748 };
 const CANVAS_WIDTH = 424;
 const FRAME = { x: 0, y: 0, width: 390, height: 600 };
 const BUTTON = { x: 40, y: 80, width: 120, height: 40 };
+/** 넓은 창(1440×900)에서 문서 화면 자리 */
+const WIDE_VIEWPORT = { width: 1440, height: 900 };
+const WIDE_BOX = { width: 1184, height: 848 };
+/** 처음 맞춤이 높이로 정해지는 모바일 화면 두 개(AL-01 · AL-02) */
+const SCREEN_A = { x: 0, y: 0, width: 390, height: 844 };
+const SCREEN_B = { x: 470, y: 0, width: 390, height: 844 };
 
 function seed(doc: Y.Doc) {
   const frame = addScreenNode(doc, {
@@ -34,6 +47,25 @@ const inside = (outer: DOMRect, inner: DOMRect) =>
   inner.right <= outer.right &&
   inner.bottom <= outer.bottom;
 
+function seedScreens(doc: Y.Doc) {
+  const first = addScreenNode(doc, {
+    type: 'frame',
+    parent: null,
+    rect: SCREEN_A,
+    name: '공고 목록',
+  })!;
+  updateScreenNode(doc, first, { screenId: 'SCR-010' });
+  setStartScreen(doc, first);
+  const second = addScreenNode(doc, {
+    type: 'frame',
+    parent: null,
+    rect: SCREEN_B,
+    name: '공고 상세',
+  })!;
+  updateScreenNode(doc, second, { screenId: 'SCR-020' });
+  return first;
+}
+
 function panelOf(element: Element): DOMRect {
   const panel = element.closest('.react-flow__panel');
   if (!panel) {
@@ -41,6 +73,41 @@ function panelOf(element: Element): DOMRect {
   }
   return panel.getBoundingClientRect();
 }
+
+/** 프레임 이름표가 위 막대 · 확대 조절과 겹치지 않는다 */
+function expectLabelsClear(scope: Locator) {
+  const zoom = panelOf(scope.getByLabelText('확대 비율').element());
+  const topBar = panelOf(
+    scope.getByRole('button', { name: '미리보기' }).element(),
+  );
+  const labels = [
+    ...scope.element().querySelectorAll(`[${FRAME_LABEL_ATTRIBUTE}]`),
+  ].map((label) => label.getBoundingClientRect());
+  expect(labels).toHaveLength(2);
+  for (const label of labels) {
+    expect(overlaps(label, zoom)).toBe(false);
+    expect(overlaps(label, topBar)).toBe(false);
+  }
+}
+
+describe('디자인 캔버스 처음 맞춤 위 여백 (W08-fix1 · 결정 10 · D5)', () => {
+  useViewport(WIDE_VIEWPORT);
+
+  it('처음 맞춤 · `맞춤` 뒤 프레임 이름표가 위 막대 · 확대 조절 아래로 보인다', async () => {
+    const { screen, seeded } = await renderCollabDesignCanvas(
+      seedScreens,
+      ['a'],
+      { box: WIDE_BOX },
+    );
+    const a = screen.getByTestId('a');
+    await waitForNode(a.element(), seeded);
+    await vi.waitFor(() => expectLabelsClear(a));
+
+    await a.getByRole('button', { name: '확대', exact: true }).click();
+    await a.getByRole('button', { name: '맞춤' }).click();
+    await vi.waitFor(() => expectLabelsClear(a));
+  });
+});
 
 describe('디자인 캔버스 막대 배치 (W07-fix2 · X2)', () => {
   useViewport(VIEWPORT);

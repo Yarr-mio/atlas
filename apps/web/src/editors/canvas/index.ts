@@ -25,6 +25,7 @@ export {
   FIT_VIEW_OPTIONS,
   LOD_ZOOM,
   PERCENT,
+  TOP_BAR_FIT_VIEW_OPTIONS,
 } from '@/editors/canvas/lib/canvas-config';
 export {
   CanvasEdgeRoute,
