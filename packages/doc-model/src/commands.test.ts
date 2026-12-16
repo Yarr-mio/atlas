@@ -6,6 +6,7 @@ import { selectItem, selectItems } from './selectors.ts';
 const A = '00000000-0000-4000-8000-00000000000a';
 const B = '00000000-0000-4000-8000-00000000000b';
 const C = '00000000-0000-4000-8000-00000000000c';
+const D = '00000000-0000-4000-8000-00000000000d';
 
 const ids = (doc: Y.Doc) => selectItems(doc).map((item) => item.id);
 
@@ -21,6 +22,21 @@ describe('doc-model 명령', () => {
     insertItem(doc, { id: C, fields: {}, after: B });
     expect(ids(doc)).toEqual([B, C, A]);
     expect(selectItem(doc, A)?.fields).toEqual({ title: 'a' });
+  });
+
+  it('동시에 맨 뒤에 넣어 pos가 겹쳐도, 그 앞 항목 뒤에 넣을 수 있다', () => {
+    const left = new Y.Doc();
+    insertItem(left, { id: A, fields: {} });
+    const right = new Y.Doc();
+    sync(left, right);
+    insertItem(left, { id: B, fields: {} });
+    insertItem(right, { id: C, fields: {} });
+    sync(left, right);
+    sync(right, left);
+    expect(() =>
+      insertItem(left, { id: D, fields: {}, after: B }),
+    ).not.toThrow();
+    expect(ids(left).indexOf(D)).toBeGreaterThan(ids(left).indexOf(B));
   });
 
   it('고치기는 칸 단위로 합쳐진다', () => {

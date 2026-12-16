@@ -15,9 +15,9 @@ import {
   renderEditor,
   seededDoc,
   stepsOf,
-  UNDO_KEYS,
   useDesktopViewport,
 } from '@/editors/flow/testing/flow-editor-fixture';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 /** 빈 흐름 `시작` 단계 가운데가 올 캔버스 높이 비율(위쪽 3분의 1, D12) */
 const START_HEIGHT_RATIO = 1 / 3;

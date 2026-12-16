@@ -1,4 +1,3 @@
-export { ApiError, apiRequest, NoContent } from '@/shared/api-client';
 export type { AuthCardProps } from '@/features/auth/components/AuthCard';
 export { logout } from '@/features/auth/api/logout';
 export { LoginScreen } from '@/features/auth/components/LoginScreen';

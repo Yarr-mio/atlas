@@ -3,7 +3,11 @@ import type {
   OAuthClient,
   ProviderProfile,
 } from '@/modules/auth/oauth/oauth-client.ts';
-import { bearer, fetchProvider } from '@/modules/auth/oauth/oauth-http.ts';
+import {
+  AccessTokenResponse,
+  bearer,
+  fetchProvider,
+} from '@/modules/auth/oauth/oauth-http.ts';
 
 const AUTHORIZE_URL = 'https://github.com/login/oauth/authorize';
 const TOKEN_URL = 'https://github.com/login/oauth/access_token';
@@ -12,7 +16,6 @@ const EMAILS_URL = 'https://api.github.com/user/emails';
 /** /user/emails를 읽으려면 user:email이 필요하다 */
 const SCOPE = 'read:user user:email';
 
-const TokenResponse = z.object({ access_token: z.string() });
 const GitHubUser = z.object({
   id: z.number(),
   login: z.string(),
@@ -57,7 +60,7 @@ export class GitHubClient implements OAuthClient {
           redirect_uri: redirectUri,
         }),
       },
-      TokenResponse,
+      AccessTokenResponse,
     );
     const headers = bearer(token.access_token);
     const [user, emails] = await Promise.all([

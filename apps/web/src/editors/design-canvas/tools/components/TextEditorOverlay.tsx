@@ -1,11 +1,12 @@
 import { useViewport } from '@xyflow/react';
-import { type KeyboardEvent, useCallback, useRef, useState } from 'react';
+import { type KeyboardEvent, useCallback, useState } from 'react';
 import { flowWebFont, textStyle } from '@/editors/canvas';
 import type {
   TextDraft,
   TextResult,
 } from '@/editors/design-canvas/tools/hooks/use-text-draft';
 import { useWebFont } from '@/shared/fonts';
+import { useFinishOnce } from '@/shared/use-finish-once';
 
 const Key = { Enter: 'Enter', Escape: 'Escape' } as const;
 
@@ -34,7 +35,7 @@ export interface TextEditorOverlayProps {
 export function TextEditorOverlay({ draft, onDone }: TextEditorOverlayProps) {
   const { x, y, zoom } = useViewport();
   const [value, setValue] = useState(draft.initial);
-  const done = useRef(false);
+  const finishOnce = useFinishOnce(onDone);
   useWebFont(flowWebFont(draft.design.font));
   const focusOnMount = useCallback((field: HTMLTextAreaElement | null) => {
     if (field && document.activeElement !== field) {
@@ -42,16 +43,8 @@ export function TextEditorOverlay({ draft, onDone }: TextEditorOverlayProps) {
       field.setSelectionRange(field.value.length, field.value.length);
     }
   }, []);
-  const finish = (field: HTMLTextAreaElement) => {
-    if (done.current) {
-      return;
-    }
-    done.current = true;
-    onDone({
-      text: field.value,
-      ...canvasSize(field, zoom),
-    });
-  };
+  const finish = (field: HTMLTextAreaElement) =>
+    finishOnce({ text: field.value, ...canvasSize(field, zoom) });
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     event.stopPropagation();
     if (event.nativeEvent.isComposing) {

@@ -6,6 +6,7 @@ import { render } from 'vitest-browser-react';
 import type * as Y from 'yjs';
 import { useCollabDocument } from '@/shared/collab';
 import { type UndoOrigin, useDocUndo } from '@/shared/undo';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 interface Opened {
   doc: Y.Doc;
@@ -89,7 +90,7 @@ describe('useDocUndo (C-10)', () => {
     await expect.poll(() => fieldsOf(me.doc, 'mine')?.body).toBe('팀원 글');
     await expect.poll(() => fieldsOf(me.doc, 'shared')?.title).toBe('팀원');
 
-    await userEvent.keyboard('{Control>}z{/Control}');
+    await userEvent.keyboard(UNDO_KEYS);
 
     const afterUndo = {
       shared: { title: '팀원' },
@@ -112,11 +113,11 @@ describe('useDocUndo (C-10)', () => {
     insertItem(me.doc, { id: 'a', fields: { title: '나' } }, me.origin);
 
     await screen.getByRole('textbox', { name: '문서 밖 검색' }).click();
-    await userEvent.keyboard('{Control>}z{/Control}');
+    await userEvent.keyboard(UNDO_KEYS);
     expect(fieldsOf(me.doc, 'a')).toBeDefined();
 
     await screen.getByRole('textbox', { name: '문서 칸' }).click();
-    await userEvent.keyboard('{Control>}z{/Control}');
+    await userEvent.keyboard(UNDO_KEYS);
     expect(fieldsOf(me.doc, 'a')).toBeUndefined();
   });
 });

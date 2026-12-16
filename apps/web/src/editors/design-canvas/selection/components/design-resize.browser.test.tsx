@@ -18,9 +18,9 @@ import {
   waitForNode,
   zoomOf,
 } from '@/editors/design-canvas/testing/canvas-pointer';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 const VIEWPORT = { width: 1400, height: 1000 };
-const UNDO = '{Control>}z{/Control}';
 const GROW = { x: 40, y: 20 };
 
 const near = (actual: number, expected: number) =>
@@ -77,7 +77,7 @@ describe('디자인 캔버스 크기 (W06-05 · CV-13)', () => {
       .toHaveTextContent(
         `${Math.round(viewOf(doc, seeded.a).width)} × ${Math.round(viewOf(doc, seeded.a).height)}`,
       );
-    await userEvent.keyboard(UNDO);
+    await userEvent.keyboard(UNDO_KEYS);
     await vi.waitFor(() =>
       expect(viewOf(doc, seeded.a)).toMatchObject({
         width: RECT_A.width,

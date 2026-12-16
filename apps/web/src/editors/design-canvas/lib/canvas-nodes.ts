@@ -1,6 +1,5 @@
-import { type ScreenNodeView, selectScreenNodes } from '@polaris/doc-model';
+import type { ScreenNodeView } from '@polaris/doc-model';
 import { ScreenNodeType } from '@polaris/schema';
-import type * as Y from 'yjs';
 import type { CanvasNodeInput } from '@/editors/canvas';
 
 /** 가로 · 세로 직선은 한 변이 0이다. 크기 0인 상자는 React Flow가 숨기고 누를 수도 없어 잡는 최소 상자(px). 선은 실제 점으로 그린다 */
@@ -32,8 +31,4 @@ export function toCanvasNodes(
     ...(node.parent === null ? {} : { parent: node.parent }),
     ...(node.type === ScreenNodeType.enum.frame ? { clipsChildren: true } : {}),
   }));
-}
-
-export function selectDesignCanvasNodes(doc: Y.Doc): CanvasNodeInput[] {
-  return toCanvasNodes(selectScreenNodes(doc));
 }

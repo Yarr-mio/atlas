@@ -43,7 +43,9 @@ export function renamePolicyColumn(
   if (!item) {
     return false;
   }
-  doc.transact(() => item.set(PolicyKey.Title, title), origin);
+  if (item.get(PolicyKey.Title) !== title) {
+    doc.transact(() => item.set(PolicyKey.Title, title), origin);
+  }
   return true;
 }
 

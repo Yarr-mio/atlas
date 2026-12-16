@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { API_BASE } from '@/shared/api-client';
+import { API_BASE, HttpStatus } from '@/shared/api-client';
 
 export const HttpMethod = {
   Get: 'GET',
@@ -21,10 +21,9 @@ export interface ApiReply {
 }
 
 const OK = 200;
-const NO_CONTENT = 204;
 
 function toResponse({ status = OK, body }: ApiReply): Response {
-  if (status === NO_CONTENT) {
+  if (status === HttpStatus.NoContent) {
     return new Response(null, { status });
   }
   return new Response(JSON.stringify(body ?? {}), {

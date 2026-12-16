@@ -32,6 +32,11 @@ function cachedDownloadUrls(target: AssetTarget): ImageUrlResolver {
   return (assetId) => {
     const cached = cache.get(assetId) ?? assetDownloadUrl(target, assetId);
     cache.set(assetId, cached);
+    cached.catch(() => {
+      if (cache.get(assetId) === cached) {
+        cache.delete(assetId);
+      }
+    });
     return cached;
   };
 }

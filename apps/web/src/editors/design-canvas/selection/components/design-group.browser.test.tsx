@@ -19,6 +19,7 @@ import {
   waitForNode,
   zoomOf,
 } from '@/editors/design-canvas/testing/canvas-pointer';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 const VIEWPORT = { width: 1400, height: 1000 };
 /** 붙는 거리(화면 6px) 안의 어긋남(캔버스 px) */
@@ -87,7 +88,7 @@ describe('디자인 캔버스 정렬 가이드 · 자동 맞춤 (W06-06 · CV-12
     await vi.waitFor(() => expect(viewOf(doc, seeded.shape).x).toBe(GROUP.x));
     expect(guideCount(scope)).toBe(0);
 
-    await userEvent.keyboard('{Control>}z{/Control}');
+    await userEvent.keyboard(UNDO_KEYS);
     await vi.waitFor(() => expect(viewOf(doc, seeded.shape).x).toBe(SHAPE.x));
     await waitForNode(scope.element(), seeded.shape);
     const again = centerOf(flowNode(scope.element(), seeded.shape));

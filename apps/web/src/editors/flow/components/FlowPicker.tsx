@@ -11,8 +11,7 @@ export interface FlowPickerProps {
   onAdd: () => void;
 }
 
-export const flowName = (flow: FlowView): string =>
-  `${flow.letter} · ${flow.title}`;
+const flowName = (flow: FlowView): string => `${flow.letter} · ${flow.title}`;
 
 /** 캔버스 왼쪽 위(FL-1): 흐름 드롭다운 · `흐름 정보`(ⓘ) · `새 흐름` */
 export function FlowPicker({

@@ -11,9 +11,9 @@ import {
   startTestDatabase,
   type TestDatabase,
 } from './support/test-database.ts';
+import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
 
 const CONTAINER_TIMEOUT_MS = 120_000;
-const SESSION = 'polaris_session';
 
 let testDb: TestDatabase;
 let auth: AuthApp;
@@ -26,7 +26,7 @@ async function signedInUser(): Promise<{ id: string; cookie: string }> {
     data: { email: `${randomUUID()}@example.com`, name: '민석' },
   });
   const token = await auth.app.get(SessionService).create(user.id, null);
-  return { id: user.id, cookie: cookieHeader({ [SESSION]: token }) };
+  return { id: user.id, cookie: cookieHeader({ [AuthCookie.Session]: token }) };
 }
 
 async function join(

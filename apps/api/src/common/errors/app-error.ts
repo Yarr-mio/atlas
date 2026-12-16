@@ -1,4 +1,5 @@
-import type { ErrorCode } from '@polaris/schema';
+import { HttpStatus } from '@nestjs/common';
+import { ErrorCode } from '@polaris/schema';
 
 /** problem 응답 확장 필드 (API 계약 R-2) */
 export interface ProblemExtensions {
@@ -25,4 +26,9 @@ export class AppError extends Error {
     this.status = status;
     this.extensions = extensions;
   }
+}
+
+/** 없거나 볼 수 없다(404). 다른 팀 것도 같은 응답(I05) */
+export function notFoundError(detail: string): AppError {
+  return new AppError(ErrorCode.RequestNotFound, HttpStatus.NOT_FOUND, detail);
 }

@@ -9,13 +9,8 @@ import type * as Y from 'yjs';
 import { setCanvasRect } from './canvas.ts';
 import { updateItem } from './commands.ts';
 import { canConnectFlowSteps, FLOW_STEP_SIZE } from './flow-commands.ts';
-import {
-  type FlowEdgeBend,
-  FlowKey,
-  liveFlowItem,
-  textAt,
-} from './flow-structure.ts';
-import { ItemKey, type ItemMap } from './structure.ts';
+import { type FlowEdgeBend, FlowKey, liveFlowItem } from './flow-structure.ts';
+import { ItemKey, type ItemMap, textAt } from './structure.ts';
 
 const HALF = 2;
 

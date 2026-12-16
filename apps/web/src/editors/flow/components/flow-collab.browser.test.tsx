@@ -15,11 +15,11 @@ import { FlowEditor } from '@/editors/flow';
 import { useCollabDocument } from '@/shared/collab';
 import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 const VIEWPORT = { width: 1280, height: 1300 };
 const BOX = { width: 1200, height: 620 };
 const EMPTY_SPOT = { x: 260, y: 460 };
-const undoKeys = '{Control>}z{/Control}';
 const PANEL_WIDTH = 360;
 
 function CollabEditor({
@@ -106,7 +106,7 @@ describe('사용자 흐름 동시 편집', () => {
       .toBeVisible();
 
     await a.getByRole('group', { name: '시작 단계' }).click();
-    await userEvent.keyboard(undoKeys);
+    await userEvent.keyboard(UNDO_KEYS);
     await expect
       .element(b.getByRole('group', { name: '공고 목록 단계' }))
       .not.toBeInTheDocument();

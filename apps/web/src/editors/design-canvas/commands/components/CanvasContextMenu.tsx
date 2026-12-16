@@ -15,7 +15,7 @@ import {
 import type { ContextMenuAt } from '@/editors/design-canvas/commands/hooks/use-canvas-context-menu';
 import type { RunCommand } from '@/editors/design-canvas/commands/hooks/use-command-keys';
 import { MenuItem, MenuSeparator } from '@/ui';
-import { isMenuNavigationKey, nextMenuIndex } from '@/ui/menu-navigation';
+import { moveMenuFocus } from '@/ui/menu-navigation';
 
 const CLOSED = 'closed';
 const ITEM_SELECTOR = '[role="menuitem"]:not(:disabled)';
@@ -94,17 +94,8 @@ async function menuClipText(): Promise<string | null> {
   );
 }
 
-function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
-  if (!isMenuNavigationKey(event.key)) {
-    return;
-  }
-  event.preventDefault();
-  const items = [
-    ...event.currentTarget.querySelectorAll<HTMLElement>(ITEM_SELECTOR),
-  ];
-  const current = items.findIndex((item) => item === document.activeElement);
-  items[nextMenuIndex(current, items.length, event.key)]?.focus();
-}
+const moveFocus = (event: KeyboardEvent<HTMLDivElement>) =>
+  moveMenuFocus(event, ITEM_SELECTOR);
 
 /** 명령 묶음마다 구분선, 항목마다 운영체제에 맞는 단축키 글자 */
 function MenuGroups({

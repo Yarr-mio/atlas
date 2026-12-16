@@ -4,10 +4,14 @@ import {
   type CreateEmailInvitesInput,
   SseOp,
 } from '@polaris/schema';
+import { newRandomToken, sha256Hex } from '@/common/crypto/token.ts';
 import type { MailMessage } from '@/infra/mail/index.ts';
 import { Database, InviteKind } from '@/infra/prisma/index.ts';
 import { RealtimeBus } from '@/infra/realtime/index.ts';
-import { AuditService } from '@/modules/workspace/audit.service.ts';
+import {
+  AuditService,
+  AuditTarget,
+} from '@/modules/workspace/audit.service.ts';
 import {
   type Inviter,
   InviteMailer,
@@ -15,11 +19,8 @@ import {
 import {
   daysFrom,
   EMAIL_INVITE_DAYS,
-  hashInviteToken,
-  newInviteToken,
 } from '@/modules/workspace/invite-token.ts';
 import {
-  INVITE_TARGET,
   type InviteClient,
   inviteChanges,
   inviteNotFound,
@@ -90,11 +91,11 @@ export class EmailInvitesService {
         if (invite.kind !== InviteKind.email || invite.email === null) {
           throw inviteNotFound();
         }
-        const token = newInviteToken();
+        const token = newRandomToken();
         await tx.workspaceInvite.updateMany({
           where: { id: invite.id },
           data: {
-            tokenHash: hashInviteToken(token),
+            tokenHash: sha256Hex(token),
             expiresAt: daysFrom(new Date(), EMAIL_INVITE_DAYS),
           },
         });
@@ -102,7 +103,7 @@ export class EmailInvitesService {
           workspaceId: actor.workspaceId,
           actorUserId: actor.userId,
           action: AuditAction.InviteResend,
-          targetType: INVITE_TARGET,
+          targetType: AuditTarget.Invite,
           targetId: invite.id,
           targetLabel: invite.email,
         });
@@ -131,14 +132,14 @@ export class EmailInvitesService {
       },
       data: { revokedAt: new Date() },
     });
-    const token = newInviteToken();
+    const token = newRandomToken();
     const invite = await tx.workspaceInvite.create({
       data: {
         workspaceId: actor.workspaceId,
         kind: InviteKind.email,
         email,
         role,
-        tokenHash: hashInviteToken(token),
+        tokenHash: sha256Hex(token),
         expiresAt: daysFrom(new Date(), EMAIL_INVITE_DAYS),
         invitedBy: actor.userId,
       },
@@ -147,7 +148,7 @@ export class EmailInvitesService {
       workspaceId: actor.workspaceId,
       actorUserId: actor.userId,
       action: AuditAction.InviteCreate,
-      targetType: INVITE_TARGET,
+      targetType: AuditTarget.Invite,
       targetId: invite.id,
       targetLabel: `${email} · ${role}`,
     });

@@ -2,10 +2,7 @@ import type { OAuthProvider } from '@polaris/schema';
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
 import type { ProviderProfile } from '@/modules/auth/oauth/oauth-client.ts';
-import {
-  hashSessionToken,
-  newSessionToken,
-} from '@/modules/auth/session-token.ts';
+import { newRandomToken, sha256Hex } from '@/common/crypto/token.ts';
 import {
   ALLOWED_EMAIL,
   APP_ORIGIN,
@@ -14,11 +11,10 @@ import {
   cookiesOf,
 } from './auth-app.ts';
 import type { TestDatabase } from './test-database.ts';
+import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
 
-export const SESSION = 'polaris_session';
-export const INVITE = 'polaris_invite';
-const FLOW = 'polaris_oauth';
-const NOTICE = 'polaris_login_notice';
+export const SESSION = AuthCookie.Session;
+export const INVITE = AuthCookie.Invite;
 const DAY_MS = 86_400_000;
 const INVITE_PREFIX = `${APP_ORIGIN}/invite/`;
 
@@ -94,7 +90,7 @@ export class WorkspaceFixture {
         redirect: 'manual',
         headers: {
           cookie: cookieHeader({
-            [FLOW]: cookiesOf(start).get(FLOW),
+            [AuthCookie.OAuthFlow]: cookiesOf(start).get(AuthCookie.OAuthFlow),
             [INVITE]: invite,
           }),
         },
@@ -117,7 +113,7 @@ export class WorkspaceFixture {
 
   /** 가입 절차 없이 인증된 Google 수단 하나를 가진 사용자와 세션을 만든다 */
   async createUser(email: string): Promise<string> {
-    const token = newSessionToken();
+    const token = newRandomToken();
     await this.db.prisma.user.create({
       data: {
         email,
@@ -132,7 +128,7 @@ export class WorkspaceFixture {
         },
         sessions: {
           create: {
-            idHash: hashSessionToken(token),
+            idHash: sha256Hex(token),
             expiresAt: new Date(Date.now() + DAY_MS),
           },
         },
@@ -190,7 +186,11 @@ export class WorkspaceFixture {
   async notice(rejected: Response): Promise<unknown> {
     const res = await fetch(`${this.auth.baseUrl}/auth/notice`, {
       headers: {
-        cookie: cookieHeader({ [NOTICE]: cookiesOf(rejected).get(NOTICE) }),
+        cookie: cookieHeader({
+          [AuthCookie.LoginNotice]: cookiesOf(rejected).get(
+            AuthCookie.LoginNotice,
+          ),
+        }),
       },
     });
     return res.json();

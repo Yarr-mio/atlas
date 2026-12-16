@@ -6,7 +6,7 @@ import {
   type Me,
   type UpdateMeInput,
 } from '@polaris/schema';
-import { AppError } from '@/common/errors/app-error.ts';
+import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import { Database, type User } from '@/infra/prisma/index.ts';
 
 function toMe(user: User): Me {
@@ -16,10 +16,6 @@ function toMe(user: User): Me {
     email: user.email,
     avatarUrl: user.avatarUrl,
   };
-}
-
-function notFound(detail: string): AppError {
-  return new AppError(ErrorCode.RequestNotFound, HttpStatus.NOT_FOUND, detail);
 }
 
 /** 개인 설정: 프로필 · 계정 이메일 · 로그인 방법 (AC-3 · AC-4, K01) */
@@ -36,7 +32,7 @@ export class AccountService {
       where: { id: userId },
     });
     if (!user) {
-      throw notFound('계정을 찾을 수 없습니다.');
+      throw notFoundError('계정을 찾을 수 없습니다.');
     }
     return toMe(user);
   }
@@ -82,7 +78,7 @@ export class AccountService {
       });
       const target = user.identities.find((i) => i.id === identityId);
       if (!target) {
-        throw notFound('로그인 수단을 찾을 수 없습니다.');
+        throw notFoundError('로그인 수단을 찾을 수 없습니다.');
       }
       const rest = user.identities.filter((i) => i.id !== identityId);
       if (rest.length === 0) {

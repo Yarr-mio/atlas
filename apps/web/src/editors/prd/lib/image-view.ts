@@ -53,9 +53,12 @@ export class ImageView implements NodeView {
     this.frame.append(this.img, this.handle);
     this.dom.append(this.frame);
     this.render();
-    void resolveUrl(String(node.attrs[ImageAttr.AssetId])).then((url) => {
-      this.img.src = url;
-    });
+    resolveUrl(String(node.attrs[ImageAttr.AssetId])).then(
+      (url) => {
+        this.img.src = url;
+      },
+      () => undefined,
+    );
   }
 
   update(node: Node): boolean {

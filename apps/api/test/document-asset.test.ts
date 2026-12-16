@@ -35,9 +35,9 @@ import {
   startTestStorage,
   type StorageSettings,
 } from './support/test-storage.ts';
+import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
 
 const CONTAINER_TIMEOUT_MS = 180_000;
-const SESSION = 'polaris_session';
 const PROJECT_KEY = 'ATLAS';
 const PROJECT_NAME = '알림톡';
 const MEMBER_NAME = '민석';
@@ -170,7 +170,7 @@ beforeAll(async () => {
     data: { workspaceId, userId: user.id, role: 'member' },
   });
   const token = await auth.app.get(SessionService).create(user.id, null);
-  memberCookie = cookieHeader({ [SESSION]: token });
+  memberCookie = cookieHeader({ [AuthCookie.Session]: token });
 }, CONTAINER_TIMEOUT_MS);
 
 afterAll(async () => {

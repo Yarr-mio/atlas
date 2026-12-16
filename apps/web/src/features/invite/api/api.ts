@@ -1,7 +1,5 @@
 import { AcceptedInvite, InvitePreview, Me } from '@polaris/schema';
-import { ApiError, apiRequest, NoContent } from '@/shared/api-client';
-
-const UNAUTHORIZED = 401;
+import { apiRequest, NoContent, nullIfUnauthorized } from '@/shared/api-client';
 
 export const inviteApi = {
   hold: (token: string) =>
@@ -15,14 +13,5 @@ export const inviteApi = {
   decline: () =>
     apiRequest('/invites/current', NoContent, { method: 'DELETE' }),
   /** 로그인 안 했으면 null */
-  me: async (): Promise<Me | null> => {
-    try {
-      return await apiRequest('/me', Me);
-    } catch (cause) {
-      if (cause instanceof ApiError && cause.status === UNAUTHORIZED) {
-        return null;
-      }
-      throw cause;
-    }
-  },
+  me: (): Promise<Me | null> => nullIfUnauthorized(apiRequest('/me', Me)),
 };

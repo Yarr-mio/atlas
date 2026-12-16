@@ -37,6 +37,26 @@ export type ItemMap = Y.Map<ItemValue>;
 /** 칸에 든 값: 평범한 값, 또는 정책 셀 칸의 블록 본문(POL-21) */
 export type StoredValue = ItemValue | Y.XmlFragment;
 
+/** 글 칸 값. 없거나 글이 아니면 빈 글 */
+export function textAt(item: ItemMap, key: string): string {
+  const value = item.get(key);
+  return typeof value === 'string' ? value : '';
+}
+
+/** 순서를 매길 항목 기록 */
+export interface Positioned {
+  readonly id: string;
+  readonly pos: string;
+}
+
+/** pos 순, 같은 pos(동시 삽입)는 id 순 */
+export function byPos(a: Positioned, b: Positioned): number {
+  if (a.pos !== b.pos) {
+    return a.pos < b.pos ? -1 : 1;
+  }
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
 /** 블록 본문 칸까지 읽고 쓰는 항목. 명령 입력(ItemFields)은 평범한 값만 받으므로 셀 명령 · JSON 변환만 쓴다 */
 export function storedItem(item: ItemMap): Y.Map<StoredValue> {
   return item as unknown as Y.Map<StoredValue>;

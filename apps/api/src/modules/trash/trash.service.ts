@@ -1,15 +1,14 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { can } from '@polaris/policy';
 import {
   AuditAction,
-  ErrorCode,
   type MoveToTrashInput,
   SseOp,
   type TrashItem,
   TrashKind,
   type TrashList,
 } from '@polaris/schema';
-import { AppError } from '@/common/errors/app-error.ts';
+import { notFoundError } from '@/common/errors/app-error.ts';
 import {
   Database,
   type TrashItem as TrashItemRow,
@@ -38,10 +37,6 @@ function toItem(row: ItemWithDeleter): TrashItem {
       row.deletedAt.getTime() + TRASH_RETENTION_MS,
     ).toISOString(),
   };
-}
-
-function notFound(detail: string): AppError {
-  return new AppError(ErrorCode.RequestNotFound, HttpStatus.NOT_FOUND, detail);
 }
 
 const ITEM_NOT_FOUND = '휴지통 항목을 찾을 수 없습니다.';
@@ -101,7 +96,7 @@ export class TrashService {
         const at = new Date();
         const label = await target.moveToTrash(tx, ref, at);
         if (label === null) {
-          throw notFound('휴지통에 옮길 대상을 찾을 수 없습니다.');
+          throw notFoundError('휴지통에 옮길 대상을 찾을 수 없습니다.');
         }
         const item = await tx.trashItem.create({
           data: {
@@ -139,7 +134,7 @@ export class TrashService {
     this.access.assertCan(actor, target.restoreAction);
     await this.db.tenant(actor.workspaceId).$transaction(async (tx) => {
       if (!(await this.steps.takeItem(tx, item))) {
-        throw notFound(ITEM_NOT_FOUND);
+        throw notFoundError(ITEM_NOT_FOUND);
       }
       await target.restore(tx, item);
       await this.steps.record(
@@ -163,7 +158,7 @@ export class TrashService {
     const target = this.steps.targetOf(item.kind);
     await this.db.tenant(actor.workspaceId).$transaction(async (tx) => {
       if (!(await this.steps.purgeItem(tx, target, item))) {
-        throw notFound(ITEM_NOT_FOUND);
+        throw notFoundError(ITEM_NOT_FOUND);
       }
       await this.steps.record(
         tx,
@@ -185,7 +180,7 @@ export class TrashService {
       where: { id: itemId, projectId: project.id },
     });
     if (!item) {
-      throw notFound(ITEM_NOT_FOUND);
+      throw notFoundError(ITEM_NOT_FOUND);
     }
     return item;
   }

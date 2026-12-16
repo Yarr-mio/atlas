@@ -6,24 +6,22 @@ import {
   type InviteOverview,
   SseOp,
 } from '@polaris/schema';
+import { newRandomToken, sha256Hex } from '@/common/crypto/token.ts';
 import { ENV } from '@/common/env/env.module.ts';
 import type { Env } from '@/common/env/env.ts';
 import { Database, InviteKind } from '@/infra/prisma/index.ts';
 import { RealtimeBus } from '@/infra/realtime/index.ts';
-import { AuditService } from '@/modules/workspace/audit.service.ts';
+import {
+  AuditService,
+  AuditTarget,
+} from '@/modules/workspace/audit.service.ts';
 import { sealInviteToken } from '@/modules/workspace/invite-link-cipher.ts';
 import {
   linkCopyUrl,
   toInviteLink,
 } from '@/modules/workspace/invite-link-view.ts';
+import { daysFrom, inviteUrl } from '@/modules/workspace/invite-token.ts';
 import {
-  daysFrom,
-  hashInviteToken,
-  inviteUrl,
-  newInviteToken,
-} from '@/modules/workspace/invite-token.ts';
-import {
-  INVITE_TARGET,
   inviteChanges,
   pendingInvite,
 } from '@/modules/workspace/pending-invite.ts';
@@ -103,7 +101,7 @@ export class InvitesService {
         action: isLink
           ? AuditAction.InviteLinkRevoke
           : AuditAction.InviteRevoke,
-        targetType: INVITE_TARGET,
+        targetType: AuditTarget.Invite,
         targetId: invite.id,
         targetLabel: invite.email ?? invite.role,
       });
@@ -118,7 +116,7 @@ export class InvitesService {
     actor: WorkspaceActor,
     input: CreateInviteLinkInput,
   ): Promise<CreatedInviteLink> {
-    const token = newInviteToken();
+    const token = newRandomToken();
     const sealed = sealInviteToken(this.linkKey, token, actor.workspaceId);
     const row = await this.db
       .tenant(actor.workspaceId)
@@ -128,7 +126,7 @@ export class InvitesService {
             workspaceId: actor.workspaceId,
             kind: InviteKind.link,
             role: input.role,
-            tokenHash: hashInviteToken(token),
+            tokenHash: sha256Hex(token),
             tokenCiphertext: sealed,
             expiresAt: daysFrom(new Date(), input.expiresInDays),
             maxUses: input.maxUses,
@@ -139,7 +137,7 @@ export class InvitesService {
           workspaceId: actor.workspaceId,
           actorUserId: actor.userId,
           action: AuditAction.InviteLinkCreate,
-          targetType: INVITE_TARGET,
+          targetType: AuditTarget.Invite,
           targetId: created.id,
           targetLabel: linkLabel(input),
         });

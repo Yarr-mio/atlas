@@ -1,8 +1,5 @@
 import { EmailCodePolicy } from '@polaris/schema';
-
-const SECOND_MS = 1000;
-const MINUTE_MS = 60_000;
-export const HOUR_MS = 3_600_000;
+import { HOUR_MS, MINUTE_MS, SECOND_MS } from '@/common/time/durations.ts';
 
 const TTL_MS = EmailCodePolicy.ttlMinutes * MINUTE_MS;
 const RESEND_MS = EmailCodePolicy.resendSeconds * SECOND_MS;

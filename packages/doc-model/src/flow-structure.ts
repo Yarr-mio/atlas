@@ -96,11 +96,6 @@ export function typeOf(item: ItemMap): unknown {
   return item.get(FlowKey.Type);
 }
 
-export function textAt(item: ItemMap, key: string): string {
-  const value = item.get(key);
-  return typeof value === 'string' ? value : '';
-}
-
 export function liveFlowItem(
   doc: Y.Doc,
   id: string,

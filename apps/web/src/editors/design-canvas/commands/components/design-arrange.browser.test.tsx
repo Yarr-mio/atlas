@@ -12,9 +12,9 @@ import {
   RECT_B,
   viewOf,
 } from '@/editors/design-canvas/selection/components/selection-fixture';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 const VIEWPORT = { width: 1400, height: 1000 };
-const UNDO = '{Control>}z{/Control}';
 const FULL = '100%';
 
 const rowOf = (scope: Locator, name: string) =>
@@ -46,13 +46,13 @@ describe('디자인 캔버스 배치 · 이름 · 단축키 표 (W06-07 · CV-23
     await pick(scope, ['A', 'B']);
     await userEvent.keyboard('{Alt>}a{/Alt}');
     await vi.waitFor(() => expect(viewOf(doc, seeded.b).x).toBe(RECT_A.x));
-    await userEvent.keyboard(UNDO);
+    await userEvent.keyboard(UNDO_KEYS);
     await vi.waitFor(() => expect(viewOf(doc, seeded.b).x).toBe(RECT_B.x));
     await userEvent.keyboard('{Alt>}h{/Alt}');
     const center = (RECT_A.x + RECT_B.x + RECT_B.width) / 2 - RECT_A.width / 2;
     await vi.waitFor(() => expect(viewOf(doc, seeded.a).x).toBe(center));
     expect(viewOf(doc, seeded.b).x).toBe(center);
-    await userEvent.keyboard(UNDO);
+    await userEvent.keyboard(UNDO_KEYS);
     await vi.waitFor(() => expect(viewOf(doc, seeded.a).x).toBe(RECT_A.x));
 
     await userEvent.keyboard('{Alt>}{Shift>}h{/Shift}{/Alt}');
@@ -71,7 +71,7 @@ describe('디자인 캔버스 배치 · 이름 · 단축키 표 (W06-07 · CV-23
       x: second + RECT_B.width + ROW_GAP,
       y: RECT_A.y,
     });
-    await userEvent.keyboard(UNDO);
+    await userEvent.keyboard(UNDO_KEYS);
     await vi.waitFor(() =>
       expect(viewOf(doc, seeded.b).x).toBe(RECT_A.x + RECT_A.width + gap),
     );
@@ -111,7 +111,7 @@ describe('디자인 캔버스 배치 · 이름 · 단축키 표 (W06-07 · CV-23
     expect(selectScreenNodes(doc)).toHaveLength(5);
     await expect.element(input).not.toBeInTheDocument();
 
-    await userEvent.keyboard(UNDO);
+    await userEvent.keyboard(UNDO_KEYS);
     await vi.waitFor(() => expect(viewOf(doc, seeded.memo).name).toBe('M'));
     await pick(scope, ['M']);
     await userEvent.keyboard('{Control>}r{/Control}');

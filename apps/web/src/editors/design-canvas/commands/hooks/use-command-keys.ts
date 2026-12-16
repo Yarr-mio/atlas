@@ -1,7 +1,7 @@
 import { type RefObject, useEffect, useRef } from 'react';
 import { clipMemory } from '@/editors/design-canvas/commands/lib/clip-text';
 import type { CommandInput } from '@/editors/design-canvas/commands/lib/command-handlers';
-import { isCommandTarget } from '@/editors/design-canvas/commands/lib/command-target';
+import { isEditorTarget } from '@/shared/editor-target';
 import {
   commandOfKey,
   DesignCommand,
@@ -70,7 +70,7 @@ export function useCommandKeys(
       if (
         event.defaultPrevented ||
         event.repeat ||
-        !isCommandTarget(event.target, scope.current)
+        !isEditorTarget(event.target, scope.current)
       ) {
         return;
       }
@@ -88,7 +88,7 @@ export function useCommandKeys(
       }
     };
     const listen = (command: ClipboardCommand) => (event: ClipboardEvent) => {
-      if (!isCommandTarget(event.target, scope.current)) {
+      if (!isEditorTarget(event.target, scope.current)) {
         return;
       }
       pending = null;

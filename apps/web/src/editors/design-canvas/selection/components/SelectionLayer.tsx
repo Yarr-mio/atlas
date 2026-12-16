@@ -27,10 +27,10 @@ import {
   type Guide,
   GuideAxis,
 } from '@/editors/design-canvas/selection/lib/snap';
+import { PERCENT } from '@/editors/canvas';
 import { cx } from '@/ui';
 
 const HALF = 2;
-const PERCENT = 100;
 const LINE_TYPES: ReadonlySet<string> = new Set([
   ScreenNodeType.enum.line,
   ScreenNodeType.enum.arrow,
@@ -71,8 +71,6 @@ function onScreen(box: Box, { x, y, zoom }: Viewport): CSSProperties {
   };
 }
 
-const round = (value: number) => Math.round(value);
-
 interface ChromeProps {
   box: Box;
   viewport: Viewport;
@@ -102,7 +100,7 @@ function SelectionBox({ box, viewport }: ChromeProps) {
         data-testid="selection-size"
         className="absolute top-full left-1/2 mt-1.5 -translate-x-1/2 rounded-sm bg-canvas-selection px-1 text-caption whitespace-nowrap text-text-inverse"
       >
-        {`${round(box.width)} × ${round(box.height)}`}
+        {`${Math.round(box.width)} × ${Math.round(box.height)}`}
       </span>
     </div>
   );

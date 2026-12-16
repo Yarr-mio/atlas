@@ -1,4 +1,5 @@
 import type { Me, WorkspaceSummary } from '@polaris/schema';
+import { HttpStatus } from '@/shared/api-client';
 import {
   type ApiCall,
   type ApiReply,
@@ -12,7 +13,6 @@ export interface FakeShell {
   workspaces: Pick<WorkspaceSummary, 'slug' | 'name' | 'role'>[];
 }
 
-const UNAUTHORIZED = 401;
 const ME_PATH = '/me';
 const WORKSPACES_PATH = '/workspaces';
 
@@ -26,7 +26,10 @@ export function replyShell(
     return undefined;
   }
   if (!shell) {
-    return { status: UNAUTHORIZED, body: { code: 'auth.unauthenticated' } };
+    return {
+      status: HttpStatus.Unauthorized,
+      body: { code: 'auth.unauthenticated' },
+    };
   }
   if (call.path === ME_PATH) {
     return {

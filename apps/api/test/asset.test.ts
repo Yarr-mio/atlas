@@ -20,9 +20,9 @@ import {
   startTestStorage,
   type StorageSettings,
 } from './support/test-storage.ts';
+import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
 
 const CONTAINER_TIMEOUT_MS = 180_000;
-const SESSION = 'polaris_session';
 const PROJECT_KEY = 'ATLAS';
 const PNG = 'image/png';
 const IMAGE_BYTES = 2048;
@@ -39,7 +39,7 @@ async function signedInUser(): Promise<{ id: string; cookie: string }> {
     data: { email: `${randomUUID()}@example.com`, name: '민석' },
   });
   const token = await auth.app.get(SessionService).create(user.id, null);
-  return { id: user.id, cookie: cookieHeader({ [SESSION]: token }) };
+  return { id: user.id, cookie: cookieHeader({ [AuthCookie.Session]: token }) };
 }
 
 function call(

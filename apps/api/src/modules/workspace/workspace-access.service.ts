@@ -1,7 +1,7 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { type Action, type Actor, can } from '@polaris/policy';
 import { ErrorCode } from '@polaris/schema';
-import { AppError } from '@/common/errors/app-error.ts';
+import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import { Database } from '@/infra/prisma/index.ts';
 
 /** 요청 URL의 팀에서 요청한 사람의 멤버십 */
@@ -24,11 +24,7 @@ export class WorkspaceAccess {
   async actorFor(slug: string, userId: string): Promise<WorkspaceActor> {
     const actor = await this.findActor(slug, userId);
     if (!actor) {
-      throw new AppError(
-        ErrorCode.RequestNotFound,
-        HttpStatus.NOT_FOUND,
-        '팀을 찾을 수 없습니다.',
-      );
+      throw notFoundError('팀을 찾을 수 없습니다.');
     }
     return actor;
   }

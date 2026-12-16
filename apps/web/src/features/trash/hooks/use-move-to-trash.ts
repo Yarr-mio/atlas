@@ -1,8 +1,9 @@
 import type { TrashItem, TrashKind } from '@polaris/schema';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
 import { trashApi } from '@/features/trash/api/api';
 import { wsKeys } from '@/shared/query/keys';
+import { useExpiringState } from '@/shared/use-expiring-state';
 
 const UNDO_TOAST_MS = 6000;
 
@@ -12,15 +13,7 @@ const UNDO_TOAST_MS = 6000;
  */
 export function useMoveToTrash(ws: string, projectKey: string) {
   const client = useQueryClient();
-  const [moved, setMoved] = useState<TrashItem>();
-
-  useEffect(() => {
-    if (!moved) {
-      return;
-    }
-    const timer = setTimeout(() => setMoved(undefined), UNDO_TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [moved]);
+  const [moved, setMoved] = useExpiringState<TrashItem>(UNDO_TOAST_MS);
 
   const refresh = useCallback(
     () => client.invalidateQueries({ queryKey: wsKeys.trash(ws) }),
@@ -32,7 +25,7 @@ export function useMoveToTrash(ws: string, projectKey: string) {
       setMoved(await trashApi.move(ws, projectKey, kind, targetId));
       void refresh();
     },
-    [ws, projectKey, refresh],
+    [ws, projectKey, refresh, setMoved],
   );
 
   const undo = useCallback(async () => {
@@ -42,7 +35,7 @@ export function useMoveToTrash(ws: string, projectKey: string) {
     setMoved(undefined);
     await trashApi.restore(ws, projectKey, moved.id);
     void refresh();
-  }, [moved, ws, projectKey, refresh]);
+  }, [moved, ws, projectKey, refresh, setMoved]);
 
   return { moved, move, undo };
 }

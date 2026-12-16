@@ -2,6 +2,7 @@ import { type KeyboardEvent, useRef, useState } from 'react';
 import { useFocusWhenShown } from '@/editors/flow/hooks/use-focus-when-shown';
 import { FlowKey } from '@/editors/flow/hooks/use-flow-keys';
 import { cx } from '@/ui';
+import { useFinishOnce } from '@/shared/use-finish-once';
 
 export interface LabelEditorProps {
   label: string;
@@ -21,15 +22,9 @@ export function LabelEditor({
   className,
 }: LabelEditorProps) {
   const [value, setValue] = useState(initial);
-  const done = useRef(false);
   const field = useRef<HTMLTextAreaElement>(null);
   useFocusWhenShown(field);
-  const finish = (result: string | null) => {
-    if (!done.current) {
-      done.current = true;
-      onDone(result);
-    }
-  };
+  const finish = useFinishOnce(onDone);
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     event.stopPropagation();
     if (event.nativeEvent.isComposing) {

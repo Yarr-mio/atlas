@@ -7,10 +7,11 @@ import {
 } from '@polaris/schema';
 import { Database } from '@/infra/prisma/index.ts';
 import { auditLogAdded, RealtimeBus } from '@/infra/realtime/index.ts';
-import { AuditService } from '@/modules/workspace/audit.service.ts';
+import {
+  AuditService,
+  AuditTarget,
+} from '@/modules/workspace/audit.service.ts';
 import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
-
-const WORKSPACE_TARGET = 'workspace';
 
 /** 팀 에이전트 지침 (F06, MCP M-6): 팀원 읽기, owner · admin 저장 */
 @Injectable()
@@ -64,7 +65,7 @@ export class AgentGuideService {
         workspaceId: actor.workspaceId,
         actorUserId: actor.userId,
         action: AuditAction.AgentGuideUpdate,
-        targetType: WORKSPACE_TARGET,
+        targetType: AuditTarget.Workspace,
         targetId: actor.workspaceId,
         targetLabel: actor.name,
         metadata: { previous: before.agentGuide },

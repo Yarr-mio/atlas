@@ -16,7 +16,7 @@ import type {
 } from '@/infra/storage/object-storage.ts';
 
 /** presigned URL 유효 시간 */
-export const PRESIGN_TTL_SECONDS = 600;
+const PRESIGN_TTL_SECONDS = 600;
 const MS_PER_SECOND = 1000;
 /** 복사 원본이 없을 때 오는 오류 이름(CopyObject는 NoSuchKey 형을 따로 주지 않는다) */
 const NO_SUCH_KEY = 'NoSuchKey';

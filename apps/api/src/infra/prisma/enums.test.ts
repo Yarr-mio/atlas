@@ -4,6 +4,7 @@ import {
   LinkKind,
   LinkOrigin,
   PlanningKind,
+  WorkspaceRole as SchemaWorkspaceRole,
 } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
 import {
@@ -17,6 +18,10 @@ import {
 describe('Prisma enum ↔ 공유 상수 (ERD E-6)', () => {
   it('WorkspaceRole = policy ROLES', () => {
     expect(Object.values(WorkspaceRole)).toEqual([...ROLES]);
+  });
+
+  it('schema WorkspaceRole = policy ROLES', () => {
+    expect(SchemaWorkspaceRole.options).toEqual([...ROLES]);
   });
 
   it('DocumentType = schema PlanningKind', () => {

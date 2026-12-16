@@ -11,9 +11,12 @@ import {
   ASSET_REJECTIONS,
   assetNotFound,
   assetUnverified,
-  s3KeyOf,
   storedBytesMatch,
 } from '@/modules/asset/asset-files.ts';
+import {
+  createAssetRow,
+  markAssetVerified,
+} from '@/modules/asset/asset-rows.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
 import {
   WorkspaceAccess,
@@ -110,21 +113,12 @@ export class AssetCopyService {
     source: SourceAsset,
   ): Promise<string> {
     const tenant = this.db.tenant(workspaceId);
-    const asset = await tenant.$transaction(async (tx) => {
-      const created = await tx.asset.create({
-        data: {
-          workspaceId,
-          projectId,
-          s3Key: '',
-          mime: source.mime,
-          size: source.size,
-          sha256: source.sha256,
-        },
-      });
-      return tx.asset.update({
-        where: { id: created.id },
-        data: { s3Key: s3KeyOf(created) },
-      });
+    const asset = await createAssetRow(tenant, {
+      workspaceId,
+      projectId,
+      mime: source.mime,
+      size: source.size,
+      sha256: source.sha256,
     });
     const stored =
       (await this.storage.copyObject(source.s3Key, asset.s3Key)) &&
@@ -132,10 +126,7 @@ export class AssetCopyService {
     if (!stored) {
       throw assetUnverified();
     }
-    await tenant.asset.update({
-      where: { id: asset.id },
-      data: { verifiedAt: new Date() },
-    });
+    await markAssetVerified(tenant, asset.id);
     return asset.id;
   }
 }

@@ -1,8 +1,7 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { can } from '@polaris/policy';
-import { ErrorCode } from '@polaris/schema';
 import { z } from 'zod';
-import { AppError } from '@/common/errors/app-error.ts';
+import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import { readCookie } from '@/common/http/cookies.ts';
 import { Database } from '@/infra/prisma/index.ts';
 import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
@@ -11,13 +10,7 @@ import type { CollabContext } from '@/modules/document/collab-context.ts';
 
 const DocumentId = z.uuid();
 
-function notFound(): AppError {
-  return new AppError(
-    ErrorCode.RequestNotFound,
-    HttpStatus.NOT_FOUND,
-    '문서를 찾을 수 없습니다.',
-  );
-}
+const notFound = (): AppError => notFoundError('문서를 찾을 수 없습니다.');
 
 /** 문서 연결 인증: 세션 쿠키 → 사용자, 팀원이 아니거나 없는 문서는 같은 404(I05), can()으로 편집 여부(S-6 ①) */
 @Injectable()
@@ -37,15 +30,9 @@ export class DocumentAccessService {
     cookieHeader: string | null,
     documentName: string,
   ): Promise<CollabContext> {
-    const token = readCookie(cookieHeader ?? undefined, AuthCookie.Session);
-    const session = token ? await this.sessions.resolve(token) : null;
-    if (!session) {
-      throw new AppError(
-        ErrorCode.AuthUnauthenticated,
-        HttpStatus.UNAUTHORIZED,
-        '로그인이 필요합니다.',
-      );
-    }
+    const session = await this.sessions.require(
+      readCookie(cookieHeader ?? undefined, AuthCookie.Session),
+    );
     const documentId = DocumentId.safeParse(documentName);
     if (!documentId.success) {
       throw notFound();

@@ -17,10 +17,9 @@ import {
   type FlowNoteView,
   type FlowStepView,
   type FlowView,
-  textAt,
   typeOf,
 } from './flow-structure.ts';
-import { itemsOf, ItemKey, type ItemMap } from './structure.ts';
+import { ItemKey, type ItemMap, itemsOf, textAt } from './structure.ts';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 

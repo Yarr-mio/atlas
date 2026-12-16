@@ -1,4 +1,5 @@
 export { Canvas } from '@/editors/canvas/components/Canvas';
+export { CanvasHint } from '@/editors/canvas/components/CanvasHint';
 export type {
   CanvasChromeOptions,
   CanvasDocumentOptions,
@@ -22,6 +23,7 @@ export {
   CANVAS_DRAG_HANDLE_CLASS,
   FIT_VIEW_OPTIONS,
   LOD_ZOOM,
+  PERCENT,
 } from '@/editors/canvas/lib/canvas-config';
 export {
   CanvasEdgeRoute,
@@ -37,10 +39,12 @@ export type {
   CanvasToolbarProps,
 } from '@/editors/canvas/lib/canvas-types';
 export {
+  definedStyle,
   flowWebFont,
   shapeStyle,
   textStyle,
 } from '@/editors/canvas/lib/design-style';
+export { boxCenter, visibleCenter } from '@/editors/canvas/lib/box-center';
 export { useCanvasFocus } from '@/editors/canvas/hooks/use-canvas-focus';
 export type {
   CanvasBox,

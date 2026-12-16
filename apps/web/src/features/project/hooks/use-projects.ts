@@ -1,6 +1,6 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { projectApi } from '@/features/project/api/api';
-import { ApiError } from '@/shared/api-client';
+import { ApiError, HttpStatus } from '@/shared/api-client';
 import { wsKeys } from '@/shared/query/keys';
 
 /** 팀의 프로젝트 목록 (B01 · G02). 팀이 없으면 읽지 않는다 */
@@ -29,8 +29,6 @@ export function usePlanningDocuments(ws: string, key: string) {
   });
 }
 
-const NOT_FOUND = 404;
-
 export interface PlanningDocumentLookup {
   documentId: string | undefined;
   /** 다른 팀 · 지운 · 없는 프로젝트(404)이거나 그 종류의 문서가 없다(I05) */
@@ -45,7 +43,8 @@ export function usePlanningDocument(
 ): PlanningDocumentLookup {
   const { data, error } = usePlanningDocuments(ws, key);
   const documentId = data?.find((document) => document.kind === kind)?.id;
-  const notFound = error instanceof ApiError && error.status === NOT_FOUND;
+  const notFound =
+    error instanceof ApiError && error.status === HttpStatus.NotFound;
   return {
     documentId,
     unviewable: notFound || (data !== undefined && !documentId),

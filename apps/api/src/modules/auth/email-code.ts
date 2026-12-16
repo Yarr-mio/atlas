@@ -1,5 +1,6 @@
-import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
+import { randomInt, timingSafeEqual } from 'node:crypto';
 import { EmailCodePolicy } from '@polaris/schema';
+import { sha256Hex } from '@/common/crypto/token.ts';
 
 const DECIMAL = 10;
 const CODE_SPACE = DECIMAL ** EmailCodePolicy.length;
@@ -12,7 +13,7 @@ export function newEmailCode(): string {
 
 /** DB에는 해시만 둔다. 같은 번호라도 주소마다 해시가 다르도록 주소를 섞는다 */
 export function hashEmailCode(email: string, code: string): string {
-  return createHash('sha256').update(`${email}:${code}`).digest('hex');
+  return sha256Hex(`${email}:${code}`);
 }
 
 export function emailCodeMatches(

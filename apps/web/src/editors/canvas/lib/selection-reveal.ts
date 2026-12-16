@@ -4,15 +4,11 @@ import {
   type ViewMargin,
 } from '@/editors/canvas/lib/canvas-config';
 import type { CanvasSize } from '@/editors/canvas/lib/canvas-types';
+import { boxCenter } from '@/editors/canvas/lib/box-center';
 import { canvasNodeBox } from '@/editors/canvas/lib/node-box';
 import type { CanvasBox } from '@/editors/canvas/hooks/use-canvas-view';
 
 const HALF = 2;
-
-const center = (box: CanvasBox) => ({
-  x: box.x + box.width / HALF,
-  y: box.y + box.height / HALF,
-});
 
 /** 두 노드를 잇는 선의 자리: 두 노드 가운데의 중간 점 */
 function edgeBox(
@@ -24,8 +20,8 @@ function edgeBox(
   if (!source || !target) {
     return undefined;
   }
-  const from = center(canvasNodeBox(source, nodeById, LOD_FALLBACK_SIZE));
-  const to = center(canvasNodeBox(target, nodeById, LOD_FALLBACK_SIZE));
+  const from = boxCenter(canvasNodeBox(source, nodeById, LOD_FALLBACK_SIZE));
+  const to = boxCenter(canvasNodeBox(target, nodeById, LOD_FALLBACK_SIZE));
   return {
     x: (from.x + to.x) / HALF,
     y: (from.y + to.y) / HALF,
@@ -74,7 +70,7 @@ export function centerIfHidden(
   if (shown) {
     return null;
   }
-  const middle = center(box);
+  const middle = boxCenter(box);
   return {
     x: size.width / HALF - middle.x * zoom,
     y: (margin.top + size.height - margin.bottom) / HALF - middle.y * zoom,

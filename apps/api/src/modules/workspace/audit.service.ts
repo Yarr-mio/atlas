@@ -9,6 +9,13 @@ import { Database, type TenantClient } from '@/infra/prisma/index.ts';
 /** 커서 행 자신은 건너뛴다 */
 const SKIP_CURSOR_ROW = 1;
 
+/** 감사 기록 대상 종류 */
+export const AuditTarget = {
+  Member: 'member',
+  Invite: 'invite',
+  Workspace: 'workspace',
+} as const;
+
 export interface AuditRecord {
   workspaceId: string;
   actorUserId: string | null;

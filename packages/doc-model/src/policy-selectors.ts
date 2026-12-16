@@ -21,50 +21,40 @@ import {
   type PolicyTableView,
   typeOf,
 } from './policy-structure.ts';
-import { itemsOf, ItemKey, type ItemMap } from './structure.ts';
-
-interface Sorted {
-  readonly id: string;
-  readonly pos: string;
-}
-
-function bySortKey(a: Sorted, b: Sorted): number {
-  if (a.pos !== b.pos) {
-    return a.pos < b.pos ? -1 : 1;
-  }
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-}
-
-const text = (item: ItemMap, key: string): string => {
-  const value = item.get(key);
-  return typeof value === 'string' ? value : '';
-};
+import {
+  byPos,
+  ItemKey,
+  type ItemMap,
+  itemsOf,
+  type Positioned,
+  textAt,
+} from './structure.ts';
 
 const size = (item: ItemMap, key: string): number | undefined => {
   const value = item.get(key);
   return typeof value === 'number' ? value : undefined;
 };
 
-const pos = (item: ItemMap): string => text(item, ItemKey.Pos);
+const pos = (item: ItemMap): string => textAt(item, ItemKey.Pos);
 
 function tone(item: ItemMap, key: string): PolicyTone | undefined {
   const parsed = PolicyTone.safeParse(item.get(key));
   return parsed.success ? parsed.data : undefined;
 }
 
-function toColumn(id: string, item: ItemMap): PolicyColumnView & Sorted {
+function toColumn(id: string, item: ItemMap): PolicyColumnView & Positioned {
   const role = PolicyColumnRole.safeParse(item.get(PolicyKey.Role));
   const width = size(item, PolicyKey.ColumnWidth);
   return {
     id,
     pos: pos(item),
-    title: text(item, PolicyKey.Title),
+    title: textAt(item, PolicyKey.Title),
     ...(role.success ? { role: role.data } : {}),
     ...(width === undefined ? {} : { width }),
   };
 }
 
-function toRow(id: string, item: ItemMap): PolicyRowView & Sorted {
+function toRow(id: string, item: ItemMap): PolicyRowView & Positioned {
   const cells: Record<string, string> = {};
   const blocks: Record<string, PrdNode[]> = {};
   for (const key of item.keys()) {
@@ -91,18 +81,21 @@ function toRow(id: string, item: ItemMap): PolicyRowView & Sorted {
   };
 }
 
-function toMerge(id: string, item: ItemMap): PolicyCellRange & Sorted {
+function toMerge(id: string, item: ItemMap): PolicyCellRange & Positioned {
   return {
     id,
     pos: pos(item),
-    rowFrom: text(item, PolicyKey.RowFrom),
-    rowTo: text(item, PolicyKey.RowTo),
-    columnFrom: text(item, PolicyKey.ColumnFrom),
-    columnTo: text(item, PolicyKey.ColumnTo),
+    rowFrom: textAt(item, PolicyKey.RowFrom),
+    rowTo: textAt(item, PolicyKey.RowTo),
+    columnFrom: textAt(item, PolicyKey.ColumnFrom),
+    columnTo: textAt(item, PolicyKey.ColumnTo),
   };
 }
 
-function strip<T extends Sorted>({ pos: _pos, ...rest }: T): Omit<T, 'pos'> {
+function strip<T extends Positioned>({
+  pos: _pos,
+  ...rest
+}: T): Omit<T, 'pos'> {
   return rest;
 }
 
@@ -116,9 +109,9 @@ function tableItem(doc: Y.Doc, id: string): ItemMap | undefined {
 }
 
 interface Children {
-  columns: (PolicyColumnView & Sorted)[];
-  rows: (PolicyRowView & Sorted)[];
-  merges: (PolicyCellRange & Sorted)[];
+  columns: (PolicyColumnView & Positioned)[];
+  rows: (PolicyRowView & Positioned)[];
+  merges: (PolicyCellRange & Positioned)[];
 }
 
 function collectChildren(doc: Y.Doc, tableId: string): Children {
@@ -142,7 +135,7 @@ function collectChildren(doc: Y.Doc, tableId: string): Children {
 function styleOf(table: ItemMap): PolicyTableStyle {
   const style: {
     -readonly [K in keyof PolicyTableStyle]: PolicyTableStyle[K];
-  } = { title: text(table, PolicyKey.Title) };
+  } = { title: textAt(table, PolicyKey.Title) };
   const keys = [
     ['textTone', PolicyKey.TextTone],
     ['fillTone', PolicyKey.FillTone],
@@ -167,14 +160,14 @@ export function selectPolicyTable(
     return undefined;
   }
   const { columns, rows, merges } = collectChildren(doc, tableId);
-  const orderedColumns = columns.sort(bySortKey).map(strip);
-  const orderedRows = rows.sort(bySortKey).map(strip);
+  const orderedColumns = columns.sort(byPos).map(strip);
+  const orderedRows = rows.sort(byPos).map(strip);
   return {
     id: tableId,
     ...styleOf(table),
     columns: orderedColumns,
     rows: orderedRows,
-    merges: validMerges(orderedColumns, orderedRows, merges.sort(bySortKey)),
+    merges: validMerges(orderedColumns, orderedRows, merges.sort(byPos)),
   };
 }
 
@@ -213,11 +206,11 @@ export interface PolicyTableTitle {
 
 /** 표 id · 이름을 표 순서로(CSV 가져오기의 `가져올 표`) */
 export function selectPolicyTableTitles(doc: Y.Doc): PolicyTableTitle[] {
-  const tables: (PolicyTableTitle & Sorted)[] = [];
+  const tables: (PolicyTableTitle & Positioned)[] = [];
   for (const [id, item] of itemsOf(doc).entries()) {
     if (isLive(item) && typeOf(item) === PolicyItemType.enum.policy_table) {
-      tables.push({ id, pos: pos(item), title: text(item, PolicyKey.Title) });
+      tables.push({ id, pos: pos(item), title: textAt(item, PolicyKey.Title) });
     }
   }
-  return tables.sort(bySortKey).map(strip);
+  return tables.sort(byPos).map(strip);
 }

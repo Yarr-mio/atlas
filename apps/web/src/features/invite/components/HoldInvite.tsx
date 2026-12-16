@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { inviteApi } from '@/features/invite/api/api';
 import { InviteUnavailableCard } from '@/features/invite/components/InviteCards';
-import { ApiError } from '@/shared/api-client';
+import { errorMessage } from '@/shared/api-client';
 
 const FALLBACK_MESSAGE = '초대를 열지 못했습니다. 링크를 다시 확인해 주세요.';
 
@@ -16,14 +16,22 @@ export function HoldInvite({ token, onHeld, onHome }: HoldInviteProps) {
   const [message, setMessage] = useState<string>();
 
   useEffect(() => {
+    let active = true;
     inviteApi
       .hold(token)
-      .then(onHeld)
-      .catch((cause: unknown) =>
-        setMessage(
-          cause instanceof ApiError ? cause.message : FALLBACK_MESSAGE,
-        ),
-      );
+      .then(() => {
+        if (active) {
+          onHeld();
+        }
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setMessage(errorMessage(cause, FALLBACK_MESSAGE));
+        }
+      });
+    return () => {
+      active = false;
+    };
   }, [token, onHeld]);
 
   return message ? (

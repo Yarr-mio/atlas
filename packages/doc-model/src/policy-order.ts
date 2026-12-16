@@ -1,6 +1,6 @@
-import { generateKeyBetween } from 'fractional-indexing';
 import type { PolicyItemType } from '@polaris/schema';
 import type * as Y from 'yjs';
+import { keyAfter } from './item-order.ts';
 import { liveOfType } from './policy-item.ts';
 import { childrenOf, PolicyKey } from './policy-structure.ts';
 import { ItemKey } from './structure.ts';
@@ -27,9 +27,7 @@ function posAt(others: readonly Sibling[], index: number): string {
   const at = Math.max(0, Math.min(index, others.length));
   const before = others[at - 1]?.pos ?? null;
   const after = others[at]?.pos ?? null;
-  return before !== null && after !== null && before >= after
-    ? generateKeyBetween(before, null)
-    : generateKeyBetween(before, after);
+  return keyAfter(before, after);
 }
 
 /**

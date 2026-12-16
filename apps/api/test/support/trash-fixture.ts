@@ -12,8 +12,8 @@ import type { TrashTarget } from '@/modules/trash/trash-target.ts';
 import { TrashTargets } from '@/modules/trash/trash-targets.service.ts';
 import { type AuthApp, cookieHeader, startAuthApp } from './auth-app.ts';
 import { startTestDatabase, type TestDatabase } from './test-database.ts';
+import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
 
-const SESSION = 'polaris_session';
 const KEY = 'TRASH';
 export const TEST_KIND = 'dev_document';
 
@@ -177,6 +177,6 @@ export class TrashFixture {
       data: { workspaceId: this.workspaceId, userId: user.id, role },
     });
     const token = await this.auth.app.get(SessionService).create(user.id, null);
-    return cookieHeader({ [SESSION]: token });
+    return cookieHeader({ [AuthCookie.Session]: token });
   }
 }

@@ -2,7 +2,7 @@ import { HttpStatus } from '@nestjs/common';
 import { SSE_EVENT_NAME, type SseEvent } from '@polaris/schema';
 
 /** 연결이 중간 장비에서 끊기지 않게 보내는 주석 줄 간격 */
-export const SSE_PING_MS = 25_000;
+const SSE_PING_MS = 25_000;
 
 const SSE_HEADERS = {
   'content-type': 'text/event-stream; charset=utf-8',

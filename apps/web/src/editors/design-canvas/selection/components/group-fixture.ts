@@ -1,49 +1,41 @@
-import { addScreenNode, type AddScreenNodeInput } from '@polaris/doc-model';
 import { expect, vi } from 'vitest';
 import type { Locator } from 'vitest/browser';
 import type * as Y from 'yjs';
 import { waitForNode } from '@/editors/design-canvas/testing/canvas-pointer';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
+import { addNode } from '@/editors/design-canvas/testing/add-node';
 
 /** 화면 F 안 그룹 G(사각형 R1 · R2)와 따로 선 사각형 S */
 export const GROUP = { x: 40, y: 40, width: 200, height: 120 };
 export const SHAPE = { x: 60, y: 300, width: 100, height: 60 };
 export const GROUP_NAMES = ['화면', 'G', 'R1', 'R2', 'S'] as const;
 
-function add(doc: Y.Doc, input: AddScreenNodeInput): string {
-  const id = addScreenNode(doc, input);
-  if (id === null) {
-    throw new Error(`${input.type} 노드를 만들지 못했다`);
-  }
-  return id;
-}
-
 export function seedGroup(doc: Y.Doc) {
-  const frame = add(doc, {
+  const frame = addNode(doc, {
     type: 'frame',
     parent: null,
     rect: { x: 0, y: 0, width: 390, height: 600 },
     name: '화면',
   });
-  const group = add(doc, {
+  const group = addNode(doc, {
     type: 'group',
     parent: frame,
     rect: GROUP,
     name: 'G',
   });
-  const r1 = add(doc, {
+  const r1 = addNode(doc, {
     type: 'rectangle',
     parent: group,
     rect: { x: 0, y: 0, width: 80, height: 60 },
     name: 'R1',
   });
-  const r2 = add(doc, {
+  const r2 = addNode(doc, {
     type: 'rectangle',
     parent: group,
     rect: { x: 100, y: 0, width: 80, height: 60 },
     name: 'R2',
   });
-  const shape = add(doc, {
+  const shape = addNode(doc, {
     type: 'rectangle',
     parent: frame,
     rect: SHAPE,

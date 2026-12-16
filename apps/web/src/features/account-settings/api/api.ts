@@ -4,7 +4,7 @@ import {
   Me,
   type UpdateMeInput,
 } from '@polaris/schema';
-import { apiRequest, NoContent } from '@/features/auth';
+import { apiRequest, NoContent } from '@/shared/api-client';
 
 export const accountApi = {
   me: () => apiRequest('/me', Me),

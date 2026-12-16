@@ -3,14 +3,17 @@ import type {
   OAuthClient,
   ProviderProfile,
 } from '@/modules/auth/oauth/oauth-client.ts';
-import { bearer, fetchProvider } from '@/modules/auth/oauth/oauth-http.ts';
+import {
+  AccessTokenResponse,
+  bearer,
+  fetchProvider,
+} from '@/modules/auth/oauth/oauth-http.ts';
 
 const AUTHORIZE_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const USERINFO_URL = 'https://openidconnect.googleapis.com/v1/userinfo';
 const SCOPE = 'openid email profile';
 
-const TokenResponse = z.object({ access_token: z.string() });
 const UserInfo = z.object({
   sub: z.string(),
   email: z.string().optional(),
@@ -54,7 +57,7 @@ export class GoogleClient implements OAuthClient {
           grant_type: 'authorization_code',
         }),
       },
-      TokenResponse,
+      AccessTokenResponse,
     );
     const info = await fetchProvider(
       USERINFO_URL,

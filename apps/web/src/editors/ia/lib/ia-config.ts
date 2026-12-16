@@ -9,8 +9,5 @@ export const IA_LIST_GAP = 8;
 /** 목록 한 단계 들여쓰기(px) */
 export const IA_INDENT = 20;
 
-/** 이 깊이부터는 위 항목 아래에 들여 쓴 목록으로 쌓는다(C02) */
-export const IA_LIST_DEPTH = 2;
-
 /** 이동 연결 끝: 항목 양옆 연결점 */
 export const IA_HANDLES = { left: 'left', right: 'right' } as const;

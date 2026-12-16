@@ -18,10 +18,10 @@ import {
 } from '@/editors/design-canvas/testing/canvas-pointer';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import { CLICK_SHAPE_SIZE } from '@/editors/design-canvas/tools/lib/draw-geometry';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 const VIEWPORT = { width: 1280, height: 1000 };
 const FRAME = { x: 0, y: 0, width: 390, height: 600 };
-const UNDO = '{Control>}z{/Control}';
 /** 끄는 거리(화면 px) */
 const DRAG = { x: 120, y: 80 };
 /** 배율 때문에 생기는 반올림 오차(캔버스 px) */
@@ -130,7 +130,7 @@ describe('디자인 캔버스 그리기 (W06-02 · CV-1)', () => {
     await vi.waitFor(() => expect(newest(doc)?.type).toBe('diamond'));
     expect(newest(doc)?.parent).toBe(frame);
 
-    await userEvent.keyboard(UNDO);
+    await userEvent.keyboard(UNDO_KEYS);
     await vi.waitFor(() =>
       expect(nodesOf(doc).map((n) => n.type)).toEqual(['frame', 'ellipse']),
     );

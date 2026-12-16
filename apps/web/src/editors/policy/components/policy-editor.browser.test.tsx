@@ -13,6 +13,7 @@ import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import { PolicyEditor } from '@/editors/policy';
 import { useDocUndo } from '@/shared/undo';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 /** 캔버스를 쓰는 데스크톱 폭(도구 모음과 확대 조절이 겹치지 않게) */
 const VIEWPORT = { width: 1280, height: 900 };
@@ -54,8 +55,6 @@ function tableOf(doc: Y.Doc, id: string): PolicyTableView {
   }
   return table;
 }
-
-const undoKeys = '{Control>}z{/Control}';
 
 describe('정책 정의표 편집기', () => {
   const original = { width: window.innerWidth, height: window.innerHeight };
@@ -117,7 +116,7 @@ describe('정책 정의표 편집기', () => {
     await userEvent.keyboard('{Escape}');
     expect(tableOf(doc, tableId).rows[0]!.cells[code!.id]).toBe('REQ-01');
 
-    await userEvent.keyboard(undoKeys);
+    await userEvent.keyboard(UNDO_KEYS);
     await vi.waitFor(() =>
       expect(tableOf(doc, tableId).rows[0]!.cells[code!.id]).toBeUndefined(),
     );
@@ -141,7 +140,7 @@ describe('정책 정의표 편집기', () => {
     );
     expect(tableOf(doc, tableId).rows).toHaveLength(1);
 
-    await userEvent.keyboard(undoKeys);
+    await userEvent.keyboard(UNDO_KEYS);
     await vi.waitFor(() =>
       expect(grid.getByRole('rowheader').elements()).toHaveLength(2),
     );

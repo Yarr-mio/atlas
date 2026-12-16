@@ -1,6 +1,7 @@
 import type { IaNodeKind } from '@polaris/schema';
 import type * as Y from 'yjs';
-import { byPos, iaNodeRecords, type IaNodeRecord } from './ia-structure.ts';
+import { iaNodeRecords, type IaNodeRecord } from './ia-structure.ts';
+import { byPos } from './structure.ts';
 
 /** 화면이 그리는 노드. parent는 살아 있는 상위(지운 상위는 건너뛴다), 없으면 최상위 */
 export interface IaNodeView {

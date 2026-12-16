@@ -1,7 +1,8 @@
-import { type KeyboardEvent, type PointerEvent, useRef, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, useState } from 'react';
 import { useCanvasEdgeActions } from '@/editors/canvas/hooks/canvas-edge-context';
 import type { CanvasPoint } from '@/editors/canvas/lib/canvas-types';
 import { cx } from '@/ui';
+import { useFinishOnce } from '@/shared/use-finish-once';
 
 const EMPTY_LABEL = '이름 없음';
 const ENTER = 'Enter';
@@ -26,15 +27,12 @@ function LabelInput({
   onDone: (value: string | null) => void;
 }) {
   const [value, setValue] = useState(initial);
-  const done = useRef(false);
-  const finish = (result: string | null) => {
-    if (!done.current) {
-      done.current = true;
-      onDone(result);
-    }
-  };
+  const finish = useFinishOnce(onDone);
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     event.stopPropagation();
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
     if (event.key === ENTER) {
       finish(value);
     } else if (event.key === ESCAPE) {
@@ -49,7 +47,7 @@ function LabelInput({
       onChange={(event) => setValue(event.target.value)}
       onKeyDown={handleKeyDown}
       onBlur={() => finish(value)}
-      className="w-32 rounded-sm border border-border-focus bg-surface px-1.5 text-caption text-text-primary outline-none"
+      className="w-32 rounded-sm border border-border-focus bg-surface px-1.5 text-caption text-text outline-none"
     />
   );
 }
@@ -94,7 +92,7 @@ export function CanvasEdgeLabel({
           className={cx(
             'cursor-move rounded-full border bg-surface px-2 py-0.5 text-caption whitespace-nowrap select-none',
             selected
-              ? 'border-canvas-connector-selected text-text-primary'
+              ? 'border-canvas-connector-selected text-text'
               : 'border-border text-text-secondary',
             label === '' && 'text-text-tertiary',
           )}

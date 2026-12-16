@@ -1,6 +1,4 @@
 import {
-  addScreenNode,
-  type AddScreenNodeInput,
   selectScreenNodes,
   selectStoryboardFrames,
   updateScreenNode,
@@ -8,61 +6,54 @@ import {
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type Locator, page, userEvent } from 'vitest/browser';
 import type * as Y from 'yjs';
+import { addNode } from '@/editors/design-canvas/testing/add-node';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 const VIEWPORT = { width: 1280, height: 900 };
 const DRAG_STEPS = 10;
-const UNDO_KEYS = '{Control>}z{/Control}';
 /** 행(28px) 안 세로 자리: 위 가장자리 · 가운데 · 아래 가장자리 */
 const ROW_TOP = 3;
 const ROW_MIDDLE = 14;
 const ROW_BOTTOM = 25;
 const ROW_X = 120;
 
-function add(doc: Y.Doc, input: AddScreenNodeInput): string {
-  const id = addScreenNode(doc, input);
-  if (id === null) {
-    throw new Error(`${input.type} 노드를 만들지 못했다`);
-  }
-  return id;
-}
-
 /** 프레임 SCR-010 공고 목록 > (그룹 헤더 > 텍스트 제목) · 저장 버튼, 프레임 SCR-012 공고 상세, 프레임 밖 검토 메모 */
 function seed(doc: Y.Doc) {
-  const list = add(doc, {
+  const list = addNode(doc, {
     type: 'frame',
     parent: null,
     rect: { x: 0, y: 0, width: 300, height: 400 },
     name: '공고 목록',
   });
   updateScreenNode(doc, list, { screenId: 'SCR-010' });
-  const header = add(doc, {
+  const header = addNode(doc, {
     type: 'group',
     parent: list,
     rect: { x: 20, y: 20, width: 200, height: 60 },
     name: '헤더',
   });
-  const title = add(doc, {
+  const title = addNode(doc, {
     type: 'text',
     parent: header,
     rect: { x: 10, y: 10, width: 100, height: 24 },
     name: '제목',
     text: '공고',
   });
-  const button = add(doc, {
+  const button = addNode(doc, {
     type: 'rectangle',
     parent: list,
     rect: { x: 20, y: 200, width: 120, height: 40 },
     name: '저장 버튼',
   });
-  const detail = add(doc, {
+  const detail = addNode(doc, {
     type: 'frame',
     parent: null,
     rect: { x: 400, y: 0, width: 300, height: 400 },
     name: '공고 상세',
   });
   updateScreenNode(doc, detail, { screenId: 'SCR-012' });
-  const memo = add(doc, {
+  const memo = addNode(doc, {
     type: 'rectangle',
     parent: null,
     rect: { x: 0, y: 500, width: 200, height: 60 },

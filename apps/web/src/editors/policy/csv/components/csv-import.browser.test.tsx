@@ -18,12 +18,12 @@ import {
   CSV_TOO_LARGE_MESSAGE,
 } from '@/editors/policy/csv/lib/csv-config';
 import { useDocUndo } from '@/shared/undo';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 
 const VIEWPORT = { width: 1280, height: 900 };
 const BOX = { width: 1200, height: 760 };
 const MEBIBYTE = 1024 * 1024;
 const OVERSIZED_MEBIBYTES = 9;
-const undoKeys = '{Control>}z{/Control}';
 
 function Editor({ doc }: { doc: Y.Doc }) {
   const scope = useRef<HTMLDivElement>(null);
@@ -122,7 +122,7 @@ describe('CSV 가져오기(POL-10)', () => {
       'A-3:휴면',
     ]);
 
-    await userEvent.keyboard(undoKeys);
+    await userEvent.keyboard(UNDO_KEYS);
     expect(namesOf(tableOf(doc, tableId))).toEqual(['A-1:가입', 'A-2:탈퇴']);
   });
 

@@ -1,15 +1,7 @@
 import type { TrashKind } from '@polaris/schema';
+import { calendarDays, HOUR_MS, MINUTE_MS } from '@/shared/time';
 
-const MINUTE_MS = 60_000;
-const HOUR_MS = 3_600_000;
-const DAY_MS = 86_400_000;
 const YESTERDAY = 1;
-
-const startOfDay = (date: Date) =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-
-const calendarDays = (from: Date, to: Date) =>
-  Math.round((startOfDay(to) - startOfDay(from)) / DAY_MS);
 
 export const KIND_LABEL: Record<TrashKind, string> = {
   dev_document: '개발 문서',

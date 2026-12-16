@@ -10,7 +10,7 @@ import { type ScreenNodeDesign, ScreenNodeType } from '@polaris/schema';
 import { useCallback, useMemo, useState } from 'react';
 import type * as Y from 'yjs';
 import type { TextEditingValue } from '@/editors/design-canvas/tools/hooks/text-editing-context';
-import type { UndoOrigin } from '@/shared/undo';
+import { asUndoStep, type UndoOrigin } from '@/shared/undo';
 
 /** 입력 중인 글: 고치는 텍스트(id) 또는 새 글(id 없음) */
 export interface TextDraft {
@@ -87,14 +87,16 @@ export function useTextDraft({
         return;
       }
       const { id } = finished;
-      if (isBlank(result.text)) {
-        deleteScreenNodes(doc, [id], undoOrigin);
-        return;
-      }
-      doc.transact(() => {
-        updateScreenNode(doc, id, { text: result.text });
-        setScreenNodeRect(doc, id, { height: result.height });
-      }, undoOrigin);
+      asUndoStep(undoOrigin, () => {
+        if (isBlank(result.text)) {
+          deleteScreenNodes(doc, [id], undoOrigin);
+          return;
+        }
+        doc.transact(() => {
+          updateScreenNode(doc, id, { text: result.text });
+          setScreenNodeRect(doc, id, { height: result.height });
+        }, undoOrigin);
+      });
     },
     [draft, doc, undoOrigin, addText],
   );

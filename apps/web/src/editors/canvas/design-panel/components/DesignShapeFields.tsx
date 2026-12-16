@@ -17,9 +17,8 @@ import {
   optionValue,
   STROKE_OPTIONS,
 } from '@/editors/canvas/design-panel/lib/design-options';
+import { PERCENT } from '@/editors/canvas/lib/canvas-config';
 import { Select } from '@/ui';
-
-const PERCENT = 100;
 
 const toPercent = (value: number | undefined) =>
   value === undefined ? undefined : Math.round(value * PERCENT);

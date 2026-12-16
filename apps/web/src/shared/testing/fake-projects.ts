@@ -1,9 +1,9 @@
 import type { Project } from '@polaris/schema';
 import { PlanningKind } from '@polaris/schema';
+import { HttpStatus } from '@/shared/api-client';
 import type { ApiCall, ApiReply } from '@/shared/testing/stub-api';
 
 const CREATED_AT = '2026-12-10T00:00:00.000Z';
-const NOT_FOUND = 404;
 const PROJECT_PATH =
   /^\/workspaces\/([^/]+)\/projects(?:\/([^/]+))?(\/planning-documents)?$/;
 
@@ -49,7 +49,10 @@ export function readProjects(store: Map<string, Project[]>) {
     }
     const found = items.find((item) => item.key === key);
     if (!found) {
-      return { status: NOT_FOUND, body: { code: 'request.not_found' } };
+      return {
+        status: HttpStatus.NotFound,
+        body: { code: 'request.not_found' },
+      };
     }
     return { body: documents ? PLANNING_DOCUMENTS : found };
   };

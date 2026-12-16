@@ -4,7 +4,7 @@ import { Button, Dialog, Input } from '@/ui';
 
 const FORM_ID = 'flow-info';
 const NAME_REQUIRED = '흐름 이름을 입력하세요';
-export const DELETE_FLOW_NOTICE =
+const DELETE_FLOW_NOTICE =
   '이 흐름 안의 단계와 연결선을 삭제합니다. 연결된 원본 화면은 유지됩니다.';
 
 export interface FlowInfoDialogProps {

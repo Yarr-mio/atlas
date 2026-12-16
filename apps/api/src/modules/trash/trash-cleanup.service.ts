@@ -5,10 +5,11 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
+import { HOUR_MS } from '@/common/time/durations.ts';
 import { TrashExpiry } from '@/modules/trash/trash-expiry.service.ts';
 
 /** 30일 정리를 도는 주기 */
-export const TRASH_CLEANUP_INTERVAL_MS = 3_600_000;
+const TRASH_CLEANUP_INTERVAL_MS = HOUR_MS;
 
 /** 휴지통 30일 정리 예약(저장 S-12). 지우는 일은 TrashExpiry가 한다 */
 @Injectable()

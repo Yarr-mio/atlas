@@ -12,9 +12,12 @@ import {
   ASSET_REJECTIONS,
   assetNotFound,
   assetUnverified,
-  s3KeyOf,
   storedBytesMatch,
 } from '@/modules/asset/asset-files.ts';
+import {
+  createAssetRow,
+  markAssetVerified,
+} from '@/modules/asset/asset-rows.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
 import { WorkspaceAccess } from '@/modules/workspace/workspace-access.service.ts';
 
@@ -50,24 +53,13 @@ export class AssetService {
     }
     const actor = await this.access.actorFor(ws, userId);
     const project = await this.projects.find(actor, projectKey);
-    const asset = await this.db
-      .tenant(actor.workspaceId)
-      .$transaction(async (tx) => {
-        const created = await tx.asset.create({
-          data: {
-            workspaceId: actor.workspaceId,
-            projectId: project.id,
-            s3Key: '',
-            mime: input.mime,
-            size: input.size,
-            sha256: input.sha256,
-          },
-        });
-        return tx.asset.update({
-          where: { id: created.id },
-          data: { s3Key: s3KeyOf(created) },
-        });
-      });
+    const asset = await createAssetRow(this.db.tenant(actor.workspaceId), {
+      workspaceId: actor.workspaceId,
+      projectId: project.id,
+      mime: input.mime,
+      size: input.size,
+      sha256: input.sha256,
+    });
     const upload = await this.storage.presignUpload({
       key: asset.s3Key,
       contentType: asset.mime,
@@ -109,10 +101,7 @@ export class AssetService {
     if (!storedBytesMatch(await this.storage.readObject(asset.s3Key), asset)) {
       throw assetUnverified();
     }
-    await this.db.tenant(workspaceId).asset.update({
-      where: { id: asset.id },
-      data: { verifiedAt: new Date() },
-    });
+    await markAssetVerified(this.db.tenant(workspaceId), asset.id);
     return toAsset();
   }
 

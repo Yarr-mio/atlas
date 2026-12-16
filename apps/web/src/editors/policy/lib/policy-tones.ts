@@ -11,7 +11,7 @@ export const TONE_LABEL: Readonly<Record<PolicyTone, string>> = {
   danger: '빨강',
 };
 
-export const TONE_TEXT: Readonly<Record<PolicyTone, string>> = {
+const TONE_TEXT: Readonly<Record<PolicyTone, string>> = {
   default: 'text-text',
   neutral: 'text-status-neutral-fg',
   info: 'text-status-info-fg',
@@ -21,7 +21,7 @@ export const TONE_TEXT: Readonly<Record<PolicyTone, string>> = {
   danger: 'text-status-danger-fg',
 };
 
-export const TONE_FILL: Readonly<Record<PolicyTone, string>> = {
+const TONE_FILL: Readonly<Record<PolicyTone, string>> = {
   default: 'bg-surface',
   neutral: 'bg-status-neutral-bg',
   info: 'bg-status-info-bg',
@@ -32,7 +32,7 @@ export const TONE_FILL: Readonly<Record<PolicyTone, string>> = {
 };
 
 /** 머리글 테마: 기본은 옅은 회색 바탕 */
-export const TONE_HEADER: Readonly<Record<PolicyTone, string>> = {
+const TONE_HEADER: Readonly<Record<PolicyTone, string>> = {
   ...TONE_FILL,
   default: 'bg-surface-subtle',
 };

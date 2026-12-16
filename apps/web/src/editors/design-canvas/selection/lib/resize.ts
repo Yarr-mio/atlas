@@ -112,7 +112,7 @@ export function resizeBox(
 }
 
 /** from 상자 안 자리를 to 상자로 같은 비율로 옮긴 상자 */
-export function scaleInto(inner: Box, from: Box, to: Box): Box {
+function scaleInto(inner: Box, from: Box, to: Box): Box {
   const sx = from.width === 0 ? 1 : to.width / from.width;
   const sy = from.height === 0 ? 1 : to.height / from.height;
   return {

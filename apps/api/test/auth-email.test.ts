@@ -12,10 +12,9 @@ import {
   type TestDatabase,
 } from './support/test-database.ts';
 import { INVITE, WorkspaceFixture } from './support/workspace-fixture.ts';
+import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
 
 const CONTAINER_TIMEOUT_MS = 120_000;
-const SESSION = 'polaris_session';
-const NOTICE = 'polaris_login_notice';
 const RESEND_GAP_MS = 61_000;
 
 let testDb: TestDatabase;
@@ -91,7 +90,7 @@ describe('이메일 인증번호 로그인 (AC-9, API 통합)', () => {
     const res = await verify(ALLOWED_EMAIL, code);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ redirectTo: '/w/new' });
-    expect(cookiesOf(res).get(SESSION)).toBeTruthy();
+    expect(cookiesOf(res).get(AuthCookie.Session)).toBeTruthy();
     const user = await testDb.prisma.user.findUniqueOrThrow({
       where: { email: ALLOWED_EMAIL },
       include: { identities: true },
@@ -116,7 +115,7 @@ describe('이메일 인증번호 로그인 (AC-9, API 통합)', () => {
       ALLOWED_EMAIL,
       auth.mailer.lastCodeTo(ALLOWED_EMAIL),
     );
-    expect(cookiesOf(res).get(SESSION)).toBeTruthy();
+    expect(cookiesOf(res).get(AuthCookie.Session)).toBeTruthy();
     expect(
       await testDb.prisma.authIdentity.count({
         where: { providerUserId: ALLOWED_EMAIL },
@@ -247,10 +246,12 @@ describe('이메일 인증번호 로그인 (AC-9, API 통합)', () => {
       auth.mailer.lastCodeTo(ALLOWED_EMAIL),
     );
     expect(await res.json()).toEqual({ redirectTo: '/login?notice=1' });
-    expect(cookiesOf(res).get(SESSION)).toBeFalsy();
+    expect(cookiesOf(res).get(AuthCookie.Session)).toBeFalsy();
     const notice = await fetch(`${auth.baseUrl}/auth/notice`, {
       headers: {
-        cookie: cookieHeader({ [NOTICE]: cookiesOf(res).get(NOTICE) }),
+        cookie: cookieHeader({
+          [AuthCookie.LoginNotice]: cookiesOf(res).get(AuthCookie.LoginNotice),
+        }),
       },
     });
     expect(await notice.json()).toEqual({
@@ -299,7 +300,7 @@ describe('이메일 인증번호 로그인 (AC-9, API 통합)', () => {
       invite,
     );
     expect(await blocked.json()).toEqual({ redirectTo: '/login?notice=1' });
-    expect(cookiesOf(blocked).get(SESSION)).toBeFalsy();
+    expect(cookiesOf(blocked).get(AuthCookie.Session)).toBeFalsy();
     expect(await testDb.prisma.user.count({ where: { email: stranger } })).toBe(
       0,
     );
@@ -307,6 +308,6 @@ describe('이메일 인증번호 로그인 (AC-9, API 통합)', () => {
     await sendCode(email);
     const res = await verify(email, auth.mailer.lastCodeTo(email), invite);
     expect(await res.json()).toEqual({ redirectTo: '/invite' });
-    expect(cookiesOf(res).get(SESSION)).toBeTruthy();
+    expect(cookiesOf(res).get(AuthCookie.Session)).toBeTruthy();
   });
 });

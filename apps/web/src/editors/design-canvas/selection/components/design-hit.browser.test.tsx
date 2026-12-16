@@ -1,4 +1,3 @@
-import { addScreenNode, type AddScreenNodeInput } from '@polaris/doc-model';
 import { ScreenNodeType } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
@@ -13,6 +12,7 @@ import {
   zoomOf,
 } from '@/editors/design-canvas/testing/canvas-pointer';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
+import { addNode } from '@/editors/design-canvas/testing/add-node';
 
 const VIEWPORT = { width: 1400, height: 1000 };
 const BOX = { width: 200, height: 120 };
@@ -31,14 +31,6 @@ const UNDER = {
   line: '선 아래 글',
 } as const;
 
-function add(doc: Y.Doc, input: AddScreenNodeInput): string {
-  const id = addScreenNode(doc, input);
-  if (id === null) {
-    throw new Error(`${input.type} 노드를 만들지 못했다`);
-  }
-  return id;
-}
-
 /** 텍스트 위에 같은 상자의 마름모 · 타원 · 선을 겹친다(뒤에 넣은 것이 위). 오른쪽 패널에 가리지 않게 세로로 놓는다 */
 function seedOverlaps(doc: Y.Doc) {
   const rect = (row: number) => ({
@@ -52,14 +44,14 @@ function seedOverlaps(doc: Y.Doc) {
     name: string,
     under: string,
   ) => {
-    add(doc, {
+    addNode(doc, {
       type: ScreenNodeType.enum.text,
       parent: null,
       rect: rect(row),
       name: under,
       text: '아래 글',
     });
-    return add(doc, {
+    return addNode(doc, {
       type,
       parent: null,
       rect: rect(row),

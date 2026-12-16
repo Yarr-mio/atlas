@@ -1,5 +1,6 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { EmailCodePolicy, ErrorCode, LoginProvider } from '@polaris/schema';
+import { HOUR_MS } from '@/common/time/durations.ts';
 import { AppError } from '@/common/errors/app-error.ts';
 import { MAILER, type Mailer } from '@/infra/mail/index.ts';
 import { Database } from '@/infra/prisma/index.ts';
@@ -11,7 +12,6 @@ import {
 import { emailCodeMail } from '@/modules/auth/email-code-mail.ts';
 import {
   codeExpiresAt,
-  HOUR_MS,
   isCodeUsable,
   sendRetryAfterSeconds,
 } from '@/modules/auth/email-code-policy.ts';

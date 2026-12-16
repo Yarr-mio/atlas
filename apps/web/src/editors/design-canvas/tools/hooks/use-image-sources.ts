@@ -1,35 +1,14 @@
 import type { ScreenPoint } from '@polaris/doc-model';
 import { type RefObject, useEffect, useRef } from 'react';
-import type { CanvasView } from '@/editors/canvas';
+import { type CanvasView, visibleCenter } from '@/editors/canvas';
 import { imageFiles } from '@/editors/design-canvas/tools/hooks/use-image-insert';
-
-const TEXT_FIELD_SELECTOR = 'input, textarea, [contenteditable]';
-const HALF = 2;
+import { isEditorTarget } from '@/shared/editor-target';
 
 export interface ImageSourcesInput {
   scope: RefObject<HTMLElement | null>;
   viewRef: RefObject<CanvasView | null>;
   enabled: boolean;
   insert: (files: readonly File[], at: ScreenPoint) => boolean;
-}
-
-/** 보이는 화면 가운데(캔버스 좌표). 붙여넣기 · 이미지 도구가 놓는 자리 */
-export function visibleCenter(view: CanvasView | null): ScreenPoint | null {
-  const box = view?.visibleBox();
-  return box
-    ? { x: box.x + box.width / HALF, y: box.y + box.height / HALF }
-    : null;
-}
-
-/** 이 편집기(또는 아무것도 잡지 않은 화면)의 입력칸 밖에서 한 붙여넣기인지 */
-function isCanvasPaste(target: EventTarget | null, scope: Element): boolean {
-  if (target instanceof Element && target.closest(TEXT_FIELD_SELECTOR)) {
-    return false;
-  }
-  return (
-    target === document.body ||
-    (target instanceof Node && scope.contains(target))
-  );
 }
 
 const hasFiles = (event: DragEvent) =>
@@ -69,7 +48,7 @@ export function useImageSources({
       );
     };
     const onPaste = (event: ClipboardEvent) => {
-      if (!isCanvasPaste(event.target, element)) {
+      if (!isEditorTarget(event.target, element)) {
         return;
       }
       const files = imageFiles(event.clipboardData?.files ?? []);

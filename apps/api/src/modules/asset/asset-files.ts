@@ -6,8 +6,8 @@ import {
   type AssetImageRejection,
   ErrorCode,
 } from '@polaris/schema';
-import { createHash } from 'node:crypto';
-import { AppError } from '@/common/errors/app-error.ts';
+import { sha256Hex } from '@/common/crypto/token.ts';
+import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 
 /** 저장 구조 S-10 */
 export function s3KeyOf(asset: {
@@ -36,11 +36,7 @@ export const ASSET_REJECTIONS: Record<AssetImageRejection, () => AppError> = {
 
 /** 없는 파일 · 다른 팀 파일을 가리지 않는 같은 404 */
 export function assetNotFound(): AppError {
-  return new AppError(
-    ErrorCode.RequestNotFound,
-    HttpStatus.NOT_FOUND,
-    '파일을 찾을 수 없습니다.',
-  );
+  return notFoundError('파일을 찾을 수 없습니다.');
 }
 
 export function assetUnverified(): AppError {
@@ -59,6 +55,6 @@ export function storedBytesMatch(
   return (
     bytes !== null &&
     bytes.byteLength === asset.size &&
-    createHash('sha256').update(bytes).digest('hex') === asset.sha256
+    sha256Hex(bytes) === asset.sha256
   );
 }

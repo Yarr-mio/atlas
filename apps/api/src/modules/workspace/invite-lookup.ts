@@ -1,5 +1,5 @@
 import type { Database, WorkspaceInvite } from '@/infra/prisma/index.ts';
-import { hashInviteToken } from '@/modules/workspace/invite-token.ts';
+import { sha256Hex } from '@/common/crypto/token.ts';
 
 export interface FoundInvite {
   workspaceId: string;
@@ -14,7 +14,7 @@ export async function findInviteByToken(
   db: Database,
   token: string,
 ): Promise<FoundInvite | null> {
-  const tokenHash = hashInviteToken(token);
+  const tokenHash = sha256Hex(token);
   const workspace = await db.global.workspace.findFirst({
     where: { invites: { some: { tokenHash } } },
     select: { id: true },

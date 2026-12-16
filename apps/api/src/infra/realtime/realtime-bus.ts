@@ -38,7 +38,7 @@ export class RealtimeBus {
     this.listeners.set(workspaceId, set);
     return () => {
       set.delete(listener);
-      if (set.size === 0) {
+      if (set.size === 0 && this.listeners.get(workspaceId) === set) {
         this.listeners.delete(workspaceId);
       }
     };

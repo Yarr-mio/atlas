@@ -25,7 +25,7 @@ import {
 import { SessionService } from '@/modules/auth/session.service.ts';
 
 /** 웹 주소 아래 API가 붙는 경로 (개발 서버 · 운영 프록시) */
-export const API_BASE_PATH = '/api';
+const API_BASE_PATH = '/api';
 
 export interface CallbackInput {
   provider: OAuthProvider;
@@ -103,16 +103,10 @@ export class AuthFlowService {
     if (mode !== FlowMode.enum.link) {
       return null;
     }
-    const session = sessionToken
-      ? await this.sessions.resolve(sessionToken)
-      : null;
-    if (!session) {
-      throw new AppError(
-        ErrorCode.AuthUnauthenticated,
-        HttpStatus.UNAUTHORIZED,
-        '로그인 수단을 연결하려면 먼저 로그인해야 합니다.',
-      );
-    }
+    const session = await this.sessions.require(
+      sessionToken,
+      '로그인 수단을 연결하려면 먼저 로그인해야 합니다.',
+    );
     return session.userId;
   }
 

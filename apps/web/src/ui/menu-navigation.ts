@@ -33,3 +33,22 @@ export function nextMenuIndex(
       return current <= 0 ? count - 1 : current - 1;
   }
 }
+
+interface NavigationEvent {
+  readonly key: string;
+  readonly currentTarget: Element;
+  preventDefault(): void;
+}
+
+/** 메뉴 이동 키면 기본 동작을 막고, 키를 받은 칸 안 selector 항목 사이로 포커스를 옮긴다 */
+export function moveMenuFocus(event: NavigationEvent, selector: string): void {
+  if (!isMenuNavigationKey(event.key)) {
+    return;
+  }
+  event.preventDefault();
+  const items = Array.from(
+    event.currentTarget.querySelectorAll<HTMLElement>(selector),
+  );
+  const current = items.findIndex((item) => item === document.activeElement);
+  items[nextMenuIndex(current, items.length, event.key)]?.focus();
+}

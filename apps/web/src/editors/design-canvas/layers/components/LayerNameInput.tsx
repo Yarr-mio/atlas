@@ -1,4 +1,5 @@
-import { type FocusEvent, useRef } from 'react';
+import type { FocusEvent } from 'react';
+import { useFinishOnce } from '@/shared/use-finish-once';
 
 const Key = { Enter: 'Enter', Escape: 'Escape' } as const;
 
@@ -20,13 +21,7 @@ export function LayerNameInput({
   placeholder,
   onDone,
 }: LayerNameInputProps) {
-  const done = useRef(false);
-  const finish = (name: string | null) => {
-    if (!done.current) {
-      done.current = true;
-      onDone(name);
-    }
-  };
+  const finish = useFinishOnce(onDone);
   return (
     <input
       aria-label="레이어 이름"
@@ -39,6 +34,9 @@ export function LayerNameInput({
       onBlur={(event) => finish(event.currentTarget.value)}
       onKeyDown={(event) => {
         event.stopPropagation();
+        if (event.nativeEvent.isComposing) {
+          return;
+        }
         if (event.key === Key.Enter) {
           finish(event.currentTarget.value);
         } else if (event.key === Key.Escape) {

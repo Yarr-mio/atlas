@@ -33,9 +33,8 @@ const STROKE_LABEL: Readonly<Record<FlowStrokeStyle, string>> = {
 
 const FONT_WEIGHT_STEP = 100;
 const FONT_WEIGHT_STEPS = 9;
-export const FONT_WEIGHTS = Array.from(
-  { length: FONT_WEIGHT_STEPS },
-  (_, index) => String((index + 1) * FONT_WEIGHT_STEP),
+const FONT_WEIGHTS = Array.from({ length: FONT_WEIGHT_STEPS }, (_, index) =>
+  String((index + 1) * FONT_WEIGHT_STEP),
 );
 
 function withDefault<T extends string>(
