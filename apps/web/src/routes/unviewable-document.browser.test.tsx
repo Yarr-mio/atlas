@@ -1,15 +1,8 @@
 import { type CollabDenyReason } from '@polaris/schema';
-import {
-  createMemoryHistory,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'vitest-browser-react';
-import { routeTree } from '@/routes/route-tree';
-import { createQueryClient } from '@/shared/query/query-client';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
-import { type FakeShell, stubShellApi } from '@/shared/testing/fake-shell';
+import { stubShellApi } from '@/shared/testing/fake-shell';
+import { OWNER_SHELL, renderAt } from '@/routes/testing/render-route';
 
 const collab = vi.hoisted(() => ({
   denied: null as CollabDenyReason | null,
@@ -40,28 +33,13 @@ vi.mock('@hocuspocus/provider', async (importOriginal) => {
   return { ...original, HocuspocusProvider: FakeProvider };
 });
 
-const SHELL: FakeShell = {
-  me: { name: '민석', email: 'minseok@example.com' },
-  workspaces: [{ slug: 'polaris', name: 'Polaris 팀', role: 'owner' }],
-};
-
 const TITLE = '이 문서를 볼 수 없습니다';
 const BACK = '프로젝트 목록으로 돌아가기';
 const TEAMLESS_BACK = '첫 화면으로 돌아가기';
 
-async function renderAt(path: string) {
-  const router = createRouter({
-    routeTree,
-    context: { queryClient: createQueryClient() },
-    history: createMemoryHistory({ initialEntries: [path] }),
-  });
-  const screen = await render(<RouterProvider router={router} />);
-  return { screen, router };
-}
-
 beforeEach(() => {
   collab.denied = null;
-  stubShellApi(SHELL, readProjects(fakeProjects()));
+  stubShellApi(OWNER_SHELL, readProjects(fakeProjects()));
 });
 
 afterEach(() => {
@@ -114,7 +92,10 @@ describe('I05 볼 수 없는 문서', () => {
   ])(
     '속한 팀이 없으면 %s 주소에서 앱 틀 없이 I05만 보이고 돌아가기는 팀 만들기로 간다',
     async (_, path) => {
-      stubShellApi({ ...SHELL, workspaces: [] }, readProjects(fakeProjects()));
+      stubShellApi(
+        { ...OWNER_SHELL, workspaces: [] },
+        readProjects(fakeProjects()),
+      );
       const { screen, router } = await renderAt(path);
       await expect
         .element(screen.getByRole('heading', { name: TITLE }))

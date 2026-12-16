@@ -1,30 +1,18 @@
 import type { Project } from '@polaris/schema';
-import {
-  createMemoryHistory,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'vitest-browser-react';
-import { routeTree } from '@/routes/route-tree';
-import { createQueryClient } from '@/shared/query/query-client';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
-import { type FakeShell, stubShellApi } from '@/shared/testing/fake-shell';
+import { stubShellApi } from '@/shared/testing/fake-shell';
 import {
   type ApiCall,
   type ApiReply,
   HttpMethod,
 } from '@/shared/testing/stub-api';
+import { OWNER_SHELL, renderAt } from '@/routes/testing/render-route';
 
 const CREATED = 201;
 const CONFLICT = 409;
 const NO_CONTENT = 204;
 const TEAM = '/workspaces/polaris/projects';
-
-const SHELL: FakeShell = {
-  me: { name: '민석', email: 'minseok@example.com' },
-  workspaces: [{ slug: 'polaris', name: 'Polaris 팀', role: 'owner' }],
-};
 
 /** 읽기는 fakeProjects, 만들기 · 고치기 · 지우기는 store를 바꾼다 */
 function projectApi(takenKeys: string[] = []) {
@@ -72,17 +60,7 @@ function projectApi(takenKeys: string[] = []) {
     return undefined;
   };
 
-  return stubShellApi(SHELL, (call) => write(call) ?? read(call));
-}
-
-async function renderAt(path: string) {
-  const router = createRouter({
-    routeTree,
-    context: { queryClient: createQueryClient() },
-    history: createMemoryHistory({ initialEntries: [path] }),
-  });
-  const screen = await render(<RouterProvider router={router} />);
-  return { screen, router };
+  return stubShellApi(OWNER_SHELL, (call) => write(call) ?? read(call));
 }
 
 function pathname(router: { state: { location: { pathname: string } } }) {

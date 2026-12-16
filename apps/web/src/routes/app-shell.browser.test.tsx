@@ -1,15 +1,8 @@
-import {
-  createMemoryHistory,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'vitest-browser-react';
-import { routeTree } from '@/routes/route-tree';
-import { createQueryClient } from '@/shared/query/query-client';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import { type FakeShell, stubShellApi } from '@/shared/testing/fake-shell';
 import { type ApiReply } from '@/shared/testing/stub-api';
+import { renderAt } from '@/routes/testing/render-route';
 
 const PROJECT_PATH = '/w/polaris/p/ATLAS';
 
@@ -20,16 +13,6 @@ const SHELL: FakeShell = {
     { slug: 'side', name: 'Side 팀', role: 'member' },
   ],
 };
-
-async function renderAt(path: string) {
-  const router = createRouter({
-    routeTree,
-    context: { queryClient: createQueryClient() },
-    history: createMemoryHistory({ initialEntries: [path] }),
-  });
-  const screen = await render(<RouterProvider router={router} />);
-  return { screen, router };
-}
 
 function pathname(router: { state: { location: { pathname: string } } }) {
   return router.state.location.pathname;
