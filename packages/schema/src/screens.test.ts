@@ -107,4 +107,31 @@ describe('화면 설계 문서 검증 (S-6)', () => {
       ).toBe(false);
     }
   });
+
+  it('디스크립션은 붙은 노드(uuid) · 제목 · 내용을 갖는다 (DS-1)', () => {
+    const description = (extra: Fields = {}): Fields => ({
+      type: 'description',
+      target: CHILD,
+      title: '저장 선택',
+      body: '',
+      pos: 'a2',
+      ...extra,
+    });
+    expect(
+      ScreenDocumentContent.safeParse(
+        content({ [CHILD]: node('rectangle'), [FRAME]: description() }),
+      ).success,
+    ).toBe(true);
+    const bad: Fields[] = [
+      description({ target: 'button' }),
+      description({ title: undefined }),
+      description({ body: 3 }),
+    ];
+    for (const item of bad) {
+      expect(
+        ScreenDocumentContent.safeParse(content({ [FRAME]: item })).success,
+        JSON.stringify(item),
+      ).toBe(false);
+    }
+  });
 });

@@ -3,7 +3,9 @@ import {
   deleteScreenNodes,
   duplicateScreenNodes,
   groupScreenNodes,
+  hasDescriptionsWithin,
   pasteScreenClip,
+  screenDescriptionsOf,
   type ScreenNodeView,
   type ScreenWrapType,
   type ScreenPoint,
@@ -119,6 +121,15 @@ function copy(env: CommandEnv): boolean {
   return clip !== null;
 }
 
+/** 고른 것(하위 포함)에 디스크립션 · 핀이 붙어 있으면 잘라낼 수 없다(CV-21, 클립에 담기지 않아 잃는다) */
+function holdsPins(env: CommandEnv): boolean {
+  return hasDescriptionsWithin(
+    screenDescriptionsOf(env.doc, env.nodes),
+    env.nodes,
+    env.selectedIds,
+  );
+}
+
 function remove(env: CommandEnv): boolean {
   if (env.selectedIds.size === 0) {
     return false;
@@ -189,7 +200,7 @@ const onlyId = (env: CommandEnv) =>
 /** 명령 → 쓰기. 할 일이 없으면 false(키를 브라우저에 돌려준다) */
 const HANDLERS: Readonly<Record<DesignCommand, Handler>> = {
   copy,
-  cut: (env) => copy(env) && remove(env),
+  cut: (env) => !holdsPins(env) && copy(env) && remove(env),
   paste,
   'paste-here': paste,
   duplicate: (env) =>

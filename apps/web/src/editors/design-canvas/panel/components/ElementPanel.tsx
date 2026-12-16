@@ -3,13 +3,13 @@ import {
   type ScreenNodeView,
   screenFrameOf,
 } from '@polaris/doc-model';
+import { ElementDescriptionSection } from '@/editors/design-canvas/panel/components/DescriptionSections';
 import { ClickActionSection } from '@/editors/design-canvas/panel/components/ClickActionSection';
 import { ElementDesignSection } from '@/editors/design-canvas/panel/components/ElementDesignSection';
 import {
   PanelSummary,
   PendingLinkSpec,
   PendingRelated,
-  PendingSection,
 } from '@/editors/design-canvas/panel/components/PanelSections';
 import { useScreenPanel } from '@/editors/design-canvas/panel/hooks/screen-panel-context';
 import {
@@ -36,10 +36,7 @@ export function ElementPanel({ node, onClose }: ElementPanelProps) {
         {SCREEN_NODE_LABEL[node.type]} ·{' '}
         {frame ? `${screenTitle(frame)} 안` : '프레임 밖'}
       </PanelSummary>
-      <PendingSection
-        title="디스크립션"
-        note="이 요소의 디스크립션이 없습니다."
-      />
+      <ElementDescriptionSection key={node.id} node={node} />
       <PendingRelated />
       <ElementDesignSection node={node} />
       <ClickActionSection node={node} />

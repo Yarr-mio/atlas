@@ -7,6 +7,7 @@ import {
 import type * as Y from 'yjs';
 import { type CanvasRect, setCanvasRect } from './canvas.ts';
 import { insertItem } from './commands.ts';
+import { deleteDescriptionsOf } from './screens-description-commands.ts';
 import {
   canContainScreenNodes,
   formatScreenPoints,
@@ -140,7 +141,10 @@ export function addScreenNode(
   return id;
 }
 
-/** 노드와 모든 하위를 지운다(소프트 삭제). 한 트랜잭션이라 ⌘Z 한 번에 함께 돌아온다. 지운 노드 수 */
+/**
+ * 노드와 모든 하위를 지운다(소프트 삭제). 그 노드들에 붙은 디스크립션 · 핀도 함께 지운다(DS-6).
+ * 한 트랜잭션이라 ⌘Z 한 번에 함께 돌아온다. 지운 노드 수
+ */
 export function deleteScreenNodes(
   doc: Y.Doc,
   ids: readonly string[],
@@ -158,6 +162,7 @@ export function deleteScreenNodes(
     for (const id of targets) {
       itemsOf(doc).get(id)?.set(ItemKey.Deleted, true);
     }
+    deleteDescriptionsOf(doc, targets);
   }, origin);
   return targets.size;
 }
