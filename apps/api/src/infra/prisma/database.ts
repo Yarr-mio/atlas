@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { PrismaClient } from '@/infra/prisma/generated/client.ts';
+import { WorkspaceRole } from '@/infra/prisma/generated/enums.ts';
 import { PrismaService } from '@/infra/prisma/prisma.service.ts';
 import {
   scopeToWorkspace,
@@ -17,7 +18,25 @@ export type GlobalClient = Pick<
   | '$transaction'
 >;
 
-/** 모듈 서비스가 쓰는 유일한 DB 입구 (ERD E-2, R-8) */
+const WORKSPACE_FIELDS = { id: true, slug: true, name: true } as const;
+
+/** 팀 행의 보여 주는 칸 */
+export interface WorkspaceRow {
+  id: string;
+  slug: string;
+  name: string;
+}
+
+/** 한 사람의 한 팀 멤버십 */
+export interface MembershipRow {
+  workspace: WorkspaceRow;
+  role: WorkspaceRole;
+}
+
+/**
+ * 모듈 서비스가 쓰는 유일한 DB 입구 (ERD E-2, R-8).
+ * 테넌트 범위 밖에서 팀 테이블을 건너는 읽기 · 쓰기는 아래 이름 있는 함수로만 한다(허용 목록, docs/permissions.md)
+ */
 @Injectable()
 export class Database {
   private readonly prisma: PrismaService;
@@ -33,6 +52,58 @@ export class Database {
   /** workspaceId는 요청 URL · 세션으로 확정한 actor의 워크스페이스만 넘긴다 */
   tenant(workspaceId: string): TenantClient {
     return scopeToWorkspace(this.prisma, workspaceId);
+  }
+
+  /** 팀 주소 + 사용자 → 멤버십. actor를 정하기 전이라 팀 범위가 없다 */
+  async membership(
+    slug: string,
+    userId: string,
+  ): Promise<MembershipRow | null> {
+    const workspace = await this.prisma.workspace.findUnique({
+      where: { slug },
+      select: {
+        ...WORKSPACE_FIELDS,
+        members: { where: { userId }, select: { role: true } },
+      },
+    });
+    const member = workspace?.members[0];
+    if (!workspace || !member) {
+      return null;
+    }
+    const { id, name } = workspace;
+    return { workspace: { id, slug: workspace.slug, name }, role: member.role };
+  }
+
+  /** 내 팀 목록. 여러 팀을 건너므로 팀 범위가 없다 */
+  async memberships(userId: string): Promise<MembershipRow[]> {
+    return this.prisma.workspaceMember.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'asc' },
+      select: { role: true, workspace: { select: WORKSPACE_FIELDS } },
+    });
+  }
+
+  /** 새 팀과 만든 사람의 owner 멤버십을 한 쓰기로 만든다. 팀 id가 아직 없어 팀 범위를 쓸 수 없다 */
+  async createWorkspaceWithOwner(
+    team: { slug: string; name: string },
+    userId: string,
+  ): Promise<WorkspaceRow> {
+    return this.prisma.workspace.create({
+      data: {
+        ...team,
+        members: { create: { userId, role: WorkspaceRole.owner } },
+      },
+      select: WORKSPACE_FIELDS,
+    });
+  }
+
+  /** 초대 토큰 해시 → 팀 id. 토큰만으로는 팀을 모른다(초대 행은 그 뒤 팀 범위로 읽는다) */
+  async inviteWorkspace(tokenHash: string): Promise<string | null> {
+    const row = await this.prisma.workspaceInvite.findFirst({
+      where: { tokenHash },
+      select: { workspaceId: true },
+    });
+    return row?.workspaceId ?? null;
   }
 
   /** 문서 id → 워크스페이스 id. 문서 연결 인증이 actor를 정하기 전에만 쓴다(테넌트 범위 밖 조회) */

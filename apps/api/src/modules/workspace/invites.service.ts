@@ -11,10 +11,7 @@ import { ENV } from '@/common/env/env.module.ts';
 import type { Env } from '@/common/env/env.ts';
 import { Database, InviteKind } from '@/infra/prisma/index.ts';
 import { RealtimeBus } from '@/infra/realtime/index.ts';
-import {
-  AuditService,
-  AuditTarget,
-} from '@/modules/workspace/audit.service.ts';
+import { AuditTarget, recordAudit } from '@/modules/workspace/audit.service.ts';
 import { sealInviteToken } from '@/modules/workspace/invite-link-cipher.ts';
 import {
   linkCopyUrl,
@@ -25,7 +22,7 @@ import {
   inviteChanges,
   pendingInvite,
 } from '@/modules/workspace/pending-invite.ts';
-import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
+import { WorkspaceAccess } from '@/modules/workspace/workspace-access.service.ts';
 
 function linkLabel(input: CreateInviteLinkInput): string {
   return input.maxUses === null
@@ -37,26 +34,27 @@ function linkLabel(input: CreateInviteLinkInput): string {
 @Injectable()
 export class InvitesService {
   private readonly db: Database;
-  private readonly audit: AuditService;
+  private readonly access: WorkspaceAccess;
   private readonly appOrigin: string;
   private readonly linkKey: Buffer;
   private readonly events: RealtimeBus;
 
   constructor(
     @Inject(Database) db: Database,
-    @Inject(AuditService) audit: AuditService,
+    @Inject(WorkspaceAccess) access: WorkspaceAccess,
     @Inject(ENV) env: Pick<Env, 'APP_ORIGIN' | 'INVITE_LINK_KEY'>,
     @Inject(RealtimeBus) events: RealtimeBus,
   ) {
     this.db = db;
-    this.audit = audit;
+    this.access = access;
     this.appOrigin = env.APP_ORIGIN;
     this.linkKey = Buffer.from(env.INVITE_LINK_KEY, 'base64');
     this.events = events;
   }
 
   /** 대기 중인 이메일 초대(수락 · 취소 전) + 켜진 링크 */
-  async overview(actor: WorkspaceActor): Promise<InviteOverview> {
+  async overview(userId: string, ws: string): Promise<InviteOverview> {
+    const actor = await this.access.authorize(ws, userId, 'member.invite');
     const rows = await this.db
       .tenant(actor.workspaceId)
       .workspaceInvite.findMany({
@@ -87,7 +85,8 @@ export class InvitesService {
   }
 
   /** 이메일 초대 취소 · 초대 링크 끄기. 끈 링크는 암호문도 지워 다시 꺼낼 수 없게 한다 */
-  async revoke(actor: WorkspaceActor, inviteId: string): Promise<void> {
+  async revoke(userId: string, ws: string, inviteId: string): Promise<void> {
+    const actor = await this.access.authorize(ws, userId, 'member.invite');
     await this.db.tenant(actor.workspaceId).$transaction(async (tx) => {
       const invite = await pendingInvite(tx, inviteId);
       await tx.workspaceInvite.updateMany({
@@ -95,7 +94,7 @@ export class InvitesService {
         data: { revokedAt: new Date(), tokenCiphertext: null },
       });
       const isLink = invite.kind === InviteKind.link;
-      await this.audit.record(tx, {
+      await recordAudit(tx, {
         workspaceId: actor.workspaceId,
         actorUserId: actor.userId,
         action: isLink
@@ -113,9 +112,11 @@ export class InvitesService {
   }
 
   async createLink(
-    actor: WorkspaceActor,
+    userId: string,
+    ws: string,
     input: CreateInviteLinkInput,
   ): Promise<CreatedInviteLink> {
+    const actor = await this.access.authorize(ws, userId, 'member.invite');
     const token = newRandomToken();
     const sealed = sealInviteToken(this.linkKey, token, actor.workspaceId);
     const row = await this.db
@@ -133,7 +134,7 @@ export class InvitesService {
             invitedBy: actor.userId,
           },
         });
-        await this.audit.record(tx, {
+        await recordAudit(tx, {
           workspaceId: actor.workspaceId,
           actorUserId: actor.userId,
           action: AuditAction.InviteLinkCreate,

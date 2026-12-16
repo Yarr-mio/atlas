@@ -19,9 +19,30 @@ packages/policy/src/actions.ts   역할 → 허용 액션 목록
 ```
 
 - **새 기능에 권한이 필요하면 `ACTIONS`에 액션을 추가하고 역할에 배정**한다(예: QA라면 `qa.*`). 서비스에서 `role === 'admin'`처럼 역할을 직접 비교하지 않는다.
-- REST: 컨트롤러가 세션(`SessionGuard`) → `WorkspaceAccessService.authorize(slug, userId, action)` → actor를 얻고 서비스에 넘긴다.
+- **권한 확인은 서비스 층 한 곳**에서 한다. 컨트롤러는 세션(`SessionGuard`)의 `userId`와 URL의 팀 주소만 넘기고, 서비스가 `WorkspaceAccess.actorFor(slug, userId)`(멤버십) 또는 `authorize(slug, userId, action)`(멤버십 + `can()`)로 actor를 얻는다. MCP · 협업 · SSE 어댑터도 같은 서비스를 부르므로 입구마다 판정이 같다.
 - 실시간 문서: `DocumentAccessService`가 연결할 때 판정한다. 편집 권한이 없으면 읽기 전용으로 연결된다.
 - 프론트는 서버가 내려 준 actor · 역할로 버튼을 숨기거나 끈다. 이것은 **보여 주기용**이고, 막는 것은 항상 서버다.
+
+### 권한이 사라지면 열린 연결을 닫는다
+
+서비스가 쓰기를 커밋한 뒤 `infra/realtime`의 `RevocationBus`로 알리면, 협업(`collab/collab-revocations.ts`) · SSE(`events/event-connection.ts`)가 해당 연결만 닫는다. 다시 연결하면 연결할 때의 판정에서 거절된다.
+
+| 일어난 일                                      | 닫히는 연결                                           | 다시 연결하면  |
+| ---------------------------------------------- | ----------------------------------------------------- | -------------- |
+| 멤버 내보내기                                  | 그 사람의 **그 팀** 협업 · SSE 연결(다른 팀은 그대로) | 404            |
+| 팀 역할 변경                                   | 그 사람의 **그 팀** 협업 · SSE 연결                   | 새 역할로 연결 |
+| 기기 하나 로그아웃(`DELETE /me/sessions/:id`)  | 그 **세션**으로 연 모든 팀의 협업 · SSE 연결          | 401            |
+| 다른 모든 기기 로그아웃(`DELETE /me/sessions`) | 지금 세션을 뺀 그 사람의 모든 연결                    | 401            |
+| 로그아웃(`POST /auth/logout`)                  | 그 **세션**으로 연 모든 팀의 협업 · SSE 연결          | 401            |
+
+### 파일(자산) 엔드포인트
+
+| 엔드포인트                                     | 권한            |
+| ---------------------------------------------- | --------------- |
+| `POST .../assets` 업로드 주소                  | `document.edit` |
+| `POST .../assets/:id/complete` 업로드 완료     | `document.edit` |
+| `POST .../assets/copy` 다른 프로젝트 파일 복사 | `document.edit` |
+| `GET .../assets/:id` 내려받기 주소             | 팀 멤버십만     |
 
 ## 3. 테넌트 격리 (데이터가 팀 밖으로 새지 않게)
 
@@ -29,6 +50,30 @@ packages/policy/src/actions.ts   역할 → 허용 액션 목록
 - 서비스는 `this.db.tenant(actor.workspaceId)`로 **팀 범위가 고정된 Prisma 클라이언트**를 쓴다(`infra/prisma/tenant-client.ts`). 이 클라이언트는 읽기 · 쓰기에 `workspace_id` 조건을 자동으로 붙인다.
 - **새 테넌트 테이블을 만들면** `infra/prisma/tenant-scope.ts`의 `TENANT_SCALARS`에 추가한다. 빠뜨리면 범위 고정이 적용되지 않는다.
 - 원시 SQL은 `src/infra`에서만 쓰고, 쓸 때는 `workspace_id` 조건을 직접 넣는다.
+- **`db.global`은 테넌트 범위 가드를 지나지 않는다.** 그래서 허용 목록으로만 쓴다. 목록 밖 파일에서 쓰면 `pnpm check:repo`(`scripts/repo-rules/global-db.ts`)가 실패한다.
+  - 팀 테이블을 건너는 읽기 · 쓰기는 `Database`(`infra/prisma/database.ts`)의 이름 있는 함수로만 한다.
+
+    | 함수                                     | 하는 일                          | 팀 범위를 못 쓰는 이유   |
+    | ---------------------------------------- | -------------------------------- | ------------------------ |
+    | `membership(slug, userId)`               | 팀 주소 + 사용자 → 멤버십        | actor를 정하기 전이다    |
+    | `memberships(userId)`                    | 내 팀 목록                       | 여러 팀을 건넌다         |
+    | `createWorkspaceWithOwner(team, userId)` | 새 팀 + owner 멤버십을 한 쓰기로 | 팀 id가 아직 없다        |
+    | `inviteWorkspace(tokenHash)`             | 초대 토큰 → 팀 id                | 토큰만으로는 팀을 모른다 |
+    | `documentWorkspace(documentId)`          | 문서 id → 팀 id(문서 연결 인증)  | actor를 정하기 전이다    |
+    | `workspacesWithTrashBefore(before)`      | 30일 휴지통 정리 대상 팀         | 여러 팀을 건넌다         |
+
+  - 전역 테이블 · 팀 행 자체만 다루는 파일은 `db.global`을 직접 써도 된다. 이 파일들에서 팀 테이블 관계(`members` · `memberships` · `invites` …)를 읽거나 쓰지 않는다. 필요하면 위 표에 함수를 더한다.
+
+    | 파일                                             | 다루는 것                                 |
+    | ------------------------------------------------ | ----------------------------------------- |
+    | `modules/auth/session.service.ts`                | session                                   |
+    | `modules/auth/login.service.ts`                  | user · auth_identity                      |
+    | `modules/auth/email-login.service.ts`            | email_login_code                          |
+    | `modules/account/account.service.ts`             | user · auth_identity                      |
+    | `modules/workspace/workspace.service.ts`         | 팀 행: 주소 중복 확인 · 이름 바꾸기       |
+    | `modules/workspace/agent-guide.service.ts`       | 팀 행: 에이전트 지침 칸 · 고친 사람 이름  |
+    | `modules/workspace/invite-acceptance.service.ts` | 초대 미리보기: 팀 이름 · 초대한 사람 이름 |
+    | `modules/workspace/email-invites.service.ts`     | 초대 메일: 초대한 사람 이름               |
 - soft delete는 정해진 몇 개 테이블만 쓴다(휴지통 대상). 나머지는 실제 삭제다.
 
 ## 4. 에이전트(MCP) 권한 (구현 예정)

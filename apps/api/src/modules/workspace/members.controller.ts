@@ -19,21 +19,15 @@ import {
   WorkspaceSlugParamDto,
 } from '@/modules/workspace/dto.ts';
 import { MembersService } from '@/modules/workspace/members.service.ts';
-import { WorkspaceAccess } from '@/modules/workspace/workspace-access.service.ts';
 
 /** 팀 설정 > 멤버 (F04): 목록은 팀원 누구나, 역할 변경 · 내보내기는 member.role */
 @Controller('workspaces/:ws/members')
 @UseGuards(SessionGuard)
 export class MembersController {
   private readonly members: MembersService;
-  private readonly access: WorkspaceAccess;
 
-  constructor(
-    @Inject(MembersService) members: MembersService,
-    @Inject(WorkspaceAccess) access: WorkspaceAccess,
-  ) {
+  constructor(@Inject(MembersService) members: MembersService) {
     this.members = members;
-    this.access = access;
   }
 
   @Get()
@@ -41,8 +35,7 @@ export class MembersController {
     @CurrentSession() session: ActiveSession,
     @Param() params: WorkspaceSlugParamDto,
   ): Promise<MemberList> {
-    const actor = await this.access.actorFor(params.ws, session.userId);
-    return { items: await this.members.list(actor) };
+    return { items: await this.members.list(session.userId, params.ws) };
   }
 
   @Patch(':userId')
@@ -52,12 +45,12 @@ export class MembersController {
     @Param() params: MemberParamDto,
     @Body() body: UpdateMemberDto,
   ): Promise<void> {
-    const actor = await this.access.authorize(
-      params.ws,
+    await this.members.changeRole(
       session.userId,
-      'member.role',
+      params.ws,
+      params.userId,
+      body.role,
     );
-    await this.members.changeRole(actor, params.userId, body.role);
   }
 
   @Delete(':userId')
@@ -66,11 +59,6 @@ export class MembersController {
     @CurrentSession() session: ActiveSession,
     @Param() params: MemberParamDto,
   ): Promise<void> {
-    const actor = await this.access.authorize(
-      params.ws,
-      session.userId,
-      'member.role',
-    );
-    await this.members.remove(actor, params.userId);
+    await this.members.remove(session.userId, params.ws, params.userId);
   }
 }

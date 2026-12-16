@@ -15,10 +15,7 @@ import {
   type WorkspaceInvite,
 } from '@/infra/prisma/index.ts';
 import { auditLogAdded, RealtimeBus } from '@/infra/realtime/index.ts';
-import {
-  AuditService,
-  AuditTarget,
-} from '@/modules/workspace/audit.service.ts';
+import { AuditTarget, recordAudit } from '@/modules/workspace/audit.service.ts';
 import {
   type FoundInvite,
   findInviteByToken,
@@ -65,16 +62,13 @@ function assertOpen(invite: WorkspaceInvite, now: Date): void {
 @Injectable()
 export class InviteAcceptanceService {
   private readonly db: Database;
-  private readonly audit: AuditService;
   private readonly events: RealtimeBus;
 
   constructor(
     @Inject(Database) db: Database,
-    @Inject(AuditService) audit: AuditService,
     @Inject(RealtimeBus) events: RealtimeBus,
   ) {
     this.db = db;
-    this.audit = audit;
     this.events = events;
   }
 
@@ -157,7 +151,7 @@ export class InviteAcceptanceService {
     await tx.workspaceMember.create({
       data: { workspaceId, userId, role: invite.role },
     });
-    await this.audit.record(tx, {
+    await recordAudit(tx, {
       workspaceId,
       actorUserId: userId,
       action: AuditAction.InviteAccept,

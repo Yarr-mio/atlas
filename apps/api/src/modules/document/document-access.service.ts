@@ -5,7 +5,10 @@ import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import { readCookie } from '@/common/http/cookies.ts';
 import { Database } from '@/infra/prisma/index.ts';
 import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
-import { SessionService } from '@/modules/auth/session.service.ts';
+import {
+  type ActiveSession,
+  SessionService,
+} from '@/modules/auth/session.service.ts';
 import type { CollabContext } from '@/modules/document/collab-context.ts';
 
 const DocumentId = z.uuid();
@@ -37,11 +40,11 @@ export class DocumentAccessService {
     if (!documentId.success) {
       throw notFound();
     }
-    return this.contextFor(session.userId, documentId.data);
+    return this.contextFor(session, documentId.data);
   }
 
   private async contextFor(
-    userId: string,
+    { userId, sessionId }: ActiveSession,
     documentId: string,
   ): Promise<CollabContext> {
     const workspaceId = await this.db.documentWorkspace(documentId);
@@ -68,6 +71,7 @@ export class DocumentAccessService {
     const actor = { workspaceId, role: member.role };
     return {
       userId,
+      sessionId,
       userName: member.user.name,
       workspaceId,
       projectId: document.projectId,

@@ -3,6 +3,7 @@ import { AGENTS_MAX_LINES, checkAgentsLength } from './agents-length.ts';
 import { checkAppliedMigrations } from './applied-migrations.ts';
 import { checkEnvFiles } from './env-files.ts';
 import { checkFixBranchTest } from './fix-branch-test.ts';
+import { checkGlobalDb, GLOBAL_DB_ALLOWLIST } from './global-db.ts';
 import { checkRequiredTests } from './required-tests.ts';
 
 describe('checkAgentsLength', () => {
@@ -73,5 +74,39 @@ describe('checkAppliedMigrations', () => {
       { status: 'D', path: dir },
     ]);
     expect(result[0]?.files).toHaveLength(2);
+  });
+});
+
+describe('checkGlobalDb', () => {
+  const USES_GLOBAL = 'await this.db.global.user.findUnique({ where });';
+  const ALLOWED = Object.keys(GLOBAL_DB_ALLOWLIST)[0] ?? '';
+
+  it('허용 목록 밖 api 소스의 db.global을 잡는다', () => {
+    const result = checkGlobalDb([
+      {
+        path: 'apps/api/src/modules/project/project.service.ts',
+        text: USES_GLOBAL,
+      },
+      { path: 'apps/api/src/modules/project/dto.ts', text: 'db.tenant(id)' },
+    ]);
+    expect(result[0]?.rule).toBe('global-db');
+    expect(result[0]?.files).toEqual([
+      'apps/api/src/modules/project/project.service.ts',
+    ]);
+  });
+
+  it('허용 목록 파일 · 테스트 · api 밖은 통과', () => {
+    expect(
+      checkGlobalDb([
+        { path: ALLOWED, text: USES_GLOBAL },
+        {
+          path: 'apps/api/src/modules/project/project.test.ts',
+          text: USES_GLOBAL,
+        },
+        { path: 'apps/api/test/support/trash-fixture.ts', text: USES_GLOBAL },
+        { path: 'apps/web/src/shared/env.ts', text: 'window.global' },
+        { path: 'apps/api/src/main.ts', text: 'globalThis.fetch' },
+      ]),
+    ).toEqual([]);
   });
 });

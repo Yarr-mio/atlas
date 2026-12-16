@@ -12,6 +12,8 @@ export interface CollabClient {
   doc: Y.Doc;
   provider: HocuspocusProvider;
   stateless: string[];
+  /** 문서 연결이 닫힌 이유(서버가 닫으면 쌓인다) */
+  closes: string[];
   /** 문서 연결과 소켓을 닫는다 */
   close(): void;
 }
@@ -31,6 +33,7 @@ function open(baseUrl: string, name: string, cookie: string | null) {
     doc: new Y.Doc(),
     provider: undefined as unknown as HocuspocusProvider,
     stateless: [],
+    closes: [],
     close() {
       client.provider.destroy();
       socket.destroy();
@@ -48,6 +51,7 @@ function open(baseUrl: string, name: string, cookie: string | null) {
       onSynced: () => resolve(null),
       onAuthenticationFailed: ({ reason }) => resolve(reason),
       onStateless: ({ payload }) => client.stateless.push(payload),
+      onClose: ({ event }) => client.closes.push(event.reason),
     });
     client.provider.attach();
   });

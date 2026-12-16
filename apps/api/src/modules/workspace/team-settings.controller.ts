@@ -18,7 +18,6 @@ import {
   UpdateAgentGuideDto,
   WorkspaceSlugParamDto,
 } from '@/modules/workspace/dto.ts';
-import { WorkspaceAccess } from '@/modules/workspace/workspace-access.service.ts';
 
 /** 팀 설정 > 에이전트 지침(F06) · 감사 로그(F07) */
 @Controller('workspaces/:ws')
@@ -26,52 +25,38 @@ import { WorkspaceAccess } from '@/modules/workspace/workspace-access.service.ts
 export class TeamSettingsController {
   private readonly guides: AgentGuideService;
   private readonly audit: AuditService;
-  private readonly access: WorkspaceAccess;
 
   constructor(
     @Inject(AgentGuideService) guides: AgentGuideService,
     @Inject(AuditService) audit: AuditService,
-    @Inject(WorkspaceAccess) access: WorkspaceAccess,
   ) {
     this.guides = guides;
     this.audit = audit;
-    this.access = access;
   }
 
   @Get('agent-guide')
-  async agentGuide(
+  agentGuide(
     @CurrentSession() session: ActiveSession,
     @Param() params: WorkspaceSlugParamDto,
   ): Promise<AgentGuide> {
-    const actor = await this.access.actorFor(params.ws, session.userId);
-    return this.guides.get(actor);
+    return this.guides.get(session.userId, params.ws);
   }
 
   @Put('agent-guide')
-  async updateAgentGuide(
+  updateAgentGuide(
     @CurrentSession() session: ActiveSession,
     @Param() params: WorkspaceSlugParamDto,
     @Body() body: UpdateAgentGuideDto,
   ): Promise<AgentGuide> {
-    const actor = await this.access.authorize(
-      params.ws,
-      session.userId,
-      'workspace.settings',
-    );
-    return this.guides.update(actor, body.content);
+    return this.guides.update(session.userId, params.ws, body.content);
   }
 
   @Get('audit-logs')
-  async auditLogs(
+  auditLogs(
     @CurrentSession() session: ActiveSession,
     @Param() params: WorkspaceSlugParamDto,
     @Query() query: AuditLogQueryDto,
   ): Promise<AuditList> {
-    const actor = await this.access.authorize(
-      params.ws,
-      session.userId,
-      'audit.read',
-    );
-    return this.audit.list(actor.workspaceId, query);
+    return this.audit.list(session.userId, params.ws, query);
   }
 }

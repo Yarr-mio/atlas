@@ -14,7 +14,7 @@ import {
   WorkspaceRole,
 } from '@/infra/prisma/index.ts';
 import { RealtimeBus } from '@/infra/realtime/index.ts';
-import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
+import { WorkspaceAccess } from '@/modules/workspace/workspace-access.service.ts';
 
 function slugTaken(): AppError {
   return new AppError(
@@ -28,33 +28,22 @@ function slugTaken(): AppError {
 @Injectable()
 export class WorkspaceService {
   private readonly db: Database;
+  private readonly access: WorkspaceAccess;
   private readonly events: RealtimeBus;
 
   constructor(
     @Inject(Database) db: Database,
+    @Inject(WorkspaceAccess) access: WorkspaceAccess,
     @Inject(RealtimeBus) events: RealtimeBus,
   ) {
     this.db = db;
+    this.access = access;
     this.events = events;
   }
 
   async listMine(userId: string): Promise<WorkspaceSummary[]> {
-    const user = await this.db.global.user.findUnique({
-      where: { id: userId },
-      select: {
-        memberships: {
-          orderBy: { createdAt: 'asc' },
-          select: {
-            role: true,
-            workspace: { select: { id: true, slug: true, name: true } },
-          },
-        },
-      },
-    });
-    return (user?.memberships ?? []).map(({ role, workspace }) => ({
-      ...workspace,
-      role,
-    }));
+    const memberships = await this.db.memberships(userId);
+    return memberships.map(({ role, workspace }) => ({ ...workspace, role }));
   }
 
   /** 만든 사람이 owner. 새 팀 id로 멤버를 같은 쓰기 안에서 만든다 */
@@ -71,14 +60,10 @@ export class WorkspaceService {
     }
     const workspace = await onUniqueViolation(
       () =>
-        this.db.global.workspace.create({
-          data: {
-            slug: input.slug,
-            name: input.name,
-            members: { create: { userId, role: WorkspaceRole.owner } },
-          },
-          select: { id: true, slug: true, name: true },
-        }),
+        this.db.createWorkspaceWithOwner(
+          { slug: input.slug, name: input.name },
+          userId,
+        ),
       slugTaken,
     );
     this.events.publish(workspace.id, {
@@ -89,7 +74,8 @@ export class WorkspaceService {
     return { ...workspace, role: WorkspaceRole.owner };
   }
 
-  summary(actor: WorkspaceActor): WorkspaceSummary {
+  async summary(userId: string, ws: string): Promise<WorkspaceSummary> {
+    const actor = await this.access.actorFor(ws, userId);
     return {
       id: actor.workspaceId,
       slug: actor.slug,
@@ -99,9 +85,11 @@ export class WorkspaceService {
   }
 
   async rename(
-    actor: WorkspaceActor,
+    userId: string,
+    ws: string,
     input: UpdateWorkspaceInput,
   ): Promise<WorkspaceSummary> {
+    const actor = await this.access.authorize(ws, userId, 'workspace.settings');
     const workspace = await this.db.global.workspace.update({
       where: { id: actor.workspaceId },
       data: { name: input.name },
