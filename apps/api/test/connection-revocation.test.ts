@@ -1,6 +1,7 @@
 import { insertItem, selectItems } from '@polaris/doc-model';
-import { SseEntity } from '@polaris/schema';
+import { COLLAB_PATH, SseEntity } from '@polaris/schema';
 import { randomUUID } from 'node:crypto';
+import type { Server as HttpServer } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CollabServer } from '@/collab/collab.server.ts';
 import { sha256Hex } from '@/common/crypto/token.ts';
@@ -25,6 +26,8 @@ import {
 } from './support/test-database.ts';
 
 const CONTAINER_TIMEOUT_MS = 120_000;
+/** 테스트 기본 시간 제한(5초)보다 짧게 */
+const UPGRADE_TIMEOUT_MS = 2_000;
 const OK = 200;
 const NO_CONTENT = 204;
 const UNAUTHORIZED = 401;
@@ -280,5 +283,31 @@ describe('세션 끊기 · 로그아웃 → 그 세션의 연결을 닫는다 (�
     expect(await denialOf(auth.baseUrl, teamA.documentId, session.cookie)).toBe(
       'unauthenticated',
     );
+  });
+});
+
+describe('협업 업그레이드 훅 (리뷰 #10)', () => {
+  it('협업 경로가 아닌 업그레이드 요청은 바로 닫는다', async () => {
+    const url = `${auth.baseUrl.replace(/^http/, 'ws')}/not${COLLAB_PATH}`;
+    const outcome = await new Promise<string>((resolve) => {
+      const socket = new WebSocket(url);
+      const timer = setTimeout(() => {
+        socket.close();
+        resolve('timeout');
+      }, UPGRADE_TIMEOUT_MS);
+      socket.addEventListener('error', () => {
+        clearTimeout(timer);
+        resolve('error');
+      });
+    });
+    expect(outcome).toBe('error');
+  });
+
+  it('앱을 내리면 업그레이드 리스너를 뗀다', async () => {
+    const second = await startAuthApp(testDb.databaseUrl);
+    const http = second.app.getHttpServer() as HttpServer;
+    expect(http.listenerCount('upgrade')).toBe(1);
+    await second.app.close();
+    expect(http.listenerCount('upgrade')).toBe(0);
   });
 });
