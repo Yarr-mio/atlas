@@ -4,17 +4,22 @@ import {
   URL_REFRESH_MARGIN_MS,
 } from '@/shared/asset-url-cache';
 import { HttpStatus } from '@/shared/api-client';
+import { DOWNLOAD_TTL_SECONDS } from '@/shared/testing/fake-assets';
 import { stubApi } from '@/shared/testing/stub-api';
 
 const TARGET = { ws: 'acme', projectKey: 'ATLAS' };
 const ASSET = '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
-/** presigned GET 유효 시간(api PRESIGN_TTL_SECONDS와 같다) */
-const TTL_MS = 600_000;
+const MS_PER_SECOND = 1000;
+const TTL_MS = DOWNLOAD_TTL_SECONDS * MS_PER_SECOND;
 const MINUTE_MS = 60_000;
+const CLOCK_SKEW_MS = 2 * MINUTE_MS;
 const START = new Date('2026-12-16T09:00:00.000Z');
 
-/** 주소 요청마다 새 주소를 준다. fail이 true인 동안은 찾지 못함(404) */
-function stubDownloads(state = { fail: false }) {
+/**
+ * 주소 요청마다 새 주소를 준다. fail이 true인 동안은 찾지 못함(404).
+ * expiresAt은 서버 시계(PC 시계 - skewMs)로 만든다
+ */
+function stubDownloads(state = { fail: false, skewMs: 0 }) {
   let issued = 0;
   const calls = stubApi(() => {
     issued += 1;
@@ -24,7 +29,8 @@ function stubDownloads(state = { fail: false }) {
     return {
       body: {
         url: `http://s3.test/image.png?v=${issued}`,
-        expiresAt: new Date(Date.now() + TTL_MS).toISOString(),
+        expiresAt: new Date(Date.now() - state.skewMs + TTL_MS).toISOString(),
+        expiresIn: DOWNLOAD_TTL_SECONDS,
       },
     };
   });
@@ -36,7 +42,7 @@ const ORIGIN = 'http://localhost';
 
 beforeEach(() => {
   vi.stubGlobal('window', { location: { origin: ORIGIN } });
-  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.useFakeTimers({ toFake: ['Date', 'performance'] });
   vi.setSystemTime(START);
 });
 
@@ -81,7 +87,7 @@ describe('이미지 주소 캐시 (presigned GET 만료)', () => {
   });
 
   it('실패한 요청은 남기지 않고 다음에 다시 받는다', async () => {
-    const state = { fail: true };
+    const state = { fail: true, skewMs: 0 };
     const calls = stubDownloads(state);
     const resolve = cachedDownloadUrls(TARGET);
     await expect(resolve(ASSET)).rejects.toThrow();
@@ -89,4 +95,23 @@ describe('이미지 주소 캐시 (presigned GET 만료)', () => {
     await expect(resolve(ASSET)).resolves.toContain('s3.test');
     expect(calls).toHaveLength(2);
   });
+
+  it.each([
+    ['2분 늦어도', -CLOCK_SKEW_MS],
+    ['2분 빨라도', CLOCK_SKEW_MS],
+  ])(
+    'PC 시계가 %s 받은 순간부터 남은 시간으로 제때 새 주소를 받는다',
+    async (_, skewMs) => {
+      vi.setSystemTime(START.getTime() + skewMs);
+      const calls = stubDownloads({ fail: false, skewMs });
+      const resolve = cachedDownloadUrls(TARGET);
+      const first = await resolve(ASSET);
+      vi.advanceTimersByTime(TTL_MS - URL_REFRESH_MARGIN_MS - 1);
+      expect(await resolve(ASSET)).toBe(first);
+      expect(calls).toHaveLength(1);
+      vi.advanceTimersByTime(1);
+      expect(await resolve(ASSET)).not.toBe(first);
+      expect(calls).toHaveLength(2);
+    },
+  );
 });
