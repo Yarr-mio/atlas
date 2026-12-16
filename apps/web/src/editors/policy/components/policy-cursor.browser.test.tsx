@@ -22,7 +22,8 @@ import { useViewport } from '@/shared/testing/viewport';
 const VIEWPORT = { width: 1280, height: 900 };
 const BOX = { width: 1200, height: 760 };
 const EMPTY_OFFSET = 20;
-const SMALL_ZOOM_PERCENT = 50;
+const MIN_HANDLE_ZOOM_PERCENT = 40;
+const TITLE_EDGE_PX = 4;
 const NEAR_HANDLE_PX = 6;
 
 function Editor({ doc }: { doc: Y.Doc }) {
@@ -96,14 +97,23 @@ describe('정책 정의표 캔버스 포인터 모양(C+9 · 이슈 193)', () =>
     ).toBe('pointer');
   });
 
-  it('축소해도 행 연결점 가장자리 근처에서 crosshair', async () => {
+  it('연결점이 보이는 가장 작은 배율에서 행 연결점 가장자리는 crosshair, 표 제목 앞쪽은 연결점이 덮지 않는다', async () => {
     const { grid } = await renderTable();
-    await zoomOutTo(SMALL_ZOOM_PERCENT);
+    await zoomOutTo(MIN_HANDLE_ZOOM_PERCENT);
     const handle = grid.getByLabelText('1행 연결점', { exact: true }).element();
     const center = centerOf(handle);
     const near = { x: center.x + NEAR_HANDLE_PX, y: center.y };
 
     expect(hitAt(near)).toBe(handle);
     expect(cursorAt(near)).toBe('crosshair');
+
+    const title = page.getByText('회원', { exact: true }).element();
+    const titleBox = title.getBoundingClientRect();
+    const titleStart = {
+      x: titleBox.x + TITLE_EDGE_PX,
+      y: centerOf(title).y,
+    };
+    expect(hitAt(titleStart)).toBe(title);
+    expect(cursorAt(titleStart)).toBe('grab');
   });
 });

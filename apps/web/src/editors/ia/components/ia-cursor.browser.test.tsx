@@ -25,7 +25,7 @@ const VIEWPORT = { width: 1280, height: 900 };
 const BOX = { width: 1200, height: 760 };
 const EMPTY_OFFSET = 20;
 const PAN_PX = 40;
-const SMALL_ZOOM_PERCENT = 50;
+const MIN_HANDLE_ZOOM_PERCENT = 40;
 const NEAR_HANDLE_PX = 6;
 
 function Editor({ doc }: { doc: Y.Doc }) {
@@ -86,7 +86,7 @@ describe('IA 캔버스 포인터 모양(C+9 기준 · 이슈 193)', () => {
 
   it('축소해도 연결점 가장자리 근처에서 crosshair', async () => {
     const { screen, home } = await renderTree();
-    await zoomOutTo(SMALL_ZOOM_PERCENT);
+    await zoomOutTo(MIN_HANDLE_ZOOM_PERCENT);
     await userEvent.hover(home);
     const handle = screen
       .getByLabelText('홈 왼쪽 연결점', { exact: true })
@@ -95,7 +95,7 @@ describe('IA 캔버스 포인터 모양(C+9 기준 · 이슈 193)', () => {
 
     for (const near of [
       { x: center.x - NEAR_HANDLE_PX, y: center.y },
-      { x: center.x, y: center.y - NEAR_HANDLE_PX },
+      { x: center.x - NEAR_HANDLE_PX, y: center.y - NEAR_HANDLE_PX / 2 },
     ]) {
       expect(hitAt(near)).toBe(handle);
       expect(cursorAt(near)).toBe('crosshair');

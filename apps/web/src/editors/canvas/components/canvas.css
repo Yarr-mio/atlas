@@ -31,12 +31,33 @@
 .polaris-canvas .canvas-handle::before {
   content: '';
   position: absolute;
-  top: 50%;
-  left: 50%;
   width: max(100%, calc(var(--canvas-handle-hit) / var(--canvas-zoom, 1)));
   aspect-ratio: 1;
   border-radius: 50%;
-  transform: translate(-50%, -50%);
+}
+
+.polaris-canvas .canvas-handle.react-flow__handle-top::before {
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.polaris-canvas .canvas-handle.react-flow__handle-bottom::before {
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.polaris-canvas .canvas-handle.react-flow__handle-left::before {
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+}
+
+.polaris-canvas .canvas-handle.react-flow__handle-right::before {
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
 }
 
 .polaris-canvas .canvas-handle:hover,

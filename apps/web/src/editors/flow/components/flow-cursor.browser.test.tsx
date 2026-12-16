@@ -21,7 +21,8 @@ import {
   useDesktopViewport,
 } from '@/editors/flow/testing/flow-editor-fixture';
 
-const SMALL_ZOOM_PERCENT = 50;
+const MIN_HANDLE_ZOOM_PERCENT = 40;
+const QUARTER = 4;
 const NEAR_HANDLE_PX = 6;
 const PAN_PX = 40;
 
@@ -99,17 +100,22 @@ describe('흐름 캔버스 포인터 모양(C+9 · 이슈 193)', () => {
 
   it('축소해도 연결점 가장자리 근처에서 crosshair이고 그 자리에서 끌어 연결선을 만든다', async () => {
     const { doc, flowId, screen, pane } = await renderDrawn();
-    await zoomOutTo(SMALL_ZOOM_PERCENT);
+    await zoomOutTo(MIN_HANDLE_ZOOM_PERCENT);
     const start = screen.getByRole('group', { name: '시작 단계' });
     await userEvent.hover(start);
     const handle = screen
       .getByLabelText('시작 아래 연결점', { exact: true })
       .element();
     const center = centerOf(handle);
-    const near = { x: center.x + NEAR_HANDLE_PX, y: center.y };
+    const near = { x: center.x, y: center.y + NEAR_HANDLE_PX };
 
-    expect(hitAt(near)).toBe(handle);
-    expect(cursorAt(near)).toBe('crosshair');
+    for (const point of [
+      near,
+      { x: center.x + NEAR_HANDLE_PX / 2, y: center.y + NEAR_HANDLE_PX },
+    ]) {
+      expect(hitAt(point)).toBe(handle);
+      expect(cursorAt(point)).toBe('crosshair');
+    }
 
     const target = centerOf(
       screen.getByRole('group', { name: '행동 단계' }).element(),
@@ -124,23 +130,43 @@ describe('흐름 캔버스 포인터 모양(C+9 · 이슈 193)', () => {
     });
   });
 
-  it('축소해도 단계 가운데를 끌면 단계를 옮긴다(넓힌 연결점 판정이 가로채지 않음)', async () => {
+  it('연결점이 보이는 가장 작은 배율에서도 단계 몸통은 연결점이 덮지 않고 어디를 끌어도 단계를 옮긴다', async () => {
     const { doc, flowId, screen, pane } = await renderDrawn();
-    await zoomOutTo(SMALL_ZOOM_PERCENT);
+    await zoomOutTo(MIN_HANDLE_ZOOM_PERCENT);
     const step = screen.getByRole('group', { name: '행동 단계' });
-    const before = stepsOf(doc, flowId)[1]!;
+    await userEvent.hover(step);
+    const bodyPoints = () => {
+      const box = step.element().getBoundingClientRect();
+      const center = centerOf(step.element());
+      const dx = box.width / QUARTER;
+      const dy = box.height / QUARTER;
+      return [
+        center,
+        { x: center.x, y: center.y - dy },
+        { x: center.x, y: center.y + dy },
+        { x: center.x - dx, y: center.y },
+        { x: center.x + dx, y: center.y },
+      ];
+    };
 
-    const from = centerOf(step.element());
-    await dragBetween(
-      pane,
-      from,
-      { x: from.x + PAN_PX, y: from.y + PAN_PX },
-      DRAG_STEPS,
-    );
+    for (const point of bodyPoints()) {
+      expect(hitAt(point).closest('.canvas-handle')).toBeNull();
+      expect(cursorAt(point)).toBe('pointer');
+    }
 
-    await vi.waitFor(() =>
-      expect(stepsOf(doc, flowId)[1]!.x).not.toBe(before.x),
-    );
+    for (const index of [1, 2, 4]) {
+      const before = stepsOf(doc, flowId)[1]!;
+      const from = bodyPoints()[index]!;
+      await dragBetween(
+        pane,
+        from,
+        { x: from.x + PAN_PX, y: from.y + PAN_PX },
+        DRAG_STEPS,
+      );
+      await vi.waitFor(() =>
+        expect(stepsOf(doc, flowId)[1]!.x).not.toBe(before.x),
+      );
+    }
     expect(edgesOf(doc, flowId)).toHaveLength(0);
   });
 });
