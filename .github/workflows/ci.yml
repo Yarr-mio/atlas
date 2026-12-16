@@ -40,6 +40,8 @@ jobs:
       - run: pnpm check:repo
 
   # 실제 앱(웹 + API + Postgres)을 띄워 디자인 캔버스 단축키를 확인한다(e2e/, Playwright)
+  # 작업 전체가 3분을 넘어(W08-fix8 측정 3분 12초) PR에서는 디자인 캔버스와 그 의존 파일이 바뀔 때만 단계를 돌린다.
+  # main push는 늘 돈다. 작업째 건너뛰면 결과가 skipped라 merge.sh가 실패로 읽으므로 단계만 건너뛰어 success로 남긴다
   e2e:
     name: e2e
     runs-on: ubuntu-latest
@@ -61,16 +63,49 @@ jobs:
     env:
       DATABASE_URL: postgresql://polaris:polaris@localhost:5432/polaris
       E2E_DATABASE_URL: postgresql://polaris:polaris@localhost:5432/polaris
+      # 디자인 캔버스 편집기 · 그것이 import하는 공통 코드 · 그 화면을 여는 문서 · 문서 모델 · 테스트 준비가 쓰는 DB 구조 · E2E · 의존성 · 이 워크플로
+      E2E_PATHS: >-
+        apps/web/src/editors/design-canvas
+        apps/web/src/editors/canvas
+        apps/web/src/features/planning-document
+        apps/web/src/shared
+        apps/web/src/ui
+        apps/web/vite.config.ts
+        apps/web/package.json
+        packages/doc-model
+        packages/schema
+        apps/api/prisma
+        e2e
+        pnpm-lock.yaml
+        .github/workflows/ci.yml
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+        with:
+          fetch-depth: 2
+      # PR 체크아웃은 main 위 merge 커밋이라 첫 부모와 비교하면 이 PR이 바꾼 파일이다
+      - id: scope
+        if: github.event_name == 'pull_request'
+        name: 디자인 캔버스 관련 변경 확인
+        run: |
+          if git diff --name-only HEAD^1 HEAD -- $E2E_PATHS | grep -q .; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::디자인 캔버스 관련 파일이 바뀌지 않아 E2E를 건너뛴다(main push에서는 돈다)"
+          fi
+      - if: steps.scope.outputs.run != 'false'
+        uses: pnpm/action-setup@v6
+      - if: steps.scope.outputs.run != 'false'
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @polaris/api exec prisma migrate deploy
-      - run: pnpm e2e
+      - if: steps.scope.outputs.run != 'false'
+        run: pnpm install --frozen-lockfile
+      - if: steps.scope.outputs.run != 'false'
+        run: pnpm --filter @polaris/api exec prisma migrate deploy
+      - if: steps.scope.outputs.run != 'false'
+        run: pnpm e2e
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
