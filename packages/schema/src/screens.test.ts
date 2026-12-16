@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DOC_SCHEMA_VERSION } from './document.ts';
 import { PLANNING_CONTENT } from './planning-content.ts';
+import { ImageRegion } from './screen-spec.ts';
 import { ScreenDocumentContent, ScreenNodeType } from './screens.ts';
 
 const FRAME = '00000000-0000-4000-8000-000000000001';
@@ -133,5 +134,92 @@ describe('화면 설계 문서 검증 (S-6)', () => {
         JSON.stringify(item),
       ).toBe(false);
     }
+  });
+  it('연결 명세 항목(화면 상태 · 기능 명세 · 기능 연결 · 인수 기준)을 받는다 (SP-2 · 3 · 7 · 8)', () => {
+    const ok = (item: Fields) =>
+      ScreenDocumentContent.safeParse(content({ [CHILD]: item })).success;
+    const feature: Fields = {
+      type: 'feature_spec',
+      pos: 'a3',
+      name: '공고 저장',
+      condition: '로그인',
+      trigger: '저장 버튼',
+      action: '저장함에 넣는다',
+      result: '토스트',
+      exception: '비회원은 로그인 창',
+      description: '',
+      problem: '다시 찾기 어렵다',
+      basis: '인터뷰',
+      related: 'FR-01',
+    };
+    expect(
+      ok({
+        type: 'screen_state',
+        pos: 'a3',
+        owner: FRAME,
+        name: '빈 목록',
+        kind: 'empty',
+      }),
+    ).toBe(true);
+    expect(ok(feature)).toBe(true);
+    expect(
+      ok({ type: 'feature_use', pos: 'a3', feature: FRAME, target: FRAME }),
+    ).toBe(true);
+    expect(
+      ok({
+        type: 'acceptance_criterion',
+        pos: 'a3',
+        feature: FRAME,
+        condition: '로그인',
+        action: '저장',
+        expected: '저장함에 보인다',
+      }),
+    ).toBe(true);
+    expect(
+      ok({
+        type: 'screen_state',
+        pos: 'a3',
+        owner: FRAME,
+        name: 'x',
+        kind: 'busy',
+      }),
+    ).toBe(false);
+    expect(ok({ ...feature, trigger: undefined })).toBe(false);
+    expect(
+      ok({ type: 'feature_use', pos: 'a3', feature: 'save', target: FRAME }),
+    ).toBe(false);
+  });
+
+  it('이미지 영역은 0~100% 안이고 이미지 밖으로 나가지 않는다 (SP-5)', () => {
+    expect(
+      ImageRegion.safeParse({ left: 10, top: 20, width: 50, height: 30 })
+        .success,
+    ).toBe(true);
+    expect(
+      ImageRegion.safeParse({ left: 60, top: 0, width: 50, height: 30 })
+        .success,
+    ).toBe(false);
+    expect(
+      ImageRegion.safeParse({ left: -1, top: 0, width: 5, height: 5 }).success,
+    ).toBe(false);
+    const described = {
+      type: 'description',
+      target: CHILD,
+      title: '사진 속 로고',
+      body: '',
+      pos: 'a2',
+      regionLeft: 10,
+      regionTop: 10,
+      regionWidth: 20,
+      regionHeight: 20,
+    };
+    expect(
+      ScreenDocumentContent.safeParse(content({ [FRAME]: described })).success,
+    ).toBe(true);
+    expect(
+      ScreenDocumentContent.safeParse(
+        content({ [FRAME]: { ...described, regionWidth: 120 } }),
+      ).success,
+    ).toBe(false);
   });
 });

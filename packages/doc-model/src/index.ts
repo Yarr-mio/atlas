@@ -290,3 +290,6 @@ export {
   selectStoryboardFrames,
   topScreenNodes,
 } from './screens-tree.ts';
+export * from './screens-description-links.ts';
+export * from './screen-spec.ts';
+export * from './screen-spec-commands.ts';
