@@ -7,7 +7,6 @@ import {
 import { apiRequest, NoContent } from '@/shared/api-client';
 
 export const accountApi = {
-  me: () => apiRequest('/me', Me),
   updateMe: (input: UpdateMeInput) =>
     apiRequest('/me', Me, { method: 'PATCH', body: JSON.stringify(input) }),
   identities: () => apiRequest('/me/identities', IdentityList),

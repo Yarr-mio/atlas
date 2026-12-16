@@ -1,5 +1,5 @@
 import type { Role } from '@polaris/policy';
-import { Me, WorkspaceList } from '@polaris/schema';
+import { WorkspaceList } from '@polaris/schema';
 import {
   type QueryClient,
   queryOptions,
@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-query';
 import { apiRequest, nullIfUnauthorized } from '@/shared/api-client';
 import { meKeys } from '@/shared/query/keys';
+import { meQuery as baseMeQuery } from '@/shared/query/me-query';
 
 export interface ShellWorkspace {
   slug: string;
@@ -30,11 +31,7 @@ export interface ShellData {
  */
 const READ_BY_GUARD = Number.POSITIVE_INFINITY;
 
-const meQuery = queryOptions({
-  queryKey: meKeys.profile,
-  queryFn: () => apiRequest('/me', Me),
-  staleTime: READ_BY_GUARD,
-});
+const meQuery = queryOptions({ ...baseMeQuery, staleTime: READ_BY_GUARD });
 
 const workspacesQuery = queryOptions({
   queryKey: meKeys.workspaces,
