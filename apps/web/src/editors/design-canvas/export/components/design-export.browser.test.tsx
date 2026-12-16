@@ -8,7 +8,11 @@ import { waitForNode } from '@/editors/design-canvas/testing/canvas-pointer';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import { stubApi } from '@/shared/testing/stub-api';
 import { useViewport } from '@/shared/testing/viewport';
-import { ASSET_ID, ASSETS_PATH } from '@/shared/testing/fake-assets';
+import {
+  ASSET_ID,
+  ASSETS_PATH,
+  downloadBody,
+} from '@/shared/testing/fake-assets';
 
 const VIEWPORT = { width: 1280, height: 1000 };
 /** 그림으로 못 읽는 파일 주소(CORS · 만료와 같은 결과) */
@@ -139,7 +143,7 @@ async function rightClick(
 async function openWithImage(url: string) {
   stubApi((call) =>
     call.path === `${ASSETS_PATH}/${ASSET_ID}`
-      ? { body: { url, expiresAt: new Date().toISOString() } }
+      ? { body: downloadBody(url) }
       : {},
   );
   const { screen, seeded } = await renderCollabDesignCanvas(seed, ['a'], {

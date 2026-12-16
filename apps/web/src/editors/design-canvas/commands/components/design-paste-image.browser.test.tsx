@@ -6,6 +6,7 @@ import type { Locator } from 'vitest/browser';
 import type * as Y from 'yjs';
 import { pasteImagesFailedMessage } from '@/editors/design-canvas/commands/hooks/use-clip-assets';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
+import { downloadBody } from '@/shared/testing/fake-assets';
 import { type ApiCall, stubApi } from '@/shared/testing/stub-api';
 import { useViewport } from '@/shared/testing/viewport';
 
@@ -74,9 +75,7 @@ function replyAssets(urls: Record<string, string>, copy: object | null) {
       return copy ? { body: copy } : { status: NOT_FOUND, body: {} };
     }
     const url = urls[call.path];
-    return url
-      ? { body: { url, expiresAt: new Date().toISOString() } }
-      : { status: NOT_FOUND, body: {} };
+    return url ? { body: downloadBody(url) } : { status: NOT_FOUND, body: {} };
   };
 }
 
