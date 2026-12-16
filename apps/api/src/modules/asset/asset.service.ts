@@ -19,9 +19,12 @@ import {
   markAssetVerified,
 } from '@/modules/asset/asset-rows.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
-import { WorkspaceAccess } from '@/modules/workspace/workspace-access.service.ts';
+import {
+  WorkspaceAccess,
+  type WorkspaceActor,
+} from '@/modules/workspace/workspace-access.service.ts';
 
-/** 프로젝트 파일: 팀원만 presigned PUT으로 올리고 presigned GET으로 받는다 */
+/** 프로젝트 파일: 편집할 수 있는 팀원(document.edit)이 presigned PUT으로 올리고, 팀원이 presigned GET으로 받는다 */
 @Injectable()
 export class AssetService {
   private readonly db: Database;
@@ -51,7 +54,7 @@ export class AssetService {
     if (rejection) {
       throw ASSET_REJECTIONS[rejection]();
     }
-    const actor = await this.access.actorFor(ws, userId);
+    const actor = await this.access.authorize(ws, userId, 'document.edit');
     const project = await this.projects.find(actor, projectKey);
     const asset = await createAssetRow(this.db.tenant(actor.workspaceId), {
       workspaceId: actor.workspaceId,
@@ -84,12 +87,8 @@ export class AssetService {
     projectKey: string,
     assetId: string,
   ): Promise<Asset> {
-    const { workspaceId, asset } = await this.findAsset(
-      userId,
-      ws,
-      projectKey,
-      assetId,
-    );
+    const actor = await this.access.authorize(ws, userId, 'document.edit');
+    const asset = await this.findAsset(actor, projectKey, assetId);
     const toAsset = (): Asset => ({
       id: asset.id,
       mime: asset.mime,
@@ -101,7 +100,7 @@ export class AssetService {
     if (!storedBytesMatch(await this.storage.readObject(asset.s3Key), asset)) {
       throw assetUnverified();
     }
-    await markAssetVerified(this.db.tenant(workspaceId), asset.id);
+    await markAssetVerified(this.db.tenant(actor.workspaceId), asset.id);
     return toAsset();
   }
 
@@ -111,7 +110,8 @@ export class AssetService {
     projectKey: string,
     assetId: string,
   ): Promise<AssetDownload> {
-    const { asset } = await this.findAsset(userId, ws, projectKey, assetId);
+    const actor = await this.access.actorFor(ws, userId);
+    const asset = await this.findAsset(actor, projectKey, assetId);
     const download = await this.storage.presignDownload(asset.s3Key);
     return {
       url: download.url,
@@ -120,12 +120,10 @@ export class AssetService {
   }
 
   private async findAsset(
-    userId: string,
-    ws: string,
+    actor: WorkspaceActor,
     projectKey: string,
     assetId: string,
   ) {
-    const actor = await this.access.actorFor(ws, userId);
     const project = await this.projects.find(actor, projectKey);
     const asset = await this.db.tenant(actor.workspaceId).asset.findFirst({
       where: { id: assetId, projectId: project.id },
@@ -133,6 +131,6 @@ export class AssetService {
     if (!asset) {
       throw assetNotFound();
     }
-    return { workspaceId: actor.workspaceId, asset };
+    return asset;
   }
 }

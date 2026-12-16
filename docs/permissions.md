@@ -35,6 +35,15 @@ packages/policy/src/actions.ts   역할 → 허용 액션 목록
 | 다른 모든 기기 로그아웃(`DELETE /me/sessions`) | 지금 세션을 뺀 그 사람의 모든 연결                    | 401            |
 | 로그아웃(`POST /auth/logout`)                  | 그 **세션**으로 연 모든 팀의 협업 · SSE 연결          | 401            |
 
+### 파일(자산) 엔드포인트
+
+| 엔드포인트                                     | 권한            |
+| ---------------------------------------------- | --------------- |
+| `POST .../assets` 업로드 주소                  | `document.edit` |
+| `POST .../assets/:id/complete` 업로드 완료     | `document.edit` |
+| `POST .../assets/copy` 다른 프로젝트 파일 복사 | `document.edit` |
+| `GET .../assets/:id` 내려받기 주소             | 팀 멤버십만     |
+
 ## 3. 테넌트 격리 (데이터가 팀 밖으로 새지 않게)
 
 - 모든 테넌트 테이블은 `workspace_id`를 갖고, 참조는 `(workspace_id, id)` **복합 외래키**로 건다. 다른 팀의 행을 가리키는 연결은 DB가 거부한다.
