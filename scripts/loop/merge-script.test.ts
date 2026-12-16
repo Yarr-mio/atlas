@@ -15,6 +15,15 @@ describe('merge.sh', () => {
   });
 });
 
+describe('merge.sh 막힘 라벨', () => {
+  it('gh pr edit(Projects classic GraphQL 오류) 대신 REST로 loop:blocked를 붙인다', () => {
+    expect(MERGE_SCRIPT).not.toMatch(/^\s*gh pr edit/m);
+    expect(MERGE_SCRIPT).toContain(
+      'gh api -X POST "repos/$REPO/issues/$PR/labels" -f "labels[]=loop:blocked"',
+    );
+  });
+});
+
 const REQUIRE_REVIEW = MERGE_SCRIPT.slice(
   MERGE_SCRIPT.indexOf('require_review() {'),
   MERGE_SCRIPT.indexOf('main() {'),

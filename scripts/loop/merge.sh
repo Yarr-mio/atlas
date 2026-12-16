@@ -26,7 +26,8 @@ log() { printf '[merge.sh #%s] %s\n' "$PR" "$*" >&2; }
 
 blocked() {
   log "$1"
-  gh pr edit "$PR" -R "$REPO" --add-label loop:blocked >/dev/null || true
+  # gh pr edit은 Projects (classic) 필드를 같이 읽어 GraphQL 오류로 실패한다. REST로 붙인다.
+  gh api -X POST "repos/$REPO/issues/$PR/labels" -f "labels[]=loop:blocked" >/dev/null || true
   exit 2
 }
 
