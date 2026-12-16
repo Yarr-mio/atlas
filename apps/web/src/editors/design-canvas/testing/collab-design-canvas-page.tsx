@@ -3,6 +3,7 @@ import { expect, inject } from 'vitest';
 import { render } from 'vitest-browser-react';
 import type * as Y from 'yjs';
 import { DesignCanvasEditor } from '@/editors/design-canvas/components/DesignCanvasEditor';
+import type { CanvasFocus } from '@/editors/design-canvas/lib/canvas-focus';
 import type { AssetTarget } from '@/shared/asset-upload';
 import { CollabAwarenessProvider, useCollabDocument } from '@/shared/collab';
 import { useDocUndo } from '@/shared/undo';
@@ -30,8 +31,8 @@ export interface CollabDesignCanvasPageProps {
   /** 이미지를 올릴 프로젝트(CV-4 테스트) */
   assets?: AssetTarget;
   box?: PageBox;
-  /** 밖에서 연 노드(SP-11 테스트) */
-  specFocus?: string | null;
+  /** 캔버스 열기 요청(SP-11 연결 명세 테스트) */
+  focus?: CanvasFocus;
 }
 
 /**
@@ -44,7 +45,7 @@ export function CollabDesignCanvasPage({
   onSynced,
   assets,
   box = PAGE_BOX,
-  specFocus = null,
+  focus,
 }: CollabDesignCanvasPageProps) {
   const { doc, connection, awareness } = useCollabDocument(
     documentId,
@@ -65,7 +66,7 @@ export function CollabDesignCanvasPage({
           <DesignCanvasEditor
             doc={doc}
             undoOrigin={undoOrigin}
-            specFocus={specFocus}
+            {...(focus ? { focus } : {})}
             {...(assets ? { assets } : {})}
           />
         </CollabAwarenessProvider>

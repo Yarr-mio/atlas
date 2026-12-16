@@ -58,6 +58,9 @@ export interface AddScreenNodeInput {
   readonly text?: string;
   /** 이미지 */
   readonly asset?: string;
+  /** 프레임: 화면 ID · 경로(SB-7 화면 추가 창). 빈 글자는 쓰지 않는다 */
+  readonly screenId?: string;
+  readonly screenPath?: string;
 }
 
 const SIZE_KEYS: ReadonlySet<string> = new Set([ItemKey.Width, ItemKey.Height]);
@@ -103,6 +106,12 @@ function typeFields(input: AddScreenNodeInput): ItemFields {
   }
   if (type === ScreenNodeType.enum.image && input.asset !== undefined) {
     return { [ScreenKey.Asset]: input.asset };
+  }
+  if (type === ScreenNodeType.enum.frame) {
+    return {
+      ...(input.screenId ? { [ScreenKey.ScreenId]: input.screenId } : {}),
+      ...(input.screenPath ? { [ScreenKey.ScreenPath]: input.screenPath } : {}),
+    };
   }
   return {};
 }

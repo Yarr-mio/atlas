@@ -32,4 +32,10 @@ describe('미리보기 화면 배율', () => {
     expect(fitScale(FLAT, TINY)).toBe(1);
     expect(fitScale(SQUARE, TINY)).toBe(0);
   });
+
+  it('여백 0을 넘기면 상자에 꼭 맞춘다(스토리보드 작은 그림)', () => {
+    expect(fitScale(PHONE, { width: 260, height: 240 }, 0)).toBeCloseTo(
+      240 / PHONE.height,
+    );
+  });
 });

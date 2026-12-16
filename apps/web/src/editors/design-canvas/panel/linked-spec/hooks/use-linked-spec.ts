@@ -1,12 +1,5 @@
 import type { ScreenNodeView } from '@polaris/doc-model';
-import {
-  type RefObject,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type RefObject, useCallback, useMemo, useState } from 'react';
 import type { CanvasView, CanvasViewport } from '@/editors/canvas';
 import type { LinkedSpecValue } from '@/editors/design-canvas/panel/linked-spec/hooks/linked-spec-context';
 import { absoluteBoxes } from '@/editors/design-canvas/selection';
@@ -16,8 +9,6 @@ export interface LinkedSpecInput {
   selectedIds: ReadonlySet<string>;
   setSelected: (ids: ReadonlySet<string>) => void;
   viewRef: RefObject<CanvasView | null>;
-  /** 흐름 단계 등 밖에서 연 노드(SP-11). 바뀔 때마다 그 노드를 골라 연결 명세를 펼친다. 마지막 값만 따른다 */
-  focus: string | null;
 }
 
 /** 펼치기 전 설계 위치(SP-10) */
@@ -27,15 +18,14 @@ interface DesignPlace {
 }
 
 /**
- * 연결 명세 상태(10절): 펼침, 펼치기 전 설계 위치(SP-10), 밖에서 열기(SP-11).
- * 밖에서 연 노드가 아직 문서에 없으면(불러오는 중) 생길 때 연다. 그 사이 다른 노드로 바뀌면 마지막 것만 연다
+ * 연결 명세 상태(10절): 펼침, 펼치기 전 설계 위치(SP-10), 노드를 골라 펼치기(openOn, SP-11 — 캔버스 열기 요청
+ * CanvasFocus가 부른다)
  */
 export function useLinkedSpec({
   nodes,
   selectedIds,
   setSelected,
   viewRef,
-  focus,
 }: LinkedSpecInput): LinkedSpecValue {
   const [open, setOpenState] = useState(false);
   const place = useDesignPlace({ selectedIds, setSelected, viewRef });
@@ -65,11 +55,14 @@ export function useLinkedSpec({
     restore();
     setOpenState(false);
   }, [restore]);
-  const expand = useCallback(() => {
-    remember();
-    setOpenState(true);
-  }, [remember]);
-  useOpenFrom(focus, nodes, expand, reveal);
+  const openOn = useCallback(
+    (nodeId: string) => {
+      remember();
+      setOpenState(true);
+      reveal(nodeId);
+    },
+    [remember, reveal],
+  );
   return useMemo(
     () => ({
       open,
@@ -77,8 +70,9 @@ export function useLinkedSpec({
       canReturn: place.kept,
       returnToDesign,
       reveal,
+      openOn,
     }),
-    [open, setOpen, place.kept, returnToDesign, reveal],
+    [open, setOpen, place.kept, returnToDesign, reveal, openOn],
   );
 }
 
@@ -110,23 +104,4 @@ function useDesignPlace({ selectedIds, setSelected, viewRef }: PlaceInput) {
     setPlace(null);
   }, [place, setSelected, viewRef]);
   return { kept: place !== null, remember, forget, restore };
-}
-
-/** 밖에서 연 노드가 문서에 있으면 한 번만 연다(같은 값으로 다시 그려도 다시 열지 않는다) */
-function useOpenFrom(
-  focus: string | null,
-  nodes: readonly ScreenNodeView[],
-  expand: () => void,
-  reveal: (nodeId: string) => void,
-) {
-  const handled = useRef<string | null>(null);
-  const present = focus !== null && nodes.some((node) => node.id === focus);
-  useEffect(() => {
-    if (!present || focus === null || handled.current === focus) {
-      return;
-    }
-    handled.current = focus;
-    expand();
-    reveal(focus);
-  }, [focus, present, expand, reveal]);
 }

@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { type Locator, page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import type * as Y from 'yjs';
+import { CanvasFocusKind } from '@/editors/design-canvas';
 import {
   dragBetween,
   pointIn,
@@ -273,10 +274,10 @@ describe('연결 명세 (10절 SP-1 ~ SP-11)', () => {
 describe('흐름 단계에서 열기 (SP-11)', () => {
   useViewport(VIEWPORT);
 
-  it('밖에서 연 노드를 골라 연결 명세를 펼치고, 빠르게 바꾸면 마지막 노드를 연다', async () => {
+  it('연결 명세 열기 요청(CanvasFocus spec)이면 그 노드를 골라 펼치고, 빠르게 바꾸면 마지막 노드를 연다', async () => {
     const documentId = crypto.randomUUID();
     let opened: Y.Doc | null = null;
-    const tree = (specFocus: string | null) => (
+    const tree = (nodeId: string | null) => (
       <StrictMode>
         <CollabDesignCanvasPage
           label="a"
@@ -284,7 +285,7 @@ describe('흐름 단계에서 열기 (SP-11)', () => {
           onSynced={(doc) => {
             opened = doc;
           }}
-          specFocus={specFocus}
+          {...(nodeId ? { focus: { kind: CanvasFocusKind.Spec, nodeId } } : {})}
         />
       </StrictMode>
     );

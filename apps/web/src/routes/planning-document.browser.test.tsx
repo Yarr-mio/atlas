@@ -48,13 +48,15 @@ vi.mock('@hocuspocus/provider', async (importOriginal) => {
 
 const KIND_LABELS = ['PRD', 'IA', '정책 정의표', '사용자 흐름', '화면 설계'];
 const PENDING_NOTICE = '이 문서의 편집 화면은 아직 준비 중입니다.';
-/** 편집기가 붙은 종류(W04-03 PRD · W04-04 정책 정의표 · W05-01 IA · W05-02 사용자 흐름). 나머지는 준비 중 안내 */
+/** 편집기가 붙은 종류(W04-03 PRD · W04-04 정책 정의표 · W05-01 IA · W05-02 사용자 흐름 · W07-04 화면 설계) */
 const KINDS_WITH_EDITOR: ReadonlySet<string> = new Set([
   'PRD',
   'IA',
   '정책 정의표',
   '사용자 흐름',
+  '화면 설계',
 ]);
+const EMPTY_STORYBOARD = '아직 화면이 없습니다';
 
 /** 종류마다 그 편집기에만 있는 것 */
 const EDITOR_MARK: Readonly<Record<string, (screen: Locator) => Locator>> = {
@@ -63,6 +65,8 @@ const EDITOR_MARK: Readonly<Record<string, (screen: Locator) => Locator>> = {
   '정책 정의표': (screen) =>
     screen.getByRole('heading', { name: '아직 정책 표가 없습니다' }),
   '사용자 흐름': (screen) => screen.getByRole('group', { name: '시작 단계' }),
+  '화면 설계': (screen) =>
+    screen.getByRole('heading', { name: EMPTY_STORYBOARD }),
 };
 
 beforeEach(() => {
@@ -141,16 +145,22 @@ describe('화면 설계 보기 탭 (C-3 · 0절 주소)', () => {
     const storyboard = tabs.getByRole('tab', { name: '스토리보드' });
     const canvas = tabs.getByRole('tab', { name: '디자인 캔버스' });
     await expect.element(storyboard).toHaveAttribute('aria-selected', 'true');
-    await expect.element(screen.getByText(PENDING_NOTICE)).toBeVisible();
+    await expect
+      .element(screen.getByRole('heading', { name: EMPTY_STORYBOARD }))
+      .toBeVisible();
 
     await canvas.click();
     await expect.element(canvas).toHaveAttribute('aria-selected', 'true');
     expect(router.state.location.search).toEqual({ view: 'canvas' });
     await expect.element(screen.getByText('화면 0 · 레이어 0')).toBeVisible();
-    expect(screen.getByText(PENDING_NOTICE).query()).toBeNull();
+    expect(
+      screen.getByRole('heading', { name: EMPTY_STORYBOARD }).query(),
+    ).toBeNull();
 
     await storyboard.click();
-    await expect.element(screen.getByText(PENDING_NOTICE)).toBeVisible();
+    await expect
+      .element(screen.getByRole('heading', { name: EMPTY_STORYBOARD }))
+      .toBeVisible();
     expect(router.state.location.search).toEqual({});
   });
 

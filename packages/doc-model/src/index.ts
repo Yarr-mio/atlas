@@ -38,6 +38,13 @@ export {
   projectDocument,
 } from './projection.ts';
 export { diffItems } from './diff.ts';
+export { type LinkView, selectLinks } from './links.ts';
+export {
+  type FrameLinkTargets,
+  frameLinkTargets,
+  linkScreen,
+  unlinkScreen,
+} from './screens-links.ts';
 export {
   addIaLink,
   type AddIaLinkInput,
@@ -265,24 +272,6 @@ export {
   type ScreenWrapType,
   ungroupScreenNodes,
 } from './screens-group-commands.ts';
-export {
-  descriptionsOfFrame,
-  descriptionsOfNode,
-  hasDescriptionsWithin,
-  isScreenNode,
-  nextPinNumber,
-  pinLabel,
-  rootFrame,
-  type ScreenDescriptionView,
-  screenDescriptionsOf,
-  selectScreenDescriptions,
-} from './screens-descriptions.ts';
-export {
-  addScreenDescription,
-  deleteScreenDescription,
-  type ScreenDescriptionText,
-  updateScreenDescription,
-} from './screens-description-commands.ts';
 export { roundScreenValue, type ScreenPoint } from './screens-structure.ts';
 export {
   screenAbsolutePosition,
@@ -292,6 +281,4 @@ export {
   selectStoryboardFrames,
   topScreenNodes,
 } from './screens-tree.ts';
-export * from './screens-description-links.ts';
-export * from './screen-spec.ts';
-export * from './screen-spec-commands.ts';
+export * from './screens-spec-exports.ts';

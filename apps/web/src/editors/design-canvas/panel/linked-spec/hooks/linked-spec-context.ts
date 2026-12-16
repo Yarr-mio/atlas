@@ -11,6 +11,8 @@ export interface LinkedSpecValue {
   readonly returnToDesign: () => void;
   /** `요소 보기`: 그 노드를 골라 화면에 보이게 한다 */
   readonly reveal: (nodeId: string) => void;
+  /** 그 노드를 골라 보여 주고 연결 명세를 펼친다(캔버스 열기 요청 CanvasFocus의 연결 명세, SP-11) */
+  readonly openOn: (nodeId: string) => void;
 }
 
 export const LinkedSpecContext = createContext<LinkedSpecValue | null>(null);

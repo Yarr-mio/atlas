@@ -9,10 +9,16 @@ export interface PreviewSize {
   readonly height: number;
 }
 
-/** 카드 프레임이 여백을 둔 무대 안에 다 들어가는 배율. 무대보다 작으면 원래 크기 */
-export function fitScale(frame: PreviewSize, stage: PreviewSize): number {
-  const room = (length: number) =>
-    Math.max(length - PREVIEW_STAGE_PADDING * SIDES, 0);
+/**
+ * 카드 프레임이 여백을 둔 무대 안에 다 들어가는 배율. 무대보다 작으면 원래 크기.
+ * 여백은 기본이 미리보기 무대 여백이고, 스토리보드 작은 그림처럼 상자가 이미 여백을 가졌으면 0을 넘긴다
+ */
+export function fitScale(
+  frame: PreviewSize,
+  stage: PreviewSize,
+  padding: number = PREVIEW_STAGE_PADDING,
+): number {
+  const room = (length: number) => Math.max(length - padding * SIDES, 0);
   if (frame.width <= 0 || frame.height <= 0) {
     return MAX_SCALE;
   }

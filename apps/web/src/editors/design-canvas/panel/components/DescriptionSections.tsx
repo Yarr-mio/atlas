@@ -7,7 +7,7 @@ import {
   type ScreenNodeView,
 } from '@polaris/doc-model';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PANEL_SECTION, PANEL_SECTION_TITLE } from '@/editors/canvas';
 import { useDescriptionsContext } from '@/editors/design-canvas/descriptions';
 import { DescriptionForm } from '@/editors/design-canvas/panel/components/DescriptionForm';
@@ -65,16 +65,39 @@ export function ElementDescriptionSection({ node }: { node: ScreenNodeView }) {
 }
 
 /**
+ * 스토리보드 `＋ 디스크립션 추가`(SB-9)로 열렸는지. 그렇다면 절을 패널 위로 스크롤하고 요청을 지운다
+ * (입력칸은 처음부터 열려 커서를 받는다)
+ */
+function useDescribeRequest(frameId: string) {
+  const { describing, setDescribing } = useDescriptionsContext();
+  const requested = describing === frameId;
+  const [opened] = useState(requested);
+  const sectionRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (requested) {
+      sectionRef.current?.scrollIntoView({ block: 'start' });
+      setDescribing(null);
+    }
+  }, [requested, setDescribing]);
+  return { opened, sectionRef };
+}
+
+/**
  * 프레임 패널 화면 디스크립션 절(CV-31 · C10): 화면 디스크립션(번호 없음)이 먼저, 그 뒤 프레임 안 요소 디스크립션이
  * 번호 순으로 모여 보인다. `＋ 화면 디스크립션 추가 (핀 없음)`으로 입력칸을 연다
  */
 export function FrameDescriptionSection({ frame }: { frame: ScreenNodeView }) {
   const { descriptions } = useDescriptionsContext();
   const writer = useDescriptionWriter();
-  const [adding, setAdding] = useState(false);
+  const { opened, sectionRef } = useDescribeRequest(frame.id);
+  const [adding, setAdding] = useState(opened);
   const items = descriptionsOfFrame(descriptions, frame.id);
   return (
-    <section aria-label="화면 디스크립션" className={PANEL_SECTION}>
+    <section
+      ref={sectionRef}
+      aria-label="화면 디스크립션"
+      className={PANEL_SECTION}
+    >
       <SectionTitle title="화면 디스크립션" count={String(items.length)} />
       <DescriptionList items={items} />
       {adding ? (
