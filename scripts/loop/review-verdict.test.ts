@@ -27,7 +27,8 @@ const commit = (
   sha: string,
   parents: string[],
   committer: string | null = LOCAL_USER,
-): CommitInfo => ({ sha, parents, committer });
+  verified = committer === GITHUB_WEB_COMMITTER,
+): CommitInfo => ({ sha, parents, committer, verified });
 const range = (
   commits: CommitInfo[],
   totalCommits = commits.length,
@@ -118,6 +119,17 @@ describe('reviewFailure', () => {
     expect(
       evaluate([approved(REVIEWED)], {
         sinceReview: range([mainCommit, { ...localMerge, committer: null }]),
+      }),
+    ).toBe('검토 커밋 뒤에 새 커밋 bbbbbbb(직접 만든 merge)');
+  });
+
+  it('committer가 web-flow여도 GitHub 서명이 확인되지 않은 merge는 막는다', () => {
+    expect(
+      evaluate([approved(REVIEWED)], {
+        sinceReview: range([
+          mainCommit,
+          { ...updateBranchMerge, verified: false },
+        ]),
       }),
     ).toBe('검토 커밋 뒤에 새 커밋 bbbbbbb(직접 만든 merge)');
   });

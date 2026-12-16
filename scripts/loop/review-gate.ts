@@ -37,7 +37,7 @@ function fetchCommentBodies(repo: string, pr: string): string[] {
 function compare(repo: string, base: string, head: string): CompareResult {
   const json = ghApi(
     `repos/${repo}/compare/${base}...${head}`,
-    '{status, totalCommits: .total_commits, commits: [.commits[] | {sha, parents: [.parents[].sha], committer: .committer.login}]}',
+    '{status, totalCommits: .total_commits, commits: [.commits[] | {sha, parents: [.parents[].sha], committer: .committer.login, verified: (.commit.verification.verified == true)}]}',
   );
   return JSON.parse(json) as CompareResult;
 }
