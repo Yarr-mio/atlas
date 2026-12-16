@@ -1,5 +1,5 @@
 import { pinLabel, type ScreenNodeView } from '@polaris/doc-model';
-import { screenTitle } from '@/editors/design-canvas/panel/lib/screen-title';
+import { screenTitle } from '@/editors/design-canvas/lib/node-title';
 
 const OUTSIDE_FRAME = '프레임 밖';
 

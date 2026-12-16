@@ -14,7 +14,7 @@ import { useScreenPanel } from '@/editors/design-canvas/panel/hooks/screen-panel
 import {
   elementTitle,
   screenTitle,
-} from '@/editors/design-canvas/panel/lib/screen-title';
+} from '@/editors/design-canvas/lib/node-title';
 import { LinkedSpecSection } from '@/editors/design-canvas/panel/linked-spec';
 import { RightPanel } from '@/shared/right-panel';
 

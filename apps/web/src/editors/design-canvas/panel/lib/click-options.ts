@@ -1,6 +1,6 @@
 import type { ScreenClick, ScreenNodeView } from '@polaris/doc-model';
 import { ScreenClickAction } from '@polaris/schema';
-import { screenTitle } from '@/editors/design-canvas/panel/lib/screen-title';
+import { screenTitle } from '@/editors/design-canvas/lib/node-title';
 import { withDirectionParticle } from '@/shared/korean-particle';
 import type { SelectOption } from '@/ui';
 

@@ -25,6 +25,10 @@ import type { Box } from '@/editors/design-canvas/selection/lib/geometry';
 import type { Preview } from '@/editors/design-canvas/selection/lib/preview';
 import type { Reparent } from '@/editors/design-canvas/selection/lib/reparent';
 import { RESIZE_HANDLES } from '@/editors/design-canvas/selection/lib/resize';
+import {
+  NODE_SELECTOR,
+  nodeIdOf,
+} from '@/editors/design-canvas/lib/node-element';
 import { PIN_ATTRIBUTE } from '@/editors/design-canvas/lib/pin-attribute';
 
 /** 고르기 층이 눌린 곳을 알아보는 표시 */
@@ -33,8 +37,6 @@ export const LINE_END_ATTRIBUTE = 'data-line-end';
 export const FRAME_LABEL_ATTRIBUTE = 'data-frame-label';
 
 const PRIMARY_BUTTON = 0;
-const NODE_SELECTOR = '.react-flow__node';
-const NODE_ID_ATTRIBUTE = 'data-id';
 /** 캔버스 위 막대 · 입력칸 · 번호 핀은 고르기 층이 건드리지 않는다 */
 const OUTSIDE_SELECTOR = `.react-flow__panel, input, textarea, [contenteditable], [${PIN_ATTRIBUTE}]`;
 const ESCAPE = 'Escape';
@@ -82,7 +84,7 @@ function targetOf(element: Element): PressTarget {
       end: Number(end) === LineEnd.Start ? LineEnd.Start : LineEnd.End,
     };
   }
-  const id = element.closest(NODE_SELECTOR)?.getAttribute(NODE_ID_ATTRIBUTE);
+  const id = nodeIdOf(element);
   return id
     ? {
         kind: PressKind.Node,
@@ -238,10 +240,7 @@ function listenGestures(root: HTMLElement, listeners: Listeners) {
     session.begin(target, event);
   };
   const onDoubleClick = (event: MouseEvent) => {
-    const id =
-      event.target instanceof Element
-        ? event.target.closest(NODE_SELECTOR)?.getAttribute(NODE_ID_ATTRIBUTE)
-        : undefined;
+    const id = event.target instanceof Element ? nodeIdOf(event.target) : null;
     const { nodes, selectedIds, setSelected } = listeners.latest.current;
     const inner = id
       ? stepInto(new Map(nodes.map((node) => [node.id, node])), selectedIds, id)

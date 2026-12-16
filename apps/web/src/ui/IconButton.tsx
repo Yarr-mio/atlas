@@ -6,11 +6,13 @@ export type IconButtonVariant = 'secondary' | 'ghost' | 'inverse';
 export type IconButtonSize = 'sm' | 'md';
 
 const VARIANT_CLASS: Record<IconButtonVariant, string> = {
-  secondary: 'border border-border bg-surface text-icon hover:bg-surface-hover',
+  secondary:
+    'border border-border bg-surface text-icon hover:bg-surface-hover disabled:text-text-disabled',
   ghost:
-    'text-icon hover:bg-surface-hover aria-pressed:bg-accent-subtle aria-pressed:text-icon-accent',
+    'text-icon hover:bg-surface-hover aria-pressed:bg-accent-subtle aria-pressed:text-icon-accent disabled:text-text-disabled',
   /** 어두운 바탕(surface-inverse) 위 */
-  inverse: 'text-icon-inverse hover:bg-text-inverse/10',
+  inverse:
+    'text-icon-inverse hover:bg-surface-inverse-hover disabled:text-icon-inverse-disabled',
 };
 
 const SIZE_CLASS: Record<IconButtonSize, string> = {
@@ -46,7 +48,7 @@ export function IconButton({
       title={label}
       aria-pressed={selected}
       className={cx(
-        'inline-flex shrink-0 items-center justify-center rounded-control disabled:cursor-not-allowed disabled:text-text-disabled',
+        'inline-flex shrink-0 items-center justify-center rounded-control disabled:cursor-not-allowed',
         FOCUS_RING,
         VARIANT_CLASS[variant],
         SIZE_CLASS[size],

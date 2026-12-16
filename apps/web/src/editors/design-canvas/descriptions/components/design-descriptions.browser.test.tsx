@@ -1,10 +1,12 @@
 import {
+  addScreenDescription,
   selectScreenDescriptions,
   selectScreenNodes,
 } from '@polaris/doc-model';
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent, type Locator } from 'vitest/browser';
 import type * as Y from 'yjs';
+import { clipMemory } from '@/editors/design-canvas/commands/lib/clip-text';
 import {
   pointIn,
   clickOnCanvas,
@@ -22,6 +24,8 @@ import { UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1280, height: 900 };
+const CUT_KEYS = '{Control>}x{/Control}';
+const INSIDE = { x: 10, y: 10 };
 /** 핀이 요소 왼쪽 위 모서리 바깥에 붙었는지 볼 때 모서리와의 최대 거리(화면 px) */
 const PIN_NEAR = 8;
 const LIST_SCREEN = 'SCR-010 공고 목록';
@@ -47,6 +51,14 @@ const pinTool = (scope: Locator) =>
 
 const pinCount = (scope: Locator) =>
   scope.element().querySelectorAll('[data-description-pin]').length;
+
+const nodeIds = (doc: Y.Doc) => selectScreenNodes(doc).map((node) => node.id);
+
+function seedPinned(doc: Y.Doc) {
+  const seeded = seed(doc);
+  addScreenDescription(doc, seeded.button, { title: '저장 선택', body: '' });
+  return seeded;
+}
 
 const titles = (doc: Y.Doc) =>
   selectScreenDescriptions(doc).map((d) => `${d.number}:${d.title}`);
@@ -224,5 +236,29 @@ describe('디자인 캔버스 디스크립션 · 번호 핀 (DS-1 ~ DS-4 · DS-6
     expect(selectScreenNodes(doc).some((n) => n.id === seeded.frameB)).toBe(
       true,
     );
+  });
+
+  it('핀이 붙은 요소나 그 요소를 품은 프레임은 ⌘X로 잘라내지 않는다 (CV-21 · AC-PE-07)', async () => {
+    const { screen, docs, seeded } = await renderCollabDesignCanvas(seedPinned);
+    const scope = screen.getByTestId('a');
+    const doc = docs[0]!;
+    await expect.element(pinOf(scope, '01')).toBeVisible();
+    const before = clipMemory.read();
+
+    await pick(scope, seeded.button, INSIDE);
+    await userEvent.keyboard(CUT_KEYS);
+    await pick(scope, seeded.frameA);
+    await userEvent.keyboard(CUT_KEYS);
+    expect(clipMemory.read()).toBe(before);
+
+    await pick(scope, seeded.memo, INSIDE);
+    await userEvent.keyboard(CUT_KEYS);
+    await vi.waitFor(() => expect(nodeIds(doc)).not.toContain(seeded.memo));
+    expect(nodeIds(doc)).toEqual(
+      expect.arrayContaining([seeded.frameA, seeded.button]),
+    );
+    expect(titles(doc)).toEqual(['1:저장 선택']);
+    expect(clipMemory.read()).not.toContain('저장 버튼');
+    await expect.element(pinOf(scope, '01')).toBeVisible();
   });
 });

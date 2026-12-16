@@ -55,6 +55,7 @@
   --palette-violet-700: #6d28d9;
 
   --palette-black-alpha-40: #16191f66;
+  --palette-white-alpha-10: #ffffff1a;
   --palette-white-alpha-70: #ffffffb2;
   --palette-shadow: #101828;
 }
@@ -70,6 +71,7 @@
   --color-surface-proposal: var(--palette-amber-100);
   --color-surface-canvas: var(--palette-gray-25);
   --color-surface-inverse: var(--palette-gray-900);
+  --color-surface-inverse-hover: var(--palette-white-alpha-10);
   --color-surface-overlay: var(--palette-black-alpha-40);
   --color-surface-overlay-light: var(--palette-white-alpha-70);
 
@@ -88,6 +90,7 @@
   --color-icon-subtle: var(--palette-gray-400);
   --color-icon-accent: var(--palette-blue-600);
   --color-icon-inverse: var(--palette-gray-0);
+  --color-icon-inverse-disabled: var(--palette-gray-500);
 
   --color-border: var(--palette-gray-200);
   --color-border-subtle: var(--palette-gray-150);
@@ -182,6 +185,7 @@
     0 20px 48px -8px color-mix(in srgb, var(--palette-shadow) 18%, transparent);
   --z-index-canvas-hint: 4;
   --z-index-canvas-overlay: 5;
+  --z-index-canvas-top-bar: 6;
 
   --shadow-focus: 0 0 0 3px
     color-mix(in srgb, var(--palette-blue-500) 25%, transparent);

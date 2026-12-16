@@ -8,7 +8,7 @@ import {
 import {
   elementTitle,
   screenTitle,
-} from '@/editors/design-canvas/panel/lib/screen-title';
+} from '@/editors/design-canvas/lib/node-title';
 
 /** 디스크립션 이름: "디스크립션 01 · 제목" 또는 "화면 디스크립션 · 제목" */
 export function descriptionLabel(description: ScreenDescriptionView): string {

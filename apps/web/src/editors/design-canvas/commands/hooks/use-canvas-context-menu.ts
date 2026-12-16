@@ -1,6 +1,7 @@
 import type { ScreenNodeView, ScreenPoint } from '@polaris/doc-model';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { CANVAS_FLOW_SELECTOR, type CanvasView } from '@/editors/canvas';
+import { nodeIdOf } from '@/editors/design-canvas/lib/node-element';
 import { selectableOf } from '@/editors/design-canvas/selection';
 
 /** 우클릭 메뉴(CV-20) 자리 */
@@ -14,8 +15,6 @@ export interface ContextMenuAt {
 }
 
 const PANEL_SELECTOR = '.react-flow__panel';
-const NODE_SELECTOR = '.react-flow__node';
-const NODE_ID_ATTRIBUTE = 'data-id';
 
 export interface ContextMenuInput {
   readonly nodes: readonly ScreenNodeView[];
@@ -36,7 +35,7 @@ function canvasTarget(event: Event): Element | null {
 
 /** 누른 노드 → 고를 노드(그룹 안은 그룹). 빈 곳이면 null */
 function pickedAt(target: Element, nodes: readonly ScreenNodeView[]) {
-  const id = target.closest(NODE_SELECTOR)?.getAttribute(NODE_ID_ATTRIBUTE);
+  const id = nodeIdOf(target);
   const byId = new Map(nodes.map((node) => [node.id, node]));
   return id && byId.has(id) ? selectableOf(byId, id) : null;
 }

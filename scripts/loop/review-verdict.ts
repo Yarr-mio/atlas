@@ -17,6 +17,8 @@ export interface CommitInfo {
   parents: readonly string[];
   /** GitHub 계정 login. 계정과 이어지지 않은 커밋이면 null */
   committer: string | null;
+  /** GitHub가 서명을 확인했다(웹 · API로 만든 커밋은 GitHub 서명이 붙는다) */
+  verified: boolean;
 }
 
 /** compare API 결과. 목록은 한도(250개)에서 잘릴 수 있어 전체 개수를 함께 둔다 */
@@ -65,6 +67,7 @@ const isUpdateBranchMerge = (
 ): boolean =>
   isMergeCommit(commit) &&
   commit.committer === GITHUB_WEB_COMMITTER &&
+  commit.verified &&
   commit.parents.some((parent) => !branchShas.has(parent));
 
 const isTruncated = (range: CommitRange): boolean =>
