@@ -3,21 +3,17 @@ import {
   selectScreenNodes,
   selectStoryboardFrames,
 } from '@polaris/doc-model';
-import { type ReactNode, type RefObject, useCallback, useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import type * as Y from 'yjs';
-import { Canvas, type CanvasView } from '@/editors/canvas';
+import { UiAssetsButton } from '@/editors/design-canvas/assets';
 import {
-  CanvasZoomBinding,
   DesignCommandOverlays,
-  type DesignCommands,
-  ShortcutsButton,
   useDesignCommands,
 } from '@/editors/design-canvas/commands';
-import { ScreenNode } from '@/editors/design-canvas/components/ScreenNode';
+import { EditorCanvas } from '@/editors/design-canvas/components/EditorCanvas';
 import {
   DescriptionsContext,
   type DescriptionsValue,
-  PinLayer,
   useDescriptions,
 } from '@/editors/design-canvas/descriptions';
 import { DesignCanvasContext } from '@/editors/design-canvas/hooks/design-canvas-context';
@@ -25,27 +21,21 @@ import {
   ImageUrlContext,
   useImageUrlResolver,
 } from '@/editors/design-canvas/hooks/image-url-context';
+import { useDesignAddons } from '@/editors/design-canvas/hooks/use-design-addons';
 import { useDesignSelection } from '@/editors/design-canvas/hooks/use-design-selection';
 import {
   type FocusRequestProps,
   useFocusRequest,
 } from '@/editors/design-canvas/hooks/use-focus-request';
 import { LayerPanel } from '@/editors/design-canvas/layers';
-import { toCanvasNodes } from '@/editors/design-canvas/lib/canvas-nodes';
 import { DesignPanel, useLinkedSpec } from '@/editors/design-canvas/panel';
 import {
   FlowPreview,
   PreviewButton,
   useFlowPreviewOpen,
 } from '@/editors/design-canvas/preview';
+import { useSelectionTool } from '@/editors/design-canvas/selection';
 import {
-  SelectionLayer,
-  type SelectionLayerProps,
-  useSelectionTool,
-} from '@/editors/design-canvas/selection';
-import {
-  DesignToolPanels,
-  type DesignToolState,
   TextEditingContext,
   type TextEditingValue,
   useDesignCanvasTools,
@@ -62,91 +52,8 @@ export interface DesignCanvasEditorProps extends FocusRequestProps {
   assets?: AssetTarget;
 }
 
-const renderNode = (id: string) => <ScreenNode id={id} />;
-
 function countText(nodes: readonly ScreenNodeView[]): string {
   return `화면 ${selectStoryboardFrames(nodes).length} · 레이어 ${nodes.length}`;
-}
-
-interface EditorCanvasProps {
-  doc: Y.Doc;
-  undoOrigin: UndoOrigin;
-  /** 끄는 중 미리보기를 덮은 노드 */
-  shown: readonly ScreenNodeView[];
-  /** 왼쪽 아래 개수 글자(문서 노드 기준. 복제 끌기 미리보기는 세지 않는다) */
-  count: string;
-  /** 선택 도구일 때 고르기 층 */
-  selectionLayer: SelectionLayerProps | null;
-  selection: ReturnType<typeof useDesignSelection>;
-  tools: DesignToolState;
-  viewRef: RefObject<CanvasView | null>;
-  pickerRef: RefObject<HTMLInputElement | null>;
-  commands: DesignCommands;
-  /** 오른쪽 위 `▶ 미리보기`(PV-1) */
-  preview: ReactNode;
-  /** 번호 핀 도구로 누른 요소에 디스크립션을 붙인다(DS-2) */
-  onPin: (nodeId: string) => void;
-  /** 처음 열 때 맞출 노드. 없으면 전체 */
-  initialFitIds: readonly string[] | undefined;
-}
-
-/** 공통 캔버스 + 도구 화면. 레이어 열 · 패널과 같은 선택을 쓴다 */
-function EditorCanvas({
-  doc,
-  undoOrigin,
-  shown,
-  count,
-  selectionLayer,
-  selection,
-  tools,
-  viewRef,
-  pickerRef,
-  commands,
-  preview,
-  onPin,
-  initialFitIds,
-}: EditorCanvasProps) {
-  const selectNodes = useCallback(() => toCanvasNodes(shown), [shown]);
-  return (
-    <div className="relative min-w-0 flex-1">
-      <Canvas
-        doc={doc}
-        renderNode={renderNode}
-        selectNodes={selectNodes}
-        layered
-        origin={undoOrigin}
-        count={count}
-        selectedIds={selection.selectedIds}
-        onSelectedIdsChange={selection.setSelected}
-        keepSelectionVisible
-        zoomPosition="top-left"
-        {...(initialFitIds ? { initialFitIds } : {})}
-        viewRef={viewRef}
-        {...tools.tool.pointerProps}
-        panels={
-          <>
-            <PinLayer shown={shown} selectedId={selection.onlyId} />
-            <DesignToolPanels
-              tools={tools}
-              viewRef={viewRef}
-              pickerRef={pickerRef}
-              onPin={onPin}
-              topBarExtra={
-                <>
-                  {preview}
-                  <ShortcutsButton
-                    onClick={() => commands.shortcuts.setOpen(true)}
-                  />
-                </>
-              }
-            />
-            {selectionLayer && <SelectionLayer {...selectionLayer} />}
-            <CanvasZoomBinding zoomRef={commands.zoomRef} />
-          </>
-        }
-      />
-    </div>
-  );
 }
 
 interface EditorContextsProps {
@@ -224,6 +131,7 @@ function useDesignEditor(props: DesignCanvasEditorProps) {
   return {
     nodes,
     linkedSpec,
+    picked: selection.onlyId === null ? undefined : byId.get(selection.onlyId),
     byId,
     selection,
     tools,
@@ -238,15 +146,17 @@ function useDesignEditor(props: DesignCanvasEditorProps) {
  * 디자인 캔버스(CV · C05): 공통 캔버스 위에 레이어 트리를 그린다. 프레임 = 부모 노드(자식을 자른다),
  * 레이어 순서 = 겹침 순서. 왼쪽 레이어 열(CV-34) · 캔버스 · 오른쪽 패널이 같은 선택을 쓰고, 하나만 고르면
  * 오른쪽 패널(CV-30 · 31)이 열린다. 요소 디스크립션은 번호 핀으로 보인다(DS-1). 도구 · 그리기(tools/) · 레이어 열(layers/) ·
- * 패널(panel/) · 디스크립션 · 핀(descriptions/) · 화면 흐름 미리보기(preview/)는 하위 폴더다
+ * 패널(panel/) · 디스크립션 · 핀(descriptions/) · 화면 흐름 미리보기(preview/) · UI 에셋(assets/) · PNG 내보내기(export/)는
+ * 하위 폴더다
  */
 export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
   const { doc, undoOrigin, assets } = props;
   const editor = useDesignEditor(props);
-  const { nodes, byId, selection, tools, commands, descriptions } = editor;
+  const { nodes, selection, tools, commands, descriptions } = editor;
   const { scopeRef, viewRef, pickerRef } = editor.refs;
   const initialFit = useFocusRequest(props, editor);
   const preview = useFlowPreviewOpen(nodes);
+  const addons = useDesignAddons(props, editor);
   return (
     <EditorContexts
       byId={editor.shownById}
@@ -275,6 +185,7 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
           viewRef={viewRef}
           pickerRef={pickerRef}
           commands={commands}
+          uiAssets={<UiAssetsButton insert={addons.insertAsset} />}
           preview={<PreviewButton {...preview.button} />}
           onPin={descriptions.pin}
           initialFitIds={initialFit}
@@ -284,9 +195,7 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
         doc={doc}
         undoOrigin={undoOrigin}
         nodes={nodes}
-        node={
-          selection.onlyId === null ? undefined : byId.get(selection.onlyId)
-        }
+        node={editor.picked}
         linkedSpec={editor.linkedSpec}
         onClose={() => selection.selectOne(null)}
       />
@@ -294,6 +203,7 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
       <DesignCommandOverlays
         commands={commands}
         selectedCount={selection.selectedIds.size}
+        {...addons.commandOverlays}
       />
     </EditorContexts>
   );

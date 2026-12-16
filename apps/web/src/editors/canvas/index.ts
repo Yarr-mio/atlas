@@ -43,6 +43,7 @@ export {
   flowWebFont,
   DEFAULT_STROKE_WIDTH,
   shapeStyle,
+  strokeDash,
   textStyle,
 } from '@/editors/canvas/lib/design-style';
 export { boxCenter, visibleCenter } from '@/editors/canvas/lib/box-center';
@@ -51,6 +52,12 @@ export {
   absoluteOrigin,
   type ParentRelativeNode,
 } from '@/editors/canvas/lib/node-box';
+export {
+  type ClipRect,
+  type LayerArea,
+  type LayerBox,
+  layerAreas,
+} from '@/editors/canvas/lib/layer-clip';
 export {
   PANEL_SECTION,
   PANEL_SECTION_TITLE,

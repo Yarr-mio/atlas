@@ -6,13 +6,14 @@ import { CANVAS_DRAG_HANDLE_CLASS } from '@/editors/canvas';
 import { boxSize } from '@/editors/design-canvas/lib/canvas-nodes';
 import { HIT_SHAPE, lineHitWidth } from '@/editors/design-canvas/lib/hit-area';
 import { nodeOpacity, svgStyle } from '@/editors/design-canvas/lib/node-style';
+import {
+  ARROW_SIZE,
+  LINE_STROKE_WIDTH,
+} from '@/editors/design-canvas/lib/stroke-style';
 import { cx } from '@/ui';
 import { HALF } from '@/shared/geometry';
 
-/** 화살촉 크기(선 두께 배수) */
-const ARROW_SIZE = 4;
-const ARROW_PATH = 'M0,0 L4,2 L0,4 z';
-const DEFAULT_STROKE_WIDTH = 2;
+const ARROW_PATH = `M0,0 L${ARROW_SIZE},${ARROW_SIZE / HALF} L0,${ARROW_SIZE} z`;
 /** useId 값은 url(#…)에 못 쓰는 글자를 담을 수 있다 */
 const NOT_ID = /[^\w-]/g;
 const ZOOM_INDEX = 2;
@@ -91,7 +92,7 @@ export function StrokeNode({ stroke }: { stroke: ScreenNodeView }) {
         points={points}
         fill="none"
         stroke="currentColor"
-        strokeWidth={DEFAULT_STROKE_WIDTH}
+        strokeWidth={LINE_STROKE_WIDTH}
         strokeLinecap="round"
         strokeLinejoin="round"
         style={{ ...style, stroke: 'currentColor' }}
@@ -99,7 +100,7 @@ export function StrokeNode({ stroke }: { stroke: ScreenNodeView }) {
       />
       <StrokeHitLine
         points={points}
-        strokeWidth={stroke.design.strokeWidth ?? DEFAULT_STROKE_WIDTH}
+        strokeWidth={stroke.design.strokeWidth ?? LINE_STROKE_WIDTH}
       />
     </svg>
   );

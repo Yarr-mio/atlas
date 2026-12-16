@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { type LayerBox, layerClips } from '@/editors/canvas/lib/layer-clip';
+import {
+  type LayerBox,
+  layerAreas,
+  layerClips,
+} from '@/editors/canvas/lib/layer-clip';
 
 const FRAME: LayerBox = {
   id: 'frame',
@@ -51,5 +55,29 @@ describe('레이어 자르기', () => {
     ]);
     expect(clips.get('deep')).toBe('inset(-90px 90px 10px -40px)');
     expect(clips.has('loose')).toBe(false);
+  });
+
+  it('layerAreas는 캔버스 기준 왼쪽 위와 받는 자르기 영역(겹친 조상 프레임)을 돌려준다 [PNG 내보내기]', () => {
+    const areas = layerAreas([
+      FRAME,
+      {
+        id: 'inner',
+        parent: 'frame',
+        x: 150,
+        y: 0,
+        width: 100,
+        height: 100,
+        clipsChildren: true,
+      },
+      { id: 'deep', parent: 'inner', x: 40, y: 90, width: 100, height: 20 },
+    ]);
+    expect(areas.get('frame')).toEqual({
+      origin: { x: 100, y: 100 },
+      clip: undefined,
+    });
+    expect(areas.get('deep')).toEqual({
+      origin: { x: 290, y: 190 },
+      clip: { left: 250, top: 100, right: 300, bottom: 200 },
+    });
   });
 });

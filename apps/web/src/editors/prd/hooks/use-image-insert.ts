@@ -2,10 +2,10 @@ import { PRD_IMAGE_MAX_EDGE } from '@polaris/schema';
 import { insertPoint } from 'prosemirror-transform';
 import type { EditorView } from 'prosemirror-view';
 import { useCallback, useMemo, useRef } from 'react';
-import type { ImageUrlResolver } from '@/editors/prd/lib/image-view';
 import { prdNodes } from '@/editors/prd/lib/prd-schema';
 import type { ImageTools } from '@/editors/prd/components/SectionEditor';
-import { type AssetTarget, assetDownloadUrl } from '@/shared/asset-upload';
+import type { AssetTarget } from '@/shared/asset-upload';
+import { cachedDownloadUrls } from '@/shared/asset-url-cache';
 import { downscaleImage } from '@/shared/image-downscale';
 import { useAssetUpload } from '@/shared/use-asset-upload';
 
@@ -24,21 +24,6 @@ function insertImage(view: EditorView, pos: number, assetId: string): void {
   const clamped = Math.min(pos, state.doc.content.size);
   const at = insertPoint(state.doc, clamped, node.type) ?? clamped;
   view.dispatch(state.tr.insert(at, node));
-}
-
-/** 같은 이미지 주소는 한 번만 받는다 */
-function cachedDownloadUrls(target: AssetTarget): ImageUrlResolver {
-  const cache = new Map<string, Promise<string>>();
-  return (assetId) => {
-    const cached = cache.get(assetId) ?? assetDownloadUrl(target, assetId);
-    cache.set(assetId, cached);
-    cached.catch(() => {
-      if (cache.get(assetId) === cached) {
-        cache.delete(assetId);
-      }
-    });
-    return cached;
-  };
 }
 
 interface PickTarget {
