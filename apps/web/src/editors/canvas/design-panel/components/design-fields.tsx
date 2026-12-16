@@ -1,13 +1,8 @@
+import { roundScreenValue } from '@polaris/doc-model';
 import { RotateCcw } from 'lucide-react';
 import { type ChangeEvent, useId, useState } from 'react';
 import { useThemeHex } from '@/editors/canvas/design-panel/hooks/theme-color';
 import { IconButton, Input } from '@/ui';
-
-/** 칸에 보이는 숫자 정밀도(소수 둘째 자리) */
-const SHOWN_PRECISION = 100;
-
-const shownNumber = (value: number) =>
-  String(Math.round(value * SHOWN_PRECISION) / SHOWN_PRECISION);
 
 export interface NumberFieldProps {
   label: string;
@@ -28,7 +23,7 @@ export function NumberField({
   onChange,
 }: NumberFieldProps) {
   const [draft, setDraft] = useState<string | null>(null);
-  const shown = value === undefined ? '' : shownNumber(value);
+  const shown = value === undefined ? '' : String(roundScreenValue(value));
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const text = event.target.value;
     setDraft(text);
