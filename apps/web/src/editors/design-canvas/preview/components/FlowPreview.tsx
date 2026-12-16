@@ -1,5 +1,6 @@
 import type { ScreenNodeView } from '@polaris/doc-model';
 import { useMemo } from 'react';
+import { useDescriptionsContext } from '@/editors/design-canvas/descriptions/hooks/descriptions-context';
 import { DesignCanvasContext } from '@/editors/design-canvas/hooks/design-canvas-context';
 import { PreviewBar } from '@/editors/design-canvas/preview/components/PreviewBar';
 import { PreviewInfo } from '@/editors/design-canvas/preview/components/PreviewInfo';
@@ -27,6 +28,7 @@ export interface FlowPreviewProps {
 /** 열 때마다 시작 화면부터: 미리보기 상태를 담는 안쪽 */
 function PreviewBody({ nodes, onClose }: Omit<FlowPreviewProps, 'open'>) {
   const flow = usePreviewFlow(nodes);
+  const { descriptions } = useDescriptionsContext();
   const byId = useMemo(
     () => new Map(nodes.map((node) => [node.id, node])),
     [nodes],
@@ -43,7 +45,12 @@ function PreviewBody({ nodes, onClose }: Omit<FlowPreviewProps, 'open'>) {
           onClose={onClose}
         />
         {current && (
-          <PreviewScreen nodes={nodes} frame={current} onClick={flow.follow} />
+          <PreviewScreen
+            nodes={nodes}
+            frame={current}
+            descriptions={descriptions}
+            onClick={flow.follow}
+          />
         )}
         {start && (
           <PreviewInfo startName={previewScreenName(start)} step={flow.step} />
