@@ -14,6 +14,12 @@ import {
   useDesignCommands,
 } from '@/editors/design-canvas/commands';
 import { ScreenNode } from '@/editors/design-canvas/components/ScreenNode';
+import {
+  DescriptionsContext,
+  type DescriptionsValue,
+  PinLayer,
+  useDescriptions,
+} from '@/editors/design-canvas/descriptions';
 import { DesignCanvasContext } from '@/editors/design-canvas/hooks/design-canvas-context';
 import {
   ImageUrlContext,
@@ -66,6 +72,8 @@ interface EditorCanvasProps {
   viewRef: RefObject<CanvasView | null>;
   pickerRef: RefObject<HTMLInputElement | null>;
   commands: DesignCommands;
+  /** 번호 핀 도구로 누른 요소에 디스크립션을 붙인다(DS-2) */
+  onPin: (nodeId: string) => void;
 }
 
 /** 공통 캔버스 + 도구 화면. 레이어 열 · 패널과 같은 선택을 쓴다 */
@@ -80,6 +88,7 @@ function EditorCanvas({
   viewRef,
   pickerRef,
   commands,
+  onPin,
 }: EditorCanvasProps) {
   const selectNodes = useCallback(() => toCanvasNodes(shown), [shown]);
   return (
@@ -99,10 +108,12 @@ function EditorCanvas({
         {...tools.tool.pointerProps}
         panels={
           <>
+            <PinLayer shown={shown} selectedId={selection.onlyId} />
             <DesignToolPanels
               tools={tools}
               viewRef={viewRef}
               pickerRef={pickerRef}
+              onPin={onPin}
               topBarExtra={
                 <ShortcutsButton
                   onClick={() => commands.shortcuts.setOpen(true)}
@@ -122,15 +133,26 @@ interface EditorContextsProps {
   byId: ReadonlyMap<string, ScreenNodeView>;
   assets: AssetTarget | undefined;
   text: TextEditingValue;
+  descriptions: DescriptionsValue;
   children: ReactNode;
 }
 
-/** 노드 · 이미지 주소 · 텍스트 고치기 문맥 */
-function EditorContexts({ byId, assets, text, children }: EditorContextsProps) {
+/** 노드 · 이미지 주소 · 텍스트 고치기 · 디스크립션 문맥 */
+function EditorContexts({
+  byId,
+  assets,
+  text,
+  descriptions,
+  children,
+}: EditorContextsProps) {
   return (
     <DesignCanvasContext value={byId}>
       <ImageUrlContext value={useImageUrlResolver(assets)}>
-        <TextEditingContext value={text}>{children}</TextEditingContext>
+        <TextEditingContext value={text}>
+          <DescriptionsContext value={descriptions}>
+            {children}
+          </DescriptionsContext>
+        </TextEditingContext>
       </ImageUrlContext>
     </DesignCanvasContext>
   );
@@ -198,6 +220,13 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
     scope: scopeRef,
     duplicateMove: commands.duplicateMove,
   });
+  const descriptions = useDescriptions({
+    doc,
+    undoOrigin,
+    nodes,
+    select: selection.selectOne,
+    viewRef,
+  });
   return {
     nodes,
     byId,
@@ -205,6 +234,7 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
     tools,
     refs: { scopeRef, viewRef, pickerRef },
     commands,
+    descriptions,
     ...selecting,
   };
 }
@@ -212,16 +242,21 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
 /**
  * 디자인 캔버스(CV · C05): 공통 캔버스 위에 레이어 트리를 그린다. 프레임 = 부모 노드(자식을 자른다),
  * 레이어 순서 = 겹침 순서. 왼쪽 레이어 열(CV-34) · 캔버스 · 오른쪽 패널이 같은 선택을 쓰고, 하나만 고르면
- * 오른쪽 패널(CV-30 · 31)이 열린다. 도구 · 그리기(tools/) · 레이어 열(layers/) · 패널(panel/)은 하위 폴더다
+ * 오른쪽 패널(CV-30 · 31)이 열린다. 요소 디스크립션은 번호 핀으로 보인다(DS-1). 도구 · 그리기(tools/) · 레이어 열(layers/) ·
+ * 패널(panel/) · 디스크립션 · 핀(descriptions/)은 하위 폴더다
  */
 export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
   const { doc, undoOrigin, assets } = props;
-  const { nodes, byId, selection, tools, refs, commands, ...selecting } =
-    useDesignEditor(props);
-  const { scopeRef, viewRef, pickerRef } = refs;
-  const { shown, shownById, layer } = selecting;
+  const editor = useDesignEditor(props);
+  const { nodes, byId, selection, tools, commands, descriptions } = editor;
+  const { scopeRef, viewRef, pickerRef } = editor.refs;
   return (
-    <EditorContexts byId={shownById} assets={assets} text={tools.text.context}>
+    <EditorContexts
+      byId={editor.shownById}
+      assets={assets}
+      text={tools.text.context}
+      descriptions={descriptions.value}
+    >
       <div ref={scopeRef} className="flex h-full">
         <LayerPanel
           doc={doc}
@@ -235,14 +270,15 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
         <EditorCanvas
           doc={doc}
           undoOrigin={undoOrigin}
-          shown={shown}
+          shown={editor.shown}
           count={countText(nodes)}
-          selectionLayer={tools.tool.selecting ? layer : null}
+          selectionLayer={tools.tool.selecting ? editor.layer : null}
           selection={selection}
           tools={tools}
           viewRef={viewRef}
           pickerRef={pickerRef}
           commands={commands}
+          onPin={descriptions.pin}
         />
       </div>
       <EditorPanel

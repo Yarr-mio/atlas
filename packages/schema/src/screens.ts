@@ -138,12 +138,34 @@ export const ScreenItem = z.discriminatedUnion('type', [
 ]);
 export type ScreenItem = z.infer<typeof ScreenItem>;
 
+/** 디스크립션 항목 종류. 레이어 노드가 아니라 노드에 붙는다 */
+export const SCREEN_DESCRIPTION_TYPE = 'description';
+
 /**
- * 화면 설계 문서 JSON. 저장 때 이것으로 검증한다(S-6). 부모가 살아 있는 프레임 · 그룹인지는 동시 편집으로
- * 어긋날 수 있어 선택 함수가 고친다. 한도는 문서 크기(명세 14절 LB-4)뿐이다
+ * 디스크립션(DS-1 · CV-31): 노드 하나에 붙는 제목 · 내용. 최상위 프레임에 붙으면 화면 디스크립션(핀 · 번호 없음),
+ * 나머지 노드에 붙으면 요소 디스크립션이고 그 요소 위 번호 핀으로 보인다. 번호는 저장하지 않고 선택 함수가 매긴다
+ */
+export const ScreenDescriptionItem = DocItem.extend({
+  type: z.literal(SCREEN_DESCRIPTION_TYPE),
+  /** 붙은 노드 id. 노드를 지우면 디스크립션도 함께 지운다(DS-6) */
+  target: z.uuid(),
+  title: z.string(),
+  body: z.string(),
+});
+export type ScreenDescriptionItem = z.infer<typeof ScreenDescriptionItem>;
+
+/** 화면 설계 문서 항목: 레이어 노드 또는 디스크립션 */
+export const ScreenDocumentItem = z.discriminatedUnion('type', [
+  ...ScreenItem.options,
+  ScreenDescriptionItem,
+]);
+
+/**
+ * 화면 설계 문서 JSON. 저장 때 이것으로 검증한다(S-6). 부모가 살아 있는 프레임 · 그룹인지, 디스크립션 대상이
+ * 살아 있는지는 동시 편집으로 어긋날 수 있어 선택 함수가 고친다. 한도는 문서 크기(명세 14절 LB-4)뿐이다
  */
 export const ScreenDocumentContent = DocumentContent.extend({
-  items: z.record(z.uuid(), ScreenItem),
+  items: z.record(z.uuid(), ScreenDocumentItem),
 });
 
 /** 화면 설계 클립보드 표시(CV-21). 다른 앱 글자와 가른다 */
