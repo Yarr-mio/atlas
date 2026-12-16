@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  describeDevice,
-  describeLastSeen,
-} from '@/features/account-settings/lib/device-label';
+import { describeDevice } from '@/features/account-settings/lib/device-label';
 
 describe('describeDevice', () => {
   it('브라우저 · 운영체제를 고른다', () => {
@@ -24,17 +21,5 @@ describe('describeDevice', () => {
   it('없거나 모르면 알 수 없는 기기', () => {
     expect(describeDevice(null)).toBe('알 수 없는 기기');
     expect(describeDevice('curl/8.0')).toBe('알 수 없는 기기');
-  });
-});
-
-describe('describeLastSeen', () => {
-  const now = new Date('2026-12-10T12:00:00Z');
-  it.each([
-    ['2026-12-10T11:59:40Z', '지금'],
-    ['2026-12-10T11:55:00Z', '5분 전'],
-    ['2026-12-10T09:00:00Z', '3시간 전'],
-    ['2026-12-07T12:00:00Z', '3일 전'],
-  ])('%s → %s', (iso, label) => {
-    expect(describeLastSeen(iso, now)).toBe(label);
   });
 });

@@ -1,7 +1,5 @@
 import type { ScreenPoint, ScreenRect } from '@polaris/doc-model';
 
-/** 누른 채 이만큼(화면 px) 움직이지 않으면 끌기가 아니라 누르기다 */
-export const CLICK_DISTANCE = 4;
 /** 누르기로 만든 도형 크기 · 직선 길이(캔버스 px) */
 export const CLICK_SHAPE_SIZE = 100;
 export const CLICK_LINE_LENGTH = 100;

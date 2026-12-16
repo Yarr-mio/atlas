@@ -4,6 +4,7 @@ import { Button } from '@/ui';
 import { workspaceApi } from '@/features/workspace-settings/api/api';
 import { useAgentGuide } from '@/features/workspace-settings/api/queries';
 import { wsKeys } from '@/shared/query/keys';
+import { formatCount } from '@/shared/number-format';
 import { useInvalidate } from '@/shared/query/query-client';
 import { useAction } from '@/shared/use-action';
 
@@ -14,8 +15,6 @@ export interface AgentGuideEditorProps {
   message?: string;
   onSave: (content: string) => void;
 }
-
-const NUMBER_FORMAT = new Intl.NumberFormat('ko-KR');
 
 /** F06 에이전트 지침: Markdown 하나, 저장 버튼으로 저장. 팀원은 읽기만 */
 export function AgentGuideEditor({
@@ -63,8 +62,7 @@ export function AgentGuideEditor({
           className="min-h-80 resize-y bg-transparent p-4 font-mono text-code text-text outline-none"
         />
         <span className="self-end px-4 pb-3 text-caption text-text-tertiary">
-          {NUMBER_FORMAT.format(draft.length)} /{' '}
-          {NUMBER_FORMAT.format(AGENT_GUIDE_MAX)}자
+          {formatCount(draft.length)} / {formatCount(AGENT_GUIDE_MAX)}자
         </span>
       </div>
     </section>

@@ -6,7 +6,7 @@ import {
   rejectAssetImage,
 } from '@polaris/schema';
 import { useCallback, useState } from 'react';
-import { ApiError } from '@/shared/api-client';
+import { errorMessage } from '@/shared/api-client';
 import { type AssetTarget, uploadAsset } from '@/shared/asset-upload';
 
 const REJECTION_MESSAGES: Record<AssetImageRejection, string> = {
@@ -42,11 +42,7 @@ export function useAssetUpload(
         const prepared = prepare ? await prepare(file) : file;
         return await uploadAsset({ ws, projectKey }, prepared);
       } catch (cause) {
-        setMessage(
-          cause instanceof ApiError && cause.code
-            ? cause.message
-            : FALLBACK_MESSAGE,
-        );
+        setMessage(errorMessage(cause, FALLBACK_MESSAGE));
         return undefined;
       } finally {
         setBusy(false);

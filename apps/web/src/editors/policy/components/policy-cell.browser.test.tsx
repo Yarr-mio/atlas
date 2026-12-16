@@ -1,6 +1,7 @@
 import {
   addPolicyRow,
   addPolicyTable,
+  movePolicyRow,
   DocShare,
   ensureSchemaVersion,
   type PolicyTableView,
@@ -17,6 +18,7 @@ import { UNDO_KEYS } from '@/shared/testing/keys';
 const N = PrdNodeType.enum;
 const VIEWPORT = { width: 1280, height: 900 };
 const CELL = '1행 정책명';
+const SECOND_ROW_CELL = '2행 정책명';
 const LAST_ITEM = '인라인 코드';
 /** 표에서 먼 캔버스 빈 자리 */
 const BLANK_SPOT = { x: 1100, y: 700 };
@@ -80,6 +82,27 @@ describe('정책 셀 블록 편집(POL-21)', () => {
     await vi.waitFor(() =>
       expect(tableOf(doc, tableId).rows[0]!.cells[name.id]).toBe('가입 조건'),
     );
+  });
+
+  it('팀원이 위에 행을 넣어도 입력 중인 셀의 커서 · `/` 메뉴가 남는다(리뷰 #3)', async () => {
+    const { screen, editor, doc, tableId } = await openCell();
+    await userEvent.keyboard('/');
+    const menu = screen.getByRole('listbox', { name: '블록 메뉴' });
+    await expect.element(menu).toBeVisible();
+    const view = editor.element();
+
+    doc.transact(() => {
+      const above = addPolicyRow(doc, tableId)!;
+      movePolicyRow(doc, above, 0);
+    });
+
+    const moved = screen.getByRole('textbox', { name: SECOND_ROW_CELL });
+    await expect.element(moved).toHaveFocus();
+    expect(moved.element()).toBe(view);
+    await expect.element(menu).toBeVisible();
+    await userEvent.keyboard('제목');
+    await expect.element(moved).toHaveTextContent('/제목');
+    await expect.element(menu).toBeVisible();
   });
 
   it('캔버스 빈 곳을 누르면 편집이 끝나고 셀 선택이 풀린다', async () => {

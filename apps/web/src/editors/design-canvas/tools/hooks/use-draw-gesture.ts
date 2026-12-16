@@ -2,10 +2,8 @@ import type { ScreenPoint } from '@polaris/doc-model';
 import { useReactFlow } from '@xyflow/react';
 import { type PointerEvent, useRef, useState } from 'react';
 import type { DrawGesture } from '@/editors/design-canvas/tools/hooks/use-draw';
-import {
-  CLICK_DISTANCE,
-  distance,
-} from '@/editors/design-canvas/tools/lib/draw-geometry';
+import { distance } from '@/editors/design-canvas/tools/lib/draw-geometry';
+import { DRAG_START_DISTANCE } from '@/editors/design-canvas/lib/drag-start';
 
 const PRIMARY_BUTTON = 0;
 
@@ -61,7 +59,7 @@ export function useDrawGesture(onGesture: (gesture: DrawGesture) => void) {
       return;
     }
     const end = canvasOf(event);
-    const moved = distance(startScreen, local(event)) >= CLICK_DISTANCE;
+    const moved = distance(startScreen, local(event)) >= DRAG_START_DISTANCE;
     onGesture({
       start,
       end: moved ? end : null,

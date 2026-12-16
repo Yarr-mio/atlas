@@ -141,10 +141,29 @@ function pointerAt(
   };
 }
 
+interface WindowHandlers {
+  readonly move: (event: PointerEvent) => void;
+  readonly up: (event: PointerEvent) => void;
+  readonly cancel: () => void;
+  readonly key: (event: KeyboardEvent) => void;
+}
+
+/** 끌기 하나 동안 창에서 움직임 · 놓기 · 포인터 취소 · 키(먼저)를 받는다. abort로 모두 뗀다 */
+function listenWindow({ move, up, cancel, key }: WindowHandlers) {
+  const listening = new AbortController();
+  const { signal } = listening;
+  window.addEventListener('pointermove', move, { signal });
+  window.addEventListener('pointerup', up, { signal });
+  window.addEventListener('pointercancel', cancel, { signal });
+  window.addEventListener('keydown', key, { capture: true, signal });
+  return listening;
+}
+
 /** 누르기 하나가 끝날 때까지 창에서 움직임 · 놓기 · Esc를 받는 끌기 하나 */
 function gestureSession({ latest, toCanvas, zoom, setOverlay }: Listeners) {
   let gesture: Gesture | null = null;
   let ctx: GestureContext | null = null;
+  let listening: AbortController | null = null;
   const pointerOf = (event: MouseEvent) => pointerAt(event, toCanvas);
   const show = (next: Gesture | null) => {
     latest.current.setPreview(previewOf(next), {
@@ -155,19 +174,18 @@ function gestureSession({ latest, toCanvas, zoom, setOverlay }: Listeners) {
     );
   };
   const stop = () => {
-    window.removeEventListener('pointermove', onMove);
-    window.removeEventListener('pointerup', onUp);
-    window.removeEventListener('keydown', onKey, true);
+    listening?.abort();
+    listening = null;
     gesture = null;
     show(null);
   };
-  const onMove = (event: PointerEvent) => {
+  const move = (event: PointerEvent) => {
     if (gesture && ctx) {
       gesture = stepGesture(gesture, pointerOf(event), ctx);
       show(gesture);
     }
   };
-  const onUp = (event: PointerEvent) => {
+  const up = (event: PointerEvent) => {
     const result = gesture && ctx ? finishGesture(gesture, ctx) : {};
     if (result.commit) {
       latest.current.commit(result.commit.preview, result.commit.reparents, {
@@ -179,7 +197,7 @@ function gestureSession({ latest, toCanvas, zoom, setOverlay }: Listeners) {
       latest.current.setSelected(result.selection);
     }
   };
-  const onKey = (event: KeyboardEvent) => {
+  const key = (event: KeyboardEvent) => {
     if (event.key === ESCAPE) {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -195,9 +213,7 @@ function gestureSession({ latest, toCanvas, zoom, setOverlay }: Listeners) {
     }
     gesture = started.gesture;
     if (gesture) {
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-      window.addEventListener('keydown', onKey, true);
+      listening = listenWindow({ move, up, cancel: stop, key });
     }
   };
   return { begin, stop };
@@ -248,7 +264,7 @@ function listenGestures(root: HTMLElement, listeners: Listeners) {
 /**
  * 선택 도구의 왼쪽 버튼 포인터(CV-10 · 12 · 13): 캔버스(React Flow 바탕)에서 누르기 · 끌기 · 놓기를 받아
  * 순수 함수(lib/gesture)로 고르기 · 미리보기 · 쓰기를 정한다. 끄는 중에는 이 화면에만 보이고 놓을 때 한 번 쓴다.
- * 더블클릭은 고른 그룹 · 프레임의 한 단계 안쪽을 고른다(CV-11). Esc는 끌기를 취소한다. layer는 React Flow 안에 그린 고르기 층(그 캔버스 바탕을 찾는다)
+ * 더블클릭은 고른 그룹 · 프레임의 한 단계 안쪽을 고른다(CV-11). Esc · 포인터 취소(pointercancel)는 끌기를 취소한다. layer는 React Flow 안에 그린 고르기 층(그 캔버스 바탕을 찾는다)
  */
 export function useSelectionGesture(
   layer: RefObject<HTMLElement | null>,

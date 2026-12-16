@@ -1,10 +1,7 @@
 import { ChevronRight, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { PANEL_SECTION, PANEL_SECTION_TITLE } from '@/editors/canvas';
 import { Button } from '@/ui';
-
-export const PANEL_SECTION =
-  'flex flex-col gap-3 border-t border-border-subtle p-4';
-export const PANEL_SECTION_TITLE = 'text-body font-semibold text-text';
 
 /** 패널 제목 아래 한 줄(종류 · 놓인 곳, 화면 경로) */
 export function PanelSummary({ children }: { children: ReactNode }) {

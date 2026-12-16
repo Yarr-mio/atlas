@@ -159,6 +159,22 @@ describe('IA 편집기', () => {
     await userEvent.keyboard('메인');
     expect(titles(doc)).toContain('메인');
 
+    await nodeOf(screen, '메인').click();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(nameField()).not.toBeInTheDocument();
+  });
+
+  it('패널 입력칸에서 친 Esc · F2는 입력칸 몫이다. 선택이 그대로 남는다(리뷰 #1)', async () => {
+    const { doc } = tree();
+    const screen = await render(<Editor doc={doc} />);
+    await nodeOf(screen, '공지').dblClick();
+    await expect.element(nameField()).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(nameField()).toHaveValue('공지');
+    await userEvent.keyboard('{F2}');
+    await expect.element(nameField()).toHaveFocus();
+
+    await nodeOf(screen, '공지').click();
     await userEvent.keyboard('{Escape}');
     await expect.element(nameField()).not.toBeInTheDocument();
   });

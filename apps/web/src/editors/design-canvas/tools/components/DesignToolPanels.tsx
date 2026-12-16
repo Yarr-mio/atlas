@@ -2,13 +2,17 @@ import { CanvasTopBar } from '@/editors/design-canvas/tools/components/CanvasTop
 import { DesignToolbar } from '@/editors/design-canvas/tools/components/DesignToolbar';
 import { DrawOverlay } from '@/editors/design-canvas/tools/components/DrawOverlay';
 import { EmptyCanvas } from '@/editors/design-canvas/tools/components/EmptyCanvas';
-import { ImagePicker } from '@/editors/design-canvas/tools/components/ImagePicker';
 import { TextEditorOverlay } from '@/editors/design-canvas/tools/components/TextEditorOverlay';
+import { ASSET_IMAGE_MIME_TYPES } from '@polaris/schema';
 import type { ReactNode, RefObject } from 'react';
 import { type CanvasView, visibleCenter } from '@/editors/canvas';
 import type { DesignToolState } from '@/editors/design-canvas/tools/hooks/use-design-canvas-tools';
 import type { DrawGesture } from '@/editors/design-canvas/tools/hooks/use-draw';
+import { imageFiles } from '@/editors/design-canvas/tools/hooks/use-image-insert';
 import { DesignTool } from '@/editors/design-canvas/tools/lib/design-tools';
+import { FilePicker } from '@/ui';
+
+const IMAGE_ACCEPT = ASSET_IMAGE_MIME_TYPES.join(',');
 
 /**
  * 캔버스 위에 그리는 도구 화면(공통 캔버스 panels): 그리기 덮개 · 텍스트 입력칸 · 빈 캔버스 안내 ·
@@ -58,14 +62,17 @@ export function DesignToolPanels({
         onAddFrame={creators.addFrame}
         onPickImage={tools.pickImage}
       />
-      <ImagePicker
+      <FilePicker
         inputRef={pickerRef}
+        label="이미지 파일"
+        accept={IMAGE_ACCEPT}
+        multiple
         message={image.message}
         onDismiss={image.clearMessage}
         onPicked={(files) => {
           const at = visibleCenter(viewRef.current);
           if (at) {
-            image.insert(files, at);
+            image.insert(imageFiles(files), at);
           }
         }}
       />

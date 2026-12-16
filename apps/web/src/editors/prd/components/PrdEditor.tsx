@@ -13,7 +13,7 @@ import type { AssetTarget } from '@/shared/asset-upload';
 import { useDocSelector } from '@/shared/collab';
 import { DocumentSheet } from '@/shared/document-sheet';
 import type { UndoOrigin } from '@/shared/undo';
-import { Toast } from '@/ui';
+import { FilePicker } from '@/ui';
 import 'prosemirror-tables/style/tables.css';
 import '@/editors/prd/components/prd-editor.css';
 
@@ -56,16 +56,13 @@ export function PrdEditor({ doc, undoOrigin, assets }: PrdEditorProps) {
           requirement={requirement}
         />
       </DocumentSheet>
-      <input
-        ref={fileInputRef}
-        type="file"
+      <FilePicker
+        inputRef={fileInputRef}
+        label="이미지 파일"
         accept={IMAGE_ACCEPT}
-        aria-label="이미지 파일"
-        className="hidden"
-        onChange={(event) => {
-          onPicked(Array.from(event.target.files ?? []));
-          event.target.value = '';
-        }}
+        onPicked={onPicked}
+        message={message}
+        onDismiss={clearMessage}
       />
       {requirement.selectedId && (
         <RequirementLinksPanel
@@ -73,13 +70,6 @@ export function PrdEditor({ doc, undoOrigin, assets }: PrdEditorProps) {
           rowId={requirement.selectedId}
           onClose={requirement.clear}
         />
-      )}
-      {message && (
-        <div className="fixed bottom-6 left-1/2 z-20 -translate-x-1/2">
-          <Toast tone="danger" onDismiss={clearMessage}>
-            {message}
-          </Toast>
-        </div>
       )}
     </>
   );
