@@ -5,15 +5,15 @@ import {
   selectFlowCanvas,
   selectFlows,
 } from '@polaris/doc-model';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { expect } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import { FlowEditor } from '@/editors/flow';
-import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
 import { useViewport } from '@/shared/testing/viewport';
+import { FixedPanelSlot } from '@/editors/canvas/testing/panel-layout';
 
 const VIEWPORT = { width: 1280, height: 900 };
 const BOX = { width: 1200, height: 760 };
@@ -49,19 +49,15 @@ const PANEL_WIDTH = 360;
 function PanelEditor({ doc, width }: EditorProps) {
   const scope = useRef<HTMLDivElement>(null);
   const undoOrigin = useDocUndo(doc, scope);
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
     <div
       ref={scope}
       data-testid="editor"
       style={{ ...BOX, width, display: 'flex' }}
     >
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <RightPanelSlotProvider value={slot}>
-          <FlowEditor doc={doc} undoOrigin={undoOrigin} />
-        </RightPanelSlotProvider>
-      </div>
-      <div ref={setSlot} style={{ width: PANEL_WIDTH }} />
+      <FixedPanelSlot width={PANEL_WIDTH}>
+        <FlowEditor doc={doc} undoOrigin={undoOrigin} />
+      </FixedPanelSlot>
     </div>
   );
 }

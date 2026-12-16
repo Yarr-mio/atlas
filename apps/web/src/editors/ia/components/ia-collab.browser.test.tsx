@@ -1,13 +1,13 @@
 import { seedIa, selectIaNodes } from '@polaris/doc-model';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { describe, expect, inject, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import type * as Y from 'yjs';
 import { IaEditor } from '@/editors/ia';
 import { useCollabDocument } from '@/shared/collab';
-import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
 import { useViewport } from '@/shared/testing/viewport';
+import { FixedPanelSlot } from '@/editors/canvas/testing/panel-layout';
 
 const VIEWPORT = { width: 1280, height: 1200 };
 const BOX = { width: 1200, height: 560 };
@@ -25,7 +25,6 @@ function CollabEditor({
   const collab = useCollabDocument(documentId, inject('collabUrl'));
   const scope = useRef<HTMLDivElement>(null);
   const undoOrigin = useDocUndo(collab.doc, scope);
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const { synced } = collab.connection;
   useEffect(() => {
     if (synced) {
@@ -34,12 +33,9 @@ function CollabEditor({
   }, [synced, collab.doc, onSynced]);
   return (
     <div ref={scope} data-testid={label} style={{ ...BOX, display: 'flex' }}>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <RightPanelSlotProvider value={slot}>
-          <IaEditor doc={collab.doc} undoOrigin={undoOrigin} />
-        </RightPanelSlotProvider>
-      </div>
-      <div ref={setSlot} style={{ width: PANEL_WIDTH }} />
+      <FixedPanelSlot width={PANEL_WIDTH}>
+        <IaEditor doc={collab.doc} undoOrigin={undoOrigin} />
+      </FixedPanelSlot>
     </div>
   );
 }

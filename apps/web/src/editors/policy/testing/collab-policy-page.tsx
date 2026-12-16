@@ -1,11 +1,11 @@
-import { StrictMode, useEffect, useRef, useState } from 'react';
+import { StrictMode, useEffect, useRef } from 'react';
 import { expect, inject } from 'vitest';
 import { render } from 'vitest-browser-react';
 import type * as Y from 'yjs';
 import { PolicyEditor } from '@/editors/policy/components/PolicyEditor';
 import { CollabAwarenessProvider, useCollabDocument } from '@/shared/collab';
-import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
+import { PanelSlot } from '@/editors/canvas/testing/panel-layout';
 
 const BOX = { width: 1200, height: 760 };
 
@@ -28,7 +28,6 @@ export function CollabPolicyPage({
   );
   const scope = useRef<HTMLDivElement>(null);
   const undoOrigin = useDocUndo(doc, scope);
-  const [panelSlot, setPanelSlot] = useState<HTMLElement | null>(null);
   const { synced } = connection;
   useEffect(() => {
     if (synced) {
@@ -37,14 +36,11 @@ export function CollabPolicyPage({
   }, [synced, doc, onSynced]);
   return (
     <div ref={scope} style={BOX} className="flex">
-      <div className="min-w-0 flex-1">
+      <PanelSlot>
         <CollabAwarenessProvider value={awareness}>
-          <RightPanelSlotProvider value={panelSlot}>
-            <PolicyEditor doc={doc} undoOrigin={undoOrigin} />
-          </RightPanelSlotProvider>
+          <PolicyEditor doc={doc} undoOrigin={undoOrigin} />
         </CollabAwarenessProvider>
-      </div>
-      <div ref={setPanelSlot} className="w-90 shrink-0 empty:hidden" />
+      </PanelSlot>
     </div>
   );
 }

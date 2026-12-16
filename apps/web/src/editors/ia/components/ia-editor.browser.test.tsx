@@ -7,16 +7,16 @@ import {
   selectIaLinks,
   selectIaNodes,
 } from '@polaris/doc-model';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import { IaEditor } from '@/editors/ia';
-import { RightPanelSlotProvider } from '@/shared/right-panel';
 import { useDocUndo } from '@/shared/undo';
 import { UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
+import { FixedPanelSlot } from '@/editors/canvas/testing/panel-layout';
 
 const VIEWPORT = { width: 1440, height: 900 };
 const BOX = { width: 1400, height: 760 };
@@ -27,15 +27,11 @@ const EVENT = '이벤트';
 function Editor({ doc }: { doc: Y.Doc }) {
   const scope = useRef<HTMLDivElement>(null);
   const undoOrigin = useDocUndo(doc, scope);
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
     <div ref={scope} data-testid="editor" style={{ ...BOX, display: 'flex' }}>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <RightPanelSlotProvider value={slot}>
-          <IaEditor doc={doc} undoOrigin={undoOrigin} />
-        </RightPanelSlotProvider>
-      </div>
-      <div ref={setSlot} style={{ width: PANEL_WIDTH }} />
+      <FixedPanelSlot width={PANEL_WIDTH}>
+        <IaEditor doc={doc} undoOrigin={undoOrigin} />
+      </FixedPanelSlot>
     </div>
   );
 }
