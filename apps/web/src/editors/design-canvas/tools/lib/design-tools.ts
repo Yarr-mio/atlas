@@ -4,7 +4,7 @@ import {
 } from '@/editors/design-canvas/lib/frame-presets';
 import { ScreenNodeType } from '@polaris/schema';
 
-/** 도구 모음 도구(CV-1). 번호 핀 · 댓글은 자리만 꺼 둔다(W07-01 · W10) */
+/** 도구 모음 도구(CV-1). 댓글은 자리만 꺼 둔다(W10) */
 export const DesignTool = {
   Select: 'select',
   Hand: 'hand',
@@ -44,7 +44,6 @@ export const SHAPE_TOOLS: readonly DrawTool[] = [
 
 /** 자리만 둔 도구 */
 export const DISABLED_TOOLS: ReadonlySet<DesignTool> = new Set([
-  DesignTool.Pin,
   DesignTool.Comment,
 ]);
 

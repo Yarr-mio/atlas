@@ -184,7 +184,7 @@ describe('디자인 캔버스 그리기 (W06-02 · CV-1)', () => {
   });
 
   it('단축키로 도구를 바꾸고, Esc로 취소하고, Space를 누르는 동안은 손이다', async () => {
-    const { toolbar, overlay } = await open();
+    const { scope, toolbar, overlay } = await open();
     const pressed = (name: string) =>
       expect
         .element(toolbar.getByRole('button', { name }))
@@ -211,9 +211,12 @@ describe('디자인 캔버스 그리기 (W06-02 · CV-1)', () => {
     await userEvent.keyboard('v');
     await pressed('선택');
 
-    await expect
-      .element(toolbar.getByRole('button', { name: '번호 핀' }))
-      .toBeDisabled();
+    await userEvent.keyboard('n');
+    await pressed('번호 핀');
+    await expect.element(scope.getByTestId('pin-tool-overlay')).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await pressed('선택');
+
     await expect
       .element(toolbar.getByRole('button', { name: '댓글' }))
       .toBeDisabled();
