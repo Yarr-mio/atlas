@@ -1,8 +1,7 @@
 import type { PointerEvent } from 'react';
+import { nodeIdOf } from '@/editors/design-canvas/lib/node-element';
 import { passWheel } from '@/editors/design-canvas/tools/lib/pass-wheel';
 
-const NODE_SELECTOR = '.react-flow__node';
-const NODE_ID_ATTRIBUTE = 'data-id';
 const PRIMARY_BUTTON = 0;
 
 export interface PinToolOverlayProps {
@@ -17,9 +16,7 @@ function nodeUnder(event: PointerEvent<HTMLDivElement>): string | null {
     event.clientX,
     event.clientY,
   )) {
-    const id = overlay.contains(element)
-      ? null
-      : element.closest(NODE_SELECTOR)?.getAttribute(NODE_ID_ATTRIBUTE);
+    const id = overlay.contains(element) ? null : nodeIdOf(element);
     if (id) {
       return id;
     }

@@ -1,8 +1,9 @@
 import { pinLabel, type ScreenNodeView } from '@polaris/doc-model';
 import { useViewport } from '@xyflow/react';
-import { useMemo } from 'react';
+import { useContext } from 'react';
 import { useDescriptionsContext } from '@/editors/design-canvas/descriptions/hooks/descriptions-context';
 import { pinName } from '@/editors/design-canvas/descriptions/lib/pin-name';
+import { DesignCanvasContext } from '@/editors/design-canvas/hooks/design-canvas-context';
 import {
   PIN_MARK_CLASS,
   pinMarkPosition,
@@ -26,10 +27,7 @@ export interface PinLayerProps {
 export function PinLayer({ shown, selectedId }: PinLayerProps) {
   const { descriptions, active, show } = useDescriptionsContext();
   const { x, y, zoom } = useViewport();
-  const byId = useMemo(
-    () => new Map(shown.map((node) => [node.id, node])),
-    [shown],
-  );
+  const byId = useContext(DesignCanvasContext);
   return (
     <div className="pointer-events-none absolute inset-0 z-canvas-overlay overflow-hidden">
       {pinPlaces(shown, descriptions).map((place) => {
