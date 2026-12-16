@@ -3,13 +3,7 @@ import {
   selectScreenNodes,
   selectStoryboardFrames,
 } from '@polaris/doc-model';
-import {
-  type ReactNode,
-  type RefObject,
-  useCallback,
-  useMemo,
-  useState,
-} from 'react';
+import { type ReactNode, type RefObject, useCallback, useMemo } from 'react';
 import type * as Y from 'yjs';
 import { Canvas, type CanvasView } from '@/editors/canvas';
 import {
@@ -32,11 +26,18 @@ import {
   useImageUrlResolver,
 } from '@/editors/design-canvas/hooks/image-url-context';
 import { useDesignSelection } from '@/editors/design-canvas/hooks/use-design-selection';
-import { useFocusRequest } from '@/editors/design-canvas/hooks/use-focus-request';
-import type { CanvasFocus } from '@/editors/design-canvas/lib/canvas-focus';
+import {
+  type FocusRequestProps,
+  useFocusRequest,
+} from '@/editors/design-canvas/hooks/use-focus-request';
 import { LayerPanel } from '@/editors/design-canvas/layers';
 import { toCanvasNodes } from '@/editors/design-canvas/lib/canvas-nodes';
 import { ScreenPanel, ScreenPanelContext } from '@/editors/design-canvas/panel';
+import {
+  FlowPreview,
+  PreviewButton,
+  useFlowPreviewOpen,
+} from '@/editors/design-canvas/preview';
 import {
   SelectionLayer,
   type SelectionLayerProps,
@@ -53,15 +54,12 @@ import type { AssetTarget } from '@/shared/asset-upload';
 import { useDocSelector } from '@/shared/collab';
 import type { UndoOrigin } from '@/shared/undo';
 
-export interface DesignCanvasEditorProps {
+/** focus: 열 때 할 일(스토리보드에서 넘어옴, SB-4 · 5 · 9). 처음 열 때 그 화면에 맞추고 한 번 고른다 */
+export interface DesignCanvasEditorProps extends FocusRequestProps {
   doc: Y.Doc;
   undoOrigin: UndoOrigin;
   /** 이미지를 올리고 보여 줄 프로젝트(CV-4). 없으면 이미지를 넣지 않고 자리만 그린다 */
   assets?: AssetTarget;
-  /** 열 때 할 일(스토리보드에서 넘어옴, SB-4 · 5 · 9). 처음 열 때 그 화면에 맞추고 한 번 고른다 */
-  focus?: CanvasFocus;
-  /** focus를 마쳤다 */
-  onFocused?: () => void;
 }
 
 const renderNode = (id: string) => <ScreenNode id={id} />;
@@ -84,6 +82,8 @@ interface EditorCanvasProps {
   viewRef: RefObject<CanvasView | null>;
   pickerRef: RefObject<HTMLInputElement | null>;
   commands: DesignCommands;
+  /** 오른쪽 위 `▶ 미리보기`(PV-1) */
+  preview: ReactNode;
   /** 번호 핀 도구로 누른 요소에 디스크립션을 붙인다(DS-2) */
   onPin: (nodeId: string) => void;
   /** 처음 열 때 맞출 노드. 없으면 전체 */
@@ -102,6 +102,7 @@ function EditorCanvas({
   viewRef,
   pickerRef,
   commands,
+  preview,
   onPin,
   initialFitIds,
 }: EditorCanvasProps) {
@@ -131,9 +132,12 @@ function EditorCanvas({
               pickerRef={pickerRef}
               onPin={onPin}
               topBarExtra={
-                <ShortcutsButton
-                  onClick={() => commands.shortcuts.setOpen(true)}
-                />
+                <>
+                  {preview}
+                  <ShortcutsButton
+                    onClick={() => commands.shortcuts.setOpen(true)}
+                  />
+                </>
               }
             />
             {selectionLayer && <SelectionLayer {...selectionLayer} />}
@@ -259,20 +263,15 @@ function useDesignEditor({ doc, undoOrigin, assets }: DesignCanvasEditorProps) {
  * 디자인 캔버스(CV · C05): 공통 캔버스 위에 레이어 트리를 그린다. 프레임 = 부모 노드(자식을 자른다),
  * 레이어 순서 = 겹침 순서. 왼쪽 레이어 열(CV-34) · 캔버스 · 오른쪽 패널이 같은 선택을 쓰고, 하나만 고르면
  * 오른쪽 패널(CV-30 · 31)이 열린다. 요소 디스크립션은 번호 핀으로 보인다(DS-1). 도구 · 그리기(tools/) · 레이어 열(layers/) ·
- * 패널(panel/) · 디스크립션 · 핀(descriptions/)은 하위 폴더다
+ * 패널(panel/) · 디스크립션 · 핀(descriptions/) · 화면 흐름 미리보기(preview/)는 하위 폴더다
  */
 export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
   const { doc, undoOrigin, assets } = props;
   const editor = useDesignEditor(props);
   const { nodes, byId, selection, tools, commands, descriptions } = editor;
   const { scopeRef, viewRef, pickerRef } = editor.refs;
-  const [initialFit] = useState(() => props.focus && [props.focus.frameId]);
-  useFocusRequest({
-    focus: props.focus,
-    onFocused: props.onFocused,
-    selectOne: selection.selectOne,
-    descriptions: descriptions.value,
-  });
+  const initialFit = useFocusRequest(props, editor);
+  const preview = useFlowPreviewOpen(nodes);
   return (
     <EditorContexts
       byId={editor.shownById}
@@ -301,6 +300,7 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
           viewRef={viewRef}
           pickerRef={pickerRef}
           commands={commands}
+          preview={<PreviewButton {...preview.button} />}
           onPin={descriptions.pin}
           initialFitIds={initialFit}
         />
@@ -314,6 +314,7 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
         }
         onClose={() => selection.selectOne(null)}
       />
+      <FlowPreview {...preview.dialog} nodes={nodes} />
       <DesignCommandOverlays
         commands={commands}
         selectedCount={selection.selectedIds.size}

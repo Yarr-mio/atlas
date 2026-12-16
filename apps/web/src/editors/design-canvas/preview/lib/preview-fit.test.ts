@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import {
+  fitScale,
+  PREVIEW_STAGE_PADDING,
+} from '@/editors/design-canvas/preview/lib/preview-fit';
+
+const PAD = PREVIEW_STAGE_PADDING * 2;
+const PHONE = { width: 390, height: 844 };
+const DESKTOP = { width: 1440, height: 900 };
+/** 1280×800 창에서 위쪽 바를 뺀 무대 */
+const LAPTOP_STAGE = { width: 1280, height: 743 };
+const TALL_STAGE = { width: 1280, height: 2000 };
+const TINY = { width: 10, height: 10 };
+const FLAT = { width: 0, height: 100 };
+const SQUARE = { width: 100, height: 100 };
+
+describe('미리보기 화면 배율', () => {
+  it('무대 안에 들어가면 원래 크기', () => {
+    expect(fitScale(PHONE, TALL_STAGE)).toBe(1);
+  });
+
+  it('넘치면 가로 · 세로 중 더 줄여야 하는 쪽에 맞춘다', () => {
+    expect(fitScale(PHONE, LAPTOP_STAGE)).toBeCloseTo(
+      (LAPTOP_STAGE.height - PAD) / PHONE.height,
+    );
+    expect(fitScale(DESKTOP, TALL_STAGE)).toBeCloseTo(
+      (TALL_STAGE.width - PAD) / DESKTOP.width,
+    );
+  });
+
+  it('크기 0인 프레임은 원래 크기, 무대가 여백보다 작으면 0', () => {
+    expect(fitScale(FLAT, TINY)).toBe(1);
+    expect(fitScale(SQUARE, TINY)).toBe(0);
+  });
+});
