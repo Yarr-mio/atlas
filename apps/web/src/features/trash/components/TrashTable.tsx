@@ -1,10 +1,7 @@
 import type { TrashItem } from '@polaris/schema';
 import { KindIcon } from '@/features/trash/components/KindIcon';
-import {
-  deletedLabel,
-  KIND_LABEL,
-  purgeLabel,
-} from '@/features/trash/lib/format';
+import { KIND_LABEL, purgeLabel } from '@/features/trash/lib/format';
+import { relativeTimeLabel } from '@/shared/time';
 import { Button } from '@/ui';
 
 /** 이름 열이 남는 폭을 갖고, 동작 열은 자동 삭제 바로 뒤에 붙는다(F10) */
@@ -51,7 +48,7 @@ function TrashRow({
         {item.deletedByName ?? UNKNOWN_ACTOR}
       </td>
       <td className="text-text-secondary">
-        {deletedLabel(item.deletedAt, now)}
+        {relativeTimeLabel(item.deletedAt, now)}
       </td>
       <td className="text-text-secondary">{purgeLabel(item.purgeAt, now)}</td>
       <td>

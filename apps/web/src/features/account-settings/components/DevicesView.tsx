@@ -1,9 +1,7 @@
 import type { DeviceSession } from '@polaris/schema';
 import { Badge, Button } from '@/ui';
-import {
-  describeDevice,
-  describeLastSeen,
-} from '@/features/account-settings/lib/device-label';
+import { describeDevice } from '@/features/account-settings/lib/device-label';
+import { relativeTimeLabel } from '@/shared/time';
 
 export interface DevicesViewProps {
   sessions: DeviceSession[];
@@ -30,7 +28,7 @@ function DeviceRow({ session, now, busy, onRevoke }: DeviceRowProps) {
         </span>
       </td>
       <td className="px-4 py-3 text-text-secondary">
-        {describeLastSeen(session.lastSeenAt, now)}
+        {relativeTimeLabel(session.lastSeenAt, now)}
       </td>
       <td className="px-4 py-3">
         {!session.current && (
