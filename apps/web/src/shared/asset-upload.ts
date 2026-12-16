@@ -73,16 +73,12 @@ export async function uploadAsset(
   );
 }
 
-/** 내려받을 주소(presigned GET, 10분). 이미지 표시에 쓴다 */
-export async function assetDownloadUrl(
+/** 내려받을 주소(presigned GET, 10분)와 만료 시각. 이미지 표시는 asset-url-cache를 거친다 */
+export function assetDownload(
   target: AssetTarget,
   assetId: string,
-): Promise<string> {
-  const download = await apiRequest(
-    `${assetsPath(target)}/${assetId}`,
-    AssetDownload,
-  );
-  return download.url;
+): Promise<AssetDownload> {
+  return apiRequest(`${assetsPath(target)}/${assetId}`, AssetDownload);
 }
 
 /** 같은 팀 다른 프로젝트의 파일을 이 프로젝트로 복사한다(다른 프로젝트에 붙인 이미지). 원본 id → 새 id */
