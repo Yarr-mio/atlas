@@ -45,6 +45,7 @@ export {
   textStyle,
 } from '@/editors/canvas/lib/design-style';
 export { boxCenter, visibleCenter } from '@/editors/canvas/lib/box-center';
+export { designPatchFits } from '@/editors/canvas/lib/design-patch';
 export {
   absoluteOrigin,
   type ParentRelativeNode,
