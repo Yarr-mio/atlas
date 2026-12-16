@@ -11,15 +11,15 @@ const GROUP_TITLE = 'text-caption font-medium text-text-secondary';
 
 interface RequirementOptionProps {
   requirement: StoryboardRequirement;
-  /** 화면에 바로 단 연결. 없으면 체크하지 않은 상태 */
-  linkId: string | undefined;
+  /** 화면에 바로 단 연결이 있는지 */
+  linked: boolean;
   frameId: string;
 }
 
 /** 요구사항 하나: 체크하면 화면에 연결을 달고, 풀면 그 연결을 지운다 */
 function RequirementOption({
   requirement,
-  linkId,
+  linked,
   frameId,
 }: RequirementOptionProps) {
   const { link, unlink } = useStoryboardContext();
@@ -29,10 +29,10 @@ function RequirementOption({
         <input
           type="checkbox"
           className="accent-accent"
-          checked={linkId !== undefined}
+          checked={linked}
           onChange={() =>
-            linkId !== undefined
-              ? unlink(linkId)
+            linked
+              ? unlink(frameId, requirement.id)
               : link(frameId, requirement.id)
           }
         />
@@ -65,12 +65,10 @@ function RequirementGroups({ frameId, linked }: RequirementGroupsProps) {
       </p>
     );
   }
-  const direct = new Map(
-    linked.flatMap(({ requirement, linkId }) =>
-      linkId === null ? [] : [[requirement.id, linkId]],
-    ),
+  const direct = new Set(
+    linked.filter((item) => item.direct).map((item) => item.requirement.id),
   );
-  const viaElements = linked.filter((item) => item.linkId === null);
+  const viaElements = linked.filter((item) => !item.direct);
   return (
     <>
       <ul aria-label="PRD 요구사항" className="flex flex-col">
@@ -78,7 +76,7 @@ function RequirementGroups({ frameId, linked }: RequirementGroupsProps) {
           <RequirementOption
             key={requirement.id}
             requirement={requirement}
-            linkId={direct.get(requirement.id)}
+            linked={direct.has(requirement.id)}
             frameId={frameId}
           />
         ))}

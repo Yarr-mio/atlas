@@ -15,7 +15,7 @@ export interface StoryboardValue {
   /** 디자인 캔버스로 가서 할 일(SB-4 · 5 · 9) */
   readonly openCanvas: (focus: CanvasFocus) => void;
   readonly link: (frameId: string, requirementId: string) => void;
-  readonly unlink: (linkId: string) => void;
+  readonly unlink: (frameId: string, requirementId: string) => void;
 }
 
 export const StoryboardContext = createContext<StoryboardValue | null>(null);

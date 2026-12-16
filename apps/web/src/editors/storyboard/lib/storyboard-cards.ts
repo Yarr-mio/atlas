@@ -14,8 +14,8 @@ import type {
 /** 카드 하나에 이어진 요구사항 */
 export interface CardRequirement {
   readonly requirement: StoryboardRequirement;
-  /** 화면에 바로 단 연결의 id. 요소를 거쳐 이어진 것이면 null */
-  readonly linkId: string | null;
+  /** 화면에 바로 단 연결인지. 아니면 요소를 거쳐 이어진 것 */
+  readonly direct: boolean;
 }
 
 /** 스토리보드 카드 한 장 = 최상위 프레임 하나(SB-1) */
@@ -47,11 +47,11 @@ function cardRequirements(
   return [
     ...pick((id) => direct.has(id)).map((requirement) => ({
       requirement,
-      linkId: direct.get(requirement.id) ?? null,
+      direct: true,
     })),
     ...pick((id) => viaElements.has(id)).map((requirement) => ({
       requirement,
-      linkId: null,
+      direct: false,
     })),
   ];
 }

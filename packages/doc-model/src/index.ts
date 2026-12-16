@@ -43,7 +43,7 @@ export {
   type FrameLinkTargets,
   frameLinkTargets,
   linkScreen,
-  type ScreenLinkInput,
+  unlinkScreen,
 } from './screens-links.ts';
 export {
   addIaLink,
