@@ -1,5 +1,6 @@
 import type { CanvasNodeInput } from '@/editors/canvas/lib/canvas-options';
 import type { CanvasPoint } from '@/editors/canvas/lib/canvas-types';
+import { absoluteOrigin } from '@/editors/canvas/lib/node-box';
 
 interface Rect {
   readonly left: number;
@@ -15,15 +16,13 @@ export type LayerBox = Pick<
 > &
   CanvasPoint;
 
-/** 부모 왼쪽 위 기준 위치 → 캔버스 기준 영역 */
-function absoluteRect(box: LayerBox, parent: Rect | undefined): Rect {
-  const left = (parent?.left ?? 0) + box.x;
-  const top = (parent?.top ?? 0) + box.y;
+/** 캔버스 기준 왼쪽 위 → 캔버스 기준 영역 */
+function rectAt(box: LayerBox, origin: CanvasPoint): Rect {
   return {
-    left,
-    top,
-    right: left + (box.width ?? 0),
-    bottom: top + (box.height ?? 0),
+    left: origin.x,
+    top: origin.y,
+    right: origin.x + (box.width ?? 0),
+    bottom: origin.y + (box.height ?? 0),
   };
 }
 
@@ -58,14 +57,15 @@ function insetOf(box: Rect, clip: Rect): string {
 export function layerClips(
   boxes: readonly LayerBox[],
 ): ReadonlyMap<string, string> {
-  const rects = new Map<string, Rect>();
+  const origins = new Map<string, CanvasPoint>();
   const clipFor = new Map<string, Rect | undefined>();
   const clips = new Map<string, string>();
   const ofParent = <T>(map: ReadonlyMap<string, T>, box: LayerBox) =>
     box.parent === undefined ? undefined : map.get(box.parent);
   for (const box of boxes) {
-    const rect = absoluteRect(box, ofParent(rects, box));
-    rects.set(box.id, rect);
+    const origin = absoluteOrigin(box, origins);
+    origins.set(box.id, origin);
+    const rect = rectAt(box, origin);
     const inherited = ofParent(clipFor, box);
     const inset = inherited ? insetOf(rect, inherited) : undefined;
     if (inset) {

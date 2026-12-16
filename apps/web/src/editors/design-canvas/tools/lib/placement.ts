@@ -5,6 +5,7 @@ import {
   type ScreenRect,
 } from '@polaris/doc-model';
 import { ScreenNodeType } from '@polaris/schema';
+import { absoluteOrigin } from '@/editors/canvas';
 
 /** 새 프레임을 놓는 기존 내용 오른쪽 간격(캔버스 px, C10) */
 export const FRAME_GAP = 80;
@@ -30,12 +31,6 @@ function contains(origin: ScreenPoint, node: ScreenNodeView, at: ScreenPoint) {
 interface Walk {
   readonly origins: Map<string, ScreenPoint>;
   readonly visible: Map<string, boolean>;
-}
-
-/** 캔버스 기준 왼쪽 위 */
-function originOf(node: ScreenNodeView, walk: Walk): ScreenPoint {
-  const base = node.parent === null ? undefined : walk.origins.get(node.parent);
-  return { x: (base?.x ?? 0) + node.x, y: (base?.y ?? 0) + node.y };
 }
 
 /** 그 자리가 이 노드까지 잘리지 않고 보이는지(프레임만 자른다) */
@@ -64,7 +59,7 @@ export function frameAt(
   const walk: Walk = { origins: new Map(), visible: new Map() };
   let found = TOP_LEVEL;
   for (const node of nodes) {
-    const origin = originOf(node, walk);
+    const origin = absoluteOrigin(node, walk.origins);
     walk.origins.set(node.id, origin);
     const shown = shownAt(node, origin, at, walk);
     walk.visible.set(node.id, shown);
