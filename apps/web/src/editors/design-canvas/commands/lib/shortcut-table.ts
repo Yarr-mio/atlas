@@ -25,6 +25,10 @@ export interface ShortcutSection {
 }
 
 const KEY_JOIN = ' · ';
+const HOLD_SPACE = 'Space(누르는 동안)';
+const ARROW_SHIFT_KEY = 'L';
+
+const shiftText = (mac: boolean) => (mac ? '⇧' : 'Shift+');
 
 const keysText = (keys: readonly KeyChord[], mac: boolean) =>
   keys.map((chord) => chordText(chord, mac)).join(KEY_JOIN);
@@ -41,12 +45,14 @@ export function commandSections(mac: boolean): ShortcutSection[] {
 
 /** 고르기(W06-05) 단축키 */
 export function selectionSection(mac: boolean): ShortcutSection {
-  const shift = mac ? '⇧' : 'Shift+';
+  const shift = shiftText(mac);
   return {
     title: '고르기 · 옮기기',
     rows: [
       { label: '1px 옮기기', keys: '← ↑ → ↓' },
       { label: '10px 옮기기', keys: `${shift}← ↑ → ↓` },
+      { label: '안쪽 선택', keys: 'Enter' },
+      { label: '부모 선택', keys: `${shift}Enter` },
       { label: '선택 해제', keys: 'Esc' },
       { label: '텍스트 고치기', keys: 'Enter' },
     ],
@@ -60,6 +66,7 @@ export function mouseSection(mac: boolean): ShortcutSection {
     title: '마우스',
     rows: [
       { label: '고르기 · 더하기 · 빼기', keys: `누르기 · ${shift}+누르기` },
+      { label: '그룹 안 레이어 바로 집기', keys: `${mod}+누르기` },
       { label: '범위 선택', keys: '빈 곳 끌기' },
       { label: '옮기기 · 축 고정', keys: `끌기 · ${shift}+끌기` },
       { label: '복제하며 옮기기', keys: `${alt}+끌기` },
@@ -74,14 +81,22 @@ export function mouseSection(mac: boolean): ShortcutSection {
   };
 }
 
+/** 도구 글자 키에 더해 받는 키: 화살표 Shift+L, 손 Space(누르는 동안) */
+function toolKeys(tool: DesignTool, key: string, mac: boolean): string {
+  if (tool === DesignTool.Arrow) {
+    return `${shiftText(mac)}${ARROW_SHIFT_KEY}${KEY_JOIN}${key}`;
+  }
+  return tool === DesignTool.Hand ? `${key}${KEY_JOIN}${HOLD_SPACE}` : key;
+}
+
 /** 도구(CV-1) 단축키. 자리만 둔 도구는 뺀다 */
-export function toolSection(): ShortcutSection {
+export function toolSection(mac: boolean): ShortcutSection {
   return {
     title: '도구',
     rows: Object.values(DesignTool).flatMap((tool) => {
       const key = TOOL_SHORTCUT[tool];
       return key && !DISABLED_TOOLS.has(tool)
-        ? [{ label: TOOL_LABEL[tool], keys: key }]
+        ? [{ label: TOOL_LABEL[tool], keys: toolKeys(tool, key, mac) }]
         : [];
     }),
   };

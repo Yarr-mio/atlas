@@ -48,7 +48,7 @@ export function ShortcutDialog({
     const mac = isMacPlatform();
     return [
       ...commandSections(mac),
-      toolSection(),
+      toolSection(mac),
       selectionSection(mac),
       mouseSection(mac),
     ];
