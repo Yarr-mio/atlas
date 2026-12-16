@@ -4,6 +4,8 @@ export { Badge } from '@/ui/Badge';
 export type { BadgeProps, BadgeTone } from '@/ui/Badge';
 export { Button } from '@/ui/Button';
 export type { ButtonProps, ButtonSize, ButtonVariant } from '@/ui/Button';
+export { Card } from '@/ui/Card';
+export type { CardProps, CardTone } from '@/ui/Card';
 export { cx } from '@/ui/cx';
 export { Dialog } from '@/ui/Dialog';
 export type { DialogProps, DialogSize } from '@/ui/Dialog';
@@ -22,5 +24,11 @@ export type { PopoverProps, PopoverTriggerProps } from '@/ui/Popover';
 export { Select } from '@/ui/Select';
 export type { SelectOption, SelectProps, SelectSize } from '@/ui/Select';
 export { PRESENCE_TOKEN } from '@/ui/presence-color';
+export { EmptyRow, SettingsTable } from '@/ui/SettingsTable';
+export type {
+  EmptyRowProps,
+  SettingsTableProps,
+  TableColumn,
+} from '@/ui/SettingsTable';
 export { Toast } from '@/ui/Toast';
 export type { ToastAction, ToastProps, ToastTone } from '@/ui/Toast';

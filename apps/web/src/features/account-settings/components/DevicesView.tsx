@@ -1,7 +1,14 @@
 import type { DeviceSession } from '@polaris/schema';
-import { Badge, Button } from '@/ui';
+import { Badge, Button, SettingsTable, type TableColumn } from '@/ui';
 import { describeDevice } from '@/features/account-settings/lib/device-label';
 import { relativeTimeLabel } from '@/shared/time';
+
+/** 피그마 F03 너비: 기기 남는 폭 · 마지막 사용 160 · 동작 140 */
+const COLUMNS: TableColumn[] = [
+  { label: '기기' },
+  { label: '마지막 사용', width: 'w-40' },
+  { label: '', width: 'w-35' },
+];
 
 export interface DevicesViewProps {
   sessions: DeviceSession[];
@@ -20,17 +27,17 @@ interface DeviceRowProps {
 
 function DeviceRow({ session, now, busy, onRevoke }: DeviceRowProps) {
   return (
-    <tr className="border-b border-border-subtle text-body last:border-b-0">
-      <td className="px-4 py-3 font-medium text-text">
+    <tr>
+      <td className="font-medium text-text">
         <span className="inline-flex items-center gap-2">
           {describeDevice(session.userAgent)}
           {session.current && <Badge tone="info">이 기기</Badge>}
         </span>
       </td>
-      <td className="px-4 py-3 text-text-secondary">
+      <td className="text-text-secondary">
         {relativeTimeLabel(session.lastSeenAt, now)}
       </td>
-      <td className="px-4 py-3">
+      <td>
         {!session.current && (
           <Button
             variant="ghost"
@@ -67,28 +74,17 @@ export function DevicesView({
           다른 모든 기기에서 로그아웃
         </Button>
       </div>
-      <table className="w-full overflow-hidden rounded-card border border-border bg-surface text-left">
-        <thead className="border-b border-border text-caption text-text-tertiary">
-          <tr>
-            <th className="px-4 py-2.5 font-normal">기기</th>
-            <th className="w-60 px-4 py-2.5 font-normal">마지막 사용</th>
-            <th className="w-28 px-4 py-2.5">
-              <span className="sr-only">동작</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {sessions.map((session) => (
-            <DeviceRow
-              key={session.id}
-              session={session}
-              now={now}
-              busy={busy}
-              onRevoke={onRevoke}
-            />
-          ))}
-        </tbody>
-      </table>
+      <SettingsTable label="로그인 기기" columns={COLUMNS}>
+        {sessions.map((session) => (
+          <DeviceRow
+            key={session.id}
+            session={session}
+            now={now}
+            busy={busy}
+            onRevoke={onRevoke}
+          />
+        ))}
+      </SettingsTable>
     </div>
   );
 }

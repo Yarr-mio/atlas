@@ -5,9 +5,16 @@ import {
   WorkspaceRole,
 } from '@polaris/schema';
 import { MoreHorizontal } from 'lucide-react';
-import { Avatar, IconButton, Menu, MenuItem, MenuSeparator } from '@/ui';
+import {
+  Avatar,
+  IconButton,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  SettingsTable,
+  type TableColumn,
+} from '@/ui';
 import { RoleBadge } from '@/features/workspace-settings/components/RoleBadge';
-import { SettingsTable } from '@/features/workspace-settings/components/SettingsTable';
 
 export interface MembersTableProps {
   members: Member[];
@@ -19,7 +26,13 @@ export interface MembersTableProps {
   onRemove: (member: Member) => void;
 }
 
-const COLUMNS = ['이름', '이메일', '팀 역할', ''];
+/** 피그마 F04 너비: 이름 220 · 이메일 남는 폭 · 팀 역할 160 · 메뉴 64 */
+const COLUMNS: TableColumn[] = [
+  { label: '이름', width: 'w-55' },
+  { label: '이메일' },
+  { label: '팀 역할', width: 'w-40' },
+  { label: '', width: 'w-16' },
+];
 
 interface RowMenuProps {
   member: Member;

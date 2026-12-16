@@ -1,9 +1,8 @@
 import type { Project } from '@polaris/schema';
 import { useState } from 'react';
 import { projectApi } from '@/features/project/api/api';
-import { SettingsSection } from '@/features/project/components/SettingsSection';
 import { useAction } from '@/shared/use-action';
-import { Button, Dialog } from '@/ui';
+import { Button, Card, Dialog } from '@/ui';
 
 export interface DeleteProjectSectionProps {
   ws: string;
@@ -21,9 +20,9 @@ export function DeleteProjectSection({
   const action = useAction(onDeleted);
 
   return (
-    <SettingsSection
+    <Card
       title="프로젝트 삭제"
-      danger
+      tone="danger"
       action={
         <Button variant="danger" size="sm" onClick={() => setOpen(true)}>
           프로젝트 삭제…
@@ -58,6 +57,6 @@ export function DeleteProjectSection({
           </p>
         )}
       </Dialog>
-    </SettingsSection>
+    </Card>
   );
 }

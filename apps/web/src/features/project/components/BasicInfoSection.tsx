@@ -1,9 +1,8 @@
 import { type Project, PROJECT_NAME_MAX } from '@polaris/schema';
 import { type FormEvent, useState } from 'react';
 import { projectApi } from '@/features/project/api/api';
-import { SettingsSection } from '@/features/project/components/SettingsSection';
 import { useAction } from '@/shared/use-action';
-import { Button, Input } from '@/ui';
+import { Button, Card, Input } from '@/ui';
 
 const FORM_ID = 'project-basic-info';
 
@@ -31,7 +30,7 @@ export function BasicInfoSection({
   };
 
   return (
-    <SettingsSection
+    <Card
       title="기본 정보"
       action={
         <Button
@@ -58,6 +57,6 @@ export function BasicInfoSection({
         />
         <Input label="키" value={project.key} disabled readOnly />
       </form>
-    </SettingsSection>
+    </Card>
   );
 }

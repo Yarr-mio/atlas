@@ -1,8 +1,8 @@
 import type { Project } from '@polaris/schema';
 import { projectApi } from '@/features/project/api/api';
-import { SettingsSection } from '@/features/project/components/SettingsSection';
 import { Switch } from '@/features/project/components/Switch';
 import { useAction } from '@/shared/use-action';
+import { Card } from '@/ui';
 
 const AGENT_DIRECT_EDIT_LABEL =
   '에이전트가 기획 문서의 기존 내용을 바로 고치도록 허용';
@@ -18,7 +18,7 @@ export function AgentSection({ ws, project, onSaved }: AgentSectionProps) {
   const action = useAction(onSaved);
 
   return (
-    <SettingsSection title="에이전트">
+    <Card title="에이전트">
       <div className="flex items-center gap-3">
         <span className="flex-1 text-body text-text">
           {AGENT_DIRECT_EDIT_LABEL}
@@ -39,6 +39,6 @@ export function AgentSection({ ws, project, onSaved }: AgentSectionProps) {
           {action.message}
         </p>
       )}
-    </SettingsSection>
+    </Card>
   );
 }

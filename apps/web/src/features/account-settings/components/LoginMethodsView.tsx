@@ -1,8 +1,7 @@
 import { type Identity, LoginProvider, OAuthProvider } from '@polaris/schema';
 import type { ReactNode } from 'react';
-import { Badge, Button, Select } from '@/ui';
+import { Badge, Button, Card, Select } from '@/ui';
 import { linkUrl, PROVIDER_LABEL, ProviderGlyph } from '@/features/auth';
-import { SettingsCard } from '@/features/account-settings/components/SettingsCard';
 
 export interface LoginMethodsViewProps {
   identities: Identity[];
@@ -111,7 +110,7 @@ interface AccountEmailCardProps {
 function AccountEmailCard(props: AccountEmailCardProps) {
   const { identities, accountEmail, busy, onChangeEmail } = props;
   return (
-    <SettingsCard title="계정 이메일">
+    <Card title="계정 이메일">
       <Select
         label="계정 이메일"
         hideLabel
@@ -124,7 +123,7 @@ function AccountEmailCard(props: AccountEmailCardProps) {
         onChange={onChangeEmail}
         className="w-fit"
       />
-    </SettingsCard>
+    </Card>
   );
 }
 
@@ -140,7 +139,7 @@ export function LoginMethodsView(props: LoginMethodsViewProps) {
           {message}
         </p>
       )}
-      <SettingsCard title="로그인 수단">
+      <Card title="로그인 수단">
         <ul>
           {LoginProvider.options.flatMap((provider) => {
             const linked = identities.filter((i) => i.provider === provider);
@@ -166,7 +165,7 @@ export function LoginMethodsView(props: LoginMethodsViewProps) {
             ));
           })}
         </ul>
-      </SettingsCard>
+      </Card>
       <AccountEmailCard
         identities={identities}
         accountEmail={accountEmail}
