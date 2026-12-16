@@ -48,7 +48,7 @@ export interface CanvasNodeOptions {
   selectNodes?: (doc: Y.Doc) => readonly CanvasNodeInput[];
   /**
    * 레이어 트리로 그린다: parent는 React Flow 부모 노드, 배열 순서 = 겹침 순서(고르기가 겹침을 바꾸지 않음),
-   * clipsChildren 노드는 자식을 자른다 [디자인]
+   * clipsChildren 노드는 자식을 자른다. 포인터 모양은 기획 캔버스 규칙(C+9)을 따르지 않는다 [디자인]
    */
   layered?: boolean;
 }

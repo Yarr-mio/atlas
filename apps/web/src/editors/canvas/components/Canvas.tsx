@@ -15,8 +15,10 @@ import {
 import {
   type MouseEvent,
   type Ref,
+  type RefObject,
   useCallback,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {
@@ -26,6 +28,7 @@ import {
   FIT_VIEW_OPTIONS,
   MAX_ZOOM,
   MIN_ZOOM,
+  PLANNING_CANVAS_CLASS,
   TOP_BAR_FIT_VIEW_OPTIONS,
 } from '@/editors/canvas/lib/canvas-config';
 import { CanvasRenderContext } from '@/editors/canvas/hooks/canvas-render-context';
@@ -45,10 +48,12 @@ import { CanvasToolbar } from '@/editors/canvas/components/CanvasToolbar';
 import { CanvasZoomControls } from '@/editors/canvas/components/CanvasZoomControls';
 import { useCanvasFlow } from '@/editors/canvas/hooks/use-canvas-flow';
 import { useKeepSelectionVisible } from '@/editors/canvas/hooks/use-keep-selection-visible';
+import { useZoomVariable } from '@/editors/canvas/hooks/use-zoom-variable';
 import {
   type CanvasView,
   useCanvasView,
 } from '@/editors/canvas/hooks/use-canvas-view';
+import { cx } from '@/ui';
 
 const NODE_TYPES = { [CANVAS_NODE_TYPE]: CanvasNode };
 const EDGE_TYPES = {
@@ -187,6 +192,15 @@ function CanvasViewBinding({
   return null;
 }
 
+function CanvasZoomBinding({
+  target,
+}: {
+  target: RefObject<HTMLDivElement | null>;
+}) {
+  useZoomVariable(target);
+  return null;
+}
+
 function CanvasFlow(props: CanvasFlowProps) {
   const { toolbar, count, onDeleteEdge, panels, nodes, zoomPosition } = props;
   const { flow, validate, edgeActions } = useFlowProps(props);
@@ -196,11 +210,16 @@ function CanvasFlow(props: CanvasFlowProps) {
   const fitViewOptions = useInitialFit(props.initialFitIds, fitOptions);
   useKeepSelectionVisible(props.keepSelectionVisible ?? false);
   const onPaneClick = usePaneClick(props.onPaneClick);
+  const root = useRef<HTMLDivElement>(null);
 
   return (
     <CanvasEdgeContext value={edgeActions}>
       <ReactFlow
-        className="polaris-canvas"
+        ref={root}
+        className={cx(
+          'polaris-canvas',
+          !props.layered && PLANNING_CANVAS_CLASS,
+        )}
         {...flow}
         isValidConnection={validate}
         nodeTypes={NODE_TYPES}
@@ -221,6 +240,7 @@ function CanvasFlow(props: CanvasFlowProps) {
         proOptions={PRO_OPTIONS}
       >
         <Background variant={BackgroundVariant.Dots} />
+        <CanvasZoomBinding target={root} />
         {count !== undefined && (
           <Panel
             position="bottom-left"
