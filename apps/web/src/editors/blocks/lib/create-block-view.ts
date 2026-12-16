@@ -37,6 +37,11 @@ export interface BlockViewInput {
   onState: (state: EditorState) => void;
 }
 
+/** 편집 칸 속성. 접근성 이름이 바뀌면 화면을 다시 만들지 않고 이것만 다시 넣는다 */
+export function blockViewAttributes(label: string): Record<string, string> {
+  return { role: 'textbox', 'aria-label': label, 'aria-multiline': 'true' };
+}
+
 /** 블록 편집 ProseMirror 화면을 element 안에 만든다. 원본은 body(Y.XmlFragment) */
 export function createBlockView(
   element: HTMLElement,
@@ -56,11 +61,7 @@ export function createBlockView(
         awareness,
       }),
     }),
-    attributes: {
-      role: 'textbox',
-      'aria-label': label,
-      'aria-multiline': 'true',
-    },
+    attributes: blockViewAttributes(label),
     // 만드는 도중에도(y-prosemirror 첫 그리기) 불리므로 this로 화면을 받는다.
     // y-prosemirror는 awareness 다시 그리기를 다음 틱에 모아 보내므로 그새 닫힌 화면에도 올 수 있다
     dispatchTransaction(this: EditorView, tr) {

@@ -6,14 +6,13 @@ import {
 } from '@polaris/doc-model';
 import { FlowStepType } from '@polaris/schema';
 import { ExternalLink, Plus, Spline, Trash2 } from 'lucide-react';
+import { PANEL_SECTION, PANEL_SECTION_TITLE } from '@/editors/canvas';
 import { useFlowEditor } from '@/editors/flow/hooks/flow-editor-context';
 import { useFlowSelectionContext } from '@/editors/flow/hooks/flow-selection-context';
 import { StepDesignSection } from '@/editors/flow/panel/components/StepDesignSection';
 import { RightPanel } from '@/shared/right-panel';
 import { Button, Input, Select } from '@/ui';
 
-const SECTION = 'flex flex-col gap-4 border-t border-border-subtle p-4';
-const SECTION_TITLE = 'text-body font-semibold text-text';
 const NOT_LINKED = 'none';
 const NO_LINK = [{ value: NOT_LINKED, label: '연결 없음' }];
 const STEP_TYPE_OPTIONS = FlowStepType.options.map((value) => ({
@@ -24,7 +23,7 @@ const STEP_TYPE_OPTIONS = FlowStepType.options.map((value) => ({
 /** 관련 요구사항 · 정책(9절): W08-03이 채운다. 지금은 자리만 */
 function RelatedSection() {
   return (
-    <section className="flex flex-col gap-2 p-4">
+    <section className={PANEL_SECTION}>
       <p className="text-body-sm text-text-tertiary">
         연결된 요구사항 · 정책이 없습니다.
       </p>
@@ -45,8 +44,8 @@ function RelatedSection() {
 function StepFields({ step }: { step: FlowStepView }) {
   const { doc, undoOrigin } = useFlowEditor();
   return (
-    <section className={SECTION}>
-      <h3 className={SECTION_TITLE}>단계 속성</h3>
+    <section className={PANEL_SECTION}>
+      <h3 className={PANEL_SECTION_TITLE}>단계 속성</h3>
       <Input
         label="단계 이름"
         value={step.title}

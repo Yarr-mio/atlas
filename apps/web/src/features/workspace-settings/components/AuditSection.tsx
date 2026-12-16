@@ -1,6 +1,12 @@
 import type { AuditEntry } from '@polaris/schema';
 import { useState } from 'react';
-import { Avatar, Button } from '@/ui';
+import {
+  Avatar,
+  Button,
+  EmptyRow,
+  SettingsTable,
+  type TableColumn,
+} from '@/ui';
 import {
   type AuditFilter,
   NO_AUDIT_FILTER,
@@ -10,14 +16,15 @@ import {
   auditActionLabel,
   auditTime,
 } from '@/features/workspace-settings/lib/format';
-import {
-  EmptyRow,
-  SettingsTable,
-} from '@/features/workspace-settings/components/SettingsTable';
 import { useMembers } from '@/features/workspace-settings/api/queries';
 import { useAuditLog } from '@/features/workspace-settings/hooks/use-audit-log';
 
-const COLUMNS = ['시각', '사람', '동작', '대상'];
+const COLUMNS: TableColumn[] = [
+  { label: '시각' },
+  { label: '사람' },
+  { label: '동작' },
+  { label: '대상' },
+];
 const SYSTEM_ACTOR = '시스템';
 
 /** F07 감사 로그 표. 사람이 아닌 기록은 "시스템" */

@@ -1,8 +1,7 @@
 import type { Me } from '@polaris/schema';
 import { type FormEvent, useState } from 'react';
-import { Avatar, Button, Input } from '@/ui';
+import { Avatar, Button, Card, Input } from '@/ui';
 import { accountApi } from '@/features/account-settings/api/api';
-import { SettingsCard } from '@/features/account-settings/components/SettingsCard';
 import { useAction } from '@/shared/use-action';
 
 export interface ProfileSectionProps {
@@ -22,7 +21,7 @@ export function ProfileSection({ me, onSaved }: ProfileSectionProps) {
   };
 
   return (
-    <SettingsCard title="프로필">
+    <Card title="프로필">
       <form onSubmit={submit} className="flex max-w-100 flex-col gap-4">
         <div className="flex items-center gap-3">
           <Avatar name={trimmed || me.name} size={32} />
@@ -42,6 +41,6 @@ export function ProfileSection({ me, onSaved }: ProfileSectionProps) {
           저장
         </Button>
       </form>
-    </SettingsCard>
+    </Card>
   );
 }

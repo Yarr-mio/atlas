@@ -1,9 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { accountApi } from '@/features/account-settings/api/api';
 import { meKeys } from '@/shared/query/keys';
+import { meQuery } from '@/shared/query/me-query';
+
+/** 계정 설정은 열 때마다 /me를 다시 받는다(앱 틀은 캐시를 믿는다) */
+const REFETCH_ON_OPEN = 0;
 
 export function useMe() {
-  return useQuery({ queryKey: meKeys.profile, queryFn: accountApi.me });
+  return useQuery({ ...meQuery, staleTime: REFETCH_ON_OPEN });
 }
 
 export function useIdentities() {

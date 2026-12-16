@@ -1,20 +1,27 @@
 import type { EmailInvite, InviteLink } from '@polaris/schema';
 import { Link2 } from 'lucide-react';
-import { Button } from '@/ui';
+import { Button, EmptyRow, SettingsTable, type TableColumn } from '@/ui';
 import { workspaceApi } from '@/features/workspace-settings/api/api';
 import { expiryLabel } from '@/features/workspace-settings/lib/format';
 import { useInvites } from '@/features/workspace-settings/api/queries';
 import { RoleBadge } from '@/features/workspace-settings/components/RoleBadge';
-import {
-  EmptyRow,
-  SettingsTable,
-} from '@/features/workspace-settings/components/SettingsTable';
 import { wsKeys } from '@/shared/query/keys';
 import { useInvalidate } from '@/shared/query/query-client';
 import { useAction } from '@/shared/use-action';
 
-const EMAIL_COLUMNS = ['이메일', '역할', '보낸 사람', '만료', ''];
-const LINK_COLUMNS = ['역할', '사용', '만료', ''];
+const EMAIL_COLUMNS: TableColumn[] = [
+  { label: '이메일' },
+  { label: '역할' },
+  { label: '보낸 사람' },
+  { label: '만료' },
+  { label: '' },
+];
+const LINK_COLUMNS: TableColumn[] = [
+  { label: '역할' },
+  { label: '사용' },
+  { label: '만료' },
+  { label: '' },
+];
 
 export interface InvitesViewProps {
   emails: EmailInvite[];

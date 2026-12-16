@@ -8,6 +8,11 @@ const RightPanelSlotContext = createContext<HTMLElement | null>(null);
 /** 문서 화면이 패널 자리(DOM)를 편집기에 내려 준다 */
 export const RightPanelSlotProvider = RightPanelSlotContext.Provider;
 
+/** 문서 화면이 내려 준 패널 자리. 없으면 null */
+export function useRightPanelSlot(): HTMLElement | null {
+  return useContext(RightPanelSlotContext);
+}
+
 export interface RightPanelProps {
   title: string;
   onClose: () => void;
@@ -19,7 +24,7 @@ export interface RightPanelProps {
  * 내용은 편집기 쪽 React 트리에 남아 편집기 상태를 그대로 따라간다
  */
 export function RightPanel({ title, onClose, children }: RightPanelProps) {
-  const slot = useContext(RightPanelSlotContext);
+  const slot = useRightPanelSlot();
   const titleId = useId();
   if (!slot) {
     return null;

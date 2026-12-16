@@ -102,6 +102,35 @@ describe('디자인 캔버스 고르기 (W06-05 · CV-10 · 11)', () => {
   });
 });
 
+describe('디자인 캔버스 끌기 취소(리뷰 #2)', () => {
+  const original = { width: window.innerWidth, height: window.innerHeight };
+  beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));
+  afterAll(() => page.viewport(original.width, original.height));
+
+  it('끄는 중 포인터가 취소(pointercancel)되면 범위 · 옮기기가 풀리고 문서는 그대로다', async () => {
+    const { doc, seeded, scope } = await openSelection();
+    const memo = flowNode(scope.element(), seeded.memo).getBoundingClientRect();
+    const from = { x: memo.left - GAP, y: memo.top - GAP };
+    const to = { x: memo.right + GAP, y: memo.bottom + GAP };
+    pointerAt('pointerdown', from);
+    pointerAt('pointermove', to);
+    await expect.element(scope.getByTestId('marquee')).toBeVisible();
+    pointerAt('pointercancel', to);
+    await expect.element(scope.getByTestId('marquee')).not.toBeInTheDocument();
+    pointerAt('pointerup', to);
+    await expectSelected(scope, []);
+
+    const a = centerOf(flowNode(scope.element(), seeded.a));
+    const moved = { x: a.x + MOVE.x, y: a.y + MOVE.y };
+    pointerAt('pointerdown', a);
+    pointerAt('pointermove', moved);
+    pointerAt('pointercancel', moved);
+    pointerAt('pointermove', { x: moved.x + MOVE.x, y: moved.y });
+    pointerAt('pointerup', moved);
+    expect(viewOf(doc, seeded.a)).toMatchObject({ x: RECT_A.x, y: RECT_A.y });
+  });
+});
+
 describe('디자인 캔버스 옮기기 (W06-05 · CV-12)', () => {
   const original = { width: window.innerWidth, height: window.innerHeight };
   beforeAll(() => page.viewport(VIEWPORT.width, VIEWPORT.height));

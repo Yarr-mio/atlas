@@ -4,10 +4,7 @@ import {
   screenFrameOf,
   selectStoryboardFrames,
 } from '@polaris/doc-model';
-import {
-  PANEL_SECTION,
-  PANEL_SECTION_TITLE,
-} from '@/editors/design-canvas/panel/components/PanelSections';
+import { PANEL_SECTION, PANEL_SECTION_TITLE } from '@/editors/canvas';
 import { useScreenPanel } from '@/editors/design-canvas/panel/hooks/screen-panel-context';
 import { useScreenWriter } from '@/editors/design-canvas/panel/hooks/use-screen-writer';
 import {

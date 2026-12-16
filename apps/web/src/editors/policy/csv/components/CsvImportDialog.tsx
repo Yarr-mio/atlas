@@ -6,6 +6,7 @@ import { CsvPreviewTable } from '@/editors/policy/csv/components/CsvPreviewTable
 import type { PickedCsv } from '@/editors/policy/csv/lib/read-csv-file';
 import { useCsvImportPlan } from '@/editors/policy/csv/hooks/use-csv-import-plan';
 import type { TablePlacement } from '@/editors/policy/hooks/use-table-placement';
+import { formatCount } from '@/shared/number-format';
 import type { UndoOrigin } from '@/shared/undo';
 import { Button, Dialog } from '@/ui';
 
@@ -17,7 +18,7 @@ export interface CsvImportDialogProps {
   onClose: () => void;
 }
 
-const LIMIT_TEXT = `정책 행은 문서당 ${POLICY_ROW_LIMIT.toLocaleString()}개까지라 가져올 수 없습니다. 행을 줄여 주세요.`;
+const LIMIT_TEXT = `정책 행은 문서당 ${formatCount(POLICY_ROW_LIMIT)}개까지라 가져올 수 없습니다. 행을 줄여 주세요.`;
 
 /** CSV 가져오기 미리보기(POL-10). 그림이 없어 디자인 시스템 Dialog로 그린다(R-6) */
 export function CsvImportDialog({

@@ -6,7 +6,7 @@ import {
   type CopyAssetsInput,
   type CreateAssetInput,
 } from '@polaris/schema';
-import { ApiError, apiRequest } from '@/shared/api-client';
+import { apiRequest } from '@/shared/api-client';
 
 const HEX_RADIX = 16;
 const HEX_BYTE_WIDTH = 2;
@@ -24,6 +24,17 @@ async function sha256Hex(file: Blob): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) =>
     byte.toString(HEX_RADIX).padStart(HEX_BYTE_WIDTH, '0'),
   ).join('');
+}
+
+/** 저장소(S3)가 올리기를 받지 않았다. 서버(API) 문구가 아니므로 화면은 기본 안내를 보인다 */
+class StorageUploadError extends Error {
+  readonly status: number;
+
+  constructor(status: number) {
+    super(`storage upload failed: ${status}`);
+    this.name = 'StorageUploadError';
+    this.status = status;
+  }
 }
 
 function assetsPath(target: AssetTarget): string {
@@ -53,7 +64,7 @@ export async function uploadAsset(
     body: file,
   });
   if (!response.ok) {
-    throw new ApiError(response.status, null, response.statusText);
+    throw new StorageUploadError(response.status);
   }
   return apiRequest(
     `${assetsPath(target)}/${upload.asset.id}/complete`,

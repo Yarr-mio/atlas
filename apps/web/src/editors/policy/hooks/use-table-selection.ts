@@ -9,7 +9,7 @@ type LineKind = typeof SelectionKind.Rows | typeof SelectionKind.Columns;
 
 /**
  * 표 카드 안 선택 상태. 누르면 시작하고, 누른 채 다른 셀 · 행 번호 · 열 제목에 들어가면 넓힌다.
- * Shift를 누르고 누르면 기존 시작점에서 넓힌다
+ * Shift를 누르고 누르면 기존 시작점에서 넓힌다. 떼거나 포인터가 취소(pointercancel)되면 넓히기를 멈춘다
  */
 export function useTableSelection() {
   const [selection, setSelection] = useState<TableSelection | null>(null);
@@ -20,7 +20,11 @@ export function useTableSelection() {
       dragging.current = false;
     };
     window.addEventListener('pointerup', stop);
-    return () => window.removeEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+    return () => {
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+    };
   }, []);
 
   const pressCell = useCallback((cell: CellRef, extend: boolean) => {

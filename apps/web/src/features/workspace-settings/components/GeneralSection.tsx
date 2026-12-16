@@ -1,6 +1,6 @@
 import type { WorkspaceSummary } from '@polaris/schema';
 import { type FormEvent, useState } from 'react';
-import { Button, Input } from '@/ui';
+import { Button, Card, Input } from '@/ui';
 import { workspaceApi } from '@/features/workspace-settings/api/api';
 import { useAction } from '@/shared/use-action';
 
@@ -21,30 +21,29 @@ export function GeneralSection({ workspace, onSaved }: GeneralSectionProps) {
   };
 
   return (
-    <form
-      onSubmit={submit}
-      className="flex max-w-120 flex-col gap-4 rounded-card border border-border bg-surface p-4"
-    >
-      <Input
-        label="팀 이름"
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        error={action.message}
-      />
-      <Input
-        label="주소"
-        prefix="/w/"
-        value={workspace.slug}
-        disabled
-        readOnly
-      />
-      <Button
-        type="submit"
-        className="w-fit"
-        disabled={action.busy || !trimmed || trimmed === workspace.name}
-      >
-        저장
-      </Button>
-    </form>
+    <Card title="기본 정보">
+      <form onSubmit={submit} className="flex max-w-120 flex-col gap-4">
+        <Input
+          label="팀 이름"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          error={action.message}
+        />
+        <Input
+          label="주소"
+          prefix="/w/"
+          value={workspace.slug}
+          disabled
+          readOnly
+        />
+        <Button
+          type="submit"
+          className="w-fit"
+          disabled={action.busy || !trimmed || trimmed === workspace.name}
+        >
+          저장
+        </Button>
+      </form>
+    </Card>
   );
 }

@@ -1,5 +1,3 @@
-import { MINUTE_MS } from '@/shared/time';
-
 interface Pattern {
   name: string;
   test: RegExp;
@@ -38,24 +36,4 @@ export function describeDevice(userAgent: string | null): string {
     (part): part is string => part !== undefined,
   );
   return parts.length > 0 ? parts.join(SEPARATOR) : UNKNOWN_DEVICE;
-}
-
-const HOUR_MINUTES = 60;
-const DAY_HOURS = 24;
-
-/** 마지막 사용 → "지금" · "5분 전" · "3시간 전" · "3일 전" */
-export function describeLastSeen(iso: string, now: Date): string {
-  const minutes = Math.floor(
-    (now.getTime() - new Date(iso).getTime()) / MINUTE_MS,
-  );
-  if (minutes < 1) {
-    return '지금';
-  }
-  if (minutes < HOUR_MINUTES) {
-    return `${minutes}분 전`;
-  }
-  const hours = Math.floor(minutes / HOUR_MINUTES);
-  return hours < DAY_HOURS
-    ? `${hours}시간 전`
-    : `${Math.floor(hours / DAY_HOURS)}일 전`;
 }
