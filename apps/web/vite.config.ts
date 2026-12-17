@@ -4,9 +4,16 @@ import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 import { TEST_WAIT_TIMEOUT_MS } from './src/shared/testing/wait-timeout';
 
-/** 개발 서버: /api(문서 웹소켓 포함)를 NestJS(apps/api)로 넘긴다. 쿠키가 웹 주소에 붙도록 같은 출처로 둔다 */
+/** 개발 서버 · 미리보기 서버: /api(문서 웹소켓 포함)를 NestJS(apps/api)로 넘긴다. 쿠키가 웹 주소에 붙도록 같은 출처로 둔다 */
 const API_DEV_TARGET = process.env.API_DEV_TARGET ?? 'http://localhost:3000';
 const API_PREFIX = /^\/api/;
+const API_PROXY = {
+  '/api': {
+    target: API_DEV_TARGET,
+    ws: true,
+    rewrite: (path: string) => path.replace(API_PREFIX, ''),
+  },
+};
 
 /**
  * 브라우저 테스트가 쓰는 의존성을 시작할 때 미리 번들한다. CI처럼 캐시가 없을 때 테스트 도중
@@ -42,15 +49,8 @@ const BROWSER_TEST_DEPS = [
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { tsconfigPaths: true },
-  server: {
-    proxy: {
-      '/api': {
-        target: API_DEV_TARGET,
-        ws: true,
-        rewrite: (path) => path.replace(API_PREFIX, ''),
-      },
-    },
-  },
+  server: { proxy: API_PROXY },
+  preview: { proxy: API_PROXY },
   test: {
     projects: [
       {
