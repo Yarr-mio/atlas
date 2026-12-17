@@ -3,15 +3,18 @@ import {
   deleteFlow,
   type FlowCanvasView,
   type FlowInfo,
+  flowLabel,
   type FlowView,
+  selectFlowOf,
   updateFlowInfo,
 } from '@polaris/doc-model';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type * as Y from 'yjs';
 import { Canvas } from '@/editors/canvas';
 import { DeleteSelectionDialog } from '@/editors/flow/components/DeleteSelectionDialog';
 import { isEmptyFlow } from '@/editors/flow/lib/empty-flow';
 import { FlowEditorContext } from '@/editors/flow/hooks/flow-editor-context';
+import { FlowLinksContext } from '@/editors/flow/hooks/flow-links-context';
 import { FlowSelectionContext } from '@/editors/flow/hooks/flow-selection-context';
 import { FlowSidePanel } from '@/editors/flow/panel/components/FlowSidePanel';
 import { FlowInfoDialog } from '@/editors/flow/components/FlowInfoDialog';
@@ -28,11 +31,18 @@ import { SelectionBar } from '@/editors/flow/components/SelectionBar';
 import { useFlowCanvas } from '@/editors/flow/hooks/use-flow-canvas';
 import { useFlowChoice } from '@/editors/flow/hooks/use-flow-choice';
 import { StartUpperThird } from '@/editors/flow/hooks/use-start-upper-third';
+import type { FollowRequest, ScreenSource } from '@/editors/links';
 import type { UndoOrigin } from '@/shared/undo';
 
 export interface FlowEditorProps {
   doc: Y.Doc;
   undoOrigin: UndoOrigin;
+  /** 같은 프로젝트 화면 설계의 화면 · 요소(FL-8 연결할 화면 · 요소). 없으면 그 칸을 끈다 */
+  screens?: ScreenSource | null;
+  /** 연결 따라가기로 고를 단계(TR-2) */
+  follow?: FollowRequest;
+  /** 디자인 캔버스에서 그 화면 · 요소의 연결 명세를 연다(SP-11). 없으면 버튼을 끈다 */
+  onOpenSpec?: (nodeId: string) => void;
 }
 
 const EMPTY_HINT = '아래 도구 모음에서 단계를 골라 캔버스에 놓으세요';
@@ -41,7 +51,11 @@ const MULTI_SELECTION = 2;
 
 const renderNode = (id: string) => <FlowNode id={id} />;
 
-interface FlowCanvasProps extends FlowEditorProps {
+interface FlowCanvasProps {
+  doc: Y.Doc;
+  undoOrigin: UndoOrigin;
+  /** 따라와 고를 단계. 캔버스를 그릴 때 한 번 고른다 */
+  arrived: FollowRequest | undefined;
   flow: FlowView;
   flows: readonly FlowView[];
   onChoose: (id: string) => void;
@@ -137,13 +151,15 @@ function FlowDialogs({ info, flow, canDelete, deletion }: FlowDialogsProps) {
 function FlowCanvas({
   doc,
   undoOrigin,
+  arrived,
   flow,
   flows,
   onChoose,
   onAdd,
 }: FlowCanvasProps) {
   const scope = useRef<HTMLDivElement>(null);
-  const state = useFlowCanvas({ doc, undoOrigin, flowId: flow.id, scope });
+  const input = { doc, undoOrigin, flowId: flow.id, scope, arrived };
+  const state = useFlowCanvas(input);
   const info = useFlowInfo(doc, undoOrigin, flow.id);
   const { steps, edges } = state.canvas;
   return (
@@ -192,21 +208,65 @@ function FlowCanvas({
   );
 }
 
-/** 사용자 흐름 편집기(FL-1~7 · 10~15): 공통 캔버스 위 흐름 하나씩 */
-export function FlowEditor({ doc, undoOrigin }: FlowEditorProps) {
+/**
+ * 연결을 따라 도착하면(TR-2) 그 단계가 든 흐름으로 바꾸고 단계를 고를 요청을 남긴다. 새 요청마다 한 번.
+ * 흐름을 손으로 바꾸면 요청을 지운다
+ */
+function useFlowArrival(
+  doc: Y.Doc,
+  follow: FollowRequest | undefined,
+  choose: (id: string) => void,
+) {
+  const [handled, setHandled] = useState<FollowRequest>();
+  const [arrived, setArrived] = useState<FollowRequest>();
+  if (follow && follow !== handled) {
+    setHandled(follow);
+    const flowId = selectFlowOf(doc, follow.itemId);
+    if (flowId) {
+      choose(flowId);
+      setArrived(follow);
+    }
+  }
+  const chooseByHand = useCallback(
+    (id: string) => {
+      setArrived(undefined);
+      choose(id);
+    },
+    [choose],
+  );
+  return { arrived, choose: chooseByHand };
+}
+
+/** 사용자 흐름 편집기(FL-1~15): 공통 캔버스 위 흐름 하나씩 */
+export function FlowEditor({
+  doc,
+  undoOrigin,
+  screens = null,
+  follow,
+  onOpenSpec,
+}: FlowEditorProps) {
   const { flows, current, choose, addNew } = useFlowChoice(doc, undoOrigin);
+  const arrival = useFlowArrival(doc, follow, choose);
+  const label = current ? flowLabel(current) : '';
+  const links = useMemo(
+    () => ({ screens, openSpec: onOpenSpec ?? null, flowLabel: label }),
+    [screens, onOpenSpec, label],
+  );
   if (!current) {
     return null;
   }
   return (
-    <FlowCanvas
-      key={current.id}
-      doc={doc}
-      undoOrigin={undoOrigin}
-      flow={current}
-      flows={flows}
-      onChoose={choose}
-      onAdd={addNew}
-    />
+    <FlowLinksContext value={links}>
+      <FlowCanvas
+        key={current.id}
+        doc={doc}
+        undoOrigin={undoOrigin}
+        arrived={arrival.arrived}
+        flow={current}
+        flows={flows}
+        onChoose={arrival.choose}
+        onAdd={addNew}
+      />
+    </FlowLinksContext>
   );
 }

@@ -1,6 +1,9 @@
 import { Plus } from 'lucide-react';
 import { useStoryboardContext } from '@/editors/storyboard/hooks/storyboard-context';
-import type { CardRequirement } from '@/editors/storyboard/lib/storyboard-cards';
+import {
+  type CardRequirement,
+  RequirementRoute,
+} from '@/editors/storyboard/lib/storyboard-cards';
 import {
   requirementLabel,
   type StoryboardRequirement,
@@ -47,7 +50,35 @@ interface RequirementGroupsProps {
   linked: readonly CardRequirement[];
 }
 
-/** PRD 요구사항 목록과 요소를 거쳐 이미 이어진 것(따로) */
+/** 요소 · 흐름을 거쳐 이미 이어진 요구사항 묶음(체크 없이 보이기만) */
+function IndirectGroup({
+  title,
+  items,
+}: {
+  title: string;
+  items: readonly CardRequirement[];
+}) {
+  if (items.length === 0) {
+    return null;
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      <p className={GROUP_TITLE}>{title}</p>
+      <ul aria-label={title} className="flex flex-col">
+        {items.map(({ requirement }) => (
+          <li
+            key={requirement.id}
+            className="px-2 py-1 text-body-sm text-text-secondary"
+          >
+            {requirementLabel(requirement)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** PRD 요구사항 목록과 요소 · 흐름을 거쳐 이미 이어진 것(따로, SB-6) */
 function RequirementGroups({ frameId, linked }: RequirementGroupsProps) {
   const { requirements } = useStoryboardContext();
   if (!requirements) {
@@ -65,10 +96,11 @@ function RequirementGroups({ frameId, linked }: RequirementGroupsProps) {
       </p>
     );
   }
+  const routed = (route: RequirementRoute) =>
+    linked.filter((item) => item.route === route);
   const direct = new Set(
-    linked.filter((item) => item.direct).map((item) => item.requirement.id),
+    routed(RequirementRoute.Direct).map((item) => item.requirement.id),
   );
-  const viaElements = linked.filter((item) => !item.direct);
   return (
     <>
       <ul aria-label="PRD 요구사항" className="flex flex-col">
@@ -81,21 +113,14 @@ function RequirementGroups({ frameId, linked }: RequirementGroupsProps) {
           />
         ))}
       </ul>
-      {viaElements.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <p className={GROUP_TITLE}>요소로 이미 연결됨</p>
-          <ul aria-label="요소로 이미 연결됨" className="flex flex-col">
-            {viaElements.map(({ requirement }) => (
-              <li
-                key={requirement.id}
-                className="px-2 py-1 text-body-sm text-text-secondary"
-              >
-                {requirementLabel(requirement)}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <IndirectGroup
+        title="요소로 이미 연결됨"
+        items={routed(RequirementRoute.Element)}
+      />
+      <IndirectGroup
+        title="흐름을 거쳐 연결됨"
+        items={routed(RequirementRoute.Flow)}
+      />
     </>
   );
 }
@@ -107,7 +132,7 @@ export interface RequirementPickerProps {
 }
 
 /**
- * `＋ 기능 연결`(SB-6): 이 화면과 이을 PRD 요구사항을 고른다. 요소를 거쳐 이미 이어진 것은 따로 보이고,
+ * `＋ 기능 연결`(SB-6): 이 화면과 이을 PRD 요구사항을 고른다. 요소 · 흐름을 거쳐 이미 이어진 것은 따로 보이고,
  * PRD에 요구사항이 없으면 안내한다. 기능 명세는 자리만
  */
 export function RequirementPicker({

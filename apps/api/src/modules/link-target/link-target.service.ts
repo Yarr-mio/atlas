@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  type LinkIncomingList,
+  LinkKind,
   type LinkTarget,
   LinkTargetKind,
   type LinkTargetList,
@@ -78,7 +80,8 @@ export class LinkTargetService {
   private async scope(userId: string, ws: string, key: string) {
     const actor: WorkspaceActor = await this.access.actorFor(ws, userId);
     const project = await this.projects.find(actor, key);
-    return { anchors: this.db.tenant(actor.workspaceId).anchor, project };
+    const tenant = this.db.tenant(actor.workspaceId);
+    return { anchors: tenant.anchor, links: tenant.link, project };
   }
 
   /** 살아 있는 항목을 유형 · 이름 · 코드로 찾는다 */
@@ -119,5 +122,41 @@ export class LinkTargetService {
       select: TARGET_SELECT,
     });
     return { items: rows.map(toTarget) };
+  }
+
+  /**
+   * 그 항목들을 가리키는 추적 연결의 출발 항목(TR-3 근거 행 · POL-13 끊길 연결). 연결은 출발 문서에 있어
+   * 투영본에서 읽는다. 지운 출발 항목 · 지운 문서에서 온 연결은 뺀다
+   */
+  async incoming(
+    userId: string,
+    ws: string,
+    key: string,
+    { items }: LinkTargetLookup,
+  ): Promise<LinkIncomingList> {
+    if (items.length === 0) {
+      return { items: [] };
+    }
+    const { links, project } = await this.scope(userId, ws, key);
+    const rows = await links.findMany({
+      where: {
+        kind: LinkKind.enum.trace,
+        target: { OR: items, document: { projectId: project.id } },
+        source: {
+          deleted: false,
+          document: { projectId: project.id, deletedAt: null },
+        },
+      },
+      orderBy: { updatedAt: 'asc' },
+      select: {
+        target: { select: { documentId: true, itemKey: true } },
+        source: { select: TARGET_SELECT },
+      },
+    });
+    return {
+      items: rows.flatMap(({ target, source }) =>
+        target ? [{ target, source: toTarget(source) }] : [],
+      ),
+    };
   }
 }

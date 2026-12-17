@@ -3,7 +3,7 @@ import { FrameDescriptionSection } from '@/editors/design-canvas/panel/component
 import { FrameFields } from '@/editors/design-canvas/panel/components/FrameFields';
 import {
   PanelSummary,
-  PendingRelated,
+  RelatedSection,
   PendingSection,
 } from '@/editors/design-canvas/panel/components/PanelSections';
 import { screenTitle } from '@/editors/design-canvas/lib/node-title';
@@ -29,7 +29,7 @@ export function FramePanel({ frame, onClose }: FramePanelProps) {
       />
       <FrameFields frame={frame} />
       <FrameDescriptionSection key={frame.id} frame={frame} />
-      <PendingRelated />
+      <RelatedSection nodeId={frame.id} />
       <LinkedSpecSection node={frame} />
     </RightPanel>
   );

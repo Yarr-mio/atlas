@@ -4,7 +4,7 @@ export const MIN_COLUMN_WIDTH = 64;
 export const DEFAULT_ROW_HEIGHT = 40;
 export const MIN_ROW_HEIGHT = 32;
 /** `#` 행 번호 칸 */
-export const NUMBER_COLUMN_WIDTH = 48;
+export const NUMBER_COLUMN_WIDTH = 64;
 /** 맨 오른쪽 `＋`(열 추가) · 행 연결점(○) 칸 */
 export const EDGE_COLUMN_WIDTH = 28;
 

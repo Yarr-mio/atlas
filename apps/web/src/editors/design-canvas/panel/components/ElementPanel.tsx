@@ -8,7 +8,7 @@ import { ClickActionSection } from '@/editors/design-canvas/panel/components/Cli
 import { ElementDesignSection } from '@/editors/design-canvas/panel/components/ElementDesignSection';
 import {
   PanelSummary,
-  PendingRelated,
+  RelatedSection,
 } from '@/editors/design-canvas/panel/components/PanelSections';
 import { useScreenPanel } from '@/editors/design-canvas/panel/hooks/screen-panel-context';
 import {
@@ -37,7 +37,7 @@ export function ElementPanel({ node, onClose }: ElementPanelProps) {
         {frame ? `${screenTitle(frame)} 안` : '프레임 밖'}
       </PanelSummary>
       <ElementDescriptionSection key={node.id} node={node} />
-      <PendingRelated />
+      <RelatedSection nodeId={node.id} />
       <ElementDesignSection node={node} />
       <ClickActionSection node={node} />
       <LinkedSpecSection node={node} />

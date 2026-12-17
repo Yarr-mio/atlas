@@ -4,18 +4,28 @@ import {
   type LinkView,
   type ScreenDescriptionView,
   type ScreenNodeView,
+  screenDescendants,
   selectStoryboardFrames,
 } from '@polaris/doc-model';
 import type {
   RequirementSource,
+  StoryboardFlow,
   StoryboardRequirement,
 } from '@/editors/storyboard/lib/storyboard-types';
+
+/** 요구사항이 화면에 이어진 길: 화면에 바로 · 요소를 거쳐 · 흐름 단계를 거쳐(SB-6) */
+export const RequirementRoute = {
+  Direct: 'direct',
+  Element: 'element',
+  Flow: 'flow',
+} as const;
+export type RequirementRoute =
+  (typeof RequirementRoute)[keyof typeof RequirementRoute];
 
 /** 카드 하나에 이어진 요구사항 */
 export interface CardRequirement {
   readonly requirement: StoryboardRequirement;
-  /** 화면에 바로 단 연결인지. 아니면 요소를 거쳐 이어진 것 */
-  readonly direct: boolean;
+  readonly route: RequirementRoute;
 }
 
 /** 스토리보드 카드 한 장 = 최상위 프레임 하나(SB-1) */
@@ -23,15 +33,41 @@ export interface StoryboardCard {
   readonly frame: ScreenNodeView;
   /** 화면 디스크립션(번호 없음)이 먼저, 그 뒤 요소 디스크립션이 번호 순 */
   readonly descriptions: readonly ScreenDescriptionView[];
-  /** 화면에 바로 단 것이 먼저, 그 뒤 요소를 거친 것. PRD 표 순서 */
+  /** 화면에 바로 단 것, 요소를 거친 것, 흐름 단계를 거친 것 순. 각각 PRD 표 순서 */
   readonly requirements: readonly CardRequirement[];
+  /** 이 화면(안 요소 포함)을 단계에서 이은 흐름 id(기능 필터, SB-3) */
+  readonly flows: readonly string[];
+}
+
+/** 이 화면(안 요소 포함)을 이은 흐름 단계 */
+function frameSteps(
+  nodes: readonly ScreenNodeView[],
+  frameId: string,
+  flows: readonly StoryboardFlow[],
+) {
+  const inside = screenDescendants(nodes, frameId);
+  inside.add(frameId);
+  return flows.map((flow) => ({
+    id: flow.id,
+    steps: flow.steps.filter((step) =>
+      step.targets.some((target) => inside.has(target)),
+    ),
+  }));
+}
+
+/** 카드를 만드는 데 읽는 것: 화면 설계 노드 · 디스크립션 · 연결, PRD 요구사항, 사용자 흐름 */
+export interface StoryboardInput {
+  readonly nodes: readonly ScreenNodeView[];
+  readonly descriptions: readonly ScreenDescriptionView[];
+  readonly links: readonly LinkView[];
+  readonly source: RequirementSource | null;
+  readonly flows: readonly StoryboardFlow[];
 }
 
 function cardRequirements(
-  links: readonly LinkView[],
-  nodes: readonly ScreenNodeView[],
+  { links, nodes, source }: StoryboardInput,
   frameId: string,
-  source: RequirementSource | null,
+  viaFlows: ReadonlySet<string>,
 ): CardRequirement[] {
   if (!source) {
     return [];
@@ -42,30 +78,41 @@ function cardRequirements(
     frameId,
     source.documentId,
   );
-  const pick = (linked: (id: string) => boolean) =>
-    source.requirements.filter((requirement) => linked(requirement.id));
-  return [
-    ...pick((id) => direct.has(id)).map((requirement) => ({
-      requirement,
-      direct: true,
-    })),
-    ...pick((id) => viaElements.has(id)).map((requirement) => ({
-      requirement,
-      direct: false,
-    })),
-  ];
+  const routeOf = (id: string): RequirementRoute | null =>
+    direct.has(id)
+      ? RequirementRoute.Direct
+      : viaElements.has(id)
+        ? RequirementRoute.Element
+        : viaFlows.has(id)
+          ? RequirementRoute.Flow
+          : null;
+  const order = Object.values(RequirementRoute);
+  return source.requirements
+    .flatMap((requirement) => {
+      const route = routeOf(requirement.id);
+      return route ? [{ requirement, route }] : [];
+    })
+    .sort((a, b) => order.indexOf(a.route) - order.indexOf(b.route));
 }
 
-/** 카드 목록: 레이어 순서(프레임만 셈)대로 최상위 프레임마다 한 장. 지운 요구사항으로 간 연결은 보이지 않는다 */
-export function storyboardCards(
-  nodes: readonly ScreenNodeView[],
-  descriptions: readonly ScreenDescriptionView[],
-  links: readonly LinkView[],
-  source: RequirementSource | null,
-): StoryboardCard[] {
-  return selectStoryboardFrames(nodes).map((frame) => ({
-    frame,
-    descriptions: descriptionsOfFrame(descriptions, frame.id),
-    requirements: cardRequirements(links, nodes, frame.id, source),
-  }));
+/**
+ * 카드 목록: 레이어 순서(프레임만 셈)대로 최상위 프레임마다 한 장. 지운 요구사항으로 간 연결은 보이지 않는다.
+ * 흐름 단계가 이 화면과 요구사항을 함께 이었으면 그 요구사항은 "흐름을 거쳐" 이어진 것이다
+ */
+export function storyboardCards(input: StoryboardInput): StoryboardCard[] {
+  const { nodes, descriptions, flows } = input;
+  return selectStoryboardFrames(nodes).map((frame) => {
+    const touched = frameSteps(nodes, frame.id, flows).filter(
+      (flow) => flow.steps.length > 0,
+    );
+    const viaFlows = new Set(
+      touched.flatMap((flow) => flow.steps.flatMap((step) => step.targets)),
+    );
+    return {
+      frame,
+      descriptions: descriptionsOfFrame(descriptions, frame.id),
+      requirements: cardRequirements(input, frame.id, viaFlows),
+      flows: touched.map((flow) => flow.id),
+    };
+  });
 }

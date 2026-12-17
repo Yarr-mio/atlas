@@ -1,4 +1,4 @@
-import type { FlowView } from '@polaris/doc-model';
+import { flowLabel, type FlowView } from '@polaris/doc-model';
 import { Panel } from '@xyflow/react';
 import { Info, Plus } from 'lucide-react';
 import { Button, IconButton, Select } from '@/ui';
@@ -10,8 +10,6 @@ export interface FlowPickerProps {
   onInfo: () => void;
   onAdd: () => void;
 }
-
-const flowName = (flow: FlowView): string => `${flow.letter} · ${flow.title}`;
 
 /** 캔버스 왼쪽 위(FL-1): 흐름 드롭다운 · `흐름 정보`(ⓘ) · `새 흐름` */
 export function FlowPicker({
@@ -30,7 +28,7 @@ export function FlowPicker({
           value={currentId}
           options={flows.map((flow) => ({
             value: flow.id,
-            label: flowName(flow),
+            label: flowLabel(flow),
           }))}
           onChange={onChoose}
           className="w-fit max-w-80 min-w-32 shadow-popover"

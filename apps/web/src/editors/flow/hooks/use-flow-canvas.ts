@@ -12,6 +12,7 @@ import type * as Y from 'yjs';
 import { type CanvasConnection, CanvasPointerTool } from '@/editors/canvas';
 import type { FlowEditorContextValue } from '@/editors/flow/hooks/flow-editor-context';
 import type { FlowSelectionContextValue } from '@/editors/flow/hooks/flow-selection-context';
+import type { FollowRequest } from '@/editors/links';
 import {
   FlowPlaceTool,
   FlowPointerTool,
@@ -31,6 +32,8 @@ export interface FlowCanvasInput {
   undoOrigin: UndoOrigin;
   flowId: string;
   scope: RefObject<HTMLDivElement | null>;
+  /** 따라와 고를 단계(TR-2). 새 요청마다 한 번 고른다 */
+  arrived?: FollowRequest | undefined;
 }
 
 interface FlowContent {
@@ -143,15 +146,25 @@ const toPointerTool = (tool: FlowTool): CanvasPointerTool =>
     ? CanvasPointerTool.Hand
     : CanvasPointerTool.Select;
 
+/** 따라온 단계를 고른다(렌더 중 "처리한 요청" 상태로 한 번만) */
+function useArrivedSelection(
+  arrived: FollowRequest | undefined,
+  steps: ReadonlyMap<string, FlowStepView>,
+  selection: ReturnType<typeof useFlowSelection>,
+) {
+  const [handled, setHandled] = useState<FollowRequest>();
+  if (arrived && arrived !== handled && steps.has(arrived.itemId)) {
+    setHandled(arrived);
+    selection.select(arrived.itemId);
+  }
+}
+
 /** 흐름 캔버스 상태: 문서 내용 · 도구 · 선택 · 편집 · 만들기 · 잇기 · 지우기 */
-export function useFlowCanvas({
-  doc,
-  undoOrigin,
-  flowId,
-  scope,
-}: FlowCanvasInput) {
+export function useFlowCanvas(input: FlowCanvasInput) {
+  const { doc, undoOrigin, flowId, scope, arrived } = input;
   const content = useFlowContent(doc, flowId);
   const selection = useFlowSelection();
+  useArrivedSelection(arrived, content.steps, selection);
   const editing = useFlowEditing(doc, undoOrigin);
   const tools = useFlowTool(doc, undoOrigin, selection.select);
   const interactions = useFlowInteractions({

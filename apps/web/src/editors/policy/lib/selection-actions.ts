@@ -29,6 +29,8 @@ export interface SelectionActionsInput {
   clear: () => void;
   /** 열 이름 변경 시작(POL-25) */
   rename: (columnId: string) => void;
+  /** 행 삭제(POL-13 연결 확인을 거친다) */
+  deleteRows: (ids: readonly string[], done: () => void) => void;
 }
 
 export interface SelectionActions {
@@ -71,13 +73,10 @@ function rowActions(
   input: SelectionActionsInput,
   box: CellBox,
 ): SelectionActions {
-  const { table, commands, clear } = input;
+  const { table, commands, clear, deleteRows } = input;
   const ids = idsIn(table.rows, box.rowStart, box.rowEnd);
   const single = ids.length === 1 ? ids[0] : undefined;
-  const remove = () => {
-    commands.deleteRows(ids);
-    clear();
-  };
+  const remove = () => deleteRows(ids, clear);
   return {
     remove,
     actions: [

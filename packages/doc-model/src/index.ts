@@ -43,7 +43,11 @@ export {
 } from './projection.ts';
 export { diffItems } from './diff.ts';
 export { type LinkView, selectLinks, traceLinksFrom } from './links.ts';
-export { type FrameLinkTargets, frameLinkTargets } from './screens-links.ts';
+export {
+  type FrameLinkTargets,
+  frameLinkTargets,
+  selectScreenAnchorKinds,
+} from './screens-links.ts';
 export {
   addIaLink,
   type AddIaLinkInput,
@@ -134,8 +138,10 @@ export {
   setFlowStepType,
 } from './flow-edit-commands.ts';
 export {
+  flowLabel,
   flowLetter,
   selectFlowCanvas,
+  selectFlowOf,
   selectFlowNodes,
   selectFlows,
 } from './flow-selectors.ts';
@@ -194,8 +200,10 @@ export {
   setPolicyRowHeight,
 } from './policy-row-commands.ts';
 export {
+  type PolicyRowName,
   type PolicySummary,
   type PolicyTableTitle,
+  selectPolicyRowName,
   selectPolicySummary,
   selectPolicyTable,
   selectPolicyTableTitles,

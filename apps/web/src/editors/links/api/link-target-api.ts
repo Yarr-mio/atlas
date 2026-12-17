@@ -1,4 +1,5 @@
 import {
+  LinkIncomingList,
   type LinkTargetKind,
   LinkTargetList,
   type LinkTargetRef,
@@ -34,6 +35,11 @@ export const linkTargetApi = {
     ),
   lookup: (ws: string, projectKey: string, items: readonly LinkTargetRef[]) =>
     apiRequest(`${targetsPath(ws, projectKey)}/lookup`, LinkTargetList, {
+      method: 'POST',
+      body: JSON.stringify({ items }),
+    }),
+  incoming: (ws: string, projectKey: string, items: readonly LinkTargetRef[]) =>
+    apiRequest(`${targetsPath(ws, projectKey)}/incoming`, LinkIncomingList, {
       method: 'POST',
       body: JSON.stringify({ items }),
     }),
