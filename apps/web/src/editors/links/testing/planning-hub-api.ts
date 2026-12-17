@@ -6,6 +6,7 @@ import {
 import {
   AnchorKind,
   type LinkIncoming,
+  type LinkReview,
   type LinkTarget,
   type LinkTargetRef,
   PlanningKind,
@@ -14,11 +15,38 @@ import type { Locator } from 'vitest/browser';
 import { DOC, store } from '@/editors/links/testing/planning-hub';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import { type FakeShell, stubShellApi } from '@/shared/testing/fake-shell';
+import { HttpStatus } from '@/shared/api-client';
 import { HttpMethod } from '@/shared/testing/stub-api';
 
 const INCOMING = 'incoming';
 const LINK_TARGETS = /\/link-targets(?:\/(lookup|incoming))?(?:\?(.*))?$/;
 const PLANNING_DOCUMENTS = /\/projects\/ATLAS\/planning-documents$/;
+const LINK_REVIEWS = /\/link-reviews(\/acknowledge)?(?:\?documentId=(.*))?$/;
+
+/** 서버가 줄 "바뀜" 배지(W08-04). stubPlanningHub가 비우고 테스트가 채운다 */
+let reviews: LinkReview[] = [];
+
+export function setLinkReviews(next: readonly LinkReview[]): void {
+  reviews = [...next];
+}
+
+/** 배지 묻기(그 문서 항목만) · `확인함`(그 연결의 배지를 지운다) */
+function replyLinkReviews(path: string, body: unknown) {
+  const [, acknowledge, documentId = ''] = LINK_REVIEWS.exec(path) ?? [];
+  if (acknowledge) {
+    const { linkIds } = body as { linkIds: string[] };
+    reviews = reviews.filter(
+      (review) => !linkIds.includes(review.linkIds[0] ?? ''),
+    );
+    return { status: HttpStatus.NoContent };
+  }
+  const items = projectedTargets()
+    .filter((target) => target.documentId === documentId)
+    .flatMap((target) =>
+      reviews.filter((review) => review.itemKey === target.itemKey),
+    );
+  return { body: { items } };
+}
 
 /** 서버 투영을 흉내 낸다: 저장된 다섯 문서의 anchor(절은 뺀다) */
 function projectedTargets(): LinkTarget[] {
@@ -97,7 +125,11 @@ function replyLinkTargets(path: string, body: unknown) {
 /** 셸 · 프로젝트 API에 기획 문서 목록(고정 id)과 연결 대상 API(투영 흉내)를 더해 답한다 */
 export function stubPlanningHub(shell: FakeShell) {
   const projects = readProjects(fakeProjects());
+  reviews = [];
   stubShellApi(shell, (call) => {
+    if (LINK_REVIEWS.test(call.path)) {
+      return replyLinkReviews(call.path, call.body);
+    }
     if (PLANNING_DOCUMENTS.test(call.path)) {
       return {
         body: {

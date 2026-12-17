@@ -3,6 +3,7 @@ import { useParams } from '@tanstack/react-router';
 import { type ReactNode, useMemo } from 'react';
 import type * as Y from 'yjs';
 import type { ScreenSource } from '@/editors/links';
+import { useSameScreenParts } from '@/features/planning-document/hooks/use-same-screen-parts';
 import { selectScreenParts } from '@/features/planning-document/lib/screen-source';
 import { usePlanningDocument } from '@/features/project';
 import { useCollabReader, useDocSelector } from '@/shared/collab';
@@ -18,7 +19,7 @@ interface ScreenPartsProps {
 
 /** 연결(부모)보다 먼저 문서 변경을 듣도록 자식에서 읽는다(StoryboardDocument와 같다) */
 function ScreenParts({ documentId, doc, synced, render }: ScreenPartsProps) {
-  const parts = useDocSelector(doc, selectScreenParts);
+  const parts = useSameScreenParts(useDocSelector(doc, selectScreenParts));
   const source = useMemo(
     () => (synced ? { documentId, ...parts } : null),
     [synced, documentId, parts],

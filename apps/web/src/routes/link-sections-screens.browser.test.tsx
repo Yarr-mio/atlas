@@ -11,6 +11,7 @@ import {
   addLink,
   linkList,
   requirementPanel,
+  setLinkReviews,
   stubPlanningHub,
 } from '@/editors/links/testing/planning-hub-api';
 import { useViewport } from '@/shared/testing/viewport';
@@ -89,5 +90,45 @@ describe('스토리보드 기능 필터 · 흐름을 거친 연결 (SB-3 · SB-6
           .getByText('FR-01 · 공고 저장'),
       )
       .toBeVisible();
+  });
+});
+
+describe('화면 패널 "바뀜" 배지 (TR-7 ② · W08-04와 맞물림)', () => {
+  useViewport(VIEWPORT);
+
+  it('CSV로 덮어쓴 정책 행과 이어진 화면 패널에 "바뀜"이 뜨고 `확인함`으로 지운다', async () => {
+    linkItems(store('screens'), {
+      source: ids.detail,
+      targetDocument: DOC.policy,
+      targetItem: ids.policyRow,
+    });
+    setLinkReviews([
+      {
+        linkIds: [crypto.randomUUID()],
+        itemKey: ids.detail,
+        reason: 'csv_overwrite',
+        changed: {
+          documentId: DOC.policy,
+          itemKey: ids.policyRow,
+          documentKind: 'policy',
+          kind: 'policy_row',
+          label: '회원 보관',
+          code: 'P-1',
+          deleted: false,
+        },
+      },
+    ]);
+    const { screen } = await renderAt(
+      `${BASE}/screens?view=canvas&anchor=${ids.detail}`,
+    );
+    const related = screen
+      .getByRole('complementary', { name: 'AL-02 공고 상세' })
+      .getByRole('region', { name: '관련 요구사항 · 정책' });
+    const changed = related.getByRole('list', { name: '바뀐 연결' });
+    await expect.element(changed.getByText('바뀜')).toBeVisible();
+    await changed
+      .getByRole('button', { name: 'P-1 · 회원 보관 바뀜 확인함' })
+      .click();
+    await expect.element(changed).not.toBeInTheDocument();
   });
 });

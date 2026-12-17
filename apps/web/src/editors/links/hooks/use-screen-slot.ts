@@ -11,9 +11,9 @@ import { useDocSelector } from '@/shared/collab';
 import { asUndoStep, type UndoOrigin } from '@/shared/undo';
 
 export interface ScreenSlotState {
-  /** 이 칸의 첫 연결. 없으면 null */
+  /** 이 칸에 보이는 연결: 그 종류로 나간 연결 중 마지막(가장 나중에 단 것). 없으면 null */
   readonly linked: SlotLink | null;
-  /** 칸을 그 대상으로 바꾼다(null이면 비운다). 앞 연결은 풀린다. ⌘Z 한 번 */
+  /** 칸을 그 대상으로 바꾼다(null이면 비운다). 칸에 보이던 연결만 풀고 연결 절로 단 다른 연결은 둔다. ⌘Z 한 번 */
   readonly choose: (targetId: string | null) => void;
 }
 
@@ -42,6 +42,7 @@ export function useScreenSlot({
     () => (source ? slotLinks(links, itemId, source, slot) : []),
     [links, itemId, source, slot],
   );
+  const shown = all.at(-1) ?? null;
   const choose = useCallback(
     (targetId: string | null) => {
       if (!source) {
@@ -54,10 +55,8 @@ export function useScreenSlot({
       });
       asUndoStep(undoOrigin, () =>
         doc.transact(() => {
-          for (const old of all) {
-            if (old.id !== targetId) {
-              unlinkItems(doc, pair(old.id), undoOrigin);
-            }
+          if (shown && shown.id !== targetId) {
+            unlinkItems(doc, pair(shown.id), undoOrigin);
           }
           if (targetId) {
             linkItems(doc, pair(targetId), undoOrigin);
@@ -65,7 +64,7 @@ export function useScreenSlot({
         }, undoOrigin),
       );
     },
-    [doc, undoOrigin, itemId, source, all],
+    [doc, undoOrigin, itemId, source, shown],
   );
-  return { linked: all[0] ?? null, choose };
+  return { linked: shown, choose };
 }

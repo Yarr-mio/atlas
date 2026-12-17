@@ -6,12 +6,14 @@ import { asUndoStep, type UndoOrigin } from '@/shared/undo';
 
 interface Pending {
   readonly ids: readonly string[];
-  readonly linkCount: number;
+  /** 끊길 연결 수. 확인하지 못했으면 null */
+  readonly linkCount: number | null;
   readonly done: () => void;
 }
 
 /**
  * 행 삭제(POL-13): 다른 항목과 이어진 행이 없으면 바로 지우고, 있으면 "연결 n개가 끊깁니다" 확인 뒤 지운다.
+ * 연결 수를 확인하지 못하면(들어온 연결 조회 실패) 바로 지우지 않고 그 사실을 알리는 확인을 거친다.
  * 지운 뒤 연결은 "삭제된 항목"이 되고 ⌘Z로 행과 함께 돌아온다. 지울 때마다 ⌘Z 한 번 단위
  */
 export function useRowDeleteConfirm(doc: Y.Doc, undoOrigin: UndoOrigin) {
@@ -43,6 +45,7 @@ export function useRowDeleteConfirm(doc: Y.Doc, undoOrigin: UndoOrigin) {
   }, [pending, remove]);
   return {
     request,
+    asking: pending !== null,
     linkCount: pending?.linkCount ?? null,
     cancel,
     confirm,

@@ -130,3 +130,29 @@ describe('연결된 정책 행 삭제 (AC-PE-05 · AC-PE-10 · POL-13)', () => {
     await expect.element(list.getByText('P-1 · 회원 보관')).toBeVisible();
   });
 });
+
+describe('연결 수를 확인하지 못할 때 (POL-13 · 리뷰 권함 ②)', () => {
+  useViewport(VIEWPORT);
+
+  it('들어온 연결 조회가 실패하면 바로 지우지 않고 "연결 수를 확인하지 못했습니다" 확인을 거친다', async () => {
+    const { screen } = await renderAt(`${BASE}/policy`);
+    const grid = screen.getByRole('grid', { name: '회원 표' });
+    await vi.waitFor(() => expect(rowCount(grid)).toHaveLength(2));
+    const fetchSpy = vi.mocked(globalThis.fetch);
+    const answer = fetchSpy.getMockImplementation();
+    fetchSpy.mockImplementation((input, init) =>
+      String(input instanceof Request ? input.url : input).includes('/incoming')
+        ? Promise.resolve(new Response(null, { status: 500 }))
+        : (answer?.(input, init) ?? Promise.reject(new Error('no stub'))),
+    );
+
+    await deleteRow(screen.locator, grid, '2행');
+    const dialog = screen.getByRole('dialog', { name: '정책 행 삭제' });
+    await expect
+      .element(dialog.getByText(/연결 수를 확인하지 못했습니다/))
+      .toBeVisible();
+    expect(rowCount(grid)).toHaveLength(2);
+    await dialog.getByRole('button', { name: '취소' }).click();
+    expect(rowCount(grid)).toHaveLength(2);
+  });
+});

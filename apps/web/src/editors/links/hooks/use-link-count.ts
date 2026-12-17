@@ -11,11 +11,12 @@ import { targetKey } from '@/editors/links/lib/link-rows';
 
 /**
  * 항목들을 지우면 끊길 연결 수(POL-13): 그 항목에서 나간 연결(이 문서) + 다른 항목에서 들어온 연결(서버 투영본).
- * 같은 두 항목 사이 양쪽 연결은 하나로 센다. 문서 화면 밖(연결 범위 · 쿼리 클라이언트 없음)이면 나간 연결만 센다
+ * 같은 두 항목 사이 양쪽 연결은 하나로 센다. 문서 화면 밖(연결 범위 · 쿼리 클라이언트 없음)이면 나간 연결만 센다.
+ * 들어온 연결을 확인하지 못하면 null(모른다)
  */
 export function useLinkCount(
   doc: Y.Doc,
-): (itemIds: readonly string[]) => Promise<number> {
+): (itemIds: readonly string[]) => Promise<number | null> {
   const scope = useLinkScope();
   const client = useContext(QueryClientContext);
   return useCallback(
@@ -34,7 +35,10 @@ export function useLinkCount(
             queryFn: () => fetchIncoming(scope, itemIds),
             staleTime: 0,
           })
-          .catch(() => []);
+          .catch(() => null);
+        if (!incoming) {
+          return null;
+        }
         for (const { target, source } of incoming) {
           pairs.add(
             `${target.itemKey}>${targetKey(source.documentId, source.itemKey)}`,
