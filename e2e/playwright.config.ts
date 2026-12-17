@@ -47,7 +47,7 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
-      command: `pnpm exec vite --port ${E2E.webPort} --strictPort`,
+      command: `pnpm exec vite build && pnpm exec vite preview --port ${E2E.webPort} --strictPort`,
       cwd: join(ROOT, 'apps/web'),
       url: E2E.webUrl,
       env: { API_DEV_TARGET: E2E.apiUrl },
