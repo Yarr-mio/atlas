@@ -1,4 +1,5 @@
-import { Bell, ChevronDown, Kanban, Search } from 'lucide-react';
+import { Bell, ChevronDown, Kanban } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { ProjectMenu } from '@/features/app-shell/components/ProjectMenu';
 import type { ShellScope } from '@/features/app-shell/lib/shell-scope';
 import { useBreadcrumb } from '@/features/app-shell/hooks/use-breadcrumb';
@@ -21,10 +22,11 @@ function Breadcrumb() {
   );
 }
 
-/** 이슈 메뉴(웨이브 13) · 검색(웨이브 8) · 종(웨이브 10)은 자리만 둔다. 접속자는 문서 화면이 TopBarPresence로 채운다 */
+/** 이슈 메뉴(웨이브 13) · 종(웨이브 10)은 자리만 둔다. 검색 입구는 라우트가 넣고, 접속자는 문서 화면이 TopBarPresence로 채운다 */
 function TopBarActions({
   presenceSlotRef,
-}: Pick<TopBarProps, 'presenceSlotRef'>) {
+  search,
+}: Pick<TopBarProps, 'presenceSlotRef' | 'search'>) {
   return (
     <>
       <Button
@@ -36,14 +38,7 @@ function TopBarActions({
       >
         이슈
       </Button>
-      <button
-        type="button"
-        disabled
-        className="flex h-8 w-65 items-center gap-2 rounded-control border border-border bg-surface px-3 text-body-sm text-text-placeholder disabled:cursor-not-allowed"
-      >
-        <Search aria-hidden className="size-4 text-icon-subtle" />
-        Atlas에서 검색 (⌘ K)
-      </button>
+      {search}
       <IconButton
         variant="ghost"
         size="sm"
@@ -60,10 +55,12 @@ export interface TopBarProps {
   scope: ShellScope;
   /** 접속자 자리 DOM을 받는다(TopBarPresence) */
   presenceSlotRef: (element: HTMLElement | null) => void;
+  /** 상단 바 검색 입구(⌘K, IA-6) */
+  search?: ReactNode;
 }
 
 /** Atlas/TopBar. 팀이 없으면 프로젝트 전환이 없다 */
-export function TopBar({ scope, presenceSlotRef }: TopBarProps) {
+export function TopBar({ scope, presenceSlotRef, search }: TopBarProps) {
   const label = useSwitcherLabel(scope.project);
   return (
     <header className="flex h-13 shrink-0 items-center gap-3 border-b border-border-subtle bg-surface px-4">
@@ -76,7 +73,7 @@ export function TopBar({ scope, presenceSlotRef }: TopBarProps) {
         />
       )}
       <Breadcrumb />
-      <TopBarActions presenceSlotRef={presenceSlotRef} />
+      <TopBarActions presenceSlotRef={presenceSlotRef} search={search} />
     </header>
   );
 }

@@ -68,6 +68,8 @@ export const PolicyRowItem = DocItem.extend({
   type: z.literal(PolicyItemType.enum.policy_row),
   table: z.uuid(),
   rowHeight: Size.optional(),
+  /** CSV 덮어쓰기 표시(POL-10 · TR-7 ②). 덮어쓸 때마다 새 값이 되어 연결된 FR · 화면에 "바뀜"이 다시 뜬다 */
+  overwriteMark: z.uuid().optional(),
 });
 
 /** 병합 = 같은 표의 두 행 · 두 열이 감싸는 사각형. 가려진 셀 값은 그대로 둔다(POL-22) */

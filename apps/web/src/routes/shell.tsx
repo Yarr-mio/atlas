@@ -1,5 +1,6 @@
 import { createRoute } from '@tanstack/react-router';
 import { AppShell, useTeamlessProjectRoute } from '@/features/app-shell';
+import { SearchCommand } from '@/features/search';
 import { TeamlessUnviewableDocument } from '@/features/unviewable-document';
 import { authedRoute } from '@/routes/authed';
 
@@ -8,7 +9,7 @@ function ShellLayout() {
   return useTeamlessProjectRoute() ? (
     <TeamlessUnviewableDocument />
   ) : (
-    <AppShell />
+    <AppShell search={<SearchCommand />} />
   );
 }
 

@@ -26,3 +26,4 @@ export {
   type SlotLink,
   slotLinks,
 } from '@/editors/links/lib/screen-source';
+export { ANCHOR_KIND_LABEL } from '@/editors/links/lib/link-labels';

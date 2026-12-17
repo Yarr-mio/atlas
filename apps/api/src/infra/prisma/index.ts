@@ -3,6 +3,7 @@ export type { GlobalClient } from '@/infra/prisma/database.ts';
 export type { TenantClient } from '@/infra/prisma/tenant-client.ts';
 export { isUniqueViolation, onUniqueViolation } from '@/infra/prisma/errors.ts';
 export { lockUser } from '@/infra/prisma/row-lock.ts';
+export type { AnchorSearchRow } from '@/infra/prisma/anchor-search.ts';
 export { PrismaModule } from '@/infra/prisma/prisma.module.ts';
 export * from '@/infra/prisma/generated/enums.ts';
 export type {

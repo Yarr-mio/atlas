@@ -3,11 +3,13 @@ generator client {
   output              = "../src/infra/prisma/generated"
   moduleFormat        = "esm"
   importFileExtension = "ts"
-  previewFeatures     = ["partialIndexes"]
+  previewFeatures     = ["partialIndexes", "postgresqlExtensions"]
 }
 
 datasource db {
-  provider = "postgresql"
+  provider   = "postgresql"
+  /// ⌘K 검색(P-8)
+  extensions = [pg_trgm]
 }
 
 enum AuthProvider {
@@ -381,6 +383,8 @@ model Anchor {
   label       String     @default("")
   code        String?
   contentHash String     @map("content_hash")
+  /// "바뀜" 배지 판정 표시(TR-7 ②): 정책 행의 CSV 덮어쓰기 표시. content_hash와 달리 덮어쓸 때만 바뀐다
+  reviewMark  String?    @map("review_mark")
   deleted     Boolean    @default(false)
   updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -391,6 +395,8 @@ model Anchor {
 
   @@unique([workspaceId, id])
   @@unique([documentId, itemKey])
+  @@index([label(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([code(ops: raw("gin_trgm_ops"))], type: Gin)
   @@map("anchor")
 }
 
@@ -406,6 +412,8 @@ model Link {
   origin           LinkOrigin
   linkKey          String     @map("link_key") @db.Uuid
   acknowledgedHash String?    @map("acknowledged_hash")
+  /// "바뀜" 배지 확인값(TR-7 ②): `확인함` 때 정책 행의 review_mark. 같으면 배지가 없다
+  acknowledgedMark String?    @map("acknowledged_mark")
   updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)

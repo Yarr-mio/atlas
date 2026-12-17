@@ -1,6 +1,8 @@
 import {
   featuresOf,
   type FeatureSpecView,
+  policiesOf,
+  type PolicyUseView,
   reusableFeatures,
   type ScreenNodeView,
   type ScreenSpecView,
@@ -20,6 +22,7 @@ import { Button, cx, Menu, MenuItem } from '@/ui';
 interface FeatureItemProps {
   feature: FeatureSpecView;
   node: ScreenNodeView;
+  policies: readonly PolicyUseView[];
   expanded: boolean;
   fresh: boolean;
   onExpand: (expanded: boolean) => void;
@@ -29,6 +32,7 @@ interface FeatureItemProps {
 function FeatureItem({
   feature,
   node,
+  policies,
   expanded,
   fresh,
   onExpand,
@@ -57,6 +61,7 @@ function FeatureItem({
         <FeatureDetail
           feature={feature}
           node={node}
+          policies={policies}
           fresh={fresh}
           onBack={() => {
             onExpand(false);
@@ -125,6 +130,7 @@ export function FeatureList({ node, spec }: FeatureListProps) {
               key={feature.id}
               feature={feature}
               node={node}
+              policies={policiesOf(spec, feature.id)}
               expanded={expanded === feature.id}
               fresh={fresh === feature.id}
               onExpand={(on) => setExpanded(on ? feature.id : null)}

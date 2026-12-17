@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import type * as Y from 'yjs';
 import { AddLinkForm } from '@/editors/links/components/AddLinkForm';
 import { LinkList } from '@/editors/links/components/LinkList';
+import { ReviewNotices } from '@/editors/links/components/ReviewNotices';
 import { type LinkScope, useLinkScope } from '@/editors/links/hooks/link-scope';
 import { useIncomingLinks } from '@/editors/links/hooks/use-incoming-links';
 import { useItemLinks } from '@/editors/links/hooks/use-item-links';
@@ -28,8 +29,8 @@ const RETARGET_TITLE = '대상 바꾸기';
 type Picking = { readonly retarget: LinkView | null } | null;
 
 /**
- * 공통 연결 부품(TR-1): 한 항목의 연결 목록(항목마다 × 해제)과 `＋ 연결 추가`. 다른 항목에서 이 항목으로 단 연결도
- * 근거 행으로 함께 보인다(TR-3, 같은 상대로 나간 연결이 있으면 하나만). 편집기는 "어느 문서 · 어느 항목"만
+ * 공통 연결 부품(TR-1): 한 항목의 "바뀜" 배지(TR-7 ②) · 연결 목록(항목마다 × 해제)과 `＋ 연결 추가`. 다른 항목에서
+ * 이 항목으로 단 연결도 근거 행으로 함께 보인다(TR-3, 같은 상대로 나간 연결이 있으면 하나만). 편집기는 "어느 문서 · 어느 항목"만
  * 넘긴다. 문서 화면 밖(연결 범위가 없음)이면 그리지 않는다
  */
 export function ItemLinks({ doc, source, undoOrigin }: ItemLinksProps) {
@@ -74,6 +75,7 @@ function ScopedItemLinks({
   };
   return (
     <div className="flex flex-col">
+      <ReviewNotices scope={scope} source={source} />
       <LinkList
         rows={rows}
         incoming={incoming}
