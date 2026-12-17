@@ -1,0 +1,28 @@
+import type { LinkTarget } from '@polaris/schema';
+import { createContext, useContext } from 'react';
+
+/** 따라갈 곳: 문서 종류 · 항목 */
+export type LinkDestination = Pick<LinkTarget, 'documentKind' | 'itemKey'>;
+
+/** 연결 패널이 놓인 문서 · 프로젝트와 연결을 따라가는 길(TR-2). 문서 화면(features)이 내려 준다 */
+export interface LinkScope {
+  ws: string;
+  projectKey: string;
+  /** SSE projection 무효화 키(wsKeys.links). 받기 전이면 null */
+  projectId: string | null;
+  /** 패널이 놓인 문서. 같은 문서 항목으로 가는 연결의 대상 문서다 */
+  documentId: string;
+  /** 대상 항목을 여는 주소(새 탭 열기용) */
+  hrefOf: (destination: LinkDestination) => string;
+  /** 대상 문서로 가서 그 항목을 고른다 */
+  open: (destination: LinkDestination) => void;
+}
+
+const LinkScopeContext = createContext<LinkScope | null>(null);
+
+export const LinkScopeProvider = LinkScopeContext.Provider;
+
+/** 문서 화면 밖(단독 편집기 테스트 등)이면 null. 패널은 그때 그리지 않는다 */
+export function useLinkScope(): LinkScope | null {
+  return useContext(LinkScopeContext);
+}

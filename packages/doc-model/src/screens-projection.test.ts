@@ -7,6 +7,7 @@ import {
   updateScreenNode,
 } from './screens-commands.ts';
 import { add, BOX, content, setup } from './screens-test-fixture.ts';
+import { addScreenDescription } from './screens-description-commands.ts';
 import { setScreenNodeOrder } from './screens-tree-commands.ts';
 
 describe('화면 설계 투영 (저장 노트 "문서 타입별 데이터 위치")', () => {
@@ -30,9 +31,31 @@ describe('화면 설계 투영 (저장 노트 "문서 타입별 데이터 위치
     });
     expect(byKey.get(frameB)?.code).toBeNull();
     expect(byKey.get(button)).toMatchObject({
+      kind: 'screen_element',
       label: '상세 보기 버튼',
       code: null,
     });
+  });
+
+  it('디스크립션은 설명 핀 anchor고 이름은 제목(비면 본문)이다', () => {
+    const { doc, button } = setup();
+    const titled = addScreenDescription(doc, button, {
+      title: '저장 선택',
+      body: '',
+    });
+    const untitled = addScreenDescription(doc, button, {
+      title: '',
+      body: '본문만',
+    });
+    const anchors = projectDocument(content(doc), 'screens').anchors;
+    const byKey = new Map(anchors.map((a) => [a.itemKey, a]));
+    expect(byKey.get(titled ?? '')).toMatchObject({
+      kind: 'description_pin',
+      label: '저장 선택',
+      code: null,
+      deleted: false,
+    });
+    expect(byKey.get(untitled ?? '')?.label).toBe('본문만');
   });
 
   it('위치 · 순서 · 디자인 속성은 내용 해시를 바꾸지 않고, 지우면 deleted다', () => {

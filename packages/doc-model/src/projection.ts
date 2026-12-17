@@ -108,12 +108,12 @@ export function anchorNameOf(item: Record<string, unknown>): {
 }
 
 function projectAnchor(
-  { itemKey, label, code, deleted, fields }: AnchorSourceItem,
+  { itemKey, label, code, deleted, fields, kind: own }: AnchorSourceItem,
   kind: AnchorKind,
 ): AnchorProjection {
   return {
     itemKey,
-    kind,
+    kind: own ?? kind,
     label,
     code,
     deleted,

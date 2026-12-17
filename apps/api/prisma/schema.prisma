@@ -46,6 +46,8 @@ enum AnchorKind {
   flow_step
   screen
   section
+  screen_element
+  description_pin
 
   @@map("anchor_kind")
 }

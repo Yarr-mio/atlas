@@ -1,3 +1,5 @@
+import { PlanningKind } from '@polaris/schema';
+import { FollowLink } from '@/editors/links';
 import { RequirementPicker } from '@/editors/storyboard/components/RequirementPicker';
 import type { CardRequirement } from '@/editors/storyboard/lib/storyboard-cards';
 import { requirementLabel } from '@/editors/storyboard/lib/storyboard-types';
@@ -11,7 +13,7 @@ export interface CardFooterProps {
 
 /**
  * 카드 아래(SB-1): 이어진 요구사항 칩 · 기능 칩 자리 · `＋ 기능 연결`, 오른쪽에 개발 담당 · 개발 문서 상태 자리
- * (W12 전까지 "담당 없음 · 개발 문서 없음")
+ * (W12 전까지 "담당 없음 · 개발 문서 없음"). 요구사항 칩은 그 FR 주소로 가는 링크다(AC-PE-02 · TR-2)
  */
 export function CardFooter({
   frameId,
@@ -26,7 +28,15 @@ export function CardFooter({
       >
         {requirements.map(({ requirement }) => (
           <li key={requirement.id}>
-            <Badge tone="neutral">{requirementLabel(requirement)}</Badge>
+            <FollowLink
+              destination={{
+                documentKind: PlanningKind.enum.prd,
+                itemKey: requirement.id,
+              }}
+              className="rounded-full"
+            >
+              <Badge tone="neutral">{requirementLabel(requirement)}</Badge>
+            </FollowLink>
           </li>
         ))}
       </ul>

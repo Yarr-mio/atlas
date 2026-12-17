@@ -2,7 +2,7 @@ import {
   addScreenDescription,
   addScreenNode,
   type AddScreenNodeInput,
-  linkScreen,
+  linkItems,
 } from '@polaris/doc-model';
 import type * as Y from 'yjs';
 import type {
@@ -93,12 +93,12 @@ export function seedStoryboard(doc: Y.Doc) {
     '공고를 연다',
   );
   const save = describe(doc, saveButton, '저장 선택');
-  linkScreen(doc, {
+  linkItems(doc, {
     source: detail,
     targetDocument: PRD_DOCUMENT,
     targetItem: FR_SAVE.id,
   });
-  linkScreen(doc, {
+  linkItems(doc, {
     source: listButton,
     targetDocument: PRD_DOCUMENT,
     targetItem: FR_REOPEN.id,

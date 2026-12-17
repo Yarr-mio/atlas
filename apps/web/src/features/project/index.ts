@@ -7,5 +7,6 @@ export type { ProjectSettingsPageProps } from '@/features/project/components/Pro
 export {
   usePlanningDocument,
   usePlanningDocuments,
+  useProject,
   useProjects,
 } from '@/features/project/hooks/use-projects';

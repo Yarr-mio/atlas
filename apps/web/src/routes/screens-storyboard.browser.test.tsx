@@ -173,6 +173,50 @@ describe('화면 설계 스토리보드 → 디자인 캔버스 (AC-PE-02 · SB-
       )
       .toEqual(['공고 상세']);
   });
+
+  it('요구사항 칩은 그 FR 주소(?anchor=)로 가는 링크다 (AC-PE-02 · TR-2)', async () => {
+    const { router, detail } = await openStoryboard();
+    await detail.getByRole('button', { name: '기능 연결' }).click();
+    await page
+      .getByRole('dialog', { name: '공고 상세 기능 연결' })
+      .getByRole('checkbox', { name: 'FR-02 · 상세 다시 열기' })
+      .click();
+    await userEvent.keyboard('{Escape}');
+    const chip = detail
+      .getByRole('list', { name: '연결된 기능 · 요구사항' })
+      .getByRole('link', { name: 'FR-02 · 상세 다시 열기' });
+    await expect
+      .element(chip)
+      .toHaveAttribute(
+        'href',
+        expect.stringMatching(/\/w\/polaris\/p\/ATLAS\/planning\/prd\?anchor=/),
+      );
+    await chip.click();
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe('/w/polaris/p/ATLAS/planning/prd');
+  });
+});
+
+describe('항목 주소로 화면 설계 열기 (C-6 · TR-2 · ?anchor=)', () => {
+  useViewport(VIEWPORT);
+
+  it('?anchor=<화면>으로 가면 디자인 캔버스에서 그 화면을 고르고 주소에서 anchor를 뺀다', async () => {
+    const router = routerAt(`${SCREENS}?view=canvas`);
+    const screen = await render(<RouterProvider router={router} />);
+    await expect.element(screen.getByText('화면 2 · 레이어 6')).toBeVisible();
+    const frame = [
+      ...screen.container.querySelectorAll<HTMLElement>('.react-flow__node'),
+    ].find((node) => node.textContent?.includes('공고 상세'));
+    const nodeId = frame?.dataset['id'] ?? '';
+    expect(nodeId).not.toBe('');
+
+    await router.navigate({ to: '.', search: { anchor: nodeId } });
+    await expect.element(framePanel(screen.locator)).toBeVisible();
+    await expect
+      .poll(() => router.state.location.search)
+      .toEqual({ view: 'canvas' });
+  });
 });
 
 describe('흐름 단계 주소로 연결 명세 열기 (SP-11 · ?spec=)', () => {

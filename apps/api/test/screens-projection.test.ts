@@ -122,7 +122,7 @@ describe('화면 설계 저장 (W06-01)', () => {
       },
       {
         itemKey: button,
-        kind: 'screen',
+        kind: 'screen_element',
         label: '공고 저장 버튼',
         code: null,
         deleted: false,
