@@ -2,6 +2,7 @@ import {
   addFeatureSpec,
   addPolicyRow,
   addPolicyTable,
+  addPolicyUse,
   COMMON_POLICY_TABLE_TITLE,
   ensureSchemaVersion,
   policiesOf,
@@ -156,8 +157,16 @@ describe('연결 명세 공통 정책 (SP-6 · SP-9 · AC-PE-12 · 13)', () => {
       .not.toBeInTheDocument();
   });
 
-  it('정책 정의표를 열지 않은 곳에서는 `정책 추가`가 꺼진다', async () => {
-    const { screen, seeded } = await renderCollabDesignCanvas(seedPanelDoc);
+  it('정책 정의표를 열지 않은 곳에서는 참조 내용 대신 안내가 보이고 `정책 추가`가 꺼진다', async () => {
+    const { screen, seeded } = await renderCollabDesignCanvas((doc) => {
+      const base = seedPanelDoc(doc);
+      addPolicyUse(doc, base.button, {
+        policyDocument: POLICY_DOCUMENT,
+        policyRow: crypto.randomUUID(),
+        seen: '{}',
+      });
+      return base;
+    });
     const scope = screen.getByTestId('a');
     await waitForNode(scope.element(), seeded.button);
     await pick(scope, seeded.button, {
@@ -168,5 +177,12 @@ describe('연결 명세 공통 정책 (SP-6 · SP-9 · AC-PE-12 · 13)', () => {
     await expect
       .element(spec.getByRole('button', { name: '정책 추가' }))
       .toBeDisabled();
+    await expect
+      .element(
+        spec.getByText(
+          '정책 정의표를 열지 않아 공통 정책 내용을 볼 수 없습니다.',
+        ),
+      )
+      .toBeVisible();
   });
 });
