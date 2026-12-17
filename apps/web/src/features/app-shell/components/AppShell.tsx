@@ -1,5 +1,5 @@
 import { Outlet, useNavigate, useRouter } from '@tanstack/react-router';
-import { useCallback, useState } from 'react';
+import { type ReactNode, useCallback, useState } from 'react';
 import {
   HideRouteScopeProvider,
   useVisibleRouteScope,
@@ -24,7 +24,12 @@ function useTeamEvents(ws: string | undefined) {
 }
 
 /** 앱 틀: 사이드바 · 상단 바 · 본문(IA-1). 프로젝트 화면과 프로젝트 밖 화면(B01 · 팀 설정 · 개인 설정)이 함께 쓴다 */
-export function AppShell() {
+export interface AppShellProps {
+  /** 상단 바 검색 입구(⌘K). 검색 기능을 라우트가 끼운다 */
+  search?: ReactNode;
+}
+
+export function AppShell({ search }: AppShellProps) {
   const { route, hide } = useVisibleRouteScope();
   const { scope, forget } = useShellScope(route);
   useTeamEvents(scope.workspace?.slug);
@@ -48,7 +53,11 @@ export function AppShell() {
         />
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar scope={scope} presenceSlotRef={setPresenceSlot} />
+        <TopBar
+          scope={scope}
+          presenceSlotRef={setPresenceSlot}
+          search={search}
+        />
         <main className="min-h-0 flex-1 overflow-auto">
           <ForgetProjectProvider value={forget}>
             <HideRouteScopeProvider value={hide}>

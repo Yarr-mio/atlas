@@ -8,3 +8,4 @@ export {
   LinkScopeProvider,
 } from '@/editors/links/hooks/link-scope';
 export type { FollowRequest } from '@/editors/links/lib/follow-request';
+export { ANCHOR_KIND_LABEL } from '@/editors/links/lib/link-labels';
