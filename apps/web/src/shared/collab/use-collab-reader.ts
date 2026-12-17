@@ -9,8 +9,9 @@ export interface CollabReader {
 }
 
 /**
- * 다른 문서를 읽기만 하려고 연결한다. 접속자로 알리지 않아 그 문서의 "함께 보는 팀원"에 보이지 않는다.
- * 읽기는 useDocSelector. 서버에는 쓰기 가능한 보통 연결이라(읽기 전용은 이 훅의 약속일 뿐) 이 doc에 쓰지 않는다
+ * 다른 문서를 곁에서 열어 둔다. 접속자로 알리지 않아 그 문서의 "함께 보는 팀원"에 보이지 않는다.
+ * 읽기는 useDocSelector. 서버에는 쓰기 가능한 보통 연결이다. 쓰기는 doc-model 명령으로 꼭 필요한 곳만 한다
+ * (화면 설계 `정책 추가`의 새 정책 행, SP-6)
  */
 export function useCollabReader(
   documentId: string,

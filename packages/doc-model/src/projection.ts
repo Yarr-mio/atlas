@@ -39,6 +39,8 @@ export interface AnchorProjection {
   deleted: boolean;
   /** content_hash 입력: 순서 · 삭제를 뺀 칸을 키 순으로 정규화한 JSON(같은 내용이면 같은 값) */
   content: string;
+  /** "바뀜" 배지 판정 표시(TR-7 ②). content_hash와 달리 CSV 덮어쓰기에만 바뀐다 */
+  reviewMark: string | null;
 }
 
 export interface LinkProjection extends DocLink {
@@ -61,6 +63,7 @@ function projectPrdSections(prd: PrdContent | undefined): AnchorProjection[] {
     code: null,
     deleted: false,
     content: canonicalJson(section),
+    reviewMark: null,
   }));
 }
 
@@ -108,7 +111,15 @@ export function anchorNameOf(item: Record<string, unknown>): {
 }
 
 function projectAnchor(
-  { itemKey, label, code, deleted, fields, kind: own }: AnchorSourceItem,
+  {
+    itemKey,
+    label,
+    code,
+    deleted,
+    fields,
+    kind: own,
+    reviewMark,
+  }: AnchorSourceItem,
   kind: AnchorKind,
 ): AnchorProjection {
   return {
@@ -118,6 +129,7 @@ function projectAnchor(
     code,
     deleted,
     content: canonicalJson(fields),
+    reviewMark: reviewMark ?? null,
   };
 }
 

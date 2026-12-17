@@ -3,13 +3,14 @@ import { DocItem } from './document.ts';
 
 /**
  * 연결 명세(명세 10절) 항목 종류. 레이어 노드가 아니라 화면 설계 문서 안에서 노드 · 디스크립션에 붙는다.
- * 공통 정책(SP-6 · 9)과 흐름 단계 연결은 W08 몫이라 아직 없다
+ * policy_use는 공통 정책 참조(SP-6 · SP-9)
  */
 export const ScreenSpecType = z.enum([
   'screen_state',
   'feature_spec',
   'feature_use',
   'acceptance_criterion',
+  'policy_use',
 ]);
 export type ScreenSpecType = z.infer<typeof ScreenSpecType>;
 
@@ -82,11 +83,28 @@ export const AcceptanceItem = DocItem.extend({
   ...AcceptanceFields.shape,
 });
 
+/** 공통 정책 참조의 확인값(seen) 모양: 정책 행의 열 id → 평문 */
+export const PolicyUseSeen = z.record(z.string(), z.string());
+export type PolicyUseSeen = z.infer<typeof PolicyUseSeen>;
+
+/**
+ * 공통 정책 참조(SP-6 · SP-9): 화면 · 요소 · 기능 명세(owner)가 정책 정의표의 행을 가리킨다. 원본은 그 행이다(DEC-06).
+ * seen은 마지막으로 확인한 행 내용(정규화 JSON). 지금 행과 다르면 "변경 확인 필요"
+ */
+export const PolicyUseItem = DocItem.extend({
+  type: z.literal(ScreenSpecType.enum.policy_use),
+  owner: z.uuid(),
+  policyDocument: z.uuid(),
+  policyRow: z.uuid(),
+  seen: z.string(),
+});
+
 export const ScreenSpecItem = z.discriminatedUnion('type', [
   ScreenStateItem,
   FeatureSpecItem,
   FeatureUseItem,
   AcceptanceItem,
+  PolicyUseItem,
 ]);
 export type ScreenSpecItem = z.infer<typeof ScreenSpecItem>;
 

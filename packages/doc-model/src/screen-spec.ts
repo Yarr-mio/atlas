@@ -29,6 +29,9 @@ export const ScreenSpecKey = {
   Kind: 'kind',
   Feature: 'feature',
   Target: 'target',
+  PolicyDocument: 'policyDocument',
+  PolicyRow: 'policyRow',
+  Seen: 'seen',
 } as const;
 
 /** 화면 상태 종류 이름(SP-2) */
@@ -72,11 +75,22 @@ export interface FeatureSpecView extends FeatureSpecFields {
   readonly criteria: readonly AcceptanceView[];
 }
 
+/** 공통 정책 참조(SP-6): 화면 · 요소 · 기능 명세(owner) → 정책 정의표 행 */
+export interface PolicyUseView {
+  readonly id: string;
+  readonly owner: string;
+  readonly policyDocument: string;
+  readonly policyRow: string;
+  /** 마지막으로 확인한 행 내용(SP-9) */
+  readonly seen: string;
+}
+
 /** 화면 설계 문서 한 장의 연결 명세 */
 export interface ScreenSpecView {
   readonly states: readonly ScreenStateView[];
   readonly features: readonly FeatureSpecView[];
   readonly uses: readonly FeatureUseView[];
+  readonly policies: readonly PolicyUseView[];
 }
 
 /** 연결 명세 항목 종류. 다른 항목이면 undefined */
@@ -142,6 +156,19 @@ function uniqueUses(uses: readonly FeatureUseView[]): FeatureUseView[] {
   });
 }
 
+/** (owner, 정책 행)마다 가장 앞(pos)의 참조 하나만 남긴다(동시에 같은 행을 단 경우) */
+function uniquePolicies(policies: readonly PolicyUseView[]): PolicyUseView[] {
+  const seen = new Set<string>();
+  return policies.filter((policy) => {
+    const pair = JSON.stringify([policy.owner, policy.policyRow]);
+    if (seen.has(pair)) {
+      return false;
+    }
+    seen.add(pair);
+    return true;
+  });
+}
+
 /**
  * 연결 명세를 읽는다. 지운 화면 · 요소 · 디스크립션에 붙은 상태 · 기능 연결은 뺀다(⌘Z로 대상을 살리면 다시 보인다).
  * 기능 명세 자체는 쓰이는 곳이 없어도 남아 `기존 기능 연결`로 다시 쓸 수 있다
@@ -187,7 +214,17 @@ export function screenSpecOf(
       criteria: criteria.filter((criterion) => criterion.feature === id),
     }),
   );
-  return { states, features, uses };
+  const policyOwners = new Set([...liveTargets, ...featureIds]);
+  const policies = uniquePolicies(
+    list(ScreenSpecType.enum.policy_use).map(({ id, item }) => ({
+      id,
+      owner: textAt(item, ScreenSpecKey.Owner),
+      policyDocument: textAt(item, ScreenSpecKey.PolicyDocument),
+      policyRow: textAt(item, ScreenSpecKey.PolicyRow),
+      seen: textAt(item, ScreenSpecKey.Seen),
+    })),
+  ).filter((policy) => policyOwners.has(policy.owner));
+  return { states, features, uses, policies };
 }
 
 /** 문서의 연결 명세(useDocSelector용) */
@@ -222,4 +259,12 @@ export function reusableFeatures(
 ): FeatureSpecView[] {
   const linked = new Set(featuresOf(spec, target).map((feature) => feature.id));
   return spec.features.filter((feature) => !linked.has(feature.id));
+}
+
+/** 그 화면 · 요소 · 기능 명세가 참조하는 공통 정책(단 순서) */
+export function policiesOf(
+  spec: ScreenSpecView,
+  owner: string,
+): PolicyUseView[] {
+  return spec.policies.filter((policy) => policy.owner === owner);
 }

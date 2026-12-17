@@ -6,6 +6,7 @@ import type {
   AnchorRow,
   DocumentRef,
 } from '@/modules/projection/anchor-sync.ts';
+import { initialAcknowledgedMark } from '@/modules/projection/link-status.ts';
 import { diffRows, rowsByKey } from '@/modules/projection/row-diff.ts';
 
 type TargetKey = `${string}:${string}`;
@@ -43,8 +44,10 @@ async function resolveTargets(
       id: true,
       documentId: true,
       itemKey: true,
+      kind: true,
       label: true,
       contentHash: true,
+      reviewMark: true,
       deleted: true,
     },
   });
@@ -62,6 +65,7 @@ type LinkRowData = Pick<
   | 'targetLabel'
   | 'kind'
   | 'acknowledgedHash'
+  | 'acknowledgedMark'
 >;
 
 /** 확인값: Y.Doc 값 → 같은 대상의 이전 투영값 → 처음 투영할 때의 대상 해시 */
@@ -79,6 +83,18 @@ function acknowledgedHashOf(
   return target?.contentHash ?? null;
 }
 
+/** "바뀜" 확인값(TR-7 ②): 같은 대상의 이전 투영값 → 처음 투영할 때의 정책 행 덮어쓰기 표시 */
+function acknowledgedMarkOf(
+  source: AnchorRow,
+  target: AnchorRow | null,
+  old: Link | undefined,
+): string | null {
+  if (old && old.targetAnchorId === target?.id) {
+    return old.acknowledgedMark;
+  }
+  return initialAcknowledgedMark(source, target);
+}
+
 function linkRow(
   link: LinkProjection,
   source: AnchorRow,
@@ -92,6 +108,7 @@ function linkRow(
     targetLabel: target?.label ?? old?.targetLabel ?? '',
     kind: link.kind,
     acknowledgedHash: acknowledgedHashOf(link, target, old),
+    acknowledgedMark: acknowledgedMarkOf(source, target, old),
   };
 }
 

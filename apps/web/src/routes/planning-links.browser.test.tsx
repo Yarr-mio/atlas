@@ -10,6 +10,7 @@ import { userEvent } from 'vitest/browser';
 import type * as Y from 'yjs';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import { stubShellApi } from '@/shared/testing/fake-shell';
+import { HttpStatus } from '@/shared/api-client';
 import { HttpMethod } from '@/shared/testing/stub-api';
 import { OWNER_SHELL, renderAt } from '@/routes/testing/render-route';
 
@@ -129,14 +130,36 @@ function replyLinkTargets(path: string, body: unknown) {
 
 const projects = readProjects(fakeProjects());
 
+const LINK_REVIEWS = /\/link-reviews(\/acknowledge)?/;
+/** 서버 "바뀜" 판정 흉내: 덮어쓴 정책 행 → FR-01 배지 하나, 확인하면 사라진다 */
+const reviews = { pending: false };
+const REVIEW = {
+  linkIds: ['00000000-0000-4000-8000-0000000000dd'],
+  itemKey: FR_1,
+  reason: 'csv_overwrite',
+  changed: POLICY,
+};
+
+function replyLinkReviews(path: string) {
+  if (LINK_REVIEWS.exec(path)?.[1]) {
+    reviews.pending = false;
+    return { status: HttpStatus.NoContent };
+  }
+  return { body: { items: reviews.pending ? [REVIEW] : [] } };
+}
+
 beforeEach(() => {
   collab.docs.clear();
-  stubShellApi(OWNER_SHELL, (call) =>
-    LINK_TARGETS.test(call.path) &&
-    (call.method === HttpMethod.Get || call.method === HttpMethod.Post)
+  reviews.pending = false;
+  stubShellApi(OWNER_SHELL, (call) => {
+    if (LINK_REVIEWS.test(call.path)) {
+      return replyLinkReviews(call.path);
+    }
+    return LINK_TARGETS.test(call.path) &&
+      (call.method === HttpMethod.Get || call.method === HttpMethod.Post)
       ? replyLinkTargets(call.path, call.body)
-      : projects(call),
-  );
+      : projects(call);
+  });
 });
 
 const PRD = '/w/polaris/p/ATLAS/planning/prd';
@@ -291,5 +314,20 @@ describe('삭제된 대상 (AC-PE-10 · TR-5)', () => {
       .element(list.getByRole('link', { name: 'REQ-SV-011 · 회원 보관' }))
       .toBeVisible();
     await expect.element(list.getByText('삭제된 항목')).not.toBeInTheDocument();
+  });
+});
+
+describe('CSV 덮어쓰기 "바뀜" 배지 (TR-7 ② · POL-10 · AC-PE-15)', () => {
+  it('덮어쓴 정책 행에 연결된 FR에 "바뀜"이 뜨고 `확인함`으로 지운다', async () => {
+    reviews.pending = true;
+    const { panel } = await openFr1();
+    const changed = panel.getByRole('list', { name: '바뀐 연결' });
+    await expect.element(changed.getByText('바뀜')).toBeVisible();
+    await expect
+      .element(changed.getByRole('link', { name: /REQ-SV-011/ }))
+      .toBeVisible();
+    await changed.getByRole('button', { name: /바뀜 확인함/ }).click();
+    await expect.element(changed).not.toBeInTheDocument();
+    expect(reviews.pending).toBe(false);
   });
 });

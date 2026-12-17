@@ -212,6 +212,7 @@ describe('정책 정의표 문서 모델', () => {
         label: '가입 조건',
         code: 'REQ-01',
         deleted: false,
+        reviewMark: null,
       },
       {
         itemKey: rowIds[1],
@@ -219,6 +220,7 @@ describe('정책 정의표 문서 모델', () => {
         label: '',
         code: null,
         deleted: true,
+        reviewMark: null,
       },
     ]);
     setPolicyRowHeight(doc, rowIds[0]!, 80);

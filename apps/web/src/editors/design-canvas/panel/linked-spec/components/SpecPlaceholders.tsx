@@ -3,7 +3,7 @@ import {
   type ScreenNodeView,
   type ScreenSpecView,
 } from '@polaris/doc-model';
-import { ChevronRight, Plus } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useDescriptionsContext } from '@/editors/design-canvas/descriptions';
 import {
   SpecEmpty,
@@ -11,7 +11,6 @@ import {
 } from '@/editors/design-canvas/panel/linked-spec/components/SpecGroup';
 import { descriptionLabel } from '@/editors/design-canvas/panel/linked-spec/lib/spec-targets';
 import { UNNAMED_FEATURE } from '@/editors/design-canvas/panel/linked-spec/lib/spec-labels';
-import { Button } from '@/ui';
 
 interface TraceProps {
   node: ScreenNodeView;
@@ -65,23 +64,5 @@ export function TraceSection(props: TraceProps) {
         </SpecGroup>
       </div>
     </details>
-  );
-}
-
-/** 공통 정책 목록 · `정책 추가`(SP-6 · SP+1) 자리. W08이 정책 정의표 행 참조로 채운다 */
-export function PolicySection() {
-  return (
-    <SpecGroup title="공통 정책">
-      <SpecEmpty>적용된 공통 정책이 없습니다.</SpecEmpty>
-      <Button
-        variant="ghost"
-        size="sm"
-        leadingIcon={<Plus />}
-        disabled
-        className="self-start"
-      >
-        정책 추가
-      </Button>
-    </SpecGroup>
   );
 }

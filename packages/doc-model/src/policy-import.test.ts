@@ -10,6 +10,7 @@ import {
   selectPolicyTableTitles,
 } from './policy-selectors.ts';
 import { newDoc, setup, table } from './policy-test-fixture.ts';
+import { projectDocument } from './projection.ts';
 import { itemsOf } from './structure.ts';
 
 const ORIGIN = {};
@@ -119,6 +120,39 @@ describe('정책 CSV 가져오기 명령(POL-10)', () => {
 
     undo.undo();
     expect(table(doc, tableId)).toEqual(before);
+  });
+
+  it('덮어쓴 행에만 덮어쓰기 표시(reviewMark)가 투영되고, 같은 글로 다시 덮어써도 표시가 새로 바뀐다(TR-7 ②)', () => {
+    const { doc, tableId, rowIds } = withCodes();
+    const marks = () => {
+      const check = checkDocument(doc, 'policy');
+      if (!check.ok) {
+        throw new Error(check.paths.join(','));
+      }
+      const anchors = projectDocument(check.content, 'policy').anchors;
+      return rowIds.map(
+        (id) => anchors.find((anchor) => anchor.itemKey === id)?.reviewMark,
+      );
+    };
+    const overwrite = () =>
+      importPolicyCsv(doc, {
+        target: { tableId },
+        source: {
+          header: [],
+          rows: [
+            ['A-1', '가입'],
+            ['A-2', '탈퇴'],
+          ],
+        },
+        overwrite: new Set([0]),
+      });
+    expect(marks()).toEqual([null, null, null]);
+    overwrite();
+    const [first, ...rest] = marks();
+    expect(first).toEqual(expect.any(String));
+    expect(rest).toEqual([null, null]);
+    overwrite();
+    expect(marks()[0]).not.toBe(first);
   });
 
   it('덮어쓰기는 CSV 열의 칸만 바꾸고 빈 값은 지운다', () => {

@@ -37,7 +37,7 @@ export interface PolicyImportInput {
 export interface PolicyImportResult {
   readonly tableId: string;
   readonly addedRowIds: readonly string[];
-  /** 덮어쓴 행. W08-04가 연결된 FR · 화면에 "재검토 필요"를 띄울 때 쓴다(DEC-07) */
+  /** 덮어쓴 행. 행마다 새 덮어쓰기 표시가 붙어 연결된 FR · 화면에 "바뀜"이 뜬다(DEC-07 · TR-7 ②) */
   readonly overwrittenRowIds: readonly string[];
 }
 
@@ -94,6 +94,14 @@ function writeRowCells(
   });
 }
 
+/** 덮어쓴 행에 새 표시를 단다. 같은 글로 덮어써도 연결된 FR · 화면에 "바뀜"이 뜬다(TR-7 ②) */
+function markOverwritten(doc: Y.Doc, rowId: string): void {
+  liveOfType(doc, rowId, PolicyItemType.enum.policy_row)?.set(
+    PolicyKey.OverwriteMark,
+    crypto.randomUUID(),
+  );
+}
+
 /**
  * CSV를 표에 가져온다(POL-10). 새 행은 표 끝에 더하고, 코드 겹침 행은 overwrite에 든 것만 덮어쓴다.
  * 잘못된 행은 건너뛴다. 실행 취소 한 번에 묶인다. 표가 없거나 행 한도(POL-6)를 넘으면 쓰지 않고 null
@@ -132,6 +140,7 @@ export function importPolicyCsv(
         input.overwrite.has(index)
       ) {
         writeRowCells(doc, status.rowId, columnIds.slice(0, width), values);
+        markOverwritten(doc, status.rowId);
         overwritten.push(status.rowId);
       }
     });

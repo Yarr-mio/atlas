@@ -4,6 +4,10 @@ import { render } from 'vitest-browser-react';
 import type * as Y from 'yjs';
 import { DesignCanvasEditor } from '@/editors/design-canvas/components/DesignCanvasEditor';
 import type { CanvasFocus } from '@/editors/design-canvas/lib/canvas-focus';
+import {
+  type PolicySource,
+  PolicySourceContext,
+} from '@/editors/design-canvas/panel/linked-spec';
 import type { AssetTarget } from '@/shared/asset-upload';
 import { CollabAwarenessProvider, useCollabDocument } from '@/shared/collab';
 import { useDocUndo } from '@/shared/undo';
@@ -22,6 +26,8 @@ export interface RenderCollabDesignCanvasOptions {
   assets?: AssetTarget;
   /** 문서 화면 자리 크기. 없으면 PAGE_BOX */
   box?: PageBox;
+  /** 함께 연 정책 정의표(공통 정책 테스트, SP-6 · SP-9) */
+  policy?: PolicySource;
 }
 
 export interface CollabDesignCanvasPageProps {
@@ -33,6 +39,7 @@ export interface CollabDesignCanvasPageProps {
   box?: PageBox;
   /** 캔버스 열기 요청(SP-11 연결 명세 테스트) */
   focus?: CanvasFocus;
+  policy?: PolicySource;
 }
 
 /**
@@ -46,6 +53,7 @@ export function CollabDesignCanvasPage({
   assets,
   box = PAGE_BOX,
   focus,
+  policy,
 }: CollabDesignCanvasPageProps) {
   const { doc, connection, awareness } = useCollabDocument(
     documentId,
@@ -63,12 +71,14 @@ export function CollabDesignCanvasPage({
     <div ref={scope} data-testid={label} style={box} className="flex">
       <PanelSlot>
         <CollabAwarenessProvider value={awareness}>
-          <DesignCanvasEditor
-            doc={doc}
-            undoOrigin={undoOrigin}
-            {...(focus ? { focus } : {})}
-            {...(assets ? { assets } : {})}
-          />
+          <PolicySourceContext value={policy ?? null}>
+            <DesignCanvasEditor
+              doc={doc}
+              undoOrigin={undoOrigin}
+              {...(focus ? { focus } : {})}
+              {...(assets ? { assets } : {})}
+            />
+          </PolicySourceContext>
         </CollabAwarenessProvider>
       </PanelSlot>
     </div>
@@ -82,7 +92,7 @@ export function CollabDesignCanvasPage({
 export async function renderCollabDesignCanvas<T>(
   seed: (doc: Y.Doc) => T,
   labels: readonly string[] = ['a'],
-  { assets, box }: RenderCollabDesignCanvasOptions = {},
+  { assets, box, policy }: RenderCollabDesignCanvasOptions = {},
 ) {
   const documentId = crypto.randomUUID();
   const opened = new Map<string, Y.Doc>();
@@ -96,6 +106,7 @@ export async function renderCollabDesignCanvas<T>(
           onSynced={(doc) => opened.set(label, doc)}
           {...(assets ? { assets } : {})}
           {...(box ? { box } : {})}
+          {...(policy ? { policy } : {})}
         />
       ))}
     </StrictMode>,
