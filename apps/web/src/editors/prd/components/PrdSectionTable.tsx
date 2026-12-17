@@ -35,6 +35,7 @@ export function PrdSectionTable({
         undoOrigin={undoOrigin}
         table={table}
         selectedId={isRequirement ? requirement.selectedId : null}
+        revealedId={isRequirement ? requirement.revealedId : null}
         onSelect={isRequirement ? requirement.select : undefined}
       />
       {table === PrdTableKey.enum.risks && (

@@ -1,19 +1,23 @@
 import type * as Y from 'yjs';
+import { ItemLinks } from '@/editors/links';
 import { selectRequirements } from '@/editors/prd/lib/prd-table-config';
 import { useDocSelector } from '@/shared/collab';
 import { RightPanel } from '@/shared/right-panel';
+import type { UndoOrigin } from '@/shared/undo';
 
 const NAME_SEPARATOR = ' · ';
 
 export interface RequirementLinksPanelProps {
   doc: Y.Doc;
+  undoOrigin: UndoOrigin;
   rowId: string;
   onClose: () => void;
 }
 
-/** 고른 요구사항의 "연결된 항목" 패널 자리(PRD-11 · C01-2). 목록 · `＋ 연결 추가`는 W08 */
+/** 고른 요구사항의 "연결된 항목" 패널(PRD-11 · C01-2): 공통 연결 부품(TR-1)을 FR 행에 붙인다 */
 export function RequirementLinksPanel({
   doc,
+  undoOrigin,
   rowId,
   onClose,
 }: RequirementLinksPanelProps) {
@@ -31,9 +35,7 @@ export function RequirementLinksPanel({
         <p className="text-caption text-text-tertiary">PRD 요구사항</p>
         <p className="text-body font-semibold">{name}</p>
       </div>
-      <p className="px-4 py-6 text-center text-body-sm text-text-tertiary">
-        연결된 항목이 없습니다
-      </p>
+      <ItemLinks doc={doc} source={rowId} undoOrigin={undoOrigin} />
     </RightPanel>
   );
 }

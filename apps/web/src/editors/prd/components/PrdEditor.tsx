@@ -3,6 +3,7 @@ import { ASSET_IMAGE_MIME_TYPES } from '@polaris/schema';
 import { useEffect } from 'react';
 import type * as Y from 'yjs';
 import { routeEditorWrites } from '@/editors/blocks';
+import type { FollowRequest } from '@/editors/links';
 import { PrdInfoTable } from '@/editors/prd/components/PrdInfoTable';
 import { PrdSectionList } from '@/editors/prd/components/PrdSectionList';
 import { PrdToc } from '@/editors/prd/components/PrdToc';
@@ -24,14 +25,16 @@ export interface PrdEditorProps {
   undoOrigin: UndoOrigin;
   /** 이미지를 올리고 받을 프로젝트 */
   assets: AssetTarget;
+  /** 연결 따라가기 · FR 주소로 고를 요구사항(TR-2 · C-6) */
+  follow?: FollowRequest;
 }
 
 /** PRD 한 장(PRD-1): 제목 → 문서 정보 표 → 목차 → 14개 절. 서버가 처음 불러올 때 채운 틀을 그린다 */
-export function PrdEditor({ doc, undoOrigin, assets }: PrdEditorProps) {
+export function PrdEditor({ doc, undoOrigin, assets, follow }: PrdEditorProps) {
   const sections = useDocSelector(doc, selectPrdSections);
   const { tools, fileInputRef, onPicked, message, clearMessage } =
     useImageInsert(assets);
-  const requirement = useRequirementSelection(doc);
+  const requirement = useRequirementSelection(doc, follow);
 
   useEffect(() => routeEditorWrites(doc, undoOrigin), [doc, undoOrigin]);
 
@@ -67,6 +70,7 @@ export function PrdEditor({ doc, undoOrigin, assets }: PrdEditorProps) {
       {requirement.selectedId && (
         <RequirementLinksPanel
           doc={doc}
+          undoOrigin={undoOrigin}
           rowId={requirement.selectedId}
           onClose={requirement.clear}
         />

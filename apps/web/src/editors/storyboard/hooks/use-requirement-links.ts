@@ -1,4 +1,4 @@
-import { linkScreen, unlinkScreen } from '@polaris/doc-model';
+import { linkItems, unlinkItems } from '@polaris/doc-model';
 import { useCallback } from 'react';
 import type * as Y from 'yjs';
 import { asUndoStep, type UndoOrigin } from '@/shared/undo';
@@ -11,7 +11,7 @@ export function useRequirementLinks(
 ) {
   const write = useCallback(
     (
-      command: typeof linkScreen | typeof unlinkScreen,
+      command: typeof linkItems | typeof unlinkItems,
       frameId: string,
       requirementId: string,
     ) => {
@@ -33,12 +33,12 @@ export function useRequirementLinks(
   );
   const link = useCallback(
     (frameId: string, requirementId: string) =>
-      write(linkScreen, frameId, requirementId),
+      write(linkItems, frameId, requirementId),
     [write],
   );
   const unlink = useCallback(
     (frameId: string, requirementId: string) =>
-      write(unlinkScreen, frameId, requirementId),
+      write(unlinkItems, frameId, requirementId),
     [write],
   );
   return { link, unlink };
