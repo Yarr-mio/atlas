@@ -17,6 +17,7 @@ import { useDocSelector } from '@/shared/collab';
 import { cx } from '@/ui';
 
 function TableCardBody({ table }: { table: PolicyTableView }) {
+  const { requestRowDelete } = usePolicyEditor();
   const state = useTableCardState(table);
   const { commands, selection, setEditing, setRenaming } = state;
   const { actions, remove } = selectionActions({
@@ -25,6 +26,7 @@ function TableCardBody({ table }: { table: PolicyTableView }) {
     commands,
     clear: selection.clear,
     rename: setRenaming,
+    deleteRows: requestRowDelete,
   });
   const addRow = () => {
     const rowId = commands.addRow();

@@ -9,13 +9,13 @@ export interface IaPanelProps {
   onClose: () => void;
 }
 
-/** 오른쪽 패널(IA-4 · IA-9). 캔버스를 덮지 않고 폭을 줄인다 */
+/** 오른쪽 패널(IA-4 · IA-9). 항목 패널 머리는 흐름 단계 패널처럼 "관련 요구사항 · 정책". 캔버스를 덮지 않고 폭을 줄인다 */
 export function IaPanel({ selectedId, onClose }: IaPanelProps) {
   const { nodeById, links } = useIaEditor();
   const node = selectedId === null ? undefined : nodeById.get(selectedId);
   if (node) {
     return (
-      <RightPanel title="항목 편집" onClose={onClose}>
+      <RightPanel title="관련 요구사항 · 정책" onClose={onClose}>
         <IaNodePanel node={node} />
       </RightPanel>
     );

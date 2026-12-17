@@ -7,7 +7,7 @@ import {
   selectIaSummary,
 } from '@polaris/doc-model';
 import { Monitor, Plus, Route } from 'lucide-react';
-import { type RefObject, useEffect, useMemo, useRef } from 'react';
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import type * as Y from 'yjs';
 import {
   Canvas,
@@ -28,12 +28,18 @@ import { IaZoomKeys } from '@/editors/ia/components/IaZoomKeys';
 import { useIaCanvas } from '@/editors/ia/hooks/use-ia-canvas';
 import { useIaEditing } from '@/editors/ia/hooks/use-ia-editing';
 import { useIaKeys } from '@/editors/ia/hooks/use-ia-keys';
+import { useIaScreenImport } from '@/editors/ia/hooks/use-ia-screen-import';
+import type { FollowRequest, ScreenSource } from '@/editors/links';
 import { useDocSelector } from '@/shared/collab';
 import type { UndoOrigin } from '@/shared/undo';
 
 export interface IaEditorProps {
   doc: Y.Doc;
   undoOrigin: UndoOrigin;
+  /** 같은 프로젝트 화면 설계의 화면(연결 화면 · 화면에서 가져오기). 없으면 두 기능을 끈다 */
+  screens?: ScreenSource | null;
+  /** 연결 따라가기로 고를 항목(TR-2) */
+  follow?: FollowRequest;
 }
 
 const renderNode = (id: string) => <IaNode id={id} />;
@@ -44,19 +50,21 @@ const countText = ({ nodeCount, linkCount }: IaSummary) =>
 interface ToolbarInput {
   onAdd: () => void;
   onLink: () => void;
+  /** 화면 설계를 읽지 못했으면 null(버튼을 끈다) */
+  onImport: (() => void) | null;
   linking: boolean;
 }
 
-/** 도구 모음(IA-T): 화면에서 가져오기(W08-03까지 꺼 둠) · 이동 연결 | ＋ 항목 */
-function useIaToolbar({ onAdd, onLink, linking }: ToolbarInput) {
+/** 도구 모음(IA-T): 화면에서 가져오기 · 이동 연결 | ＋ 항목 */
+function useIaToolbar({ onAdd, onLink, onImport, linking }: ToolbarInput) {
   return useMemo<CanvasToolbarProps>(
     () => ({
       actions: [
         {
           label: '화면에서 가져오기',
           icon: <Monitor />,
-          onClick: () => undefined,
-          disabled: true,
+          onClick: () => onImport?.(),
+          disabled: onImport === null,
         },
         {
           label: '이동 연결',
@@ -67,7 +75,7 @@ function useIaToolbar({ onAdd, onLink, linking }: ToolbarInput) {
       ],
       create: { label: '항목', icon: <Plus />, onClick: onAdd },
     }),
-    [onAdd, onLink, linking],
+    [onAdd, onLink, onImport, linking],
   );
 }
 
@@ -104,10 +112,15 @@ function useReveal(
   }, [viewRef, boxById, revealId, revealed]);
 }
 
+type IaContextBase = Omit<IaEditorValue, 'nameFocus' | 'actions'>;
+
 /** 편집기 문맥 값. 바뀐 칸이 있을 때만 새 값이다 */
-function useIaContext(value: IaEditorValue): IaEditorValue {
-  const { doc, undoOrigin, nodes, nodeById, boxById, links, empty } = value;
-  const { nameFocus, actions } = value;
+function useIaContext(
+  base: IaContextBase,
+  { nameFocus, actions }: Pick<IaEditorValue, 'nameFocus' | 'actions'>,
+): IaEditorValue {
+  const { doc, undoOrigin, nodes, nodeById, boxById, links, empty } = base;
+  const { screens } = base;
   return useMemo(
     () => ({
       doc,
@@ -119,6 +132,7 @@ function useIaContext(value: IaEditorValue): IaEditorValue {
       empty,
       nameFocus,
       actions,
+      screens,
     }),
     [
       doc,
@@ -130,14 +144,30 @@ function useIaContext(value: IaEditorValue): IaEditorValue {
       empty,
       nameFocus,
       actions,
+      screens,
     ],
   );
 }
 
+type IaEditing = ReturnType<typeof useIaEditing>;
+
+/** 연결을 따라 도착하면(TR-2) 그 항목을 고르고 보여 준다. 새 요청마다 한 번 */
+function useIaFollow(follow: FollowRequest | undefined, editing: IaEditing) {
+  const [handled, setHandled] = useState<FollowRequest>();
+  if (follow && follow !== handled) {
+    setHandled(follow);
+    editing.setSelectedId(follow.itemId);
+    editing.setRevealId(follow.itemId);
+  }
+}
+
 /** IA 편집기(IA-1~13 · IA-T): 공통 캔버스 위 자동 배치 계층도 · 이동 연결 · 오른쪽 패널 */
-export function IaEditor({ doc, undoOrigin }: IaEditorProps) {
+export function IaEditor(props: IaEditorProps) {
+  const { doc, undoOrigin, screens = null, follow } = props;
   const ia = useIaDocument(doc);
   const editing = useIaEditing({ doc, undoOrigin, nodeById: ia.nodeById });
+  useIaFollow(follow, editing);
+  const importScreens = useIaScreenImport(doc, undoOrigin, screens);
   const viewRef = useRef<CanvasView>(null);
   const scope = useRef<HTMLDivElement>(null);
   const canvas = useIaCanvas({
@@ -150,6 +180,7 @@ export function IaEditor({ doc, undoOrigin }: IaEditorProps) {
   const toolbar = useIaToolbar({
     onAdd: editing.addFromToolbar,
     onLink: editing.toggleLinking,
+    onImport: importScreens,
     linking: editing.linking !== null,
   });
   useIaKeys({
@@ -158,13 +189,7 @@ export function IaEditor({ doc, undoOrigin }: IaEditorProps) {
     onRename: editing.requestRename,
   });
   useReveal(viewRef, ia.boxById, editing.revealId, editing.revealed);
-  const context = useIaContext({
-    doc,
-    undoOrigin,
-    ...ia,
-    nameFocus: editing.nameFocus,
-    actions: editing.actions,
-  });
+  const context = useIaContext({ doc, undoOrigin, screens, ...ia }, editing);
   return (
     <IaEditorContext value={context}>
       <div ref={scope} className="relative h-full">

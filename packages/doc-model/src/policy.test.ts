@@ -15,7 +15,11 @@ import {
   movePolicyRow,
   setPolicyRowHeight,
 } from './policy-row-commands.ts';
-import { selectPolicySummary, selectPolicyTable } from './policy-selectors.ts';
+import {
+  selectPolicyRowName,
+  selectPolicySummary,
+  selectPolicyTable,
+} from './policy-selectors.ts';
 import {
   addPolicyRow,
   addPolicyTable,
@@ -142,6 +146,22 @@ describe('정책 정의표 문서 모델', () => {
     const view = table(doc, tableId);
     expect(view.rows.map((row) => row.id)).toEqual([rowIds[0]]);
     expect(view.merges).toEqual([]);
+  });
+
+  it('정책 행 이름은 정책 코드 · 정책명 칸이고, 지운 행은 없다(연결 패널 머리)', () => {
+    const { doc, tableId, rowIds } = setup(1);
+    const [codeColumn, nameColumn] = table(doc, tableId).columns.filter(
+      (column) => column.role !== undefined,
+    );
+    setPolicyCell(doc, { rowId: rowIds[0]!, columnId: codeColumn!.id }, 'P-1');
+    setPolicyCell(doc, { rowId: rowIds[0]!, columnId: nameColumn!.id }, '보관');
+    expect(selectPolicyRowName(doc, rowIds[0]!)).toEqual({
+      tableId,
+      code: 'P-1',
+      name: '보관',
+    });
+    deletePolicyRows(doc, [rowIds[0]!], ORIGIN);
+    expect(selectPolicyRowName(doc, rowIds[0]!)).toBeUndefined();
   });
 
   it('열은 최소 하나 남고, 더하기 · 이름 변경 · 이동이 된다(POL-23 · 24 · 25)', () => {

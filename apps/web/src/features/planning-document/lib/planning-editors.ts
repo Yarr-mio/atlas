@@ -11,7 +11,7 @@ import type { UndoOrigin } from '@/shared/undo';
 export interface PlanningEditorProps {
   doc: Y.Doc;
   undoOrigin: UndoOrigin;
-  /** 연결 따라가기 · 항목 주소로 고를 항목(TR-2 · C-6). 아직 받지 않는 편집기는 무시한다(W08-03) */
+  /** 연결 따라가기 · 항목 주소로 고를 항목(TR-2 · C-6) */
   follow?: FollowRequest;
 }
 
@@ -41,16 +41,16 @@ export const PLANNING_EDITORS: Partial<
     (module) => module.PrdDocument,
   ),
   ia: lazyEditor(
-    () => import('@/editors/ia'),
-    (module) => module.IaEditor,
+    () => import('@/features/planning-document/components/IaDocument'),
+    (module) => module.IaDocument,
   ),
   policy: lazyEditor(
     () => import('@/editors/policy'),
     (module) => module.PolicyEditor,
   ),
   flow: lazyEditor(
-    () => import('@/editors/flow'),
-    (module) => module.FlowEditor,
+    () => import('@/features/planning-document/components/FlowDocument'),
+    (module) => module.FlowDocument,
   ),
   screens: lazyEditor(
     () => import('@/features/planning-document/components/ScreensDocument'),

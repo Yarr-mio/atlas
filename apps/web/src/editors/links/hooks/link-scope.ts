@@ -26,3 +26,8 @@ export const LinkScopeProvider = LinkScopeContext.Provider;
 export function useLinkScope(): LinkScope | null {
   return useContext(LinkScopeContext);
 }
+
+/** 대상 항목으로 가는 동작(`화면 열기` 같은 버튼용). 문서 화면 밖이면 null(버튼을 끈다) */
+export function useFollow(): ((destination: LinkDestination) => void) | null {
+  return useLinkScope()?.open ?? null;
+}

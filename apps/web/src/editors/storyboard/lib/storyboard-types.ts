@@ -16,3 +16,16 @@ export interface RequirementSource {
 export function requirementLabel(requirement: StoryboardRequirement): string {
   return [requirement.code, requirement.title].filter(Boolean).join(' · ');
 }
+
+/** 흐름 단계 하나가 이은 항목(화면 설계 화면 · 요소, PRD 요구사항 …)의 id */
+export interface StoryboardFlowStep {
+  readonly targets: readonly string[];
+}
+
+/** 사용자 흐름 하나 = 스토리보드의 기능(SB-3 · SB-6). 단계가 이은 화면과 요구사항을 읽는다 */
+export interface StoryboardFlow {
+  readonly id: string;
+  /** "A · 공고 저장" */
+  readonly label: string;
+  readonly steps: readonly StoryboardFlowStep[];
+}

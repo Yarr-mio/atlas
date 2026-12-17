@@ -45,6 +45,17 @@ export function flowLetter(index: number): string {
 
 const posOf = (item: ItemMap): string => textAt(item, ItemKey.Pos);
 
+/** 흐름 이름 "A · 공고 저장"(FL-1 드롭다운 · 스토리보드 기능 필터) */
+export const flowLabel = (flow: Pick<FlowView, 'letter' | 'title'>): string =>
+  `${flow.letter} · ${flow.title}`;
+
+/** 흐름 안 항목(단계 · 연결선 · 텍스트 · 메모)이 든 흐름. 없거나 지웠으면 null(연결 따라가기, TR-2) */
+export function selectFlowOf(doc: Y.Doc, itemId: string): string | null {
+  const item = itemsOf(doc).get(itemId);
+  const flow = item && isLive(item) ? item.get(FlowKey.Flow) : null;
+  return typeof flow === 'string' ? flow : null;
+}
+
 /** 문서 안 흐름을 순서대로(FL-1 드롭다운) */
 export function selectFlows(doc: Y.Doc): FlowView[] {
   const flows: (Positioned & { item: ItemMap })[] = [];

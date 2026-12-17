@@ -5,6 +5,7 @@ import type {
 } from '@polaris/doc-model';
 import { createContext, useContext } from 'react';
 import type * as Y from 'yjs';
+import type { ScreenSource } from '@/editors/links';
 import type { UndoOrigin } from '@/shared/undo';
 
 /** 편집기 화면이 항목 · 패널에 내려 주는 동작 */
@@ -30,6 +31,8 @@ export interface IaEditorValue {
   /** 패널 이름 칸을 전체 선택할 때마다 바뀐다 */
   readonly nameFocus: number;
   readonly actions: IaEditorActions;
+  /** 같은 프로젝트 화면 설계의 화면(IA-2 · IA-4). 아직 못 읽었거나 문서 화면 밖이면 null */
+  readonly screens: ScreenSource | null;
 }
 
 export const IaEditorContext = createContext<IaEditorValue | null>(null);

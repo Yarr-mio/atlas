@@ -214,3 +214,41 @@ export function selectPolicyTableTitles(doc: Y.Doc): PolicyTableTitle[] {
   }
   return tables.sort(byPos).map(strip);
 }
+
+/** 살아 있는 정책 행의 이름(연결 패널 머리 · TR-1): 정책 코드 칸 · 정책명 칸 평문 */
+export interface PolicyRowName {
+  readonly tableId: string;
+  readonly code: string;
+  readonly name: string;
+}
+
+/** 정책 행 이름. 없거나 지운 행 · 표면 undefined */
+export function selectPolicyRowName(
+  doc: Y.Doc,
+  rowId: string,
+): PolicyRowName | undefined {
+  const row = itemsOf(doc).get(rowId);
+  const tableId = row?.get(PolicyKey.Table);
+  if (
+    !row ||
+    !isLive(row) ||
+    typeOf(row) !== PolicyItemType.enum.policy_row ||
+    typeof tableId !== 'string'
+  ) {
+    return undefined;
+  }
+  const table = selectPolicyTable(doc, tableId);
+  const view = table?.rows.find((candidate) => candidate.id === rowId);
+  if (!table || !view) {
+    return undefined;
+  }
+  const cellOf = (role: PolicyColumnRole) => {
+    const column = table.columns.find((candidate) => candidate.role === role);
+    return column ? (view.cells[column.id] ?? '') : '';
+  };
+  return {
+    tableId,
+    code: cellOf(PolicyColumnRole.enum.code),
+    name: cellOf(PolicyColumnRole.enum.name),
+  };
+}

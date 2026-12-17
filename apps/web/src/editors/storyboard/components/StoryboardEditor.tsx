@@ -19,7 +19,10 @@ import {
   filterCards,
   filterOptions,
 } from '@/editors/storyboard/lib/storyboard-filter';
-import type { RequirementSource } from '@/editors/storyboard/lib/storyboard-types';
+import type {
+  RequirementSource,
+  StoryboardFlow,
+} from '@/editors/storyboard/lib/storyboard-types';
 import type { AssetTarget } from '@/shared/asset-upload';
 import type { UndoOrigin } from '@/shared/undo';
 
@@ -30,6 +33,8 @@ export interface StoryboardEditorProps {
   assets?: AssetTarget;
   /** 이을 수 있는 PRD 요구사항. 아직 읽지 못했으면 null */
   requirements: RequirementSource | null;
+  /** 같은 프로젝트 사용자 흐름(기능 필터 · 흐름을 거친 연결, SB-3 · SB-6). 없으면 빈 목록 */
+  flows?: readonly StoryboardFlow[];
   /** 디자인 캔버스로 가서 할 일(SB-4 · 5 · 9) */
   onOpenCanvas: (focus: CanvasFocus) => void;
 }
@@ -48,16 +53,23 @@ function CardGrid({ cards }: { cards: readonly StoryboardCard[] }) {
 }
 
 /** 스토리보드 상태: 카드 · 필터 · 쓰기 */
+const NO_FLOWS: readonly StoryboardFlow[] = [];
+
 function useStoryboardEditor({
   doc,
   undoOrigin,
   assets,
   requirements,
+  flows = NO_FLOWS,
   onOpenCanvas,
 }: StoryboardEditorProps) {
-  const { nodes, descriptions, cards } = useStoryboard(doc, requirements);
+  const { nodes, descriptions, cards } = useStoryboard(
+    doc,
+    requirements,
+    flows,
+  );
   const [filter, setFilter] = useState(ALL_SCREENS);
-  const options = filterOptions(cards, requirements);
+  const options = filterOptions(cards, requirements, flows);
   const active = activeFilter(filter, options);
   const { link, unlink } = useRequirementLinks(
     doc,
