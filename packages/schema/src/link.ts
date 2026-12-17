@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
-/** 투영한 anchor 종류(저장 S-3). 항목은 기획 문서 종류마다 하나, section은 PRD 절(W04-03). 핀 · 개발 문서는 편집기 웨이브에서 더한다 */
+/**
+ * 투영한 anchor 종류(저장 S-3). 항목은 기획 문서 종류마다 하나, section은 PRD 절(W04-03).
+ * 화면 설계는 화면(최상위 프레임) · 화면 요소 · 설명 핀으로 나눈다(W08-01 TR-1). 개발 문서는 W12에서 더한다
+ */
 export const AnchorKind = z.enum([
   'requirement',
   'ia_node',
@@ -8,6 +11,8 @@ export const AnchorKind = z.enum([
   'flow_step',
   'screen',
   'section',
+  'screen_element',
+  'description_pin',
 ]);
 export type AnchorKind = z.infer<typeof AnchorKind>;
 

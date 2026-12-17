@@ -1,10 +1,13 @@
 import {
+  AnchorKind,
   type DocItem,
   SCREEN_CONTAINER_TYPES,
+  SCREEN_DESCRIPTION_TYPE,
   SCREEN_NODE_DESIGN_KEYS,
   ScreenNodeType,
 } from '@polaris/schema';
 import type { AnchorSourceItem } from './policy-projection.ts';
+import { ScreenDescriptionKey } from './screens-descriptions.ts';
 import { ScreenKey } from './screens-structure.ts';
 import { ItemKey, MANAGED_ITEM_KEYS } from './structure.ts';
 
@@ -45,11 +48,14 @@ function isTopFrame(item: DocItem, items: Items): boolean {
   );
 }
 
-/**
- * 화면 설계 anchor(저장 노트 "문서 타입별 데이터 위치"): 최상위 프레임(이름 = 화면 이름, 코드 = 화면 ID)과
- * 이름 붙인 요소(이름이 빈 칸이 아닌 노드). 디스크립션(핀)은 anchor 종류 "설명 핀"과 함께 문서 간 연결(W08 TR-1)에서 더한다
- */
-export function screenAnchorItems(items: Items): AnchorSourceItem[] {
+function contentOf(item: DocItem): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(item).filter(([key]) => !NOT_CONTENT.has(key)),
+  );
+}
+
+/** 노드 anchor: 최상위 프레임은 화면(코드 = 화면 ID), 이름 붙인 나머지 노드는 화면 요소 */
+function nodeAnchors(items: Items): AnchorSourceItem[] {
   return Object.entries(items)
     .filter(
       ([, item]) => ScreenNodeType.safeParse(item[ScreenKey.Type]).success,
@@ -58,17 +64,38 @@ export function screenAnchorItems(items: Items): AnchorSourceItem[] {
       ([, item]) =>
         isTopFrame(item, items) || textOf(item, ScreenKey.Name) !== '',
     )
+    .map(([itemKey, item]) => {
+      const frame = isTopFrame(item, items);
+      return {
+        itemKey,
+        kind: frame ? AnchorKind.enum.screen : AnchorKind.enum.screen_element,
+        label: textOf(item, ScreenKey.Name),
+        code: frame ? textOf(item, ScreenKey.ScreenId) || null : null,
+        deleted: item[ItemKey.Deleted] === true,
+        fields: contentOf(item),
+      };
+    });
+}
+
+/** 디스크립션 = 설명 핀 anchor. 이름은 제목, 비었으면 본문. 번호는 지우면 바뀌어 코드로 두지 않는다 */
+function descriptionAnchors(items: Items): AnchorSourceItem[] {
+  return Object.entries(items)
+    .filter(([, item]) => item[ScreenKey.Type] === SCREEN_DESCRIPTION_TYPE)
     .map(([itemKey, item]) => ({
       itemKey,
-      label: textOf(item, ScreenKey.Name),
-      code: isTopFrame(item, items)
-        ? textOf(item, ScreenKey.ScreenId) || null
-        : null,
+      kind: AnchorKind.enum.description_pin,
+      label:
+        textOf(item, ScreenDescriptionKey.Title) ||
+        textOf(item, ScreenDescriptionKey.Body),
+      code: null,
       deleted: item[ItemKey.Deleted] === true,
-      fields: Object.fromEntries(
-        Object.entries(item).filter(([key]) => !NOT_CONTENT.has(key)),
-      ),
+      fields: contentOf(item),
     }));
+}
+
+/** 화면 설계 anchor(저장 노트 "문서 타입별 데이터 위치", TR-1): 화면 · 화면 요소 · 설명 핀 */
+export function screenAnchorItems(items: Items): AnchorSourceItem[] {
+  return [...nodeAnchors(items), ...descriptionAnchors(items)];
 }
 
 /** 이미지 노드가 가리키는 파일(document_asset, ERD E-9). 지운 노드는 뺀다 */

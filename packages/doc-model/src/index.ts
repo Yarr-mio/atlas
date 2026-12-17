@@ -26,7 +26,11 @@ export {
   acknowledgeLink,
   addLink,
   type AddLinkInput,
+  isSamePair,
+  linkItems,
   removeLink,
+  type TraceLinkInput,
+  unlinkItems,
 } from './link-commands.ts';
 export {
   ANCHOR_KIND_OF,
@@ -38,13 +42,8 @@ export {
   projectDocument,
 } from './projection.ts';
 export { diffItems } from './diff.ts';
-export { type LinkView, selectLinks } from './links.ts';
-export {
-  type FrameLinkTargets,
-  frameLinkTargets,
-  linkScreen,
-  unlinkScreen,
-} from './screens-links.ts';
+export { type LinkView, selectLinks, traceLinksFrom } from './links.ts';
+export { type FrameLinkTargets, frameLinkTargets } from './screens-links.ts';
 export {
   addIaLink,
   type AddIaLinkInput,

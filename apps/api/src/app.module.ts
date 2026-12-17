@@ -16,6 +16,7 @@ import { AuthModule } from '@/modules/auth/auth.module.ts';
 import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
 import { ProjectModule } from '@/modules/project/project.module.ts';
 import { TrashModule } from '@/modules/trash/trash.module.ts';
+import { LinkTargetModule } from '@/modules/link-target/link-target.module.ts';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { TrashModule } from '@/modules/trash/trash.module.ts';
     CollabModule,
     AssetModule,
     TrashModule,
+    LinkTargetModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ProblemFilter },
