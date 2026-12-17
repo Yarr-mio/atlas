@@ -44,6 +44,8 @@ export interface PrdTableProps {
   table: PrdTableKey;
   /** 요구사항 표만: 고른 행 · 행을 고를 때(`연결` · 요구사항 추가, PRD-11 · PRD+1) */
   selectedId?: string | null;
+  /** 연결 따라가기로 고른 행: 화면에 보이게 스크롤한다(TR-2) */
+  revealedId?: string | null;
   onSelect?: (rowId: string) => void;
 }
 
@@ -53,6 +55,7 @@ export function PrdTable({
   undoOrigin,
   table,
   selectedId = null,
+  revealedId = null,
   onSelect,
 }: PrdTableProps) {
   const rows = useDocSelector(doc, SELECT_TABLE[table]);
@@ -89,6 +92,7 @@ export function PrdTable({
                   number={index + 1}
                   focusFirst={row.id === added}
                   selected={row.id === selectedId}
+                  revealed={row.id === revealedId}
                   onLink={onSelect && (() => onSelect(row.id))}
                   onDelete={() => setDeleting(row.id)}
                 />

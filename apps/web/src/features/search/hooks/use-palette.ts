@@ -13,7 +13,11 @@ export function usePalette(
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  const { sections, noResults } = usePaletteSections(ws, projectKey, query);
+  const { sections, noResults, pending } = usePaletteSections(
+    ws,
+    projectKey,
+    query,
+  );
   const visible = sections.map((section) =>
     expanded.has(section.id)
       ? [...section.entries, ...section.more]
@@ -23,7 +27,7 @@ export function usePalette(
     onClose();
     void navigate(entry.link);
   };
-  const active = useActiveEntry(visible.flat(), open);
+  const active = useActiveEntry(visible.flat(), open, !pending);
   const expand = (sectionId: string) =>
     setExpanded(new Set(expanded).add(sectionId));
 

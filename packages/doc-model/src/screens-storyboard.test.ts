@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { selectLinks } from './links.ts';
 import { addScreenNode } from './screens-commands.ts';
-import { frameLinkTargets, linkScreen, unlinkScreen } from './screens-links.ts';
+import { linkItems, unlinkItems } from './link-commands.ts';
+import { frameLinkTargets } from './screens-links.ts';
 import {
   add,
   content,
@@ -90,10 +91,10 @@ describe('화면 기능 연결 (SB-6)', () => {
 
   it('화면에 단 연결과 요소를 거친 연결을 나눠 본다. 같은 쌍은 두 번 달리지 않는다', () => {
     const { doc, frameA, button, frameB } = setup();
-    expect(linkScreen(doc, pair(frameA), ORIGIN)).toBe(true);
-    expect(linkScreen(doc, pair(frameA), ORIGIN)).toBe(false);
-    linkScreen(doc, pair(button, FR_2), ORIGIN);
-    linkScreen(doc, pair(button), ORIGIN);
+    expect(linkItems(doc, pair(frameA), ORIGIN)).toBe(true);
+    expect(linkItems(doc, pair(frameA), ORIGIN)).toBe(false);
+    linkItems(doc, pair(button, FR_2), ORIGIN);
+    linkItems(doc, pair(button), ORIGIN);
     const links = selectLinks(doc);
     expect(links).toHaveLength(3);
     expect(links.every((link) => link.kind === LinkKind.enum.trace)).toBe(true);
@@ -111,8 +112,8 @@ describe('화면 기능 연결 (SB-6)', () => {
     const { doc: mine, frameA } = setup();
     const theirs = newDoc();
     sync(mine, theirs);
-    linkScreen(mine, pair(frameA), ORIGIN);
-    linkScreen(theirs, pair(frameA), ORIGIN);
+    linkItems(mine, pair(frameA), ORIGIN);
+    linkItems(theirs, pair(frameA), ORIGIN);
     sync(mine, theirs);
     sync(theirs, mine);
     expect(selectLinks(mine)).toHaveLength(2);
@@ -124,7 +125,7 @@ describe('화면 기능 연결 (SB-6)', () => {
     const undo = new Y.UndoManager([itemsOf(mine), linksOf(mine)], {
       trackedOrigins: new Set([ORIGIN]),
     });
-    expect(unlinkScreen(mine, pair(frameA), ORIGIN)).toBe(2);
+    expect(unlinkItems(mine, pair(frameA), ORIGIN)).toBe(2);
     expect(selectLinks(mine)).toEqual([]);
     sync(mine, theirs);
     expect(selectLinks(theirs)).toEqual([]);

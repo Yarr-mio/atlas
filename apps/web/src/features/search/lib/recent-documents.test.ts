@@ -23,9 +23,18 @@ describe('최근 연 문서 (IA-5 · IA-6)', () => {
       kind,
     }));
     const next = rememberDocument([...full, otherTeam], prd);
-    expect(recentInTeam(next, 'polaris')).toHaveLength(RECENT_DOCUMENT_LIMIT);
+    expect(next.filter((doc) => doc.ws === prd.ws)).toHaveLength(
+      RECENT_DOCUMENT_LIMIT,
+    );
     expect(next[0]).toEqual(prd);
-    expect(recentInTeam(next, 'other')).toEqual([otherTeam]);
+    expect(next.filter((doc) => doc.ws === otherTeam.ws)).toEqual([otherTeam]);
+  });
+
+  it('이 팀에서 지금 있는 프로젝트의 기록만 보인다', () => {
+    const gone = { ws: 'polaris', projectKey: 'GONE', kind: 'prd' } as const;
+    expect(
+      recentInTeam([prd, gone, otherTeam], 'polaris', new Set(['ATLAS'])),
+    ).toEqual([prd]);
   });
 
   it('깨진 저장값 · 모르는 종류는 버린다', () => {

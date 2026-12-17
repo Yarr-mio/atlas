@@ -6,11 +6,8 @@ import {
   type SearchResult,
 } from '@polaris/schema';
 import type { LinkProps } from '@tanstack/react-router';
-import {
-  ANCHOR_KIND_LABEL,
-  EntryKindLabel,
-  SectionLabel,
-} from '@/features/search/lib/labels';
+import { ANCHOR_KIND_LABEL } from '@/editors/links';
+import { EntryKindLabel, SectionLabel } from '@/features/search/lib/labels';
 import type { RecentDocument } from '@/features/search/lib/recent-documents';
 
 /** 이미 있는 이동 · 만들기 명령만 건다(이슈 범위: 새 명령 추가 없음) */
@@ -60,12 +57,12 @@ function planningLink(
   ws: string,
   projectKey: string,
   kind: PlanningKind,
-  item?: string,
+  anchor?: string,
 ): LinkProps {
   return {
     to: '/w/$ws/p/$projectKey/planning/$kind',
     params: { ws, projectKey, kind },
-    search: item === undefined ? {} : { item },
+    search: anchor === undefined ? {} : { anchor },
   };
 }
 

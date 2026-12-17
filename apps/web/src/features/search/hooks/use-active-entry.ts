@@ -9,11 +9,12 @@ const Key = {
 
 /**
  * 팔레트에서 지금 고른 줄(Command/Item State=Selected). ↑↓로 옮기고 Enter로 연다.
- * 목록이 바뀌면 같은 id의 줄을 이어서 고르고, 없으면 첫 줄로 돌아간다
+ * 목록이 바뀌면 같은 id의 줄을 이어서 고르고, 없으면 첫 줄로 돌아간다. canOpen이 아니면 Enter를 무시한다
  */
 export function useActiveEntry(
   entries: readonly PaletteEntry[],
   onOpen: (entry: PaletteEntry) => void,
+  canOpen: boolean,
 ) {
   const [activeId, setActiveId] = useState<string>();
   const found = entries.findIndex((entry) => entry.id === activeId);
@@ -36,9 +37,11 @@ export function useActiveEntry(
       event.preventDefault();
       move(event.key === Key.Down ? 1 : -1);
     }
-    if (event.key === Key.Enter && active) {
+    if (event.key === Key.Enter) {
       event.preventDefault();
-      onOpen(active);
+      if (canOpen && active) {
+        onOpen(active);
+      }
     }
   };
 

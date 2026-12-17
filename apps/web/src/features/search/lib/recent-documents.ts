@@ -58,11 +58,15 @@ export function rememberDocument(
   ];
 }
 
+/** 이 팀에서 지금 있는 프로젝트의 최근 문서만. 지운 프로젝트 · 다른 팀 기록은 뺀다 */
 export function recentInTeam(
   recent: readonly RecentDocument[],
   ws: string,
+  liveProjectKeys: ReadonlySet<string>,
 ): RecentDocument[] {
-  return recent.filter((item) => item.ws === ws);
+  return recent.filter(
+    (item) => item.ws === ws && liveProjectKeys.has(item.projectKey),
+  );
 }
 
 export function readRecentDocuments(): RecentDocument[] {

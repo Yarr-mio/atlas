@@ -1,5 +1,6 @@
 import { PRD_TABLE_COLUMNS, type PrdTableKey } from '@polaris/schema';
 import { Link2, X } from 'lucide-react';
+import { useRevealRow } from '@/editors/prd/hooks/use-reveal-row';
 import type * as Y from 'yjs';
 import { PrdCellInput } from '@/editors/prd/components/PrdCellInput';
 import {
@@ -84,6 +85,8 @@ export interface PrdTableRowProps {
   focusFirst: boolean;
   /** 요구사항 행만: 고른 행인지 · `연결`을 누를 때 */
   selected?: boolean;
+  /** 연결 따라가기로 고른 행이면 화면 가운데로 스크롤한다 */
+  revealed?: boolean;
   onLink?: () => void;
   onDelete: () => void;
 }
@@ -97,13 +100,16 @@ export function PrdTableRow({
   number,
   focusFirst,
   selected = false,
+  revealed = false,
   onLink,
   onDelete,
 }: PrdTableRowProps) {
+  const rowRef = useRevealRow(revealed);
   const columns = PRD_TABLE_COLUMNS[table];
   const editable = columns.filter((column) => column !== CODE_COLUMN);
   return (
     <tr
+      ref={rowRef}
       className={cx(
         'group border-b border-border last:border-b-0',
         selected && 'bg-surface-selected',

@@ -1,54 +1,70 @@
 import { PlanningKind } from '@polaris/schema';
 import { Suspense, useEffect, useRef } from 'react';
 import type * as Y from 'yjs';
+import { LinkScopeProvider } from '@/editors/links';
+import { DeletedItemNotice } from '@/features/planning-document/components/DeletedItemNotice';
 import { DocHeader } from '@/features/planning-document/components/DocHeader';
 import { DocumentLayout } from '@/features/planning-document/components/DocumentLayout';
 import { DocumentPlaceholder } from '@/features/planning-document/components/DocumentPlaceholder';
 import { EditorPending } from '@/features/planning-document/components/EditorPending';
 import { ScreensViewTabs } from '@/features/planning-document/components/ScreensViewTabs';
 import { useDocumentReady } from '@/features/planning-document/hooks/use-document-ready';
+import { useFollowRequest } from '@/features/planning-document/hooks/use-follow-request';
+import { useLinkScopeValue } from '@/features/planning-document/hooks/use-link-scope-value';
 import { PLANNING_EDITORS } from '@/features/planning-document/lib/planning-editors';
 import type { CollabConnection } from '@/shared/collab';
 import { useDocUndo } from '@/shared/undo';
 
 export interface PlanningDocumentPageProps {
   kind: PlanningKind;
+  documentId: string;
   doc: Y.Doc;
   connection: CollabConnection;
 }
 
 /**
- * 기획 문서 화면 공통 틀: 머리 · 본문(종류별 편집기 자리) · 오른쪽 패널 · ⌘Z.
- * 편집기는 문서 내용을 받은 뒤에 그린다. 그 전에는 빈 문서 안내 대신 빈 바탕 · 스켈레톤(C+10)
+ * 기획 문서 화면 공통 틀: 머리 · 본문(종류별 편집기 자리) · 오른쪽 패널 · ⌘Z · 문서 간 연결 범위.
+ * 편집기는 문서 내용을 받은 뒤에 그린다. 그 전에는 빈 문서 안내 대신 빈 바탕 · 스켈레톤(C+10).
+ * 주소 `?anchor=`는 내용을 받은 뒤 편집기에 따라가기 요청으로 넘긴다(C-6 · TR-2)
  */
 export function PlanningDocumentPage({
   kind,
+  documentId,
   doc,
   connection,
 }: PlanningDocumentPageProps) {
   const pageRef = useRef<HTMLDivElement>(null);
   const undoOrigin = useDocUndo(doc, pageRef);
   const ready = useDocumentReady(connection);
+  const follow = useFollowRequest(doc, ready);
+  const linkScope = useLinkScopeValue(documentId);
   const editor = PLANNING_EDITORS[kind];
   useEffect(() => editor?.preload(), [editor]);
   return (
-    <div ref={pageRef} className="flex h-full flex-col">
-      <DocHeader kind={kind}>
-        {kind === PlanningKind.enum.screens && <ScreensViewTabs />}
-      </DocHeader>
-      <DocumentLayout>
-        {editor ? (
-          <Suspense fallback={<DocumentPlaceholder kind={kind} />}>
-            {ready ? (
-              <editor.Editor doc={doc} undoOrigin={undoOrigin} />
-            ) : (
-              <DocumentPlaceholder kind={kind} />
-            )}
-          </Suspense>
-        ) : (
-          <EditorPending />
-        )}
-      </DocumentLayout>
-    </div>
+    <LinkScopeProvider value={linkScope}>
+      <div ref={pageRef} className="flex h-full flex-col">
+        <DocHeader kind={kind}>
+          {kind === PlanningKind.enum.screens && <ScreensViewTabs />}
+        </DocHeader>
+        <DocumentLayout>
+          {editor ? (
+            <Suspense fallback={<DocumentPlaceholder kind={kind} />}>
+              {ready ? (
+                <editor.Editor
+                  doc={doc}
+                  undoOrigin={undoOrigin}
+                  {...(follow.request ? { follow: follow.request } : {})}
+                />
+              ) : (
+                <DocumentPlaceholder kind={kind} />
+              )}
+            </Suspense>
+          ) : (
+            <EditorPending />
+          )}
+        </DocumentLayout>
+        {follow.missing && <DeletedItemNotice onDismiss={follow.dismiss} />}
+      </div>
+    </LinkScopeProvider>
   );
 }

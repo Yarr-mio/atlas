@@ -1,5 +1,6 @@
 import { type ComponentType, lazy } from 'react';
 import type * as Y from 'yjs';
+import type { FollowRequest } from '@/editors/links';
 import type { PlanningKind } from '@/features/app-shell';
 import type { UndoOrigin } from '@/shared/undo';
 
@@ -10,6 +11,8 @@ import type { UndoOrigin } from '@/shared/undo';
 export interface PlanningEditorProps {
   doc: Y.Doc;
   undoOrigin: UndoOrigin;
+  /** 연결 따라가기 · 항목 주소로 고를 항목(TR-2 · C-6). 아직 받지 않는 편집기는 무시한다(W08-03) */
+  follow?: FollowRequest;
 }
 
 type PlanningEditor = ComponentType<PlanningEditorProps>;

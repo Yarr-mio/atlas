@@ -52,12 +52,12 @@ describe('⌘K 팔레트 묶음 (B02 · B03)', () => {
     ]);
     expect(sections[0]?.entries[0]).toMatchObject({
       title: 'PRD · FR-03 채팅 재연결',
-      meta: '요구사항',
+      meta: 'PRD 요구사항',
       kind: '기획 항목',
       link: {
         to: '/w/$ws/p/$projectKey/planning/$kind',
         params: { ws: 'polaris', projectKey: 'ATLAS', kind: 'prd' },
-        search: { item: ITEM },
+        search: { anchor: ITEM },
       },
     });
     expect(sections[1]?.entries).toHaveLength(OTHERS_PREVIEW);

@@ -1,4 +1,5 @@
 import {
+  type AnchorKind,
   type DocItem,
   POLICY_CELL_PREFIX,
   PolicyCellValue,
@@ -17,6 +18,8 @@ export interface AnchorSourceItem {
   deleted: boolean;
   /** content_hash 입력 칸(순서 · 삭제 · 배치 제외) */
   fields: Record<string, unknown>;
+  /** 문서 종류의 기본 anchor 종류와 다를 때만(화면 설계의 요소 · 설명 핀) */
+  kind?: AnchorKind;
 }
 
 /** 화면 크기 칸은 내용이 아니라서 바뀌어도 "재검토 필요"를 띄우지 않는다 */

@@ -1,4 +1,4 @@
-import type { SearchResult } from '@polaris/schema';
+import type { CollabDenyReason, SearchResult } from '@polaris/schema';
 import { userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
@@ -6,16 +6,41 @@ import { stubShellApi } from '@/shared/testing/fake-shell';
 import type { ApiCall } from '@/shared/testing/stub-api';
 import { OWNER_SHELL, renderAt } from '@/routes/testing/render-route';
 
-/** 문서 화면이 서버 없이 열리게 문서 연결을 비워 둔다 */
+const collab = vi.hoisted(() => ({
+  synced: false,
+  denied: null as CollabDenyReason | null,
+}));
+
+interface FakeProviderOptions {
+  onSynced: (data: { state: boolean }) => void;
+  onAuthenticationFailed: (data: { reason: string }) => void;
+}
+
+/** 서버 없이 문서 연결을 흉내 낸다. 기본은 답하지 않고, synced면 첫 동기화 · denied면 거절을 보낸다 */
 vi.mock('@hocuspocus/provider', async (importOriginal) => {
   const original =
     await importOriginal<typeof import('@hocuspocus/provider')>();
   class FakeProvider {
     readonly awareness = null;
+
+    constructor(options: FakeProviderOptions) {
+      const { synced, denied } = collab;
+      if (synced) {
+        queueMicrotask(() => options.onSynced({ state: true }));
+      }
+      if (denied) {
+        queueMicrotask(() =>
+          options.onAuthenticationFailed({ reason: denied }),
+        );
+      }
+    }
+
     destroy(): void {}
   }
   return { ...original, HocuspocusProvider: FakeProvider };
 });
+
+const RECENT_KEY = 'polaris.recent-documents';
 
 const START = '/w/polaris/p/ATLAS/qa/bugs';
 const SHORTCUT = '{Control>}k{/Control}';
@@ -51,6 +76,8 @@ let result: SearchResult;
 let calls: ApiCall[];
 
 beforeEach(() => {
+  collab.synced = false;
+  collab.denied = null;
   result = FOUND;
   const projects = readProjects(fakeProjects());
   calls = stubShellApi(OWNER_SHELL, (call) =>
@@ -71,8 +98,11 @@ function searches() {
 describe('⌘K 검색 (B02 ~ B04)', () => {
   it('⌘K로 열면 최근 연 문서와 명령이 보이고, Esc로 닫는다', async () => {
     localStorage.setItem(
-      'polaris.recent-documents',
-      JSON.stringify([{ ws: 'polaris', projectKey: 'MIO', kind: 'policy' }]),
+      RECENT_KEY,
+      JSON.stringify([
+        { ws: 'polaris', projectKey: 'MIO', kind: 'policy' },
+        { ws: 'polaris', projectKey: 'GONE', kind: 'prd' },
+      ]),
     );
     const { screen } = await renderAt(START);
     await expect
@@ -86,6 +116,7 @@ describe('⌘K 검색 (B02 ~ B04)', () => {
     await expect
       .element(recent.getByRole('option', { name: /정책 정의표\s*MIO/ }))
       .toHaveAttribute('aria-selected', 'true');
+    expect(recent.getByRole('option').all()).toHaveLength(1);
     await expect
       .element(palette.getByRole('option', { name: /프로젝트 이동/ }))
       .toBeVisible();
@@ -124,7 +155,7 @@ describe('⌘K 검색 (B02 ~ B04)', () => {
     expect(router.state.location.pathname).toBe(
       '/w/polaris/p/ATLAS/planning/prd',
     );
-    expect(router.state.location.search).toEqual({ item: FR });
+    expect(router.state.location.search).toEqual({ anchor: FR });
   });
 
   it('다른 프로젝트 결과를 눌러도 그 프로젝트 문서로 간다', async () => {
@@ -150,12 +181,49 @@ describe('⌘K 검색 (B02 ~ B04)', () => {
     expect(palette.getByRole('option').all()).toHaveLength(0);
   });
 
+  it('입력이 결과에 반영되기 전 Enter는 앞 결과를 열지 않는다', async () => {
+    const { screen, router } = await renderAt(START);
+    await userEvent.keyboard(SHORTCUT);
+    const palette = screen.getByRole('dialog', { name: 'Atlas에서 검색' });
+    const input = palette.getByRole('combobox');
+    await input.fill('재연결');
+    await expect
+      .element(palette.getByRole('option', { name: /채팅 재연결/ }))
+      .toBeVisible();
+
+    await input.fill('채팅');
+    await userEvent.keyboard('{Enter}');
+    expect(router.state.location.pathname).toBe(START);
+    await expect.element(palette).toBeInTheDocument();
+
+    await expect
+      .poll(() => searches().at(-1)?.path)
+      .toBe('/workspaces/polaris/search?q=채팅&project=ATLAS');
+    await expect
+      .element(palette.getByRole('option', { name: /채팅 재연결/ }))
+      .toHaveAttribute('aria-selected', 'true');
+    await userEvent.keyboard('{Enter}');
+    await expect.element(palette).not.toBeInTheDocument();
+  });
+
   it('기획 문서를 열면 최근 연 문서에 남는다', async () => {
+    collab.synced = true;
     await renderAt('/w/polaris/p/ATLAS/planning/flow');
     await expect
-      .poll(() => localStorage.getItem('polaris.recent-documents'))
+      .poll(() => localStorage.getItem(RECENT_KEY))
       .toBe(
         JSON.stringify([{ ws: 'polaris', projectKey: 'ATLAS', kind: 'flow' }]),
       );
+  });
+
+  it('볼 수 없는 문서는 최근 연 문서에 남지 않는다', async () => {
+    collab.denied = 'not_found';
+    const { screen } = await renderAt('/w/polaris/p/ATLAS/planning/flow');
+    await expect
+      .element(
+        screen.getByRole('heading', { name: '이 문서를 볼 수 없습니다' }),
+      )
+      .toBeVisible();
+    expect(localStorage.getItem(RECENT_KEY)).toBeNull();
   });
 });
