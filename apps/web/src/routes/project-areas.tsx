@@ -18,6 +18,7 @@ import {
   PlanningDocumentPage,
 } from '@/features/planning-document';
 import { ProjectSettingsPage, usePlanningDocument } from '@/features/project';
+import { useRememberRecentDocument } from '@/features/search';
 import { TrashPage } from '@/features/trash';
 import { UnviewableDocument } from '@/features/unviewable-document';
 import { CollabAwarenessProvider, useCollabDocument } from '@/shared/collab';
@@ -34,6 +35,8 @@ interface DocumentSessionProps {
 
 /** 기획 문서 연결 하나를 열어 접속자 · 연결 토스트와 문서 화면을 붙인다 */
 function DocumentSession({ documentId, kind }: DocumentSessionProps) {
+  const { ws, projectKey } = planningRoute.useParams();
+  useRememberRecentDocument(ws, projectKey, kind);
   const { doc, connection, presence, awareness } =
     useCollabDocument(documentId);
   if (connection.denied === CollabDenyReason.enum.not_found) {

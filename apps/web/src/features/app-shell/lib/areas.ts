@@ -1,4 +1,7 @@
-import { PlanningKind as PlanningKindSchema } from '@polaris/schema';
+import {
+  PLANNING_KIND_LABEL as PLANNING_KIND_NAME,
+  PlanningKind as PlanningKindSchema,
+} from '@polaris/schema';
 
 export const APP_AREAS = ['planning', 'dev', 'qa'] as const;
 export type AppArea = (typeof APP_AREAS)[number];
@@ -22,13 +25,8 @@ export type PlanningKind = (typeof PLANNING_KINDS)[number];
 
 export const DEFAULT_PLANNING_KIND: PlanningKind = 'prd';
 
-export const PLANNING_KIND_LABEL: Record<PlanningKind, string> = {
-  prd: 'PRD',
-  ia: 'IA',
-  policy: '정책 정의표',
-  flow: '사용자 흐름',
-  screens: '화면 설계',
-};
+export const PLANNING_KIND_LABEL: Readonly<Record<PlanningKind, string>> =
+  PLANNING_KIND_NAME;
 
 export function isPlanningKind(value: unknown): value is PlanningKind {
   return PLANNING_KINDS.some((kind) => kind === value);

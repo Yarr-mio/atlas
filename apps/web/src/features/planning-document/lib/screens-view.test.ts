@@ -16,6 +16,12 @@ describe('기획 문서 주소 search (0절 · SP-11)', () => {
     expect(parsePlanningSearch({ view: 'grid', spec: 3 })).toEqual({});
   });
 
+  it('검색에서 고른 항목 키를 읽고, 빈 값 · 문자열이 아닌 값은 뺀다', () => {
+    expect(parsePlanningSearch({ item: NODE })).toEqual({ item: NODE });
+    expect(parsePlanningSearch({ item: '' })).toEqual({});
+    expect(parsePlanningSearch({ item: 7 })).toEqual({});
+  });
+
   it('흐름 단계에서 열 주소는 디자인 캔버스 + 그 노드다', () => {
     expect(parsePlanningSearch({ ...linkedSpecSearch(NODE) })).toEqual({
       view: 'canvas',
