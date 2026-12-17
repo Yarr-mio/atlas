@@ -3,11 +3,13 @@ generator client {
   output              = "../src/infra/prisma/generated"
   moduleFormat        = "esm"
   importFileExtension = "ts"
-  previewFeatures     = ["partialIndexes"]
+  previewFeatures     = ["partialIndexes", "postgresqlExtensions"]
 }
 
 datasource db {
-  provider = "postgresql"
+  provider   = "postgresql"
+  /// ⌘K 검색(P-8)
+  extensions = [pg_trgm]
 }
 
 enum AuthProvider {
@@ -389,6 +391,8 @@ model Anchor {
 
   @@unique([workspaceId, id])
   @@unique([documentId, itemKey])
+  @@index([label(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([code(ops: raw("gin_trgm_ops"))], type: Gin)
   @@map("anchor")
 }
 
