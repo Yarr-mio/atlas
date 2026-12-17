@@ -14,6 +14,7 @@ export * from './prd-table.ts';
 export * from './project.ts';
 export * from './screen-spec.ts';
 export * from './screens.ts';
+export * from './search.ts';
 export * from './trash.ts';
 export { ErrorCode } from './errors.ts';
 export * from './workspace.ts';

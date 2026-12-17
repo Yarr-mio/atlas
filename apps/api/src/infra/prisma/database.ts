@@ -1,4 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
+import {
+  type AnchorSearchInput,
+  type AnchorSearchRow,
+  searchAnchors,
+} from '@/infra/prisma/anchor-search.ts';
 import type { PrismaClient } from '@/infra/prisma/generated/client.ts';
 import { WorkspaceRole } from '@/infra/prisma/generated/enums.ts';
 import { PrismaService } from '@/infra/prisma/prisma.service.ts';
@@ -123,5 +128,10 @@ export class Database {
       select: { workspaceId: true },
     });
     return rows.map((row) => row.workspaceId);
+  }
+
+  /** ⌘K 항목 검색(P-8). 원시 SQL이 workspace_id 조건을 직접 건다 */
+  async searchAnchors(input: AnchorSearchInput): Promise<AnchorSearchRow[]> {
+    return searchAnchors(this.prisma, input);
   }
 }
