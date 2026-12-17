@@ -7,3 +7,7 @@ export {
   type LinkedSpecInput,
   useLinkedSpec,
 } from '@/editors/design-canvas/panel/linked-spec/hooks/use-linked-spec';
+export {
+  type PolicySource,
+  PolicySourceContext,
+} from '@/editors/design-canvas/panel/linked-spec/hooks/policy-source-context';

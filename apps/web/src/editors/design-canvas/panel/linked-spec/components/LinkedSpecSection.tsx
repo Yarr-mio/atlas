@@ -1,4 +1,5 @@
 import {
+  policiesOf,
   type ScreenNodeView,
   screenSpecOf,
   statesOf,
@@ -9,10 +10,8 @@ import { PANEL_SECTION_TITLE } from '@/editors/canvas';
 import { useDescriptionsContext } from '@/editors/design-canvas/descriptions';
 import { DescriptionLinks } from '@/editors/design-canvas/panel/linked-spec/components/DescriptionLinks';
 import { FeatureList } from '@/editors/design-canvas/panel/linked-spec/components/FeatureList';
-import {
-  PolicySection,
-  TraceSection,
-} from '@/editors/design-canvas/panel/linked-spec/components/SpecPlaceholders';
+import { PolicyUses } from '@/editors/design-canvas/panel/linked-spec/components/PolicyUses';
+import { TraceSection } from '@/editors/design-canvas/panel/linked-spec/components/SpecPlaceholders';
 import { StateList } from '@/editors/design-canvas/panel/linked-spec/components/StateList';
 import { useLinkedSpecContext } from '@/editors/design-canvas/panel/linked-spec/hooks/linked-spec-context';
 import { useScreenPanel } from '@/editors/design-canvas/panel/hooks/screen-panel-context';
@@ -43,7 +42,11 @@ function LinkedSpecBody({ node }: { node: ScreenNodeView }) {
       <DescriptionLinks node={node} />
       <FeatureList key={node.id} node={node} spec={spec} />
       <TraceSection node={node} spec={spec} />
-      <PolicySection />
+      <PolicyUses
+        owner={node.id}
+        uses={policiesOf(spec, node.id)}
+        title="공통 정책"
+      />
     </div>
   );
 }

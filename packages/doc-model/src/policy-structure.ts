@@ -30,6 +30,7 @@ export const PolicyKey = {
   BendX: 'bendX',
   BendY: 'bendY',
   LabelAt: 'labelAt',
+  OverwriteMark: 'overwriteMark',
 } as const;
 
 export const cellKey = (columnId: string): string =>

@@ -1,17 +1,19 @@
-import type { FeatureSpecView, ScreenNodeView } from '@polaris/doc-model';
+import type {
+  FeatureSpecView,
+  PolicyUseView,
+  ScreenNodeView,
+} from '@polaris/doc-model';
 import type { FeatureSpecFields } from '@polaris/schema';
 import { CornerUpLeft } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { AcceptanceList } from '@/editors/design-canvas/panel/linked-spec/components/AcceptanceList';
 import { FeatureTargets } from '@/editors/design-canvas/panel/linked-spec/components/FeatureTargets';
+import { PolicyUses } from '@/editors/design-canvas/panel/linked-spec/components/PolicyUses';
 import {
   SpecFacts,
   SpecInputs,
 } from '@/editors/design-canvas/panel/linked-spec/components/SpecFields';
-import {
-  SpecEmpty,
-  SpecGroup,
-} from '@/editors/design-canvas/panel/linked-spec/components/SpecGroup';
+import { SpecGroup } from '@/editors/design-canvas/panel/linked-spec/components/SpecGroup';
 import { useSpecWriter } from '@/editors/design-canvas/panel/linked-spec/hooks/use-spec-writer';
 import {
   FEATURE_CORE_FIELDS,
@@ -71,23 +73,11 @@ function EditableFields<K extends keyof FeatureSpecFields>({
   );
 }
 
-function Placeholder({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <SpecGroup title={title}>
-      <SpecEmpty>{children}</SpecEmpty>
-    </SpecGroup>
-  );
-}
-
 export interface FeatureDetailProps {
   feature: FeatureSpecView;
   node: ScreenNodeView;
+  /** 이 기능 명세가 참조하는 공통 정책(적용 정책) */
+  policies: readonly PolicyUseView[];
   /** 막 만든 기능이면 바로 `기능 편집` */
   fresh: boolean;
   /** `이전 위치`: 접고 목록의 그 기능으로 돌아간다 */
@@ -96,11 +86,12 @@ export interface FeatureDetailProps {
 
 /**
  * 펼친 기능 명세(SP+2): `이전 위치` → 실행 조건 · 트리거 · 동작 · 결과 · 예외 · 설명(`기능 편집`) →
- * 기획 의도(`기획 의도 편집`) → 인수 기준 N개 → 적용 정책(W08) → 연결된 화면 · 요소 · 설명
+ * 기획 의도(`기획 의도 편집`) → 인수 기준 N개 → 적용 정책(SP-6 · SP-9) → 연결된 화면 · 요소 · 설명
  */
 export function FeatureDetail({
   feature,
   node,
+  policies,
   fresh,
   onBack,
 }: FeatureDetailProps) {
@@ -133,7 +124,7 @@ export function FeatureDetail({
         labels={FEATURE_INTENT_LABEL}
       />
       <AcceptanceList feature={feature} />
-      <Placeholder title="적용 정책">적용된 공통 정책이 없습니다.</Placeholder>
+      <PolicyUses owner={feature.id} uses={policies} title="적용 정책" />
       <FeatureTargets feature={feature} node={node} />
     </div>
   );

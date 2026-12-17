@@ -27,6 +27,8 @@ export {
   type FeatureSpecView,
   type FeatureUseView,
   featuresOf,
+  policiesOf,
+  type PolicyUseView,
   reusableFeatures,
   SCREEN_STATE_KIND_LABEL,
   type ScreenSpecView,
@@ -48,3 +50,22 @@ export {
   updateFeatureSpec,
   updateScreenState,
 } from './screen-spec-commands.ts';
+export {
+  acknowledgePolicyUse,
+  addPolicyUse,
+  type PolicyUseInput,
+  removePolicyUse,
+} from './policy-use-commands.ts';
+export {
+  policyRowChanges,
+  type PolicyRowChange,
+  policyRowSeen,
+  type PolicyRowState,
+  policyRowState,
+  selectPolicyRows,
+} from './policy-snapshot.ts';
+export {
+  addCommonPolicy,
+  COMMON_POLICY_COLUMNS,
+  COMMON_POLICY_TABLE_TITLE,
+} from './policy-common-commands.ts';

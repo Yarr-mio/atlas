@@ -19,7 +19,8 @@ export const LINK_TARGET_SEARCH_LIMIT = 50;
 
 const INSENSITIVE = 'insensitive' as const;
 
-const TARGET_SELECT = {
+/** 연결 대상으로 보여 줄 anchor 칸(link-review도 쓴다) */
+export const TARGET_SELECT = {
   documentId: true,
   itemKey: true,
   kind: true,
@@ -29,7 +30,7 @@ const TARGET_SELECT = {
   document: { select: { type: true } },
 } as const;
 
-interface TargetRow {
+export interface TargetRow {
   documentId: string;
   itemKey: string;
   kind: LinkTarget['kind'];
@@ -39,7 +40,7 @@ interface TargetRow {
   document: { type: string };
 }
 
-function toTarget({ document, ...row }: TargetRow): LinkTarget {
+export function toTarget({ document, ...row }: TargetRow): LinkTarget {
   return { ...row, documentKind: PlanningKind.parse(document.type) };
 }
 

@@ -25,7 +25,7 @@ export interface ScreenStateInput {
   readonly kind: ScreenStateKind;
 }
 
-function liveSpecItem(
+export function liveSpecItem(
   doc: Y.Doc,
   id: string,
   type: ScreenSpecType,
@@ -45,14 +45,18 @@ function isLiveTarget(doc: Y.Doc, id: string): boolean {
   return item !== undefined && isScreenDescription(item) && isLive(item);
 }
 
-function create(doc: Y.Doc, fields: ItemFields, origin?: unknown): string {
+export function create(
+  doc: Y.Doc,
+  fields: ItemFields,
+  origin?: unknown,
+): string {
   const id = crypto.randomUUID();
   insertItem(doc, { id, fields }, origin);
   return id;
 }
 
 /** 넘긴 칸만 고친다. 없는 항목이면 false */
-function patchItem(
+export function patchItem(
   doc: Y.Doc,
   item: ItemMap | undefined,
   patch: ItemFields,
@@ -69,7 +73,7 @@ function patchItem(
   return true;
 }
 
-function softDelete(
+export function softDelete(
   doc: Y.Doc,
   item: ItemMap | undefined,
   origin?: unknown,

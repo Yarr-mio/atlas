@@ -20,6 +20,8 @@ export interface AnchorSourceItem {
   fields: Record<string, unknown>;
   /** 문서 종류의 기본 anchor 종류와 다를 때만(화면 설계의 요소 · 설명 핀) */
   kind?: AnchorKind;
+  /** "바뀜" 배지 판정 표시(TR-7 ②): 정책 행의 CSV 덮어쓰기 표시 */
+  reviewMark?: string;
 }
 
 /** 화면 크기 칸은 내용이 아니라서 바뀌어도 "재검토 필요"를 띄우지 않는다 */
@@ -92,12 +94,14 @@ export function policyAnchorItems(items: Items): AnchorSourceItem[] {
     .map(([itemKey, item]) => {
       const columns = roles.get(String(item[PolicyKey.Table])) ?? {};
       const code = cellOf(item, columns.code);
+      const mark = item[PolicyKey.OverwriteMark];
       return {
         itemKey,
         label: cellOf(item, columns.name),
         code: code === '' ? null : code,
         deleted: item.deleted === true,
         fields: contentOf(item),
+        ...(typeof mark === 'string' ? { reviewMark: mark } : {}),
       };
     });
 }

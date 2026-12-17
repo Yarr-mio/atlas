@@ -1,4 +1,5 @@
 import type { AnchorProjection } from '@polaris/doc-model';
+import type { AnchorKind } from '@polaris/schema';
 import type { StoreTx } from '@/modules/document/document-store-steps.ts';
 import { contentHash } from '@/modules/projection/content-hash.ts';
 import { diffRows, rowsByKey } from '@/modules/projection/row-diff.ts';
@@ -11,8 +12,10 @@ export interface DocumentRef {
 export interface AnchorRow {
   id: string;
   itemKey: string;
+  kind: AnchorKind;
   label: string;
   contentHash: string;
+  reviewMark: string | null;
   deleted: boolean;
 }
 
@@ -23,6 +26,7 @@ const ANCHOR_SELECT = {
   code: true,
   kind: true,
   contentHash: true,
+  reviewMark: true,
   deleted: true,
 } as const;
 

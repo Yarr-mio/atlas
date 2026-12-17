@@ -16,3 +16,7 @@ export {
   type FrameThumbnailProps,
 } from '@/editors/design-canvas/thumbnail';
 export { freeFrameSpot } from '@/editors/design-canvas/tools/lib/placement';
+export {
+  type PolicySource,
+  PolicySourceContext as PolicySourceProvider,
+} from '@/editors/design-canvas/panel';
