@@ -50,3 +50,13 @@ export type LinkTarget = z.infer<typeof LinkTarget>;
 
 export const LinkTargetList = z.object({ items: z.array(LinkTarget) });
 export type LinkTargetList = z.infer<typeof LinkTargetList>;
+
+/** 이 항목을 가리키는 연결 하나(TR-3 근거 행): 가리키는 항목과 그 출발 항목. 연결은 출발 문서에 있다 */
+export const LinkIncoming = z.object({
+  target: LinkTargetRef,
+  source: LinkTarget,
+});
+export type LinkIncoming = z.infer<typeof LinkIncoming>;
+
+export const LinkIncomingList = z.object({ items: z.array(LinkIncoming) });
+export type LinkIncomingList = z.infer<typeof LinkIncomingList>;

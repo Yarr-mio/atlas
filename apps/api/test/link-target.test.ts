@@ -1,115 +1,26 @@
-import type { AnchorKind, LinkTargetList, PlanningKind } from '@polaris/schema';
-import { randomUUID } from 'node:crypto';
+import type { LinkTargetList } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SessionService } from '@/modules/auth/session.service.ts';
-import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
+import { type AuthApp, startAuthApp } from './support/auth-app.ts';
 import {
-  type AuthApp,
-  cookieHeader,
-  startAuthApp,
-} from './support/auth-app.ts';
+  type LinkTeam,
+  linkTargetFixture,
+} from './support/link-target-fixture.ts';
 import {
   startTestDatabase,
   type TestDatabase,
 } from './support/test-database.ts';
 import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
-const KEY = 'LINK';
-const HASH = 'hash';
-
 let testDb: TestDatabase;
 let auth: AuthApp;
+let seeds: ReturnType<typeof linkTargetFixture>;
+let mine: LinkTeam;
+let other: LinkTeam;
 
-interface Team {
-  ws: string;
-  workspaceId: string;
-  projectId: string;
-  member: string;
-  documents: Map<PlanningKind, string>;
-}
-
-let mine: Team;
-let other: Team;
-
-async function signedIn(workspaceId: string): Promise<string> {
-  const user = await testDb.db.global.user.create({
-    data: { email: `${randomUUID()}@example.com`, name: '민석' },
-  });
-  await testDb.db.tenant(workspaceId).workspaceMember.create({
-    data: { workspaceId, userId: user.id, role: 'member' },
-  });
-  const token = await auth.app.get(SessionService).create(user.id, null);
-  return cookieHeader({ [AuthCookie.Session]: token });
-}
-
-async function team(): Promise<Team> {
-  const ws = `team-${randomUUID().slice(0, 8)}`;
-  const workspace = await testDb.db.global.workspace.create({
-    data: { slug: ws, name: '팀' },
-  });
-  const tenant = testDb.db.tenant(workspace.id);
-  const project = await tenant.project.create({
-    data: { workspaceId: workspace.id, key: KEY, name: '연결' },
-  });
-  const documents = new Map<PlanningKind, string>();
-  for (const type of ['prd', 'policy', 'screens'] as const) {
-    const document = await tenant.document.create({
-      data: { workspaceId: workspace.id, projectId: project.id, type },
-    });
-    documents.set(type, document.id);
-  }
-  return {
-    ws,
-    workspaceId: workspace.id,
-    projectId: project.id,
-    member: await signedIn(workspace.id),
-    documents,
-  };
-}
-
-interface AnchorSeed {
-  type: PlanningKind;
-  kind: AnchorKind;
-  label: string;
-  code?: string;
-  deleted?: boolean;
-}
-
-async function anchor(
-  owner: Team,
-  { type, kind, label, code, deleted = false }: AnchorSeed,
-): Promise<string> {
-  const itemKey = randomUUID();
-  await testDb.db.tenant(owner.workspaceId).anchor.create({
-    data: {
-      workspaceId: owner.workspaceId,
-      documentId: owner.documents.get(type) ?? '',
-      itemKey,
-      kind,
-      label,
-      code: code ?? null,
-      contentHash: HASH,
-      deleted,
-    },
-  });
-  return itemKey;
-}
-
-function call(
-  owner: Team,
-  cookie: string,
-  path = '',
-  body?: unknown,
-): Promise<Response> {
-  return fetch(
-    `${auth.baseUrl}/workspaces/${owner.ws}/projects/${KEY}/link-targets${path}`,
-    {
-      method: body === undefined ? 'GET' : 'POST',
-      headers: { cookie, 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    },
-  );
-}
+const anchor: ReturnType<typeof linkTargetFixture>['anchor'] = (...args) =>
+  seeds.anchor(...args);
+const call: ReturnType<typeof linkTargetFixture>['call'] = (...args) =>
+  seeds.call(...args);
 
 async function labels(query: string, owner = mine): Promise<string[]> {
   const res = await call(owner, owner.member, query);
@@ -121,8 +32,9 @@ async function labels(query: string, owner = mine): Promise<string[]> {
 beforeAll(async () => {
   testDb = await startTestDatabase();
   auth = await startAuthApp(testDb.databaseUrl);
-  mine = await team();
-  other = await team();
+  seeds = linkTargetFixture(testDb, auth);
+  mine = await seeds.team();
+  other = await seeds.team();
   await anchor(mine, {
     type: 'prd',
     kind: 'requirement',
