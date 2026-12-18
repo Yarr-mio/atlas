@@ -126,7 +126,7 @@ export class LinkTargetService {
 
   /**
    * 그 항목들을 가리키는 추적 연결의 출발 항목(TR-3 근거 행 · POL-13 끊길 연결). 연결은 출발 문서에 있어
-   * 투영본에서 읽는다. 지운 출발 항목 · 지운 문서에서 온 연결은 뺀다
+   * 투영본에서 읽는다. 지운 출발 항목은 deleted와 마지막 이름 · 코드로 남기고(TR-5), 지운 문서에서 온 연결은 뺀다
    */
   async incoming(
     userId: string,
@@ -142,10 +142,7 @@ export class LinkTargetService {
       where: {
         kind: LinkKind.enum.trace,
         target: { OR: items, document: { projectId: project.id } },
-        source: {
-          deleted: false,
-          document: { projectId: project.id, deletedAt: null },
-        },
+        source: { document: { projectId: project.id, deletedAt: null } },
       },
       orderBy: { updatedAt: 'asc' },
       select: {

@@ -1,10 +1,14 @@
 import { X } from 'lucide-react';
+import { DeletedName } from '@/editors/links/components/DeletedName';
 import { FollowLink } from '@/editors/links/components/FollowLink';
-import { ANCHOR_KIND_LABEL, targetName } from '@/editors/links/lib/link-labels';
+import {
+  ANCHOR_KIND_LABEL,
+  DELETED_LABEL,
+  targetName,
+} from '@/editors/links/lib/link-labels';
 import { LinkRowState, type LinkRowView } from '@/editors/links/lib/link-rows';
 import { Button, IconButton } from '@/ui';
 
-const DELETED = '삭제된 항목';
 const UNKNOWN_KIND = '항목';
 
 export interface LinkRowProps {
@@ -37,10 +41,7 @@ export function LinkRow({ row, onUnlink, onRetarget }: LinkRowProps) {
         )}
         {state === LinkRowState.Deleted && (
           <>
-            <p className="text-body-sm text-text-tertiary">{DELETED}</p>
-            {name !== '' && (
-              <p className="text-caption text-text-tertiary">{name}</p>
-            )}
+            <DeletedName name={name} />
             <Button variant="ghost" size="sm" onClick={onRetarget}>
               대상 바꾸기
             </Button>
@@ -51,7 +52,7 @@ export function LinkRow({ row, onUnlink, onRetarget }: LinkRowProps) {
         )}
       </div>
       <IconButton
-        label={`${name || DELETED} 연결 해제`}
+        label={`${name || DELETED_LABEL} 연결 해제`}
         icon={<X aria-hidden />}
         variant="ghost"
         size="sm"

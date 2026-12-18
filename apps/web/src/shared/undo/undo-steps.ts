@@ -16,6 +16,10 @@ export function registerUndoManager(
   };
 }
 
+export function managerOf(origin: UndoOrigin): Y.UndoManager | undefined {
+  return managers.get(origin);
+}
+
 /**
  * write를 ⌘Z 한 번 단위로 떼어 쓴다. Yjs는 잇달아 온 변경(500ms 안)을 한 번에 묶는데,
  * 그리기처럼 매번 따로 되돌려야 하는 변경은 앞뒤를 끊는다

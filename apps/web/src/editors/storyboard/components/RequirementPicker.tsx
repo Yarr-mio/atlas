@@ -50,7 +50,7 @@ interface RequirementGroupsProps {
   linked: readonly CardRequirement[];
 }
 
-/** 요소 · 흐름을 거쳐 이미 이어진 요구사항 묶음(체크 없이 보이기만) */
+/** 요소 · 흐름 · 다른 문서를 거쳐 이미 이어진 요구사항 묶음(체크 없이 보이기만) */
 function IndirectGroup({
   title,
   items,
@@ -78,7 +78,7 @@ function IndirectGroup({
   );
 }
 
-/** PRD 요구사항 목록과 요소 · 흐름을 거쳐 이미 이어진 것(따로, SB-6) */
+/** PRD 요구사항 목록과 요소 · 흐름 · 다른 문서를 거쳐 이미 이어진 것(따로, SB-6) */
 function RequirementGroups({ frameId, linked }: RequirementGroupsProps) {
   const { requirements } = useStoryboardContext();
   if (!requirements) {
@@ -121,6 +121,10 @@ function RequirementGroups({ frameId, linked }: RequirementGroupsProps) {
         title="흐름을 거쳐 연결됨"
         items={routed(RequirementRoute.Flow)}
       />
+      <IndirectGroup
+        title="다른 문서에서 연결됨"
+        items={routed(RequirementRoute.Incoming)}
+      />
     </>
   );
 }
@@ -132,7 +136,7 @@ export interface RequirementPickerProps {
 }
 
 /**
- * `＋ 기능 연결`(SB-6): 이 화면과 이을 PRD 요구사항을 고른다. 요소 · 흐름을 거쳐 이미 이어진 것은 따로 보이고,
+ * `＋ 기능 연결`(SB-6): 이 화면과 이을 PRD 요구사항을 고른다. 요소 · 흐름 · 다른 문서를 거쳐 이미 이어진 것은 따로 보이고,
  * PRD에 요구사항이 없으면 안내한다. 기능 명세는 자리만
  */
 export function RequirementPicker({

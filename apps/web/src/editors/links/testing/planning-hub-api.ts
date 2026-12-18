@@ -72,7 +72,7 @@ function projectedTargets(): LinkTarget[] {
 const sameRef = (ref: LinkTargetRef, target: LinkTargetRef) =>
   ref.documentId === target.documentId && ref.itemKey === target.itemKey;
 
-/** 그 항목들로 들어온 추적 연결(투영된 link 표를 흉내 낸다). 지운 출발 항목은 뺀다 */
+/** 그 항목들로 들어온 추적 연결(투영된 link 표를 흉내 낸다). 지운 출발 항목은 deleted로 온다 */
 function incomingOf(refs: readonly LinkTargetRef[]): LinkIncoming[] {
   const targets = projectedTargets();
   return PlanningKind.options.flatMap((kind) =>
@@ -86,8 +86,7 @@ function incomingOf(refs: readonly LinkTargetRef[]): LinkIncoming[] {
       const source = targets.find(
         (candidate) =>
           candidate.documentId === DOC[kind] &&
-          candidate.itemKey === link.source &&
-          !candidate.deleted,
+          candidate.itemKey === link.source,
       );
       return target && source ? [{ target, source }] : [];
     }),

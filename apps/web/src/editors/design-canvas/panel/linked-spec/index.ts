@@ -11,3 +11,4 @@ export {
   type PolicySource,
   PolicySourceContext,
 } from '@/editors/design-canvas/panel/linked-spec/hooks/policy-source-context';
+export { NewPolicyUndoNotice } from '@/editors/design-canvas/panel/linked-spec/components/NewPolicyUndoNotice';

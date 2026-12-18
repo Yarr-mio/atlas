@@ -6,14 +6,16 @@ import {
   COMMON_POLICY_TABLE_TITLE,
   ensureSchemaVersion,
   policiesOf,
+  selectPolicyRows,
   selectPolicyTable,
   selectPolicyTableTitles,
   selectScreenSpec,
   setPolicyCell,
 } from '@polaris/doc-model';
 import { describe, expect, it } from 'vitest';
-import type { Locator } from 'vitest/browser';
+import { type Locator, userEvent } from 'vitest/browser';
 import * as Y from 'yjs';
+import { NEW_POLICY_UNDO_NOTICE } from '@/editors/design-canvas/panel/linked-spec/lib/new-policy-undo';
 import { waitForNode } from '@/editors/design-canvas/testing/canvas-pointer';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import {
@@ -22,6 +24,7 @@ import {
   pick,
   seedPanelDoc,
 } from '@/editors/design-canvas/testing/panel-fixture';
+import { UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1280, height: 900 };
@@ -88,6 +91,15 @@ async function referExisting(group: Locator) {
   return group.getByRole('listitem', { name: `공통 정책 ${PASSWORD}` });
 }
 
+async function createPolicy(group: Locator, name: string) {
+  await group.getByRole('button', { name: '정책 추가' }).click();
+  await group
+    .getByRole('textbox', { name: '정책 찾기 · 새 정책 이름' })
+    .fill(name);
+  await group.getByRole('button', { name: '새 정책 만들기' }).click();
+  return group.getByRole('listitem', { name: `공통 정책 ${name}` });
+}
+
 const featureGroup = (spec: Locator) =>
   spec
     .getByRole('listitem', { name: '기능 로그인' })
@@ -141,19 +153,49 @@ describe('연결 명세 공통 정책 (SP-6 · SP-9 · AC-PE-12 · 13)', () => {
     await pick(scope, seeded.button, BUTTON_POINT);
     const spec = await expandSpec(scope);
     const group = spec.getByRole('region', { name: '공통 정책' });
-    await group.getByRole('button', { name: '정책 추가' }).click();
-    await group
-      .getByRole('textbox', { name: '정책 찾기 · 새 정책 이름' })
-      .fill('휴면 계정');
-    await group.getByRole('button', { name: '새 정책 만들기' }).click();
-    await expect
-      .element(group.getByRole('listitem', { name: '공통 정책 휴면 계정' }))
-      .toBeVisible();
+    await expect.element(await createPolicy(group, '휴면 계정')).toBeVisible();
     expect(
       selectPolicyTableTitles(policy.doc).map((table) => table.title),
     ).toEqual(['회원', COMMON_POLICY_TABLE_TITLE]);
     await expect
       .element(group.getByRole('button', { name: '공통 정책 가져오기' }))
+      .not.toBeInTheDocument();
+  });
+
+  it('새 정책 참조를 ⌘Z로 되돌리면 안내가 뜨고 정책 정의표의 행은 남는다', async () => {
+    const { policy, seeded, scope } = await open();
+    await pick(scope, seeded.button, BUTTON_POINT);
+    const spec = await expandSpec(scope);
+    const created = await createPolicy(
+      spec.getByRole('region', { name: '공통 정책' }),
+      '알림 수신 동의',
+    );
+    await expect.element(created).toBeVisible();
+
+    await userEvent.keyboard(UNDO_KEYS);
+    await expect.element(created).not.toBeInTheDocument();
+    await expect.element(scope.getByText(NEW_POLICY_UNDO_NOTICE)).toBeVisible();
+    expect(
+      selectPolicyTableTitles(policy.doc).map((table) => table.title),
+    ).toEqual(['회원', COMMON_POLICY_TABLE_TITLE]);
+    expect(selectPolicyRows(policy.doc).map((row) => row.name)).toContain(
+      '알림 수신 동의',
+    );
+  });
+
+  it('기존 정책 참조를 ⌘Z로 되돌릴 때는 안내가 없다', async () => {
+    const { seeded, scope } = await open();
+    await pick(scope, seeded.button, BUTTON_POINT);
+    const spec = await expandSpec(scope);
+    const linked = await referExisting(
+      spec.getByRole('region', { name: '공통 정책' }),
+    );
+    await expect.element(linked).toBeVisible();
+
+    await userEvent.keyboard(UNDO_KEYS);
+    await expect.element(linked).not.toBeInTheDocument();
+    await expect
+      .element(scope.getByText(NEW_POLICY_UNDO_NOTICE))
       .not.toBeInTheDocument();
   });
 
