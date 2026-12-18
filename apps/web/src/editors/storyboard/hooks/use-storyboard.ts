@@ -5,6 +5,7 @@ import {
 } from '@polaris/doc-model';
 import { useMemo } from 'react';
 import type * as Y from 'yjs';
+import { useDocumentIncoming } from '@/editors/links';
 import { storyboardCards } from '@/editors/storyboard/lib/storyboard-cards';
 import type {
   RequirementSource,
@@ -12,7 +13,7 @@ import type {
 } from '@/editors/storyboard/lib/storyboard-types';
 import { useDocSelector } from '@/shared/collab';
 
-/** 화면 설계 문서에서 스토리보드 카드를 읽는다(노드 · 디스크립션 · 연결 · 흐름) */
+/** 화면 설계 문서에서 스토리보드 카드를 읽는다(노드 · 디스크립션 · 연결 · 들어온 연결 · 흐름) */
 export function useStoryboard(
   doc: Y.Doc,
   source: RequirementSource | null,
@@ -20,13 +21,16 @@ export function useStoryboard(
 ) {
   const nodes = useDocSelector(doc, selectScreenNodes);
   const links = useDocSelector(doc, selectLinks);
+  const nodeIds = useMemo(() => nodes.map((node) => node.id), [nodes]);
+  const incoming = useDocumentIncoming(nodeIds);
   const descriptions = useMemo(
     () => screenDescriptionsOf(doc, nodes),
     [doc, nodes],
   );
   const cards = useMemo(
-    () => storyboardCards({ nodes, descriptions, links, source, flows }),
-    [nodes, descriptions, links, source, flows],
+    () =>
+      storyboardCards({ nodes, descriptions, links, incoming, source, flows }),
+    [nodes, descriptions, links, incoming, source, flows],
   );
   return { nodes, descriptions, cards };
 }

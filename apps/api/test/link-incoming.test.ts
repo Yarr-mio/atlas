@@ -30,8 +30,10 @@ afterAll(async () => {
   await testDb.stop();
 });
 
-describe('들어온 연결 (TR-3 · POL-13)', () => {
-  it('가리키는 추적 연결의 출발 항목만, 지운 출발 항목 · 다른 팀 연결은 빼고 돌려준다', async () => {
+const SIBLING_KEY = 'SIDE';
+
+describe('들어온 연결 (TR-3 · TR-5 · POL-13)', () => {
+  it('가리키는 추적 연결의 출발 항목을 돌려주고, 지운 출발 항목은 deleted와 마지막 이름 · 코드로 남긴다', async () => {
     const row = await seeds.anchorRow(mine, {
       type: 'policy',
       kind: 'policy_row',
@@ -46,34 +48,22 @@ describe('들어온 연결 (TR-3 · POL-13)', () => {
       type: 'prd',
       kind: 'requirement',
       label: '지운 요구사항',
+      code: 'FR-09',
       deleted: true,
-    });
-    const foreign = await seeds.anchorRow(other, {
-      type: 'policy',
-      kind: 'policy_row',
-      label: '남의 정책',
     });
     await seeds.traceLink(mine, fr.id, row.id);
     await seeds.traceLink(mine, gone.id, row.id);
-    const foreignFr = await seeds.anchorRow(other, {
-      type: 'prd',
-      kind: 'requirement',
-      label: '남의 FR',
-    });
-    await seeds.traceLink(other, foreignFr.id, foreign.id);
     const policy = mine.documents.get('policy') ?? '';
+    const prd = mine.documents.get('prd');
     const res = await seeds.call(mine, mine.member, '/incoming', {
-      items: [
-        { documentId: policy, itemKey: row.itemKey },
-        { documentId: other.documents.get('policy'), itemKey: foreign.itemKey },
-      ],
+      items: [{ documentId: policy, itemKey: row.itemKey }],
     });
     expect(res.status).toBe(200);
     expect(((await res.json()) as LinkIncomingList).items).toEqual([
       {
         target: { documentId: policy, itemKey: row.itemKey },
         source: {
-          documentId: mine.documents.get('prd'),
+          documentId: prd,
           documentKind: 'prd',
           itemKey: fr.itemKey,
           kind: 'requirement',
@@ -82,6 +72,56 @@ describe('들어온 연결 (TR-3 · POL-13)', () => {
           deleted: false,
         },
       },
+      {
+        target: { documentId: policy, itemKey: row.itemKey },
+        source: {
+          documentId: prd,
+          documentKind: 'prd',
+          itemKey: gone.itemKey,
+          kind: 'requirement',
+          label: '지운 요구사항',
+          code: 'FR-09',
+          deleted: true,
+        },
+      },
     ]);
+  });
+
+  it('다른 프로젝트 · 다른 팀에서 온 연결은 지운 출발 항목이어도 돌려주지 않는다', async () => {
+    const row = await seeds.anchorRow(mine, {
+      type: 'policy',
+      kind: 'policy_row',
+      label: '혼자 정책',
+    });
+    const side = await seeds.sibling(mine, SIBLING_KEY);
+    for (const deleted of [false, true]) {
+      const sideFr = await seeds.anchorRow(side, {
+        type: 'prd',
+        kind: 'requirement',
+        label: '옆 프로젝트 FR',
+        deleted,
+      });
+      await seeds.traceLink(mine, sideFr.id, row.id);
+    }
+    const foreign = await seeds.anchorRow(other, {
+      type: 'policy',
+      kind: 'policy_row',
+      label: '남의 정책',
+    });
+    const foreignFr = await seeds.anchorRow(other, {
+      type: 'prd',
+      kind: 'requirement',
+      label: '남의 FR',
+      deleted: true,
+    });
+    await seeds.traceLink(other, foreignFr.id, foreign.id);
+    const res = await seeds.call(mine, mine.member, '/incoming', {
+      items: [
+        { documentId: mine.documents.get('policy'), itemKey: row.itemKey },
+        { documentId: other.documents.get('policy'), itemKey: foreign.itemKey },
+      ],
+    });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as LinkIncomingList).items).toEqual([]);
   });
 });
