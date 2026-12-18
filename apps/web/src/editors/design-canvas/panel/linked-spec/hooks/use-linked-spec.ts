@@ -19,7 +19,7 @@ interface DesignPlace {
 
 /**
  * 연결 명세 상태(10절): 펼침, 펼치기 전 설계 위치(SP-10), 노드를 골라 펼치기(openOn, SP-11 — 캔버스 열기 요청
- * CanvasFocus가 부른다)
+ * CanvasFocus가 부른다)와 그때 패널을 그 절로 스크롤할 요청(결정 8)
  */
 export function useLinkedSpec({
   nodes,
@@ -28,6 +28,7 @@ export function useLinkedSpec({
   viewRef,
 }: LinkedSpecInput): LinkedSpecValue {
   const [open, setOpenState] = useState(false);
+  const scroll = useSpecScroll();
   const place = useDesignPlace({ selectedIds, setSelected, viewRef });
   const reveal = useCallback(
     (nodeId: string) => {
@@ -40,6 +41,7 @@ export function useLinkedSpec({
     [nodes, setSelected, viewRef],
   );
   const { remember, forget, restore } = place;
+  const requestScroll = scroll.request;
   const setOpen = useCallback(
     (next: boolean) => {
       if (next) {
@@ -59,9 +61,10 @@ export function useLinkedSpec({
     (nodeId: string) => {
       remember();
       setOpenState(true);
+      requestScroll();
       reveal(nodeId);
     },
-    [remember, reveal],
+    [remember, reveal, requestScroll],
   );
   return useMemo(
     () => ({
@@ -71,8 +74,21 @@ export function useLinkedSpec({
       returnToDesign,
       reveal,
       openOn,
+      scrollPending: scroll.pending,
+      scrolled: scroll.scrolled,
     }),
-    [open, setOpen, place.kept, returnToDesign, reveal, openOn],
+    [open, setOpen, place.kept, returnToDesign, reveal, openOn, scroll],
+  );
+}
+
+/** `연결 명세 열기` 도착 때 패널을 그 절로 스크롤할 요청(결정 8) */
+function useSpecScroll() {
+  const [pending, setPending] = useState(false);
+  const request = useCallback(() => setPending(true), []);
+  const scrolled = useCallback(() => setPending(false), []);
+  return useMemo(
+    () => ({ pending, request, scrolled }),
+    [pending, request, scrolled],
   );
 }
 
