@@ -6,7 +6,6 @@ import {
 import { LinkKind } from '@polaris/schema';
 import { describe, expect, it, vi } from 'vitest';
 import { page, type Locator } from 'vitest/browser';
-import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import { CanvasFocusKind } from '@/editors/design-canvas';
 import { StoryboardEditor } from '@/editors/storyboard/components/StoryboardEditor';
@@ -18,6 +17,7 @@ import {
   REQUIREMENTS,
   seedStoryboard,
 } from '@/editors/storyboard/testing/storyboard-fixture';
+import { renderWithQuery } from '@/shared/testing/render-with-query';
 import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1280, height: 900 };
@@ -33,7 +33,7 @@ async function open(
   requirements: RequirementSource | null = REQUIREMENTS,
 ) {
   const onOpenCanvas = vi.fn();
-  const screen = await render(
+  const screen = await renderWithQuery(
     <StoryboardEditor
       doc={doc}
       undoOrigin={{}}

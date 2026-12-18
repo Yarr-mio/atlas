@@ -38,29 +38,37 @@ export function linkTargetFixture(testDb: TestDatabase, auth: AuthApp) {
     return cookieHeader({ [AuthCookie.Session]: token });
   }
 
+  async function projectIn(workspaceId: string, key: string) {
+    const tenant = testDb.db.tenant(workspaceId);
+    const project = await tenant.project.create({
+      data: { workspaceId, key, name: '연결' },
+    });
+    const documents = new Map<PlanningKind, string>();
+    for (const type of ['prd', 'policy', 'screens'] as const) {
+      const document = await tenant.document.create({
+        data: { workspaceId, projectId: project.id, type },
+      });
+      documents.set(type, document.id);
+    }
+    return { projectId: project.id, documents };
+  }
+
   async function team(): Promise<LinkTeam> {
     const ws = `team-${randomUUID().slice(0, 8)}`;
     const workspace = await testDb.db.global.workspace.create({
       data: { slug: ws, name: '팀' },
     });
-    const tenant = testDb.db.tenant(workspace.id);
-    const project = await tenant.project.create({
-      data: { workspaceId: workspace.id, key: KEY, name: '연결' },
-    });
-    const documents = new Map<PlanningKind, string>();
-    for (const type of ['prd', 'policy', 'screens'] as const) {
-      const document = await tenant.document.create({
-        data: { workspaceId: workspace.id, projectId: project.id, type },
-      });
-      documents.set(type, document.id);
-    }
     return {
       ws,
       workspaceId: workspace.id,
-      projectId: project.id,
       member: await signedIn(workspace.id),
-      documents,
+      ...(await projectIn(workspace.id, KEY)),
     };
+  }
+
+  /** 같은 팀 · 같은 팀원의 다른 프로젝트(key) */
+  async function sibling(owner: LinkTeam, key: string): Promise<LinkTeam> {
+    return { ...owner, ...(await projectIn(owner.workspaceId, key)) };
   }
 
   /** anchor 하나. id(link용)와 항목 키 */
@@ -122,5 +130,5 @@ export function linkTargetFixture(testDb: TestDatabase, auth: AuthApp) {
     );
   }
 
-  return { team, anchor, anchorRow, traceLink, call };
+  return { team, sibling, anchor, anchorRow, traceLink, call };
 }
