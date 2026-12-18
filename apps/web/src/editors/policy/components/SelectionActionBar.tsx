@@ -1,4 +1,7 @@
-import type { SelectionAction } from '@/editors/policy/lib/selection-actions';
+import {
+  SELECTION_BAR_LABEL,
+  type SelectionAction,
+} from '@/editors/policy/lib/selection-actions';
 import { Button } from '@/ui';
 
 export interface SelectionActionBarProps {
@@ -13,7 +16,7 @@ export function SelectionActionBar({ actions }: SelectionActionBarProps) {
   return (
     <div
       role="toolbar"
-      aria-label="선택 동작"
+      aria-label={SELECTION_BAR_LABEL}
       onPointerDown={(event) => event.stopPropagation()}
       className="nodrag nopan absolute bottom-full left-0 mb-2 flex items-center gap-1 rounded-control border border-border-subtle bg-surface p-1 whitespace-nowrap shadow-popover"
     >

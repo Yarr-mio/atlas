@@ -26,6 +26,7 @@ export {
   LOD_ZOOM,
   PERCENT,
   TOP_BAR_FIT_VIEW_OPTIONS,
+  VIEW_MARGIN,
 } from '@/editors/canvas/lib/canvas-config';
 export {
   CanvasEdgeRoute,
@@ -65,6 +66,9 @@ export {
   PANEL_SECTION_TITLE,
 } from '@/editors/canvas/lib/panel-section';
 export { useCanvasFocus } from '@/editors/canvas/hooks/use-canvas-focus';
+export { useCanvasFitPending } from '@/editors/canvas/hooks/use-canvas-fit-pending';
+export { useCanvasSize } from '@/editors/canvas/hooks/use-canvas-size';
+export { centerIfHidden } from '@/editors/canvas/lib/selection-reveal';
 export type {
   CanvasBox,
   CanvasView,
