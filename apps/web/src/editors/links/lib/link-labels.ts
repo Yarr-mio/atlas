@@ -26,6 +26,9 @@ export const DOCUMENT_KIND_LABEL: Readonly<Record<PlanningKind, string>> = {
   screens: '화면 설계',
 };
 
+/** 지운 항목 자리 글자(TR-5) */
+export const DELETED_LABEL = '삭제된 항목';
+
 /** 유형 고르기의 "전체" 값 */
 export const ALL_KINDS = 'all';
 export type KindChoice = LinkTargetKind | typeof ALL_KINDS;

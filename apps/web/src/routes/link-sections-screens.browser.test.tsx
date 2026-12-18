@@ -93,6 +93,50 @@ describe('스토리보드 기능 필터 · 흐름을 거친 연결 (SB-3 · SB-6
   });
 });
 
+describe('스토리보드가 다른 문서에서 들어온 연결도 셈 (SB-3 · SB-6 · W08 결정 3)', () => {
+  useViewport(VIEWPORT);
+
+  it('PRD FR에서 화면 요소로 단 연결이 그 화면 카드 FR 칩 · FR 필터 개수 · `＋ 기능 연결`의 "다른 문서에서 연결됨"에 보인다', async () => {
+    const prd = await renderAt(`${BASE}/prd?anchor=${FR_1}`);
+    const frPanel = requirementPanel(prd.screen);
+    await addLink(frPanel, '저장', /화면 요소/);
+    await expect
+      .element(linkList(frPanel).getByRole('link', { name: '저장' }))
+      .toBeVisible();
+
+    const { screen } = await renderAt(`${BASE}/screens`);
+    const detail = screen.getByRole('article', { name: '공고 상세' });
+    await expect
+      .element(
+        detail
+          .getByRole('list', { name: '연결된 기능 · 요구사항' })
+          .getByRole('link', { name: 'FR-01 · 공고 저장' }),
+      )
+      .toBeVisible();
+
+    await screen.getByRole('combobox', { name: '기능 · 요구사항' }).click();
+    await screen
+      .getByRole('option', { name: 'FR-01 · 공고 저장 · 1개 화면' })
+      .click();
+    await expect
+      .element(screen.getByRole('article', { name: '공고 목록' }))
+      .not.toBeInTheDocument();
+
+    await detail.getByRole('button', { name: '기능 연결' }).click();
+    const picker = screen.getByRole('dialog', { name: '공고 상세 기능 연결' });
+    await expect
+      .element(
+        picker
+          .getByRole('list', { name: '다른 문서에서 연결됨' })
+          .getByText('FR-01 · 공고 저장'),
+      )
+      .toBeVisible();
+    await expect
+      .element(picker.getByRole('checkbox', { name: 'FR-01 · 공고 저장' }))
+      .not.toBeChecked();
+  });
+});
+
 describe('화면 패널 "바뀜" 배지 (TR-7 ② · W08-04와 맞물림)', () => {
   useViewport(VIEWPORT);
 

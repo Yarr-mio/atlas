@@ -131,6 +131,43 @@ describe('연결된 정책 행 삭제 (AC-PE-05 · AC-PE-10 · POL-13)', () => {
   });
 });
 
+describe('정책 행에서 단 연결의 출발 행 삭제 (TR-5 · W08 결정 4)', () => {
+  useViewport(VIEWPORT);
+
+  it('정책 행 → FR 연결의 정책 행을 지우면 FR 근거 행이 "삭제된 항목"으로 남고, 정책 정의표 ⌘Z로 원래 근거 행이 돌아온다', async () => {
+    linkItems(store('policy'), {
+      source: ids.policyRow,
+      targetDocument: DOC.prd,
+      targetItem: FR_1,
+    });
+    const policy = await renderAt(`${BASE}/policy`);
+    const grid = policy.screen.getByRole('grid', { name: '회원 표' });
+    await deleteRow(policy.screen.locator, grid, '1행');
+    await policy.screen
+      .getByRole('dialog', { name: '정책 행 삭제' })
+      .getByRole('button', { name: '삭제' })
+      .click();
+    await vi.waitFor(() => expect(rowCount(grid)).toHaveLength(1));
+
+    const prd = await renderAt(`${BASE}/prd?anchor=${FR_1}`);
+    const gone = linkList(requirementPanel(prd.screen));
+    await expect.element(gone.getByText('삭제된 항목')).toBeVisible();
+    await expect.element(gone.getByText('P-1 · 회원 보관')).toBeVisible();
+    expect(gone.getByRole('link').elements()).toHaveLength(0);
+    expect(gone.getByRole('button').elements()).toHaveLength(0);
+    await prd.screen.unmount();
+
+    await userEvent.keyboard(`{${MOD}>}z{/${MOD}}`);
+    await vi.waitFor(() => expect(rowCount(grid)).toHaveLength(2));
+    const back = await renderAt(`${BASE}/prd?anchor=${FR_1}`);
+    const restored = linkList(requirementPanel(back.screen));
+    await expect
+      .element(restored.getByRole('link', { name: 'P-1 · 회원 보관' }))
+      .toBeVisible();
+    expect(restored.getByText('삭제된 항목').query()).toBeNull();
+  });
+});
+
 describe('연결 수를 확인하지 못할 때 (POL-13 · 리뷰 권함 ②)', () => {
   useViewport(VIEWPORT);
 

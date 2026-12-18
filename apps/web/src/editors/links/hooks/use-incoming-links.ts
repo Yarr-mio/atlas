@@ -1,4 +1,4 @@
-import type { LinkTarget } from '@polaris/schema';
+import { LINK_TARGET_LOOKUP_MAX, type LinkTarget } from '@polaris/schema';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { linkTargetApi } from '@/editors/links/api/link-target-api';
@@ -21,7 +21,7 @@ export function incomingQueryKey(
   ] as const;
 }
 
-/** 그 항목들로 들어온 연결을 서버 투영본에서 읽는다 */
+/** 그 항목들로 들어온 연결을 서버 투영본에서 읽는다. 한 번에 물을 수 있는 수를 넘으면 나눠 묻는다 */
 export async function fetchIncoming(
   scope: LinkScope,
   itemKeys: readonly string[],
@@ -30,13 +30,26 @@ export async function fetchIncoming(
     documentId: scope.documentId,
     itemKey,
   }));
-  return (await linkTargetApi.incoming(scope.ws, scope.projectKey, items))
-    .items;
+  const batches = Array.from(
+    { length: Math.ceil(items.length / LINK_TARGET_LOOKUP_MAX) },
+    (_, index) =>
+      items.slice(
+        index * LINK_TARGET_LOOKUP_MAX,
+        (index + 1) * LINK_TARGET_LOOKUP_MAX,
+      ),
+  );
+  const answers = await Promise.all(
+    batches.map((batch) =>
+      linkTargetApi.incoming(scope.ws, scope.projectKey, batch),
+    ),
+  );
+  return answers.flatMap((answer) => answer.items);
 }
 
 /**
  * 다른 항목에서 이 항목으로 들어온 연결의 출발 항목(TR-3 근거 행). 연결은 출발 문서에 있어 서버 투영본에서 읽는다.
- * hidden(이미 나간 연결로 보이는 상대 · 자기 자신)은 뺀다. 받기 전 · 실패하면 빈 목록
+ * 출발 항목이 지워졌으면 deleted로 온다(TR-5). hidden(이미 나간 연결로 보이는 상대 · 자기 자신)은 뺀다.
+ * 받기 전 · 실패하면 빈 목록
  */
 export function useIncomingLinks(
   scope: LinkScope,
