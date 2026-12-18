@@ -38,7 +38,7 @@ export function AppShell({ search }: AppShellProps) {
   const [presenceSlot, setPresenceSlot] = useState<HTMLElement | null>(null);
 
   return (
-    <div className="flex h-screen">
+    <div data-app-shell className="flex h-screen">
       {collapsed ? (
         <SidebarCollapsed
           scope={scope}
@@ -58,7 +58,7 @@ export function AppShell({ search }: AppShellProps) {
           presenceSlotRef={setPresenceSlot}
           search={search}
         />
-        <main className="min-h-0 flex-1 overflow-auto">
+        <main className="relative min-h-0 flex-1 overflow-auto">
           <ForgetProjectProvider value={forget}>
             <HideRouteScopeProvider value={hide}>
               <PresenceSlotProvider value={presenceSlot}>

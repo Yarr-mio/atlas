@@ -2,6 +2,10 @@
 @import './tokens.css';
 
 @layer base {
+  html:has([data-app-shell]) {
+    overflow: hidden;
+  }
+
   body {
     @apply bg-surface-subtle font-sans text-body text-text;
   }

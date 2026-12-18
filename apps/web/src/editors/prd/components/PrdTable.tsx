@@ -77,7 +77,7 @@ export function PrdTable({
   return (
     <div className="flex flex-col items-start gap-2">
       {rows.length > 0 && (
-        <div className="w-full overflow-hidden rounded-control border border-border">
+        <div className="relative w-full overflow-hidden rounded-control border border-border">
           <table className="w-full table-fixed border-collapse text-body-sm">
             <caption className="sr-only">{PRD_SECTIONS[table].title}</caption>
             <PrdTableHead table={table} />

@@ -30,7 +30,7 @@ export interface PrdInfoTableProps {
 export function PrdInfoTable({ doc, undoOrigin }: PrdInfoTableProps) {
   const info = useDocSelector(doc, selectPrdInfo);
   return (
-    <div className="overflow-hidden rounded-control border border-border">
+    <div className="relative overflow-hidden rounded-control border border-border">
       <table className="w-full table-fixed border-collapse text-body-sm">
         <caption className="sr-only">문서 정보</caption>
         <tbody>
