@@ -1,4 +1,5 @@
 import {
+  addFeatureSpec,
   addScreenDescription,
   addScreenNode,
   type AddScreenNodeInput,
@@ -104,4 +105,26 @@ export function seedStoryboard(doc: Y.Doc) {
     targetItem: FR_REOPEN.id,
   });
   return { list, listButton, detail, saveButton, listNote, openDetail, save };
+}
+
+function addFeature(doc: Y.Doc, target: string, name: string): string {
+  const id = addFeatureSpec(doc, target, { name });
+  if (id === null) {
+    throw new Error('기능 명세를 만들지 못했다');
+  }
+  return id;
+}
+
+/**
+ * 기능 명세 둘: "공고 저장"은 공고 상세의 저장 버튼(요소)에, "상세 열기"는 공고 목록의 상세 보기 버튼(요소)에 달았다.
+ * 어느 화면(프레임)에도 바로 달지 않았다
+ */
+export function seedFeatures(
+  doc: Y.Doc,
+  { listButton, saveButton }: ReturnType<typeof seedStoryboard>,
+) {
+  return {
+    saveFeature: addFeature(doc, saveButton, '공고 저장'),
+    openFeature: addFeature(doc, listButton, '상세 열기'),
+  };
 }

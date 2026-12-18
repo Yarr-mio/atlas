@@ -1,5 +1,6 @@
 import {
   screenDescriptionsOf,
+  screenSpecOf,
   selectLinks,
   selectScreenNodes,
 } from '@polaris/doc-model';
@@ -13,7 +14,7 @@ import type {
 } from '@/editors/storyboard/lib/storyboard-types';
 import { useDocSelector } from '@/shared/collab';
 
-/** 화면 설계 문서에서 스토리보드 카드를 읽는다(노드 · 디스크립션 · 연결 · 들어온 연결 · 흐름) */
+/** 화면 설계 문서에서 스토리보드 카드를 읽는다(노드 · 디스크립션 · 연결 · 기능 명세 · 들어온 연결 · 흐름) */
 export function useStoryboard(
   doc: Y.Doc,
   source: RequirementSource | null,
@@ -27,10 +28,22 @@ export function useStoryboard(
     () => screenDescriptionsOf(doc, nodes),
     [doc, nodes],
   );
+  const { features } = useMemo(
+    () => screenSpecOf(doc, nodes, descriptions),
+    [doc, nodes, descriptions],
+  );
   const cards = useMemo(
     () =>
-      storyboardCards({ nodes, descriptions, links, incoming, source, flows }),
-    [nodes, descriptions, links, incoming, source, flows],
+      storyboardCards({
+        nodes,
+        descriptions,
+        links,
+        features,
+        incoming,
+        source,
+        flows,
+      }),
+    [nodes, descriptions, links, features, incoming, source, flows],
   );
-  return { nodes, descriptions, cards };
+  return { nodes, descriptions, features, cards };
 }

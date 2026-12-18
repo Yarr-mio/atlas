@@ -1,4 +1,8 @@
-import type { ScreenDescriptionView, ScreenNodeView } from '@polaris/doc-model';
+import type {
+  FeatureSpecView,
+  ScreenDescriptionView,
+  ScreenNodeView,
+} from '@polaris/doc-model';
 import { createContext, useContext } from 'react';
 import type { CanvasFocus } from '@/editors/design-canvas';
 import type { RequirementSource } from '@/editors/storyboard/lib/storyboard-types';
@@ -12,10 +16,14 @@ export interface StoryboardValue {
   readonly assets: AssetTarget | undefined;
   /** PRD 요구사항. 아직 읽지 못했으면 null */
   readonly requirements: RequirementSource | null;
+  /** 화면 설계 문서의 기능 명세(연결 명세 순서) */
+  readonly features: readonly FeatureSpecView[];
   /** 디자인 캔버스로 가서 할 일(SB-4 · 5 · 9) */
   readonly openCanvas: (focus: CanvasFocus) => void;
   readonly link: (frameId: string, requirementId: string) => void;
   readonly unlink: (frameId: string, requirementId: string) => void;
+  readonly linkFeature: (frameId: string, featureId: string) => void;
+  readonly unlinkFeature: (frameId: string, featureId: string) => void;
 }
 
 export const StoryboardContext = createContext<StoryboardValue | null>(null);
