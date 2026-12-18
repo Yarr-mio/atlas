@@ -10,6 +10,7 @@ import {
   type StoryboardValue,
 } from '@/editors/storyboard/hooks/storyboard-context';
 import { useAddScreen } from '@/editors/storyboard/hooks/use-add-screen';
+import { useFeatureLinks } from '@/editors/storyboard/hooks/use-feature-links';
 import { useRequirementLinks } from '@/editors/storyboard/hooks/use-requirement-links';
 import { useStoryboard } from '@/editors/storyboard/hooks/use-storyboard';
 import type { StoryboardCard } from '@/editors/storyboard/lib/storyboard-cards';
@@ -63,30 +64,45 @@ function useStoryboardEditor({
   flows = NO_FLOWS,
   onOpenCanvas,
 }: StoryboardEditorProps) {
-  const { nodes, descriptions, cards } = useStoryboard(
+  const { nodes, descriptions, features, cards } = useStoryboard(
     doc,
     requirements,
     flows,
   );
   const [filter, setFilter] = useState(ALL_SCREENS);
-  const options = filterOptions(cards, requirements, flows);
+  const options = filterOptions(cards, requirements, { flows, features });
   const active = activeFilter(filter, options);
   const { link, unlink } = useRequirementLinks(
     doc,
     undoOrigin,
     requirements?.documentId,
   );
+  const { linkFeature, unlinkFeature } = useFeatureLinks(doc, undoOrigin);
   const value = useMemo<StoryboardValue>(
     () => ({
       nodes,
       descriptions,
       assets,
       requirements,
+      features,
       openCanvas: onOpenCanvas,
       link,
       unlink,
+      linkFeature,
+      unlinkFeature,
     }),
-    [nodes, descriptions, assets, requirements, onOpenCanvas, link, unlink],
+    [
+      nodes,
+      descriptions,
+      assets,
+      requirements,
+      features,
+      onOpenCanvas,
+      link,
+      unlink,
+      linkFeature,
+      unlinkFeature,
+    ],
   );
   return {
     value,

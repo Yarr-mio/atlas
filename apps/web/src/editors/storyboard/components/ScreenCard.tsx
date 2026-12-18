@@ -68,7 +68,7 @@ function CardWireframe({ card }: { card: StoryboardCard }) {
 
 /**
  * 화면 카드(SB-1 · C06): 화면 코드 · 이름 · 경로 · ↗ / 왼쪽 와이어프레임 + 번호 핀 / 오른쪽 디스크립션 목록 /
- * 아래 요구사항 칩 · `＋ 기능 연결` · 개발 자리
+ * 아래 요구사항 · 기능 명세 칩 · `＋ 기능 연결` · 개발 자리
  */
 export function ScreenCard({ card }: { card: StoryboardCard }) {
   const { frame } = card;
@@ -86,6 +86,7 @@ export function ScreenCard({ card }: { card: StoryboardCard }) {
         frameId={frame.id}
         screenName={frame.name}
         requirements={card.requirements}
+        features={card.features}
       />
     </article>
   );

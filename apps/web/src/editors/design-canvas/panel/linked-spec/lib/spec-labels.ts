@@ -43,5 +43,4 @@ export const FEATURE_INTENT_FIELDS = Object.keys(
   FEATURE_INTENT_LABEL,
 ) as FeatureIntentField[];
 
-/** 이름 없는 기능 · 상태 · 설명을 보일 글 */
-export const UNNAMED_FEATURE = '이름 없는 기능';
+export { UNNAMED_FEATURE } from '@/shared/feature-spec-label';

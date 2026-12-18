@@ -1,12 +1,8 @@
-import {
-  ensureSchemaVersion,
-  selectLinks,
-  selectScreenNodes,
-} from '@polaris/doc-model';
+import { selectLinks, selectScreenNodes } from '@polaris/doc-model';
 import { LinkKind } from '@polaris/schema';
 import { describe, expect, it, vi } from 'vitest';
-import { page, type Locator } from 'vitest/browser';
-import * as Y from 'yjs';
+import { page } from 'vitest/browser';
+import type * as Y from 'yjs';
 import { CanvasFocusKind } from '@/editors/design-canvas';
 import { StoryboardEditor } from '@/editors/storyboard/components/StoryboardEditor';
 import type { RequirementSource } from '@/editors/storyboard/lib/storyboard-types';
@@ -17,16 +13,18 @@ import {
   REQUIREMENTS,
   seedStoryboard,
 } from '@/editors/storyboard/testing/storyboard-fixture';
+import {
+  cardNames,
+  cardsOf,
+  chooseFilter,
+  filterOf,
+  newDoc,
+  openPicker,
+} from '@/editors/storyboard/testing/storyboard-screen';
 import { renderWithQuery } from '@/shared/testing/render-with-query';
 import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1280, height: 900 };
-
-function newDoc(): Y.Doc {
-  const doc = new Y.Doc();
-  ensureSchemaVersion(doc);
-  return doc;
-}
 
 async function open(
   doc: Y.Doc,
@@ -42,22 +40,6 @@ async function open(
     />,
   );
   return { screen, onOpenCanvas };
-}
-
-const cardsOf = (screen: Locator) =>
-  screen.getByRole('list', { name: '화면 카드' }).getByRole('article');
-
-const cardNames = (screen: Locator) =>
-  cardsOf(screen)
-    .elements()
-    .map((card) => card.getAttribute('aria-label'));
-
-const filterOf = (screen: Locator) =>
-  screen.getByRole('combobox', { name: '기능 · 요구사항' });
-
-async function chooseFilter(screen: Locator, option: string) {
-  await filterOf(screen).click();
-  await page.getByRole('option', { name: option }).click();
 }
 
 describe('스토리보드 카드 (SB-1 · SB-3 · AC-PE-06 · 06b)', () => {
@@ -250,13 +232,6 @@ describe('화면 추가 창 · 빈 상태 (SB-7 · SB-8)', () => {
 
 describe('기능 연결 (SB-6)', () => {
   useViewport(VIEWPORT);
-
-  async function openPicker(card: Locator, name: string) {
-    await card.getByRole('button', { name: '기능 연결' }).click();
-    const picker = page.getByRole('dialog', { name: `${name} 기능 연결` });
-    await expect.element(picker).toBeVisible();
-    return picker;
-  }
 
   it('PRD 요구사항을 체크하면 칩이 생기고 풀면 사라진다. 요소를 거쳐 이어진 것은 따로 보인다', async () => {
     const doc = newDoc();

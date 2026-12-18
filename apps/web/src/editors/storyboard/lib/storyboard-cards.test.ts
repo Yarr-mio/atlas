@@ -1,8 +1,11 @@
 import {
+  deleteItem,
   ensureSchemaVersion,
+  linkFeatureSpec,
+  screenDescriptionsOf,
+  screenSpecOf,
   selectLinks,
   selectScreenNodes,
-  screenDescriptionsOf,
 } from '@polaris/doc-model';
 import type { LinkIncoming } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
@@ -16,24 +19,35 @@ import {
   FR_SAVE,
   PRD_DOCUMENT,
   REQUIREMENTS,
+  seedFeatures,
   seedStoryboard,
 } from '@/editors/storyboard/testing/storyboard-fixture';
 
 const SCREENS_DOCUMENT = crypto.randomUUID();
 
-function seeded() {
-  const doc = new Y.Doc();
-  ensureSchemaVersion(doc);
-  const ids = seedStoryboard(doc);
+function inputOf(doc: Y.Doc) {
   const nodes = selectScreenNodes(doc);
-  const input = {
+  const descriptions = screenDescriptionsOf(doc, nodes);
+  return {
     nodes,
-    descriptions: screenDescriptionsOf(doc, nodes),
+    descriptions,
     links: selectLinks(doc),
+    features: screenSpecOf(doc, nodes, descriptions).features,
+    incoming: [],
     source: REQUIREMENTS,
     flows: [],
   };
-  return { ids, input };
+}
+
+function seededDoc() {
+  const doc = new Y.Doc();
+  ensureSchemaVersion(doc);
+  return { doc, ids: seedStoryboard(doc) };
+}
+
+function seeded() {
+  const { doc, ids } = seededDoc();
+  return { ids, input: inputOf(doc) };
 }
 
 function incomingLink(
@@ -85,6 +99,49 @@ describe('스토리보드 카드 요구사항 (SB-3 · SB-6 · W08 결정 3)', (
     });
     expect(routesOf(cards, '공고 상세')).toEqual([
       [FR_SAVE.id, RequirementRoute.Direct],
+    ]);
+  });
+});
+
+const featuresOfCard = (
+  cards: ReturnType<typeof storyboardCards>,
+  name: string,
+) =>
+  cards
+    .find((card) => card.frame.name === name)
+    ?.features.map(({ feature, route, nodeId }) => [
+      feature.name,
+      route,
+      nodeId,
+    ]);
+
+describe('스토리보드 카드 기능 명세 (SB-3 · W08 결정 6)', () => {
+  it('요소에 단 기능 명세는 "요소" 길로, 화면에 바로 단 것은 "바로" 길로 먼저 센다', () => {
+    const { doc, ids } = seededDoc();
+    const { saveFeature } = seedFeatures(doc, ids);
+    linkFeatureSpec(doc, saveFeature, ids.list);
+
+    const cards = storyboardCards(inputOf(doc));
+    expect(featuresOfCard(cards, '공고 목록')).toEqual([
+      ['공고 저장', RequirementRoute.Direct, ids.list],
+      ['상세 열기', RequirementRoute.Element, ids.listButton],
+    ]);
+    expect(featuresOfCard(cards, '공고 상세')).toEqual([
+      ['공고 저장', RequirementRoute.Element, ids.saveButton],
+    ]);
+  });
+
+  it('지운 기능 명세와 지운 요소에 단 기능 명세는 세지 않는다', () => {
+    const { doc, ids } = seededDoc();
+    const { saveFeature, openFeature } = seedFeatures(doc, ids);
+    linkFeatureSpec(doc, openFeature, ids.detail);
+    deleteItem(doc, saveFeature);
+    deleteItem(doc, ids.listButton);
+
+    const cards = storyboardCards(inputOf(doc));
+    expect(featuresOfCard(cards, '공고 목록')).toEqual([]);
+    expect(featuresOfCard(cards, '공고 상세')).toEqual([
+      ['상세 열기', RequirementRoute.Direct, ids.detail],
     ]);
   });
 });
