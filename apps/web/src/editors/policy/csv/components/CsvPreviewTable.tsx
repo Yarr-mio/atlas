@@ -80,7 +80,7 @@ export function CsvPreviewTable({ plan }: { plan: CsvImportPlan }) {
   const shown = plan.rows.slice(0, CSV_PREVIEW_ROWS);
   return (
     <div className="flex flex-col gap-2">
-      <div className="max-h-80 overflow-auto rounded-control border border-border">
+      <div className="relative max-h-80 overflow-auto rounded-control border border-border">
         <table className="w-full border-collapse text-body-sm">
           <caption className="sr-only">CSV 미리보기</caption>
           <thead className="sticky top-0 z-10 bg-surface-subtle text-text-secondary">

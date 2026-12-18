@@ -13,6 +13,10 @@ export interface LinkedSpecValue {
   readonly reveal: (nodeId: string) => void;
   /** 그 노드를 골라 보여 주고 연결 명세를 펼친다(캔버스 열기 요청 CanvasFocus의 연결 명세, SP-11) */
   readonly openOn: (nodeId: string) => void;
+  /** openOn으로 펼친 뒤 패널을 아직 그 절로 스크롤하지 않았다(결정 8). 머리를 눌러 펼칠 때는 false */
+  readonly scrollPending: boolean;
+  /** 그 절로 스크롤했다 */
+  readonly scrolled: () => void;
 }
 
 export const LinkedSpecContext = createContext<LinkedSpecValue | null>(null);

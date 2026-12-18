@@ -37,20 +37,29 @@ function EditLinksButton({ row, index }: RowNumberCellProps) {
   );
 }
 
+/** 연결 패널이 열린 행인지, 고른 행처럼 보이는지(연결 패널이 열린 행 · 고른 행 범위) */
+function useRowMarks(rowId: string, index: number) {
+  const { box, selection } = useTableCard();
+  const { linkRowId } = usePolicyEditor();
+  const linked = linkRowId === rowId;
+  const selected =
+    linked ||
+    (selection.selection?.kind === SelectionKind.Rows &&
+      box !== null &&
+      index >= box.rowStart &&
+      index <= box.rowEnd);
+  return { linked, selected };
+}
+
 /**
  * `#` 칸: 누르거나 끌어 행을 고르고(POL-23), ⠿로 옮기고(POL-24), 아래 경계로 높이를 바꾼다(POL-26).
  * 번호 아래 `연결 편집`(POL-12). 연결 패널이 열린 행도 고른 행처럼 보인다
  */
 export function RowNumberCell({ row, index }: RowNumberCellProps) {
-  const { table, box, selection, commands, resizePreview, startResize } =
+  const { table, selection, commands, resizePreview, startResize } =
     useTableCard();
-  const { linkRowId } = usePolicyEditor();
-  const selected =
-    linkRowId === row.id ||
-    (selection.selection?.kind === SelectionKind.Rows &&
-      box !== null &&
-      index >= box.rowStart &&
-      index <= box.rowEnd);
+  const { linkRowRef } = usePolicyEditor();
+  const { linked, selected } = useRowMarks(row.id, index);
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button === 0) {
@@ -60,6 +69,7 @@ export function RowNumberCell({ row, index }: RowNumberCellProps) {
 
   return (
     <div
+      ref={linked ? linkRowRef : undefined}
       role="rowheader"
       aria-label={`${index + 1}행`}
       aria-selected={selected}

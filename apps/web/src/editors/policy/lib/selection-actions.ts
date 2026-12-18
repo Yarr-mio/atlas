@@ -13,6 +13,9 @@ import {
 } from '@/editors/policy/lib/table-selection';
 import type { TableCommands } from '@/editors/policy/hooks/use-table-commands';
 
+/** 선택 동작 막대(POL-22 · 23)의 이름. 화면 맞춤이 막대 자리를 찾을 때도 쓴다 */
+export const SELECTION_BAR_LABEL = '선택 동작';
+
 /** 선택 동작 막대의 버튼 하나 */
 export interface SelectionAction {
   readonly label: string;

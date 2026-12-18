@@ -5,10 +5,14 @@ import {
 } from '@polaris/doc-model';
 import { POLICY_ROW_LIMIT } from '@polaris/schema';
 import { Download, Link2, Plus } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type RefObject, useEffect, useMemo } from 'react';
 import type * as Y from 'yjs';
 import { routeEditorWrites } from '@/editors/blocks';
-import { Canvas, type CanvasToolbarProps } from '@/editors/canvas';
+import {
+  Canvas,
+  type CanvasToolbarProps,
+  type CanvasView,
+} from '@/editors/canvas';
 import type { FollowRequest } from '@/editors/links';
 import { AddTableDialog } from '@/editors/policy/components/AddTableDialog';
 import { DeleteRowsDialog } from '@/editors/policy/components/DeleteRowsDialog';
@@ -26,6 +30,11 @@ import { RelationLinkingContext } from '@/editors/policy/relations/hooks/relatio
 import { RelationPanel } from '@/editors/policy/relations/components/RelationPanel';
 import { useRelationEditing } from '@/editors/policy/relations/hooks/use-relation-editing';
 import { useNewTable } from '@/editors/policy/hooks/use-new-table';
+import {
+  type RevealLinkRowInput,
+  useRevealLinkRow,
+} from '@/editors/policy/hooks/use-reveal-link-row';
+import { useRowLinks } from '@/editors/policy/hooks/use-row-links';
 import { useRowDeleteConfirm } from '@/editors/policy/hooks/use-row-delete-confirm';
 import { useDocSelector } from '@/shared/collab';
 import type { UndoOrigin } from '@/shared/undo';
@@ -91,6 +100,7 @@ interface PolicyContextInput {
   undoOrigin: UndoOrigin;
   rowCount: number;
   linkRowId: string | null;
+  linkRowRef: (cell: HTMLElement | null) => void;
   editLinks: (rowId: string) => void;
   requestRowDelete: (rowIds: readonly string[], done: () => void) => void;
 }
@@ -98,43 +108,28 @@ interface PolicyContextInput {
 /** 편집기 문맥 값: 문서 · 실행 취소 origin · 행 수 한도 · 연결 패널 행 · 행 삭제 확인 */
 function usePolicyContext({ rowCount, ...rest }: PolicyContextInput) {
   const rowLimitReached = rowCount >= POLICY_ROW_LIMIT;
-  const { doc, undoOrigin, linkRowId, editLinks, requestRowDelete } = rest;
+  const { doc, undoOrigin, linkRowId, linkRowRef, editLinks } = rest;
+  const { requestRowDelete } = rest;
   return useMemo(
     () => ({
       doc,
       undoOrigin,
       rowLimitReached,
       linkRowId,
+      linkRowRef,
       editLinks,
       requestRowDelete,
     }),
-    [doc, undoOrigin, rowLimitReached, linkRowId, editLinks, requestRowDelete],
+    [
+      doc,
+      undoOrigin,
+      rowLimitReached,
+      linkRowId,
+      linkRowRef,
+      editLinks,
+      requestRowDelete,
+    ],
   );
-}
-
-/**
- * 연결 패널을 연 정책 행(POL-12). 관계선 패널과 같은 자리라 하나만 연다. 연결을 따라 도착하면(TR-2) 그 행의
- * 패널을 연다(새 요청마다 한 번)
- */
-function useRowLinks(
-  follow: FollowRequest | undefined,
-  clearRelation: () => void,
-) {
-  const [linkRowId, setLinkRowId] = useState<string | null>(null);
-  const [handled, setHandled] = useState<FollowRequest>();
-  if (follow && follow !== handled) {
-    setHandled(follow);
-    setLinkRowId(follow.itemId);
-  }
-  const editLinks = useCallback(
-    (rowId: string) => {
-      clearRelation();
-      setLinkRowId(rowId);
-    },
-    [clearRelation],
-  );
-  const close = useCallback(() => setLinkRowId(null), []);
-  return { linkRowId, editLinks, close };
 }
 
 interface EditorStateInput {
@@ -143,12 +138,13 @@ interface EditorStateInput {
   follow: FollowRequest | undefined;
   selection: { selectedId: string | null; clear: () => void };
   summary: PolicySummary;
+  viewRef: RefObject<CanvasView | null>;
 }
 
 /** 편집기 문맥(행 연결 패널 · 행 삭제 확인 포함)과 패널 닫기 · 삭제 확인 상태 */
 function usePolicyEditorState(input: EditorStateInput) {
-  const { doc, undoOrigin, follow, selection, summary } = input;
-  const rowLinks = useRowLinks(follow, selection.clear);
+  const { doc, undoOrigin, follow, selection, summary, viewRef } = input;
+  const rowLinks = useRowLinks(doc, follow, selection.clear);
   const rowDelete = useRowDeleteConfirm(doc, undoOrigin);
   const relations = useDocSelector(doc, selectPolicyRelations);
   const relationOpen = relations.some(({ id }) => id === selection.selectedId);
@@ -157,22 +153,37 @@ function usePolicyEditorState(input: EditorStateInput) {
     undoOrigin,
     rowCount: summary.rowCount,
     linkRowId: relationOpen ? null : rowLinks.linkRowId,
+    linkRowRef: rowLinks.linkRowRef,
     editLinks: rowLinks.editLinks,
     requestRowDelete: rowDelete.request,
   });
-  return { context, closeLinks: rowLinks.close, rowDelete };
+  const reveal: RevealLinkRowInput = {
+    doc,
+    viewRef,
+    request: relationOpen ? null : rowLinks.request,
+    cell: rowLinks.cell,
+  };
+  return { context, closeLinks: rowLinks.close, rowDelete, reveal };
+}
+
+/** 연결 패널을 연 행의 `#` 칸이 보이게 화면을 맞춘다(결정 5). Canvas 안(children)에서 그린다 */
+function LinkRowReveal(props: RevealLinkRowInput) {
+  useRevealLinkRow(props);
+  return null;
 }
 
 interface PolicyPanelsProps {
   selection: ReturnType<typeof useRelationEditing>['selection'];
   onCloseLinks: () => void;
+  reveal: RevealLinkRowInput;
 }
 
 /** 오른쪽 패널 자리: 관계선 속성(POL-9) 또는 행 연결(POL-12). 하나만 열린다 */
-function PolicyPanels({ selection, onCloseLinks }: PolicyPanelsProps) {
+function PolicyPanels({ selection, onCloseLinks, reveal }: PolicyPanelsProps) {
   const { doc, undoOrigin, linkRowId } = usePolicyEditor();
   return (
     <>
+      <LinkRowReveal {...reveal} />
       <RelationPanel
         selectedId={selection.selectedId}
         focusName={selection.createdId === selection.selectedId}
@@ -197,8 +208,9 @@ export function PolicyEditor({ doc, undoOrigin, follow }: PolicyEditorProps) {
   const { naming, openNaming, closeNaming, createTable, viewRef, placement } =
     useNewTable(doc, undoOrigin);
   const { selection, canvas, link } = useRelationEditing(doc, undoOrigin);
-  const state = { doc, undoOrigin, follow, selection, summary };
-  const { context, closeLinks, rowDelete } = usePolicyEditorState(state);
+  const state = { doc, undoOrigin, follow, selection, summary, viewRef };
+  const { context, closeLinks, rowDelete, reveal } =
+    usePolicyEditorState(state);
   const { inputRef: csvInput, choose: chooseCsv } = useCsvChooser();
   const toolbar = usePolicyToolbar({
     onAddTable: openNaming,
@@ -219,12 +231,16 @@ export function PolicyEditor({ doc, undoOrigin, follow }: PolicyEditorProps) {
             toolbar={empty ? undefined : toolbar}
             origin={undoOrigin}
             viewRef={viewRef}
-            keepSelectionVisible
+            keepSelectionVisible={context.linkRowId === null}
             {...canvas}
             selectedId={selection.selectedId}
             onSelectionChange={selection.setSelectedId}
           >
-            <PolicyPanels selection={selection} onCloseLinks={closeLinks} />
+            <PolicyPanels
+              selection={selection}
+              onCloseLinks={closeLinks}
+              reveal={reveal}
+            />
           </Canvas>
           <RelationLinkHint linking={link.linking} notice={link.notice} />
           {empty && (

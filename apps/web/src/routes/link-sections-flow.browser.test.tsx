@@ -106,3 +106,30 @@ describe('흐름 단계 연결 절 · 연결할 화면 · 요소 (AC-PE-08 · FL
       .toBeVisible();
   });
 });
+
+/** 패널(aside)의 보이는 자리 안에 요소가 다 들어 있는지 */
+const insidePanel = (panel: Element, element: Element): boolean => {
+  const outer = panel.getBoundingClientRect();
+  const inner = element.getBoundingClientRect();
+  return inner.top >= outer.top && inner.bottom <= outer.bottom;
+};
+
+describe('`연결 명세 열기` 도착 패널 스크롤 (결정 8 · 브리핑 #29 · SP-11)', () => {
+  useViewport(VIEWPORT);
+
+  it('흐름 단계에서 `연결 명세 열기`로 오면 요소 패널이 연결 명세 절 머리까지 스크롤된다', async () => {
+    const { screen, panel } = await openStep();
+    await panel.getByRole('combobox', { name: '연결할 화면' }).click();
+    await screen.getByRole('option', { name: 'AL-02 · 공고 상세' }).click();
+    await panel.getByRole('combobox', { name: '연결할 요소' }).click();
+    await screen.getByRole('option', { name: '저장', exact: true }).click();
+
+    await panel.getByRole('button', { name: '연결 명세 열기' }).click();
+    const element = screen.getByRole('complementary', { name: '저장' });
+    const head = element.getByRole('button', { name: '연결 명세' });
+    await expect.element(head).toHaveAttribute('aria-expanded', 'true');
+    await vi.waitFor(() =>
+      expect(insidePanel(element.element(), head.element())).toBe(true),
+    );
+  });
+});

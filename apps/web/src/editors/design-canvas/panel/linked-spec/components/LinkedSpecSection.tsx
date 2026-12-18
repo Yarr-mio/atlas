@@ -5,7 +5,7 @@ import {
   statesOf,
 } from '@polaris/doc-model';
 import { ChevronRight, Undo2 } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { PANEL_SECTION_TITLE } from '@/editors/canvas';
 import { useDescriptionsContext } from '@/editors/design-canvas/descriptions';
 import { DescriptionLinks } from '@/editors/design-canvas/panel/linked-spec/components/DescriptionLinks';
@@ -51,14 +51,32 @@ function LinkedSpecBody({ node }: { node: ScreenNodeView }) {
   );
 }
 
+/** `연결 명세 열기`로 펼쳐졌으면 패널을 이 절 머리로 스크롤한다(결정 8). 머리를 눌러 펼칠 때는 그대로 둔다 */
+function useScrollOnArrival() {
+  const { open, scrollPending, scrolled } = useLinkedSpecContext();
+  const sectionRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (open && scrollPending) {
+      sectionRef.current?.scrollIntoView({ block: 'start' });
+      scrolled();
+    }
+  }, [open, scrollPending, scrolled]);
+  return sectionRef;
+}
+
 /**
  * 접힌 연결 명세 절(10절 · SP-1 · C05 · C10). 펼침은 편집기가 들고 있어 다른 화면 · 요소를 골라도 남는다.
  * 펼치면 그때의 선택 · 확대 · 위치를 기억해 `설계 위치로 돌아가기`(SP-10)로 돌아온다
  */
 export function LinkedSpecSection({ node }: { node: ScreenNodeView }) {
   const { open, setOpen } = useLinkedSpecContext();
+  const sectionRef = useScrollOnArrival();
   return (
-    <section aria-label="연결 명세" className="border-t border-border-subtle">
+    <section
+      ref={sectionRef}
+      aria-label="연결 명세"
+      className="border-t border-border-subtle"
+    >
       <button
         type="button"
         aria-expanded={open}
