@@ -9,6 +9,7 @@ import {
   UndoAction,
   undoActionOf,
 } from '@/shared/undo/undo-shortcut';
+import { notifyUndoMarks } from '@/shared/undo/undo-marks';
 import { registerUndoManager } from '@/shared/undo/undo-steps';
 
 /**
@@ -24,6 +25,7 @@ export function useDocUndo(
   useEffect(() => {
     const manager = createDocUndoManager(doc, origin);
     const unregister = registerUndoManager(origin, manager);
+    const unnotify = notifyUndoMarks(origin, manager);
     const onKeyDown = (event: KeyboardEvent) => {
       const action = undoActionOf(event);
       if (
@@ -43,6 +45,7 @@ export function useDocUndo(
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
+      unnotify();
       unregister();
       manager.destroy();
     };

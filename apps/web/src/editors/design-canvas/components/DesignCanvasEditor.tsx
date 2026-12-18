@@ -28,7 +28,11 @@ import {
   useFocusRequest,
 } from '@/editors/design-canvas/hooks/use-focus-request';
 import { LayerPanel } from '@/editors/design-canvas/layers';
-import { DesignPanel, useLinkedSpec } from '@/editors/design-canvas/panel';
+import {
+  DesignPanel,
+  NewPolicyUndoNotice,
+  useLinkedSpec,
+} from '@/editors/design-canvas/panel';
 import {
   FlowPreview,
   PreviewButton,
@@ -200,6 +204,7 @@ export function DesignCanvasEditor(props: DesignCanvasEditorProps) {
         onClose={() => selection.selectOne(null)}
       />
       <FlowPreview {...preview.dialog} nodes={nodes} />
+      <NewPolicyUndoNotice undoOrigin={undoOrigin} />
       <DesignCommandOverlays
         commands={commands}
         selectedCount={selection.selectedIds.size}
