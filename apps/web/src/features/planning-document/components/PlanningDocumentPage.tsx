@@ -11,6 +11,7 @@ import { ScreensViewTabs } from '@/features/planning-document/components/Screens
 import { useDocumentReady } from '@/features/planning-document/hooks/use-document-ready';
 import { useFollowRequest } from '@/features/planning-document/hooks/use-follow-request';
 import { useLinkScopeValue } from '@/features/planning-document/hooks/use-link-scope-value';
+import { useVersionStatus } from '@/features/planning-document/hooks/use-version-status';
 import { PLANNING_EDITORS } from '@/features/planning-document/lib/planning-editors';
 import type { CollabConnection } from '@/shared/collab';
 import { useDocUndo } from '@/shared/undo';
@@ -38,12 +39,13 @@ export function PlanningDocumentPage({
   const ready = useDocumentReady(connection);
   const follow = useFollowRequest(doc, ready);
   const linkScope = useLinkScopeValue(documentId);
+  const version = useVersionStatus(documentId);
   const editor = PLANNING_EDITORS[kind];
   useEffect(() => editor?.preload(), [editor]);
   return (
     <LinkScopeProvider value={linkScope}>
       <div ref={pageRef} className="flex h-full flex-col">
-        <DocHeader kind={kind}>
+        <DocHeader kind={kind} version={version}>
           {kind === PlanningKind.enum.screens && <ScreensViewTabs />}
         </DocHeader>
         <DocumentLayout>

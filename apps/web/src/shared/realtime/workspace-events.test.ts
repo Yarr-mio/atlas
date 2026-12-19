@@ -23,6 +23,7 @@ import {
 const WS = 'polaris';
 const WORKSPACE_ID = '0192f0a0-0000-7000-8000-000000000001';
 const PROJECT_ID = '0192f0a0-0000-7000-8000-000000000002';
+const DOC_ID = '0192f0a0-0000-7000-8000-000000000003';
 const OPEN = 1;
 const CLOSED = 2;
 
@@ -87,13 +88,15 @@ const EXPECTED: Record<SseEntity, QueryKey[]> = {
     ['ws', WS, 'review', PROJECT_ID],
     ['ws', WS, 'dev-status', PROJECT_ID],
     ['ws', WS, 'search'],
+    ['ws', WS, 'versions', DOC_ID],
   ],
   trash: [['ws', WS, 'trash']],
+  document_version: [['ws', WS, 'versions', DOC_ID]],
 };
 
 describe('SSE 이벤트 → 쿼리 무효화', () => {
   it.each(SseEntity.options)('%s 이벤트 하나 → 표의 키', (entity) => {
-    source.emit({ entity, projectId: PROJECT_ID });
+    source.emit({ entity, projectId: PROJECT_ID, docId: DOC_ID });
     vi.advanceTimersByTime(INVALIDATION_BATCH_MS);
     expect(invalidated).toEqual(EXPECTED[entity]);
   });

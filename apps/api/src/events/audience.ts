@@ -19,6 +19,7 @@ const AUDIENCE: Record<SseEntity, Audience> = {
   [SseEntity.enum.user_preference]: Audience.Self,
   [SseEntity.enum.projection]: Audience.Team,
   [SseEntity.enum.trash]: Audience.Team,
+  [SseEntity.enum.document_version]: Audience.Team,
 };
 
 /** 스트림을 연 사람 (그 팀의 역할 포함) */

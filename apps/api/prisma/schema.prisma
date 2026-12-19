@@ -93,16 +93,18 @@ model User {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  identities        AuthIdentity[]
-  sessions          Session[]
-  memberships       WorkspaceMember[]
-  agentGuideUpdates Workspace[]           @relation("AgentGuideUpdatedBy")
-  invitesSent       WorkspaceInvite[]     @relation("InvitedBy")
-  invitesAccepted   WorkspaceInvite[]     @relation("AcceptedBy")
-  auditLogs         AuditLog[]
-  documentsCreated  Document[]            @relation("DocumentCreatedBy")
-  documentChanges   DocumentChangeActor[]
-  trashedItems      TrashItem[]
+  identities         AuthIdentity[]
+  sessions           Session[]
+  memberships        WorkspaceMember[]
+  agentGuideUpdates  Workspace[]           @relation("AgentGuideUpdatedBy")
+  invitesSent        WorkspaceInvite[]     @relation("InvitedBy")
+  invitesAccepted    WorkspaceInvite[]     @relation("AcceptedBy")
+  auditLogs          AuditLog[]
+  documentsCreated   Document[]            @relation("DocumentCreatedBy")
+  versionsCreated    DocumentVersion[]     @relation("VersionCreatedBy")
+  versionNotesEdited DocumentVersion[]     @relation("VersionNoteEditedBy")
+  documentChanges    DocumentChangeActor[]
+  trashedItems       TrashItem[]
 
   @@map("user")
 }
@@ -178,6 +180,7 @@ model Workspace {
   links            Link[]
   documentChanges  DocumentChange[]
   changeActors     DocumentChangeActor[]
+  documentVersions DocumentVersion[]
 
   @@map("workspace")
 }
@@ -249,27 +252,31 @@ model Project {
 
 /// ERD B절(W02-06 최소 칸 + W03-01 저장 노트 "예상 테이블"). 담당 · 버전 · 개발 문서 칸은 해당 웨이브에서 넓힌다
 model Document {
-  id          String       @id @default(uuid(7)) @db.Uuid
-  workspaceId String       @map("workspace_id") @db.Uuid
-  projectId   String       @map("project_id") @db.Uuid
-  type        DocumentType
-  title       String       @default("")
-  parentId    String?      @map("parent_id") @db.Uuid
-  sortKey     String?      @map("sort_key")
-  createdBy   String?      @map("created_by") @db.Uuid
-  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz
-  deletedAt   DateTime?    @map("deleted_at") @db.Timestamptz
+  id               String       @id @default(uuid(7)) @db.Uuid
+  workspaceId      String       @map("workspace_id") @db.Uuid
+  projectId        String       @map("project_id") @db.Uuid
+  type             DocumentType
+  title            String       @default("")
+  parentId         String?      @map("parent_id") @db.Uuid
+  sortKey          String?      @map("sort_key")
+  createdBy        String?      @map("created_by") @db.Uuid
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt        DateTime?    @map("deleted_at") @db.Timestamptz
+  /// 현재 버전(저장 L3 · CD-16): 태그를 달면 새 태그로, 복원하면 고른 태그로 옮긴다. 기획 문서만
+  currentVersionId String?      @map("current_version_id") @db.Uuid
 
-  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  project   Project          @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
-  parent    Document?        @relation("DocumentTree", fields: [workspaceId, parentId], references: [workspaceId, id], onDelete: NoAction)
-  children  Document[]       @relation("DocumentTree")
-  creator   User?            @relation("DocumentCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
-  content   DocumentContent?
-  anchors   Anchor[]
-  changes   DocumentChange[]
-  assets    DocumentAsset[]
+  workspace      Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project        Project           @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+  parent         Document?         @relation("DocumentTree", fields: [workspaceId, parentId], references: [workspaceId, id], onDelete: NoAction)
+  currentVersion DocumentVersion?  @relation("CurrentVersion", fields: [workspaceId, currentVersionId], references: [workspaceId, id], onDelete: NoAction)
+  versions       DocumentVersion[] @relation("DocumentVersions")
+  children       Document[]        @relation("DocumentTree")
+  creator        User?             @relation("DocumentCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  content        DocumentContent?
+  anchors        Anchor[]
+  changes        DocumentChange[]
+  assets         DocumentAsset[]
 
   @@unique([workspaceId, id])
   @@index([workspaceId, projectId, type], where: raw("deleted_at IS NULL"))
@@ -279,15 +286,15 @@ model Document {
 
 /// 올린 파일(저장 구조 S-10). S3 키 {workspace_id}/{project_id}/{asset_id}. 문서 연결은 document_asset(E-9)
 model Asset {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  workspaceId String   @map("workspace_id") @db.Uuid
-  projectId   String   @map("project_id") @db.Uuid
+  id          String    @id @default(uuid(7)) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  projectId   String    @map("project_id") @db.Uuid
   /// id가 정해진 뒤 같은 트랜잭션에서 채운다
-  s3Key       String   @map("s3_key")
+  s3Key       String    @map("s3_key")
   mime        String
   size        Int
   sha256      String
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
   /// 완료 확인(서버가 S3 객체 크기 · 해시를 확인)을 통과한 때. 비었으면 문서에 넣지 않는다(W03 브리핑 결정 8)
   verifiedAt  DateTime? @map("verified_at") @db.Timestamptz
 
@@ -319,6 +326,8 @@ model DocumentContent {
   documentId    String   @id @map("document_id") @db.Uuid
   workspaceId   String   @map("workspace_id") @db.Uuid
   state         Bytes
+  /// 정규화한 JSON의 sha256(저장 L3 변경 중 판정). 이 칸이 생기기 전 저장된 문서는 다음 저장 때 채운다
+  contentHash   String?  @map("content_hash")
   schemaVersion Int      @map("schema_version")
   size          Int
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
@@ -327,6 +336,33 @@ model DocumentContent {
 
   @@unique([workspaceId, documentId])
   @@map("document_content")
+}
+
+/// 기획 문서 버전 태그(저장 L3 · ERD). 시각에 다는 태그 하나. 행은 지우거나 번호 · 내용을 바꾸지 않는다(CD-26)
+model DocumentVersion {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  workspaceId   String    @map("workspace_id") @db.Uuid
+  documentId    String    @map("document_id") @db.Uuid
+  /// semver(CD-13). 그 문서의 모든 태그보다 커야 한다
+  label         String
+  state         Bytes
+  contentHash   String    @map("content_hash")
+  changeSummary String?   @map("change_summary")
+  changeReason  String?   @map("change_reason")
+  createdBy     String    @map("created_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  noteEditedBy  String?   @map("note_edited_by") @db.Uuid
+  noteEditedAt  DateTime? @map("note_edited_at") @db.Timestamptz
+
+  workspace  Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  document   Document   @relation("DocumentVersions", fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
+  creator    User       @relation("VersionCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  noteEditor User?      @relation("VersionNoteEditedBy", fields: [noteEditedBy], references: [id], onDelete: Restrict)
+  currentOf  Document[] @relation("CurrentVersion")
+
+  @@unique([workspaceId, id])
+  @@unique([documentId, label])
+  @@map("document_version")
 }
 
 model AuditLog {

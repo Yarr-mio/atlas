@@ -1,0 +1,82 @@
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import {
+  type CreateVersionTagInput,
+  type DocumentVersionParam,
+  ErrorCode,
+  type VersionStatus,
+} from '@polaris/schema';
+import { AppError } from '@/common/errors/app-error.ts';
+import { documentVersionTagged, RealtimeBus } from '@/infra/realtime/index.ts';
+import {
+  VERSION_JUDGE,
+  type VersionJudge,
+} from '@/modules/version/version-judge.ts';
+import { VersionScope } from '@/modules/version/version-scope.ts';
+import { versionStatus } from '@/modules/version/version-status.ts';
+import { writeTag } from '@/modules/version/write-tag.ts';
+
+const DOCUMENT_UNSUPPORTED = '버전은 기획 문서에만 달 수 있습니다.';
+
+/** 기획 문서 버전 태그(저장 L3 · CD-11 ~ CD-15): 상태 묻기 · 태그 달기 */
+@Injectable()
+export class VersionService {
+  private readonly scope: VersionScope;
+  private readonly bus: RealtimeBus;
+  private readonly judge: VersionJudge;
+
+  constructor(
+    @Inject(VersionScope) scope: VersionScope,
+    @Inject(RealtimeBus) bus: RealtimeBus,
+    @Inject(VERSION_JUDGE) judge: VersionJudge,
+  ) {
+    this.scope = scope;
+    this.bus = bus;
+    this.judge = judge;
+  }
+
+  async status(
+    userId: string,
+    params: DocumentVersionParam,
+  ): Promise<VersionStatus> {
+    const { document } = await this.scope.resolve(userId, params);
+    return versionStatus({
+      labels: document.versions.map((version) => version.label),
+      current: document.currentVersion,
+      contentHash: document.content?.contentHash ?? null,
+    });
+  }
+
+  /** 태그를 달고 커밋 뒤 SSE document_version을 낸다 */
+  async tag(
+    userId: string,
+    params: DocumentVersionParam,
+    input: CreateVersionTagInput,
+  ): Promise<VersionStatus> {
+    const { actor, project, tenant, document } = await this.scope.resolve(
+      userId,
+      params,
+      'version.tag',
+    );
+    if (!this.judge(document)) {
+      throw new AppError(
+        ErrorCode.VersionDocumentUnsupported,
+        HttpStatus.BAD_REQUEST,
+        DOCUMENT_UNSUPPORTED,
+      );
+    }
+    const target = {
+      workspaceId: actor.workspaceId,
+      documentId: document.id,
+      documentType: document.type,
+      userId,
+    };
+    const written = await tenant.$transaction((tx) =>
+      writeTag(tx, target, input),
+    );
+    this.bus.publish(
+      actor.workspaceId,
+      documentVersionTagged(project.id, document.id, written.versionId),
+    );
+    return written.status;
+  }
+}

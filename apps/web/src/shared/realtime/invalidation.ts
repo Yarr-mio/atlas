@@ -5,6 +5,11 @@ import { meKeys, wsKeys } from '@/shared/query/keys';
 /** 이벤트 하나 → 무효화할 키 앞부분 (ST-13). ws는 연결을 연 팀 주소 */
 export type Invalidation = (event: SseEvent, ws: string) => QueryKey[];
 
+/** 저장으로 내용 해시가 바뀌면 머리의 "변경 중"도 다시 그린다(무효화 표 document_version) */
+function versionsOf(docId: string | undefined, ws: string): QueryKey[] {
+  return docId === undefined ? [] : [wsKeys.versions(ws, docId)];
+}
+
 /**
  * 엔티티별 무효화 표 (ST-12). Record라서 enum에 엔티티를 더하면 행이 없을 때 타입 검사가 실패한다.
  * me.permissions(내 역할)는 팀 요약(detail)과 앱 틀의 내 팀 목록(me.workspaces)에 들어 있다.
@@ -22,7 +27,7 @@ export const INVALIDATION: Record<SseEntity, Invalidation> = {
   project: (_event, ws) => [wsKeys.projects(ws)],
   audit_log: (_event, ws) => [wsKeys.audit(ws)],
   user_preference: (_event, ws) => [wsKeys.preferences(ws)],
-  projection: ({ projectId }, ws) => [
+  projection: ({ projectId, docId }, ws) => [
     ...(projectId === undefined
       ? []
       : [
@@ -31,6 +36,8 @@ export const INVALIDATION: Record<SseEntity, Invalidation> = {
           wsKeys.devStatus(ws, projectId),
         ]),
     wsKeys.search(ws),
+    ...versionsOf(docId, ws),
   ],
   trash: (_event, ws) => [wsKeys.trash(ws)],
+  document_version: ({ docId }, ws) => versionsOf(docId, ws),
 };

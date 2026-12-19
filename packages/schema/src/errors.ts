@@ -26,6 +26,10 @@ export const ErrorCode = {
   AssetTooLarge: 'asset.too_large',
   AssetTypeUnsupported: 'asset.type_unsupported',
   AssetUnverified: 'asset.unverified',
+  VersionDocumentUnsupported: 'version.document_unsupported',
+  VersionLabelNotGreater: 'version.label_not_greater',
+  VersionNoteRequired: 'version.note_required',
+  VersionNothingSaved: 'version.nothing_saved',
   TenantWorkspaceMismatch: 'tenant.workspace_mismatch',
   ServerInternal: 'server.internal',
 } as const;

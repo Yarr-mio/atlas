@@ -9,4 +9,8 @@ export {
   revokes,
 } from '@/infra/realtime/revocation.ts';
 export { RealtimeModule } from '@/infra/realtime/realtime.module.ts';
-export { auditLogAdded, projectionUpdated } from '@/infra/realtime/changes.ts';
+export {
+  auditLogAdded,
+  documentVersionTagged,
+  projectionUpdated,
+} from '@/infra/realtime/changes.ts';

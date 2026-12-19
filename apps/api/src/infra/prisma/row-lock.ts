@@ -7,3 +7,12 @@ export async function lockUser(
 ): Promise<void> {
   await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${userId}::uuid FOR UPDATE`;
 }
+
+/** 트랜잭션이 끝날 때까지 문서 행을 잠가 같은 문서의 태그 달기를 차례로 세운다 */
+export async function lockDocument(
+  tx: Pick<Prisma.TransactionClient, '$queryRaw'>,
+  workspaceId: string,
+  documentId: string,
+): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM document WHERE workspace_id = ${workspaceId}::uuid AND id = ${documentId}::uuid FOR UPDATE`;
+}
