@@ -17,6 +17,8 @@ export * from './screen-spec.ts';
 export * from './screens.ts';
 export * from './search.ts';
 export * from './trash.ts';
+export * from './version.ts';
+export * from './version-label.ts';
 export { ErrorCode } from './errors.ts';
 export * from './workspace.ts';
 export * from './realtime/index.ts';

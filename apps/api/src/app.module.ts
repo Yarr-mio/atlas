@@ -19,6 +19,7 @@ import { SearchModule } from '@/modules/search/search.module.ts';
 import { TrashModule } from '@/modules/trash/trash.module.ts';
 import { LinkReviewModule } from '@/modules/link-review/link-review.module.ts';
 import { LinkTargetModule } from '@/modules/link-target/link-target.module.ts';
+import { VersionModule } from '@/modules/version/version.module.ts';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { LinkTargetModule } from '@/modules/link-target/link-target.module.ts';
     LinkTargetModule,
     LinkReviewModule,
     SearchModule,
+    VersionModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ProblemFilter },

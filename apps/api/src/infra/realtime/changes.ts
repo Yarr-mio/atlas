@@ -23,3 +23,18 @@ export function projectionUpdated(
     docId: documentId,
   };
 }
+
+/** 기획 문서에 태그를 닮. 받는 쪽은 그 문서의 버전(목록 · 현재 버전 · 머리 표시)을 무효화한다 */
+export function documentVersionTagged(
+  projectId: string,
+  documentId: string,
+  versionId: string,
+): Change {
+  return {
+    entity: SseEntity.enum.document_version,
+    op: SseOp.enum.created,
+    id: versionId,
+    projectId,
+    docId: documentId,
+  };
+}

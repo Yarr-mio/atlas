@@ -4,6 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import * as Y from 'yjs';
 import { Database } from '@/infra/prisma/index.ts';
 import type { StoreTarget } from '@/modules/document/collab-context.ts';
+import { documentHash } from '@/modules/document/document-hash.ts';
 import {
   DOCUMENT_STORE_STEPS,
   type DocumentStoreSteps,
@@ -20,7 +21,7 @@ const RETRY_DELAY_MS = 200;
 
 export type StoreResult = { ok: true } | { ok: false; paths: string[] };
 
-/** 저장 트랜잭션 틀(onStoreDocument): Zod 검증 → [상태 저장 → 투영 → L2] 한 트랜잭션 */
+/** 저장 트랜잭션 틀(onStoreDocument): Zod 검증 → [상태 · 내용 해시 저장 → 투영 → L2] 한 트랜잭션 */
 @Injectable()
 export class DocumentStoreService {
   private readonly logger = new Logger(DocumentStoreService.name);
@@ -102,6 +103,7 @@ export class DocumentStoreService {
       });
       const row = {
         state: input.state,
+        contentHash: documentHash(input.content),
         schemaVersion: input.content.meta.schemaVersion,
         size: input.state.byteLength,
       };
