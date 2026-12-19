@@ -36,6 +36,8 @@ export const wsKeys = {
   /** 기획 문서 버전(목록 · 현재 버전 · 머리 표시) */
   versions: (ws: string, documentId: string) =>
     [...scope(ws), 'versions', documentId] as const,
+  versionList: (ws: string, documentId: string) =>
+    [...wsKeys.versions(ws, documentId), 'list'] as const,
   /** 팀 안의 내 것 */
   mine: (ws: string) => [...scope(ws), ME] as const,
   preferences: (ws: string) => [...wsKeys.mine(ws), 'preferences'] as const,

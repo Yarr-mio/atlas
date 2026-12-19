@@ -2,6 +2,7 @@ import { PlanningKind } from '@polaris/schema';
 import { Suspense, useEffect, useRef } from 'react';
 import type * as Y from 'yjs';
 import { LinkScopeProvider } from '@/editors/links';
+import { PLANNING_KIND_LABEL } from '@/features/app-shell';
 import { DeletedItemNotice } from '@/features/planning-document/components/DeletedItemNotice';
 import { DocHeader } from '@/features/planning-document/components/DocHeader';
 import { DocumentLayout } from '@/features/planning-document/components/DocumentLayout';
@@ -11,9 +12,13 @@ import { ScreensViewTabs } from '@/features/planning-document/components/Screens
 import { useDocumentReady } from '@/features/planning-document/hooks/use-document-ready';
 import { useFollowRequest } from '@/features/planning-document/hooks/use-follow-request';
 import { useLinkScopeValue } from '@/features/planning-document/hooks/use-link-scope-value';
-import { useVersionStatus } from '@/features/planning-document/hooks/use-version-status';
 import { PLANNING_EDITORS } from '@/features/planning-document/lib/planning-editors';
-import type { CollabConnection } from '@/shared/collab';
+import {
+  useVersionDialogs,
+  useVersionStatus,
+  VersionDialogs,
+} from '@/features/versions';
+import { type CollabConnection, useUnsavedEdits } from '@/shared/collab';
 import { useDocUndo } from '@/shared/undo';
 
 export interface PlanningDocumentPageProps {
@@ -40,12 +45,19 @@ export function PlanningDocumentPage({
   const follow = useFollowRequest(doc, ready);
   const linkScope = useLinkScopeValue(documentId);
   const version = useVersionStatus(documentId);
+  const unsaved = useUnsavedEdits(doc, documentId);
+  const versionDialogs = useVersionDialogs();
   const editor = PLANNING_EDITORS[kind];
   useEffect(() => editor?.preload(), [editor]);
   return (
     <LinkScopeProvider value={linkScope}>
       <div ref={pageRef} className="flex h-full flex-col">
-        <DocHeader kind={kind} version={version}>
+        <DocHeader
+          kind={kind}
+          version={version}
+          onNewVersion={versionDialogs.openTag}
+          onOpenVersions={versionDialogs.openList}
+        >
           {kind === PlanningKind.enum.screens && <ScreensViewTabs />}
         </DocHeader>
         <DocumentLayout>
@@ -66,6 +78,13 @@ export function PlanningDocumentPage({
           )}
         </DocumentLayout>
         {follow.missing && <DeletedItemNotice onDismiss={follow.dismiss} />}
+        <VersionDialogs
+          documentId={documentId}
+          documentName={PLANNING_KIND_LABEL[kind]}
+          status={version}
+          unsaved={unsaved}
+          dialogs={versionDialogs}
+        />
       </div>
     </LinkScopeProvider>
   );

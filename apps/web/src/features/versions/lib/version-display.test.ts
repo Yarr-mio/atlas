@@ -3,19 +3,22 @@ import { describe, expect, it } from 'vitest';
 import {
   canTagNewVersion,
   versionLabelText,
-} from '@/features/planning-document/lib/version-display';
+  versionSummaryText,
+} from '@/features/versions/lib/version-display';
 
 const UNTAGGED: VersionStatus = {
   currentLabel: null,
   changing: false,
   tagged: false,
   maxLabel: null,
+  saved: true,
 };
 const TAGGED: VersionStatus = {
   currentLabel: '1.0.0',
   changing: false,
   tagged: true,
   maxLabel: '1.0.0',
+  saved: true,
 };
 const CHANGING: VersionStatus = { ...TAGGED, changing: true };
 
@@ -33,5 +36,13 @@ describe('문서 머리 버전 표시 (CD-11 · CD-12)', () => {
   it('변경 중이면 그 번호에서 변경 중, `새 버전`은 켜진다', () => {
     expect(versionLabelText(CHANGING)).toBe('v1.0.0에서 변경 중');
     expect(canTagNewVersion(CHANGING)).toBe(true);
+  });
+});
+
+describe('버전 목록 맨 위 줄 (C13)', () => {
+  it('태그 없음 · 변경 없음 · 변경 중', () => {
+    expect(versionSummaryText(UNTAGGED)).toBe('아직 단 버전이 없습니다');
+    expect(versionSummaryText(TAGGED)).toBe('v1.0.0 · 변경 없음');
+    expect(versionSummaryText(CHANGING)).toBe('v1.0.0에서 변경 중');
   });
 });

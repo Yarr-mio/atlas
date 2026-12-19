@@ -23,3 +23,4 @@ export {
   type DocSelector,
   useDocSelector,
 } from '@/shared/collab/use-doc-selector';
+export { useUnsavedEdits } from '@/shared/collab/use-unsaved-edits';

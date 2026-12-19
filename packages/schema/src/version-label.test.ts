@@ -59,14 +59,16 @@ describe('버전 번호 비교', () => {
 describe('다음 번호 제안', () => {
   it('가장 큰 번호에서 patch · minor · major를 올린다', () => {
     expect(nextVersionLabels('1.0.3')).toEqual({
+      release: null,
       patch: '1.0.4',
       minor: '1.1.0',
       major: '2.0.0',
     });
   });
 
-  it('사전 버전은 숫자 부분에서 올린다', () => {
+  it('사전 버전은 같은 core의 정식 번호와, 숫자 부분에서 올린 번호를 제안한다', () => {
     expect(nextVersionLabels('1.2.0-beta.1')).toEqual({
+      release: '1.2.0',
       patch: '1.2.1',
       minor: '1.3.0',
       major: '2.0.0',
@@ -75,6 +77,7 @@ describe('다음 번호 제안', () => {
 
   it('태그가 없으면 0.0.0에서 올린다', () => {
     expect(nextVersionLabels(null)).toEqual({
+      release: null,
       patch: '0.0.1',
       minor: '0.1.0',
       major: '1.0.0',
@@ -83,8 +86,8 @@ describe('다음 번호 제안', () => {
 
   it('제안 번호는 언제나 가장 큰 번호보다 크다', () => {
     for (const max of ['1.0.3', '1.2.0-beta.1', '0.0.0']) {
-      const { patch, minor, major } = nextVersionLabels(max);
-      for (const next of [patch, minor, major]) {
+      const { release, patch, minor, major } = nextVersionLabels(max);
+      for (const next of [release ?? patch, patch, minor, major]) {
         expect(compareVersionLabels(next, max)).toBeGreaterThan(0);
       }
     }

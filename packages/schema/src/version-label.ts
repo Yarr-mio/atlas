@@ -63,15 +63,22 @@ export function maxVersionLabel(labels: readonly string[]): string | null {
 }
 
 export interface NextVersionLabels {
+  /** 가장 큰 번호가 사전 버전이면 같은 core의 정식 번호(`1.2.0-beta.1` → `1.2.0`), 아니면 null */
+  release: string | null;
   patch: string;
   minor: string;
   major: string;
 }
 
-/** 태그 달기 창의 제안 번호(CD-13): 가장 큰 번호의 숫자 부분을 하나씩 올린다. 태그가 없으면 0.0.0에서 올린다 */
+/**
+ * 태그 달기 창의 제안 번호(CD-13): 가장 큰 번호의 숫자 부분을 하나씩 올린다. 태그가 없으면 0.0.0에서 올린다.
+ * 가장 큰 번호가 사전 버전이면 그 정식 번호도 제안한다
+ */
 export function nextVersionLabels(max: string | null): NextVersionLabels {
-  const [major, minor, patch] = parseLabel(max ?? FIRST_LABEL_BASE).core;
+  const { core, pre } = parseLabel(max ?? FIRST_LABEL_BASE);
+  const [major, minor, patch] = core;
   return {
+    release: pre === null ? null : core.join('.'),
     patch: `${major}.${minor}.${patch + 1}`,
     minor: `${major}.${minor + 1}.0`,
     major: `${major + 1}.0.0`,

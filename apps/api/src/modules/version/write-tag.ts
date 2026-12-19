@@ -83,6 +83,7 @@ export async function writeTag(
       labels: [...labels, input.label],
       current,
       contentHash,
+      saved: true,
     }),
   };
 }

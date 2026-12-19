@@ -28,10 +28,10 @@ function assertGreater(label: string, max: string | null): void {
   }
 }
 
-function notesOf(
-  input: CreateVersionTagInput,
-  firstTag: boolean,
-): VersionNotes {
+type NotesInput = Partial<Record<keyof VersionNotes, string>>;
+
+/** 변경 노트 판정(CD-14): 첫 태그만 선택이고 그 뒤 태그는 두 칸 모두 필수다. 빈 칸은 null로 돌려준다 */
+export function checkNotes(input: NotesInput, firstTag: boolean): VersionNotes {
   const notes: VersionNotes = {
     changeSummary: input.changeSummary || null,
     changeReason: input.changeReason || null,
@@ -63,5 +63,5 @@ export function checkTagInput(
 ): VersionNotes {
   const max = maxVersionLabel(labels);
   assertGreater(input.label, max);
-  return notesOf(input, max === null);
+  return checkNotes(input, max === null);
 }
