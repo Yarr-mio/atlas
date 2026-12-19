@@ -2,6 +2,8 @@ import {
   type CreateVersionTagInput,
   type RestoreVersionInput,
   type UpdateVersionNoteInput,
+  VersionCompare,
+  type VersionCompareQuery,
   VersionList,
   VersionStatus,
 } from '@polaris/schema';
@@ -17,12 +19,17 @@ function documentPath({ ws, projectKey, documentId }: DocumentRef) {
   return `/workspaces/${encodeURIComponent(ws)}/projects/${encodeURIComponent(projectKey)}/documents/${encodeURIComponent(documentId)}`;
 }
 
-/** 기획 문서 버전: 상태(CD-11 · CD-12) · 목록(CD-28) · 태그 달기(CD-15) · 복원(CD-16) · 변경 노트 수정(CD-26) */
+/** 기획 문서 버전: 상태(CD-11 · CD-12) · 목록 · 비교(CD-28) · 태그 달기(CD-15) · 복원(CD-16) · 변경 노트 수정(CD-26) */
 export const versionApi = {
   status: (ref: DocumentRef) =>
     apiRequest(`${documentPath(ref)}/version-status`, VersionStatus),
   list: (ref: DocumentRef) =>
     apiRequest(`${documentPath(ref)}/versions`, VersionList),
+  compare: (ref: DocumentRef, query: VersionCompareQuery) =>
+    apiRequest(
+      `${documentPath(ref)}/version-compare?${new URLSearchParams(query).toString()}`,
+      VersionCompare,
+    ),
   tag: (ref: DocumentRef, input: CreateVersionTagInput) =>
     apiRequest(`${documentPath(ref)}/versions`, VersionStatus, {
       method: 'POST',

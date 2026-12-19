@@ -1,4 +1,5 @@
 import type { VersionItem } from '@polaris/schema';
+import { CompareAction } from '@/features/versions/components/CompareAction';
 import { EditNoteAction } from '@/features/versions/components/EditNoteAction';
 import { RestoreAction } from '@/features/versions/components/RestoreAction';
 
@@ -20,6 +21,7 @@ export function VersionRowActions({
 }: VersionRowActionsProps) {
   return (
     <div className="ml-auto flex shrink-0 items-center gap-1">
+      <CompareAction documentId={documentId} version={version} />
       <RestoreAction documentId={documentId} version={version} />
       <EditNoteAction version={version} onEdit={onEditNote} />
     </div>
