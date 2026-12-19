@@ -2,8 +2,10 @@ import {
   compareVersionLabels,
   CreateVersionTagInput,
   ErrorCode,
+  isApproved,
   labelNotGreaterMessage,
   maxVersionLabel,
+  RevokeVersionApprovalInput,
   UpdateVersionNoteInput,
   type VersionItem,
   type VersionStatus,
@@ -18,9 +20,12 @@ import {
 const CREATED = 201;
 const BAD_REQUEST = 400;
 const CONFLICT = 409;
+const FORBIDDEN = 403;
 const STATUS_SUFFIX = '/version-status';
 const VERSIONS_SUFFIX = '/versions';
 const VERSION_PATH = /\/versions\/([^/]+)$/;
+const APPROVE_PATH = /\/versions\/([^/]+)\/approve$/;
+const REVOKE_PATH = /\/versions\/([^/]+)\/revoke-approval$/;
 
 /** 버전 API를 메모리에서 흉내 내는 서버. 내용 저장 여부 · 변경 중은 테스트가 고친다 */
 export interface FakeVersions {
@@ -30,6 +35,8 @@ export interface FakeVersions {
   /** 내용이 한 번이라도 저장됐는지 */
   saved: boolean;
   user: { id: string; name: string };
+  /** 보는 사람이 기획 문서 승인자인지 */
+  canApprove: boolean;
 }
 
 export function fakeVersions(
@@ -40,6 +47,7 @@ export function fakeVersions(
     changing: false,
     saved: true,
     user: { id: crypto.randomUUID(), name: '민석' },
+    canApprove: false,
     ...overrides,
   };
 }
@@ -53,6 +61,7 @@ function statusOf(server: FakeVersions): VersionStatus {
     tagged: labels.length > 0,
     maxLabel: maxVersionLabel(labels),
     saved: server.saved,
+    currentApproved: isApproved(current?.approval ?? null),
   };
 }
 
@@ -90,6 +99,7 @@ function tag(server: FakeVersions, body: unknown): ApiReply {
     changeReason: input.changeReason || null,
     noteEditedBy: null,
     noteEditedAt: null,
+    approval: null,
   });
   server.changing = false;
   return { status: CREATED, body: statusOf(server) };
@@ -112,6 +122,67 @@ function editNote(
   return { status: HttpStatus.NoContent };
 }
 
+/** 승인자가 아니면 403, 없는 버전이면 404. 아니면 그 버전 */
+function approvalTarget(
+  server: FakeVersions,
+  versionId: string,
+): VersionItem | ApiReply {
+  if (!server.canApprove) {
+    return problem(FORBIDDEN, ErrorCode.AuthForbidden, '승인자 아님');
+  }
+  const version = server.versions.find(({ id }) => id === versionId);
+  return version ?? { status: HttpStatus.NotFound, body: {} };
+}
+
+function approve(version: VersionItem, user: FakeVersions['user']): ApiReply {
+  version.approval = {
+    approvedBy: user,
+    approvedAt: new Date().toISOString(),
+    revokedBy: null,
+    revokedAt: null,
+    revokeReason: null,
+  };
+  return { status: HttpStatus.NoContent };
+}
+
+function revoke(
+  version: VersionItem,
+  user: FakeVersions['user'],
+  body: unknown,
+): ApiReply {
+  const { reason } = RevokeVersionApprovalInput.parse(body);
+  if (!version.approval) {
+    return problem(CONFLICT, ErrorCode.VersionNotApproved, '승인 없음');
+  }
+  version.approval = {
+    ...version.approval,
+    revokedBy: user,
+    revokedAt: new Date().toISOString(),
+    revokeReason: reason,
+  };
+  return { status: HttpStatus.NoContent };
+}
+
+/** 승인(CD-32) · 이유 있는 승인 취소(CD-33) 호출이면 답하고, 아니면 undefined */
+function replyApproval(
+  server: FakeVersions,
+  call: ApiCall,
+): ApiReply | undefined {
+  const approveId = APPROVE_PATH.exec(call.path)?.[1];
+  const revokeId = REVOKE_PATH.exec(call.path)?.[1];
+  const versionId = approveId ?? revokeId;
+  if (versionId === undefined) {
+    return undefined;
+  }
+  const target = approvalTarget(server, versionId);
+  if (!('label' in target)) {
+    return target;
+  }
+  return approveId === undefined
+    ? revoke(target, server.user, call.body ?? {})
+    : approve(target, server.user);
+}
+
 /** 버전 호출이면 답하고, 아니면 undefined */
 export function replyVersions(
   server: FakeVersions,
@@ -127,7 +198,11 @@ export function replyVersions(
     const items = [...server.versions].sort((a, b) =>
       compareVersionLabels(b.label, a.label),
     );
-    return { body: { items } };
+    return { body: { items, canApprove: server.canApprove } };
+  }
+  const approval = replyApproval(server, call);
+  if (approval) {
+    return approval;
   }
   const versionId = VERSION_PATH.exec(call.path)?.[1];
   if (versionId !== undefined && call.method === HttpMethod.Patch) {

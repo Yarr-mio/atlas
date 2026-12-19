@@ -98,7 +98,10 @@ export function DocHeader({
       </div>
       {versionText !== null && (
         <div className="pb-4">
-          <DocVersionLine text={versionText} />
+          <DocVersionLine
+            text={versionText}
+            approved={version?.currentApproved ?? false}
+          />
         </div>
       )}
       {children}

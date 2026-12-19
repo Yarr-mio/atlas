@@ -1,20 +1,13 @@
-import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import type { QueryClient } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { render } from 'vitest-browser-react';
-import { DocHeader } from '@/features/planning-document/components/DocHeader';
 import {
-  useVersionDialogs,
-  useVersionStatus,
-  VersionDialogs,
-} from '@/features/versions';
+  dialogNamed,
+  DOC_ID,
+  editing,
+  openList,
+  renderVersionHarness,
+  WS,
+} from '@/features/planning-document/testing/version-harness';
 import { wsKeys } from '@/shared/query/keys';
 import { createQueryClient } from '@/shared/query/query-client';
 import {
@@ -24,63 +17,15 @@ import {
 } from '@/shared/testing/fake-versions';
 import { HttpMethod, stubApi } from '@/shared/testing/stub-api';
 
-const WS = 'polaris';
-const DOC_ID = '0192f0a0-0000-7000-8000-000000000003';
 const NEW_VERSION = '새 버전';
 const TAG = '태그 달기';
 const SUMMARY = 'FR-02 추가';
 const REASON = '가입 흐름 보완';
 
-/** 저장 지연(저장되지 않은 편집)을 테스트가 바꾼다 */
-const editing = { setUnsaved: (_unsaved: boolean) => {} };
-
-/** 기획 문서 화면(PlanningDocumentPage)처럼 머리와 버전 창을 잇는다 */
-function Harness() {
-  const status = useVersionStatus(DOC_ID);
-  const dialogs = useVersionDialogs();
-  const [unsaved, setUnsaved] = useState(false);
-  useEffect(() => {
-    editing.setUnsaved = setUnsaved;
-  }, []);
-  return (
-    <>
-      <DocHeader
-        kind="prd"
-        version={status}
-        onNewVersion={dialogs.openTag}
-        onOpenVersions={dialogs.openList}
-      />
-      <VersionDialogs
-        documentId={DOC_ID}
-        documentName="PRD"
-        status={status}
-        unsaved={unsaved}
-        dialogs={dialogs}
-      />
-    </>
-  );
-}
-
 let server: FakeVersions;
 let client: QueryClient;
 
-function renderHarness() {
-  const root = createRootRoute();
-  const page = createRoute({
-    getParentRoute: () => root,
-    path: '/w/$ws/p/$projectKey',
-    component: Harness,
-  });
-  const router = createRouter({
-    routeTree: root.addChildren([page]),
-    history: createMemoryHistory({ initialEntries: [`/w/${WS}/p/ATLAS`] }),
-  });
-  return render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-}
+const renderHarness = () => renderVersionHarness(client);
 
 /** 문서를 고쳐 저장한 뒤 저장 SSE가 버전 상태를 다시 읽게 한 것과 같다 */
 async function editAndSave() {
@@ -92,17 +37,6 @@ beforeEach(() => {
   server = fakeVersions();
   client = createQueryClient();
 });
-
-type Screen = Awaited<ReturnType<typeof renderHarness>>;
-
-const dialogNamed = (screen: Screen, name: string) =>
-  screen.getByRole('dialog', { name });
-
-async function openList(screen: Screen) {
-  await screen.getByRole('button', { name: '문서 더보기' }).click();
-  await screen.getByRole('menuitem', { name: '버전' }).click();
-  return dialogNamed(screen, '버전');
-}
 
 describe('버전 태그 흐름 (C13 · C13-1 · W09-02)', () => {
   it('첫 태그 → 두 번째 태그 → 목록 → 작은 번호 오류 → 변경 없음 → 노트 수정', async () => {
@@ -238,6 +172,7 @@ describe('버전 태그 흐름 (C13 · C13-1 · W09-02)', () => {
       changeReason: REASON,
       noteEditedBy: null,
       noteEditedAt: null,
+      approval: null,
     });
     server.changing = true;
     const screen = await renderHarness();

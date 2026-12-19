@@ -1,4 +1,4 @@
-import type { Project } from '@polaris/schema';
+import type { Member, PlanningApprover, Project } from '@polaris/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import { stubShellApi } from '@/shared/testing/fake-shell';
@@ -13,9 +13,50 @@ const CREATED = 201;
 const CONFLICT = 409;
 const NO_CONTENT = 204;
 const TEAM = '/workspaces/polaris/projects';
+const MEMBERS = '/workspaces/polaris/members';
+const APPROVERS = `${TEAM}/ATLAS/planning-approvers`;
+
+function member(name: string): Member {
+  return {
+    userId: crypto.randomUUID(),
+    name,
+    email: `${crypto.randomUUID()}@example.com`,
+    avatarUrl: null,
+    role: 'member',
+  };
+}
+
+/** F08 승인자 API: 팀원 목록과 승인자 목록을 메모리에 둔다 */
+function approverApi(members: Member[]) {
+  const approvers: PlanningApprover[] = [];
+  return (call: ApiCall): ApiReply | undefined => {
+    if (call.path === MEMBERS) {
+      return { body: { items: members } };
+    }
+    if (call.path === APPROVERS) {
+      return { body: { items: approvers } };
+    }
+    if (!call.path.startsWith(`${APPROVERS}/`)) {
+      return undefined;
+    }
+    const userId = call.path.slice(APPROVERS.length + 1);
+    const found = members.find((item) => item.userId === userId);
+    const index = approvers.findIndex(({ id }) => id === userId);
+    if (call.method === HttpMethod.Put && found && index < 0) {
+      approvers.push({ id: found.userId, name: found.name });
+    }
+    if (call.method === HttpMethod.Delete && index >= 0) {
+      approvers.splice(index, 1);
+    }
+    return { status: NO_CONTENT };
+  };
+}
 
 /** 읽기는 fakeProjects, 만들기 · 고치기 · 지우기는 store를 바꾼다 */
-function projectApi(takenKeys: string[] = []) {
+function projectApi(
+  takenKeys: string[] = [],
+  extra: (call: ApiCall) => ApiReply | undefined = () => undefined,
+) {
   const store = fakeProjects();
   const read = readProjects(store);
   const team = (): Project[] => store.get('polaris') ?? [];
@@ -60,7 +101,10 @@ function projectApi(takenKeys: string[] = []) {
     return undefined;
   };
 
-  return stubShellApi(OWNER_SHELL, (call) => write(call) ?? read(call));
+  return stubShellApi(
+    OWNER_SHELL,
+    (call) => extra(call) ?? write(call) ?? read(call),
+  );
 }
 
 function pathname(router: { state: { location: { pathname: string } } }) {
@@ -164,6 +208,38 @@ describe('F08 프로젝트 설정 · 일반', () => {
     ).toEqual({
       agentDirectEdit: true,
     });
+  });
+
+  it('기획 문서 승인자를 팀원 중에서 지정하고 뺀다(CD-31)', async () => {
+    const approver = member('하늘');
+    const calls = projectApi([], approverApi([approver, member('지은')]));
+    const { screen } = await renderAt('/w/polaris/p/ATLAS/settings');
+    await expect
+      .element(screen.getByText(/아직 승인자가 없습니다/))
+      .toBeVisible();
+
+    await screen.getByRole('button', { name: '승인자 추가' }).click();
+    await screen.getByRole('menuitem', { name: '하늘' }).click();
+    const list = screen.getByRole('list', { name: '기획 문서 승인자' });
+    await expect.element(list.getByText('하늘')).toBeVisible();
+    expect(
+      calls.some(
+        (call) =>
+          call.method === HttpMethod.Put &&
+          call.path === `${APPROVERS}/${approver.userId}`,
+      ),
+    ).toBe(true);
+
+    await screen.getByRole('button', { name: '승인자 추가' }).click();
+    await expect
+      .element(screen.getByRole('menuitem', { name: '하늘' }))
+      .not.toBeInTheDocument();
+    await screen.getByRole('menuitem', { name: '지은' }).click();
+    await expect.element(list.getByText('지은')).toBeVisible();
+
+    await screen.getByRole('button', { name: '하늘 승인자에서 빼기' }).click();
+    await expect.element(list.getByText('하늘')).not.toBeInTheDocument();
+    expect(calls.some((call) => call.method === HttpMethod.Delete)).toBe(true);
   });
 
   it('확인 창을 거쳐 삭제하면 프로젝트 목록으로 가고 사이드바가 그 프로젝트를 잊는다', async () => {

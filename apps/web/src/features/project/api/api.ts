@@ -1,5 +1,6 @@
 import {
   type CreateProjectInput,
+  PlanningApproverList,
   PlanningDocumentList,
   Project,
   ProjectList,
@@ -13,6 +14,10 @@ function projectsPath(ws: string): string {
 
 function projectPath(ws: string, key: string): string {
   return `${projectsPath(ws)}/${encodeURIComponent(key)}`;
+}
+
+function approverPath(ws: string, key: string, userId: string): string {
+  return `${projectPath(ws, key)}/planning-approvers/${encodeURIComponent(userId)}`;
 }
 
 export const projectApi = {
@@ -35,4 +40,13 @@ export const projectApi = {
       `${projectPath(ws, key)}/planning-documents`,
       PlanningDocumentList,
     ),
+  approvers: (ws: string, key: string) =>
+    apiRequest(
+      `${projectPath(ws, key)}/planning-approvers`,
+      PlanningApproverList,
+    ),
+  addApprover: (ws: string, key: string, userId: string) =>
+    apiRequest(approverPath(ws, key, userId), NoContent, { method: 'PUT' }),
+  removeApprover: (ws: string, key: string, userId: string) =>
+    apiRequest(approverPath(ws, key, userId), NoContent, { method: 'DELETE' }),
 };

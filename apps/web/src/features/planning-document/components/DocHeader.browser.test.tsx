@@ -12,6 +12,7 @@ const TAGGED: VersionStatus = {
   tagged: true,
   maxLabel: '1.1.0',
   saved: true,
+  currentApproved: false,
 };
 
 describe('문서 머리 `⋯` (C-4 · G04 · W04 결정 1)', () => {
@@ -66,6 +67,7 @@ describe('문서 머리 버전 표시 · `새 버전` (C-4 · CD-11 · CD-12)', 
           tagged: false,
           maxLabel: null,
           saved: true,
+          currentApproved: false,
         }}
       />,
     );

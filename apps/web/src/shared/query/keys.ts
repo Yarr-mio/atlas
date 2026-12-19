@@ -23,6 +23,9 @@ export const wsKeys = {
     [...wsKeys.projects(ws), projectKey] as const,
   planning: (ws: string, projectKey: string) =>
     [...wsKeys.project(ws, projectKey), 'planning'] as const,
+  /** 기획 문서 승인자(F08 · CD-31) */
+  approvers: (ws: string, projectKey: string) =>
+    [...wsKeys.project(ws, projectKey), 'approvers'] as const,
   trash: (ws: string) => [...scope(ws), 'trash'] as const,
   trashList: (ws: string, projectKey: string) =>
     [...wsKeys.trash(ws), projectKey] as const,
@@ -33,9 +36,11 @@ export const wsKeys = {
   devStatus: (ws: string, projectId: string) =>
     [...scope(ws), 'dev-status', projectId] as const,
   search: (ws: string) => [...scope(ws), 'search'] as const,
+  /** 모든 기획 문서의 버전. 승인자가 바뀌면 `승인` 버튼 표시를 함께 다시 읽는다 */
+  allVersions: (ws: string) => [...scope(ws), 'versions'] as const,
   /** 기획 문서 버전(목록 · 현재 버전 · 머리 표시) */
   versions: (ws: string, documentId: string) =>
-    [...scope(ws), 'versions', documentId] as const,
+    [...wsKeys.allVersions(ws), documentId] as const,
   versionList: (ws: string, documentId: string) =>
     [...wsKeys.versions(ws, documentId), 'list'] as const,
   /** 팀 안의 내 것 */
