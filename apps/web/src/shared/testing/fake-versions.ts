@@ -1,10 +1,15 @@
+import { compareVersions } from '@polaris/doc-model';
 import {
   compareVersionLabels,
   CreateVersionTagInput,
+  DOC_SCHEMA_VERSION,
+  type DocumentContent,
   ErrorCode,
   labelNotGreaterMessage,
   maxVersionLabel,
   UpdateVersionNoteInput,
+  VERSION_NOW,
+  VersionCompareQuery,
   type VersionItem,
   type VersionStatus,
 } from '@polaris/schema';
@@ -21,6 +26,7 @@ const CONFLICT = 409;
 const STATUS_SUFFIX = '/version-status';
 const VERSIONS_SUFFIX = '/versions';
 const VERSION_PATH = /\/versions\/([^/]+)$/;
+const COMPARE_PATH = /\/version-compare\?(.*)$/;
 
 /** 버전 API를 메모리에서 흉내 내는 서버. 내용 저장 여부 · 변경 중은 테스트가 고친다 */
 export interface FakeVersions {
@@ -30,7 +36,16 @@ export interface FakeVersions {
   /** 내용이 한 번이라도 저장됐는지 */
   saved: boolean;
   user: { id: string; name: string };
+  /** 지금 저장된 PRD 내용. 태그를 달면 그 버전 복사본이 된다 */
+  content: DocumentContent;
+  snapshots: Map<string, DocumentContent>;
 }
+
+export const emptyContent = (): DocumentContent => ({
+  meta: { schemaVersion: DOC_SCHEMA_VERSION },
+  items: {},
+  links: {},
+});
 
 export function fakeVersions(
   overrides: Partial<FakeVersions> = {},
@@ -40,6 +55,8 @@ export function fakeVersions(
     changing: false,
     saved: true,
     user: { id: crypto.randomUUID(), name: '민석' },
+    content: emptyContent(),
+    snapshots: new Map(),
     ...overrides,
   };
 }
@@ -80,8 +97,10 @@ function tag(server: FakeVersions, body: unknown): ApiReply {
   for (const version of server.versions) {
     version.current = false;
   }
+  const id = crypto.randomUUID();
+  server.snapshots.set(id, structuredClone(server.content));
   server.versions.push({
-    id: crypto.randomUUID(),
+    id,
     label: input.label,
     current: true,
     createdAt: new Date().toISOString(),
@@ -112,11 +131,47 @@ function editNote(
   return { status: HttpStatus.NoContent };
 }
 
+function sideContent(
+  server: FakeVersions,
+  side: string,
+): DocumentContent | undefined {
+  return side === VERSION_NOW ? server.content : server.snapshots.get(side);
+}
+
+function endOf(server: FakeVersions, side: string) {
+  const version = server.versions.find(({ id }) => id === side);
+  return { versionId: version?.id ?? null, label: version?.label ?? null };
+}
+
+/** 비교(C15-2): 서버처럼 doc-model compareVersions로 두 상태를 견준다 */
+function compare(server: FakeVersions, search: string): ApiReply {
+  const query = VersionCompareQuery.parse(
+    Object.fromEntries(new URLSearchParams(search)),
+  );
+  const before = sideContent(server, query.from);
+  const after = sideContent(server, query.to);
+  if (!before || !after) {
+    return { status: HttpStatus.NotFound, body: {} };
+  }
+  return {
+    body: {
+      documentType: 'prd',
+      from: endOf(server, query.from),
+      to: endOf(server, query.to),
+      changes: compareVersions(before, after, 'prd'),
+    },
+  };
+}
+
 /** 버전 호출이면 답하고, 아니면 undefined */
 export function replyVersions(
   server: FakeVersions,
   call: ApiCall,
 ): ApiReply | undefined {
+  const search = COMPARE_PATH.exec(call.path)?.[1];
+  if (search !== undefined) {
+    return compare(server, search);
+  }
   if (call.path.endsWith(STATUS_SUFFIX)) {
     return { body: statusOf(server) };
   }
