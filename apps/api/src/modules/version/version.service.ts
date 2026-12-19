@@ -30,7 +30,7 @@ import {
   VERSION_ROW_SELECT,
   versionItems,
 } from '@/modules/version/version-list.ts';
-import { versionStatus } from '@/modules/version/version-status.ts';
+import { documentVersionStatus } from '@/modules/version/version-status.ts';
 import { writeNote } from '@/modules/version/write-note.ts';
 import { writeTag } from '@/modules/version/write-tag.ts';
 
@@ -61,17 +61,7 @@ export class VersionService {
     params: DocumentVersionParam,
   ): Promise<VersionStatus> {
     const { document } = await this.scope.resolve(userId, params);
-    const current = document.currentVersion;
-    return versionStatus({
-      labels: document.versions.map((version) => version.label),
-      current: current && {
-        label: current.label,
-        contentHash: current.contentHash,
-        approved: current.approvals.length > 0,
-      },
-      contentHash: document.content?.contentHash ?? null,
-      saved: document.content !== null,
-    });
+    return documentVersionStatus(document);
   }
 
   async list(

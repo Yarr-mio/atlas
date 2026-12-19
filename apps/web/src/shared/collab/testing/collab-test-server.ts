@@ -34,13 +34,23 @@ function presenceExtension(): Extension {
   };
 }
 
+/** 연결이 보낸 신호를 그 문서의 모든 연결에 보낸다. 테스트가 서버 신호(버전 복원 content_replaced)를 흉내 낸다 */
+function statelessRelay(): Extension {
+  return {
+    onStateless({ document, payload }) {
+      document.broadcastStateless(payload);
+      return Promise.resolve();
+    },
+  };
+}
+
 /** 브라우저 테스트용 Hocuspocus(인증 · 저장 없음). 웹 훅이 실제 웹소켓 동기화 · 접속자를 쓰는지 확인한다 */
 export default async function setup(project: TestProject) {
   const server = new Server({
     port: 0,
     quiet: true,
     stopOnSignals: false,
-    extensions: [presenceExtension()],
+    extensions: [presenceExtension(), statelessRelay()],
   });
   await server.listen();
   project.provide('collabUrl', `ws://127.0.0.1:${server.address.port}`);

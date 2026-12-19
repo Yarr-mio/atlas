@@ -8,6 +8,7 @@ import {
   isApproved,
   labelNotGreaterMessage,
   maxVersionLabel,
+  RestoreVersionInput,
   RevokeVersionApprovalInput,
   UpdateVersionNoteInput,
   VERSION_NOW,
@@ -29,6 +30,7 @@ const FORBIDDEN = 403;
 const STATUS_SUFFIX = '/version-status';
 const VERSIONS_SUFFIX = '/versions';
 const VERSION_PATH = /\/versions\/([^/]+)$/;
+const RESTORE_PATH = /\/versions\/([^/]+)\/restore$/;
 const APPROVE_PATH = /\/versions\/([^/]+)\/approve$/;
 const REVOKE_PATH = /\/versions\/([^/]+)\/revoke-approval$/;
 const COMPARE_PATH = /\/version-compare\?(.*)$/;
@@ -139,6 +141,24 @@ function editNote(
   version.noteEditedBy = server.user;
   version.noteEditedAt = new Date().toISOString();
   return { status: HttpStatus.NoContent };
+}
+
+/** 고른 버전을 현재로 옮기고 변경 중을 푼다. 태그는 지우지 않는다(CD-16) */
+function restore(
+  server: FakeVersions,
+  versionId: string,
+  body: unknown,
+): ApiReply {
+  RestoreVersionInput.parse(body);
+  const target = server.versions.find(({ id }) => id === versionId);
+  if (!target) {
+    return { status: HttpStatus.NotFound, body: {} };
+  }
+  for (const version of server.versions) {
+    version.current = version === target;
+  }
+  server.changing = false;
+  return { body: statusOf(server) };
 }
 
 /** 승인자가 아니면 403, 없는 버전이면 404. 아니면 그 버전 */
@@ -258,6 +278,18 @@ export function replyVersions(
   const approval = replyApproval(server, call);
   if (approval) {
     return approval;
+  }
+  return replyVersionRow(server, call);
+}
+
+/** 버전 한 행의 호출(복원 · 노트 수정)이면 답하고, 아니면 undefined */
+function replyVersionRow(
+  server: FakeVersions,
+  call: ApiCall,
+): ApiReply | undefined {
+  const restoredId = RESTORE_PATH.exec(call.path)?.[1];
+  if (restoredId !== undefined && call.method === HttpMethod.Post) {
+    return restore(server, restoredId, call.body);
   }
   const versionId = VERSION_PATH.exec(call.path)?.[1];
   if (versionId !== undefined && call.method === HttpMethod.Patch) {

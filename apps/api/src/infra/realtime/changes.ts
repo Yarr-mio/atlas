@@ -54,6 +54,21 @@ export function documentVersionTagged(
   };
 }
 
+/** 기획 문서를 지난 버전으로 복원함(CD-16). 받는 쪽은 그 문서의 버전(목록 · 현재 버전 · 머리 표시)을 무효화한다 */
+export function documentVersionRestored(
+  projectId: string,
+  documentId: string,
+  versionId: string,
+): Change {
+  return {
+    entity: SseEntity.enum.document_version,
+    op: SseOp.enum.updated,
+    id: versionId,
+    projectId,
+    docId: documentId,
+  };
+}
+
 /** 버전 승인 · 승인 취소(CD-32 · CD-33). 받는 쪽은 그 문서의 버전(목록 배지 · 머리 배지)을 무효화한다 */
 export function versionApprovalChanged(
   projectId: string,

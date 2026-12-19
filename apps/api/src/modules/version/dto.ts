@@ -1,6 +1,7 @@
 import {
   CreateVersionTagInput,
   DocumentVersionParam,
+  RestoreVersionInput,
   RevokeVersionApprovalInput,
   UpdateVersionNoteInput,
   VersionCompareQuery,
@@ -19,4 +20,5 @@ export class RevokeVersionApprovalDto extends createZodDto(
 export class UpdateVersionNoteDto extends createZodDto(
   UpdateVersionNoteInput,
 ) {}
+export class RestoreVersionDto extends createZodDto(RestoreVersionInput) {}
 export class VersionCompareQueryDto extends createZodDto(VersionCompareQuery) {}

@@ -20,6 +20,7 @@ const OUTSIDER_NAME = '지은';
 const REASON = 'FR-03 결제 범위가 법무 검토에서 바뀜';
 const NOTES = { changeSummary: 'FR-02 추가', changeReason: '가입 흐름 보완' };
 const LABELS = { first: '1.0.0', next: '1.1.0' };
+const RESTORE_LABELS = { older: '1.0.2', newer: '1.0.3' };
 const NO_CONTENT = 204;
 const OK = 200;
 
@@ -214,6 +215,41 @@ describe('버전 승인 · 승인 취소 (CD-32 · CD-33)', () => {
     ).toBe(404);
     expect((await approve(stranger, version.id)).status).toBe(404);
     expect((await approve(approver, randomUUID())).status).toBe(404);
+  });
+
+  it('승인자가 아닌 팀원도 승인된 버전으로 복원하고, 머리 배지는 복원한 버전의 승인을 따른다(CD-34)', async () => {
+    const writer = await fx.team();
+    const approver = await fx.member(writer, APPROVER_NAME);
+    await fx.addApprover(writer, approver);
+    await fx.save(writer);
+    await fx.tag(writer, { label: RESTORE_LABELS.older });
+    await fx.edit(writer);
+    await fx.tag(writer, { label: RESTORE_LABELS.newer, ...NOTES });
+    const [newer, older] = (await versionList(writer)).items;
+    if (!newer || !older) {
+      throw new Error('버전 둘이 목록에 없습니다');
+    }
+    await approve(approver, older.id);
+
+    const toOlder = await fx.call(writer, `versions/${older.id}/restore`, {
+      body: {},
+    });
+    expect(toOlder.status).toBe(OK);
+    expect(await toOlder.json()).toMatchObject({
+      currentLabel: RESTORE_LABELS.older,
+      currentApproved: true,
+    });
+    expect(await fx.status(writer)).toMatchObject({ currentApproved: true });
+
+    const toNewer = await fx.call(writer, `versions/${newer.id}/restore`, {
+      body: {},
+    });
+    expect(toNewer.status).toBe(OK);
+    expect(await toNewer.json()).toMatchObject({
+      currentLabel: RESTORE_LABELS.newer,
+      currentApproved: false,
+    });
+    expect(await fx.status(writer)).toMatchObject({ currentApproved: false });
   });
 
   it('승인과 무관하게 태그 · 노트 수정이 되고 새 태그는 승인 전이다(CD-34)', async () => {
