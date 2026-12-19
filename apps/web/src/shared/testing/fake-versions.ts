@@ -4,6 +4,7 @@ import {
   ErrorCode,
   labelNotGreaterMessage,
   maxVersionLabel,
+  RestoreVersionInput,
   UpdateVersionNoteInput,
   type VersionItem,
   type VersionStatus,
@@ -21,6 +22,7 @@ const CONFLICT = 409;
 const STATUS_SUFFIX = '/version-status';
 const VERSIONS_SUFFIX = '/versions';
 const VERSION_PATH = /\/versions\/([^/]+)$/;
+const RESTORE_PATH = /\/versions\/([^/]+)\/restore$/;
 
 /** 버전 API를 메모리에서 흉내 내는 서버. 내용 저장 여부 · 변경 중은 테스트가 고친다 */
 export interface FakeVersions {
@@ -112,6 +114,24 @@ function editNote(
   return { status: HttpStatus.NoContent };
 }
 
+/** 고른 버전을 현재로 옮기고 변경 중을 푼다. 태그는 지우지 않는다(CD-16) */
+function restore(
+  server: FakeVersions,
+  versionId: string,
+  body: unknown,
+): ApiReply {
+  RestoreVersionInput.parse(body);
+  const target = server.versions.find(({ id }) => id === versionId);
+  if (!target) {
+    return { status: HttpStatus.NotFound, body: {} };
+  }
+  for (const version of server.versions) {
+    version.current = version === target;
+  }
+  server.changing = false;
+  return { body: statusOf(server) };
+}
+
 /** 버전 호출이면 답하고, 아니면 undefined */
 export function replyVersions(
   server: FakeVersions,
@@ -128,6 +148,10 @@ export function replyVersions(
       compareVersionLabels(b.label, a.label),
     );
     return { body: { items } };
+  }
+  const restoredId = RESTORE_PATH.exec(call.path)?.[1];
+  if (restoredId !== undefined && call.method === HttpMethod.Post) {
+    return restore(server, restoredId, call.body);
   }
   const versionId = VERSION_PATH.exec(call.path)?.[1];
   if (versionId !== undefined && call.method === HttpMethod.Patch) {

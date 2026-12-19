@@ -1,6 +1,7 @@
 import {
   CreateVersionTagInput,
   DocumentVersionParam,
+  RestoreVersionInput,
   UpdateVersionNoteInput,
   VersionParam,
 } from '@polaris/schema';
@@ -14,3 +15,4 @@ export class VersionParamDto extends createZodDto(VersionParam) {}
 export class UpdateVersionNoteDto extends createZodDto(
   UpdateVersionNoteInput,
 ) {}
+export class RestoreVersionDto extends createZodDto(RestoreVersionInput) {}

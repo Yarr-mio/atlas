@@ -42,6 +42,7 @@ export {
   projectDocument,
 } from './projection.ts';
 export { diffItems } from './diff.ts';
+export { restoreState } from './restore-state.ts';
 export { type LinkView, selectLinks, traceLinksFrom } from './links.ts';
 export {
   type FrameLinkTargets,
