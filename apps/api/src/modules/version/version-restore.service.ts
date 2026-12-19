@@ -7,10 +7,10 @@ import {
   type VersionParam,
   type VersionStatus,
 } from '@polaris/schema';
-import { AppError, notFoundError } from '@/common/errors/app-error.ts';
+import { AppError } from '@/common/errors/app-error.ts';
 import {
   auditLogAdded,
-  documentVersionRestored,
+  documentVersionUpdated,
   RealtimeBus,
 } from '@/infra/realtime/index.ts';
 import { LiveDocuments } from '@/modules/document/live-documents.ts';
@@ -19,11 +19,11 @@ import {
   VERSION_JUDGE,
   type VersionJudge,
 } from '@/modules/version/version-judge.ts';
+import { findDocumentVersion } from '@/modules/version/version-lookup.ts';
 import { VersionScope } from '@/modules/version/version-scope.ts';
 import { documentVersionStatus } from '@/modules/version/version-status.ts';
 import { writeRestore } from '@/modules/version/write-restore.ts';
 
-const VERSION_NOT_FOUND = '버전을 찾을 수 없습니다.';
 const RESTORE_REJECTED = '복원한 내용이 저장 검증을 통과하지 못했습니다.';
 
 /**
@@ -60,13 +60,11 @@ export class VersionRestoreService {
       'version.restore',
     );
     assertVersioned(this.judge, document);
-    const version = await tenant.documentVersion.findFirst({
-      where: { id: versionId, documentId: document.id },
-      select: { id: true, label: true, state: true },
+    const version = await findDocumentVersion(tenant, document.id, versionId, {
+      id: true,
+      label: true,
+      state: true,
     });
-    if (!version) {
-      throw notFoundError(VERSION_NOT_FOUND);
-    }
     const target = {
       workspaceId: actor.workspaceId,
       projectId: project.id,
@@ -98,7 +96,7 @@ export class VersionRestoreService {
     );
     this.bus.publish(
       actor.workspaceId,
-      documentVersionRestored(project.id, document.id, version.id),
+      documentVersionUpdated(project.id, document.id, version.id),
       auditLogAdded(actor.workspaceId),
     );
     return this.statusAfter(userId, params);
