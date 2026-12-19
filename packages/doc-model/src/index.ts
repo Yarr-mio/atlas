@@ -289,3 +289,4 @@ export {
   topScreenNodes,
 } from './screens-tree.ts';
 export * from './screens-spec-exports.ts';
+export { compareVersions } from './version-compare.ts';

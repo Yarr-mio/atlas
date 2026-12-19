@@ -3,6 +3,7 @@ import {
   DocumentVersionParam,
   RevokeVersionApprovalInput,
   UpdateVersionNoteInput,
+  VersionCompareQuery,
   VersionParam,
 } from '@polaris/schema';
 import { createZodDto } from '@/common/validation/zod-dto.ts';
@@ -18,3 +19,4 @@ export class RevokeVersionApprovalDto extends createZodDto(
 export class UpdateVersionNoteDto extends createZodDto(
   UpdateVersionNoteInput,
 ) {}
+export class VersionCompareQueryDto extends createZodDto(VersionCompareQuery) {}

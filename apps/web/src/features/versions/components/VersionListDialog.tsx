@@ -1,4 +1,5 @@
 import { type VersionStatus, versionName } from '@polaris/schema';
+import { CompareNowAction } from '@/features/versions/components/CompareNowAction';
 import { VersionRows } from '@/features/versions/components/VersionRows';
 import {
   canTagNewVersion,
@@ -17,8 +18,8 @@ export interface VersionListDialogProps {
 }
 
 /**
- * 버전 목록 창(C13): 맨 위 줄(지금 상태 + `새 버전`), 그 아래 버전 행. 태그가 없으면 행 없이 맨 위 줄만.
- * 지금과 비교(W09-03)는 맨 위 줄에 더해진다
+ * 버전 목록 창(C13): 맨 위 줄(지금 상태 + `지금과 비교` · `새 버전`), 그 아래 버전 행.
+ * 태그가 없으면 행 없이 맨 위 줄만
  */
 export function VersionListDialog({
   documentId,
@@ -40,6 +41,10 @@ export function VersionListDialog({
           <p className="flex-1 text-body font-semibold text-text">
             {versionSummaryText(status)}
           </p>
+          <CompareNowAction
+            documentId={documentId}
+            changing={status.changing}
+          />
           <Button
             size="sm"
             disabled={!canTagNewVersion(status)}
