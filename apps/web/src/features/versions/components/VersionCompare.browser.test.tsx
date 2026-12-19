@@ -193,4 +193,42 @@ describe('버전 비교 (C15-2 · W09-03)', () => {
       .element(dialog.getByRole('listitem', { name: '추가 FR-02 · 저장 취소' }))
       .toBeVisible();
   });
+
+  it('머리 `이 버전으로 복원`은 "이후"가 현재 아닌 태그일 때만 보이고, 승인 배지가 있는 복원 창을 연다(D8 · D9)', async () => {
+    twoTags();
+    const [older] = server.versions;
+    if (older) {
+      older.approval = {
+        approvedBy: server.user,
+        approvedAt: new Date().toISOString(),
+        revokedBy: null,
+        revokedAt: null,
+        revokeReason: null,
+      };
+    }
+    const screen = await renderHarness();
+    await screen.getByRole('button', { name: 'v1.1.0 비교' }).click();
+    const dialog = compareDialog(screen);
+    await expect
+      .element(dialog.getByRole('combobox', { name: '이후 버전' }))
+      .toHaveTextContent('v1.1.0');
+    expect(dialog.getByRole('button', { name: /복원$/ }).query()).toBeNull();
+
+    await dialog.getByRole('combobox', { name: '이후 버전' }).click();
+    await screen.getByRole('option', { name: 'v1.0.0' }).click();
+    await dialog.getByRole('button', { name: 'v1.0.0으로 복원' }).click();
+
+    const confirm = screen.getByRole('dialog', {
+      name: 'v1.0.0으로 복원할까요?',
+    });
+    await expect.element(confirm.getByText('승인됨')).toBeVisible();
+    await confirm.getByRole('button', { name: '취소' }).click();
+
+    await dialog.getByRole('combobox', { name: '이후 버전' }).click();
+    await screen.getByRole('option', { name: /^지금/ }).click();
+    await expect
+      .element(dialog.getByRole('combobox', { name: '이후 버전' }))
+      .toHaveTextContent('지금 · v1.1.0에서 변경 중');
+    expect(dialog.getByRole('button', { name: /복원$/ }).query()).toBeNull();
+  });
 });

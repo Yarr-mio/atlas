@@ -6,6 +6,7 @@ import {
   currentToNowSides,
   groupChanges,
   previousTagSides,
+  restorableAfter,
   sideOptions,
 } from '@/features/versions/lib/compare-view';
 
@@ -89,5 +90,14 @@ describe('버전 비교 화면 계산', () => {
       'v1.0.1',
       'v1.0.0',
     ]);
+  });
+
+  it('머리 복원은 "이후"가 현재 아닌 태그일 때만 그 버전', () => {
+    const versions = [version(2, '1.0.1', true), version(1, '1.0.0')];
+    expect(restorableAfter(versions, { from: id(2), to: id(1) })).toBe(
+      versions[1],
+    );
+    expect(restorableAfter(versions, { from: id(1), to: id(2) })).toBeNull();
+    expect(restorableAfter(versions, { from: id(2), to: 'now' })).toBeNull();
   });
 });

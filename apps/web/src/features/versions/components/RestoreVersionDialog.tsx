@@ -1,4 +1,5 @@
 import {
+  isApproved,
   RESTORE_REASON_MAX_LENGTH,
   type VersionItem,
   type VersionStatus,
@@ -6,6 +7,7 @@ import {
 } from '@polaris/schema';
 import { FileText, GitBranch, TriangleAlert } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
+import { ApprovalBadge } from '@/features/versions/components/ApprovalBadge';
 import { useRestoreVersion } from '@/features/versions/hooks/use-restore-version';
 import {
   RESTORE_DISCARD_WARNING,
@@ -15,7 +17,13 @@ import {
 import { versionTime } from '@/features/versions/lib/version-time';
 import { Button, Dialog, Input } from '@/ui';
 
-function InfoLine({ icon, children }: { icon: ReactNode; children: string }) {
+function InfoLine({
+  icon,
+  children,
+}: {
+  icon: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <p className="flex items-center gap-2 rounded-card bg-surface-muted px-3 py-2.5 text-body-sm text-text">
       {icon}
@@ -26,7 +34,7 @@ function InfoLine({ icon, children }: { icon: ReactNode; children: string }) {
 
 const ICON_CLASS = 'size-4 shrink-0 text-icon-subtle';
 
-/** 고른 버전 · 변경 중이면 사라진다는 경고(CD-17) · 태그는 남는다는 안내(CD-16) */
+/** 고른 버전(승인 배지 CD-30) · 변경 중이면 사라진다는 경고(CD-17) · 태그는 남는다는 안내(CD-16) */
 function RestoreNotices({
   version,
   status,
@@ -38,6 +46,7 @@ function RestoreNotices({
     <>
       <InfoLine icon={<FileText aria-hidden className={ICON_CLASS} />}>
         {`${versionName(version.label)} · ${versionTime(version.createdAt)} · ${version.createdBy.name}`}
+        <ApprovalBadge approved={isApproved(version.approval)} />
       </InfoLine>
       {status?.changing && (
         <p

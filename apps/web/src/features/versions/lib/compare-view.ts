@@ -110,6 +110,18 @@ export function previousTagSides(
   return previous ? { from: previous.id, to: versionId } : null;
 }
 
+/** 비교 머리 `이 버전으로 복원`(C15-2): "이후" 쪽이 태그이고 현재 버전이 아니면 그 버전, 아니면 null */
+export function restorableAfter(
+  versions: readonly VersionItem[],
+  { to }: CompareSides,
+): VersionItem | null {
+  if (to === VERSION_NOW) {
+    return null;
+  }
+  const version = versions.find(({ id }) => id === to);
+  return version && !version.current ? version : null;
+}
+
 /** 목록 맨 위 `지금과 비교`: 현재 버전 → 지금. 현재 버전이 없으면 null */
 export function currentToNowSides(
   versions: readonly VersionItem[],
