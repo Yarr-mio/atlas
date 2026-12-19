@@ -12,5 +12,6 @@ export { RealtimeModule } from '@/infra/realtime/realtime.module.ts';
 export {
   auditLogAdded,
   documentVersionTagged,
+  documentVersionUpdated,
   projectionUpdated,
 } from '@/infra/realtime/changes.ts';

@@ -3,21 +3,33 @@ import {
   type CreateVersionTagInput,
   type DocumentVersionParam,
   ErrorCode,
+  type UpdateVersionNoteInput,
+  type VersionList,
+  type VersionParam,
   type VersionStatus,
 } from '@polaris/schema';
 import { AppError } from '@/common/errors/app-error.ts';
-import { documentVersionTagged, RealtimeBus } from '@/infra/realtime/index.ts';
+import {
+  documentVersionTagged,
+  documentVersionUpdated,
+  RealtimeBus,
+} from '@/infra/realtime/index.ts';
 import {
   VERSION_JUDGE,
   type VersionJudge,
 } from '@/modules/version/version-judge.ts';
 import { VersionScope } from '@/modules/version/version-scope.ts';
+import {
+  VERSION_ROW_SELECT,
+  versionItems,
+} from '@/modules/version/version-list.ts';
 import { versionStatus } from '@/modules/version/version-status.ts';
+import { writeNote } from '@/modules/version/write-note.ts';
 import { writeTag } from '@/modules/version/write-tag.ts';
 
 const DOCUMENT_UNSUPPORTED = '버전은 기획 문서에만 달 수 있습니다.';
 
-/** 기획 문서 버전 태그(저장 L3 · CD-11 ~ CD-15): 상태 묻기 · 태그 달기 */
+/** 기획 문서 버전 태그(저장 L3 · CD-11 ~ CD-15 · CD-26 · CD-28): 상태 묻기 · 목록 · 태그 달기 · 변경 노트 수정 */
 @Injectable()
 export class VersionService {
   private readonly scope: VersionScope;
@@ -43,7 +55,40 @@ export class VersionService {
       labels: document.versions.map((version) => version.label),
       current: document.currentVersion,
       contentHash: document.content?.contentHash ?? null,
+      saved: document.content !== null,
     });
+  }
+
+  async list(
+    userId: string,
+    params: DocumentVersionParam,
+  ): Promise<VersionList> {
+    const { tenant, document } = await this.scope.resolve(userId, params);
+    const rows = await tenant.documentVersion.findMany({
+      where: { documentId: document.id },
+      select: VERSION_ROW_SELECT,
+    });
+    return { items: versionItems(rows, document.currentVersionId) };
+  }
+
+  /** 변경 노트만 고치고(CD-26) 커밋 뒤 SSE document_version을 낸다 */
+  async editNote(
+    userId: string,
+    { versionId, ...params }: VersionParam,
+    input: UpdateVersionNoteInput,
+  ): Promise<void> {
+    const { actor, project, tenant, document } = await this.scope.resolve(
+      userId,
+      params,
+      'version.tag',
+    );
+    await tenant.$transaction((tx) =>
+      writeNote(tx, { documentId: document.id, versionId, userId }, input),
+    );
+    this.bus.publish(
+      actor.workspaceId,
+      documentVersionUpdated(project.id, document.id, versionId),
+    );
   }
 
   /** 태그를 달고 커밋 뒤 SSE document_version을 낸다 */

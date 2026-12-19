@@ -14,6 +14,7 @@ import {
   type Mock,
   vi,
 } from 'vitest';
+import { onDocumentSaved } from '@/shared/realtime/document-saves';
 import { INVALIDATION_BATCH_MS } from '@/shared/realtime/invalidation-batch';
 import {
   type EventSourceLike,
@@ -131,5 +132,20 @@ describe('SSE 이벤트 → 쿼리 무효화', () => {
     source.readyState = CLOSED;
     source.dispatchEvent(new Event('error'));
     expect(onAccessLost).toHaveBeenCalledOnce();
+  });
+});
+
+describe('SSE 이벤트 → 문서 저장 알림', () => {
+  it('projection 이벤트만 그 문서의 저장으로 알린다', () => {
+    const saved = vi.fn<() => void>();
+    const stop = onDocumentSaved(DOC_ID, saved);
+    source.emit({ entity: SseEntity.enum.document_version, docId: DOC_ID });
+    expect(saved).not.toHaveBeenCalled();
+    source.emit({ entity: SseEntity.enum.projection, docId: DOC_ID });
+    expect(saved).toHaveBeenCalledOnce();
+
+    stop();
+    source.emit({ entity: SseEntity.enum.projection, docId: DOC_ID });
+    expect(saved).toHaveBeenCalledOnce();
   });
 });

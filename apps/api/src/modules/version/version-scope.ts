@@ -11,6 +11,7 @@ const DOCUMENT_NOT_FOUND = '문서를 찾을 수 없습니다.';
 const DOCUMENT_SELECT = {
   id: true,
   type: true,
+  currentVersionId: true,
   currentVersion: { select: { label: true, contentHash: true } },
   content: { select: { contentHash: true } },
   versions: { select: { label: true } },
