@@ -38,6 +38,8 @@ export const wsKeys = {
     [...scope(ws), 'versions', documentId] as const,
   versionList: (ws: string, documentId: string) =>
     [...wsKeys.versions(ws, documentId), 'list'] as const,
+  versionCompare: (ws: string, documentId: string, from: string, to: string) =>
+    [...wsKeys.versions(ws, documentId), 'compare', from, to] as const,
   /** 팀 안의 내 것 */
   mine: (ws: string) => [...scope(ws), ME] as const,
   preferences: (ws: string) => [...wsKeys.mine(ws), 'preferences'] as const,
