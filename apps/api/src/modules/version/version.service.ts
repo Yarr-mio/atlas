@@ -4,16 +4,21 @@ import {
   type DocumentVersionParam,
   ErrorCode,
   type UpdateVersionNoteInput,
+  type VersionCompare,
+  type VersionCompareQuery,
   type VersionList,
   type VersionParam,
   type VersionStatus,
 } from '@polaris/schema';
+import { compareVersions } from '@polaris/doc-model';
 import { AppError } from '@/common/errors/app-error.ts';
+import type { DocumentType } from '@/infra/prisma/index.ts';
 import {
   documentVersionTagged,
   documentVersionUpdated,
   RealtimeBus,
 } from '@/infra/realtime/index.ts';
+import { readCompareEnd } from '@/modules/version/compare-end.ts';
 import {
   VERSION_JUDGE,
   type VersionJudge,
@@ -29,7 +34,7 @@ import { writeTag } from '@/modules/version/write-tag.ts';
 
 const DOCUMENT_UNSUPPORTED = '버전은 기획 문서에만 달 수 있습니다.';
 
-/** 기획 문서 버전 태그(저장 L3 · CD-11 ~ CD-15 · CD-26 · CD-28): 상태 묻기 · 목록 · 태그 달기 · 변경 노트 수정 */
+/** 기획 문서 버전 태그(저장 L3 · CD-11 ~ CD-15 · CD-26 · CD-28): 상태 묻기 · 목록 · 비교 · 태그 달기 · 변경 노트 수정 */
 @Injectable()
 export class VersionService {
   private readonly scope: VersionScope;
@@ -71,6 +76,27 @@ export class VersionService {
     return { items: versionItems(rows, document.currentVersionId) };
   }
 
+  /** 태그 ↔ 태그 · 태그 ↔ 지금 비교(C15-2 · CD-28): 두 상태를 JSON으로 바꿔 anchor 단위로 견준다 */
+  async compare(
+    userId: string,
+    params: DocumentVersionParam,
+    { from, to }: VersionCompareQuery,
+  ): Promise<VersionCompare> {
+    const { tenant, document } = await this.scope.resolve(userId, params);
+    this.assertVersioned(document);
+    const target = { id: document.id, type: document.type };
+    const [before, after] = await Promise.all([
+      readCompareEnd(tenant, target, from),
+      readCompareEnd(tenant, target, to),
+    ]);
+    return {
+      documentType: document.type,
+      from: before.end,
+      to: after.end,
+      changes: compareVersions(before.content, after.content, document.type),
+    };
+  }
+
   /** 변경 노트만 고치고(CD-26) 커밋 뒤 SSE document_version을 낸다. 노트가 그대로면 아무것도 쓰지 않는다 */
   async editNote(
     userId: string,
@@ -105,13 +131,7 @@ export class VersionService {
       params,
       'version.tag',
     );
-    if (!this.judge(document)) {
-      throw new AppError(
-        ErrorCode.VersionDocumentUnsupported,
-        HttpStatus.BAD_REQUEST,
-        DOCUMENT_UNSUPPORTED,
-      );
-    }
+    this.assertVersioned(document);
     const target = {
       workspaceId: actor.workspaceId,
       documentId: document.id,
@@ -126,5 +146,15 @@ export class VersionService {
       documentVersionTagged(project.id, document.id, written.versionId),
     );
     return written.status;
+  }
+
+  private assertVersioned(document: { id: string; type: DocumentType }) {
+    if (!this.judge(document)) {
+      throw new AppError(
+        ErrorCode.VersionDocumentUnsupported,
+        HttpStatus.BAD_REQUEST,
+        DOCUMENT_UNSUPPORTED,
+      );
+    }
   }
 }
