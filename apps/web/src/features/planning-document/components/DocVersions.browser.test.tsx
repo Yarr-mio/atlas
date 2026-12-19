@@ -175,11 +175,16 @@ describe('버전 태그 흐름 (C13 · C13-1 · W09-02)', () => {
     expect(dialogNamed(screen, NEW_VERSION).query()).toBeNull();
 
     const latest = rows.nth(0);
-    await latest.getByRole('button', { name: 'v1.1.0 노트 수정' }).click();
+    const editNote = latest.getByRole('button', { name: 'v1.1.0 노트 수정' });
+    await expect.element(editNote).toBeVisible();
+    await editNote.click();
+    expect(editNote.query()).toBeNull();
     expect(latest.getByLabelText('버전 번호').query()).toBeNull();
     expect(latest.getByRole('button', { name: /삭제/ }).query()).toBeNull();
+    const saveNote = latest.getByRole('button', { name: '노트 저장' });
+    await expect.element(saveNote).toBeDisabled();
     await latest.getByLabelText('무엇을 바꿨나').fill('FR-02 문구 정리');
-    await latest.getByRole('button', { name: '노트 저장' }).click();
+    await saveNote.click();
     await expect.element(latest.getByText('FR-02 문구 정리')).toBeVisible();
     await expect.element(latest.getByText(/^수정됨 · 민석 · /)).toBeVisible();
     await expect.element(latest).toHaveAccessibleName('v1.1.0');

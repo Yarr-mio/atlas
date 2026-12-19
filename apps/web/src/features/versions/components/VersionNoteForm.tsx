@@ -3,12 +3,16 @@ import { useState } from 'react';
 import { NoteFields } from '@/features/versions/components/NoteFields';
 import { useEditNote } from '@/features/versions/hooks/use-edit-note';
 import {
+  notesChanged,
   notesReady,
   type VersionNotes,
 } from '@/features/versions/lib/tag-form';
 import { Button } from '@/ui';
 
-/** 버전 행 안의 변경 노트 수정(CD-26). 번호 · 내용은 고칠 수 없다. 첫 버전만 노트를 비울 수 있다(CD-14) */
+/**
+ * 버전 행 안의 변경 노트 수정(CD-26). 번호 · 내용은 고칠 수 없다. 첫 버전만 노트를 비울 수 있다(CD-14).
+ * 처음 노트와 같으면 저장하지 않는다
+ */
 export function VersionNoteForm({
   documentId,
   version,
@@ -39,7 +43,11 @@ export function VersionNoteForm({
         </Button>
         <Button
           size="sm"
-          disabled={!notesReady(notes, first) || edit.busy}
+          disabled={
+            !notesChanged(version, notes) ||
+            !notesReady(notes, first) ||
+            edit.busy
+          }
           onClick={() => edit.submit(notes)}
         >
           노트 저장

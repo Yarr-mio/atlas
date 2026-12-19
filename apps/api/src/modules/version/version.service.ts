@@ -71,7 +71,7 @@ export class VersionService {
     return { items: versionItems(rows, document.currentVersionId) };
   }
 
-  /** 변경 노트만 고치고(CD-26) 커밋 뒤 SSE document_version을 낸다 */
+  /** 변경 노트만 고치고(CD-26) 커밋 뒤 SSE document_version을 낸다. 노트가 그대로면 아무것도 쓰지 않는다 */
   async editNote(
     userId: string,
     { versionId, ...params }: VersionParam,
@@ -82,9 +82,12 @@ export class VersionService {
       params,
       'version.tag',
     );
-    await tenant.$transaction((tx) =>
+    const changed = await tenant.$transaction((tx) =>
       writeNote(tx, { documentId: document.id, versionId, userId }, input),
     );
+    if (!changed) {
+      return;
+    }
     this.bus.publish(
       actor.workspaceId,
       documentVersionUpdated(project.id, document.id, versionId),

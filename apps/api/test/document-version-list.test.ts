@@ -124,6 +124,17 @@ describe('버전 목록 · 변경 노트 수정 (W09-02 · CD-26 · CD-28)', () 
     });
   });
 
+  it('노트를 그대로(앞뒤 공백만 달리) 보내면 고친 기록을 남기지 않는다', async () => {
+    const { owner, latest } = await taggedThrice();
+    const res = await editNote(owner, latest.id, {
+      changeSummary: ` ${SUMMARY} `,
+      changeReason: REASON,
+    });
+    expect(res.status).toBe(NO_CONTENT);
+    const [unchanged] = await list(owner);
+    expect(unchanged).toMatchObject({ noteEditedBy: null, noteEditedAt: null });
+  });
+
   it('첫 태그만 노트를 비울 수 있고, 그 뒤 태그는 두 칸 모두 있어야 한다', async () => {
     const { owner, latest, first } = await taggedThrice();
     const cleared = await editNote(owner, first.id, {

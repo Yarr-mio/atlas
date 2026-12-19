@@ -44,6 +44,17 @@ export function notesReady(notes: VersionNotes, optional: boolean): boolean {
   );
 }
 
+/** 고친 노트가 저장된 노트와 다른지. 앞뒤 공백 · 빈 칸(null)은 서버와 같게 본다 */
+export function notesChanged(
+  saved: { changeSummary: string | null; changeReason: string | null },
+  notes: VersionNotes,
+): boolean {
+  return (
+    notes.changeSummary.trim() !== (saved.changeSummary ?? '') ||
+    notes.changeReason.trim() !== (saved.changeReason ?? '')
+  );
+}
+
 /** `태그 달기`를 켤 수 있는 입력인지. 첫 태그는 노트 선택(AC-CD-07), 두 번째부터 둘 다 필수(AC-CD-02) */
 export function tagFormReady(form: TagForm, status: VersionStatus): boolean {
   return (

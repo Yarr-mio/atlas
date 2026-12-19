@@ -2,6 +2,7 @@ import type { VersionStatus } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
 import {
   initialLabel,
+  notesChanged,
   labelProblem,
   NOTHING_SAVED_NOTICE,
   SAVING_NOTICE,
@@ -23,7 +24,8 @@ const TAGGED: VersionStatus = {
   maxLabel: '1.1.0',
   saved: true,
 };
-const NOTES = { changeSummary: 'FR-02 추가', changeReason: '가입 흐름 보완' };
+const SUMMARY_TEXT = 'FR-02 추가';
+const NOTES = { changeSummary: SUMMARY_TEXT, changeReason: '가입 흐름 보완' };
 
 describe('번호 칸 (CD-13 · AC-CD-09)', () => {
   it('가장 큰 태그보다 작거나 같으면 그 번호를 들어 알린다', () => {
@@ -79,5 +81,23 @@ describe('번호 칸 처음 값', () => {
     expect(initialLabel(UNTAGGED)).toBe('1.0.0');
     expect(initialLabel(TAGGED)).toBe('1.2.0');
     expect(initialLabel({ ...TAGGED, maxLabel: '1.2.0-beta.1' })).toBe('1.2.0');
+  });
+});
+
+describe('노트 수정 저장', () => {
+  it('앞뒤 공백만 다르거나 그대로면 바뀌지 않은 것이다', () => {
+    const saved = { changeSummary: SUMMARY_TEXT, changeReason: null };
+    expect(
+      notesChanged(saved, {
+        changeSummary: ` ${SUMMARY_TEXT} `,
+        changeReason: '',
+      }),
+    ).toBe(false);
+    expect(
+      notesChanged(saved, {
+        changeSummary: SUMMARY_TEXT,
+        changeReason: '이유',
+      }),
+    ).toBe(true);
   });
 });
