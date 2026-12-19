@@ -34,9 +34,9 @@ export function VersionRow({
           {versionTime(version.createdAt)} · {version.createdBy.name}
         </span>
         <VersionRowActions
+          documentId={documentId}
           version={version}
-          editing={editing}
-          onEditNote={() => setEditing(true)}
+          onEditNote={editing ? undefined : () => setEditing(true)}
         />
       </div>
       {editing ? (

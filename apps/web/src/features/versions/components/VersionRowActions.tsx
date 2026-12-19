@@ -1,35 +1,24 @@
-import { type VersionItem, versionName } from '@polaris/schema';
-import { Button } from '@/ui';
+import type { VersionItem } from '@polaris/schema';
+import { EditNoteAction } from '@/features/versions/components/EditNoteAction';
 
 export interface VersionRowActionsProps {
+  documentId: string;
   version: VersionItem;
-  /** 노트를 고치는 중이면 노트 수정 버튼을 숨긴다 */
-  editing: boolean;
-  onEditNote: () => void;
+  /** 노트 수정을 연다. 고치는 중이면 없다 */
+  onEditNote: (() => void) | undefined;
 }
 
 /**
- * 버전 행의 동작 버튼 자리(C13). 노트 수정(CD-26)은 행에 마우스를 올리거나 초점이 오면 보인다.
- * 비교(W09-03) · 이 버전으로 복원(W09-04) · 승인(W09-05)이 이 자리에 버튼을 더한다
+ * 버전 행의 동작 버튼 자리(C13). 버튼마다 자기 상태를 가진 파일 하나이고 `{ documentId, version }`을 받는다.
+ * 순서: CompareAction(W09-03) · RestoreAction(W09-04) · ApproveAction(W09-05) · EditNoteAction
  */
 export function VersionRowActions({
   version,
-  editing,
   onEditNote,
 }: VersionRowActionsProps) {
   return (
     <div className="ml-auto flex shrink-0 items-center gap-1">
-      {!editing && (
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label={`${versionName(version.label)} 노트 수정`}
-          className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
-          onClick={onEditNote}
-        >
-          노트 수정
-        </Button>
-      )}
+      <EditNoteAction version={version} onEdit={onEditNote} />
     </div>
   );
 }
