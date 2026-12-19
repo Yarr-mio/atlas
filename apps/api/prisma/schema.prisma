@@ -103,6 +103,8 @@ model User {
   documentsCreated   Document[]            @relation("DocumentCreatedBy")
   versionsCreated    DocumentVersion[]     @relation("VersionCreatedBy")
   versionNotesEdited DocumentVersion[]     @relation("VersionNoteEditedBy")
+  versionApprovals   VersionApproval[]     @relation("VersionApprovedBy")
+  approvalsRevoked   VersionApproval[]     @relation("VersionApprovalRevokedBy")
   documentChanges    DocumentChangeActor[]
   trashedItems       TrashItem[]
 
@@ -168,19 +170,21 @@ model Workspace {
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
-  agentGuideEditor User?                 @relation("AgentGuideUpdatedBy", fields: [agentGuideUpdatedBy], references: [id], onDelete: Restrict)
-  members          WorkspaceMember[]
-  invites          WorkspaceInvite[]
-  projects         Project[]
-  documents        Document[]
-  assets           Asset[]
-  auditLogs        AuditLog[]
-  trashItems       TrashItem[]
-  anchors          Anchor[]
-  links            Link[]
-  documentChanges  DocumentChange[]
-  changeActors     DocumentChangeActor[]
-  documentVersions DocumentVersion[]
+  agentGuideEditor  User?                     @relation("AgentGuideUpdatedBy", fields: [agentGuideUpdatedBy], references: [id], onDelete: Restrict)
+  members           WorkspaceMember[]
+  invites           WorkspaceInvite[]
+  projects          Project[]
+  documents         Document[]
+  assets            Asset[]
+  auditLogs         AuditLog[]
+  trashItems        TrashItem[]
+  anchors           Anchor[]
+  links             Link[]
+  documentChanges   DocumentChange[]
+  changeActors      DocumentChangeActor[]
+  documentVersions  DocumentVersion[]
+  planningApprovers ProjectPlanningApprover[]
+  versionApprovals  VersionApproval[]
 
   @@map("workspace")
 }
@@ -194,8 +198,9 @@ model WorkspaceMember {
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace          Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user               User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planningApproverOf ProjectPlanningApprover[]
 
   @@id([workspaceId, userId])
   @@index([userId])
@@ -240,10 +245,11 @@ model Project {
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
 
-  workspace  Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  documents  Document[]
-  assets     Asset[]
-  trashItems TrashItem[]
+  workspace         Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  documents         Document[]
+  assets            Asset[]
+  trashItems        TrashItem[]
+  planningApprovers ProjectPlanningApprover[]
 
   @@unique([workspaceId, id])
   @@unique([workspaceId, key], where: raw("deleted_at IS NULL"))
@@ -354,15 +360,54 @@ model DocumentVersion {
   noteEditedBy  String?   @map("note_edited_by") @db.Uuid
   noteEditedAt  DateTime? @map("note_edited_at") @db.Timestamptz
 
-  workspace  Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  document   Document   @relation("DocumentVersions", fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
-  creator    User       @relation("VersionCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
-  noteEditor User?      @relation("VersionNoteEditedBy", fields: [noteEditedBy], references: [id], onDelete: Restrict)
-  currentOf  Document[] @relation("CurrentVersion")
+  workspace  Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  document   Document          @relation("DocumentVersions", fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
+  creator    User              @relation("VersionCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  noteEditor User?             @relation("VersionNoteEditedBy", fields: [noteEditedBy], references: [id], onDelete: Restrict)
+  currentOf  Document[]        @relation("CurrentVersion")
+  approvals  VersionApproval[]
 
   @@unique([workspaceId, id])
   @@unique([documentId, label])
   @@map("document_version")
+}
+
+/// 프로젝트의 기획 문서 승인자(CD-31 · 테넌시 B-2). 팀원만 고를 수 있고 팀에서 빠지면 함께 지워진다
+model ProjectPlanningApprover {
+  workspaceId String   @map("workspace_id") @db.Uuid
+  projectId   String   @map("project_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project         @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+  member    WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@id([projectId, userId])
+  @@index([workspaceId, userId])
+  @@map("project_planning_approver")
+}
+
+/// 버전 승인(CD-32 · CD-33). 취소하면 revoked_*를 채우고 다시 승인하면 새 행. 취소되지 않은 행은 버전마다 하나
+model VersionApproval {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  workspaceId  String    @map("workspace_id") @db.Uuid
+  versionId    String    @map("version_id") @db.Uuid
+  approverId   String    @map("approver_id") @db.Uuid
+  approvedAt   DateTime  @default(now()) @map("approved_at") @db.Timestamptz
+  revokedBy    String?   @map("revoked_by") @db.Uuid
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz
+  revokeReason String?   @map("revoke_reason")
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  version   DocumentVersion @relation(fields: [workspaceId, versionId], references: [workspaceId, id], onDelete: Cascade)
+  approver  User            @relation("VersionApprovedBy", fields: [approverId], references: [id], onDelete: Restrict)
+  revoker   User?           @relation("VersionApprovalRevokedBy", fields: [revokedBy], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@unique([versionId], where: raw("revoked_at IS NULL"))
+  @@index([versionId, approvedAt])
+  @@map("version_approval")
 }
 
 model AuditLog {

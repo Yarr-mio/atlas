@@ -2,7 +2,8 @@ import { maxVersionLabel, type VersionStatus } from '@polaris/schema';
 
 export interface VersionStatusInput {
   labels: readonly string[];
-  current: { label: string; contentHash: string } | null;
+  /** 현재 버전. approved는 취소되지 않은 승인이 있는지(CD-30) */
+  current: { label: string; contentHash: string; approved: boolean } | null;
   /** 지금 저장된 문서 내용의 해시. 해시 칸이 생기기 전 저장돼 아직 다시 저장되지 않았으면 null */
   contentHash: string | null;
   /** 문서 내용이 한 번이라도 저장됐는지 */
@@ -22,5 +23,6 @@ export function versionStatus({
     tagged: labels.length > 0,
     maxLabel: maxVersionLabel(labels),
     saved,
+    currentApproved: current?.approved ?? false,
   };
 }

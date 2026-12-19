@@ -8,12 +8,14 @@ import {
   type VersionParam,
   type VersionStatus,
 } from '@polaris/schema';
+import { canApprove } from '@polaris/policy';
 import { AppError } from '@/common/errors/app-error.ts';
 import {
   documentVersionTagged,
   documentVersionUpdated,
   RealtimeBus,
 } from '@/infra/realtime/index.ts';
+import { PlanningApproverService } from '@/modules/project/planning-approver.service.ts';
 import {
   VERSION_JUDGE,
   type VersionJudge,
@@ -35,15 +37,18 @@ export class VersionService {
   private readonly scope: VersionScope;
   private readonly bus: RealtimeBus;
   private readonly judge: VersionJudge;
+  private readonly approvers: PlanningApproverService;
 
   constructor(
     @Inject(VersionScope) scope: VersionScope,
     @Inject(RealtimeBus) bus: RealtimeBus,
     @Inject(VERSION_JUDGE) judge: VersionJudge,
+    @Inject(PlanningApproverService) approvers: PlanningApproverService,
   ) {
     this.scope = scope;
     this.bus = bus;
     this.judge = judge;
+    this.approvers = approvers;
   }
 
   async status(
@@ -51,9 +56,14 @@ export class VersionService {
     params: DocumentVersionParam,
   ): Promise<VersionStatus> {
     const { document } = await this.scope.resolve(userId, params);
+    const current = document.currentVersion;
     return versionStatus({
       labels: document.versions.map((version) => version.label),
-      current: document.currentVersion,
+      current: current && {
+        label: current.label,
+        contentHash: current.contentHash,
+        approved: current.approvals.length > 0,
+      },
       contentHash: document.content?.contentHash ?? null,
       saved: document.content !== null,
     });
@@ -63,12 +73,22 @@ export class VersionService {
     userId: string,
     params: DocumentVersionParam,
   ): Promise<VersionList> {
-    const { tenant, document } = await this.scope.resolve(userId, params);
+    const { actor, project, tenant, document } = await this.scope.resolve(
+      userId,
+      params,
+    );
     const rows = await tenant.documentVersion.findMany({
       where: { documentId: document.id },
       select: VERSION_ROW_SELECT,
     });
-    return { items: versionItems(rows, document.currentVersionId) };
+    const approverIds = await this.approvers.approverIds(tenant, project.id);
+    return {
+      items: versionItems(rows, document.currentVersionId),
+      canApprove: canApprove(actor, {
+        workspaceId: project.workspaceId,
+        approverIds,
+      }),
+    };
   }
 
   /** 변경 노트만 고치고(CD-26) 커밋 뒤 SSE document_version을 낸다. 노트가 그대로면 아무것도 쓰지 않는다 */

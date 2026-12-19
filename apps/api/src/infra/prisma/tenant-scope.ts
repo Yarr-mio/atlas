@@ -31,6 +31,12 @@ const TENANT_SCALARS: Readonly<Record<string, ReadonlySet<string>>> = {
   DocumentVersion: new Set(
     Object.values(Prisma.DocumentVersionScalarFieldEnum),
   ),
+  ProjectPlanningApprover: new Set(
+    Object.values(Prisma.ProjectPlanningApproverScalarFieldEnum),
+  ),
+  VersionApproval: new Set(
+    Object.values(Prisma.VersionApprovalScalarFieldEnum),
+  ),
 };
 
 const READ_OPERATIONS = new Set([
