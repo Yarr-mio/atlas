@@ -1,11 +1,19 @@
 import { EditorView } from '@codemirror/view';
 import { DevDocCategory, type DevDocHead } from '@polaris/schema';
+import { QueryClientProvider } from '@tanstack/react-query';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { describe, expect, inject, it } from 'vitest';
 import { type Locator, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { DevDocBody } from '@/features/dev-docs/components/DevDocBody';
 import { DevDocVersion } from '@/features/dev-docs/components/DevDocVersion';
+import { createQueryClient } from '@/shared/query/query-client';
 
 const HUMAN_ID = '0193a000-0000-7000-8000-000000000101';
 
@@ -30,6 +38,23 @@ function head(agent: string | null): DevDocHead {
   };
 }
 
+/** 본문은 위키링크(트리 · 이동)를 쓰므로 라우터 · 쿼리 안에서 그린다 */
+function renderBody(docHead: DevDocHead) {
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => (
+        <DevDocBody ws="polaris" projectKey="ATLAS" head={docHead} />
+      ),
+    }),
+    history: createMemoryHistory(),
+  });
+  return render(
+    <QueryClientProvider client={createQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
 function shown(editor: Locator): string {
   const view = EditorView.findFromDOM(editor.element() as HTMLElement);
   return view?.state.doc.toString() ?? '';
@@ -37,7 +62,7 @@ function shown(editor: Locator): string {
 
 describe('개발 문서 본문(D-9)', () => {
   it('기본은 사람용이고, AI용이 없으면 AI용 탭에 안내만 보인다', async () => {
-    const screen = await render(<DevDocBody head={head(null)} />);
+    const screen = await renderBody(head(null));
     const human = screen.getByRole('button', { name: '사람용' });
     await expect.element(human).toHaveAttribute('aria-pressed', 'true');
     await expect
