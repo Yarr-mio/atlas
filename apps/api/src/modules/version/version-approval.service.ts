@@ -2,6 +2,7 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { canApprove } from '@polaris/policy';
 import {
   ErrorCode,
+  InboxKind,
   PLANNING_KIND_LABEL,
   type RevokeVersionApprovalInput,
   SseOp,
@@ -11,9 +12,11 @@ import { AppError } from '@/common/errors/app-error.ts';
 import { onUniqueViolation } from '@/infra/prisma/index.ts';
 import {
   auditLogAdded,
+  inboxItemChanged,
   RealtimeBus,
   versionApprovalChanged,
 } from '@/infra/realtime/index.ts';
+import { deliverInbox, type InboxTx } from '@/modules/inbox/inbox-delivery.ts';
 import { PlanningApproverService } from '@/modules/project/planning-approver.service.ts';
 import {
   type ApprovalTarget,
@@ -32,7 +35,9 @@ interface ApprovalContext {
   target: ApprovalTarget;
   projectId: string;
   documentId: string;
-  run: <T>(write: (tx: ApprovalTx) => Promise<T>) => Promise<T>;
+  /** 그 버전을 태그한 사람(CD-35 받는 사람) */
+  taggedBy: string;
+  run: <T>(write: (tx: ApprovalTx & InboxTx) => Promise<T>) => Promise<T>;
 }
 
 /** 버전 승인 · 승인 취소(CD-32 · CD-33). 권한은 역할이 아니라 프로젝트의 기획 문서 승인자 목록(version.approve) */
@@ -54,8 +59,16 @@ export class VersionApprovalService {
 
   async approve(userId: string, params: VersionParam): Promise<void> {
     const context = await this.authorize(userId, params);
-    await onUniqueViolation(
-      () => context.run((tx) => writeApproval(tx, context.target)),
+    const recipients = await onUniqueViolation(
+      () =>
+        context.run(async (tx) =>
+          this.notify(
+            tx,
+            context,
+            InboxKind.enum.version_approved,
+            await writeApproval(tx, context.target),
+          ),
+        ),
       () =>
         new AppError(
           ErrorCode.VersionAlreadyApproved,
@@ -63,7 +76,7 @@ export class VersionApprovalService {
           ALREADY_APPROVED,
         ),
     );
-    this.publish(context, SseOp.enum.created);
+    this.publish(context, SseOp.enum.created, recipients);
   }
 
   async revoke(
@@ -72,8 +85,31 @@ export class VersionApprovalService {
     { reason }: RevokeVersionApprovalInput,
   ): Promise<void> {
     const context = await this.authorize(userId, params);
-    await context.run((tx) => writeRevocation(tx, context.target, reason));
-    this.publish(context, SseOp.enum.updated);
+    const recipients = await context.run(async (tx) =>
+      this.notify(
+        tx,
+        context,
+        InboxKind.enum.version_approval_revoked,
+        await writeRevocation(tx, context.target, reason),
+      ),
+    );
+    this.publish(context, SseOp.enum.updated, recipients);
+  }
+
+  /** 승인 · 취소 알림(CD-35): 그 버전을 태그한 사람의 받은함. 기획 담당은 W12에서 더한다 */
+  private notify(
+    tx: InboxTx,
+    context: ApprovalContext,
+    kind: InboxKind,
+    approvalId: string,
+  ): Promise<string[]> {
+    return deliverInbox(tx, {
+      workspaceId: context.target.workspaceId,
+      kind,
+      sourceId: approvalId,
+      actorId: context.target.userId,
+      candidateIds: [context.taggedBy],
+    });
   }
 
   /** 팀 · 프로젝트 · 문서 · 버전을 확정하고 승인자 목록에 없으면 403 */
@@ -96,6 +132,7 @@ export class VersionApprovalService {
     const version = await findDocumentVersion(tenant, document.id, versionId, {
       id: true,
       label: true,
+      createdBy: true,
     });
     return {
       target: {
@@ -110,11 +147,16 @@ export class VersionApprovalService {
       },
       projectId: project.id,
       documentId: document.id,
+      taggedBy: version.createdBy,
       run: (write) => tenant.$transaction(write),
     };
   }
 
-  private publish(context: ApprovalContext, op: SseOp): void {
+  private publish(
+    context: ApprovalContext,
+    op: SseOp,
+    recipients: readonly string[],
+  ): void {
     this.bus.publish(
       context.target.workspaceId,
       versionApprovalChanged(
@@ -124,6 +166,7 @@ export class VersionApprovalService {
         op,
       ),
       auditLogAdded(context.target.workspaceId),
+      ...recipients.map((id) => inboxItemChanged(id, SseOp.enum.created)),
     );
   }
 }

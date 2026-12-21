@@ -13,6 +13,7 @@ export {
   auditLogAdded,
   documentVersionTagged,
   documentVersionUpdated,
+  inboxItemChanged,
   planningApproverChanged,
   projectionUpdated,
   qaCaseChanged,

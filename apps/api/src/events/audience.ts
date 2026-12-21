@@ -23,6 +23,7 @@ const AUDIENCE: Record<SseEntity, Audience> = {
   [SseEntity.enum.version_approval]: Audience.Team,
   [SseEntity.enum.planning_approver]: Audience.Team,
   [SseEntity.enum.qa_case]: Audience.Team,
+  [SseEntity.enum.inbox_item]: Audience.Self,
 };
 
 /** 스트림을 연 사람 (그 팀의 역할 포함) */

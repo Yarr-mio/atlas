@@ -35,6 +35,7 @@ export const ErrorCode = {
   VersionRestoreRejected: 'version.restore_rejected',
   VersionAlreadyApproved: 'version.already_approved',
   VersionNotApproved: 'version.not_approved',
+  InboxResolveByResponse: 'inbox.resolve_by_response',
   TenantWorkspaceMismatch: 'tenant.workspace_mismatch',
   ServerInternal: 'server.internal',
 } as const;

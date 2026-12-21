@@ -99,6 +99,7 @@ const EXPECTED: Record<SseEntity, QueryKey[]> = {
     ['ws', WS, 'versions'],
   ],
   qa_case: [['ws', WS, 'qa-cases', PROJECT_ID]],
+  inbox_item: [['ws', WS, 'me', 'inbox']],
 };
 
 describe('SSE 이벤트 → 쿼리 무효화', () => {
