@@ -4,16 +4,16 @@ import {
   type OnApplicationBootstrap,
   type OnModuleDestroy,
 } from '@nestjs/common';
-import { HttpAdapterHost } from '@nestjs/core';
+import { ModuleRef } from '@nestjs/core';
 import { Server } from '@hocuspocus/server';
 import { COLLAB_MAX_MESSAGE_BYTES, COLLAB_PATH } from '@polaris/schema';
 import type { IncomingMessage, Server as HttpServer } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { collabHooks } from '@/collab/collab-hooks.ts';
+import { withQaTcCollab } from '@/collab/qa-tc-collab-hooks.ts';
+import { CollabDependencies } from '@/collab/collab-dependencies.ts';
+import { QaTcCollabServices } from '@/modules/qa-case/qa-tc-collab-access.ts';
 import type { CollabContext } from '@/modules/document/collab-context.ts';
-import { DocumentAccessService } from '@/modules/document/document-access.service.ts';
-import { DocumentContentService } from '@/modules/document/document-content.service.ts';
-import { DocumentStoreService } from '@/modules/document/document-store.service.ts';
 
 const UPGRADE = 'upgrade';
 const URL_BASE = 'http://collab.local';
@@ -30,21 +30,23 @@ function isCollabPath(request: IncomingMessage): boolean {
 export class CollabServer implements OnApplicationBootstrap, OnModuleDestroy {
   /** listen하지 않는다. 업그레이드 요청만 넘겨받아 Hocuspocus의 웹소켓 처리를 그대로 쓴다 */
   private readonly server: Server<CollabContext>;
-  private readonly adapterHost: HttpAdapterHost;
+  private readonly adapterHost: CollabDependencies['adapterHost'];
+  private readonly moduleRef: ModuleRef;
   private detach = (): void => {};
 
-  constructor(
-    @Inject(HttpAdapterHost) adapterHost: HttpAdapterHost,
-    @Inject(DocumentAccessService) access: DocumentAccessService,
-    @Inject(DocumentContentService) content: DocumentContentService,
-    @Inject(DocumentStoreService) store: DocumentStoreService,
-  ) {
+  constructor(@Inject(CollabDependencies) dependencies: CollabDependencies) {
+    const { adapterHost, moduleRef, access, content, store } = dependencies;
     this.adapterHost = adapterHost;
+    this.moduleRef = moduleRef;
     this.server = new Server<CollabContext>({
       quiet: true,
       stopOnSignals: false,
       websocketOptions: { maxPayload: COLLAB_MAX_MESSAGE_BYTES },
-      extensions: [collabHooks({ access, content, store })],
+      extensions: [
+        withQaTcCollab(collabHooks({ access, content, store }), () =>
+          this.moduleRef.get(QaTcCollabServices, { strict: false }),
+        ),
+      ],
     });
   }
 
