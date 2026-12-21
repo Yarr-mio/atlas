@@ -18,7 +18,11 @@ import {
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { CollabServer } from '@/collab/collab.server.ts';
-import { connect, waitFor, type CollabClient } from './support/collab-client.ts';
+import {
+  connect,
+  waitFor,
+  type CollabClient,
+} from './support/collab-client.ts';
 import {
   createWorkbook,
   firstSheet,
@@ -153,9 +157,9 @@ describe('TC 저장 거절 뒤 복구', () => {
       await waitFor(() => rejected(client));
       const live = serverDoc(name);
       expect(live && checkQaTcDoc(live).ok).toBe(true);
-      expect((live && cellValue(live, column.id)?.length) ?? 0).toBeLessThanOrEqual(
-        QA_TC_CELL_MAX,
-      );
+      expect(
+        (live && cellValue(live, column.id)?.length) ?? 0,
+      ).toBeLessThanOrEqual(QA_TC_CELL_MAX);
       client.close();
     },
     STORE_TIMEOUT_MS,
