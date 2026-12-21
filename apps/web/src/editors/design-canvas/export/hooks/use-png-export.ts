@@ -3,7 +3,8 @@ import { useCallback, useState } from 'react';
 import {
   downloadFile,
   fileNameOf,
-} from '@/editors/design-canvas/export/lib/download-file';
+  missingImagesMessage,
+} from '@/shared/export';
 import {
   exportScene,
   isExportable,
@@ -18,9 +19,7 @@ const FALLBACK_NAME = '내보내기';
 export const EXPORT_FAILED_MESSAGE =
   'PNG로 내보내지 못했습니다. 다시 시도해 주세요.';
 
-/** 파일을 못 읽은 이미지가 있을 때 안내(PNG는 내려받았다) */
-export const missingImagesMessage = (count: number) =>
-  `이미지 ${count}개를 읽지 못해 자리 표시로 넣었습니다.`;
+export { missingImagesMessage };
 
 const NO_OP = () => undefined;
 const NONE = 0;
@@ -57,10 +56,7 @@ export function usePngExport({
     setMissing(NONE);
     void run(async () => {
       const png = await renderPng(scene, resolveImage);
-      downloadFile(
-        png.blob,
-        fileNameOf(scene.root.name, FALLBACK_NAME, PNG_EXT),
-      );
+      downloadFile(png.blob, fileNameOf(scene.name, FALLBACK_NAME, PNG_EXT));
       setMissing(png.missingImages);
     });
   }, [nodes, target, resolveImage, run]);

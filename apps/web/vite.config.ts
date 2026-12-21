@@ -44,6 +44,9 @@ const BROWSER_TEST_DEPS = [
   'prosemirror-tables',
   'prosemirror-transform',
   'prosemirror-view',
+  'docx',
+  'html-to-image',
+  'pdf-lib',
 ];
 
 export default defineConfig({

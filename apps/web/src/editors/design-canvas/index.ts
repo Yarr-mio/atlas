@@ -20,3 +20,7 @@ export {
   type PolicySource,
   PolicySourceContext as PolicySourceProvider,
 } from '@/editors/design-canvas/panel';
+export {
+  renderScreensImage,
+  type ScreensImage,
+} from '@/editors/design-canvas/export';
