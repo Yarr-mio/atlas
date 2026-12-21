@@ -46,6 +46,9 @@ async function cutCollabSockets(page: Page) {
   };
 }
 
+/** 되돌리기 한 단계로 묶이는 시간(Y.UndoManager captureTimeout 500ms)보다 길게 쉰다 */
+const UNDO_STEP_GAP_MS = 600;
+
 /** 캔버스 댓글 핀 · 댓글 도구 덮개 · 핀 대화 창(W10-05) */
 const PIN = 'canvas-comment-pin';
 const COMMENT_TOOL = 'canvas-comment-tool';
@@ -221,7 +224,10 @@ test.describe('함께 편집 (C-13 · CM · C-10 · LB-6)', () => {
     await openPlanning(c, project, PlanningKind.Prd);
     const cell = (p: Page, name: string) => p.getByRole('textbox', { name });
 
+    // 묶음 시간 안의 변경은 ⌘Z 한 번에 함께 되돌아가므로(행 추가 · 입력), 내 변경마다 단계를 나눈다
+    await page.waitForTimeout(UNDO_STEP_GAP_MS);
     await cell(page, '1행 설명').fill('B가 쓴 설명');
+    await page.waitForTimeout(UNDO_STEP_GAP_MS);
     await cell(c, '1행 상세 요구사항').fill('C가 쓴 상세');
     for (const p of [page, c]) {
       await expect(cell(p, '1행 설명')).toHaveValue('B가 쓴 설명');
@@ -229,15 +235,19 @@ test.describe('함께 편집 (C-13 · CM · C-10 · LB-6)', () => {
     }
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
+    await page.waitForTimeout(UNDO_STEP_GAP_MS);
     await cell(page, '1행 우선순위').fill('P1');
     await expect(cell(c, '1행 우선순위')).toHaveValue('P1');
     await cell(c, '1행 우선순위').fill('P0');
     await expect(cell(page, '1행 우선순위')).toHaveValue('P0');
 
-    await cell(page, '1행 설명').press(`${MOD}+Z`);
+    // B의 마지막 변경(우선순위 P1)은 C가 그 뒤 고쳐 건너뛰고, 그 앞 변경(설명)이 되돌아간다
+    await page.keyboard.press(`${MOD}+Z`);
     for (const p of [page, c]) {
+      await expect(cell(p, '1행 설명')).toHaveValue('');
       await expect(cell(p, '1행 우선순위')).toHaveValue('P0');
       await expect(cell(p, '1행 상세 요구사항')).toHaveValue('C가 쓴 상세');
+      await expect(cell(p, '1행 기능')).toHaveValue('회원 가입');
     }
   });
 
