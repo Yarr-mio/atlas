@@ -25,6 +25,19 @@ export function parseMentionIds(body: string): string[] {
   return [...new Set(ids)];
 }
 
+/**
+ * 멘션 표기마다 바꿔 쓴다(서버가 저장 전에 이름을 팀원 이름으로 맞추고, 팀원이 아니면 글로 바꾼다).
+ * replace는 (표기의 이름, 사용자 id) → 그 자리에 둘 글
+ */
+export function rewriteMentions(
+  body: string,
+  replace: (name: string, userId: string) => string,
+): string {
+  return body.replace(MENTION_PATTERN, (_token, name: string, userId: string) =>
+    replace(name, userId),
+  );
+}
+
 export const CommentSegmentType = { Text: 'text', Mention: 'mention' } as const;
 
 export type CommentSegment =

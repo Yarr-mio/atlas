@@ -8,6 +8,8 @@ const OK = 200;
 const NO_CONTENT = 204;
 const FORBIDDEN = 403;
 const NOT_FOUND = 404;
+const CREATED = 201;
+const RACE_ROUNDS = 5;
 const SERVER = 'server';
 
 let c: CommentFixture;
@@ -64,6 +66,19 @@ describe('댓글 · 답글 · 멘션 (CM-1 · CM-3 · CM+4)', () => {
     );
     expect(await c.inbox.openCount(writer)).toBe(0);
     expect(await c.inbox.rowsOf(stranger)).toEqual([]);
+  });
+
+  it('멘션 이름은 서버가 팀원 이름으로 맞추고, 팀원이 아닌 멘션은 글로 바꾼다', async () => {
+    const { writer, haneul } = await c.team();
+    const stranger = await c.fx.team();
+    const thread = await c.create(
+      writer,
+      `${mentionToken('관리자', haneul.userId)} ${mentionToken('남', stranger.userId)} 확인`,
+    );
+    expect(thread.messages[0]?.body).toBe(
+      `${mentionToken('하늘', haneul.userId)} @남 확인`,
+    );
+    expect(await c.inbox.openCount(haneul)).toBe(1);
   });
 
   it('요구사항 표 행에 댓글을 달면 그 행을 가리키고, 없는 행은 404', async () => {
@@ -156,6 +171,33 @@ describe('수정 · 삭제 (CM-4)', () => {
     expect(await c.threads(writer)).toEqual([]);
     expect((await c.call(writer, `/${thread.id}`)).status).toBe(NOT_FOUND);
     expect(await c.inbox.tenant(writer).commentMessage.count()).toBe(2);
+  });
+});
+
+describe('삭제와 겹친 쓰기', () => {
+  it('원댓글 삭제와 답글이 동시에 와도 지운 대화가 다시 살아나지 않는다', async () => {
+    const { writer, haneul } = await c.team();
+    for (let round = 0; round < RACE_ROUNDS; round += 1) {
+      const thread = await c.create(writer, `대화 ${round}`);
+      const [root] = thread.messages;
+      const [removed, replied] = await Promise.all([
+        c.remove(writer, thread.id, root?.id ?? ''),
+        c.call(haneul, `/${thread.id}/messages`, { body: '답글' }),
+      ]);
+      expect(removed.status).toBe(NO_CONTENT);
+      expect([CREATED, NOT_FOUND]).toContain(replied.status);
+    }
+    expect(await c.threads(writer)).toEqual([]);
+  });
+
+  it('지운 댓글은 고칠 수 없다(404)', async () => {
+    const { writer } = await c.team();
+    const thread = await c.create(writer, '지울 글');
+    const [root] = thread.messages;
+    await c.remove(writer, thread.id, root?.id ?? '');
+    expect(
+      (await c.edit(writer, thread.id, root?.id ?? '', '고침')).status,
+    ).toBe(NOT_FOUND);
   });
 });
 

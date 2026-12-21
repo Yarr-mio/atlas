@@ -7,8 +7,12 @@ import {
   SseOp,
 } from '@polaris/schema';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
+import { lockCommentThread } from '@/infra/prisma/index.ts';
 import { CommentEvents } from '@/modules/comment/comment-events.ts';
-import { syncMentions } from '@/modules/comment/comment-mentions.ts';
+import {
+  resolveMentions,
+  syncMentions,
+} from '@/modules/comment/comment-mentions.ts';
 import {
   type CommentContext,
   CommentScope,
@@ -43,15 +47,20 @@ export class CommentEditService {
       params,
     );
     const recipients = await context.tenant.$transaction(async (tx) => {
-      await tx.commentMessage.updateMany({
+      await lockCommentThread(tx, context.actor.workspaceId, threadId);
+      const mentions = await resolveMentions(tx, body);
+      const { count } = await tx.commentMessage.updateMany({
         where: { id: messageId, deletedAt: null },
-        data: { bodyMd: body, editedAt: new Date() },
+        data: { bodyMd: mentions.body, editedAt: new Date() },
       });
+      if (count === 0) {
+        throw notFoundError(MESSAGE_NOT_FOUND);
+      }
       return syncMentions(tx, {
         workspaceId: context.actor.workspaceId,
         messageId,
         authorId: userId,
-        body,
+        userIds: mentions.userIds,
       });
     });
     this.events.publish(context, threadId, SseOp.enum.updated, {
@@ -66,6 +75,7 @@ export class CommentEditService {
     );
     const { removedThread, recipients } = await context.tenant.$transaction(
       async (tx) => {
+        await lockCommentThread(tx, context.actor.workspaceId, threadId);
         const root = await tx.commentMessage.findFirst({
           where: { threadId },
           orderBy: MESSAGE_ORDER,

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   commentPlainText,
   commentSegments,
+  rewriteMentions,
   CommentTarget,
   type CommentThread,
   mentionToken,
@@ -30,6 +31,15 @@ describe('멘션 파싱 (CM-3)', () => {
       { type: 'text', text: ' 비회원 안내' },
     ]);
     expect(commentPlainText(body)).toBe('@하늘 비회원 안내');
+  });
+
+  it('표기마다 바꿔 쓴다(이름 맞추기 · 글로 바꾸기)', () => {
+    const body = `${mentionToken('관리자', HANEUL)} 확인 ${mentionToken('남', MINSEOK)}`;
+    expect(
+      rewriteMentions(body, (name, userId) =>
+        userId === HANEUL ? mentionToken('하늘', userId) : `@${name}`,
+      ),
+    ).toBe(`${mentionToken('하늘', HANEUL)} 확인 @남`);
   });
 
   it('이름의 ]는 빼고 표기한다', () => {

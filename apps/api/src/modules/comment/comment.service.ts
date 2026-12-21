@@ -11,17 +11,21 @@ import {
   SseOp,
 } from '@polaris/schema';
 import { notFoundError } from '@/common/errors/app-error.ts';
-import type { TenantClient } from '@/infra/prisma/index.ts';
+import { lockCommentThread, type TenantClient } from '@/infra/prisma/index.ts';
 import { CommentEvents } from '@/modules/comment/comment-events.ts';
 import {
   type MentionTx,
+  resolveMentions,
   syncMentions,
 } from '@/modules/comment/comment-mentions.ts';
 import {
   type CommentContext,
   CommentScope,
 } from '@/modules/comment/comment-scope.ts';
-import { findLiveThread } from '@/modules/comment/comment-thread-lookup.ts';
+import {
+  findLiveThread,
+  THREAD_NOT_FOUND,
+} from '@/modules/comment/comment-thread-lookup.ts';
 import {
   decodePosition,
   LIVE_THREAD,
@@ -31,7 +35,7 @@ import {
 
 const ROW_NOT_FOUND = '댓글을 달 행을 찾을 수 없습니다.';
 
-type MessageTx = MentionTx & Pick<TenantClient, 'commentMessage'>;
+type MessageTx = MentionTx & Pick<TenantClient, 'commentMessage' | '$queryRaw'>;
 
 /** 문서 댓글 목록 · 대화 하나 · 새 대화 · 답글(CM-1 · CM-3 · CM-6) */
 @Injectable()
@@ -104,9 +108,16 @@ export class CommentService {
   ): Promise<CommentThread> {
     const context = await this.scope.resolve(userId, params);
     await findLiveThread(context, threadId);
-    const recipients = await context.tenant.$transaction((tx) =>
-      this.writeMessage(tx, context, threadId, body),
-    );
+    const recipients = await context.tenant.$transaction(async (tx) => {
+      await lockCommentThread(tx, context.actor.workspaceId, threadId);
+      const live = await tx.commentMessage.count({
+        where: { threadId, deletedAt: null },
+      });
+      if (live === 0) {
+        throw notFoundError(THREAD_NOT_FOUND);
+      }
+      return this.writeMessage(tx, context, threadId, body);
+    });
     this.events.publish(context, threadId, SseOp.enum.updated, {
       created: recipients,
     });
@@ -137,12 +148,13 @@ export class CommentService {
     threadId: string,
     body: string,
   ): Promise<string[]> {
+    const mentions = await resolveMentions(tx, body);
     const message = await tx.commentMessage.create({
       data: {
         workspaceId: context.actor.workspaceId,
         threadId,
         authorId: context.actor.userId,
-        bodyMd: body,
+        bodyMd: mentions.body,
       },
       select: { id: true },
     });
@@ -150,7 +162,7 @@ export class CommentService {
       workspaceId: context.actor.workspaceId,
       messageId: message.id,
       authorId: context.actor.userId,
-      body,
+      userIds: mentions.userIds,
     });
   }
 }
