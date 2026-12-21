@@ -63,7 +63,11 @@ export const PresenceUser = z.object({
 export type PresenceUser = z.infer<typeof PresenceUser>;
 
 /** 서버 → 웹 stateless 메시지 종류. store_rejected는 저장 검증 실패(D07), presence_self는 내 접속자 정보(C-13) */
-export const CollabSignalType = z.enum(['store_rejected', 'presence_self']);
+export const CollabSignalType = z.enum([
+  'store_rejected',
+  'presence_self',
+  'content_replaced',
+]);
 export type CollabSignalType = z.infer<typeof CollabSignalType>;
 
 export const CollabSignal = z.discriminatedUnion('type', [
@@ -75,5 +79,7 @@ export const CollabSignal = z.discriminatedUnion('type', [
     type: z.literal(CollabSignalType.enum.presence_self),
     user: PresenceUser,
   }),
+  /** 서버가 문서 내용을 갈아 끼움(버전 복원). 받은 편집 세션은 실행 취소(L1) 스택을 비운다 */
+  z.object({ type: z.literal(CollabSignalType.enum.content_replaced) }),
 ]);
 export type CollabSignal = z.infer<typeof CollabSignal>;

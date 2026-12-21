@@ -30,6 +30,7 @@ export const ErrorCode = {
   VersionLabelNotGreater: 'version.label_not_greater',
   VersionNoteRequired: 'version.note_required',
   VersionNothingSaved: 'version.nothing_saved',
+  VersionRestoreRejected: 'version.restore_rejected',
   TenantWorkspaceMismatch: 'tenant.workspace_mismatch',
   ServerInternal: 'server.internal',
 } as const;
