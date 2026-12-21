@@ -1,11 +1,14 @@
+import { InboxKind } from '@polaris/schema';
 import type {
   InboxMailStore,
   PendingInboxMail,
 } from '@/modules/inbox-mail/inbox-mail-store.ts';
 import type { InboxMailTemplate } from '@/modules/inbox-mail/inbox-mail-templates.ts';
 
-/** 테스트용 가짜 kind. 실제로 메일을 보내는 kind는 W12에서 생긴다 */
-export const FAKE_KIND = 'fake_notice';
+/** 테스트용 가짜 kind: 메일을 보내지 않는 kind에 가짜 템플릿을 등록한다. 실제로 메일을 보내는 kind는 W12에서 생긴다 */
+export const FAKE_KIND = InboxKind.enum.version_approved;
+/** 템플릿을 등록하지 않는 kind */
+export const UNREGISTERED_KIND = InboxKind.enum.version_approval_revoked;
 
 export const fakeTemplate: InboxMailTemplate = (item) => ({
   subject: `가짜 알림 ${item.sourceId}`,
@@ -49,10 +52,12 @@ export class FakeInboxMailStore implements InboxMailStore {
     return found;
   }
 
-  workspacesWithPending(): Promise<string[]> {
+  workspacesWithPending(maxAttempts: number): Promise<string[]> {
     return Promise.resolve([
       ...new Set(
-        this.rows.filter((row) => !row.sentAt).map((row) => row.workspaceId),
+        this.rows
+          .filter((row) => !row.sentAt && row.attempts < maxAttempts)
+          .map((row) => row.workspaceId),
       ),
     ]);
   }

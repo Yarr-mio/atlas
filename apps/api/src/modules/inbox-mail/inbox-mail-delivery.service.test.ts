@@ -12,6 +12,7 @@ import {
   FakeInboxMailStore,
   fakeTemplate,
   pendingMail,
+  UNREGISTERED_KIND,
 } from '@/modules/inbox-mail/testing/fake-inbox-mail-store.ts';
 
 const START = new Date('2026-12-21T00:00:00Z');
@@ -112,7 +113,7 @@ describe('InboxMailDelivery', () => {
   });
 
   it('템플릿이 없는 kind는 보내지 않고 실패로 남긴다', async () => {
-    store.add(TEAM, pendingMail({ id: 'a', kind: 'unknown' }));
+    store.add(TEAM, pendingMail({ id: 'a', kind: UNREGISTERED_KIND }));
 
     await delivery.deliverDue(START);
 

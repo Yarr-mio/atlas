@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { InboxKind } from '@polaris/schema';
 import type { PendingInboxMail } from '@/modules/inbox-mail/inbox-mail-store.ts';
 
 /** 메일 제목 · 글 본문 */
@@ -12,9 +13,9 @@ export type InboxMailTemplate = (item: PendingInboxMail) => InboxMailContent;
 /** 받은함 kind별 메일 템플릿 등록표. 메일을 보내는 kind의 모듈(W12)이 등록한다 */
 @Injectable()
 export class InboxMailTemplates {
-  private readonly templates = new Map<string, InboxMailTemplate>();
+  private readonly templates = new Map<InboxKind, InboxMailTemplate>();
 
-  register(kind: string, template: InboxMailTemplate): void {
+  register(kind: InboxKind, template: InboxMailTemplate): void {
     if (this.templates.has(kind)) {
       throw new Error(`받은함 메일 템플릿이 이미 있습니다: ${kind}`);
     }

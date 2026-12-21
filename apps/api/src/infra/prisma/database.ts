@@ -140,6 +140,20 @@ export class Database {
     return rows.map((row) => row.workspaceId);
   }
 
+  /** 메일을 보내야 하는데 아직 안 보낸 받은함 행(시도 수 maxAttempts 미만)이 있는 팀. 예약 발송이 팀마다 테넌트 클라이언트로 보내기 전에만 쓴다(테넌트 범위 밖 조회) */
+  async workspacesWithPendingInboxMail(maxAttempts: number): Promise<string[]> {
+    const rows = await this.prisma.inboxItem.findMany({
+      where: {
+        emailRequired: true,
+        emailSentAt: null,
+        emailAttempts: { lt: maxAttempts },
+      },
+      distinct: ['workspaceId'],
+      select: { workspaceId: true },
+    });
+    return rows.map((row) => row.workspaceId);
+  }
+
   /** ⌘K 항목 검색(P-8). 원시 SQL이 workspace_id 조건을 직접 건다 */
   async searchAnchors(input: AnchorSearchInput): Promise<AnchorSearchRow[]> {
     return searchAnchors(this.prisma, input);

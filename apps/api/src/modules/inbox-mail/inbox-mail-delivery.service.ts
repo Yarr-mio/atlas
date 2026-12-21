@@ -42,7 +42,9 @@ export class InboxMailDelivery {
 
   /** 한 팀이 실패해도 다른 팀은 보낸다 */
   async deliverDue(now: Date): Promise<void> {
-    for (const workspaceId of await this.store.workspacesWithPending()) {
+    for (const workspaceId of await this.store.workspacesWithPending(
+      MAIL_MAX_ATTEMPTS,
+    )) {
       try {
         await this.deliverIn(workspaceId, now);
       } catch (error) {

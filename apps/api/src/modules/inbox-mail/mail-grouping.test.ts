@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { pendingMail } from '@/modules/inbox-mail/testing/fake-inbox-mail-store.ts';
+import {
+  pendingMail,
+  UNREGISTERED_KIND,
+} from '@/modules/inbox-mail/testing/fake-inbox-mail-store.ts';
 import { groupBySource } from '@/modules/inbox-mail/mail-grouping.ts';
 
 describe('groupBySource', () => {
@@ -13,7 +16,7 @@ describe('groupBySource', () => {
         id: 'e',
         recipientId: 'u1',
         sourceId: 's1',
-        kind: 'other',
+        kind: UNREGISTERED_KIND,
       }),
     ]);
     expect(groups.map((group) => group.ids)).toEqual([
