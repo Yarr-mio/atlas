@@ -19,3 +19,10 @@ export const MISSING_VARIANT_COPY: Readonly<Record<BodyVariant, string>> = {
   human: '사람용 문서가 아직 없습니다.',
   agent: 'AI용 문서가 아직 없습니다. 에이전트가 쓰면 여기에 보입니다.',
 };
+
+/** `[[문서#제목]]`에서 쓴 버전에 제목이 없을 때 찾아볼 다른 버전 */
+export function otherVariant(variant: BodyVariant): BodyVariant {
+  return variant === DocumentVariant.enum.human
+    ? DocumentVariant.enum.agent
+    : DocumentVariant.enum.human;
+}

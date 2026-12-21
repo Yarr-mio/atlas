@@ -98,6 +98,14 @@ enum DevDocKind {
 }
 
 /// 브랜치 폴더 카테고리(D-2). schema DEV_DOC_CATEGORIES와 같다
+/// 개발 문서 외부 링크 종류(D-6 1단계)
+enum DevDocExternalLinkKind {
+  github_pr
+  github_issue
+
+  @@map("dev_doc_external_link_kind")
+}
+
 enum DevDocCategory {
   design
   plan
@@ -177,33 +185,34 @@ model User {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  identities         AuthIdentity[]
-  sessions           Session[]
-  memberships        WorkspaceMember[]
-  agentGuideUpdates  Workspace[]           @relation("AgentGuideUpdatedBy")
-  invitesSent        WorkspaceInvite[]     @relation("InvitedBy")
-  invitesAccepted    WorkspaceInvite[]     @relation("AcceptedBy")
-  auditLogs          AuditLog[]
-  documentsCreated   Document[]            @relation("DocumentCreatedBy")
-  versionsCreated    DocumentVersion[]     @relation("VersionCreatedBy")
-  versionNotesEdited DocumentVersion[]     @relation("VersionNoteEditedBy")
-  versionApprovals   VersionApproval[]     @relation("VersionApprovedBy")
-  approvalsRevoked   VersionApproval[]     @relation("VersionApprovalRevokedBy")
-  documentChanges    DocumentChangeActor[]
-  trashedItems       TrashItem[]
-  qaCasesCreated     QaCase[]              @relation("QaCaseCreatedBy")
-  qaTcWorkbooksUpdated QaTcWorkbook[]      @relation("QaTcWorkbookUpdatedBy")
-  qaTcWorkbooksCreated QaTcWorkbook[]      @relation("QaTcWorkbookCreatedBy")
-  qaTcChanges          QaTcChange[]        @relation("QaTcChangeActor")
-  qaTcLocksHeld      QaTcLock[]            @relation("QaTcLockHolder")
-  inboxActed         InboxItem[]           @relation("InboxActor")
-  commentThreads     CommentThread[]       @relation("CommentThreadCreatedBy")
-  threadsResolved    CommentThread[]       @relation("CommentThreadResolvedBy")
-  commentMessages    CommentMessage[]
-  repositoriesAdded  ProjectRepository[]   @relation("RepositoryCreatedBy")
-  devBranchesCreated DevBranch[]           @relation("DevBranchCreatedBy")
-  devDocsCreated     DevDoc[]              @relation("DevDocCreatedBy")
-  preferences        UserPreference[]
+  identities                 AuthIdentity[]
+  sessions                   Session[]
+  memberships                WorkspaceMember[]
+  agentGuideUpdates          Workspace[]           @relation("AgentGuideUpdatedBy")
+  invitesSent                WorkspaceInvite[]     @relation("InvitedBy")
+  invitesAccepted            WorkspaceInvite[]     @relation("AcceptedBy")
+  auditLogs                  AuditLog[]
+  documentsCreated           Document[]            @relation("DocumentCreatedBy")
+  versionsCreated            DocumentVersion[]     @relation("VersionCreatedBy")
+  versionNotesEdited         DocumentVersion[]     @relation("VersionNoteEditedBy")
+  versionApprovals           VersionApproval[]     @relation("VersionApprovedBy")
+  approvalsRevoked           VersionApproval[]     @relation("VersionApprovalRevokedBy")
+  documentChanges            DocumentChangeActor[]
+  trashedItems               TrashItem[]
+  qaCasesCreated             QaCase[]              @relation("QaCaseCreatedBy")
+  qaTcWorkbooksUpdated       QaTcWorkbook[]        @relation("QaTcWorkbookUpdatedBy")
+  qaTcWorkbooksCreated       QaTcWorkbook[]        @relation("QaTcWorkbookCreatedBy")
+  qaTcChanges                QaTcChange[]          @relation("QaTcChangeActor")
+  qaTcLocksHeld              QaTcLock[]            @relation("QaTcLockHolder")
+  inboxActed                 InboxItem[]           @relation("InboxActor")
+  commentThreads             CommentThread[]       @relation("CommentThreadCreatedBy")
+  threadsResolved            CommentThread[]       @relation("CommentThreadResolvedBy")
+  commentMessages            CommentMessage[]
+  repositoriesAdded          ProjectRepository[]   @relation("RepositoryCreatedBy")
+  devBranchesCreated         DevBranch[]           @relation("DevBranchCreatedBy")
+  devDocsCreated             DevDoc[]              @relation("DevDocCreatedBy")
+  preferences                UserPreference[]
+  devDocExternalLinksCreated DevDocExternalLink[]  @relation("DevDocExternalLinkCreatedBy")
 
   @@map("user")
 }
@@ -280,35 +289,37 @@ model Workspace {
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
-  agentGuideEditor   User?                     @relation("AgentGuideUpdatedBy", fields: [agentGuideUpdatedBy], references: [id], onDelete: Restrict)
-  members            WorkspaceMember[]
-  invites            WorkspaceInvite[]
-  projects           Project[]
-  documents          Document[]
-  assets             Asset[]
-  auditLogs          AuditLog[]
-  trashItems         TrashItem[]
-  anchors            Anchor[]
-  links              Link[]
-  documentChanges    DocumentChange[]
-  changeActors       DocumentChangeActor[]
-  documentVersions   DocumentVersion[]
-  planningApprovers  ProjectPlanningApprover[]
-  versionApprovals   VersionApproval[]
-  qaCases            QaCase[]
-  qaCaseAssignees    QaCaseAssignee[]
-  qaTcWorkbooks      QaTcWorkbook[]
-  qaTcLocks          QaTcLock[]
-  qaTcRequests       QaTcRequest[]
-  inboxItems         InboxItem[]
-  commentThreads     CommentThread[]
-  commentMessages    CommentMessage[]
-  mentions           Mention[]
-  repositories       ProjectRepository[]
-  devBranches        DevBranch[]
-  devBranchAssignees DevBranchAssignee[]
-  devDocs            DevDoc[]
-  devDocAssignees    DevDocAssignee[]
+  agentGuideEditor    User?                     @relation("AgentGuideUpdatedBy", fields: [agentGuideUpdatedBy], references: [id], onDelete: Restrict)
+  members             WorkspaceMember[]
+  invites             WorkspaceInvite[]
+  projects            Project[]
+  documents           Document[]
+  assets              Asset[]
+  auditLogs           AuditLog[]
+  trashItems          TrashItem[]
+  anchors             Anchor[]
+  links               Link[]
+  documentChanges     DocumentChange[]
+  changeActors        DocumentChangeActor[]
+  documentVersions    DocumentVersion[]
+  planningApprovers   ProjectPlanningApprover[]
+  versionApprovals    VersionApproval[]
+  qaCases             QaCase[]
+  qaCaseAssignees     QaCaseAssignee[]
+  qaTcWorkbooks       QaTcWorkbook[]
+  qaTcLocks           QaTcLock[]
+  qaTcRequests        QaTcRequest[]
+  inboxItems          InboxItem[]
+  commentThreads      CommentThread[]
+  commentMessages     CommentMessage[]
+  mentions            Mention[]
+  repositories        ProjectRepository[]
+  devBranches         DevBranch[]
+  devBranchAssignees  DevBranchAssignee[]
+  devDocs             DevDoc[]
+  devDocAssignees     DevDocAssignee[]
+  devDocLinks         DevDocLink[]
+  devDocExternalLinks DevDocExternalLink[]
 
   @@map("workspace")
 }
@@ -422,6 +433,7 @@ model Document {
   changes        DocumentChange[]
   assets         DocumentAsset[]
   commentThreads CommentThread[]
+  devDocLinks    DevDocLink[]
   devDoc         DevDoc?           @relation(fields: [workspaceId, devDocId], references: [workspaceId, id], onDelete: Cascade)
 
   @@unique([workspaceId, id])
@@ -705,10 +717,10 @@ model QaCase {
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz
 
-  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  project   Project          @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
-  creator   User             @relation("QaCaseCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
-  assignees QaCaseAssignee[]
+  workspace  Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project    Project          @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+  creator    User             @relation("QaCaseCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  assignees  QaCaseAssignee[]
   tcWorkbook QaTcWorkbook?
   tcLock     QaTcLock?
   tcRequests QaTcRequest[]
@@ -729,29 +741,30 @@ enum QaTcActorKind {
 
 /// QA TC 통합 문서. QA 건당 하나, Y.Doc 상태 저장, 저장마다 version 증가
 model QaTcWorkbook {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  workspaceId String   @map("workspace_id") @db.Uuid
-  qaCaseId    String   @unique @map("qa_case_id") @db.Uuid
-  version     Int      @default(1)
+  id                String        @id @default(uuid(7)) @db.Uuid
+  workspaceId       String        @map("workspace_id") @db.Uuid
+  qaCaseId          String        @unique @map("qa_case_id") @db.Uuid
+  version           Int           @default(1)
   /// 기존 TC 내용 JSON, Y.Doc Projection 저장
-  content     Json
+  content           Json
   /// Y.Doc 상태, 비어 있으면 content JSON에서 변환
-  state       Bytes?
+  state             Bytes?
   /// 최초 등록자
-  createdBy   String?  @map("created_by") @db.Uuid
-  updatedBy   String   @map("updated_by") @db.Uuid
+  createdBy         String?       @map("created_by") @db.Uuid
+  updatedBy         String        @map("updated_by") @db.Uuid
   /// 마지막 저장 주체 구분
-  updatedActorKind QaTcActorKind @default(user) @map("updated_actor_kind")
+  updatedActorKind  QaTcActorKind @default(user) @map("updated_actor_kind")
   /// 마지막 저장의 에이전트 경유 보조 값, 외래 키 없음
-  updatedViaGrantId String? @map("updated_via_grant_id") @db.Uuid
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  updatedViaGrantId String?       @map("updated_via_grant_id") @db.Uuid
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  qaCase    QaCase    @relation(fields: [workspaceId, qaCaseId], references: [workspaceId, id], onDelete: Cascade)
-  editor    User      @relation("QaTcWorkbookUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict)
-  creator   User?     @relation("QaTcWorkbookCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  qaCase    QaCase       @relation(fields: [workspaceId, qaCaseId], references: [workspaceId, id], onDelete: Cascade)
+  editor    User         @relation("QaTcWorkbookUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict)
+  creator   User?        @relation("QaTcWorkbookCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
   changes   QaTcChange[]
+
   @@unique([workspaceId, id])
   @@unique([workspaceId, qaCaseId])
   @@map("qa_tc_workbook")
@@ -769,8 +782,8 @@ model QaTcChange {
   requestId   String?       @map("request_id") @db.Uuid
   changedAt   DateTime      @default(now()) @map("changed_at") @db.Timestamptz
 
-  workbook QaTcWorkbook   @relation(fields: [workspaceId, workbookId], references: [workspaceId, id], onDelete: Cascade)
-  actor    User?          @relation("QaTcChangeActor", fields: [userId], references: [id], onDelete: Restrict)
+  workbook QaTcWorkbook     @relation(fields: [workspaceId, workbookId], references: [workspaceId, id], onDelete: Cascade)
+  actor    User?            @relation("QaTcChangeActor", fields: [userId], references: [id], onDelete: Restrict)
   items    QaTcChangeItem[]
 
   @@unique([workspaceId, id])
@@ -780,18 +793,18 @@ model QaTcChange {
 
 /// QA TC 변경 항목, 대상과 변경 전후 값
 model QaTcChangeItem {
-  id          String @id @default(uuid(7)) @db.Uuid
-  workspaceId String @map("workspace_id") @db.Uuid
-  changeId    String @map("change_id") @db.Uuid
+  id          String  @id @default(uuid(7)) @db.Uuid
+  workspaceId String  @map("workspace_id") @db.Uuid
+  changeId    String  @map("change_id") @db.Uuid
   position    Int
   sheetId     String? @map("sheet_id") @db.Uuid
   rowId       String? @map("row_id") @db.Uuid
   columnId    String? @map("column_id") @db.Uuid
   target      String
   field       String?
-  changeType  String @map("change_type")
-  beforeValue Json?  @map("before_value")
-  afterValue  Json?  @map("after_value")
+  changeType  String  @map("change_type")
+  beforeValue Json?   @map("before_value")
+  afterValue  Json?   @map("after_value")
 
   change QaTcChange @relation(fields: [workspaceId, changeId], references: [workspaceId, id], onDelete: Cascade)
 
@@ -864,17 +877,17 @@ model QaTcLock {
 
 /// QA TC 변경 요청 기록. 같은 requestId 재전송의 중복 반영 방지
 model QaTcRequest {
-  workspaceId   String   @map("workspace_id") @db.Uuid
-  qaCaseId      String   @map("qa_case_id") @db.Uuid
-  requestId     String   @map("request_id") @db.Uuid
-  resultVersion Int      @map("result_version")
+  workspaceId   String        @map("workspace_id") @db.Uuid
+  qaCaseId      String        @map("qa_case_id") @db.Uuid
+  requestId     String        @map("request_id") @db.Uuid
+  resultVersion Int           @map("result_version")
   /// 요청한 사용자, 기존 행은 비어 있음
-  userId        String?  @map("user_id") @db.Uuid
+  userId        String?       @map("user_id") @db.Uuid
   /// 요청 주체 구분
   actorKind     QaTcActorKind @default(user) @map("actor_kind")
   /// 에이전트 경유 보조 값, 외래 키 없음
-  viaGrantId    String?  @map("via_grant_id") @db.Uuid
-  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  viaGrantId    String?       @map("via_grant_id") @db.Uuid
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   qaCase    QaCase    @relation(fields: [workspaceId, qaCaseId], references: [workspaceId, id], onDelete: Cascade)
@@ -1022,10 +1035,11 @@ model ProjectRepository {
   updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt      DateTime?        @map("deleted_at") @db.Timestamptz
 
-  workspace Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  project   Project     @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
-  creator   User        @relation("RepositoryCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
-  branches  DevBranch[]
+  workspace     Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project       Project              @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+  creator       User                 @relation("RepositoryCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  branches      DevBranch[]
+  externalLinks DevDocExternalLink[]
 
   @@unique([workspaceId, id])
   @@unique([projectId, owner, name], where: raw("deleted_at IS NULL"))
@@ -1092,12 +1106,13 @@ model DevDoc {
   updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt   DateTime?       @map("deleted_at") @db.Timestamptz
 
-  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  project   Project          @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
-  branch    DevBranch?       @relation(fields: [workspaceId, branchId], references: [workspaceId, id], onDelete: NoAction)
-  creator   User?            @relation("DevDocCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
-  documents Document[]
-  assignees DevDocAssignee[]
+  workspace     Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project       Project              @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+  branch        DevBranch?           @relation(fields: [workspaceId, branchId], references: [workspaceId, id], onDelete: NoAction)
+  creator       User?                @relation("DevDocCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  documents     Document[]
+  assignees     DevDocAssignee[]
+  externalLinks DevDocExternalLink[]
 
   @@unique([workspaceId, id])
   @@unique([projectId, fileName], where: raw("deleted_at IS NULL"))
@@ -1119,4 +1134,51 @@ model DevDocAssignee {
   @@id([devDocId, userId])
   @@index([workspaceId, userId])
   @@map("dev_doc_assignee")
+}
+
+/// 위키링크 투영(D-5 · S-2): 출발 본문(document)의 Y.Text가 원본이고 저장 때마다 다시 쓴다.
+/// 대상은 프로젝트 안에서 유일한 파일명(고정 문서는 이름)으로 가리킨다. 백링크는 대상 이름으로 찾는다
+model DevDocLink {
+  id               String @id @default(uuid(7)) @db.Uuid
+  workspaceId      String @map("workspace_id") @db.Uuid
+  sourceDocumentId String @map("source_document_id") @db.Uuid
+  targetName       String @map("target_name")
+  /// `[[파일명#제목]]`의 제목. 없으면 빈 문자열
+  heading          String @default("")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  source    Document  @relation(fields: [workspaceId, sourceDocumentId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@unique([workspaceId, id])
+  @@unique([sourceDocumentId, targetName, heading])
+  @@index([workspaceId, targetName])
+  @@map("dev_doc_link")
+}
+
+/// 개발 문서에 붙인 GitHub PR · 이슈(D-6). 상태 · 동기화 시각은 GitHub App(W15)이 채운다
+model DevDocExternalLink {
+  id                  String                 @id @default(uuid(7)) @db.Uuid
+  workspaceId         String                 @map("workspace_id") @db.Uuid
+  devDocId            String                 @map("dev_doc_id") @db.Uuid
+  kind                DevDocExternalLinkKind
+  url                 String
+  /// `owner/name`(소문자)
+  repository          String
+  /// 같은 레포가 프로젝트에 등록돼 있으면 그 레포
+  projectRepositoryId String?                @map("project_repository_id") @db.Uuid
+  number              Int
+  title               String
+  state               String?
+  syncedAt            DateTime?              @map("synced_at") @db.Timestamptz
+  createdBy           String?                @map("created_by") @db.Uuid
+  createdAt           DateTime               @default(now()) @map("created_at") @db.Timestamptz
+
+  workspace         Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  devDoc            DevDoc             @relation(fields: [workspaceId, devDocId], references: [workspaceId, id], onDelete: Cascade)
+  projectRepository ProjectRepository? @relation(fields: [workspaceId, projectRepositoryId], references: [workspaceId, id], onDelete: NoAction)
+  creator           User?              @relation("DevDocExternalLinkCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@unique([devDocId, url])
+  @@map("dev_doc_external_link")
 }

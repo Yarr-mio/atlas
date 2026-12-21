@@ -9,7 +9,12 @@ import {
   useForgetProject,
   useTeamName,
 } from '@/features/app-shell';
-import { DevDocPage, DevDocsHome, NewDevDocDialog } from '@/features/dev-docs';
+import {
+  DevDocPage,
+  DevDocsHome,
+  NewDevDocDialog,
+  parseDevDocSearch,
+} from '@/features/dev-docs';
 import {
   ConnectionNotices,
   PresenceAvatars,
@@ -148,12 +153,14 @@ export const newDevDocRoute = createRoute({
 
 function DevDocRoute() {
   const { ws, projectKey, devDocId } = devDocRoute.useParams();
+  const search = devDocRoute.useSearch();
   return (
     <DevDocPage
       key={devDocId}
       ws={ws}
       projectKey={projectKey}
       devDocId={devDocId}
+      search={search}
     />
   );
 }
@@ -162,6 +169,7 @@ function DevDocRoute() {
 export const devDocRoute = createRoute({
   getParentRoute: () => devDocsRoute,
   path: '$devDocId',
+  validateSearch: parseDevDocSearch,
   component: DevDocRoute,
 });
 

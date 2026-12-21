@@ -1,7 +1,12 @@
 import { type DevDocCategory, DocumentVariant } from '@polaris/schema';
 import { useRef, useState } from 'react';
-import { MarkdownEditor, MissingSectionsWarning } from '@/editors/markdown';
+import {
+  MarkdownEditor,
+  MissingSectionsWarning,
+  type WikilinkSource,
+} from '@/editors/markdown';
 import { ConnectionNotices } from '@/features/document-presence';
+import { useHeadingReveal } from '@/features/dev-docs/hooks/use-heading-reveal';
 import {
   BODY_VARIANT_LABEL,
   type BodyVariant,
@@ -17,6 +22,27 @@ export interface DevDocVersionProps {
   category: DevDocCategory | null;
   /** 협업 서버 주소. 기본은 같은 출처 API(테스트가 바꾼다) */
   collabUrl?: string;
+  /** 위키링크 대상 · 열기 · 새 문서(D-5) */
+  wikilinks?: WikilinkSource;
+  /** `[[문서#제목]]`으로 열었을 때 보일 제목 */
+  heading?: string;
+  /** 이 버전에 그 제목이 없을 때(다른 버전에서 찾게 한다) */
+  onHeadingMissing?: () => void;
+}
+
+/** 불러오는 중(D06) */
+function VersionLoading() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="불러오는 중"
+      className="flex flex-col gap-3"
+    >
+      <Skeleton className="h-6 w-48" />
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-4 w-2/3" />
+    </div>
+  );
 }
 
 /**
@@ -28,6 +54,9 @@ export function DevDocVersion({
   variant,
   category,
   collabUrl,
+  wikilinks,
+  heading,
+  onHeadingMissing,
 }: DevDocVersionProps) {
   const { doc, connection, remoteHold } = useCollabDocument(
     documentId,
@@ -37,6 +66,12 @@ export function DevDocVersion({
   const undoOrigin = useDocUndo(doc, scope);
   const human = variant === DocumentVariant.enum.human;
   const [editing, setEditing] = useState(human);
+  const revealAt = useHeadingReveal({
+    doc,
+    loaded: connection.loaded,
+    heading,
+    onMissing: onHeadingMissing,
+  });
   return (
     <div ref={scope} className="flex flex-col gap-4">
       <ConnectionNotices connection={connection} />
@@ -62,18 +97,12 @@ export function DevDocVersion({
             remoteHold={remoteHold}
             label={`${BODY_VARIANT_LABEL[variant]} 본문`}
             readOnly={!editing}
+            wikilinks={wikilinks}
+            revealAt={revealAt}
           />
         </>
       ) : (
-        <div
-          aria-busy="true"
-          aria-label="불러오는 중"
-          className="flex flex-col gap-3"
-        >
-          <Skeleton className="h-6 w-48" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-2/3" />
-        </div>
+        <VersionLoading />
       )}
     </div>
   );

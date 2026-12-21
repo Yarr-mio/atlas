@@ -22,6 +22,7 @@ import {
   uniqueDevDocFileName,
 } from '@/modules/dev-doc/dev-doc-file-name.ts';
 import { findDevDocHead } from '@/modules/dev-doc/dev-doc-head.ts';
+import { DevDocLinkRenameService } from '@/modules/dev-doc/dev-doc-link-rename.service.ts';
 import { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
 import { toIsoDate } from '@/modules/dev-doc/dev-doc-view.ts';
 
@@ -37,19 +38,22 @@ interface RenameTarget {
 
 /**
  * 개발 문서 이름 바꾸기: 제목 · slug · 파일명(날짜는 그대로)과 본문 document 제목을 함께 바꾼다.
- * 고정 문서 4종은 거부한다(CM-1). 링크 본문 자동 수정(D-5)은 위키링크(W11-05)가 더한다
+ * 고정 문서 4종은 거부한다(CM-1). 커밋 뒤 이 문서를 링크한 본문(두 버전)의 위키링크를 새 파일명으로 고친다(D-5)
  */
 @Injectable()
 export class DevDocRenameService {
   private readonly scope: DevDocScope;
   private readonly events: RealtimeBus;
+  private readonly links: DevDocLinkRenameService;
 
   constructor(
     @Inject(DevDocScope) scope: DevDocScope,
     @Inject(RealtimeBus) events: RealtimeBus,
+    @Inject(DevDocLinkRenameService) links: DevDocLinkRenameService,
   ) {
     this.scope = scope;
     this.events = events;
+    this.links = links;
   }
 
   async rename(
@@ -68,6 +72,7 @@ export class DevDocRenameService {
         id: true,
         kind: true,
         title: true,
+        fileName: true,
         date: true,
         createdAt: true,
       },
@@ -88,18 +93,26 @@ export class DevDocRenameService {
         date: row.date ? toIsoDate(row.date) : devDocDate(row.createdAt),
         title: input.title,
       };
-      await retryOnFileNameRace(() =>
+      const fileName = await retryOnFileNameRace(() =>
         tenant.$transaction((tx) => this.apply(tx, target)),
       );
       this.events.publish(
         actor.workspaceId,
         devDocChanged(project.id, row.id, SseOp.enum.updated),
       );
+      await this.links.rewrite({
+        workspaceId: actor.workspaceId,
+        projectId: project.id,
+        userId,
+        from: row.fileName,
+        to: fileName,
+      });
     }
     return findDevDocHead(tenant, project.id, row.id);
   }
 
-  private async apply(tx: RenameTx, target: RenameTarget): Promise<void> {
+  /** 새 파일명 */
+  private async apply(tx: RenameTx, target: RenameTarget): Promise<string> {
     const fileName = await uniqueDevDocFileName(
       tx,
       target.projectId,
@@ -118,5 +131,6 @@ export class DevDocRenameService {
       where: { devDocId: target.id },
       data: { title: target.title },
     });
+    return fileName;
   }
 }

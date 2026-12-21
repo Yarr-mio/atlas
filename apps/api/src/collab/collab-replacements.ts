@@ -27,7 +27,7 @@ const CONTENT_REPLACED: CollabSignal = {
 export async function replaceContent(
   hocuspocus: Hocuspocus,
   store: DocumentStoreService,
-  { target, userId, write }: ContentReplacement,
+  { target, userId, write, keepUndo = false }: ContentReplacement,
 ): Promise<StoreResult> {
   const connection = await hocuspocus.openDirectConnection(target.documentId, {
     ...target,
@@ -39,7 +39,9 @@ export async function replaceContent(
     if (!document) {
       throw new Error(`문서 ${target.documentId} 연결이 닫혔습니다`);
     }
-    document.broadcastStateless(JSON.stringify(CONTENT_REPLACED));
+    if (!keepUndo) {
+      document.broadcastStateless(JSON.stringify(CONTENT_REPLACED));
+    }
     return await store.store(target, document);
   } finally {
     await connection.disconnect();

@@ -4,6 +4,7 @@ import * as Y from 'yjs';
 import {
   fillMarkdownTemplate,
   markdownH2Titles,
+  markdownHeadingOffset,
   missingRequiredSections,
   selectMarkdown,
   templateMarkdown,
@@ -43,6 +44,16 @@ describe('필수 섹션 누락 판정', () => {
 
   it('빈 문서는 필수 절이 모두 누락이다', () => {
     expect(missingRequiredSections('', Design)).toEqual(['의도', '배경']);
+  });
+});
+
+describe('제목 위치', () => {
+  it('아무 수준 제목의 줄 시작을 찾고 코드 안 제목은 건너뛴다', () => {
+    const markdown = '앞\n```\n## 배경\n```\n### 배경\n';
+    expect(markdownHeadingOffset(markdown, '배경')).toBe(
+      markdown.indexOf('### 배경'),
+    );
+    expect(markdownHeadingOffset(markdown, '없음')).toBeNull();
   });
 });
 

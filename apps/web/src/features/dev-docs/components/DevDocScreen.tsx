@@ -6,18 +6,27 @@ import {
   useDevDocHead,
   useRepositories,
 } from '@/features/dev-docs/hooks/use-dev-docs';
+import { DevDocLinkSections } from '@/features/dev-docs/links';
+import type { DevDocSearch } from '@/features/dev-docs/lib/doc-search';
 import { DevDocPropertiesPanel } from '@/features/dev-docs/properties';
 
 export interface DevDocScreenProps {
   ws: string;
   projectKey: string;
   devDocId: string;
+  /** 위키링크 `[[문서#제목]]`으로 열었을 때의 버전 · 제목 */
+  search?: DevDocSearch;
 }
 
 const LOAD_FAILED = '문서를 불러오지 못했습니다.';
 
 /** 개발 문서 화면: 머리 + 본문(고정 문서는 전용 편집기 자리) + 속성 패널. DevDocPage가 지연 로딩한다 */
-export function DevDocScreen({ ws, projectKey, devDocId }: DevDocScreenProps) {
+export function DevDocScreen({
+  ws,
+  projectKey,
+  devDocId,
+  search,
+}: DevDocScreenProps) {
   const { data: head, error } = useDevDocHead(ws, projectKey, devDocId);
   const { data: repositories } = useRepositories(ws, projectKey);
   if (error) {
@@ -40,13 +49,24 @@ export function DevDocScreen({ ws, projectKey, devDocId }: DevDocScreenProps) {
         {isFixedDevDocKind(head.kind) ? (
           <FixedDocBody head={head} />
         ) : (
-          <DevDocBody head={head} />
+          <DevDocBody
+            ws={ws}
+            projectKey={projectKey}
+            head={head}
+            search={search}
+          />
         )}
         <DevDocPropertiesPanel
           ws={ws}
           projectKey={projectKey}
           devDocId={devDocId}
-        />
+        >
+          <DevDocLinkSections
+            ws={ws}
+            projectKey={projectKey}
+            devDocId={devDocId}
+          />
+        </DevDocPropertiesPanel>
       </div>
     </article>
   );
