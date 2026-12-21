@@ -31,6 +31,7 @@ export const ErrorCode = {
   VersionNoteRequired: 'version.note_required',
   VersionNothingSaved: 'version.nothing_saved',
   QaAssigneeNotMember: 'qa.assignee_not_member',
+  VersionRestoreRejected: 'version.restore_rejected',
   TenantWorkspaceMismatch: 'tenant.workspace_mismatch',
   ServerInternal: 'server.internal',
 } as const;

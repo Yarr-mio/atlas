@@ -10,6 +10,7 @@ import * as Y from 'yjs';
 import { API_BASE } from '@/shared/api-client';
 import { trackEditing } from '@/shared/collab/collab-editing';
 import { CollabPresenceStore } from '@/shared/collab/collab-presence';
+import { resetUndo } from '@/shared/undo/undo-resets';
 
 /** connecting · connected · disconnected */
 export { WebSocketStatus as ConnectionStatus };
@@ -148,6 +149,8 @@ export class CollabSession {
       this.update({ storeRejected: signal });
     } else if (signal?.type === CollabSignalType.enum.presence_self) {
       this.presence.setSelf(signal.user);
+    } else if (signal?.type === CollabSignalType.enum.content_replaced) {
+      resetUndo(this.doc);
     }
   }
 

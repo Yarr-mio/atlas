@@ -79,3 +79,11 @@ export const UpdateVersionNoteInput = z.strictObject({
   changeReason: VersionNote,
 });
 export type UpdateVersionNoteInput = z.infer<typeof UpdateVersionNoteInput>;
+
+export const RESTORE_REASON_MAX_LENGTH = 200;
+
+/** 버전 복원(CD-16 · CD-18): 복원 사유 한 줄은 선택이다 */
+export const RestoreVersionInput = z.strictObject({
+  reason: z.string().trim().max(RESTORE_REASON_MAX_LENGTH).optional(),
+});
+export type RestoreVersionInput = z.infer<typeof RestoreVersionInput>;
