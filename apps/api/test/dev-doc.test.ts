@@ -209,3 +209,33 @@ describe('새 문서 · 경로 규칙(D-2)', () => {
     expect(crossed.status).toBe(NOT_FOUND);
   });
 });
+
+describe('개발 문서 본문의 기획 전용 경로', () => {
+  it('개발 문서 document에는 댓글을 달 수 없다(404)', async () => {
+    const key = await freshProject(f, 'C');
+    const doc = await createDevDoc(f, key, {
+      branchName: 'feat/comment',
+      category: 'design',
+      title: '댓글 막기',
+    });
+    const response = await callProject(
+      f,
+      `${key}/documents/${doc.documents.human ?? ''}/comment-threads`,
+      f.member.cookie,
+      {
+        method: 'POST',
+        body: {
+          target: { type: 'block', position: 'AQIDBA==' },
+          body: '댓글',
+        },
+      },
+    );
+    expect(response.status).toBe(NOT_FOUND);
+    const list = await callProject(
+      f,
+      `${key}/documents/${doc.documents.human ?? ''}/comment-threads`,
+      f.member.cookie,
+    );
+    expect(list.status).toBe(NOT_FOUND);
+  });
+});
