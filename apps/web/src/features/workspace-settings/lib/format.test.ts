@@ -27,6 +27,7 @@ describe('format', () => {
 
   it('감사 로그 동작 이름', () => {
     expect(auditActionLabel('member.role_change')).toBe('팀 역할 변경');
+    expect(auditActionLabel('version.approve')).toBe('버전 승인');
     expect(auditActionLabel('token.issue')).toBe('token.issue');
   });
 

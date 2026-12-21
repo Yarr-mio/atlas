@@ -1,8 +1,7 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   type CreateVersionTagInput,
   type DocumentVersionParam,
-  ErrorCode,
   type UpdateVersionNoteInput,
   type VersionCompare,
   type VersionCompareQuery,
@@ -12,8 +11,6 @@ import {
 } from '@polaris/schema';
 import { compareVersions } from '@polaris/doc-model';
 import { canApprove } from '@polaris/policy';
-import { AppError } from '@/common/errors/app-error.ts';
-import type { DocumentType } from '@/infra/prisma/index.ts';
 import {
   documentVersionTagged,
   documentVersionUpdated,
@@ -22,6 +19,7 @@ import {
 import { PlanningApproverService } from '@/modules/project/planning-approver.service.ts';
 import { readCompareEnd } from '@/modules/version/compare-end.ts';
 import {
+  assertVersioned,
   VERSION_JUDGE,
   type VersionJudge,
 } from '@/modules/version/version-judge.ts';
@@ -33,8 +31,6 @@ import {
 import { documentVersionStatus } from '@/modules/version/version-status.ts';
 import { writeNote } from '@/modules/version/write-note.ts';
 import { writeTag } from '@/modules/version/write-tag.ts';
-
-const DOCUMENT_UNSUPPORTED = '버전은 기획 문서에만 달 수 있습니다.';
 
 /** 기획 문서 버전 태그(저장 L3 · CD-11 ~ CD-15 · CD-26 · CD-28): 상태 묻기 · 목록 · 비교 · 태그 달기 · 변경 노트 수정 */
 @Injectable()
@@ -93,7 +89,7 @@ export class VersionService {
     { from, to }: VersionCompareQuery,
   ): Promise<VersionCompare> {
     const { tenant, document } = await this.scope.resolve(userId, params);
-    this.assertVersioned(document);
+    assertVersioned(this.judge, document);
     const target = { id: document.id, type: document.type };
     const [before, after] = await Promise.all([
       readCompareEnd(tenant, target, from),
@@ -141,7 +137,7 @@ export class VersionService {
       params,
       'version.tag',
     );
-    this.assertVersioned(document);
+    assertVersioned(this.judge, document);
     const target = {
       workspaceId: actor.workspaceId,
       documentId: document.id,
@@ -156,15 +152,5 @@ export class VersionService {
       documentVersionTagged(project.id, document.id, written.versionId),
     );
     return written.status;
-  }
-
-  private assertVersioned(document: { id: string; type: DocumentType }) {
-    if (!this.judge(document)) {
-      throw new AppError(
-        ErrorCode.VersionDocumentUnsupported,
-        HttpStatus.BAD_REQUEST,
-        DOCUMENT_UNSUPPORTED,
-      );
-    }
   }
 }

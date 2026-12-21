@@ -7,7 +7,7 @@ import {
   SseOp,
   type VersionParam,
 } from '@polaris/schema';
-import { AppError, notFoundError } from '@/common/errors/app-error.ts';
+import { AppError } from '@/common/errors/app-error.ts';
 import { onUniqueViolation } from '@/infra/prisma/index.ts';
 import {
   auditLogAdded,
@@ -22,10 +22,10 @@ import {
   writeApproval,
   writeRevocation,
 } from '@/modules/version/write-approval.ts';
+import { findDocumentVersion } from '@/modules/version/version-lookup.ts';
 import { VersionScope } from '@/modules/version/version-scope.ts';
 
 const NOT_APPROVER = '기획 문서 승인자만 승인 · 승인 취소할 수 있습니다.';
-const VERSION_NOT_FOUND = '버전을 찾을 수 없습니다.';
 const ALREADY_APPROVED = '이미 승인된 버전입니다.';
 
 interface ApprovalContext {
@@ -93,13 +93,10 @@ export class VersionApprovalService {
         NOT_APPROVER,
       );
     }
-    const version = await tenant.documentVersion.findFirst({
-      where: { id: versionId, documentId: document.id },
-      select: { id: true, label: true },
+    const version = await findDocumentVersion(tenant, document.id, versionId, {
+      id: true,
+      label: true,
     });
-    if (!version) {
-      throw notFoundError(VERSION_NOT_FOUND);
-    }
     return {
       target: {
         workspaceId: actor.workspaceId,

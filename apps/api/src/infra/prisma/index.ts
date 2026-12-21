@@ -20,4 +20,5 @@ export type {
   Workspace,
   WorkspaceInvite,
   WorkspaceMember,
+  Prisma,
 } from '@/infra/prisma/generated/client.ts';

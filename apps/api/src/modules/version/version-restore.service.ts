@@ -3,28 +3,47 @@ import { restoreState } from '@polaris/doc-model';
 import {
   type DocumentVersionParam,
   ErrorCode,
+  type PlanningKind,
   type RestoreVersionInput,
   type VersionParam,
   type VersionStatus,
 } from '@polaris/schema';
-import { AppError, notFoundError } from '@/common/errors/app-error.ts';
+import { AppError } from '@/common/errors/app-error.ts';
 import {
   auditLogAdded,
-  documentVersionRestored,
+  documentVersionUpdated,
   RealtimeBus,
 } from '@/infra/realtime/index.ts';
 import { LiveDocuments } from '@/modules/document/live-documents.ts';
+import { stateContent } from '@/modules/version/state-content.ts';
 import {
   assertVersioned,
   VERSION_JUDGE,
   type VersionJudge,
 } from '@/modules/version/version-judge.ts';
+import { findDocumentVersion } from '@/modules/version/version-lookup.ts';
 import { VersionScope } from '@/modules/version/version-scope.ts';
 import { documentVersionStatus } from '@/modules/version/version-status.ts';
 import { writeRestore } from '@/modules/version/write-restore.ts';
 
-const VERSION_NOT_FOUND = '버전을 찾을 수 없습니다.';
-const RESTORE_REJECTED = '복원한 내용이 저장 검증을 통과하지 못했습니다.';
+const RESTORE_REJECTED = '이 버전은 지금 문서 구조로 복원할 수 없습니다.';
+
+function restoreRejected(): AppError {
+  return new AppError(
+    ErrorCode.VersionRestoreRejected,
+    HttpStatus.CONFLICT,
+    RESTORE_REJECTED,
+  );
+}
+
+/** 열린 문서에 쓰기 전에 저장 때와 같은 검증을 먼저 돌린다. 지금 문서 구조로 읽을 수 없는 버전이면 409 */
+function assertRestorable(state: Uint8Array, kind: PlanningKind): void {
+  try {
+    stateContent(state, kind);
+  } catch {
+    throw restoreRejected();
+  }
+}
 
 /**
  * 버전 복원(CD-16 · 저장 L3 "복원"): 열린 문서(없으면 불러온 문서)를 그 버전의 내용으로 되돌려 저장하고,
@@ -60,13 +79,12 @@ export class VersionRestoreService {
       'version.restore',
     );
     assertVersioned(this.judge, document);
-    const version = await tenant.documentVersion.findFirst({
-      where: { id: versionId, documentId: document.id },
-      select: { id: true, label: true, state: true },
+    const version = await findDocumentVersion(tenant, document.id, versionId, {
+      id: true,
+      label: true,
+      state: true,
     });
-    if (!version) {
-      throw notFoundError(VERSION_NOT_FOUND);
-    }
+    assertRestorable(version.state, document.type);
     const target = {
       workspaceId: actor.workspaceId,
       projectId: project.id,
@@ -79,11 +97,7 @@ export class VersionRestoreService {
       write: (doc) => restoreState(doc, version.state),
     });
     if (!stored.ok) {
-      throw new AppError(
-        ErrorCode.VersionRestoreRejected,
-        HttpStatus.CONFLICT,
-        RESTORE_REJECTED,
-      );
+      throw restoreRejected();
     }
     await tenant.$transaction((tx) =>
       writeRestore(tx, {
@@ -98,7 +112,7 @@ export class VersionRestoreService {
     );
     this.bus.publish(
       actor.workspaceId,
-      documentVersionRestored(project.id, document.id, version.id),
+      documentVersionUpdated(project.id, document.id, version.id),
       auditLogAdded(actor.workspaceId),
     );
     return this.statusAfter(userId, params);
