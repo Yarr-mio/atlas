@@ -1,8 +1,10 @@
 import type { QaCase } from '@polaris/schema';
 import { ClipboardCheck } from 'lucide-react';
 import { useState } from 'react';
+import { CreateQaCaseDialog } from '@/features/qa/components/CreateQaCaseDialog';
 import { QaCaseTable } from '@/features/qa/components/QaCaseTable';
 import { QaFilters } from '@/features/qa/components/QaFilters';
+import { useCanCreateQa } from '@/features/qa/hooks/use-can-create-qa';
 import { useQaCases } from '@/features/qa/hooks/use-qa-cases';
 import {
   filterQaCases,
@@ -15,7 +17,7 @@ import { useProject } from '@/features/project';
 import { UnviewableDocument } from '@/features/unviewable-document';
 import { useMembers } from '@/features/workspace-settings';
 import { ApiError, errorMessage, HttpStatus } from '@/shared/api-client';
-import { Skeleton } from '@/ui';
+import { Button, Skeleton } from '@/ui';
 
 const EMPTY_LIST = 'QA 건이 없습니다';
 const EMPTY_FILTER = '조건에 맞는 QA 건이 없습니다';
@@ -26,6 +28,9 @@ export interface QaListPageProps {
   ws: string;
   projectKey: string;
   teamName: string;
+  createOpen?: boolean;
+  onCreateOpen?: () => void;
+  onCreateClose?: () => void;
 }
 
 function isNotFound(error: unknown): boolean {
@@ -83,42 +88,124 @@ function ListBody({ items, error, loading, status, assignee }: ListBodyProps) {
   return <QaCaseTable items={visible} />;
 }
 
+interface ListHeaderProps {
+  projectKey: string;
+  teamName: string;
+  canCreate: boolean;
+  status: QaStatusFilter;
+  assignee: QaAssigneeFilter;
+  members: Parameters<typeof QaFilters>[0]['members'];
+  onStatusChange: (status: QaStatusFilter) => void;
+  onAssigneeChange: (assignee: QaAssigneeFilter) => void;
+  onCreate: () => void;
+}
+
+function ListHeader({
+  projectKey,
+  teamName,
+  canCreate,
+  status,
+  assignee,
+  members,
+  onStatusChange,
+  onAssigneeChange,
+  onCreate,
+}: ListHeaderProps) {
+  return (
+    <header className="flex flex-wrap items-center gap-3 border-b border-border-subtle bg-surface px-8 py-5">
+      <span className="flex size-8 items-center justify-center rounded-control bg-surface-muted text-icon [&_svg]:size-5">
+        <ClipboardCheck aria-hidden />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <h1 className="text-h1 font-semibold text-text">QA 건</h1>
+        <p className="text-caption text-text-tertiary">
+          {projectKey} · {teamName}
+        </p>
+      </div>
+      <QaFilters
+        status={status}
+        assignee={assignee}
+        members={members}
+        onStatusChange={onStatusChange}
+        onAssigneeChange={onAssigneeChange}
+      />
+      {canCreate && <Button onClick={onCreate}>새 QA 건</Button>}
+    </header>
+  );
+}
+
+function useCreateDialog(
+  createOpen: boolean | undefined,
+  onCreateOpen: (() => void) | undefined,
+  onCreateClose: (() => void) | undefined,
+) {
+  const [localCreate, setLocalCreate] = useState(false);
+  return {
+    requested: createOpen ?? localCreate,
+    openCreate: () => {
+      onCreateOpen?.();
+      if (createOpen === undefined) {
+        setLocalCreate(true);
+      }
+    },
+    closeCreate: () => {
+      onCreateClose?.();
+      if (createOpen === undefined) {
+        setLocalCreate(false);
+      }
+    },
+  };
+}
+
+function memberItems(
+  members: ReturnType<typeof useMembers>['data'],
+): NonNullable<ReturnType<typeof useMembers>['data']>['items'] {
+  return members?.items ?? [];
+}
+
 /** L01 QA 건 목록 */
-export function QaListPage({ ws, projectKey, teamName }: QaListPageProps) {
-  const project = useProject(ws, projectKey);
+export function QaListPage(props: QaListPageProps) {
+  const project = useProject(props.ws, props.projectKey);
+  if (isNotFound(project.error)) {
+    return <UnviewableDocument />;
+  }
+  return <QaListReady {...props} project={project} />;
+}
+
+function QaListReady({
+  ws,
+  projectKey,
+  teamName,
+  createOpen,
+  onCreateOpen,
+  onCreateClose,
+  project,
+}: QaListPageProps & { project: ReturnType<typeof useProject> }) {
   const list = useQaCases(ws, projectKey, project.data?.id);
   const members = useMembers(ws);
+  const canCreate = useCanCreateQa(ws);
   const [status, setStatus] = useState<QaStatusFilter>(
     QA_STATUS_FILTER.inProgress,
   );
   const [assignee, setAssignee] = useState<QaAssigneeFilter>(
     QA_ASSIGNEE_FILTER_ALL,
   );
-
-  if (isNotFound(project.error)) {
-    return <UnviewableDocument />;
-  }
+  const dialog = useCreateDialog(createOpen, onCreateOpen, onCreateClose);
+  const items = memberItems(members.data);
 
   return (
     <div className="flex min-h-full flex-col bg-surface-subtle">
-      <header className="flex flex-wrap items-center gap-3 border-b border-border-subtle bg-surface px-8 py-5">
-        <span className="flex size-8 items-center justify-center rounded-control bg-surface-muted text-icon [&_svg]:size-5">
-          <ClipboardCheck aria-hidden />
-        </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h1 className="text-h1 font-semibold text-text">QA 건</h1>
-          <p className="text-caption text-text-tertiary">
-            {projectKey} · {teamName}
-          </p>
-        </div>
-        <QaFilters
-          status={status}
-          assignee={assignee}
-          members={members.data?.items ?? []}
-          onStatusChange={setStatus}
-          onAssigneeChange={setAssignee}
-        />
-      </header>
+      <ListHeader
+        projectKey={projectKey}
+        teamName={teamName}
+        canCreate={canCreate}
+        status={status}
+        assignee={assignee}
+        members={items}
+        onStatusChange={setStatus}
+        onAssigneeChange={setAssignee}
+        onCreate={dialog.openCreate}
+      />
       <div className="flex flex-col gap-3 px-8 pt-6 pb-8">
         <ListBody
           items={list.data?.items}
@@ -128,6 +215,16 @@ export function QaListPage({ ws, projectKey, teamName }: QaListPageProps) {
           assignee={assignee}
         />
       </div>
+      {canCreate && dialog.requested && (
+        <CreateQaCaseDialog
+          ws={ws}
+          projectKey={projectKey}
+          projectId={project.data?.id}
+          members={items}
+          open
+          onClose={dialog.closeCreate}
+        />
+      )}
     </div>
   );
 }

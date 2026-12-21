@@ -14,6 +14,12 @@ import { useViewport } from '@/shared/testing/viewport';
 const WS = 'polaris';
 const KEY = 'ATLAS';
 const TEAM_NAME = 'Polaris 팀';
+const TEAM = {
+  id: '0193a000-0000-7000-8000-0000000000aa',
+  slug: WS,
+  name: TEAM_NAME,
+  role: 'owner' as const,
+};
 const HANEUL: Member = {
   userId: '0193f6b0-0000-7000-8000-000000000001',
   name: '하늘',
@@ -91,6 +97,9 @@ function stubList(stub: ListStub = {}) {
     }
     if (call.path === `/workspaces/${WS}/projects/${KEY}`) {
       return { body: project };
+    }
+    if (call.path === `/workspaces/${WS}`) {
+      return { body: TEAM };
     }
     if (call.path === `/workspaces/${WS}/members`) {
       return { body: { items: [HANEUL, SEOYEON] } };

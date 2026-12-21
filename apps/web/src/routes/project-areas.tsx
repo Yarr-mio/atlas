@@ -18,7 +18,7 @@ import {
   PlanningDocumentPage,
 } from '@/features/planning-document';
 import { ProjectSettingsPage, usePlanningDocument } from '@/features/project';
-import { QaListPage } from '@/features/qa';
+import { parseQaListSearch, QA_LIST_NEW, QaListPage } from '@/features/qa';
 import { useRememberRecentDocument } from '@/features/search';
 import { TrashPage } from '@/features/trash';
 import { UnviewableDocument } from '@/features/unviewable-document';
@@ -101,8 +101,29 @@ export const qaRoute = createRoute({
 
 function QaListRoute() {
   const { ws, projectKey } = qaIndexRoute.useParams();
+  const { new: createOpen } = qaIndexRoute.useSearch();
+  const navigate = useNavigate();
   return (
-    <QaListPage ws={ws} projectKey={projectKey} teamName={useTeamName(ws)} />
+    <QaListPage
+      ws={ws}
+      projectKey={projectKey}
+      teamName={useTeamName(ws)}
+      createOpen={createOpen === QA_LIST_NEW}
+      onCreateOpen={() => {
+        void navigate({
+          to: '/w/$ws/p/$projectKey/qa',
+          params: { ws, projectKey },
+          search: { new: QA_LIST_NEW },
+        });
+      }}
+      onCreateClose={() => {
+        void navigate({
+          to: '/w/$ws/p/$projectKey/qa',
+          params: { ws, projectKey },
+          search: {},
+        });
+      }}
+    />
   );
 }
 
@@ -111,6 +132,7 @@ export const qaIndexRoute = createRoute({
   getParentRoute: () => qaRoute,
   path: '/',
   staticData: { crumb: 'QA 건' },
+  validateSearch: parseQaListSearch,
   component: QaListRoute,
 });
 
