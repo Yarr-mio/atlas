@@ -127,8 +127,11 @@ function replyThread(
     return { status: CREATED, body: thread };
   }
   if (action === Action.Position) {
-    const { position } = MoveCommentBlockInput.parse(call.body);
-    thread.target = { type: CommentTargetType.Block, position };
+    const { position, end } = MoveCommentBlockInput.parse(call.body);
+    thread.target =
+      end === undefined
+        ? { type: CommentTargetType.Block, position }
+        : { type: CommentTargetType.Text, position, end };
     return { status: HttpStatus.NoContent };
   }
   if (action) {

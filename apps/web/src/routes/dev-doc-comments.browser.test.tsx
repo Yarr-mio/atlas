@@ -1,4 +1,9 @@
-import { type InboxItem, mentionToken } from '@polaris/schema';
+import { EditorView } from '@codemirror/view';
+import {
+  CommentTargetType,
+  type InboxItem,
+  mentionToken,
+} from '@polaris/schema';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Locator, userEvent } from 'vitest/browser';
 import { HttpStatus } from '@/shared/api-client';
@@ -136,16 +141,14 @@ async function openDoc() {
   return { screen, body };
 }
 
-/** 본문에서 TARGET 글을 고른다(편집기는 DOM 선택을 읽는다) */
+/** 본문에서 TARGET 글을 고른다(편집기 선택을 바로 바꾼다: DOM 선택은 늦게 읽혀 부하가 크면 어긋난다) */
 async function selectTarget(body: Locator) {
-  const line = body.getByText(TARGET, { exact: false });
-  await line.click();
-  const node = line.element().firstChild;
-  const range = document.createRange();
-  range.setStart(node ?? line.element(), 0);
-  range.setEnd(node ?? line.element(), TARGET.length);
-  getSelection()?.removeAllRanges();
-  getSelection()?.addRange(range);
+  await expect.element(body.getByText(TARGET, { exact: false })).toBeVisible();
+  const view = EditorView.findFromDOM(body.element() as HTMLElement);
+  const from = view?.state.doc.toString().indexOf(TARGET) ?? -1;
+  expect(from).toBeGreaterThanOrEqual(0);
+  view?.focus();
+  view?.dispatch({ selection: { anchor: from, head: from + TARGET.length } });
 }
 
 /** 고른 글에 댓글을 단다: `댓글` 탭 → 입력 → 보내기 */
@@ -196,9 +199,10 @@ describe('개발 문서 댓글 (W11-07 I01)', () => {
       .toBeVisible();
   });
 
-  it('댓글 단 글을 지우면 카드 · 강조가 숨고 ⌘Z로 되살리면 다시 보인다', async () => {
+  it('댓글 단 글을 지우면 카드 · 강조가 숨고 ⌘Z로 되살리면 다시 보이며, 되살린 글 위치를 다시 저장한다', async () => {
     const { screen, body } = await openDoc();
     const panel = await commentOnTarget(screen, body, '지울 글');
+    const created = store.threads[0]?.target;
     const card = panel.getByRole('article', { name: CARD });
     await expect.element(card).toBeVisible();
     await new Promise((resolve) => setTimeout(resolve, UNDO_CAPTURE_MS));
@@ -212,6 +216,17 @@ describe('개발 문서 댓글 (W11-07 I01)', () => {
     await userEvent.keyboard(EDITOR_UNDO_KEYS);
     await expect.element(card).toBeVisible();
     await expect.poll(highlighted).toBe(TARGET);
+    await expect
+      .poll(() => {
+        const target = store.threads[0]?.target;
+        return (
+          target?.type === CommentTargetType.Text &&
+          created?.type === CommentTargetType.Text &&
+          target.position !== created.position
+        );
+      })
+      .toBe(true);
+    await expect.element(card).toBeVisible();
   });
 
   it('@멘션으로 보낸 대화는 받은함 멘션 항목을 누르면 그 문서의 댓글 탭에서 열린다', async () => {

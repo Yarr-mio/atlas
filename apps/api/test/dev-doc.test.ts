@@ -23,6 +23,8 @@ import {
 import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
 const CONFLICT = 409;
+const OK = 200;
+const CREATED = 201;
 
 let testDb: TestDatabase;
 let auth: AuthApp;
@@ -210,32 +212,24 @@ describe('새 문서 · 경로 규칙(D-2)', () => {
   });
 });
 
-describe('개발 문서 본문의 기획 전용 경로', () => {
-  it('개발 문서 document에는 댓글을 달 수 없다(404)', async () => {
+describe('개발 문서 본문 댓글 (W11-07 I01)', () => {
+  it('개발 문서 document에도 고른 글 댓글을 달고 읽는다', async () => {
     const key = await freshProject(f, 'C');
     const doc = await createDevDoc(f, key, {
       branchName: 'feat/comment',
       category: 'design',
-      title: '댓글 막기',
+      title: '댓글 달기',
     });
-    const response = await callProject(
-      f,
-      `${key}/documents/${doc.documents.human ?? ''}/comment-threads`,
-      f.member.cookie,
-      {
-        method: 'POST',
-        body: {
-          target: { type: 'block', position: 'AQIDBA==' },
-          body: '댓글',
-        },
+    const path = `${key}/documents/${doc.documents.human ?? ''}/comment-threads`;
+    const response = await callProject(f, path, f.member.cookie, {
+      method: 'POST',
+      body: {
+        target: { type: 'text', position: 'AQIDBA==', end: 'BQYHCA==' },
+        body: '댓글',
       },
-    );
-    expect(response.status).toBe(NOT_FOUND);
-    const list = await callProject(
-      f,
-      `${key}/documents/${doc.documents.human ?? ''}/comment-threads`,
-      f.member.cookie,
-    );
-    expect(list.status).toBe(NOT_FOUND);
+    });
+    expect(response.status).toBe(CREATED);
+    const list = await callProject(f, path, f.member.cookie);
+    expect(list.status).toBe(OK);
   });
 });
