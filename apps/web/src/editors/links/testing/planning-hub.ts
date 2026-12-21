@@ -16,6 +16,7 @@ import {
 } from '@polaris/doc-model';
 import { type PlanningKind, PolicyColumnRole } from '@polaris/schema';
 import * as Y from 'yjs';
+import { notifyDocumentSaved } from '@/shared/realtime/document-saves';
 
 /** 기획 문서 종류 → 문서 id(planning-documents 응답 · 문서 연결 이름) */
 export const DOC: Readonly<Record<PlanningKind, string>> = {
@@ -29,6 +30,38 @@ export const FR_1 = '00000000-0000-4000-8000-000000000001';
 
 /** 서버에 저장된 문서(문서 id → Y.Doc). 연결마다 여기서 받고 고친 것을 돌려 보낸다 */
 const stores = new Map<string, Y.Doc>();
+
+/** 서버 저장을 붙잡아 둔 동안 문서에서 온 변경(문서 id → 업데이트). null이면 바로 저장 · 투영하고 알린다 */
+let held: Map<string, Uint8Array[]> | null = null;
+
+/** 서버처럼 저장 · 투영하고 그 문서의 저장 알림(SSE projection)을 보낸다 */
+function save(name: string, update: Uint8Array, origin: unknown): void {
+  if (held) {
+    held.set(name, [...(held.get(name) ?? []), update]);
+    return;
+  }
+  const store = stores.get(name);
+  if (store) {
+    Y.applyUpdate(store, update, origin);
+    notifyDocumentSaved(name);
+  }
+}
+
+/** 지금부터 문서 변경을 서버가 저장 · 투영하지 않은 채로 둔다(저장 지연 흉내) */
+export function holdSaves(): void {
+  held = new Map();
+}
+
+/** 붙잡아 둔 변경을 저장 · 투영하고 알린다 */
+export function releaseSaves(): void {
+  const pending = held ?? new Map<string, Uint8Array[]>();
+  held = null;
+  for (const [name, updates] of pending) {
+    for (const update of updates) {
+      save(name, update, null);
+    }
+  }
+}
 
 interface HubProviderOptions {
   name: string;
@@ -52,7 +85,7 @@ export function hubProvider(connectedStatus: string) {
       Y.applyUpdate(document, Y.encodeStateAsUpdate(store), store);
       const up = (update: Uint8Array, origin: unknown) => {
         if (origin !== store) {
-          Y.applyUpdate(store, update, document);
+          save(name, update, document);
         }
       };
       const down = (update: Uint8Array, origin: unknown) => {
@@ -165,6 +198,7 @@ export interface HubIds {
 /** 다섯 문서를 새로 채운다(테스트마다). IA는 최상위 하나, 흐름은 "흐름 1"과 `시작` */
 export function seedStores(): HubIds {
   stores.clear();
+  held = null;
   const ia = newDoc();
   seedIa(ia, '알림톡');
   const flow = newDoc();

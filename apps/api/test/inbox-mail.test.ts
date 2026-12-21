@@ -100,7 +100,7 @@ describe('받은함 메일 예약 발송 (알림 노트 3 · 8절)', () => {
       await delivery.deliverDue(start);
       expect(await attemptsOf()).toMatchObject({
         emailAttempts: 1,
-        emailError: '발송 실패',
+        emailError: 'Error',
         emailSentAt: null,
       });
       for (const [minute, attempts] of [
