@@ -9,6 +9,8 @@ import {
   devDocsRoute,
   planningRoute,
   projectSettingsRoute,
+  qaHoldRoute,
+  qaIndexRoute,
   qaRoute,
   trashRoute,
 } from '@/routes/project-areas';
@@ -32,7 +34,7 @@ export const routeTree = rootRoute.addChildren([
         projectIndexRoute,
         planningRoute,
         devDocsRoute,
-        qaRoute,
+        qaRoute.addChildren([qaIndexRoute, qaHoldRoute]),
         trashRoute,
         projectSettingsRoute,
       ]),
