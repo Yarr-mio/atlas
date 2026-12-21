@@ -1,3 +1,4 @@
 export { CommonDocsSection } from '@/features/dev-docs/common/components/CommonDocsSection';
 export type { CommonDocsSectionProps } from '@/features/dev-docs/common/components/CommonDocsSection';
-export { FixedDocPlaceholder } from '@/features/dev-docs/common/components/FixedDocPlaceholder';
+export { FixedDocBody } from '@/features/dev-docs/common/components/FixedDocBody';
+export { visibleCommonDocs } from '@/features/dev-docs/common/lib/visible';

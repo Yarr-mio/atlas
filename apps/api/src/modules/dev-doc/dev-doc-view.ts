@@ -1,7 +1,9 @@
 import {
   commonDevDocPath,
   DEV_DOC_CATEGORIES,
+  DevDocFreeProperties,
   FIXED_DEV_DOC_KINDS,
+  isFixedDevDocKind,
   type DevBranch,
   type DevBranchStatus,
   type DevDocCategory,
@@ -74,6 +76,8 @@ export interface TreeDocRow {
   title: string;
   fileName: string;
   category: DevDocCategory | null;
+  /** 자유 속성 jsonb(D-3) */
+  properties: unknown;
   documents: DocumentRow[];
 }
 
@@ -137,6 +141,7 @@ export function toTreeDocs(rows: readonly TreeDocRow[]): DevDocTreeDoc[] {
               title: row.title,
               fileName: row.fileName,
               category: row.category,
+              status: DevDocFreeProperties.parse(row.properties ?? {}).status,
               hasHuman: documentOf(row.documents, 'human') !== null,
               hasAgent: documentOf(row.documents, 'agent') !== null,
             },
@@ -155,6 +160,32 @@ export interface CommonDocRow {
   kind: DevDocKind;
   title: string;
   fileName: string;
+  /** 자유 속성 jsonb(D-3) */
+  properties: unknown;
+  assignees: { userId: string }[];
+}
+
+/** 트리 공통 문서 조회 칸 */
+export const COMMON_DOC_SELECT = {
+  id: true,
+  kind: true,
+  title: true,
+  fileName: true,
+  properties: true,
+  assignees: { select: { userId: true }, orderBy: { userId: 'asc' as const } },
+} as const;
+
+function toCommonDoc(row: CommonDocRow): DevDocCommonDoc {
+  return {
+    id: row.id,
+    kind: row.kind,
+    title: row.title,
+    fileName: row.fileName,
+    assigneeIds: row.assignees.map(({ userId }) => userId),
+    status: isFixedDevDocKind(row.kind)
+      ? null
+      : DevDocFreeProperties.parse(row.properties ?? {}).status,
+  };
 }
 
 /** 공통 문서 순서: 고정 문서(CM-1 순) 다음 자유 문서(파일명 순, D-14) */
@@ -165,7 +196,7 @@ function commonOrder(kind: DevDocKind): number {
 
 export function toCommonDocs(rows: readonly CommonDocRow[]): DevDocCommonDoc[] {
   return rows
-    .map(({ id, kind, title, fileName }) => ({ id, kind, title, fileName }))
+    .map(toCommonDoc)
     .sort(
       (a, b) =>
         commonOrder(a.kind) - commonOrder(b.kind) ||

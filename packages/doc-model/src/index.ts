@@ -287,13 +287,6 @@ export {
   ungroupScreenNodes,
 } from './screens-group-commands.ts';
 export { roundScreenValue, type ScreenPoint } from './screens-structure.ts';
-export {
-  screenAbsolutePosition,
-  screenDescendants,
-  type ScreenNodeView,
-  selectScreenNodes,
-  selectStoryboardFrames,
-  topScreenNodes,
-} from './screens-tree.ts';
 export * from './screens-spec-exports.ts';
+export * from './qa-tc-exports.ts';
 export * from './markdown.ts';

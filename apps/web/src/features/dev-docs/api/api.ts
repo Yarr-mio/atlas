@@ -11,7 +11,8 @@ import {
 } from '@polaris/schema';
 import { apiRequest, NoContent } from '@/shared/api-client';
 
-function projectPath(ws: string, projectKey: string): string {
+/** 프로젝트 API 경로 앞부분. 하위 영역(속성 · 필터 · 폴더 메뉴) api도 쓴다 */
+export function projectPath(ws: string, projectKey: string): string {
   return `/workspaces/${encodeURIComponent(ws)}/projects/${encodeURIComponent(projectKey)}`;
 }
 

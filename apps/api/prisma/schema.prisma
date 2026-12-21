@@ -192,6 +192,10 @@ model User {
   documentChanges    DocumentChangeActor[]
   trashedItems       TrashItem[]
   qaCasesCreated     QaCase[]              @relation("QaCaseCreatedBy")
+  qaTcWorkbooksUpdated QaTcWorkbook[]      @relation("QaTcWorkbookUpdatedBy")
+  qaTcWorkbooksCreated QaTcWorkbook[]      @relation("QaTcWorkbookCreatedBy")
+  qaTcChanges          QaTcChange[]        @relation("QaTcChangeActor")
+  qaTcLocksHeld      QaTcLock[]            @relation("QaTcLockHolder")
   inboxActed         InboxItem[]           @relation("InboxActor")
   commentThreads     CommentThread[]       @relation("CommentThreadCreatedBy")
   threadsResolved    CommentThread[]       @relation("CommentThreadResolvedBy")
@@ -199,8 +203,22 @@ model User {
   repositoriesAdded  ProjectRepository[]   @relation("RepositoryCreatedBy")
   devBranchesCreated DevBranch[]           @relation("DevBranchCreatedBy")
   devDocsCreated     DevDoc[]              @relation("DevDocCreatedBy")
+  preferences        UserPreference[]
 
   @@map("user")
+}
+
+/// 사용자 설정(D-8 트리 필터 등). 팀 밖 전역 테이블이고 key에 범위(예: 프로젝트 id)를 넣는다. 읽기 · 쓰기 전에 그 범위의 팀원인지 서비스가 본다
+model UserPreference {
+  userId    String   @map("user_id") @db.Uuid
+  key       String
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, key])
+  @@map("user_preference")
 }
 
 model AuthIdentity {
@@ -279,6 +297,9 @@ model Workspace {
   versionApprovals   VersionApproval[]
   qaCases            QaCase[]
   qaCaseAssignees    QaCaseAssignee[]
+  qaTcWorkbooks      QaTcWorkbook[]
+  qaTcLocks          QaTcLock[]
+  qaTcRequests       QaTcRequest[]
   inboxItems         InboxItem[]
   commentThreads     CommentThread[]
   commentMessages    CommentMessage[]
@@ -688,11 +709,178 @@ model QaCase {
   project   Project          @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
   creator   User             @relation("QaCaseCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
   assignees QaCaseAssignee[]
+  tcWorkbook QaTcWorkbook?
+  tcLock     QaTcLock?
+  tcRequests QaTcRequest[]
 
   @@unique([workspaceId, id])
   @@unique([workspaceId, projectId, seq])
   @@index([workspaceId, projectId])
   @@map("qa_case")
+}
+
+/// QA TC 저장 주체 구분, user 또는 agent
+enum QaTcActorKind {
+  user
+  agent
+
+  @@map("qa_tc_actor_kind")
+}
+
+/// QA TC 통합 문서. QA 건당 하나, Y.Doc 상태 저장, 저장마다 version 증가
+model QaTcWorkbook {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  qaCaseId    String   @unique @map("qa_case_id") @db.Uuid
+  version     Int      @default(1)
+  /// 기존 TC 내용 JSON, Y.Doc Projection 저장
+  content     Json
+  /// Y.Doc 상태, 비어 있으면 content JSON에서 변환
+  state       Bytes?
+  /// 최초 등록자
+  createdBy   String?  @map("created_by") @db.Uuid
+  updatedBy   String   @map("updated_by") @db.Uuid
+  /// 마지막 저장 주체 구분
+  updatedActorKind QaTcActorKind @default(user) @map("updated_actor_kind")
+  /// 마지막 저장의 에이전트 경유 보조 값, 외래 키 없음
+  updatedViaGrantId String? @map("updated_via_grant_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  qaCase    QaCase    @relation(fields: [workspaceId, qaCaseId], references: [workspaceId, id], onDelete: Cascade)
+  editor    User      @relation("QaTcWorkbookUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict)
+  creator   User?     @relation("QaTcWorkbookCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  changes   QaTcChange[]
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, qaCaseId])
+  @@map("qa_tc_workbook")
+}
+
+/// QA TC 변경 묶음
+model QaTcChange {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  workspaceId String        @map("workspace_id") @db.Uuid
+  qaCaseId    String        @map("qa_case_id") @db.Uuid
+  workbookId  String        @map("workbook_id") @db.Uuid
+  userId      String?       @map("user_id") @db.Uuid
+  actorKind   QaTcActorKind @default(user) @map("actor_kind")
+  viaGrantId  String?       @map("via_grant_id") @db.Uuid
+  requestId   String?       @map("request_id") @db.Uuid
+  changedAt   DateTime      @default(now()) @map("changed_at") @db.Timestamptz
+
+  workbook QaTcWorkbook   @relation(fields: [workspaceId, workbookId], references: [workspaceId, id], onDelete: Cascade)
+  actor    User?          @relation("QaTcChangeActor", fields: [userId], references: [id], onDelete: Restrict)
+  items    QaTcChangeItem[]
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, qaCaseId, changedAt])
+  @@map("qa_tc_change")
+}
+
+/// QA TC 변경 항목, 대상과 변경 전후 값
+model QaTcChangeItem {
+  id          String @id @default(uuid(7)) @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  changeId    String @map("change_id") @db.Uuid
+  position    Int
+  sheetId     String? @map("sheet_id") @db.Uuid
+  rowId       String? @map("row_id") @db.Uuid
+  columnId    String? @map("column_id") @db.Uuid
+  target      String
+  field       String?
+  changeType  String @map("change_type")
+  beforeValue Json?  @map("before_value")
+  afterValue  Json?  @map("after_value")
+
+  change QaTcChange @relation(fields: [workspaceId, changeId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@index([workspaceId, changeId])
+  @@map("qa_tc_change_item")
+}
+
+/// 저장 거절로 복구 과정에서 빠진 TC 변경, 정상 문서와 분리 보관
+model QaTcRejectedChange {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  workspaceId String        @map("workspace_id") @db.Uuid
+  qaCaseId    String        @map("qa_case_id") @db.Uuid
+  workbookId  String        @map("workbook_id") @db.Uuid
+  userId      String?       @map("user_id") @db.Uuid
+  actorKind   QaTcActorKind @default(user) @map("actor_kind")
+  viaGrantId  String?       @map("via_grant_id") @db.Uuid
+  requestId   String?       @map("request_id") @db.Uuid
+  reason      String
+  fingerprint String
+  /// 거절 직전 Y.Doc 상태
+  state       Bytes
+  rejectedAt  DateTime      @default(now()) @map("rejected_at") @db.Timestamptz
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, qaCaseId, fingerprint])
+  @@index([workspaceId, qaCaseId, rejectedAt])
+  @@map("qa_tc_rejected_change")
+}
+
+/// 거절된 TC 변경의 대상 시트, 행, 열, 셀과 값
+model QaTcRejectedChangeItem {
+  id               String  @id @default(uuid(7)) @db.Uuid
+  workspaceId      String  @map("workspace_id") @db.Uuid
+  rejectedChangeId String  @map("rejected_change_id") @db.Uuid
+  qaCaseId         String  @map("qa_case_id") @db.Uuid
+  position         Int
+  sheetId          String? @map("sheet_id")
+  rowId            String? @map("row_id")
+  columnId         String? @map("column_id")
+  target           String
+  field            String?
+  changeType       String  @map("change_type")
+  beforeValue      Json?   @map("before_value")
+  afterValue       Json?   @map("after_value")
+  fingerprint      String
+
+  @@unique([workspaceId, qaCaseId, fingerprint])
+  @@index([workspaceId, rejectedChangeId])
+  @@map("qa_tc_rejected_change_item")
+}
+
+/// QA TC 편집 잠금. QA 건당 한 행, token은 해시만 저장
+model QaTcLock {
+  workspaceId String   @map("workspace_id") @db.Uuid
+  qaCaseId    String   @map("qa_case_id") @db.Uuid
+  holderId    String   @map("holder_id") @db.Uuid
+  tokenHash   String   @map("token_hash")
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  qaCase    QaCase    @relation(fields: [workspaceId, qaCaseId], references: [workspaceId, id], onDelete: Cascade)
+  holder    User      @relation("QaTcLockHolder", fields: [holderId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, qaCaseId])
+  @@unique([workspaceId, qaCaseId])
+  @@index([holderId])
+  @@map("qa_tc_lock")
+}
+
+/// QA TC 변경 요청 기록. 같은 requestId 재전송의 중복 반영 방지
+model QaTcRequest {
+  workspaceId   String   @map("workspace_id") @db.Uuid
+  qaCaseId      String   @map("qa_case_id") @db.Uuid
+  requestId     String   @map("request_id") @db.Uuid
+  resultVersion Int      @map("result_version")
+  /// 요청한 사용자, 기존 행은 비어 있음
+  userId        String?  @map("user_id") @db.Uuid
+  /// 요청 주체 구분
+  actorKind     QaTcActorKind @default(user) @map("actor_kind")
+  /// 에이전트 경유 보조 값, 외래 키 없음
+  viaGrantId    String?  @map("via_grant_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  qaCase    QaCase    @relation(fields: [workspaceId, qaCaseId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@id([workspaceId, qaCaseId, requestId])
+  @@map("qa_tc_request")
 }
 
 /// QA 건 담당자. 팀에서 내보내면 담당에서도 빠진다(ON DELETE CASCADE)

@@ -4,7 +4,10 @@ import type {
   CreateDevDocInput,
   DevDocCategory,
   DevDocCommonDoc,
+  DevDocFilter,
   DevDocHead,
+  DevDocPerson,
+  DevDocStatus,
   DevDocTreeBranch,
   DevDocTreeDoc,
   ProjectRepository,
@@ -18,7 +21,12 @@ import {
   FIXED_DEV_DOC_NAME,
   isFixedDevDocKind,
 } from '@polaris/schema';
-import { HttpStatus } from '@/shared/api-client';
+import {
+  NOT_FOUND,
+  replyBranch,
+  replyFilter,
+  replyProperties,
+} from '@/shared/testing/fake-dev-doc-edits';
 import {
   type ApiCall,
   type ApiReply,
@@ -46,13 +54,18 @@ export function fakeRepository(
 export function fakeDoc(
   category: DevDocCategory,
   fileName: string,
-  versions: { hasHuman?: boolean; hasAgent?: boolean } = {},
+  versions: {
+    hasHuman?: boolean;
+    hasAgent?: boolean;
+    status?: DevDocStatus | null;
+  } = {},
 ): DevDocTreeDoc {
   return {
     id: crypto.randomUUID(),
     title: fileName,
     fileName,
     category,
+    status: versions.status ?? null,
     hasHuman: versions.hasHuman ?? true,
     hasAgent: versions.hasAgent ?? false,
   };
@@ -64,7 +77,8 @@ export function fakeBranch(
     repository?: ProjectRepository | null;
     docs?: DevDocTreeDoc[];
     archived?: boolean;
-    assignees?: string[];
+    /** 이름만 주면 id는 새로 만든다. 내 담당을 보려면 DevDocPerson으로 준다 */
+    assignees?: (string | DevDocPerson)[];
   } = {},
 ): DevDocTreeBranch {
   const repository = options.repository ?? null;
@@ -78,23 +92,27 @@ export function fakeBranch(
       alias: repository.alias,
       fullName: repository.fullName,
     },
-    assignees: (options.assignees ?? []).map((assignee) => ({
-      userId: crypto.randomUUID(),
-      name: assignee,
-    })),
+    assignees: (options.assignees ?? []).map((assignee) =>
+      typeof assignee === 'string'
+        ? { userId: crypto.randomUUID(), name: assignee }
+        : assignee,
+    ),
     createdAt: CREATED_AT,
     docs: options.docs ?? [],
   };
 }
 
 const DEV_PATH =
-  /^\/workspaces\/[^/]+\/projects\/[^/]+\/(repositories|dev-branches|dev-docs)(?:\/([^/?]+))?$/;
+  /^\/workspaces\/[^/]+\/projects\/[^/]+\/(repositories|dev-branches|dev-docs|dev-doc-filter)(?:\/([^/?]+))?(?:\/(properties|assignees)(?:\/([^/?]+))?)?$/;
 const TODAY = '2026-12-22';
 const RESOURCE = {
   repositories: 'repositories',
   branches: 'dev-branches',
   docs: 'dev-docs',
+  filter: 'dev-doc-filter',
 } as const;
+const PROPERTIES = 'properties';
+const ASSIGNEES = 'assignees';
 const TREE = 'tree';
 const COMMON = 'common';
 const CREATED = 201;
@@ -106,6 +124,10 @@ export interface FakeDevDocs {
   common: DevDocCommonDoc[];
   repositories: ProjectRepository[];
   branches: DevDocTreeBranch[];
+  /** 저장한 트리 필터(없으면 기본값). PUT으로 바뀐다 */
+  filter?: DevDocFilter;
+  /** 문서별 태그(status는 트리 문서 행에 둔다) */
+  tags?: Record<string, string[]>;
 }
 
 function branchRepository(
@@ -161,6 +183,8 @@ export function fakeCommonDocs(): DevDocCommonDoc[] {
     kind,
     title: FIXED_DEV_DOC_NAME[kind],
     fileName: FIXED_DEV_DOC_NAME[kind],
+    assigneeIds: [],
+    status: null,
   }));
 }
 
@@ -195,6 +219,8 @@ function addCommonDoc(
     kind: 'markdown',
     title: body.title,
     fileName: devDocBaseFileName(TODAY, body.title),
+    assigneeIds: [],
+    status: null,
   };
   store.common.push(doc);
   return commonHead(doc);
@@ -230,6 +256,7 @@ function replyDocs(
   store: FakeDevDocs,
   call: ApiCall,
   id: string | undefined,
+  sub: string | undefined,
 ): ApiReply {
   if (call.method === HttpMethod.Post && id === COMMON) {
     return {
@@ -246,27 +273,43 @@ function replyDocs(
   if (id === TREE) {
     return { body: store };
   }
+  if (id !== undefined && sub === PROPERTIES) {
+    return replyProperties(store, call, id);
+  }
   const found = id === undefined ? null : findHead(store, id);
-  return found
-    ? { body: found }
-    : { status: HttpStatus.NotFound, body: { code: 'request.not_found' } };
+  return found ? { body: found } : NOT_FOUND;
 }
 
-/** /repositories · /dev-branches · /dev-docs 호출에 답한다. 다른 호출은 undefined */
+/** /repositories · /dev-branches · /dev-docs · /dev-doc-filter 호출에 답한다. 다른 호출은 undefined */
 export function replyDevDocs(
   store: FakeDevDocs,
   call: ApiCall,
 ): ApiReply | undefined {
-  const [, resource, id] = DEV_PATH.exec(call.path) ?? [];
+  const [, resource, id, sub, subId] = DEV_PATH.exec(call.path) ?? [];
   const post = call.method === HttpMethod.Post;
   if (resource === RESOURCE.repositories && !post) {
     return { body: { items: store.repositories } };
   }
-  if (resource === RESOURCE.branches && post) {
-    return {
-      status: CREATED,
-      body: addBranch(store, call.body as CreateDevBranchInput),
-    };
+  if (resource === RESOURCE.branches) {
+    if (id !== undefined) {
+      return replyBranch(
+        store,
+        call,
+        id,
+        sub === ASSIGNEES ? subId : undefined,
+      );
+    }
+    return post
+      ? {
+          status: CREATED,
+          body: addBranch(store, call.body as CreateDevBranchInput),
+        }
+      : NOT_HANDLED;
   }
-  return resource === RESOURCE.docs ? replyDocs(store, call, id) : NOT_HANDLED;
+  if (resource === RESOURCE.filter) {
+    return replyFilter(store, call);
+  }
+  return resource === RESOURCE.docs
+    ? replyDocs(store, call, id, sub)
+    : NOT_HANDLED;
 }

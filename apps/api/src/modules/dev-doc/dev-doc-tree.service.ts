@@ -3,6 +3,7 @@ import type { DevDocTree, ProjectParam } from '@polaris/schema';
 import { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
 import {
   BRANCH_INCLUDE,
+  COMMON_DOC_SELECT,
   DOCUMENT_SELECT,
   toCommonDocs,
   toDevBranch,
@@ -32,7 +33,7 @@ export class DevDocTreeService {
     const [common, repositories, branches] = await Promise.all([
       tenant.devDoc.findMany({
         where: { projectId: project.id, branchId: null, deletedAt: null },
-        select: { id: true, kind: true, title: true, fileName: true },
+        select: COMMON_DOC_SELECT,
       }),
       liveRepositories(tenant, project.id),
       tenant.devBranch.findMany({
@@ -46,6 +47,7 @@ export class DevDocTreeService {
               title: true,
               fileName: true,
               category: true,
+              properties: true,
               documents: DOCUMENT_SELECT,
             },
           },

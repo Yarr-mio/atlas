@@ -181,6 +181,28 @@ describe('자유 문서(5절 · D16)', () => {
     expect(branches).toEqual([]);
   });
 
+  it('트리 공통 문서 행에 담당 id · 상태를 싣는다(고정 문서는 담당 없음 · 상태 null)', async () => {
+    const key = await freshProject(f, 'A');
+    const doc = await createCommonDevDoc(f, key, '상태 메모');
+    const patch = await callProject(
+      f,
+      `${key}/dev-docs/${doc.id}/properties`,
+      f.member.cookie,
+      { method: 'PATCH', body: { status: 'done' } },
+    );
+    expect(patch.status).toBe(OK);
+
+    const { common } = await readTree(f, key);
+
+    expect(common.find(({ id }) => id === doc.id)).toMatchObject({
+      assigneeIds: [f.member.id],
+      status: 'done',
+    });
+    for (const fixed of common.slice(0, FIXED_DEV_DOC_KINDS.length)) {
+      expect(fixed).toMatchObject({ assigneeIds: [], status: null });
+    }
+  });
+
   it('고정 문서 이름은 쓸 수 없다', async () => {
     const key = await freshProject(f, 'N');
     const response = await callCreateCommonDoc(f, key, 'ERD');

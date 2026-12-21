@@ -20,5 +20,6 @@ export {
   projectRepositoryChanged,
   projectionUpdated,
   qaCaseChanged,
+  userPreferenceChanged,
   versionApprovalChanged,
 } from '@/infra/realtime/changes.ts';
