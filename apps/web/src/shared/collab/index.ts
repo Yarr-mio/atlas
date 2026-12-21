@@ -24,3 +24,4 @@ export {
   useDocSelector,
 } from '@/shared/collab/use-doc-selector';
 export { useUnsavedEdits } from '@/shared/collab/use-unsaved-edits';
+export { RemoteHold } from '@/shared/collab/remote-hold';

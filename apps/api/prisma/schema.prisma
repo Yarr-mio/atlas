@@ -456,6 +456,8 @@ model DocumentContent {
   contentHash   String?  @map("content_hash")
   schemaVersion Int      @map("schema_version")
   size          Int
+  /// Markdown 개발 문서 본문 사본(W11-02, D-1). 검색 · 내보내기 · MCP가 읽는다. 기획 문서는 null
+  markdown      String?
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   document Document @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)

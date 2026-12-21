@@ -1,10 +1,18 @@
 import { z } from 'zod';
 import { DEV_DOC_CATEGORIES } from './dev-doc-path.ts';
-import { ProjectParam } from './project.ts';
+import { PlanningKind, ProjectParam } from './project.ts';
 import { ProjectRepository } from './repository.ts';
 
 export const DEV_BRANCH_NAME_MAX = 200;
 export const DEV_DOC_TITLE_MAX = 120;
+
+/** document.type 가운데 개발 문서 본문(W11-01). 저장 · 협업 연결은 기획 종류와 이것을 받는다 */
+export const DEV_DOC_DOCUMENT_TYPE = 'dev_doc';
+export const StoredDocumentType = z.enum([
+  ...PlanningKind.options,
+  DEV_DOC_DOCUMENT_TYPE,
+]);
+export type StoredDocumentType = z.infer<typeof StoredDocumentType>;
 
 /** 브랜치 폴더 카테고리(D-2) */
 export const DevDocCategory = z.enum(DEV_DOC_CATEGORIES);

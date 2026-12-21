@@ -1,12 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  fillMarkdownTemplate,
   hasIaNodes,
   hasPrd,
   seedFlow,
   seedIa,
   seedPrd,
 } from '@polaris/doc-model';
-import { PlanningKind, type PrdInfo } from '@polaris/schema';
+import {
+  DEV_DOC_DOCUMENT_TYPE,
+  type DevDocCategory,
+  DocumentVariant,
+  PlanningKind,
+  type PrdInfo,
+} from '@polaris/schema';
 import type * as Y from 'yjs';
 import { Database } from '@/infra/prisma/index.ts';
 import type { StoreTarget } from '@/modules/document/collab-context.ts';
@@ -37,7 +44,20 @@ export class DocumentSeedService {
     this.db = db;
   }
 
-  async seed(target: StoreTarget, doc: Y.Doc, origin: unknown): Promise<void> {
+  /**
+   * fresh: 저장된 상태 없이 처음 여는 문서. 개발 문서 사람용 템플릿을 채웠으면 true —
+   * 부르는 쪽이 바로 저장해야 다음에 다시 불러올 때 또 채우지 않는다
+   */
+  async seed(
+    target: StoreTarget,
+    doc: Y.Doc,
+    origin: unknown,
+    fresh = false,
+  ): Promise<boolean> {
+    if (target.documentType === DEV_DOC_DOCUMENT_TYPE) {
+      const category = fresh ? await this.humanCategory(target) : null;
+      return category !== null && fillMarkdownTemplate(doc, category, origin);
+    }
     if (target.documentType === PlanningKind.enum.flow) {
       seedFlow(doc, origin);
     }
@@ -47,6 +67,22 @@ export class DocumentSeedService {
     if (target.documentType === PlanningKind.enum.ia && !hasIaNodes(doc)) {
       seedIa(doc, await this.projectName(target), origin);
     }
+    return false;
+  }
+
+  /** 사람용 버전이면 그 문서의 카테고리(D-4 템플릿). AI용 · 공통 문서는 null */
+  private async humanCategory(
+    target: StoreTarget,
+  ): Promise<DevDocCategory | null> {
+    const document = await this.db
+      .tenant(target.workspaceId)
+      .document.findUniqueOrThrow({
+        where: { id: target.documentId },
+        select: { variant: true, devDoc: { select: { category: true } } },
+      });
+    return document.variant === DocumentVariant.enum.human
+      ? (document.devDoc?.category ?? null)
+      : null;
   }
 
   private async projectName(target: StoreTarget): Promise<string> {
