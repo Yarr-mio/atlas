@@ -109,10 +109,7 @@ describe('필수 섹션 누락 경고', () => {
     const text = markdownTextOf(doc);
     text.insert(0, templateMarkdown(DevDocCategory.enum.plan));
     const screen = await render(
-      <MissingSectionsWarning
-        doc={doc}
-        category={DevDocCategory.enum.plan}
-      />,
+      <MissingSectionsWarning doc={doc} category={DevDocCategory.enum.plan} />,
     );
     await expect.element(screen.getByRole('status')).not.toBeInTheDocument();
 
