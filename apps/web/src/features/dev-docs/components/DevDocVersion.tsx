@@ -18,7 +18,8 @@ import { Button, Skeleton } from '@/ui';
 export interface DevDocVersionProps {
   documentId: string;
   variant: BodyVariant;
-  category: DevDocCategory;
+  /** 공통 자유 문서는 null: 템플릿이 없어 필수 섹션 경고도 없다 */
+  category: DevDocCategory | null;
   /** 협업 서버 주소. 기본은 같은 출처 API(테스트가 바꾼다) */
   collabUrl?: string;
   /** 위키링크 대상 · 열기 · 새 문서(D-5) */
@@ -87,7 +88,9 @@ export function DevDocVersion({
       )}
       {connection.loaded ? (
         <>
-          {human && <MissingSectionsWarning doc={doc} category={category} />}
+          {human && category !== null && (
+            <MissingSectionsWarning doc={doc} category={category} />
+          )}
           <MarkdownEditor
             doc={doc}
             undoOrigin={undoOrigin}

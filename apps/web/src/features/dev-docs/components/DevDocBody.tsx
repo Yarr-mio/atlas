@@ -20,25 +20,28 @@ export interface DevDocBodyProps {
   search?: DevDocSearch;
 }
 
-/** 문서 본문: [사람용 | AI용] 토글 + 그 버전의 Markdown 편집기(이 파일은 지연 로딩 묶음에만 들어간다) */
+/** 문서 본문: [사람용 | AI용] 토글(공통 자유 문서는 없음) + 그 버전의 Markdown 편집기(이 파일은 지연 로딩 묶음에만 들어간다) */
 export function DevDocBody({
   ws,
   projectKey,
   head,
   search = {},
 }: DevDocBodyProps) {
-  const [variant, setVariant] = useState<BodyVariant>(
+  const [picked, setPicked] = useState<BodyVariant>(
     search.variant ?? DEFAULT_BODY_VARIANT,
   );
   const [lookedElsewhere, setLookedElsewhere] = useState(false);
+  /** 공통 자유 문서는 사람용 · AI용 구분 없는 본문 하나(공통 문서 5절): 토글 없이 사람용 칸만 연다 */
+  const single = head.branch === null;
+  const variant = single ? DEFAULT_BODY_VARIANT : picked;
   const documentId = head.documents[variant];
   const wikilinks = useWikilinkSource({ ws, projectKey, head, variant });
   const other = otherVariant(variant);
-  const hasOther = head.documents[other] !== null;
+  const hasOther = !single && head.documents[other] !== null;
   const onHeadingMissing = useCallback(() => {
     if (hasOther && !lookedElsewhere) {
       setLookedElsewhere(true);
-      setVariant(other);
+      setPicked(other);
     }
   }, [hasOther, lookedElsewhere, other]);
   return (
@@ -46,7 +49,7 @@ export function DevDocBody({
       aria-label="본문"
       className="flex min-h-0 flex-1 flex-col gap-4 px-8 py-6"
     >
-      <DevDocVariantToggle value={variant} onChange={setVariant} />
+      {!single && <DevDocVariantToggle value={variant} onChange={setPicked} />}
       {documentId ? (
         <DevDocVersion
           key={documentId}

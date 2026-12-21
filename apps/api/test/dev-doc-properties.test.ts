@@ -1,4 +1,4 @@
-import { type DevDocProperties, ErrorCode } from '@polaris/schema';
+import { type DevDocProperties, DevDocKind, ErrorCode } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
 import {
@@ -48,20 +48,13 @@ async function properties(
   return (await response.json()) as DevDocProperties;
 }
 
-/** 공통 고정 문서는 W11-04가 만든다. 여기서는 DB에 바로 둔다 */
+/** 새 프로젝트에 고정 문서 4종이 함께 생긴다(W11-04). 그중 API 명세 */
 async function commonDoc(projectKey: string): Promise<string> {
   const tenant = testDb.db.tenant(f.workspaceId);
-  const project = await tenant.project.findFirstOrThrow({
-    where: { key: projectKey },
-  });
-  const doc = await tenant.devDoc.create({
-    data: {
-      workspaceId: f.workspaceId,
-      projectId: project.id,
-      kind: 'api_spec',
-      slug: 'api-명세',
-      fileName: 'API 명세',
-      title: 'API 명세',
+  const doc = await tenant.devDoc.findFirstOrThrow({
+    where: {
+      kind: DevDocKind.enum.api_spec,
+      project: { key: projectKey, deletedAt: null },
     },
   });
   return doc.id;
@@ -267,13 +260,14 @@ describe('다른 팀 데이터', () => {
       category: 'design',
       title: '팀 문서',
     });
+    const branchId = doc.branch?.id ?? '';
     const outsider = f.otherTeamMember.cookie;
     for (const [path, method, body] of [
       [`${key}/dev-docs/${doc.id}/properties`, 'GET', undefined],
       [`${key}/dev-docs/${doc.id}/properties`, 'PATCH', { tags: ['x'] }],
-      [`${key}/dev-branches/${doc.branch.id}`, 'PATCH', { status: 'archived' }],
+      [`${key}/dev-branches/${branchId}`, 'PATCH', { status: 'archived' }],
       [
-        `${key}/dev-branches/${doc.branch.id}/assignees/${f.otherTeamMember.id}`,
+        `${key}/dev-branches/${branchId}/assignees/${f.otherTeamMember.id}`,
         'PUT',
         undefined,
       ],

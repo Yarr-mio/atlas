@@ -2,6 +2,7 @@ import { DEV_DOC_RESERVED_NAMES, type DevDocHead } from '@polaris/schema';
 import { useNavigate } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import type { WikilinkSource } from '@/editors/markdown';
+import { useCreateCommonDoc } from '@/features/dev-docs/common/hooks/use-create-common-doc';
 import {
   useCreateDevDoc,
   useDevDocTree,
@@ -18,8 +19,9 @@ export interface WikilinkSourceTarget {
 }
 
 /**
- * 위키링크 대상(D-5 · I02): 같은 프로젝트 개발 문서 파일명 + 고정 문서 이름.
- * 누르면 그 문서를 열고, 없는 이름을 고르면 지금 문서와 같은 폴더 · 카테고리에 사람용 새 문서를 만든다(열지 않음)
+ * 위키링크 대상(D-5 · I02): 같은 프로젝트 개발 문서 파일명(공통 문서 포함) + 고정 문서 이름.
+ * 누르면 그 문서를 열고, 없는 이름을 고르면 지금 문서와 같은 폴더 · 카테고리(공통 문서면 공통 자유 문서)에
+ * 사람용 새 문서를 만든다(열지 않음)
  */
 export function useWikilinkSource({
   ws,
@@ -30,16 +32,21 @@ export function useWikilinkSource({
   const { data: tree } = useDevDocTree(ws, projectKey);
   const navigate = useNavigate();
   const { mutateAsync: createDoc } = useCreateDevDoc(ws, projectKey);
-  const branchId = head.branch.id;
+  const { mutateAsync: createCommonDoc } = useCreateCommonDoc(ws, projectKey);
+  const branchId = head.branch?.id ?? null;
   const { category } = head;
   return useMemo(() => {
-    const ids = new Map(
-      (tree?.branches ?? []).flatMap((branch) =>
-        branch.docs.map((doc) => [doc.fileName, doc.id] as const),
-      ),
-    );
+    const docs = [
+      ...(tree?.common ?? []),
+      ...(tree?.branches ?? []).flatMap((branch) => branch.docs),
+    ];
+    const ids = new Map(docs.map((doc) => [doc.fileName, doc.id] as const));
+    const createIn = (title: string) =>
+      branchId === null || category === null
+        ? createCommonDoc({ title })
+        : createDoc({ branchId, category, title });
     return {
-      names: [...ids.keys(), ...DEV_DOC_RESERVED_NAMES],
+      names: [...new Set([...ids.keys(), ...DEV_DOC_RESERVED_NAMES])],
       open: (target, heading) => {
         const id = ids.get(target);
         if (id !== undefined) {
@@ -49,8 +56,17 @@ export function useWikilinkSource({
           });
         }
       },
-      create: async (title) =>
-        (await createDoc({ branchId, category, title })).fileName,
+      create: async (title) => (await createIn(title)).fileName,
     };
-  }, [tree, navigate, createDoc, ws, projectKey, branchId, category, variant]);
+  }, [
+    tree,
+    navigate,
+    createDoc,
+    createCommonDoc,
+    ws,
+    projectKey,
+    branchId,
+    category,
+    variant,
+  ]);
 }

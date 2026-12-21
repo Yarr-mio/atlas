@@ -1,6 +1,8 @@
 import { devDocDate } from '@polaris/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  fakeBranch,
+  fakeCommonDocs,
   fakeRepository,
   type FakeDevDocs,
   replyDevDocs,
@@ -43,6 +45,7 @@ describe('개발 문서 트리', () => {
 
   it('레포 2개: 폴더를 레포를 골라 만들고 새 문서가 트리에 보인다', async () => {
     const store: FakeDevDocs = {
+      common: fakeCommonDocs(),
       repositories: [
         fakeRepository('FE', 'org/atlas-web'),
         fakeRepository('BE', 'org/atlas-api'),
@@ -101,6 +104,7 @@ describe('개발 문서 트리', () => {
 
   it('레포가 0~1개면 레포 머리를 숨긴다', async () => {
     const store: FakeDevDocs = {
+      common: fakeCommonDocs(),
       repositories: [fakeRepository('FE', 'org/atlas-web')],
       branches: [],
     };
@@ -121,6 +125,59 @@ describe('개발 문서 트리', () => {
       .not.toBeInTheDocument();
     await expect
       .element(dialog.getByText('레포 FE · org/atlas-web'))
+      .toBeVisible();
+  });
+
+  it('공통 문서 묶음: 트리 맨 위 고정 4종 → 자유 문서, + 로 만든 문서가 트리에 보인다', async () => {
+    const store: FakeDevDocs = {
+      common: fakeCommonDocs(),
+      repositories: [],
+      branches: [fakeBranch('feat/a')],
+    };
+    const calls = stubDevDocs(store);
+    const { screen } = await renderAt(DOCS_PATH);
+    const common = areaNav(screen).getByRole('region', { name: '공통 문서' });
+    await expect
+      .element(common.getByRole('link', { name: 'ERD' }))
+      .toBeVisible();
+    expect(
+      common
+        .getByRole('link')
+        .elements()
+        .map((link) => link.textContent),
+    ).toEqual(['API 명세', 'ERD', '아키텍처 개요', '환경 · 배포']);
+
+    await common.getByRole('button', { name: '새 공통 문서' }).click();
+    const dialog = screen.getByRole('dialog', { name: '새 공통 문서' });
+    await dialog.getByRole('textbox', { name: '제목' }).fill('주간 회의록');
+    await expect
+      .element(dialog.getByLabelText('파일명'))
+      .toHaveTextContent(`공통 / ${devDocDate(new Date())}-주간-회의록`);
+    await dialog.getByRole('button', { name: '만들기' }).click();
+
+    await expect
+      .element(common.getByRole('link', { name: '2026-12-22-주간-회의록' }))
+      .toBeVisible();
+    expect(calls.find((call) => call.method === HttpMethod.Post)?.body).toEqual(
+      { title: '주간 회의록' },
+    );
+    await expect
+      .element(screen.getByLabelText('문서 경로'))
+      .toHaveTextContent('공통 / 2026-12-22-주간-회의록');
+    await expect.element(screen.getByLabelText('레포')).not.toBeInTheDocument();
+
+    await common.getByRole('link', { name: 'API 명세' }).click();
+    await expect
+      .element(screen.getByRole('heading', { name: 'API 명세', level: 1 }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByText('이 편집기는 준비 중입니다'))
+      .toBeVisible();
+    await expect
+      .element(screen.getByLabelText('문서 경로'))
+      .toHaveTextContent('공통 / API 명세');
+    await expect
+      .element(screen.getByRole('complementary', { name: '속성' }))
       .toBeVisible();
   });
 });
