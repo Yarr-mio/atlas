@@ -1,43 +1,53 @@
 import {
-  Body,
   Controller,
-  Delete,
   Get,
-  HttpCode,
-  HttpStatus,
   Inject,
   Param,
-  Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
-import type { QaTcLockGrant, QaTcVersion, QaTcWorkbook } from '@polaris/schema';
+import type {
+  QaTcHistoryPage,
+  QaTcRejectedChangeList,
+  QaTcWorkbook,
+} from '@polaris/schema';
+import { QaTcRejectedChanges } from '@/modules/qa-case/qa-tc-rejected.ts';
+import {
+  QaTcAccess,
+  WORKBOOK_NOT_FOUND,
+} from '@/modules/qa-case/qa-tc-access.ts';
+import { notFoundError } from '@/common/errors/app-error.ts';
 import { CurrentSession, SessionGuard } from '@/modules/auth/session.guard.ts';
 import type { ActiveSession } from '@/modules/auth/session.service.ts';
 import {
-  AcquireQaTcLockDto,
-  PatchQaTcWorkbookDto,
-  QaTcLockTokenDto,
+  QaTcHistoryQueryDto,
   QaTcWorkbookParamDto,
 } from '@/modules/qa-case/dto.ts';
-import { QaTcLockService } from '@/modules/qa-case/qa-tc-lock.service.ts';
+import { QaTcHistoryService } from '@/modules/qa-case/qa-tc-history.service.ts';
 import { QaTcService } from '@/modules/qa-case/qa-tc.service.ts';
 
-/** QA 건의 TC 통합 문서와 편집 잠금 */
+/** QA 건의 TC 통합 문서 조회, 생성, 수정 이력 */
 @Controller(
   'workspaces/:ws/projects/:projectKey/qa-cases/:qaCaseId/tc-workbook',
 )
 @UseGuards(SessionGuard)
 export class QaTcController {
   private readonly workbooks: QaTcService;
-  private readonly locks: QaTcLockService;
+  private readonly history: QaTcHistoryService;
+  private readonly rejected: QaTcRejectedChanges;
+  private readonly access: QaTcAccess;
 
   constructor(
     @Inject(QaTcService) workbooks: QaTcService,
-    @Inject(QaTcLockService) locks: QaTcLockService,
+    @Inject(QaTcHistoryService) history: QaTcHistoryService,
+    @Inject(QaTcRejectedChanges) rejected: QaTcRejectedChanges,
+    @Inject(QaTcAccess) access: QaTcAccess,
   ) {
     this.workbooks = workbooks;
-    this.locks = locks;
+    this.history = history;
+    this.rejected = rejected;
+    this.access = access;
   }
 
   @Get()
@@ -56,42 +66,33 @@ export class QaTcController {
     return this.workbooks.create(session.userId, params);
   }
 
-  @Patch()
-  patch(
+  @Get('history')
+  historyList(
     @CurrentSession() session: ActiveSession,
     @Param() params: QaTcWorkbookParamDto,
-    @Body() body: PatchQaTcWorkbookDto,
-  ): Promise<QaTcVersion> {
-    return this.workbooks.patch(session.userId, params, body);
+    @Query() query: QaTcHistoryQueryDto,
+  ): Promise<QaTcHistoryPage> {
+    return this.history.list(session.userId, params, query);
   }
 
-  @Post('lock')
-  @HttpCode(HttpStatus.OK)
-  acquire(
+  @Get('rejected-changes')
+  async rejectedChanges(
     @CurrentSession() session: ActiveSession,
     @Param() params: QaTcWorkbookParamDto,
-    @Body() body: AcquireQaTcLockDto,
-  ): Promise<QaTcLockGrant> {
-    return this.locks.acquireLock(session.userId, params, body);
-  }
-
-  @Post('lock/heartbeat')
-  @HttpCode(HttpStatus.OK)
-  heartbeat(
-    @CurrentSession() session: ActiveSession,
-    @Param() params: QaTcWorkbookParamDto,
-    @Body() body: QaTcLockTokenDto,
-  ): Promise<QaTcLockGrant> {
-    return this.locks.heartbeat(session.userId, params, body);
-  }
-
-  @Delete('lock')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  release(
-    @CurrentSession() session: ActiveSession,
-    @Param() params: QaTcWorkbookParamDto,
-    @Body() body: QaTcLockTokenDto,
-  ): Promise<void> {
-    return this.locks.releaseLock(session.userId, params, body);
+  ): Promise<QaTcRejectedChangeList> {
+    const { actor } = await this.access.scope(session.userId, params, false);
+    const workbook = await this.access.tenant(actor).qaTcWorkbook.findFirst({
+      where: { qaCaseId: params.qaCaseId },
+      select: { id: true },
+    });
+    if (!workbook) {
+      throw notFoundError(WORKBOOK_NOT_FOUND);
+    }
+    return {
+      items: await this.rejected.list({
+        workspaceId: actor.workspaceId,
+        qaCaseId: params.qaCaseId,
+      }),
+    };
   }
 }

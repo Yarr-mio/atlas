@@ -1,79 +1,74 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
-  ErrorCode,
-  type PatchQaTcWorkbookInput,
-  QaTcContent,
+  defaultQaTcContent,
+  encodeQaTcDoc,
+  projectQaTc,
+  qaTcDocFromContent,
+} from '@polaris/doc-model';
+import {
+  qaTcCollabName,
   type QaTcWorkbook,
   type QaTcWorkbookParam,
   SseOp,
 } from '@polaris/schema';
-import { AppError, notFoundError } from '@/common/errors/app-error.ts';
-import { sha256Hex } from '@/common/crypto/token.ts';
+import { notFoundError } from '@/common/errors/app-error.ts';
+import { isUniqueViolation } from '@/infra/prisma/index.ts';
 import {
-  databaseNow,
-  isUniqueViolation,
-  lockQaCase,
-} from '@/infra/prisma/index.ts';
-import {
-  applyQaTcOperations,
-  defaultQaTcContent,
-} from '@/modules/qa-case/qa-tc-operations.ts';
+  saveAgentDraft,
+  type AgentSaveServices,
+} from '@/modules/qa-case/qa-tc-agent-save.ts';
 import {
   jsonValue,
-  lockConflict,
   QaTcAccess,
-  type QaTcTx,
   WORKBOOK_NOT_FOUND,
 } from '@/modules/qa-case/qa-tc-access.ts';
+import { QaTcLiveDocuments } from '@/modules/qa-case/qa-tc-live.ts';
+import { storedQaTcDoc } from '@/modules/qa-case/qa-tc-state.ts';
+import { QaTcStoreService } from '@/modules/qa-case/qa-tc-store.service.ts';
 
-const VERSION_CONFLICT = 'TC 통합 문서가 그사이 바뀌었습니다.';
-
-function versionConflict(current: number): AppError {
-  return new AppError(
-    ErrorCode.QaTcVersionConflict,
-    HttpStatus.CONFLICT,
-    VERSION_CONFLICT,
-    { current },
-  );
-}
-
-/** QA TC 통합 문서 조회/생성/변경 */
+/** QA TC 통합 문서 조회/생성과 에이전트 작업 */
 @Injectable()
 export class QaTcService {
   private readonly access: QaTcAccess;
 
-  constructor(@Inject(QaTcAccess) access: QaTcAccess) {
+  constructor(
+    @Inject(QaTcAccess) access: QaTcAccess,
+    @Inject(QaTcLiveDocuments) live: QaTcLiveDocuments,
+    @Inject(QaTcStoreService) store: QaTcStoreService,
+  ) {
     this.access = access;
+    this.live = live;
+    this.store = store;
   }
+
+  private readonly live: QaTcLiveDocuments;
+  private readonly store: QaTcStoreService;
 
   async get(userId: string, params: QaTcWorkbookParam): Promise<QaTcWorkbook> {
     const { actor } = await this.access.scope(userId, params, false);
-    const tenant = this.access.tenant(actor);
-    const workbook = await tenant.qaTcWorkbook.findFirst({
+    const workbook = await this.access.tenant(actor).qaTcWorkbook.findFirst({
       where: { qaCaseId: params.qaCaseId },
-      include: { editor: { select: { id: true, name: true } } },
+      include: {
+        editor: { select: { id: true, name: true } },
+        creator: { select: { id: true, name: true } },
+      },
     });
     if (!workbook) {
       throw notFoundError(WORKBOOK_NOT_FOUND);
     }
-    const now = await databaseNow(tenant);
-    const lock = await tenant.qaTcLock.findFirst({
-      where: { qaCaseId: params.qaCaseId, expiresAt: { gt: now } },
-      include: { holder: { select: { id: true, name: true } } },
-    });
     return {
       qaCaseId: workbook.qaCaseId,
       version: workbook.version,
-      content: QaTcContent.parse(workbook.content),
-      lock: lock
-        ? {
-            userId: lock.holder.id,
-            name: lock.holder.name,
-            expiresAt: lock.expiresAt.toISOString(),
-          }
+      content: projectQaTc(storedQaTcDoc(workbook)),
+      collabName: qaTcCollabName(workbook.qaCaseId),
+      createdBy: workbook.creator
+        ? { userId: workbook.creator.id, name: workbook.creator.name }
         : null,
+      createdAt: workbook.createdAt.toISOString(),
       updatedBy: { userId: workbook.editor.id, name: workbook.editor.name },
       updatedAt: workbook.updatedAt.toISOString(),
+      updatedActorKind: workbook.updatedActorKind,
+      updatedViaGrantId: workbook.updatedViaGrantId,
     };
   }
 
@@ -82,6 +77,8 @@ export class QaTcService {
     params: QaTcWorkbookParam,
   ): Promise<QaTcWorkbook> {
     const scope = await this.access.scope(userId, params, true);
+    const content = defaultQaTcContent();
+    const doc = qaTcDocFromContent(content);
     let created = false;
     try {
       await this.access.tenant(scope.actor).qaTcWorkbook.create({
@@ -89,7 +86,9 @@ export class QaTcService {
           workspaceId: scope.actor.workspaceId,
           qaCaseId: params.qaCaseId,
           version: 1,
-          content: jsonValue(defaultQaTcContent()),
+          content: jsonValue(content),
+          state: new Uint8Array(encodeQaTcDoc(doc)),
+          createdBy: userId,
           updatedBy: userId,
         },
       });
@@ -105,87 +104,25 @@ export class QaTcService {
     return this.get(userId, params);
   }
 
-  async patch(
+  async saveAgentDraft(
     userId: string,
     params: QaTcWorkbookParam,
-    input: PatchQaTcWorkbookInput,
+    input: unknown,
+    viaGrantId: string | null = null,
   ): Promise<{ version: number }> {
-    const scope = await this.access.scope(userId, params, true);
-    const result = await this.access.tenant(scope.actor).$transaction((tx) =>
-      this.applyPatch(tx, scope.actor.workspaceId, userId, {
-        qaCaseId: params.qaCaseId,
-        input,
-      }),
+    const services: AgentSaveServices = {
+      access: this.access,
+      live: this.live,
+      store: this.store,
+    };
+    const result = await saveAgentDraft(
+      services,
+      { userId, params, input },
+      { viaGrantId },
     );
     if (result.changed) {
-      this.access.publish(scope, params.qaCaseId, SseOp.enum.updated);
+      result.publish();
     }
     return { version: result.version };
-  }
-
-  private async applyPatch(
-    tx: QaTcTx,
-    workspaceId: string,
-    userId: string,
-    request: { qaCaseId: string; input: PatchQaTcWorkbookInput },
-  ): Promise<{ version: number; changed: boolean }> {
-    const { qaCaseId, input } = request;
-    await lockQaCase(tx, workspaceId, qaCaseId);
-    const workbook = await tx.qaTcWorkbook.findFirst({
-      where: { qaCaseId },
-    });
-    if (!workbook) {
-      throw notFoundError(WORKBOOK_NOT_FOUND);
-    }
-    const applied = await tx.qaTcRequest.findFirst({
-      where: { qaCaseId, requestId: input.requestId },
-    });
-    if (applied) {
-      return { version: applied.resultVersion, changed: false };
-    }
-    await assertLock(tx, userId, qaCaseId, input.lockToken);
-    if (workbook.version !== input.baseVersion) {
-      throw versionConflict(workbook.version);
-    }
-    const content = applyQaTcOperations(
-      QaTcContent.parse(workbook.content),
-      input.operations,
-    );
-    const nextVersion = workbook.version + 1;
-    await tx.qaTcWorkbook.update({
-      where: { id: workbook.id },
-      data: {
-        content: jsonValue(content),
-        version: nextVersion,
-        updatedBy: userId,
-      },
-    });
-    await tx.qaTcRequest.create({
-      data: {
-        workspaceId,
-        qaCaseId,
-        requestId: input.requestId,
-        resultVersion: nextVersion,
-      },
-    });
-    return { version: nextVersion, changed: true };
-  }
-}
-
-async function assertLock(
-  tx: QaTcTx,
-  userId: string,
-  qaCaseId: string,
-  lockToken: string,
-): Promise<void> {
-  const now = await databaseNow(tx);
-  const lock = await tx.qaTcLock.findFirst({ where: { qaCaseId } });
-  if (
-    !lock ||
-    lock.holderId !== userId ||
-    lock.tokenHash !== sha256Hex(lockToken) ||
-    lock.expiresAt.getTime() <= now.getTime()
-  ) {
-    throw lockConflict();
   }
 }
