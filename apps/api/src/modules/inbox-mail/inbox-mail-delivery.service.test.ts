@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MINUTE_MS } from '@/common/time/durations.ts';
 import type { Mailer, MailMessage } from '@/infra/mail/index.ts';
@@ -80,7 +81,7 @@ describe('InboxMailDelivery', () => {
     store.add(TEAM, pendingMail({ id: 'a' }));
 
     await delivery.deliverDue(START);
-    expect(store.row('a')).toMatchObject({ attempts: 1, error: 'SES 거부' });
+    expect(store.row('a')).toMatchObject({ attempts: 1, error: 'Error' });
 
     const schedule: [number, number][] = [
       [1, 2],
@@ -110,6 +111,26 @@ describe('InboxMailDelivery', () => {
     await delivery.deliverDue(at(1));
 
     expect(store.row('a')).toMatchObject({ attempts: 1, sentAt: at(1) });
+  });
+
+  it('실패하면 오류 원문 대신 오류 이름 · 코드만 저장하고 로그에도 원문을 남기지 않는다', async () => {
+    const address = 'user-1@example.com';
+    const rejected = Object.assign(
+      new Error(`Email address is not verified: ${address}`),
+      { name: 'MessageRejected', code: 'EENVELOPE' },
+    );
+    send.mockRejectedValue(rejected);
+    const warn = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => {});
+    store.add(TEAM, pendingMail({ id: 'a', to: address }));
+
+    await delivery.deliverDue(START);
+
+    expect(store.row('a').error).toBe('MessageRejected:EENVELOPE');
+    expect(warn).toHaveBeenCalled();
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(address);
+    warn.mockRestore();
   });
 
   it('템플릿이 없는 kind는 보내지 않고 실패로 남긴다', async () => {
