@@ -291,3 +291,10 @@ export {
 } from './screens-tree.ts';
 export * from './screens-spec-exports.ts';
 export { compareVersions } from './version-compare.ts';
+export * from './qa-tc-structure.ts';
+export * from './qa-tc-commands.ts';
+export * from './qa-tc-validation.ts';
+export * from './qa-tc-import.ts';
+export * from './qa-tc-history.ts';
+export * from './qa-tc-rejected-snapshot.ts';
+export * from './qa-tc-operations.ts';
