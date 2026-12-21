@@ -1,6 +1,7 @@
 import {
   type CommentPin,
   type CommentTarget,
+  type CommentTextRange,
   type CommentThread,
   CommentTargetType,
   CommentThreadStatus,
@@ -15,11 +16,12 @@ import type {
   CanvasCommentSpot,
 } from '@/editors/canvas/comments';
 
-/** 창이 열린 곳: 본문 블록 · 요구사항 행 · 캔버스 핀 */
+/** 창이 열린 곳: 본문 블록 · 요구사항 행 · 캔버스 핀 · 개발 문서 글 범위의 대화 */
 export type CommentFocusTarget =
   | { type: typeof CommentTargetType.Block; spot: BlockCommentSpot }
   | { type: typeof CommentTargetType.Row; itemKey: string }
-  | { type: typeof CommentTargetType.Pin; spot: CanvasCommentSpot };
+  | { type: typeof CommentTargetType.Pin; spot: CanvasCommentSpot }
+  | { type: typeof CommentTargetType.Text; thread: TextThread };
 
 type BlockThread = CommentThread & {
   target: { type: typeof CommentTargetType.Block; position: string };
@@ -28,6 +30,7 @@ type RowThread = CommentThread & {
   target: { type: typeof CommentTargetType.Row; itemKey: string };
 };
 type PinThread = CommentThread & { target: CommentPin };
+export type TextThread = CommentThread & { target: CommentTextRange };
 
 function isBlockThread(thread: CommentThread): thread is BlockThread {
   return thread.target.type === CommentTargetType.Block;
@@ -39,6 +42,10 @@ function isRowThread(thread: CommentThread): thread is RowThread {
 
 function isPinThread(thread: CommentThread): thread is PinThread {
   return thread.target.type === CommentTargetType.Pin;
+}
+
+export function isTextThread(thread: CommentThread): thread is TextThread {
+  return thread.target.type === CommentTargetType.Text;
 }
 
 const isOpen = ({ status }: CommentThread) =>
@@ -95,6 +102,9 @@ export function focusOf(thread: CommentThread): CommentFocusTarget {
       spot: { itemKey, x, y, threadId: thread.id },
     };
   }
+  if (isTextThread(thread)) {
+    return { type: CommentTargetType.Text, thread };
+  }
   return {
     type: CommentTargetType.Row,
     itemKey: isRowThread(thread) ? thread.target.itemKey : '',
@@ -103,6 +113,9 @@ export function focusOf(thread: CommentThread): CommentFocusTarget {
 
 /** 창에 새 대화를 열 때의 대상 */
 export function newThreadTarget(focus: CommentFocusTarget): CommentTarget {
+  if (focus.type === CommentTargetType.Text) {
+    return focus.thread.target;
+  }
   if (focus.type === CommentTargetType.Pin) {
     const { itemKey, x, y } = focus.spot;
     return { type: CommentTargetType.Pin, itemKey, x, y };
@@ -124,6 +137,9 @@ export function threadsAt(
   }
   if (focus.type === CommentTargetType.Pin) {
     return threads.filter(({ id }) => id === focus.spot.threadId);
+  }
+  if (focus.type === CommentTargetType.Text) {
+    return threads.filter(({ id }) => id === focus.thread.id);
   }
   const { spot } = focus;
   return threads

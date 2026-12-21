@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { pageOf, PageQuery } from './pagination.ts';
+import { StoredDocumentType } from './dev-doc.ts';
 import { PlanningKind } from './project.ts';
 import { VersionLabel } from './version-label.ts';
 import { WorkspaceSlugParam } from './workspace.ts';
@@ -60,6 +61,9 @@ export const InboxTarget = z.discriminatedUnion('type', [
   z.object({
     type: z.literal(InboxTargetType.Comment),
     ...InboxDocument,
+    documentKind: StoredDocumentType,
+    /** 개발 문서 본문의 대화(W11-07)면 그 개발 문서 id(주소 docs/:devDocId). 기획 문서면 null */
+    devDocId: z.uuid().nullable(),
     threadId: z.uuid(),
     /** 대화를 만들 때 저장한 대상 이름(FR 행 · 절 · 요소). 없으면 null */
     targetLabel: z.string().nullable(),

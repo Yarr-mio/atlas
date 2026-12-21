@@ -91,6 +91,7 @@ function mentionItem(): InboxItem {
       projectKey: 'ATLAS',
       documentId: store.threads[0]?.documentId ?? '',
       documentKind: 'prd',
+      devDocId: null,
       threadId: inbox.threadId,
       targetLabel: null,
       excerpt: '@하늘 확인',

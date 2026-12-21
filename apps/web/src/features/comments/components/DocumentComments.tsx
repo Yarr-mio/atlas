@@ -4,7 +4,7 @@ import type * as Y from 'yjs';
 import { BlockCommentsProvider } from '@/editors/blocks/comments';
 import { CanvasCommentsProvider } from '@/editors/canvas/comments';
 import { CommentPanel } from '@/features/comments/components/CommentPanel';
-import { useBlockPositionSync } from '@/features/comments/hooks/use-block-position-sync';
+import { usePositionSync } from '@/features/comments/hooks/use-position-sync';
 import { useCommentContexts } from '@/features/comments/hooks/use-comment-contexts';
 import { useCommentDocRef } from '@/features/comments/hooks/use-comment-doc-ref';
 import { useCommentFocus } from '@/features/comments/hooks/use-comment-focus';
@@ -42,7 +42,7 @@ export function DocumentComments({
   const threads = useDocumentComments(docRef);
   const focus = useCommentFocus(threads);
   const loaded = threads ?? NO_THREADS;
-  useBlockPositionSync(doc, docRef, loaded);
+  usePositionSync(doc, docRef, loaded);
   const visible = useVisibleComments(doc, loaded, focus.target);
   const { target, threads: all } = visible;
   const shown = target ? threadsAt(all, target) : [];

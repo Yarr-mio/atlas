@@ -4,9 +4,13 @@ import {
   InboxTab,
   InboxTargetType,
   PLANNING_KIND_LABEL,
+  PlanningKind,
   versionName,
 } from '@polaris/schema';
 import { relativeTimeLabel } from '@/shared/time';
+
+/** 개발 문서 본문의 멘션(W11-07) 제목 앞말 */
+const DEV_DOC_LABEL = '개발 문서';
 
 /** 한 사람이 없는 일(시스템)의 이름 */
 const SYSTEM_ACTOR = '시스템';
@@ -47,10 +51,14 @@ export const INBOX_KIND_DISPLAY: Readonly<Record<InboxKind, KindDisplay>> = {
 export function inboxTitle(item: InboxItem): string {
   const { target } = item;
   const action = INBOX_KIND_DISPLAY[item.kind].action;
-  const kind = PLANNING_KIND_LABEL[target.documentKind];
   if (target.type === InboxTargetType.Version) {
+    const kind = PLANNING_KIND_LABEL[target.documentKind];
     return `${kind} ${versionName(target.label)} ${action}`;
   }
+  const planning = PlanningKind.safeParse(target.documentKind);
+  const kind = planning.success
+    ? PLANNING_KIND_LABEL[planning.data]
+    : DEV_DOC_LABEL;
   const title = `${kind} ${action}`;
   return target.targetLabel ? `${target.targetLabel} · ${title}` : title;
 }

@@ -19,6 +19,7 @@ export const THREAD_SELECT = {
   id: true,
   documentId: true,
   relPosition: true,
+  relEnd: true,
   itemKey: true,
   pinX: true,
   pinY: true,
@@ -47,6 +48,7 @@ interface ThreadRow {
   id: string;
   documentId: string | null;
   relPosition: Uint8Array | null;
+  relEnd: Uint8Array | null;
   itemKey: string | null;
   pinX: number | null;
   pinY: number | null;
@@ -83,6 +85,13 @@ function targetOf(row: ThreadRow): CommentTarget {
   }
   if (row.anchor) {
     return { type: CommentTargetType.Row, itemKey: row.anchor.itemKey };
+  }
+  if (row.relPosition && row.relEnd) {
+    return {
+      type: CommentTargetType.Text,
+      position: encodePosition(row.relPosition),
+      end: encodePosition(row.relEnd),
+    };
   }
   if (row.relPosition) {
     return {

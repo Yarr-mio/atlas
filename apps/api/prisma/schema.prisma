@@ -954,6 +954,8 @@ model CommentThread {
   documentId  String?             @map("document_id") @db.Uuid
   anchorId    String?             @map("anchor_id") @db.Uuid
   relPosition Bytes?              @map("rel_position")
+  /// 개발 문서 글 범위 대화(W11-07)의 끝 Yjs 상대 위치. 있으면 rel_position이 시작(CHECK)
+  relEnd      Bytes?              @map("rel_end")
   /// 캔버스 핀(CM-1b): 요소(캔버스 노드 = 문서 항목 id)와 요소 안 상대 위치 0 ~ 1. 셋 다 있거나 다 없다(CHECK)
   itemKey     String?             @map("item_key") @db.Uuid
   pinX        Float?              @map("pin_x")

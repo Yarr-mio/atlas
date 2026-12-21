@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { DevDocVariantToggle } from '@/features/dev-docs/components/DevDocVariantToggle';
 import { DevDocVersion } from '@/features/dev-docs/components/DevDocVersion';
 import { useWikilinkSource } from '@/features/dev-docs/hooks/use-wikilink-source';
+import { useVersionComments } from '@/features/dev-docs/hooks/use-version-comments';
 import type { DevDocSearch } from '@/features/dev-docs/lib/doc-search';
 import {
   type BodyVariant,
@@ -36,6 +37,7 @@ export function DevDocBody({
   const variant = single ? DEFAULT_BODY_VARIANT : picked;
   const documentId = head.documents[variant];
   const wikilinks = useWikilinkSource({ ws, projectKey, head, variant });
+  const comments = useVersionComments(head);
   const other = otherVariant(variant);
   const hasOther = !single && head.documents[other] !== null;
   const onHeadingMissing = useCallback(() => {
@@ -59,6 +61,7 @@ export function DevDocBody({
           wikilinks={wikilinks}
           heading={search.heading}
           onHeadingMissing={onHeadingMissing}
+          comments={comments}
         />
       ) : (
         <p className="text-body-sm text-text-tertiary">

@@ -2,6 +2,7 @@ import { markdownTextOf } from '@polaris/doc-model';
 import { EditorView } from '@codemirror/view';
 import { useEffect, useMemo, useRef } from 'react';
 import type * as Y from 'yjs';
+import { useCommentRanges } from '@/editors/markdown/hooks/use-comment-ranges';
 import { useMarkdownView } from '@/editors/markdown/hooks/use-markdown-view';
 import {
   type WikilinkSource,
@@ -28,7 +29,7 @@ export interface MarkdownEditorProps {
   revealAt?: number | null;
 }
 
-/** Markdown 개발 문서 편집기: CodeMirror 6 + 실시간 미리보기 + 공동 편집 */
+/** Markdown 개발 문서 편집기: CodeMirror 6 + 실시간 미리보기 + 공동 편집 + 본문 댓글 강조(W11-07) */
 export function MarkdownEditor({
   doc,
   undoOrigin,
@@ -42,14 +43,12 @@ export function MarkdownEditor({
   const text = useMemo(() => markdownTextOf(doc), [doc]);
   const wikilinkBox = useMemo(() => new WikilinkSourceBox(), []);
   useEffect(() => wikilinkBox.set(wikilinks ?? null), [wikilinkBox, wikilinks]);
-  const view = useMarkdownView(host, {
-    text,
-    undoOrigin,
-    remoteHold,
-    label,
-    readOnly,
-    wikilinkBox,
-  });
+  const comments = useCommentRanges(doc, text);
+  const view = useMarkdownView(
+    host,
+    { text, undoOrigin, remoteHold, label, readOnly, wikilinkBox },
+    comments,
+  );
   useEffect(() => {
     const current = view.current;
     if (current === null || revealAt === null) {

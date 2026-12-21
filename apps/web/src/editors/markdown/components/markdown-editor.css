@@ -82,3 +82,15 @@
 .markdown-editor .cm-md-guide {
   color: var(--color-text-placeholder);
 }
+
+/* 본문 댓글(W11-07 I01): 댓글 단 글 · 패널에서 고른 대화의 글 */
+.markdown-editor .cm-comment-range {
+  background: var(--color-status-warning-bg);
+  border-bottom: 2px solid var(--color-status-warning-dot);
+  cursor: pointer;
+}
+
+.markdown-editor .cm-comment-range-focused {
+  background: var(--color-accent-subtle);
+  border-bottom-color: var(--color-border-accent);
+}

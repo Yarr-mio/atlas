@@ -88,6 +88,7 @@ export const CommentTargetType = {
   Block: 'block',
   Row: 'row',
   Pin: 'pin',
+  Text: 'text',
 } as const;
 
 /** 요소 안 상대 위치(왼쪽 위 0 ~ 오른쪽 아래 1). 요소를 옮기거나 키워도 같은 자리를 가리킨다 */
@@ -106,6 +107,17 @@ export type CommentPin = z.infer<typeof CommentPin>;
 const CommentBlockPosition = z.base64().min(1).max(COMMENT_POSITION_MAX);
 
 /**
+ * 개발 문서 본문(Markdown Y.Text)에서 고른 글(W11-07 I01): 시작 · 끝의 Yjs 상대 위치(base64).
+ * 고른 글을 모두 지우면 범위가 비어 대화를 숨기고, ⌘Z로 되살리면 다시 보인다(CM-7)
+ */
+export const CommentTextRange = z.object({
+  type: z.literal(CommentTargetType.Text),
+  position: CommentBlockPosition,
+  end: CommentBlockPosition,
+});
+export type CommentTextRange = z.infer<typeof CommentTextRange>;
+
+/**
  * 댓글을 다는 곳: 본문 블록은 Yjs 상대 위치(CM-1), 요구사항 표 행은 그 행(anchor의 item_key),
  * 캔버스 요소는 핀(CM-1b)
  */
@@ -116,6 +128,7 @@ export const CommentTarget = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal(CommentTargetType.Row), itemKey: z.uuid() }),
   CommentPin,
+  CommentTextRange,
 ]);
 export type CommentTarget = z.infer<typeof CommentTarget>;
 
@@ -178,11 +191,13 @@ export const MoveCommentPinInput = z.object({
 export type MoveCommentPinInput = z.infer<typeof MoveCommentPinInput>;
 
 /**
- * 블록 대화의 위치 고치기(CM-7, W10 결정 3): 블록 종류를 바꾸거나 ⌘Z로 되살려 블록 항목이 바뀌면
- * 웹이 새 블록 위치로 한 번 다시 저장한다. 새로 읽은 문서에서도 그 블록에 붙는다
+ * 블록 · 글 범위 대화의 위치 고치기(CM-7, W10 결정 3): 블록 종류를 바꾸거나 ⌘Z로 되살려 가리키던 항목이 바뀌면
+ * 웹이 새 위치로 한 번 다시 저장한다. 새로 읽은 문서에서도 그 자리에 붙는다
  */
 export const MoveCommentBlockInput = z.object({
   position: CommentBlockPosition,
+  /** 글 범위 대화(개발 문서)만: 끝 위치 */
+  end: CommentBlockPosition.optional(),
 });
 export type MoveCommentBlockInput = z.infer<typeof MoveCommentBlockInput>;
 export type CommentBodyInput = z.infer<typeof CommentBodyInput>;
