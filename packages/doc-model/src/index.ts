@@ -298,3 +298,12 @@ export {
 } from './screens-tree.ts';
 export * from './screens-spec-exports.ts';
 export { compareVersions } from './version-compare.ts';
+export {
+  fillMarkdownTemplate,
+  MARKDOWN_SHARE,
+  markdownH2Titles,
+  markdownTextOf,
+  missingRequiredSections,
+  selectMarkdown,
+  templateMarkdown,
+} from './markdown.ts';
