@@ -45,6 +45,14 @@ const A4_PT = { width: 794 * PT_PER_PX, height: 1123 * PT_PER_PX };
 const SCREENS_MARGIN = 40;
 const FRAME = { x: 100, y: 50, width: 300, height: 400 };
 
+/** 캔버스를 담을 때의 배율(1) */
+const CAPTURE_SCALE = 'scale(1)';
+
+const flowElement = () => document.querySelector<HTMLElement>('.react-flow')!;
+/** 캔버스 시점(옮긴 거리 · 배율) */
+const viewportTransform = () =>
+  document.querySelector<HTMLElement>('.react-flow__viewport')!.style.transform;
+
 interface Download {
   readonly name: string;
   readonly blob: Promise<Blob>;
@@ -155,6 +163,11 @@ describe('기획 문서 내보내기 (PRD-14 · AC-PE-03 · AC-PE-35)', () => {
     });
     const cell = screen.getByRole('gridcell', { name: '1행 정책명' });
     await expect.element(cell).toBeVisible();
+    // 담을 때 쓰는 시점(배율 1)과 다르게 옮겨 두고, 담은 뒤 그 시점 · 자리로 돌아오는지 본다
+    await screen.getByRole('button', { name: '축소' }).click();
+    await expect.poll(viewportTransform).not.toContain(CAPTURE_SCALE);
+    const before = viewportTransform();
+    const flowStyle = flowElement().style.cssText;
 
     await page.getByRole('button', { name: MORE }).click();
     const menu = page.getByRole('menu', { name: MORE });
@@ -172,6 +185,8 @@ describe('기획 문서 내보내기 (PRD-14 · AC-PE-03 · AC-PE-35)', () => {
     const [size, ...rest] = await pdfPages(pdf.blob);
     expect(rest).toEqual([]);
     expect(size!.width).not.toBeCloseTo(A4_PT.width);
+    await expect.poll(viewportTransform).toBe(before);
+    expect(flowElement().style.cssText).toBe(flowStyle);
     await expect.element(cell).toBeVisible();
   });
 
