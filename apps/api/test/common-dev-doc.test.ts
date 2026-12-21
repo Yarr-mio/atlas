@@ -6,7 +6,9 @@ import {
   FIXED_DEV_DOC_KINDS,
   FIXED_DEV_DOC_NAME,
 } from '@polaris/schema';
+import { markdownTextOf, selectMarkdown } from '@polaris/doc-model';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { connect, denialOf, waitFor } from './support/collab-client.ts';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
 import {
   callCreateCommonDoc,
@@ -32,6 +34,9 @@ import {
   type TestDatabase,
 } from './support/test-database.ts';
 import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
+
+const STORE_TIMEOUT_MS = 20_000;
+const BODY = '## 결정\n배포는 금요일';
 
 let testDb: TestDatabase;
 let auth: AuthApp;
@@ -234,5 +239,33 @@ describe('자유 문서(5절 · D16)', () => {
     );
     expect(crossRename.status).toBe(NOT_FOUND);
     expect((await readHead(PROJECT_KEY, doc.id)).title).toBe('팀 A 메모');
+  });
+});
+
+describe('공통 문서 본문 협업 연결', () => {
+  it('자유 문서 본문은 템플릿 없이 빈 채로 열리고, 저장하면 RDB Markdown 사본이 같다', async () => {
+    const key = await freshProject(f, 'B');
+    const doc = await createCommonDevDoc(f, key, '배포 메모');
+    const documentId = doc.documents.human ?? '';
+
+    const writer = await connect(auth.baseUrl, documentId, f.member.cookie);
+    expect(selectMarkdown(writer.doc)).toBe('');
+    markdownTextOf(writer.doc).insert(0, BODY);
+    const saved = await waitFor(async () => {
+      const row = await testDb.db
+        .tenant(f.workspaceId)
+        .documentContent.findUnique({ where: { documentId } });
+      return row?.markdown === BODY;
+    }, STORE_TIMEOUT_MS);
+    writer.close();
+    expect(saved).toBe(true);
+  });
+
+  it('고정 문서의 구조화 본문은 전용 편집기(W11-2) 전까지 열지 않는다', async () => {
+    const key = await freshProject(f, 'S');
+    const head = await readHead(key, await apiSpecId(key));
+    await expect(
+      denialOf(auth.baseUrl, head.documents.structured ?? '', f.member.cookie),
+    ).resolves.toBe('not_found');
   });
 });
