@@ -59,3 +59,26 @@ export function absoluteOrigin(
       : origins.get(node.parent);
   return { x: (base?.x ?? 0) + node.x, y: (base?.y ?? 0) + node.y };
 }
+
+/** 여백이 양쪽에 있다 */
+const BOTH_SIDES = 2;
+
+/** 상자들을 모두 담는 사각형에 둘레 margin을 더한다. 상자가 없으면 null */
+export function boundsOf(
+  boxes: readonly CanvasBox[],
+  margin: number,
+): CanvasBox | null {
+  if (boxes.length === 0) {
+    return null;
+  }
+  const left = Math.min(...boxes.map((box) => box.x));
+  const top = Math.min(...boxes.map((box) => box.y));
+  const right = Math.max(...boxes.map((box) => box.x + box.width));
+  const bottom = Math.max(...boxes.map((box) => box.y + box.height));
+  return {
+    x: left - margin,
+    y: top - margin,
+    width: right - left + margin * BOTH_SIDES,
+    height: bottom - top + margin * BOTH_SIDES,
+  };
+}
