@@ -83,6 +83,25 @@ enum InviteRole {
   @@map("invite_role")
 }
 
+/// QA 건 규모. 화면 문구는 전체 · 가벼운 건. 가벼운 건의 동작 차이는 후속
+enum QaCaseScale {
+  full
+  light
+
+  @@map("qa_case_scale")
+}
+
+/// QA 건 상태. 화면 문구는 준비 · 1차 테스트 · 2차 테스트 · 확인 대기 · 완료
+enum QaCaseStatus {
+  preparing
+  first_test
+  second_test
+  awaiting_confirmation
+  done
+
+  @@map("qa_case_status")
+}
+
 // ◇ 전역 테이블: user · auth_identity · session · workspace
 
 model User {
@@ -105,6 +124,7 @@ model User {
   versionNotesEdited DocumentVersion[]     @relation("VersionNoteEditedBy")
   documentChanges    DocumentChangeActor[]
   trashedItems       TrashItem[]
+  qaCasesCreated     QaCase[]              @relation("QaCaseCreatedBy")
 
   @@map("user")
 }
@@ -181,6 +201,8 @@ model Workspace {
   documentChanges  DocumentChange[]
   changeActors     DocumentChangeActor[]
   documentVersions DocumentVersion[]
+  qaCases          QaCase[]
+  qaCaseAssignees  QaCaseAssignee[]
 
   @@map("workspace")
 }
@@ -194,8 +216,9 @@ model WorkspaceMember {
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace     Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  qaAssignments QaCaseAssignee[]
 
   @@id([workspaceId, userId])
   @@index([userId])
@@ -235,6 +258,8 @@ model Project {
   key         String
   name        String
   issueSeq    Int       @default(0) @map("issue_seq")
+  /// QA 건 번호. 생성 때 increment로 올리고 그 값을 seq로 쓴다
+  qaSeq       Int       @default(0) @map("qa_seq")
   settings    Json      @default("{}")
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
@@ -244,6 +269,7 @@ model Project {
   documents  Document[]
   assets     Asset[]
   trashItems TrashItem[]
+  qaCases    QaCase[]
 
   @@unique([workspaceId, id])
   @@unique([workspaceId, key], where: raw("deleted_at IS NULL"))
@@ -496,4 +522,47 @@ model DocumentChangeActor {
   @@index([changeId])
   @@index([userId])
   @@map("document_change_actor")
+}
+
+/// QA 건. 원본은 PostgreSQL. 번호 seq는 프로젝트 qa_seq로 붙이고 화면에는 QA-{seq}로 보인다
+model QaCase {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  workspaceId String       @map("workspace_id") @db.Uuid
+  projectId   String       @map("project_id") @db.Uuid
+  seq         Int
+  name        String
+  scale       QaCaseScale  @default(full)
+  status      QaCaseStatus @default(preparing)
+  dueOn       DateTime?    @map("due_on") @db.Date
+  build       String?
+  /// 개발 문서 · 브랜치 문자열. 이슈 모듈 전에는 단순 텍스트
+  refs        String[]     @default([])
+  createdBy   String       @map("created_by") @db.Uuid
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project          @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+  creator   User             @relation("QaCaseCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  assignees QaCaseAssignee[]
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, projectId, seq])
+  @@index([workspaceId, projectId])
+  @@map("qa_case")
+}
+
+/// QA 건 담당자. 팀에서 내보내면 담당에서도 빠진다(ON DELETE CASCADE)
+model QaCaseAssignee {
+  workspaceId String @map("workspace_id") @db.Uuid
+  qaCaseId    String @map("qa_case_id") @db.Uuid
+  userId      String @map("user_id") @db.Uuid
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  qaCase    QaCase          @relation(fields: [workspaceId, qaCaseId], references: [workspaceId, id], onDelete: Cascade)
+  member    WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@id([qaCaseId, userId])
+  @@index([workspaceId, userId])
+  @@map("qa_case_assignee")
 }
