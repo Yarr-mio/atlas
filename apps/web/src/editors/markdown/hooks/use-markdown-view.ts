@@ -1,6 +1,6 @@
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
-import { type RefObject, useEffect } from 'react';
+import { type RefObject, useEffect, useRef } from 'react';
 import {
   type MarkdownEditorSetup,
   markdownExtensions,
@@ -12,8 +12,16 @@ import {
  */
 export function useMarkdownView(
   host: RefObject<HTMLElement | null>,
-  { text, undoOrigin, remoteHold, label, readOnly }: MarkdownEditorSetup,
-): void {
+  {
+    text,
+    undoOrigin,
+    remoteHold,
+    label,
+    readOnly,
+    wikilinkBox,
+  }: MarkdownEditorSetup,
+): RefObject<EditorView | null> {
+  const view = useRef<EditorView | null>(null);
   useEffect(() => {
     const parent = host.current;
     if (parent === null) {
@@ -29,9 +37,15 @@ export function useMarkdownView(
           remoteHold,
           label,
           readOnly,
+          wikilinkBox,
         }),
       }),
     });
-    return () => created.destroy();
-  }, [host, text, undoOrigin, remoteHold, label, readOnly]);
+    view.current = created;
+    return () => {
+      created.destroy();
+      view.current = null;
+    };
+  }, [host, text, undoOrigin, remoteHold, label, readOnly, wikilinkBox]);
+  return view;
 }

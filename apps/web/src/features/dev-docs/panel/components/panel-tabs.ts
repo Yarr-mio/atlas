@@ -1,7 +1,7 @@
 import type { DevDocHead } from '@polaris/schema';
 import type { ComponentType } from 'react';
 import { DevDocHistoryTab } from '@/features/dev-docs/history';
-import { DevDocPropertiesPanel } from '@/features/dev-docs/properties';
+import { PropertiesTab } from '@/features/dev-docs/panel/components/PropertiesTab';
 
 /** 탭 내용이 받는 값. 개발 문서 하나 */
 export interface DevDocPanelTarget {
@@ -21,7 +21,7 @@ export interface DevDocPanelTab {
 export const DEFAULT_PANEL_TAB: DevDocPanelTab = {
   id: 'properties',
   label: '속성',
-  Content: DevDocPropertiesPanel,
+  Content: PropertiesTab,
 };
 
 /**

@@ -4,7 +4,7 @@ import {
   type DevDocProperties,
 } from '@polaris/schema';
 import { X } from 'lucide-react';
-import { type KeyboardEvent, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useState } from 'react';
 import { AssigneeEditor } from '@/features/dev-docs/assignees';
 import { DEV_DOC_STATUS_LABEL } from '@/features/dev-docs/lib/status';
 import {
@@ -36,9 +36,11 @@ export interface DevDocPropertiesPanelProps {
   ws: string;
   projectKey: string;
   devDocId: string;
+  /** 속성 아래에 더 둘 절(백링크 · PR · 이슈) */
+  children?: ReactNode;
 }
 
-type Target = DevDocPropertiesPanelProps;
+type Target = Omit<DevDocPropertiesPanelProps, 'children'>;
 
 function TagEditor({
   tags,
@@ -168,10 +170,16 @@ function PanelBody({
   );
 }
 
-/** 오른쪽 패널 속성 탭(D01): 시스템 속성 · 상태 · 태그 · 담당 */
-export function DevDocPropertiesPanel(target: DevDocPropertiesPanelProps) {
+/** 오른쪽 패널 속성 탭(D01): 시스템 속성 · 상태 · 태그 · 담당, 그 아래 children(백링크 · PR · 이슈) */
+export function DevDocPropertiesPanel({
+  children,
+  ...target
+}: DevDocPropertiesPanelProps) {
   const { data: properties } = useDevDocProperties(target);
-  return properties ? (
-    <PanelBody target={target} properties={properties} />
-  ) : null;
+  return (
+    <>
+      {properties && <PanelBody target={target} properties={properties} />}
+      {children}
+    </>
+  );
 }

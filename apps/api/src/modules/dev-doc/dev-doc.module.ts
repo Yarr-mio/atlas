@@ -13,6 +13,10 @@ import { DevDocExportController } from '@/modules/dev-doc/dev-doc-export.control
 import { DevDocExportService } from '@/modules/dev-doc/dev-doc-export.service.ts';
 import { DevBranchService } from '@/modules/dev-doc/dev-branch.service.ts';
 import { DevDocController } from '@/modules/dev-doc/dev-doc.controller.ts';
+import { DevDocLinkController } from '@/modules/dev-doc/dev-doc-link.controller.ts';
+import { DevDocLinkRenameService } from '@/modules/dev-doc/dev-doc-link-rename.service.ts';
+import { DevDocLinkService } from '@/modules/dev-doc/dev-doc-link.service.ts';
+import { DocumentModule } from '@/modules/document/document.module.ts';
 import { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
 import { DevDocRenameService } from '@/modules/dev-doc/dev-doc-rename.service.ts';
 import { DevDocService } from '@/modules/dev-doc/dev-doc.service.ts';
@@ -21,7 +25,7 @@ import { ProjectModule } from '@/modules/project/project.module.ts';
 import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
 
 @Module({
-  imports: [AuthModule, WorkspaceModule, ProjectModule],
+  imports: [AuthModule, WorkspaceModule, ProjectModule, DocumentModule],
   controllers: [
     DevBranchController,
     DevBranchEditController,
@@ -30,6 +34,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     DevDocFilterController,
     CommonDevDocController,
     DevDocExportController,
+    DevDocLinkController,
   ],
   providers: [
     DevDocScope,
@@ -42,7 +47,14 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     DevDocPropertiesService,
     DevDocFilterService,
     DevDocExportService,
+    DevDocLinkService,
+    DevDocLinkRenameService,
   ],
-  exports: [DevBranchService, DevDocService, DevDocScope],
+  exports: [
+    DevBranchService,
+    DevDocService,
+    DevDocScope,
+    DevDocLinkRenameService,
+  ],
 })
 export class DevDocModule {}
