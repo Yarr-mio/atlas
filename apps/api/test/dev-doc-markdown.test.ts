@@ -5,6 +5,8 @@ import {
 } from '@polaris/doc-model';
 import { DevDocCategory } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
+import { CollabServer } from '@/collab/collab.server.ts';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
 import { connect, denialOf, waitFor } from './support/collab-client.ts';
 import { createDevDoc, freshProject } from './support/dev-doc-fixture.ts';
@@ -78,6 +80,36 @@ describe('Markdown 개발 문서 본문(W11-02)', () => {
       );
       expect(selectMarkdown(reopened.doc)).toBe(template + ADDED);
       reopened.close();
+    },
+    STORE_TIMEOUT_MS,
+  );
+
+  it(
+    '템플릿만 있는 문서를 열어 둔 탭이 서버가 문서를 내린 뒤 다시 붙어도 템플릿은 하나다',
+    async () => {
+      const documentId = await newHumanDocument();
+      const template = templateMarkdown(DevDocCategory.enum.plan);
+      const tab = await connect(auth.baseUrl, documentId, f.member.cookie);
+      expect(selectMarkdown(tab.doc)).toBe(template);
+      const tabState = Y.encodeStateAsUpdate(tab.doc);
+      tab.close();
+      const server = auth.app.get(CollabServer).hocuspocus;
+      await waitFor(() => !server.documents.has(documentId), STORE_TIMEOUT_MS);
+
+      const reconnected = await connect(
+        auth.baseUrl,
+        documentId,
+        f.member.cookie,
+      );
+      Y.applyUpdate(reconnected.doc, tabState);
+      const loaded = await waitFor(() => server.documents.get(documentId));
+      await waitFor(
+        () => selectMarkdown(loaded).length >= template.length,
+        STORE_TIMEOUT_MS,
+      );
+      expect(selectMarkdown(reconnected.doc)).toBe(template);
+      expect(selectMarkdown(loaded)).toBe(template);
+      reconnected.close();
     },
     STORE_TIMEOUT_MS,
   );

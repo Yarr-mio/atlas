@@ -44,18 +44,19 @@ export class DocumentSeedService {
     this.db = db;
   }
 
-  /** fresh: 저장된 상태 없이 처음 여는 문서 */
+  /**
+   * fresh: 저장된 상태 없이 처음 여는 문서. 개발 문서 사람용 템플릿을 채웠으면 true —
+   * 부르는 쪽이 바로 저장해야 다음에 다시 불러올 때 또 채우지 않는다
+   */
   async seed(
     target: StoreTarget,
     doc: Y.Doc,
     origin: unknown,
     fresh = false,
-  ): Promise<void> {
-    if (target.documentType === DEV_DOC_DOCUMENT_TYPE && fresh) {
-      const category = await this.humanCategory(target);
-      if (category !== null) {
-        fillMarkdownTemplate(doc, category, origin);
-      }
+  ): Promise<boolean> {
+    if (target.documentType === DEV_DOC_DOCUMENT_TYPE) {
+      const category = fresh ? await this.humanCategory(target) : null;
+      return category !== null && fillMarkdownTemplate(doc, category, origin);
     }
     if (target.documentType === PlanningKind.enum.flow) {
       seedFlow(doc, origin);
@@ -66,6 +67,7 @@ export class DocumentSeedService {
     if (target.documentType === PlanningKind.enum.ia && !hasIaNodes(doc)) {
       seedIa(doc, await this.projectName(target), origin);
     }
+    return false;
   }
 
   /** 사람용 버전이면 그 문서의 카테고리(D-4 템플릿). AI용 · 공통 문서는 null */
