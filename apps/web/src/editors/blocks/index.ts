@@ -27,13 +27,13 @@ export type { OverlayBox } from '@/editors/blocks/lib/overlay-position';
 export {
   BlockCommentsProvider,
   useBlockComments,
-} from '@/editors/blocks/hooks/block-comments';
+} from '@/editors/blocks/comments';
 export type {
   BlockCommentMark,
   BlockCommentSpot,
   BlockCommentsValue,
   RowCommentMark,
-} from '@/editors/blocks/hooks/block-comments';
+} from '@/editors/blocks/comments';
 export {
   ADD_COMMENT_LABEL,
   commentCountLabel,

@@ -5,7 +5,7 @@ import { CommentToolOverlay } from '@/editors/canvas/components/CommentToolOverl
 import {
   type CanvasCommentsValue,
   useCanvasComments,
-} from '@/editors/canvas/hooks/canvas-comments';
+} from '@/editors/canvas/comments/hooks/canvas-comments';
 import { useCommentTool } from '@/editors/canvas/hooks/comment-tool';
 import { useCanvasSize } from '@/editors/canvas/hooks/use-canvas-size';
 import { useFlowPinBoxes } from '@/editors/canvas/hooks/use-flow-pin-boxes';

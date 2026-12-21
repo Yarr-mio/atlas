@@ -1,4 +1,4 @@
-import type { CanvasCommentPin } from '@/editors/canvas/hooks/canvas-comments';
+import type { CanvasCommentPin } from '@/editors/canvas/comments/hooks/canvas-comments';
 import { useLongPressDrag } from '@/editors/canvas/hooks/use-long-press-drag';
 import type { PinPoint } from '@/editors/canvas/lib/comment-pins';
 import { Avatar, cx } from '@/ui';

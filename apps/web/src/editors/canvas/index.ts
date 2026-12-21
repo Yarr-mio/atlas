@@ -109,7 +109,7 @@ export {
   type CanvasCommentsValue,
   CanvasCommentsProvider,
   useCanvasComments,
-} from '@/editors/canvas/hooks/canvas-comments';
+} from '@/editors/canvas/comments';
 export type { CanvasCommentTool } from '@/editors/canvas/hooks/comment-tool';
 export {
   COMMENT_TOOL_LABEL,
