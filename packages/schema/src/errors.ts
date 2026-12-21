@@ -37,6 +37,7 @@ export const ErrorCode = {
   VersionNotApproved: 'version.not_approved',
   InboxResolveByResponse: 'inbox.resolve_by_response',
   CommentNotPin: 'comment.not_pin',
+  CommentNotBlock: 'comment.not_block',
   TenantWorkspaceMismatch: 'tenant.workspace_mismatch',
   ServerInternal: 'server.internal',
 } as const;

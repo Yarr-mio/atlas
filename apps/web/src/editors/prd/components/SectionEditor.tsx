@@ -1,4 +1,8 @@
-import { prdSectionBody, type PrdSectionView } from '@polaris/doc-model';
+import {
+  prdSectionBody,
+  prdSectionTitle,
+  type PrdSectionView,
+} from '@polaris/doc-model';
 import { PRD_SECTIONS } from '@polaris/schema';
 import type { Node } from 'prosemirror-model';
 import { type EditorState, NodeSelection } from 'prosemirror-state';
@@ -107,7 +111,7 @@ export function SectionEditor({
     [doc, section.id],
   );
   const headingId = sectionHeadingId(section.id);
-  const title = `${section.number}. ${section.title}`;
+  const title = prdSectionTitle(section);
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">

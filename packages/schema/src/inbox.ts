@@ -61,6 +61,8 @@ export const InboxTarget = z.discriminatedUnion('type', [
     type: z.literal(InboxTargetType.Comment),
     ...InboxDocument,
     threadId: z.uuid(),
+    /** 대화를 만들 때 저장한 대상 이름(FR 행 · 절 · 요소). 없으면 null */
+    targetLabel: z.string().nullable(),
     /** 멘션한 댓글 글(멘션 표기는 `@이름`) */
     excerpt: z.string(),
   }),

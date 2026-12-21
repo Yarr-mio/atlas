@@ -92,6 +92,7 @@ function mentionItem(): InboxItem {
       documentId: store.threads[0]?.documentId ?? '',
       documentKind: 'prd',
       threadId: inbox.threadId,
+      targetLabel: null,
       excerpt: '@하늘 확인',
     },
     createdAt: new Date().toISOString(),
@@ -172,7 +173,7 @@ describe('PRD 블록 댓글 (CM-1 · CM-3 · CM-4)', () => {
     await panel.getByRole('button', { name: '해결' }).click();
     await expect.element(count).not.toBeInTheDocument();
     await expect
-      .element(panel.getByRole('heading', { name: '블록 댓글 · 0' }))
+      .element(panel.getByRole('heading', { name: '1. 개요 블록 댓글 · 0' }))
       .toBeVisible();
     await panel.getByRole('button', { name: '해결된 댓글 1개 보기' }).click();
     await expect.element(panel.getByText('범위 확인')).toBeVisible();
@@ -180,7 +181,7 @@ describe('PRD 블록 댓글 (CM-1 · CM-3 · CM-4)', () => {
     await panel.getByRole('button', { name: '다시 열기' }).click();
     await expect.element(count).toBeVisible();
     await expect
-      .element(panel.getByRole('heading', { name: '블록 댓글 · 1' }))
+      .element(panel.getByRole('heading', { name: '1. 개요 블록 댓글 · 1' }))
       .toBeVisible();
   });
 
@@ -229,6 +230,7 @@ describe('요구사항 행 댓글 (CM-1 표 행)', () => {
     await panel.getByRole('button', { name: '보내기' }).click();
 
     await expect.poll(() => store.threads[0]?.target.type).toBe('row');
+    expect(store.threads[0]?.targetLabel).toBe('FR-01');
     await expect
       .element(row.getByRole('button', { name: '댓글 1개' }))
       .toBeVisible();
@@ -273,7 +275,7 @@ describe('댓글 링크 (CM-6)', () => {
     const panel = await commentOnOverview(screen, '해결된 링크 대화');
     await panel.getByRole('button', { name: '해결' }).click();
     await expect
-      .element(panel.getByRole('heading', { name: '블록 댓글 · 0' }))
+      .element(panel.getByRole('heading', { name: '1. 개요 블록 댓글 · 0' }))
       .toBeVisible();
     await panel.getByRole('button', { name: '닫기' }).click();
     await expect.element(panel).not.toBeInTheDocument();

@@ -3,7 +3,7 @@ import { AuthModule } from '@/modules/auth/auth.module.ts';
 import { CommentController } from '@/modules/comment/comment.controller.ts';
 import { CommentEditService } from '@/modules/comment/comment-edit.service.ts';
 import { CommentEvents } from '@/modules/comment/comment-events.ts';
-import { CommentPinService } from '@/modules/comment/comment-pin.service.ts';
+import { CommentMoveService } from '@/modules/comment/comment-move.service.ts';
 import { CommentScope } from '@/modules/comment/comment-scope.ts';
 import { CommentStatusService } from '@/modules/comment/comment-status.service.ts';
 import { CommentService } from '@/modules/comment/comment.service.ts';
@@ -20,7 +20,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     CommentService,
     CommentEditService,
     CommentStatusService,
-    CommentPinService,
+    CommentMoveService,
   ],
 })
 export class CommentModule {}

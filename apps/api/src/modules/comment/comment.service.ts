@@ -77,7 +77,7 @@ export class CommentService {
   async create(
     userId: string,
     params: CommentDocumentParam,
-    { target, body }: CreateCommentThreadInput,
+    { target, targetLabel, body }: CreateCommentThreadInput,
   ): Promise<CommentThread> {
     const context = await this.scope.resolve(userId, params);
     const where = await this.targetData(context, target);
@@ -88,6 +88,7 @@ export class CommentService {
             workspaceId: context.actor.workspaceId,
             documentId: context.documentId,
             createdBy: userId,
+            targetLabel: targetLabel ?? null,
             ...where,
           },
           select: { id: true },

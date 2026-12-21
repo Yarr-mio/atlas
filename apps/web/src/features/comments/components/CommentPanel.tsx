@@ -1,5 +1,4 @@
 import {
-  type CommentTarget,
   CommentTargetType,
   type CommentThread,
   openThreadCount,
@@ -9,7 +8,10 @@ import { CommentComposer } from '@/features/comments/components/CommentComposer'
 import { CommentThreadView } from '@/features/comments/components/CommentThreadView';
 import { PanelHeader } from '@/features/comments/components/PanelHeader';
 import { ResolvedThreads } from '@/features/comments/components/ResolvedThreads';
-import { useCommentPanel } from '@/features/comments/hooks/use-comment-panel';
+import {
+  type NewThread,
+  useCommentPanel,
+} from '@/features/comments/hooks/use-comment-panel';
 import { useCopyCommentLink } from '@/features/comments/hooks/use-copy-comment-link';
 
 export const PANEL_LABEL = '블록 댓글';
@@ -68,12 +70,32 @@ function PanelThread({ thread, panel, copy }: PanelThreadProps) {
   );
 }
 
+/** 창 아래 입력(CM-3). 캔버스 핀은 Enter로 보낸다(CM-1b) */
+function PanelComposer({
+  panel,
+  enterSends,
+}: {
+  panel: ReturnType<typeof useCommentPanel>;
+  enterSends: boolean;
+}) {
+  return (
+    <div className="border-t border-border-subtle p-3">
+      <CommentComposer
+        members={panel.candidates}
+        busy={panel.actions.busy}
+        enterSends={enterSends}
+        onSubmit={panel.send}
+      />
+    </div>
+  );
+}
+
 export interface CommentPanelProps {
   docRef: CommentDocRef;
   /** 이 블록의 대화(해결 포함) */
   threads: readonly CommentThread[];
-  /** 미해결 대화가 없을 때 새 대화를 다는 곳 */
-  newTarget: CommentTarget;
+  /** 미해결 대화가 없을 때 새 대화를 다는 곳 · 대상 이름(FR 행 · 절 · 요소, 창 제목에도 보인다) */
+  newThread: NewThread;
   hasNext: boolean;
   onNext: () => void;
   onClose: () => void;
@@ -87,17 +109,17 @@ export interface CommentPanelProps {
 export function CommentPanel({
   docRef,
   threads,
-  newTarget,
+  newThread,
   hasNext,
   onNext,
   onClose,
   onCreated,
   linkedId = null,
 }: CommentPanelProps) {
-  const panel = useCommentPanel(docRef, threads, newTarget, onCreated);
+  const panel = useCommentPanel(docRef, threads, newThread, onCreated);
   const copy = useCopyCommentLink(docRef);
   const { actions, linkTarget } = panel;
-  const pin = newTarget.type === CommentTargetType.Pin;
+  const pin = newThread.target.type === CommentTargetType.Pin;
   const label = pin ? PIN_PANEL_LABEL : PANEL_LABEL;
   const onResolve = () => void actions.resolve(panel.open.map(({ id }) => id));
   const view = (thread: CommentThread) => (
@@ -111,6 +133,7 @@ export function CommentPanel({
       className="flex w-90 flex-col rounded-card border border-border-subtle bg-surface text-left shadow-popover"
     >
       <PanelHeader
+        target={newThread.label}
         title={panelTitle(label, openThreadCount(threads))}
         canResolve={panel.open.length > 0 && !actions.busy}
         onResolve={onResolve}
@@ -130,14 +153,7 @@ export function CommentPanel({
         />
         <PanelNotices copied={copy.copied} error={actions.message} />
       </div>
-      <div className="border-t border-border-subtle p-3">
-        <CommentComposer
-          members={panel.candidates}
-          busy={actions.busy}
-          enterSends={pin}
-          onSubmit={panel.send}
-        />
-      </div>
+      <PanelComposer panel={panel} enterSends={pin} />
     </section>
   );
 }

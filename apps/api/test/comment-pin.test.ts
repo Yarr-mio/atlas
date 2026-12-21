@@ -47,11 +47,14 @@ describe('캔버스 댓글 핀 (CM-1b · CM+1)', () => {
     const res = await c.call(
       haneul,
       `/${thread.id}/pin`,
-      { pin: moved },
+      { pin: moved, targetLabel: '로그인 버튼' },
       'PATCH',
     );
     expect(res.status).toBe(NO_CONTENT);
-    expect((await c.threads(writer))[0]?.target).toEqual(moved);
+    expect((await c.threads(writer))[0]).toMatchObject({
+      target: moved,
+      targetLabel: '로그인 버튼',
+    });
   });
 
   it('블록 댓글은 핀으로 옮길 수 없고(409), 없는 대화 · 다른 팀은 404', async () => {

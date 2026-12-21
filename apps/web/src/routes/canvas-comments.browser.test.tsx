@@ -89,11 +89,16 @@ const TOOL = 'canvas-comment-tool';
 /** 캔버스 왼쪽 위 빈 자리(노드 · 막대에 가리지 않는 곳, 캔버스 기준 px) */
 const EMPTY_SPOT = { x: 40, y: 120 };
 
+/** label: 핀 대상 이름(창 제목 · 저장 칸, W10 결정 3+). 흐름은 첫 단계의 기본 이름 */
 const KINDS = [
-  { kind: 'ia', path: `${PROJECT}/ia` },
-  { kind: 'policy', path: `${PROJECT}/policy` },
-  { kind: 'flow', path: `${PROJECT}/flow` },
-  { kind: 'screens', path: `${PROJECT}/screens?view=canvas` },
+  { kind: 'ia', path: `${PROJECT}/ia`, label: '홈' },
+  { kind: 'policy', path: `${PROJECT}/policy`, label: '회원' },
+  { kind: 'flow', path: `${PROJECT}/flow`, label: null },
+  {
+    kind: 'screens',
+    path: `${PROJECT}/screens?view=canvas`,
+    label: '저장 버튼',
+  },
 ] as const;
 
 let store: FakeComments;
@@ -143,8 +148,10 @@ async function addPin(screen: Locator, id: string, text: string) {
   await panel.getByRole('textbox', { name: '댓글 입력' }).fill(text);
   await userEvent.keyboard('{Enter}');
   await expect.poll(() => store.threads.length).toBe(1);
+  const label = store.threads[0]?.targetLabel ?? '';
+  expect(label).not.toBe('');
   await expect
-    .element(panel.getByRole('heading', { name: `${PANEL} · 1` }))
+    .element(panel.getByRole('heading', { name: `${label} ${PANEL} · 1` }))
     .toBeVisible();
   await expect.element(panel.getByText(text)).toBeVisible();
   return panel;
@@ -168,13 +175,16 @@ describe('캔버스 댓글 핀 (CM-1b · AC-PE-23 핀)', () => {
 
   it.each(KINDS)(
     '$kind: 댓글 도구로 요소를 눌러 핀을 달고, 핀을 누르면 창이 열린다',
-    async ({ kind, path }) => {
+    async ({ kind, path, label }) => {
       const { screen, id } = await openKind(path, kind);
       const panel = await addPin(screen, id, `${kind} 확인`);
       expect(store.threads[0]?.target).toMatchObject({
         type: 'pin',
         itemKey: id,
       });
+      if (label) {
+        expect(store.threads[0]?.targetLabel).toBe(label);
+      }
       await panel.getByRole('button', { name: '닫기' }).click();
       await expect.element(panel).not.toBeInTheDocument();
 
