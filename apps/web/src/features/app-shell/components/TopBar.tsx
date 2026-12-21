@@ -1,10 +1,11 @@
-import { Bell, ChevronDown, Kanban } from 'lucide-react';
+import { ChevronDown, Kanban } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ProjectMenu } from '@/features/app-shell/components/ProjectMenu';
 import type { ShellScope } from '@/features/app-shell/lib/shell-scope';
+import { InboxBell } from '@/features/inbox';
 import { useBreadcrumb } from '@/features/app-shell/hooks/use-breadcrumb';
 import { useSwitcherLabel } from '@/features/app-shell/hooks/use-switcher-label';
-import { Button, IconButton } from '@/ui';
+import { Button } from '@/ui';
 
 function Breadcrumb() {
   const crumbs = useBreadcrumb();
@@ -22,11 +23,12 @@ function Breadcrumb() {
   );
 }
 
-/** 이슈 메뉴(웨이브 13) · 종(웨이브 10)은 자리만 둔다. 검색 입구는 라우트가 넣고, 접속자는 문서 화면이 TopBarPresence로 채운다 */
+/** 이슈 메뉴(웨이브 13)는 자리만 둔다. 검색 입구는 라우트가 넣고, 종은 팀 안에서만, 접속자는 문서 화면이 TopBarPresence로 채운다 */
 function TopBarActions({
+  ws,
   presenceSlotRef,
   search,
-}: Pick<TopBarProps, 'presenceSlotRef' | 'search'>) {
+}: Pick<TopBarProps, 'presenceSlotRef' | 'search'> & { ws?: string }) {
   return (
     <>
       <Button
@@ -39,13 +41,7 @@ function TopBarActions({
         이슈
       </Button>
       {search}
-      <IconButton
-        variant="ghost"
-        size="sm"
-        disabled
-        label="나에게 온 요청"
-        icon={<Bell />}
-      />
+      {ws && <InboxBell ws={ws} />}
       <div ref={presenceSlotRef} className="flex" />
     </>
   );
@@ -73,7 +69,11 @@ export function TopBar({ scope, presenceSlotRef, search }: TopBarProps) {
         />
       )}
       <Breadcrumb />
-      <TopBarActions presenceSlotRef={presenceSlotRef} search={search} />
+      <TopBarActions
+        ws={scope.ws}
+        presenceSlotRef={presenceSlotRef}
+        search={search}
+      />
     </header>
   );
 }

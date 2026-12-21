@@ -22,6 +22,11 @@ describe('기획 문서 주소 search (0절 · SP-11)', () => {
     expect(parsePlanningSearch({ anchor: 7 })).toEqual({});
   });
 
+  it('버전 목록 바로 열기는 true만 읽는다 (C17 → C13)', () => {
+    expect(parsePlanningSearch({ versions: true })).toEqual({ versions: true });
+    expect(parsePlanningSearch({ versions: 'true' })).toEqual({});
+  });
+
   it('흐름 단계에서 열 주소는 디자인 캔버스 + 그 노드다', () => {
     expect(parsePlanningSearch({ ...linkedSpecSearch(NODE) })).toEqual({
       view: 'canvas',
