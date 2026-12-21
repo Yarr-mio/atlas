@@ -1,8 +1,7 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   type CreateVersionTagInput,
   type DocumentVersionParam,
-  ErrorCode,
   type UpdateVersionNoteInput,
   type VersionCompare,
   type VersionCompareQuery,
@@ -11,15 +10,16 @@ import {
   type VersionStatus,
 } from '@polaris/schema';
 import { compareVersions } from '@polaris/doc-model';
-import { AppError } from '@/common/errors/app-error.ts';
-import type { DocumentType } from '@/infra/prisma/index.ts';
+import { canApprove } from '@polaris/policy';
 import {
   documentVersionTagged,
   documentVersionUpdated,
   RealtimeBus,
 } from '@/infra/realtime/index.ts';
+import { PlanningApproverService } from '@/modules/project/planning-approver.service.ts';
 import { readCompareEnd } from '@/modules/version/compare-end.ts';
 import {
+  assertVersioned,
   VERSION_JUDGE,
   type VersionJudge,
 } from '@/modules/version/version-judge.ts';
@@ -28,11 +28,9 @@ import {
   VERSION_ROW_SELECT,
   versionItems,
 } from '@/modules/version/version-list.ts';
-import { versionStatus } from '@/modules/version/version-status.ts';
+import { documentVersionStatus } from '@/modules/version/version-status.ts';
 import { writeNote } from '@/modules/version/write-note.ts';
 import { writeTag } from '@/modules/version/write-tag.ts';
-
-const DOCUMENT_UNSUPPORTED = '버전은 기획 문서에만 달 수 있습니다.';
 
 /** 기획 문서 버전 태그(저장 L3 · CD-11 ~ CD-15 · CD-26 · CD-28): 상태 묻기 · 목록 · 비교 · 태그 달기 · 변경 노트 수정 */
 @Injectable()
@@ -40,15 +38,18 @@ export class VersionService {
   private readonly scope: VersionScope;
   private readonly bus: RealtimeBus;
   private readonly judge: VersionJudge;
+  private readonly approvers: PlanningApproverService;
 
   constructor(
     @Inject(VersionScope) scope: VersionScope,
     @Inject(RealtimeBus) bus: RealtimeBus,
     @Inject(VERSION_JUDGE) judge: VersionJudge,
+    @Inject(PlanningApproverService) approvers: PlanningApproverService,
   ) {
     this.scope = scope;
     this.bus = bus;
     this.judge = judge;
+    this.approvers = approvers;
   }
 
   async status(
@@ -56,24 +57,29 @@ export class VersionService {
     params: DocumentVersionParam,
   ): Promise<VersionStatus> {
     const { document } = await this.scope.resolve(userId, params);
-    return versionStatus({
-      labels: document.versions.map((version) => version.label),
-      current: document.currentVersion,
-      contentHash: document.content?.contentHash ?? null,
-      saved: document.content !== null,
-    });
+    return documentVersionStatus(document);
   }
 
   async list(
     userId: string,
     params: DocumentVersionParam,
   ): Promise<VersionList> {
-    const { tenant, document } = await this.scope.resolve(userId, params);
+    const { actor, project, tenant, document } = await this.scope.resolve(
+      userId,
+      params,
+    );
     const rows = await tenant.documentVersion.findMany({
       where: { documentId: document.id },
       select: VERSION_ROW_SELECT,
     });
-    return { items: versionItems(rows, document.currentVersionId) };
+    const approverIds = await this.approvers.approverIds(tenant, project.id);
+    return {
+      items: versionItems(rows, document.currentVersionId),
+      canApprove: canApprove(actor, {
+        workspaceId: project.workspaceId,
+        approverIds,
+      }),
+    };
   }
 
   /** 태그 ↔ 태그 · 태그 ↔ 지금 비교(C15-2 · CD-28): 두 상태를 JSON으로 바꿔 anchor 단위로 견준다 */
@@ -83,7 +89,7 @@ export class VersionService {
     { from, to }: VersionCompareQuery,
   ): Promise<VersionCompare> {
     const { tenant, document } = await this.scope.resolve(userId, params);
-    this.assertVersioned(document);
+    assertVersioned(this.judge, document);
     const target = { id: document.id, type: document.type };
     const [before, after] = await Promise.all([
       readCompareEnd(tenant, target, from),
@@ -131,7 +137,7 @@ export class VersionService {
       params,
       'version.tag',
     );
-    this.assertVersioned(document);
+    assertVersioned(this.judge, document);
     const target = {
       workspaceId: actor.workspaceId,
       documentId: document.id,
@@ -146,15 +152,5 @@ export class VersionService {
       documentVersionTagged(project.id, document.id, written.versionId),
     );
     return written.status;
-  }
-
-  private assertVersioned(document: { id: string; type: DocumentType }) {
-    if (!this.judge(document)) {
-      throw new AppError(
-        ErrorCode.VersionDocumentUnsupported,
-        HttpStatus.BAD_REQUEST,
-        DOCUMENT_UNSUPPORTED,
-      );
-    }
   }
 }

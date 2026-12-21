@@ -8,6 +8,7 @@ import {
   type DocumentStoreSteps,
 } from '@/modules/document/document-store-steps.ts';
 import { DocumentStoreService } from '@/modules/document/document-store.service.ts';
+import { LiveDocuments } from '@/modules/document/live-documents.ts';
 import { HistoryModule } from '@/modules/history/history.module.ts';
 import { HistoryStep } from '@/modules/history/history.step.ts';
 import { ProjectionModule } from '@/modules/projection/projection.module.ts';
@@ -20,6 +21,7 @@ import { ProjectionStep } from '@/modules/projection/projection.step.ts';
     DocumentContentService,
     DocumentSeedService,
     DocumentStoreService,
+    LiveDocuments,
     {
       provide: DOCUMENT_STORE_STEPS,
       useFactory: (
@@ -37,6 +39,7 @@ import { ProjectionStep } from '@/modules/projection/projection.step.ts';
     DocumentContentService,
     DocumentSeedService,
     DocumentStoreService,
+    LiveDocuments,
   ],
 })
 export class DocumentModule {}

@@ -3,6 +3,7 @@ import { ProjectParam } from './project.ts';
 import { VersionLabel } from './version-label.ts';
 
 export const VERSION_NOTE_MAX_LENGTH = 2000;
+export const REVOKE_REASON_MAX_LENGTH = 1000;
 
 const VersionNote = z.string().trim().max(VERSION_NOTE_MAX_LENGTH);
 
@@ -40,6 +41,8 @@ export const VersionStatus = z.object({
   maxLabel: VersionLabel.nullable(),
   /** 문서 내용이 한 번이라도 저장됐는지. 아니면 태그를 달 수 없다 */
   saved: z.boolean(),
+  /** 현재 버전이 승인됐는지(CD-30 머리 배지). 태그가 없으면 false */
+  currentApproved: z.boolean(),
 });
 export type VersionStatus = z.infer<typeof VersionStatus>;
 
@@ -48,7 +51,22 @@ const VersionPerson = z.object({
   name: z.string(),
 });
 
-/** 버전 목록 한 행(CD-28). 승인 배지(W09-05) · 확인 n/m(W12)은 아직 없다 */
+/** 버전의 가장 최근 승인 기록(CD-32 · CD-33). 취소됐으면 revoked*가 채워져 있다 */
+export const VersionApproval = z.object({
+  approvedBy: VersionPerson,
+  approvedAt: z.iso.datetime(),
+  revokedBy: VersionPerson.nullable(),
+  revokedAt: z.iso.datetime().nullable(),
+  revokeReason: z.string().nullable(),
+});
+export type VersionApproval = z.infer<typeof VersionApproval>;
+
+/** 취소되지 않은 승인이 있으면 `승인됨`(CD-30) */
+export function isApproved(approval: VersionApproval | null): boolean {
+  return approval !== null && approval.revokedAt === null;
+}
+
+/** 버전 목록 한 행(CD-28). 확인 n/m(W12)은 아직 없다 */
 export const VersionItem = z.object({
   id: z.uuid(),
   label: VersionLabel,
@@ -61,12 +79,16 @@ export const VersionItem = z.object({
   /** 변경 노트를 고친 사람 · 시각(CD-26). 고친 적 없으면 null */
   noteEditedBy: VersionPerson.nullable(),
   noteEditedAt: z.iso.datetime().nullable(),
+  /** 가장 최근 승인 기록. 승인된 적 없으면 null */
+  approval: VersionApproval.nullable(),
 });
 export type VersionItem = z.infer<typeof VersionItem>;
 
 /** 버전 목록: 번호 내림차순(최신 번호가 위, CD-28) */
 export const VersionList = z.object({
   items: z.array(VersionItem),
+  /** 보는 사람이 이 프로젝트의 기획 문서 승인자인지(AC-CD-16 `승인` 버튼) */
+  canApprove: z.boolean(),
 });
 export type VersionList = z.infer<typeof VersionList>;
 
@@ -79,3 +101,19 @@ export const UpdateVersionNoteInput = z.strictObject({
   changeReason: VersionNote,
 });
 export type UpdateVersionNoteInput = z.infer<typeof UpdateVersionNoteInput>;
+
+export const RESTORE_REASON_MAX_LENGTH = 200;
+
+/** 버전 복원(CD-16 · CD-18): 복원 사유 한 줄은 선택이다 */
+export const RestoreVersionInput = z.strictObject({
+  reason: z.string().trim().max(RESTORE_REASON_MAX_LENGTH).optional(),
+});
+export type RestoreVersionInput = z.infer<typeof RestoreVersionInput>;
+
+/** 승인 취소(CD-33): 이유 필수 */
+export const RevokeVersionApprovalInput = z.object({
+  reason: z.string().trim().min(1).max(REVOKE_REASON_MAX_LENGTH),
+});
+export type RevokeVersionApprovalInput = z.infer<
+  typeof RevokeVersionApprovalInput
+>;

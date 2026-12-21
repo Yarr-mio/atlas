@@ -12,7 +12,13 @@ const DOCUMENT_SELECT = {
   id: true,
   type: true,
   currentVersionId: true,
-  currentVersion: { select: { label: true, contentHash: true } },
+  currentVersion: {
+    select: {
+      label: true,
+      contentHash: true,
+      approvals: { where: { revokedAt: null }, select: { id: true } },
+    },
+  },
   content: { select: { contentHash: true } },
   versions: { select: { label: true } },
 } as const;

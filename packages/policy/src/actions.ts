@@ -1,7 +1,7 @@
 export const ROLES = ['owner', 'admin', 'member'] as const;
 export type Role = (typeof ROLES)[number];
 
-/** 지금까지 웨이브에서 쓰는 액션만. 이슈 · 버전 복원 · 승인 액션은 해당 웨이브에서 추가한다 */
+/** 지금까지 웨이브에서 쓰는 역할 액션만. 이슈 액션은 해당 웨이브에서 추가한다. 승인(version.approve)은 역할이 아니라 approve.ts */
 export const ACTIONS = [
   'project.create',
   'project.manage',
@@ -9,6 +9,7 @@ export const ACTIONS = [
   'document.trash',
   'document.restore',
   'version.tag',
+  'version.restore',
   'trash.purge',
   'member.invite',
   'member.role',
@@ -27,6 +28,7 @@ const MEMBER_ACTIONS: readonly Action[] = [
   'document.trash',
   'document.restore',
   'version.tag',
+  'version.restore',
 ];
 
 const ADMIN_ACTIONS: readonly Action[] = [

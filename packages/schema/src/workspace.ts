@@ -186,6 +186,11 @@ export const AuditAction = {
   TrashPurge: 'trash.purge',
   /** 30일 정리. 사람이 아니라 actor가 없다(B-7 "시스템") */
   TrashExpire: 'trash.expire',
+  VersionRestore: 'version.restore',
+  PlanningApproverAdd: 'project.planning_approver_add',
+  PlanningApproverRemove: 'project.planning_approver_remove',
+  VersionApprove: 'version.approve',
+  VersionApprovalRevoke: 'version.approval_revoke',
 } as const;
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
 

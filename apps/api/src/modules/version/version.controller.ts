@@ -21,20 +21,27 @@ import type { ActiveSession } from '@/modules/auth/session.service.ts';
 import {
   CreateVersionTagDto,
   DocumentVersionParamDto,
+  RestoreVersionDto,
   UpdateVersionNoteDto,
   VersionCompareQueryDto,
   VersionParamDto,
 } from '@/modules/version/dto.ts';
+import { VersionRestoreService } from '@/modules/version/version-restore.service.ts';
 import { VersionService } from '@/modules/version/version.service.ts';
 
-/** 기획 문서 버전 상태 · 목록 · 비교 · 태그 달기 · 변경 노트 수정(CD-11 ~ CD-15 · CD-26 · CD-28) */
+/** 기획 문서 버전 상태 · 목록 · 비교 · 태그 달기 · 복원 · 변경 노트 수정(CD-11 ~ CD-16 · CD-26 · CD-28) */
 @Controller('workspaces/:ws/projects/:projectKey/documents/:documentId')
 @UseGuards(SessionGuard)
 export class VersionController {
   private readonly versions: VersionService;
+  private readonly restores: VersionRestoreService;
 
-  constructor(@Inject(VersionService) versions: VersionService) {
+  constructor(
+    @Inject(VersionService) versions: VersionService,
+    @Inject(VersionRestoreService) restores: VersionRestoreService,
+  ) {
     this.versions = versions;
+    this.restores = restores;
   }
 
   @Get('version-status')
@@ -79,5 +86,15 @@ export class VersionController {
     @Body() body: CreateVersionTagDto,
   ): Promise<VersionStatus> {
     return this.versions.tag(session.userId, params, body);
+  }
+
+  @Post('versions/:versionId/restore')
+  @HttpCode(HttpStatus.OK)
+  restore(
+    @CurrentSession() session: ActiveSession,
+    @Param() params: VersionParamDto,
+    @Body() body: RestoreVersionDto,
+  ): Promise<VersionStatus> {
+    return this.restores.restore(session.userId, params, body);
   }
 }

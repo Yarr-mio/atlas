@@ -16,6 +16,7 @@ const UNTAGGED: VersionStatus = {
   tagged: false,
   maxLabel: null,
   saved: true,
+  currentApproved: false,
 };
 const TAGGED: VersionStatus = {
   currentLabel: '1.1.0',
@@ -23,6 +24,7 @@ const TAGGED: VersionStatus = {
   tagged: true,
   maxLabel: '1.1.0',
   saved: true,
+  currentApproved: false,
 };
 const SUMMARY_TEXT = 'FR-02 추가';
 const NOTES = { changeSummary: SUMMARY_TEXT, changeReason: '가입 흐름 보완' };

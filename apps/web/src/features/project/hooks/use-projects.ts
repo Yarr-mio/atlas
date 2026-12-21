@@ -21,6 +21,14 @@ export function useProject(ws: string, key: string) {
   });
 }
 
+/** 기획 문서 승인자(F08 · CD-31) */
+export function usePlanningApprovers(ws: string, key: string) {
+  return useQuery({
+    queryKey: wsKeys.approvers(ws, key),
+    queryFn: async () => (await projectApi.approvers(ws, key)).items,
+  });
+}
+
 /** 사이드바 기획 목록 (명세 C-2) */
 export function usePlanningDocuments(ws: string, key: string) {
   return useQuery({
