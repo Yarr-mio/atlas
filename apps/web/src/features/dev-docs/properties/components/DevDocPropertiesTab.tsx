@@ -3,7 +3,7 @@ import {
   DevDocStatus,
   type DevDocProperties,
 } from '@polaris/schema';
-import { PanelRightClose, PanelRightOpen, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { type KeyboardEvent, useState } from 'react';
 import { AssigneeEditor } from '@/features/dev-docs/assignees';
 import { DEV_DOC_STATUS_LABEL } from '@/features/dev-docs/lib/status';
@@ -32,13 +32,13 @@ const STATUS_OPTIONS = [
   })),
 ] as const;
 
-export interface DevDocPropertiesPanelProps {
+export interface DevDocPropertiesProps {
   ws: string;
   projectKey: string;
   devDocId: string;
 }
 
-type Target = DevDocPropertiesPanelProps;
+type Target = DevDocPropertiesProps;
 
 function TagEditor({
   tags,
@@ -168,39 +168,10 @@ function PanelBody({
   );
 }
 
-/** D01 오른쪽 속성 패널(IA-1 3열, 접기 가능): 시스템 속성 · 상태 · 태그 · 담당 */
-export function DevDocPropertiesPanel(target: DevDocPropertiesPanelProps) {
-  const [open, setOpen] = useState(true);
+/** D01 오른쪽 패널 `속성` 탭: 시스템 속성 · 상태 · 태그 · 담당 */
+export function DevDocPropertiesTab(target: DevDocPropertiesProps) {
   const { data: properties } = useDevDocProperties(target);
-  if (!open) {
-    return (
-      <div className="shrink-0 border-border-subtle p-2 lg:border-l">
-        <IconButton
-          label="속성 열기"
-          icon={<PanelRightOpen aria-hidden />}
-          variant="ghost"
-          size="sm"
-          onClick={() => setOpen(true)}
-        />
-      </div>
-    );
-  }
-  return (
-    <aside
-      aria-label="속성"
-      className="flex shrink-0 flex-col border-border-subtle bg-surface lg:w-80 lg:border-l max-lg:border-t"
-    >
-      <header className="flex items-center gap-2 border-b border-border-subtle px-4 py-3">
-        <h2 className="flex-1 text-h3 font-semibold">속성</h2>
-        <IconButton
-          label="속성 접기"
-          icon={<PanelRightClose aria-hidden />}
-          variant="ghost"
-          size="sm"
-          onClick={() => setOpen(false)}
-        />
-      </header>
-      {properties && <PanelBody target={target} properties={properties} />}
-    </aside>
-  );
+  return properties ? (
+    <PanelBody target={target} properties={properties} />
+  ) : null;
 }

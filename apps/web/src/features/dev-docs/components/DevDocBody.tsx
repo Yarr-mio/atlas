@@ -11,10 +11,17 @@ import {
 export interface DevDocBodyProps {
   /** 본문 편집기는 head.documents.human · agent(document id)로 연다 */
   head: DevDocHead;
+  /** 오른쪽 패널 `댓글` 탭 자리(본문 댓글이 그 안에 그린다, W11-07) */
+  commentsHost: HTMLElement | null;
+  onRevealComments: () => void;
 }
 
 /** 문서 본문: [사람용 | AI용] 토글 + 그 버전의 Markdown 편집기(이 파일은 지연 로딩 묶음에만 들어간다) */
-export function DevDocBody({ head }: DevDocBodyProps) {
+export function DevDocBody({
+  head,
+  commentsHost,
+  onRevealComments,
+}: DevDocBodyProps) {
   const [variant, setVariant] = useState<BodyVariant>(DEFAULT_BODY_VARIANT);
   const documentId = head.documents[variant];
   return (
@@ -29,6 +36,11 @@ export function DevDocBody({ head }: DevDocBodyProps) {
           documentId={documentId}
           variant={variant}
           category={head.category}
+          comments={{
+            title: head.title,
+            host: commentsHost,
+            onReveal: onRevealComments,
+          }}
         />
       ) : (
         <p className="text-body-sm text-text-tertiary">

@@ -83,10 +83,18 @@ export const commentApi = {
       method: 'PATCH',
       body: JSON.stringify({ pin, ...labelField(targetLabel) }),
     }),
-  moveBlock: (ref: CommentDocRef, threadId: string, position: string) =>
+  /** 블록 · 글 범위 대화의 위치 고치기. 글 범위는 끝(end)도 */
+  moveBlock: (
+    ref: CommentDocRef,
+    threadId: string,
+    position: string,
+    end?: string,
+  ) =>
     apiRequest(`${threadPath(ref, threadId)}/position`, NoContent, {
       method: 'PATCH',
-      body: JSON.stringify({ position }),
+      body: JSON.stringify(
+        end === undefined ? { position } : { position, end },
+      ),
     }),
   reopen: (ref: CommentDocRef, threadId: string) =>
     apiRequest(`${threadPath(ref, threadId)}/reopen`, NoContent, post()),

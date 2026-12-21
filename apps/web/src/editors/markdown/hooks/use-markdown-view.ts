@@ -1,4 +1,4 @@
-import { EditorState } from '@codemirror/state';
+import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { type RefObject, useEffect } from 'react';
 import {
@@ -13,6 +13,8 @@ import {
 export function useMarkdownView(
   host: RefObject<HTMLElement | null>,
   { text, undoOrigin, remoteHold, label, readOnly }: MarkdownEditorSetup,
+  /** 편집기 밖 기능이 더하는 확장(본문 댓글). 바뀌면 화면을 다시 만든다 */
+  extra: Extension = [],
 ): void {
   useEffect(() => {
     const parent = host.current;
@@ -23,15 +25,18 @@ export function useMarkdownView(
       parent,
       state: EditorState.create({
         doc: text.toJSON(),
-        extensions: markdownExtensions({
-          text,
-          undoOrigin,
-          remoteHold,
-          label,
-          readOnly,
-        }),
+        extensions: [
+          markdownExtensions({
+            text,
+            undoOrigin,
+            remoteHold,
+            label,
+            readOnly,
+          }),
+          extra,
+        ],
       }),
     });
     return () => created.destroy();
-  }, [host, text, undoOrigin, remoteHold, label, readOnly]);
+  }, [host, text, undoOrigin, remoteHold, label, readOnly, extra]);
 }

@@ -1,2 +1,2 @@
-export { DevDocPropertiesPanel } from '@/features/dev-docs/properties/components/DevDocPropertiesPanel';
-export type { DevDocPropertiesPanelProps } from '@/features/dev-docs/properties/components/DevDocPropertiesPanel';
+export { DevDocPropertiesTab } from '@/features/dev-docs/properties/components/DevDocPropertiesTab';
+export type { DevDocPropertiesProps } from '@/features/dev-docs/properties/components/DevDocPropertiesTab';

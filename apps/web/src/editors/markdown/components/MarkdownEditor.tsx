@@ -1,6 +1,7 @@
 import { markdownTextOf } from '@polaris/doc-model';
 import { useMemo, useRef } from 'react';
 import type * as Y from 'yjs';
+import { useCommentRanges } from '@/editors/markdown/hooks/use-comment-ranges';
 import { useMarkdownView } from '@/editors/markdown/hooks/use-markdown-view';
 import type { RemoteHold } from '@/shared/collab';
 import type { UndoOrigin } from '@/shared/undo';
@@ -18,7 +19,7 @@ export interface MarkdownEditorProps {
   readOnly?: boolean;
 }
 
-/** Markdown 개발 문서 편집기: CodeMirror 6 + 실시간 미리보기 + 공동 편집 */
+/** Markdown 개발 문서 편집기: CodeMirror 6 + 실시간 미리보기 + 공동 편집 + 본문 댓글 강조(W11-07) */
 export function MarkdownEditor({
   doc,
   undoOrigin,
@@ -28,6 +29,11 @@ export function MarkdownEditor({
 }: MarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const text = useMemo(() => markdownTextOf(doc), [doc]);
-  useMarkdownView(host, { text, undoOrigin, remoteHold, label, readOnly });
+  const comments = useCommentRanges(doc, text);
+  useMarkdownView(
+    host,
+    { text, undoOrigin, remoteHold, label, readOnly },
+    comments,
+  );
   return <div ref={host} className="markdown-editor" />;
 }

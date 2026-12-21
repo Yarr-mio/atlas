@@ -37,7 +37,13 @@ function shown(editor: Locator): string {
 
 describe('개발 문서 본문(D-9)', () => {
   it('기본은 사람용이고, AI용이 없으면 AI용 탭에 안내만 보인다', async () => {
-    const screen = await render(<DevDocBody head={head(null)} />);
+    const screen = await render(
+      <DevDocBody
+        head={head(null)}
+        commentsHost={null}
+        onRevealComments={() => undefined}
+      />,
+    );
     const human = screen.getByRole('button', { name: '사람용' });
     await expect.element(human).toHaveAttribute('aria-pressed', 'true');
     await expect

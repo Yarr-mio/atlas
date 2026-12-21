@@ -9,7 +9,12 @@ import {
   useForgetProject,
   useTeamName,
 } from '@/features/app-shell';
-import { DevDocPage, DevDocsHome, NewDevDocDialog } from '@/features/dev-docs';
+import {
+  DevDocPage,
+  DevDocsHome,
+  NewDevDocDialog,
+  parseDevDocSearch,
+} from '@/features/dev-docs';
 import {
   ConnectionNotices,
   PresenceAvatars,
@@ -162,6 +167,7 @@ function DevDocRoute() {
 export const devDocRoute = createRoute({
   getParentRoute: () => devDocsRoute,
   path: '$devDocId',
+  validateSearch: parseDevDocSearch,
   component: DevDocRoute,
 });
 

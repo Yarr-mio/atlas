@@ -22,3 +22,16 @@ export function devDocLink(params: DevDocsParams, devDocId: string): LinkProps {
     params: { ...params, devDocId },
   };
 }
+
+/** 문서 하나의 주소 search: 댓글 링크 · 받은함 멘션 `?thread=<대화 id>`(CM-6, W11-07) */
+export interface DevDocSearch {
+  thread?: string;
+}
+
+/** 모르는 값 · 빈 값은 뺀다 */
+export function parseDevDocSearch(
+  search: Record<string, unknown>,
+): DevDocSearch {
+  const thread = search['thread'];
+  return typeof thread === 'string' && thread !== '' ? { thread } : {};
+}

@@ -5,7 +5,8 @@ import {
   useDevDocHead,
   useRepositories,
 } from '@/features/dev-docs/hooks/use-dev-docs';
-import { DevDocPropertiesPanel } from '@/features/dev-docs/properties';
+import { DevDocSidePanel } from '@/features/dev-docs/components/DevDocSidePanel';
+import { useSidePanel } from '@/features/dev-docs/hooks/use-side-panel';
 
 export interface DevDocScreenProps {
   ws: string;
@@ -19,6 +20,8 @@ const LOAD_FAILED = '문서를 불러오지 못했습니다.';
 export function DevDocScreen({ ws, projectKey, devDocId }: DevDocScreenProps) {
   const { data: head, error } = useDevDocHead(ws, projectKey, devDocId);
   const { data: repositories } = useRepositories(ws, projectKey);
+  const { panel, commentsHost, setCommentsHost, revealComments } =
+    useSidePanel();
   if (error) {
     return (
       <p role="alert" className="p-8 text-body-sm text-text-danger">
@@ -36,8 +39,14 @@ export function DevDocScreen({ ws, projectKey, devDocId }: DevDocScreenProps) {
         split={showsRepositorySplit(repositories?.items.length ?? 0)}
       />
       <div className="flex min-h-0 flex-1 max-lg:flex-col">
-        <DevDocBody head={head} />
-        <DevDocPropertiesPanel
+        <DevDocBody
+          head={head}
+          commentsHost={commentsHost}
+          onRevealComments={revealComments}
+        />
+        <DevDocSidePanel
+          panel={panel}
+          commentsRef={setCommentsHost}
           ws={ws}
           projectKey={projectKey}
           devDocId={devDocId}
