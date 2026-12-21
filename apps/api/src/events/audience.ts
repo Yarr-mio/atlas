@@ -25,6 +25,8 @@ const AUDIENCE: Record<SseEntity, Audience> = {
   [SseEntity.enum.qa_case]: Audience.Team,
   [SseEntity.enum.inbox_item]: Audience.Self,
   [SseEntity.enum.comment]: Audience.Team,
+  [SseEntity.enum.project_repository]: Audience.Team,
+  [SseEntity.enum.dev_doc]: Audience.Team,
 };
 
 /** 스트림을 연 사람 (그 팀의 역할 포함) */

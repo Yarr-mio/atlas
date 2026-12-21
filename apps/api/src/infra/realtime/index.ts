@@ -12,10 +12,12 @@ export { RealtimeModule } from '@/infra/realtime/realtime.module.ts';
 export {
   auditLogAdded,
   commentChanged,
+  devDocChanged,
   documentVersionTagged,
   documentVersionUpdated,
   inboxItemChanged,
   planningApproverChanged,
+  projectRepositoryChanged,
   projectionUpdated,
   qaCaseChanged,
   versionApprovalChanged,

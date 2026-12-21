@@ -1,23 +1,31 @@
+import type { CommentThread } from '@polaris/schema';
 import type { ReactNode } from 'react';
-import { BlockCommentsProvider } from '@/editors/blocks';
-import { CanvasCommentsProvider } from '@/editors/canvas';
+import type * as Y from 'yjs';
+import { BlockCommentsProvider } from '@/editors/blocks/comments';
+import { CanvasCommentsProvider } from '@/editors/canvas/comments';
 import { CommentPanel } from '@/features/comments/components/CommentPanel';
+import { useBlockPositionSync } from '@/features/comments/hooks/use-block-position-sync';
 import { useCommentContexts } from '@/features/comments/hooks/use-comment-contexts';
 import { useCommentDocRef } from '@/features/comments/hooks/use-comment-doc-ref';
 import { useCommentFocus } from '@/features/comments/hooks/use-comment-focus';
 import { useDocumentComments } from '@/features/comments/hooks/use-document-comments';
+import { useVisibleComments } from '@/features/comments/hooks/use-visible-comments';
 import {
   focusOf,
   newThreadTarget,
   nextOpenThread,
   threadsAt,
 } from '@/features/comments/lib/panel-threads';
+import { panelTargetLabel } from '@/features/comments/lib/target-label';
 import { Toast } from '@/ui';
 
 const MISSING_TEXT = '링크의 댓글을 찾을 수 없습니다';
+const NO_THREADS: readonly CommentThread[] = [];
 
 export interface DocumentCommentsProps {
   documentId: string;
+  /** 문서 내용: 지운 블록의 대화를 숨기고(CM-7) 대상 이름을 읽는다 */
+  doc: Y.Doc;
   children: ReactNode;
 }
 
@@ -27,28 +35,42 @@ export interface DocumentCommentsProps {
  */
 export function DocumentComments({
   documentId,
+  doc,
   children,
 }: DocumentCommentsProps) {
   const docRef = useCommentDocRef(documentId);
   const threads = useDocumentComments(docRef);
   const focus = useCommentFocus(threads);
-  const all = threads ?? [];
-  const { target } = focus;
+  const loaded = threads ?? NO_THREADS;
+  useBlockPositionSync(doc, docRef, loaded);
+  const visible = useVisibleComments(doc, loaded, focus.target);
+  const { target, threads: all } = visible;
   const shown = target ? threadsAt(all, target) : [];
   const next = target ? nextOpenThread(all, shown) : null;
-  const panel = target && (
+  const newTarget = target ? newThreadTarget(target) : null;
+  const panel = newTarget && (
     <CommentPanel
-      key={JSON.stringify(newThreadTarget(target))}
+      key={JSON.stringify(newTarget)}
       docRef={docRef}
       threads={shown}
-      newTarget={newThreadTarget(target)}
+      newThread={{
+        target: newTarget,
+        label: panelTargetLabel(doc, newTarget, shown),
+      }}
       hasNext={next !== null}
       onNext={() => next && focus.setTarget(focusOf(next))}
       onClose={focus.close}
       onCreated={(thread) => focus.setTarget(focusOf(thread))}
+      linkedId={focus.linked}
     />
   );
-  const contexts = useCommentContexts(docRef, all, focus, panel);
+  const contexts = useCommentContexts({
+    docRef,
+    doc,
+    threads: all,
+    focus: { ...focus, target },
+    panel,
+  });
 
   return (
     <BlockCommentsProvider value={contexts.block}>

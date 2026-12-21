@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import type {
   BlockCommentMark,
   BlockCommentsValue,
-} from '@/editors/blocks/hooks/block-comments';
+} from '@/editors/blocks/comments/hooks/block-comments';
 import {
   encodeBlockPosition,
   groupByBlock,

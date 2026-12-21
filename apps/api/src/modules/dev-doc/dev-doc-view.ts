@@ -1,0 +1,176 @@
+import {
+  DEV_DOC_CATEGORIES,
+  type DevBranch,
+  type DevBranchStatus,
+  type DevDocCategory,
+  type DevDocKind,
+  type DocumentVariant,
+  type DevBranchRepository,
+  type DevDocHead,
+  type DevDocTreeDoc,
+  devDocPath,
+  repositoryFullName,
+} from '@polaris/schema';
+
+const ISO_DATE_LENGTH = 10;
+
+export const PERSON_SELECT = {
+  member: { select: { user: { select: { id: true, name: true } } } },
+} as const;
+
+export const REPOSITORY_SELECT = {
+  id: true,
+  alias: true,
+  owner: true,
+  name: true,
+  deletedAt: true,
+} as const;
+
+/** 버전별 본문 document(사람용 · AI용) */
+export const DOCUMENT_SELECT = {
+  where: { deletedAt: null },
+  select: { id: true, variant: true },
+} as const;
+
+/** 폴더 응답에 필요한 칸 */
+export const BRANCH_INCLUDE = {
+  repository: { select: REPOSITORY_SELECT },
+  assignees: { select: PERSON_SELECT, orderBy: { userId: 'asc' as const } },
+} as const;
+
+interface RepositoryRow {
+  id: string;
+  alias: string;
+  owner: string;
+  name: string;
+  deletedAt: Date | null;
+}
+
+export interface BranchRow {
+  id: string;
+  name: string;
+  slug: string;
+  status: DevBranchStatus;
+  createdAt: Date;
+  repository: RepositoryRow | null;
+  assignees: { member: { user: { id: string; name: string } } }[];
+}
+
+interface DocumentRow {
+  id: string;
+  variant: DocumentVariant | null;
+}
+
+export interface TreeDocRow {
+  id: string;
+  title: string;
+  fileName: string;
+  category: DevDocCategory | null;
+  documents: DocumentRow[];
+}
+
+export interface HeadRow {
+  id: string;
+  kind: DevDocKind;
+  title: string;
+  fileName: string;
+  category: DevDocCategory | null;
+  date: Date | null;
+  createdAt: Date;
+  branch: BranchRow | null;
+  documents: DocumentRow[];
+}
+
+/** 해제한 레포(deleted_at)의 폴더는 "레포 없음"(D-7) */
+export function toBranchRepository(
+  row: RepositoryRow | null,
+): DevBranchRepository | null {
+  if (row === null || row.deletedAt !== null) {
+    return null;
+  }
+  return {
+    id: row.id,
+    alias: row.alias,
+    fullName: repositoryFullName(row.owner, row.name),
+  };
+}
+
+export function toDevBranch(row: BranchRow): DevBranch {
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    status: row.status,
+    repository: toBranchRepository(row.repository),
+    assignees: row.assignees.map(({ member }) => ({
+      userId: member.user.id,
+      name: member.user.name,
+    })),
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+function documentOf(
+  documents: readonly DocumentRow[],
+  variant: DocumentVariant,
+): string | null {
+  return documents.find((document) => document.variant === variant)?.id ?? null;
+}
+
+/** 브랜치 폴더 문서만 트리에 들어온다(카테고리가 있다) */
+export function toTreeDocs(rows: readonly TreeDocRow[]): DevDocTreeDoc[] {
+  return rows
+    .flatMap((row) =>
+      row.category === null
+        ? []
+        : [
+            {
+              id: row.id,
+              title: row.title,
+              fileName: row.fileName,
+              category: row.category,
+              hasHuman: documentOf(row.documents, 'human') !== null,
+              hasAgent: documentOf(row.documents, 'agent') !== null,
+            },
+          ],
+    )
+    .sort(
+      (a, b) =>
+        DEV_DOC_CATEGORIES.indexOf(a.category) -
+          DEV_DOC_CATEGORIES.indexOf(b.category) ||
+        a.fileName.localeCompare(b.fileName),
+    );
+}
+
+/** 브랜치 폴더 문서의 머리. 공통 문서(폴더 없음)는 W11-04에서 넓힌다 */
+export function toDevDocHead(row: HeadRow): DevDocHead | null {
+  const { branch, category, date } = row;
+  if (branch === null || category === null || date === null) {
+    return null;
+  }
+  return {
+    id: row.id,
+    kind: row.kind,
+    title: row.title,
+    fileName: row.fileName,
+    path: devDocPath({
+      branchSlug: branch.slug,
+      category,
+      fileName: row.fileName,
+    }),
+    category,
+    date: date.toISOString().slice(0, ISO_DATE_LENGTH),
+    branch: {
+      id: branch.id,
+      name: branch.name,
+      slug: branch.slug,
+      status: branch.status,
+    },
+    repository: toBranchRepository(branch.repository),
+    documents: {
+      human: documentOf(row.documents, 'human'),
+      agent: documentOf(row.documents, 'agent'),
+    },
+    createdAt: row.createdAt.toISOString(),
+  };
+}

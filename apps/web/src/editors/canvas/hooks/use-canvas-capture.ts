@@ -5,6 +5,7 @@ import {
   LOD_FALLBACK_SIZE,
   VIEW_MARGIN,
 } from '@/editors/canvas/lib/canvas-config';
+import { keepInCapture } from '@/editors/canvas/lib/capture-filter';
 import { boundsOf, canvasNodeBoxes } from '@/editors/canvas/lib/node-box';
 import {
   blankPage,
@@ -18,15 +19,8 @@ const CAPTURE_ZOOM = 1;
 /** 새로 그린 노드를 재고 선을 다시 그릴 때까지 기다리는 프레임 수 · 크기가 멈출 때까지 다시 재는 횟수 */
 const SETTLE_FRAMES = 3;
 const SETTLE_TRIES = 8;
-/** 그림에 넣지 않는 떠 있는 것: 도구 모음 · 확대 조절 · 바탕 점 · 범위 선택 */
 /** 화면 밖으로 옮길 때 문서 폭보다 이만큼 더 왼쪽에 둔다(px) */
 const OFFSCREEN_GAP = 100;
-const SKIPPED_CLASSES = [
-  'react-flow__panel',
-  'react-flow__background',
-  'react-flow__nodesselection',
-  'react-flow__selection',
-] as const;
 
 /**
  * 그림 안에서는 화면 밖으로 옮긴 자리를 없앤다. 복제본은 계산된 스타일(논리 속성 inset-inline-start 포함)을
@@ -35,9 +29,6 @@ const SKIPPED_CLASSES = [
 const IN_PLACE: Partial<CSSStyleDeclaration> = { position: 'static' };
 
 const px = (value: number) => `${value}px`;
-
-const keep = (element: HTMLElement) =>
-  !SKIPPED_CLASSES.some((name) => element.classList?.contains(name));
 
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -104,7 +95,7 @@ async function captureDocument(
     return await captureElement(element, {
       width: box.width,
       height: box.height,
-      filter: keep,
+      filter: keepInCapture,
       style: IN_PLACE,
     });
   } finally {

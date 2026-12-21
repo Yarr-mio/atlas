@@ -9,8 +9,11 @@ import type {
   BlockCommentMark,
   BlockCommentSpot,
   RowCommentMark,
-} from '@/editors/blocks';
-import type { CanvasCommentPin, CanvasCommentSpot } from '@/editors/canvas';
+} from '@/editors/blocks/comments';
+import type {
+  CanvasCommentPin,
+  CanvasCommentSpot,
+} from '@/editors/canvas/comments';
 
 /** 창이 열린 곳: 본문 블록 · 요구사항 행 · 캔버스 핀 */
 export type CommentFocusTarget =

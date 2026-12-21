@@ -1,0 +1,8 @@
+/** QA TC 공개 이름, index.ts 줄 수 상한에 따른 분리 */
+export * from './qa-tc-structure.ts';
+export * from './qa-tc-commands.ts';
+export * from './qa-tc-validation.ts';
+export * from './qa-tc-import.ts';
+export * from './qa-tc-history.ts';
+export * from './qa-tc-rejected-snapshot.ts';
+export * from './qa-tc-operations.ts';

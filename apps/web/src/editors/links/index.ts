@@ -13,6 +13,7 @@ export {
 export type { FollowRequest } from '@/editors/links/lib/follow-request';
 export { useDocumentIncoming } from '@/editors/links/hooks/use-document-incoming';
 export { useLinkCount } from '@/editors/links/hooks/use-link-count';
+export { useTrackUnsavedLinks } from '@/editors/links/hooks/use-track-unsaved-links';
 export { useScreenSlot } from '@/editors/links/hooks/use-screen-slot';
 export type {
   ScreenSlotInput,

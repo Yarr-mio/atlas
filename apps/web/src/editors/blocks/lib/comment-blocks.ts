@@ -7,6 +7,11 @@ import {
   ySyncPluginKey,
 } from 'y-prosemirror';
 import * as Y from 'yjs';
+import {
+  decodeBlockPosition,
+  encodeBlockPosition as encodeRelative,
+  followBlockPosition,
+} from '@/editors/blocks/comments/lib/block-position';
 
 /** 댓글을 다는 안쪽 블록(CM-1): 목록 항목 · 표 행. 그 밖은 맨 위 블록(문단 · 제목 · 인용 …) */
 const INNER_BLOCKS: ReadonlySet<string> = new Set([
@@ -62,18 +67,6 @@ function syncOf(state: EditorState): SyncState | null {
   return sync;
 }
 
-function toBase64(bytes: Uint8Array): string {
-  return btoa(String.fromCharCode(...bytes));
-}
-
-function fromBase64(text: string): Uint8Array | null {
-  try {
-    return Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
-  } catch {
-    return null;
-  }
-}
-
 /** 블록 시작 위치 → Yjs 상대 위치(base64). 앞에 글이 늘어도 그 블록을 따라간다 */
 export function encodeBlockPosition(
   state: EditorState,
@@ -88,17 +81,22 @@ export function encodeBlockPosition(
     sync.type,
     sync.binding.mapping,
   );
-  return toBase64(Y.encodeRelativePosition(relative));
+  return encodeRelative(relative);
 }
 
-/** Yjs 상대 위치(base64) → 이 편집기 안 댓글 블록의 시작 위치. 다른 편집기(절)의 위치면 null */
+/**
+ * Yjs 상대 위치(base64) → 이 편집기 안 댓글 블록의 시작 위치. 다른 편집기(절)의 위치면 null.
+ * 블록이 지워졌으면 null: Yjs는 지운 항목의 위치를 다음 블록으로 옮기지만 댓글은 따라가지 않는다(CM-7).
+ * 종류만 바꾼 블록(y-prosemirror가 새 항목으로 바꿔 넣음)은 그 새 블록에 붙는다
+ */
 export function resolveBlockPosition(
   state: EditorState,
   position: string,
 ): number | null {
   const sync = syncOf(state);
-  const bytes = fromBase64(position);
-  if (!sync || !bytes) {
+  const decoded = decodeBlockPosition(position);
+  const relative = sync && decoded && followBlockPosition(sync.doc, decoded);
+  if (!sync || !relative) {
     return null;
   }
   let absolute: number | null;
@@ -106,7 +104,7 @@ export function resolveBlockPosition(
     absolute = relativePositionToAbsolutePosition(
       sync.doc,
       sync.type,
-      Y.decodeRelativePosition(bytes),
+      relative,
       sync.binding.mapping,
     );
   } catch {

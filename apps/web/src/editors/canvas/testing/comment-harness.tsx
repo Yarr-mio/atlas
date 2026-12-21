@@ -3,7 +3,7 @@ import {
   type CanvasCommentPin,
   type CanvasCommentSpot,
   CanvasCommentsProvider,
-} from '@/editors/canvas/hooks/canvas-comments';
+} from '@/editors/canvas/comments/hooks/canvas-comments';
 
 export const HARNESS_PANEL = '테스트 댓글 창';
 export const HARNESS_AUTHOR = '하늘';

@@ -5,6 +5,7 @@ import {
   type InboxMailStore,
 } from '@/modules/inbox-mail/inbox-mail-store.ts';
 import { InboxMailTemplates } from '@/modules/inbox-mail/inbox-mail-templates.ts';
+import { mailErrorCode } from '@/modules/inbox-mail/mail-error-code.ts';
 import {
   groupBySource,
   type InboxMailGroup,
@@ -15,12 +16,8 @@ import {
   MAIL_MAX_ATTEMPTS,
 } from '@/modules/inbox-mail/mail-retry.ts';
 
-/** 등록된 템플릿이 없는 kind의 행에 남기는 오류 */
-export const MISSING_TEMPLATE_ERROR = '받은함 메일 템플릿 없음';
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
+/** 등록된 템플릿이 없는 kind의 행에 남기는 오류 코드 */
+export const MISSING_TEMPLATE_ERROR = 'MissingTemplate';
 
 /** 받은함 메일 한 차례 발송: 팀마다 보낼 차례인 행을 모아 원천마다 1통씩 보낸다 (알림 3 · 8절) */
 @Injectable()
@@ -48,7 +45,10 @@ export class InboxMailDelivery {
       try {
         await this.deliverIn(workspaceId, now);
       } catch (error) {
-        this.logger.error({ err: error, workspaceId }, '받은함 메일 발송 실패');
+        this.logger.error(
+          { error: mailErrorCode(error), workspaceId },
+          '받은함 메일 발송 실패',
+        );
       }
     }
   }
@@ -74,7 +74,7 @@ export class InboxMailDelivery {
     try {
       await this.mailer.send({ to: group.first.to, ...content });
     } catch (error) {
-      await this.fail(workspaceId, group, errorText(error), now);
+      await this.fail(workspaceId, group, mailErrorCode(error), now);
       return;
     }
     await this.store.markSent(workspaceId, group.ids, now);
@@ -89,7 +89,12 @@ export class InboxMailDelivery {
   ): Promise<void> {
     await this.store.markFailed(workspaceId, group.ids, error, now);
     const attempts = group.first.attempts + 1;
-    const log = { inboxItemIds: group.ids, kind: group.first.kind, attempts };
+    const log = {
+      inboxItemIds: group.ids,
+      kind: group.first.kind,
+      attempts,
+      error,
+    };
     if (isLastAttempt(attempts)) {
       this.logger.error(
         log,

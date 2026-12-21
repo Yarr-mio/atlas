@@ -57,6 +57,27 @@ describe('댓글 · 답글 · 멘션 (CM-1 · CM-3 · CM+4)', () => {
     expect((await c.threads(writer)).map(({ id }) => id)).toEqual([thread.id]);
   });
 
+  it('대상 이름을 함께 저장하고 대화 · 받은함 멘션 항목에 돌려준다(W10 결정 3+)', async () => {
+    const { writer, haneul } = await c.team();
+    const body = `${mentionToken('하늘', haneul.userId)} 이름 확인`;
+    const res = await c.call(writer, '', {
+      target: BLOCK,
+      targetLabel: '1. 개요',
+      body,
+    });
+    expect(res.status).toBe(CREATED);
+    const thread = (await res.json()) as { id: string; targetLabel: unknown };
+    expect(thread.targetLabel).toBe('1. 개요');
+
+    const { items } = await c.inbox.list(haneul);
+    expect(items[0]?.target).toMatchObject({
+      threadId: thread.id,
+      targetLabel: '1. 개요',
+    });
+    const unnamed = await c.create(writer, '이름 없이');
+    expect(unnamed.targetLabel).toBeNull();
+  });
+
   it('나 자신 · 팀원이 아닌 사람 멘션은 받은함에 없다', async () => {
     const { writer } = await c.team();
     const stranger = await c.fx.team();

@@ -50,6 +50,16 @@ export const wsKeys = {
     [...scope(ws), 'qa-cases', projectId] as const,
   qaCase: (ws: string, projectId: string, qaCaseId: string) =>
     [...wsKeys.qaCases(ws, projectId), qaCaseId] as const,
+  /** 개발 문서 트리 · 머리. SSE dev_doc · project_repository는 projectId만 실어 이 앞부분 전체를 무효화한다 */
+  devDocs: (ws: string) => [...scope(ws), 'dev-docs'] as const,
+  devDocTree: (ws: string, projectKey: string) =>
+    [...wsKeys.devDocs(ws), projectKey, 'tree'] as const,
+  devDocHead: (ws: string, projectKey: string, devDocId: string) =>
+    [...wsKeys.devDocs(ws), projectKey, 'head', devDocId] as const,
+  /** 프로젝트에 연결한 레포(F09 · D10) */
+  repositories: (ws: string) => [...scope(ws), 'repositories'] as const,
+  repositoryList: (ws: string, projectKey: string) =>
+    [...wsKeys.repositories(ws), projectKey] as const,
   /** 문서 댓글 대화(CM-1 ~ 6) */
   comments: (ws: string, documentId: string) =>
     [...scope(ws), 'comments', documentId] as const,

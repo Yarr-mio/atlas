@@ -24,6 +24,13 @@ describe('CI 설정', () => {
     expect(turboRuns[1]).toContain('--filter=@polaris/api');
   });
 
+  it('웹을 빌드한 뒤 첫 묶음 크기를 검사한다', () => {
+    const ci = readRepoFile('.github/workflows/ci.yml');
+    const build = ci.indexOf('pnpm --filter @polaris/web build');
+    expect(build).toBeGreaterThan(-1);
+    expect(ci.indexOf('pnpm check:bundle')).toBeGreaterThan(build);
+  });
+
   it('스파이크 폴더는 prettier 검사에서 뺀다', () => {
     const ignored = readRepoFile('.prettierignore').split('\n');
     expect(ignored).toContain('spikes/');

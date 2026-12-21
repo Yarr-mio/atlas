@@ -26,6 +26,10 @@ import {
   writeRevocation,
 } from '@/modules/version/write-approval.ts';
 import { findDocumentVersion } from '@/modules/version/version-lookup.ts';
+import {
+  assertVersioned,
+  tagsVersions,
+} from '@/modules/version/version-judge.ts';
 import { VersionScope } from '@/modules/version/version-scope.ts';
 
 const NOT_APPROVER = '기획 문서 승인자만 승인 · 승인 취소할 수 있습니다.';
@@ -121,6 +125,7 @@ export class VersionApprovalService {
       userId,
       params,
     );
+    assertVersioned(tagsVersions, document);
     const approverIds = await this.approvers.approverIds(tenant, project.id);
     if (!canApprove(actor, { workspaceId: project.workspaceId, approverIds })) {
       throw new AppError(

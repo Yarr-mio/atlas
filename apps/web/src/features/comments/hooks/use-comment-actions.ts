@@ -16,6 +16,7 @@ export interface CommentActions {
   /** 만든 대화. 실패하면 null */
   create: (
     target: CommentTarget,
+    targetLabel: string | null,
     body: string,
   ) => Promise<CommentThread | null>;
   reply: (threadId: string, body: string) => Promise<boolean>;
@@ -23,7 +24,11 @@ export interface CommentActions {
   remove: (threadId: string, messageId: string) => Promise<boolean>;
   resolve: (threadIds: readonly string[]) => Promise<boolean>;
   reopen: (threadId: string) => Promise<boolean>;
-  movePin: (threadId: string, pin: CommentPin) => Promise<boolean>;
+  movePin: (
+    threadId: string,
+    pin: CommentPin,
+    targetLabel: string | null,
+  ) => Promise<boolean>;
 }
 
 /** 댓글 쓰기(CM-3 · 4). 성공하면 문서 댓글을 다시 읽고 true, 실패하면 문구를 남기고 false */
@@ -53,10 +58,10 @@ export function useCommentActions(ref: CommentDocRef): CommentActions {
   return {
     busy,
     message,
-    create: async (target, body) => {
+    create: async (target, targetLabel, body) => {
       let created: CommentThread | null = null;
       await run(async () => {
-        created = await commentApi.create(ref, target, body);
+        created = await commentApi.create(ref, target, targetLabel, body);
       });
       return created;
     },
@@ -70,7 +75,7 @@ export function useCommentActions(ref: CommentDocRef): CommentActions {
         Promise.all(threadIds.map((id) => commentApi.resolve(ref, id))),
       ),
     reopen: (threadId) => run(() => commentApi.reopen(ref, threadId)),
-    movePin: (threadId, pin) =>
-      run(() => commentApi.movePin(ref, threadId, pin)),
+    movePin: (threadId, pin, targetLabel) =>
+      run(() => commentApi.movePin(ref, threadId, pin, targetLabel)),
   };
 }

@@ -1,0 +1,77 @@
+import {
+  DEV_DOC_CATEGORIES,
+  type DevDocCategory,
+  DevBranchStatus,
+  type DevDocTree,
+  type DevDocTreeBranch,
+  type DevDocTreeDoc,
+  type ProjectRepository,
+  showsRepositorySplit,
+} from '@polaris/schema';
+
+export interface TreeCategory {
+  category: DevDocCategory;
+  docs: DevDocTreeDoc[];
+}
+
+export interface TreeBranch {
+  branch: DevDocTreeBranch;
+  categories: TreeCategory[];
+}
+
+/** 레포 머리 하나와 그 아래 폴더. repository가 null이면 "레포 없음" 묶음 */
+export interface TreeRepositoryGroup {
+  repository: ProjectRepository | null;
+  branches: TreeBranch[];
+}
+
+export interface DevDocTreeView {
+  /** 레포가 2개 이상이라 레포 머리를 보이는지(D-13 · Q8) */
+  split: boolean;
+  /** split이 아니면 머리 없는 묶음 하나 */
+  groups: TreeRepositoryGroup[];
+}
+
+function categoriesOf(docs: readonly DevDocTreeDoc[]): TreeCategory[] {
+  return DEV_DOC_CATEGORIES.map((category) => ({
+    category,
+    docs: docs
+      .filter((doc) => doc.category === category)
+      .sort((a, b) => a.fileName.localeCompare(b.fileName)),
+  })).filter(({ docs: inCategory }) => inCategory.length > 0);
+}
+
+function treeBranch(branch: DevDocTreeBranch): TreeBranch {
+  return { branch, categories: categoriesOf(branch.docs) };
+}
+
+/**
+ * 트리 화면 모양(D-8): 레포 머리(2개 이상일 때만) → 브랜치 폴더 → 카테고리(문서 있는 것만) → 문서.
+ * 보관 폴더는 숨긴다. 해제된 레포의 폴더는 맨 뒤 "레포 없음" 묶음
+ */
+export function devDocTreeView(tree: DevDocTree): DevDocTreeView {
+  const branches = tree.branches
+    .filter(({ status }) => status === DevBranchStatus.enum.active)
+    .map(treeBranch);
+  const split = showsRepositorySplit(tree.repositories.length);
+  if (!split) {
+    return { split, groups: [{ repository: null, branches }] };
+  }
+  const groups: TreeRepositoryGroup[] = tree.repositories.map((repository) => ({
+    repository,
+    branches: branches.filter(
+      ({ branch }) => branch.repository?.id === repository.id,
+    ),
+  }));
+  const known = new Set(tree.repositories.map(({ id }) => id));
+  const orphans = branches.filter(
+    ({ branch }) => !branch.repository || !known.has(branch.repository.id),
+  );
+  return {
+    split,
+    groups:
+      orphans.length > 0
+        ? [...groups, { repository: null, branches: orphans }]
+        : groups,
+  };
+}

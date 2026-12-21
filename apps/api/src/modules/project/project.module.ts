@@ -4,12 +4,18 @@ import { PlanningApproverController } from '@/modules/project/planning-approver.
 import { PlanningApproverService } from '@/modules/project/planning-approver.service.ts';
 import { ProjectController } from '@/modules/project/project.controller.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
+import { RepositoryController } from '@/modules/project/repository.controller.ts';
+import { RepositoryService } from '@/modules/project/repository.service.ts';
 import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
 
 @Module({
   imports: [AuthModule, WorkspaceModule],
-  controllers: [ProjectController, PlanningApproverController],
-  providers: [ProjectService, PlanningApproverService],
-  exports: [ProjectService, PlanningApproverService],
+  controllers: [
+    ProjectController,
+    PlanningApproverController,
+    RepositoryController,
+  ],
+  providers: [ProjectService, PlanningApproverService, RepositoryService],
+  exports: [ProjectService, PlanningApproverService, RepositoryService],
 })
 export class ProjectModule {}

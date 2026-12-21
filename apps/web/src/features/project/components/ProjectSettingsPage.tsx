@@ -1,4 +1,5 @@
 import { Settings } from 'lucide-react';
+import { RepositoriesSection } from '@/features/dev-docs';
 import { AgentSection } from '@/features/project/components/AgentSection';
 import { BasicInfoSection } from '@/features/project/components/BasicInfoSection';
 import { DeleteProjectSection } from '@/features/project/components/DeleteProjectSection';
@@ -43,7 +44,7 @@ function SettingsHeader({
   );
 }
 
-/** F08 프로젝트 설정 · 일반. GitHub · 브랜치 폴더 탭은 W11 */
+/** F08 프로젝트 설정 · 일반. 레포(F09)는 같은 화면의 절, 브랜치 폴더 탭은 W11-03 */
 export function ProjectSettingsPage({
   ws,
   projectKey,
@@ -73,6 +74,7 @@ export function ProjectSettingsPage({
             />
             <AgentSection ws={ws} project={project} onSaved={reload} />
             <PlanningApproversSection ws={ws} project={project} />
+            <RepositoriesSection ws={ws} projectKey={project.key} />
             <DeleteProjectSection
               ws={ws}
               project={project}

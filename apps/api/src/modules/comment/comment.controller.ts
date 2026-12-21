@@ -15,7 +15,7 @@ import type { CommentThread, CommentThreadList } from '@polaris/schema';
 import { CurrentSession, SessionGuard } from '@/modules/auth/session.guard.ts';
 import type { ActiveSession } from '@/modules/auth/session.service.ts';
 import { CommentEditService } from '@/modules/comment/comment-edit.service.ts';
-import { CommentPinService } from '@/modules/comment/comment-pin.service.ts';
+import { CommentMoveService } from '@/modules/comment/comment-move.service.ts';
 import { CommentStatusService } from '@/modules/comment/comment-status.service.ts';
 import { CommentService } from '@/modules/comment/comment.service.ts';
 import {
@@ -24,6 +24,7 @@ import {
   CommentMessageParamDto,
   CommentThreadParamDto,
   CreateCommentThreadDto,
+  MoveCommentBlockDto,
   MoveCommentPinDto,
 } from '@/modules/comment/dto.ts';
 
@@ -36,18 +37,18 @@ export class CommentController {
   private readonly comments: CommentService;
   private readonly edits: CommentEditService;
   private readonly statuses: CommentStatusService;
-  private readonly pins: CommentPinService;
+  private readonly moves: CommentMoveService;
 
   constructor(
     @Inject(CommentService) comments: CommentService,
     @Inject(CommentEditService) edits: CommentEditService,
     @Inject(CommentStatusService) statuses: CommentStatusService,
-    @Inject(CommentPinService) pins: CommentPinService,
+    @Inject(CommentMoveService) moves: CommentMoveService,
   ) {
     this.comments = comments;
     this.edits = edits;
     this.statuses = statuses;
-    this.pins = pins;
+    this.moves = moves;
   }
 
   @Patch(':threadId/pin')
@@ -57,7 +58,17 @@ export class CommentController {
     @Param() params: CommentThreadParamDto,
     @Body() body: MoveCommentPinDto,
   ): Promise<void> {
-    return this.pins.move(session.userId, params, body);
+    return this.moves.movePin(session.userId, params, body);
+  }
+
+  @Patch(':threadId/position')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  moveBlock(
+    @CurrentSession() session: ActiveSession,
+    @Param() params: CommentThreadParamDto,
+    @Body() body: MoveCommentBlockDto,
+  ): Promise<void> {
+    return this.moves.moveBlock(session.userId, params, body);
   }
 
   @Get()

@@ -43,7 +43,12 @@ export {
 } from './projection.ts';
 export { diffItems } from './diff.ts';
 export { restoreState } from './restore-state.ts';
-export { type LinkView, selectLinks, traceLinksFrom } from './links.ts';
+export {
+  type LinkView,
+  onLocalLinkChange,
+  selectLinks,
+  traceLinksFrom,
+} from './links.ts';
 export {
   type FrameLinkTargets,
   frameLinkTargets,
@@ -84,12 +89,14 @@ export {
   iaSiblings,
   selectIaNodes,
 } from './ia-tree.ts';
+export { commentItemLabel, commentSectionLabel } from './comment-target.ts';
 export {
   hasPrd,
   PRD_SHARE,
   prdAssetIds,
   prdBodyJson,
   prdSectionBody,
+  prdSectionTitle,
   type PrdSectionView,
   seedPrd,
   selectPrdInfo,
@@ -281,20 +288,6 @@ export {
   ungroupScreenNodes,
 } from './screens-group-commands.ts';
 export { roundScreenValue, type ScreenPoint } from './screens-structure.ts';
-export {
-  screenAbsolutePosition,
-  screenDescendants,
-  type ScreenNodeView,
-  selectScreenNodes,
-  selectStoryboardFrames,
-  topScreenNodes,
-} from './screens-tree.ts';
 export * from './screens-spec-exports.ts';
 export { compareVersions } from './version-compare.ts';
-export * from './qa-tc-structure.ts';
-export * from './qa-tc-commands.ts';
-export * from './qa-tc-validation.ts';
-export * from './qa-tc-import.ts';
-export * from './qa-tc-history.ts';
-export * from './qa-tc-rejected-snapshot.ts';
-export * from './qa-tc-operations.ts';
+export * from './qa-tc-exports.ts';

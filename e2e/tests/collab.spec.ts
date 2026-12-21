@@ -205,10 +205,14 @@ test.describe('함께 편집 (C-13 · CM · C-10 · LB-6)', () => {
 
     await count.click();
     await dialog.getByRole('button', { name: '해결' }).click();
-    await expect(dialog.getByRole('heading')).toHaveText('블록 댓글 · 0');
+    await expect(dialog.getByRole('heading')).toHaveText(
+      '1. 개요 블록 댓글 · 0',
+    );
     await dialog.getByRole('button', { name: '해결된 댓글 1개 보기' }).click();
     await dialog.getByRole('button', { name: '다시 열기' }).click();
-    await expect(dialog.getByRole('heading')).toHaveText('블록 댓글 · 1');
+    await expect(dialog.getByRole('heading')).toHaveText(
+      '1. 개요 블록 댓글 · 1',
+    );
     await dialog.getByRole('button', { name: '닫기' }).click();
     await expect(count).toBeVisible();
   });
