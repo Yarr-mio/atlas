@@ -18,6 +18,8 @@ export interface CommentComposerProps {
   /** 고칠 때의 처음 글 */
   initial?: MentionInitial;
   submitLabel?: string;
+  /** Enter로 보낸다(캔버스 핀의 "댓글 추가", CM-1b). Shift+Enter는 줄바꿈 */
+  enterSends?: boolean;
   onSubmit: (body: string) => Promise<boolean>;
   onCancel?: () => void;
 }
@@ -28,11 +30,12 @@ export function CommentComposer({
   busy,
   initial,
   submitLabel = SEND,
+  enterSends = false,
   onSubmit,
   onCancel,
 }: CommentComposerProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const input = useMentionInput(inputRef, members, initial);
+  const input = useMentionInput(inputRef, members, initial, enterSends);
   const submit = async () => {
     const body = input.body();
     if (body !== '' && !busy && (await onSubmit(body))) {

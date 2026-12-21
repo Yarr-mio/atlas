@@ -49,6 +49,8 @@ export function useMentionInput(
   inputRef: RefObject<HTMLTextAreaElement | null>,
   members: readonly MentionMember[],
   initial?: MentionInitial,
+  /** Enter로 보낸다(캔버스 핀, CM-1b) */
+  enterSends = false,
 ) {
   const [text, setText] = useState(initial?.text ?? '');
   const [picked, setPicked] = useState<PickedMention[]>(initial?.picked ?? []);
@@ -77,7 +79,7 @@ export function useMentionInput(
     submit: () => void,
   ) => {
     const member = candidates[active];
-    handleMentionKey(event, candidates.length, {
+    handleMentionKey(event, candidates.length, enterSends, {
       move: (step) =>
         setActive(
           (index) => (index + step + candidates.length) % candidates.length,

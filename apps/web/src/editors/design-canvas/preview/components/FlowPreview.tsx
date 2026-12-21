@@ -1,5 +1,5 @@
 import type { ScreenNodeView } from '@polaris/doc-model';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useDescriptionsContext } from '@/editors/design-canvas/descriptions/hooks/descriptions-context';
 import { DesignCanvasContext } from '@/editors/design-canvas/hooks/design-canvas-context';
 import { screenTitle } from '@/editors/design-canvas/lib/node-title';
@@ -34,6 +34,7 @@ function PreviewBody({ nodes, onClose }: Omit<FlowPreviewProps, 'open'>) {
     [nodes],
   );
   const { current, start } = flow;
+  const [commenting, setCommenting] = useState(false);
   return (
     <DesignCanvasContext value={byId}>
       <TextEditingContext value={READ_ONLY_TEXT}>
@@ -43,6 +44,8 @@ function PreviewBody({ nodes, onClose }: Omit<FlowPreviewProps, 'open'>) {
           onBack={flow.back}
           onRestart={flow.restart}
           onClose={onClose}
+          commenting={commenting}
+          onComment={() => setCommenting((on) => !on)}
         />
         {current && (
           <PreviewScreen
@@ -50,6 +53,8 @@ function PreviewBody({ nodes, onClose }: Omit<FlowPreviewProps, 'open'>) {
             frame={current}
             descriptions={descriptions}
             onClick={flow.follow}
+            commenting={commenting}
+            onCommentPicked={() => setCommenting(false)}
           />
         )}
         {start && (

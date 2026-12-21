@@ -1,5 +1,6 @@
 import {
   type CommentTarget,
+  CommentTargetType,
   type CommentThread,
   openThreadCount,
 } from '@polaris/schema';
@@ -12,10 +13,12 @@ import { useCommentPanel } from '@/features/comments/hooks/use-comment-panel';
 import { useCopyCommentLink } from '@/features/comments/hooks/use-copy-comment-link';
 
 export const PANEL_LABEL = '블록 댓글';
+/** 캔버스 핀의 창(CM-1b) */
+export const PIN_PANEL_LABEL = '댓글';
 const ESCAPE = 'Escape';
 
-export function panelTitle(open: number): string {
-  return `${PANEL_LABEL} · ${open}`;
+export function panelTitle(label: string, open: number): string {
+  return `${label} · ${open}`;
 }
 
 /** 링크 복사 · 실패 안내 */
@@ -74,6 +77,8 @@ export interface CommentPanelProps {
   hasNext: boolean;
   onNext: () => void;
   onClose: () => void;
+  /** 새 대화를 만들었다: 창이 그 대화를 열어 둔다(캔버스 새 핀) */
+  onCreated: (thread: CommentThread) => void;
 }
 
 /** 댓글 창(C16 · CM-4): 머리 · 미해결 대화 · `해결된 댓글 n개 보기` · 입력. Esc로 닫는다 */
@@ -84,10 +89,13 @@ export function CommentPanel({
   hasNext,
   onNext,
   onClose,
+  onCreated,
 }: CommentPanelProps) {
-  const panel = useCommentPanel(docRef, threads, newTarget);
+  const panel = useCommentPanel(docRef, threads, newTarget, onCreated);
   const copy = useCopyCommentLink(docRef);
   const { actions, linkTarget } = panel;
+  const pin = newTarget.type === CommentTargetType.Pin;
+  const label = pin ? PIN_PANEL_LABEL : PANEL_LABEL;
   const onResolve = () => void actions.resolve(panel.open.map(({ id }) => id));
   const view = (thread: CommentThread) => (
     <PanelThread
@@ -100,12 +108,12 @@ export function CommentPanel({
   return (
     <section
       role="dialog"
-      aria-label={PANEL_LABEL}
+      aria-label={label}
       onKeyDown={(event) => event.key === ESCAPE && onClose()}
       className="flex w-90 flex-col rounded-card border border-border-subtle bg-surface text-left shadow-popover"
     >
       <PanelHeader
-        title={panelTitle(openThreadCount(threads))}
+        title={panelTitle(label, openThreadCount(threads))}
         canResolve={panel.open.length > 0 && !actions.busy}
         onResolve={onResolve}
         hasNext={hasNext}
@@ -127,6 +135,7 @@ export function CommentPanel({
         <CommentComposer
           members={panel.candidates}
           busy={actions.busy}
+          enterSends={pin}
           onSubmit={panel.send}
         />
       </div>

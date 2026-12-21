@@ -103,3 +103,33 @@ export {
   DEFAULT_OPTION,
   optionValue,
 } from '@/editors/canvas/design-panel/lib/design-options';
+export {
+  type CanvasCommentPin,
+  type CanvasCommentSpot,
+  type CanvasCommentsValue,
+  CanvasCommentsProvider,
+  useCanvasComments,
+} from '@/editors/canvas/hooks/canvas-comments';
+export type { CanvasCommentTool } from '@/editors/canvas/hooks/comment-tool';
+export {
+  COMMENT_TOOL_LABEL,
+  CommentToolButton,
+} from '@/editors/canvas/components/CommentToolButton';
+export {
+  COMMENT_PIN_TEST_ID,
+  CommentPinButton,
+  commentPinLabel,
+} from '@/editors/canvas/components/CommentPinButton';
+export {
+  COMMENT_TOOL_OVERLAY_TEST_ID,
+  CommentToolOverlay,
+} from '@/editors/canvas/components/CommentToolOverlay';
+export { CommentPanelSlot } from '@/editors/canvas/components/CommentPanelSlot';
+export {
+  type PinBox,
+  type PinPoint,
+  pinPoint,
+  pinRatio,
+  placedPins,
+  topBoxAt,
+} from '@/editors/canvas/lib/comment-pins';

@@ -208,13 +208,13 @@ describe('화면 흐름 미리보기 (W07-02 · PV-1~4)', () => {
     expect(dialog.getByRole('img', { name: ANY_PIN }).query()).toBeNull();
   });
 
-  it('창 전체를 덮는 읽기 전용 화면이고 댓글은 자리만 꺼져 있다 (PV-3 · 4)', async () => {
+  it('창 전체를 덮는 읽기 전용 화면이고 위쪽 바에 댓글이 있다 (PV-3 · 4)', async () => {
     const { dialog } = await openPreview();
     const box = dialog.element().getBoundingClientRect();
     expect([box.width, box.height]).toEqual([VIEWPORT.width, VIEWPORT.height]);
     await expect
       .element(dialog.getByRole('button', { name: '댓글' }))
-      .toBeDisabled();
+      .toHaveAttribute('aria-pressed', 'false');
 
     const text = dialog
       .element()

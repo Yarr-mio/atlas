@@ -8,18 +8,20 @@ export interface PreviewBarProps {
   onBack: () => void;
   onRestart: () => void;
   onClose: () => void;
+  /** `댓글`을 켰는지(PV-4). 켜면 요소를 눌러 댓글을 단다 */
+  commenting: boolean;
+  onComment: () => void;
 }
 
-/**
- * 미리보기 위쪽 바(PV-3 · C18): 뒤로(‹) · "화면 흐름 · 지금 화면" · 처음부터(↺) · 댓글 · 닫기(×).
- * 댓글은 W10이라 자리만 꺼 둔다(PV-4)
- */
+/** 미리보기 위쪽 바(PV-3 · C18): 뒤로(‹) · "화면 흐름 · 지금 화면" · 처음부터(↺) · 댓글 · 닫기(×) */
 export function PreviewBar({
   screenName,
   canGoBack,
   onBack,
   onRestart,
   onClose,
+  commenting,
+  onComment,
 }: PreviewBarProps) {
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b border-text-inverse/10 px-3">
@@ -43,7 +45,8 @@ export function PreviewBar({
         variant="inverse"
         label="댓글"
         icon={<MessageSquare />}
-        disabled
+        aria-pressed={commenting}
+        onClick={onComment}
       />
       <IconButton
         variant="inverse"

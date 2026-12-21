@@ -44,7 +44,10 @@ import {
 import { CanvasEdge } from '@/editors/canvas/components/CanvasEdge';
 import { CanvasNode } from '@/editors/canvas/components/CanvasNode';
 import { CanvasStepEdge } from '@/editors/canvas/components/CanvasStepEdge';
+import { CanvasCommentLayer } from '@/editors/canvas/components/CanvasCommentLayer';
 import { CanvasToolbar } from '@/editors/canvas/components/CanvasToolbar';
+import { CommentToolProvider } from '@/editors/canvas/hooks/comment-tool';
+import { useCanvasCommentTool } from '@/editors/canvas/hooks/use-canvas-comment-tool';
 import { CanvasZoomControls } from '@/editors/canvas/components/CanvasZoomControls';
 import { useCanvasCapture } from '@/editors/canvas/hooks/use-canvas-capture';
 import { useCanvasFlow } from '@/editors/canvas/hooks/use-canvas-flow';
@@ -253,6 +256,7 @@ function CanvasFlow(props: CanvasFlowProps) {
         )}
         {toolbar && <CanvasToolbar {...toolbar} />}
         {panels}
+        <CanvasCommentLayer />
         <CanvasZoomControls
           {...(zoomPosition ? { position: zoomPosition } : {})}
           fitOptions={fitOptions}
@@ -272,13 +276,16 @@ export function Canvas({
   viewRef,
   ...props
 }: CanvasProps) {
+  const commentTool = useCanvasCommentTool(props.commentTool);
   return (
     <CanvasRenderContext.Provider value={renderNode}>
-      <ReactFlowProvider>
-        <CanvasFlow {...props} />
-        <CanvasViewBinding viewRef={viewRef} />
-        {children}
-      </ReactFlowProvider>
+      <CommentToolProvider value={commentTool}>
+        <ReactFlowProvider>
+          <CanvasFlow {...props} />
+          <CanvasViewBinding viewRef={viewRef} />
+          {children}
+        </ReactFlowProvider>
+      </CommentToolProvider>
     </CanvasRenderContext.Provider>
   );
 }
