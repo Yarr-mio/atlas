@@ -4,7 +4,9 @@ import { type Locator, userEvent } from 'vitest/browser';
 import {
   DOC,
   FR_1,
+  holdSaves,
   type HubIds,
+  releaseSaves,
   seedStores,
   store,
 } from '@/editors/links/testing/planning-hub';
@@ -191,5 +193,37 @@ describe('연결 수를 확인하지 못할 때 (POL-13 · 리뷰 권함 ②)', 
     expect(rowCount(grid)).toHaveLength(2);
     await dialog.getByRole('button', { name: '취소' }).click();
     expect(rowCount(grid)).toHaveLength(2);
+  });
+
+  it('FR에서 이은 직후(저장 · 투영 전) 그 정책 행을 지우면 "연결 수를 확인하지 못했습니다" 확인을 거치고, 투영되면 다시 연결 수로 묻는다', async () => {
+    holdSaves();
+    const { screen } = await renderAt(`${BASE}/prd?anchor=${FR_1}`);
+    const panel = requirementPanel(screen);
+    await addLink(panel, '회원', /회원 보관/);
+    await linkList(panel)
+      .getByRole('link', { name: 'P-1 · 회원 보관' })
+      .click();
+    const grid = screen.getByRole('grid', { name: '회원 표' });
+    await vi.waitFor(() => expect(rowCount(grid)).toHaveLength(2));
+
+    await deleteRow(screen.locator, grid, '1행');
+    const dialog = screen.getByRole('dialog', { name: '정책 행 삭제' });
+    await expect
+      .element(dialog.getByText(/연결 수를 확인하지 못했습니다/))
+      .toBeVisible();
+    await dialog.getByRole('button', { name: '취소' }).click();
+    expect(rowCount(grid)).toHaveLength(2);
+
+    releaseSaves();
+    await deleteRow(screen.locator, grid, '2행');
+    await vi.waitFor(() => expect(rowCount(grid)).toHaveLength(1));
+    await deleteRow(screen.locator, grid, '1행');
+    await expect
+      .element(
+        screen
+          .getByRole('dialog', { name: '정책 행 삭제' })
+          .getByText(/연결 1개가 끊깁니다/),
+      )
+      .toBeVisible();
   });
 });
