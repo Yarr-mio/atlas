@@ -27,6 +27,7 @@ const sources: EventSource[] = [];
 function store(): FakeDevDocs {
   return {
     repositories: [],
+    common: [],
     branches: [
       fakeBranch('feat/history', {
         docs: [fakeDoc('plan', '2026-12-22-이력-계획', { hasAgent: true })],

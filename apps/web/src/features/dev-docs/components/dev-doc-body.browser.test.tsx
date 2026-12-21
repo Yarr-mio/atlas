@@ -25,7 +25,7 @@ function head(agent: string | null): DevDocHead {
       status: 'active',
     },
     repository: null,
-    documents: { human: HUMAN_ID, agent },
+    documents: { human: HUMAN_ID, agent, structured: null },
     createdAt: '2026-12-22T00:00:00.000Z',
   };
 }
@@ -48,6 +48,46 @@ describe('개발 문서 본문(D-9)', () => {
     await expect
       .element(screen.getByText('AI용 문서가 아직 없습니다.', { exact: false }))
       .toBeVisible();
+  });
+
+  it('공통 자유 문서는 본문 하나: 사람용 · AI용 토글 없이 연다(공통 문서 5절)', async () => {
+    const screen = await render(
+      <DevDocBody
+        head={{
+          ...head(null),
+          path: '공통/2026-12-22-편집기-계획',
+          category: null,
+          branch: null,
+        }}
+      />,
+    );
+    await expect
+      .element(screen.getByLabelText('불러오는 중'))
+      .toBeInTheDocument();
+    await expect
+      .element(screen.getByRole('button', { name: '사람용' }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole('button', { name: 'AI용' }))
+      .not.toBeInTheDocument();
+  });
+
+  it('공통 자유 문서: 실제 협업 연결로 열고 고치며, 템플릿 누락 경고가 없다', async () => {
+    const screen = await render(
+      <StrictMode>
+        <DevDocVersion
+          documentId={crypto.randomUUID()}
+          variant="human"
+          category={null}
+          collabUrl={inject('collabUrl')}
+        />
+      </StrictMode>,
+    );
+    const editor = screen.getByRole('textbox', { name: '사람용 본문' });
+    await editor.click();
+    await userEvent.keyboard('## 결정{Enter}');
+    await expect.poll(() => shown(editor)).toBe('## 결정\n');
+    await expect.element(screen.getByRole('status')).not.toBeInTheDocument();
   });
 
   it('사람용: 실제 협업 연결로 열고 고치며, 필수 섹션 누락을 알린다(D-4)', async () => {

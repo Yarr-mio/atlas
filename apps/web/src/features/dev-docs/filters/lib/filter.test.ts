@@ -11,6 +11,7 @@ const OTHER = { userId: crypto.randomUUID(), name: '지수' };
 
 function tree() {
   return {
+    common: [],
     repositories: [],
     branches: [
       fakeBranch('feat/mine', {

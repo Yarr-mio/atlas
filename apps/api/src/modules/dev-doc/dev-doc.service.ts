@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   type CreateDevDocInput,
   type DevDocHead,
@@ -6,34 +6,31 @@ import {
   devDocBaseFileName,
   devDocDate,
   devDocTitleSlug,
-  devDocUniqueFileName,
-  ErrorCode,
   isReservedDevDocTitle,
   type ProjectParam,
   SseOp,
 } from '@polaris/schema';
-import { AppError, notFoundError } from '@/common/errors/app-error.ts';
-import { isUniqueViolation, type TenantClient } from '@/infra/prisma/index.ts';
+import { notFoundError } from '@/common/errors/app-error.ts';
+import type { TenantClient } from '@/infra/prisma/index.ts';
 import { devDocChanged, RealtimeBus } from '@/infra/realtime/index.ts';
 import {
   type BranchTx,
   DevBranchService,
 } from '@/modules/dev-doc/dev-branch.service.ts';
+import { nameReserved } from '@/modules/dev-doc/dev-doc-errors.ts';
+import {
+  retryOnFileNameRace,
+  uniqueDevDocFileName,
+} from '@/modules/dev-doc/dev-doc-file-name.ts';
+import { findDevDocHead } from '@/modules/dev-doc/dev-doc-head.ts';
 import { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
 import {
   BRANCH_INCLUDE,
   type BranchRow,
-  DOCUMENT_SELECT,
-  toDevDocHead,
 } from '@/modules/dev-doc/dev-doc-view.ts';
 import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
 
-const DEV_DOC_NOT_FOUND = '개발 문서를 찾을 수 없습니다.';
 const BRANCH_NOT_FOUND = '브랜치 폴더를 찾을 수 없습니다.';
-const NAME_RESERVED =
-  '공통 문서 이름(API 명세 · ERD · 아키텍처 개요 · 환경 · 배포)은 쓸 수 없습니다.';
-/** 같은 파일명 · 폴더를 동시에 만들어 유일 제약에 걸리면 다시 계산하는 횟수 */
-const CREATE_ATTEMPTS = 3;
 
 type CreateTx = BranchTx & Pick<TenantClient, 'devDoc' | 'document'>;
 
@@ -41,14 +38,6 @@ interface Created {
   docId: string;
   branchId: string;
   branchCreated: boolean;
-}
-
-function nameReserved(): AppError {
-  return new AppError(
-    ErrorCode.DevDocNameReserved,
-    HttpStatus.BAD_REQUEST,
-    NAME_RESERVED,
-  );
 }
 
 /**
@@ -85,11 +74,8 @@ export class DevDocService {
     if (isReservedDevDocTitle(input.title)) {
       throw nameReserved();
     }
-    const created = await this.createWithRetry(
-      tenant,
-      actor,
-      project.id,
-      input,
+    const created = await retryOnFileNameRace(() =>
+      tenant.$transaction((tx) => this.insert(tx, actor, project.id, input)),
     );
     if (created.branchCreated) {
       this.events.publish(
@@ -101,31 +87,12 @@ export class DevDocService {
       actor.workspaceId,
       devDocChanged(project.id, created.docId, SseOp.enum.created),
     );
-    return this.findHead(tenant, project.id, created.docId);
+    return findDevDocHead(tenant, project.id, created.docId);
   }
 
   async head(userId: string, params: DevDocParam): Promise<DevDocHead> {
     const { project, tenant } = await this.scope.resolve(userId, params);
-    return this.findHead(tenant, project.id, params.devDocId);
-  }
-
-  private async createWithRetry(
-    tenant: TenantClient,
-    actor: WorkspaceActor,
-    projectId: string,
-    input: CreateDevDocInput,
-  ): Promise<Created> {
-    for (let attempt = 1; ; attempt += 1) {
-      try {
-        return await tenant.$transaction((tx) =>
-          this.insert(tx, actor, projectId, input),
-        );
-      } catch (error) {
-        if (!isUniqueViolation(error) || attempt >= CREATE_ATTEMPTS) {
-          throw error;
-        }
-      }
-    }
+    return findDevDocHead(tenant, project.id, params.devDocId);
   }
 
   private async insert(
@@ -142,14 +109,10 @@ export class DevDocService {
     );
     const now = new Date();
     const date = devDocDate(now);
-    const base = devDocBaseFileName(date, input.title);
-    const taken = await tx.devDoc.findMany({
-      where: { projectId, deletedAt: null, fileName: { startsWith: base } },
-      select: { fileName: true },
-    });
-    const fileName = devDocUniqueFileName(
-      base,
-      new Set(taken.map((row) => row.fileName)),
+    const fileName = await uniqueDevDocFileName(
+      tx,
+      projectId,
+      devDocBaseFileName(date, input.title),
     );
     const doc = await tx.devDoc.create({
       data: {
@@ -199,24 +162,5 @@ export class DevDocService {
       throw notFoundError(BRANCH_NOT_FOUND);
     }
     return { row, created: false };
-  }
-
-  private async findHead(
-    tenant: TenantClient,
-    projectId: string,
-    devDocId: string,
-  ): Promise<DevDocHead> {
-    const row = await tenant.devDoc.findFirst({
-      where: { id: devDocId, projectId, deletedAt: null },
-      include: {
-        branch: { include: BRANCH_INCLUDE },
-        documents: DOCUMENT_SELECT,
-      },
-    });
-    const head = row ? toDevDocHead(row) : null;
-    if (head === null) {
-      throw notFoundError(DEV_DOC_NOT_FOUND);
-    }
-    return head;
   }
 }

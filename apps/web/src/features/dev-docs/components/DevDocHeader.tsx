@@ -14,7 +14,35 @@ export interface DevDocHeaderProps {
   actions?: ReactNode;
 }
 
-/** 문서 머리: 경로 줄 · 파일명 · 레포 줄(D01 DevDocHeader). 속성 패널 · 사람용/AI용 탭은 뒤 작업 */
+/** 레포 줄: 레포 · 브랜치. 공통 문서는 레포 · 브랜치에 속하지 않아 그리지 않는다 */
+function RepositoryLine({
+  head,
+  branch,
+}: {
+  head: DevDocHead;
+  branch: NonNullable<DevDocHead['branch']>;
+}) {
+  return (
+    <p
+      aria-label="레포"
+      className="flex items-center gap-1.5 text-body-sm text-text-secondary [&_svg]:size-4 [&_svg]:text-icon"
+    >
+      <FolderGit2 aria-hidden />
+      {head.repository ? (
+        <>
+          <span className="font-medium text-text">{head.repository.alias}</span>
+          <span>{head.repository.fullName}</span>
+        </>
+      ) : (
+        <span>{NO_REPOSITORY_LABEL}</span>
+      )}
+      <span aria-hidden>·</span>
+      <span>{branch.name}</span>
+    </p>
+  );
+}
+
+/** 문서 머리: 경로 줄 · 파일명 · 레포 줄(D01 DevDocHeader, 공통 문서는 `Tab=공통 문서`라 레포 줄 없음). 속성 패널 · 사람용/AI용 탭은 뒤 작업 */
 export function DevDocHeader({ head, split, actions }: DevDocHeaderProps) {
   return (
     <header className="flex flex-col gap-1 border-b border-border-subtle bg-surface px-8 pt-6 pb-4">
@@ -27,24 +55,7 @@ export function DevDocHeader({ head, split, actions }: DevDocHeaderProps) {
         </h1>
         {actions}
       </div>
-      <p
-        aria-label="레포"
-        className="flex items-center gap-1.5 text-body-sm text-text-secondary [&_svg]:size-4 [&_svg]:text-icon"
-      >
-        <FolderGit2 aria-hidden />
-        {head.repository ? (
-          <>
-            <span className="font-medium text-text">
-              {head.repository.alias}
-            </span>
-            <span>{head.repository.fullName}</span>
-          </>
-        ) : (
-          <span>{NO_REPOSITORY_LABEL}</span>
-        )}
-        <span aria-hidden>·</span>
-        <span>{head.branch.name}</span>
-      </p>
+      {head.branch && <RepositoryLine head={head} branch={head.branch} />}
     </header>
   );
 }

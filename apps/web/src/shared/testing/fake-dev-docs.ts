@@ -1,7 +1,9 @@
 import type {
+  CreateCommonDevDocInput,
   CreateDevBranchInput,
   CreateDevDocInput,
   DevDocCategory,
+  DevDocCommonDoc,
   DevDocFilter,
   DevDocHead,
   DevDocPerson,
@@ -10,7 +12,15 @@ import type {
   DevDocTreeDoc,
   ProjectRepository,
 } from '@polaris/schema';
-import { devBranchSlug, devDocBaseFileName, devDocPath } from '@polaris/schema';
+import {
+  commonDevDocPath,
+  devBranchSlug,
+  devDocBaseFileName,
+  devDocPath,
+  FIXED_DEV_DOC_KINDS,
+  FIXED_DEV_DOC_NAME,
+  isFixedDevDocKind,
+} from '@polaris/schema';
 import {
   NOT_FOUND,
   replyBranch,
@@ -104,11 +114,14 @@ const RESOURCE = {
 const PROPERTIES = 'properties';
 const ASSIGNEES = 'assignees';
 const TREE = 'tree';
+const COMMON = 'common';
 const CREATED = 201;
 const NOT_HANDLED = undefined;
 
 /** 개발 문서 API 한 프로젝트 분량의 메모리 저장소. 테스트가 처음 값을 넣고 호출로 바뀐다 */
 export interface FakeDevDocs {
+  /** 고정 4종 → 자유 문서(fakeCommonDocs로 채운다) */
+  common: DevDocCommonDoc[];
   repositories: ProjectRepository[];
   branches: DevDocTreeBranch[];
   /** 저장한 트리 필터(없으면 기본값). PUT으로 바뀐다 */
@@ -161,9 +174,60 @@ function head(branch: DevDocTreeBranch, doc: DevDocTreeDoc): DevDocHead {
     documents: {
       human: doc.hasHuman ? crypto.randomUUID() : null,
       agent: doc.hasAgent ? crypto.randomUUID() : null,
+      structured: null,
     },
     createdAt: CREATED_AT,
   };
+}
+
+/** 새 프로젝트처럼 고정 4종만 있는 공통 문서 묶음 */
+export function fakeCommonDocs(): DevDocCommonDoc[] {
+  return FIXED_DEV_DOC_KINDS.map((kind) => ({
+    id: crypto.randomUUID(),
+    kind,
+    title: FIXED_DEV_DOC_NAME[kind],
+    fileName: FIXED_DEV_DOC_NAME[kind],
+    assigneeIds: [],
+    status: null,
+  }));
+}
+
+function commonHead(doc: DevDocCommonDoc): DevDocHead {
+  const fixed = isFixedDevDocKind(doc.kind);
+  const body = crypto.randomUUID();
+  return {
+    id: doc.id,
+    kind: doc.kind,
+    title: doc.title,
+    fileName: doc.fileName,
+    path: commonDevDocPath(doc.fileName),
+    category: null,
+    date: fixed ? null : TODAY,
+    branch: null,
+    repository: null,
+    documents: {
+      human: fixed ? null : body,
+      agent: null,
+      structured: fixed ? body : null,
+    },
+    createdAt: CREATED_AT,
+  };
+}
+
+function addCommonDoc(
+  store: FakeDevDocs,
+  body: CreateCommonDevDocInput,
+): DevDocHead {
+  const doc: DevDocCommonDoc = {
+    id: crypto.randomUUID(),
+    kind: 'markdown',
+    title: body.title,
+    fileName: devDocBaseFileName(TODAY, body.title),
+    assigneeIds: [],
+    status: null,
+  };
+  store.common.push(doc);
+  return commonHead(doc);
 }
 
 function addDoc(store: FakeDevDocs, body: CreateDevDocInput): DevDocHead {
@@ -179,6 +243,10 @@ function addDoc(store: FakeDevDocs, body: CreateDevDocInput): DevDocHead {
 }
 
 function findHead(store: FakeDevDocs, devDocId: string): DevDocHead | null {
+  const common = store.common.find(({ id }) => id === devDocId);
+  if (common) {
+    return commonHead(common);
+  }
   for (const branch of store.branches) {
     const doc = branch.docs.find(({ id }) => id === devDocId);
     if (doc) {
@@ -194,6 +262,12 @@ function replyDocs(
   id: string | undefined,
   sub: string | undefined,
 ): ApiReply {
+  if (call.method === HttpMethod.Post && id === COMMON) {
+    return {
+      status: CREATED,
+      body: addCommonDoc(store, call.body as CreateCommonDevDocInput),
+    };
+  }
   if (call.method === HttpMethod.Post) {
     return {
       status: CREATED,

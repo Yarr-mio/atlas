@@ -1,6 +1,7 @@
 import { RouterProvider } from '@tanstack/react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  fakeCommonDocs,
   fakeBranch,
   fakeDoc,
   fakeRepository,
@@ -48,8 +49,30 @@ function stubDevDocs(store: FakeDevDocs) {
   });
 }
 
+/** 공통 문서: 고정 4종(담당 없음) + 내 담당 자유 문서(todo) + 남 담당 자유 문서(done) */
+function commonDocs() {
+  const free = (
+    fileName: string,
+    assigneeId: string,
+    status: 'todo' | 'done',
+  ) => ({
+    id: crypto.randomUUID(),
+    kind: 'markdown' as const,
+    title: fileName,
+    fileName,
+    assigneeIds: [assigneeId],
+    status,
+  });
+  return [
+    ...fakeCommonDocs(),
+    free('2026-12-20-내-메모', ME.id, 'todo'),
+    free('2026-12-21-남-메모', OTHER.userId, 'done'),
+  ];
+}
+
 function twoFolders(): FakeDevDocs {
   return {
+    common: commonDocs(),
     repositories: [fakeRepository('FE', 'org/atlas-web')],
     branches: [
       fakeBranch('feat/mine', {
@@ -77,6 +100,29 @@ afterEach(() => {
 
 describe('개발 문서 트리 필터(D04)', () => {
   useViewport({ width: 1280, height: 800 });
+
+  it('공통 문서 묶음: 내 담당이면 내가 담당인 문서만, 상태 필터는 자유 문서에만', async () => {
+    stubDevDocs(twoFolders());
+    const { screen } = await renderAt(DOCS_PATH);
+    const common = areaNav(screen).getByRole('region', { name: '공통 문서' });
+    await expect
+      .element(common.getByRole('link', { name: '2026-12-21-남-메모' }))
+      .toBeVisible();
+
+    await areaNav(screen).getByRole('button', { name: '내 담당' }).click();
+    await expect
+      .element(common.getByRole('link', { name: '2026-12-21-남-메모' }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(common.getByRole('link', { name: 'API 명세' }))
+      .not.toBeInTheDocument();
+    expect(
+      common
+        .getByRole('link')
+        .elements()
+        .map((link) => link.textContent),
+    ).toEqual(['2026-12-20-내-메모']);
+  });
 
   it('내 담당이면 내 폴더만 보이고 새로 열어도 유지된다', async () => {
     const store = twoFolders();
