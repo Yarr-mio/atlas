@@ -1,4 +1,8 @@
-import { compareVersionLabels, type VersionItem } from '@polaris/schema';
+import {
+  compareVersionLabels,
+  type VersionApproval,
+  type VersionItem,
+} from '@polaris/schema';
 
 interface Person {
   id: string;
@@ -14,6 +18,15 @@ export interface VersionRow {
   changeReason: string | null;
   noteEditor: Person | null;
   noteEditedAt: Date | null;
+  approvals: ApprovalRow[];
+}
+
+interface ApprovalRow {
+  approver: Person;
+  approvedAt: Date;
+  revoker: Person | null;
+  revokedAt: Date | null;
+  revokeReason: string | null;
 }
 
 export const VERSION_ROW_SELECT = {
@@ -25,7 +38,31 @@ export const VERSION_ROW_SELECT = {
   changeReason: true,
   noteEditor: { select: { id: true, name: true } },
   noteEditedAt: true,
+  approvals: {
+    orderBy: { approvedAt: 'desc' },
+    take: 1,
+    select: {
+      approver: { select: { id: true, name: true } },
+      approvedAt: true,
+      revoker: { select: { id: true, name: true } },
+      revokedAt: true,
+      revokeReason: true,
+    },
+  },
 } as const;
+
+function toApproval(row: ApprovalRow | undefined): VersionApproval | null {
+  if (!row) {
+    return null;
+  }
+  return {
+    approvedBy: row.approver,
+    approvedAt: row.approvedAt.toISOString(),
+    revokedBy: row.revoker,
+    revokedAt: row.revokedAt?.toISOString() ?? null,
+    revokeReason: row.revokeReason,
+  };
+}
 
 function toItem(row: VersionRow, currentVersionId: string | null): VersionItem {
   return {
@@ -38,6 +75,7 @@ function toItem(row: VersionRow, currentVersionId: string | null): VersionItem {
     changeReason: row.changeReason,
     noteEditedBy: row.noteEditor,
     noteEditedAt: row.noteEditedAt?.toISOString() ?? null,
+    approval: toApproval(row.approvals[0]),
   };
 }
 

@@ -12,6 +12,7 @@ const UNTAGGED: VersionStatus = {
   tagged: false,
   maxLabel: null,
   saved: true,
+  currentApproved: false,
 };
 const TAGGED: VersionStatus = {
   currentLabel: '1.0.0',
@@ -19,6 +20,7 @@ const TAGGED: VersionStatus = {
   tagged: true,
   maxLabel: '1.0.0',
   saved: true,
+  currentApproved: false,
 };
 const CHANGING: VersionStatus = { ...TAGGED, changing: true };
 

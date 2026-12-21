@@ -37,6 +37,7 @@ function version(n: number, label: string, current = false): VersionItem {
     changeReason: null,
     noteEditedBy: null,
     noteEditedAt: null,
+    approval: null,
   };
 }
 

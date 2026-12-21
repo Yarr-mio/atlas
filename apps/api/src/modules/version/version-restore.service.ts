@@ -20,7 +20,7 @@ import {
   type VersionJudge,
 } from '@/modules/version/version-judge.ts';
 import { VersionScope } from '@/modules/version/version-scope.ts';
-import { versionStatus } from '@/modules/version/version-status.ts';
+import { documentVersionStatus } from '@/modules/version/version-status.ts';
 import { writeRestore } from '@/modules/version/write-restore.ts';
 
 const VERSION_NOT_FOUND = '버전을 찾을 수 없습니다.';
@@ -109,11 +109,6 @@ export class VersionRestoreService {
     params: DocumentVersionParam,
   ): Promise<VersionStatus> {
     const { document } = await this.scope.resolve(userId, params);
-    return versionStatus({
-      labels: document.versions.map((version) => version.label),
-      current: document.currentVersion,
-      contentHash: document.content?.contentHash ?? null,
-      saved: document.content !== null,
-    });
+    return documentVersionStatus(document);
   }
 }

@@ -76,7 +76,7 @@ export async function writeTag(
       data: { contentHash },
     });
   }
-  const current = { label: input.label, contentHash };
+  const current = { label: input.label, contentHash, approved: false };
   return {
     versionId: version.id,
     status: versionStatus({

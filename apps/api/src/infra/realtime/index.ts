@@ -14,5 +14,7 @@ export {
   documentVersionRestored,
   documentVersionTagged,
   documentVersionUpdated,
+  planningApproverChanged,
   projectionUpdated,
+  versionApprovalChanged,
 } from '@/infra/realtime/changes.ts';

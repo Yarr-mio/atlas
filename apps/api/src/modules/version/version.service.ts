@@ -11,6 +11,7 @@ import {
   type VersionStatus,
 } from '@polaris/schema';
 import { compareVersions } from '@polaris/doc-model';
+import { canApprove } from '@polaris/policy';
 import { AppError } from '@/common/errors/app-error.ts';
 import type { DocumentType } from '@/infra/prisma/index.ts';
 import {
@@ -18,6 +19,7 @@ import {
   documentVersionUpdated,
   RealtimeBus,
 } from '@/infra/realtime/index.ts';
+import { PlanningApproverService } from '@/modules/project/planning-approver.service.ts';
 import { readCompareEnd } from '@/modules/version/compare-end.ts';
 import {
   VERSION_JUDGE,
@@ -28,7 +30,7 @@ import {
   VERSION_ROW_SELECT,
   versionItems,
 } from '@/modules/version/version-list.ts';
-import { versionStatus } from '@/modules/version/version-status.ts';
+import { documentVersionStatus } from '@/modules/version/version-status.ts';
 import { writeNote } from '@/modules/version/write-note.ts';
 import { writeTag } from '@/modules/version/write-tag.ts';
 
@@ -40,15 +42,18 @@ export class VersionService {
   private readonly scope: VersionScope;
   private readonly bus: RealtimeBus;
   private readonly judge: VersionJudge;
+  private readonly approvers: PlanningApproverService;
 
   constructor(
     @Inject(VersionScope) scope: VersionScope,
     @Inject(RealtimeBus) bus: RealtimeBus,
     @Inject(VERSION_JUDGE) judge: VersionJudge,
+    @Inject(PlanningApproverService) approvers: PlanningApproverService,
   ) {
     this.scope = scope;
     this.bus = bus;
     this.judge = judge;
+    this.approvers = approvers;
   }
 
   async status(
@@ -56,24 +61,29 @@ export class VersionService {
     params: DocumentVersionParam,
   ): Promise<VersionStatus> {
     const { document } = await this.scope.resolve(userId, params);
-    return versionStatus({
-      labels: document.versions.map((version) => version.label),
-      current: document.currentVersion,
-      contentHash: document.content?.contentHash ?? null,
-      saved: document.content !== null,
-    });
+    return documentVersionStatus(document);
   }
 
   async list(
     userId: string,
     params: DocumentVersionParam,
   ): Promise<VersionList> {
-    const { tenant, document } = await this.scope.resolve(userId, params);
+    const { actor, project, tenant, document } = await this.scope.resolve(
+      userId,
+      params,
+    );
     const rows = await tenant.documentVersion.findMany({
       where: { documentId: document.id },
       select: VERSION_ROW_SELECT,
     });
-    return { items: versionItems(rows, document.currentVersionId) };
+    const approverIds = await this.approvers.approverIds(tenant, project.id);
+    return {
+      items: versionItems(rows, document.currentVersionId),
+      canApprove: canApprove(actor, {
+        workspaceId: project.workspaceId,
+        approverIds,
+      }),
+    };
   }
 
   /** 태그 ↔ 태그 · 태그 ↔ 지금 비교(C15-2 · CD-28): 두 상태를 JSON으로 바꿔 anchor 단위로 견준다 */

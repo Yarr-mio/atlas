@@ -15,6 +15,8 @@ export const AuditTarget = {
   Member: 'member',
   Invite: 'invite',
   Workspace: 'workspace',
+  PlanningApprover: 'planning_approver',
+  Version: 'version',
 } as const;
 
 export interface AuditRecord {
