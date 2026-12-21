@@ -11,6 +11,7 @@ import { API_BASE } from '@/shared/api-client';
 import { trackEditing } from '@/shared/collab/collab-editing';
 import { CollabPresenceStore } from '@/shared/collab/collab-presence';
 import { resetUndo } from '@/shared/undo/undo-resets';
+import { attachQaTcRejectedUpload } from '@/shared/collab/qa-tc-rejected-upload';
 
 /** connecting · connected · disconnected */
 export { WebSocketStatus as ConnectionStatus };
@@ -91,6 +92,7 @@ export class CollabSession {
     this.url = url;
     this.documentId = documentId;
     this.announce = announce;
+    attachQaTcRejectedUpload(this.doc, documentId, () => this.provider);
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {
