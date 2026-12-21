@@ -50,10 +50,10 @@ function PanelNotices({
 interface PanelThreadProps {
   thread: CommentThread;
   panel: ReturnType<typeof useCommentPanel>;
-  onCopyLink: (threadId: string) => void;
+  copy: ReturnType<typeof useCopyCommentLink>;
 }
 
-function PanelThread({ thread, panel, onCopyLink }: PanelThreadProps) {
+function PanelThread({ thread, panel, copy }: PanelThreadProps) {
   const { actions } = panel;
   return (
     <CommentThreadView
@@ -63,7 +63,7 @@ function PanelThread({ thread, panel, onCopyLink }: PanelThreadProps) {
       busy={actions.busy}
       expanded={panel.expanded.has(thread.id)}
       onToggle={() => panel.toggle(thread.id)}
-      onCopyLink={() => onCopyLink(thread.id)}
+      onCopyLink={() => copy.copy(thread.id)}
       onEdit={(message, body) => actions.edit(thread.id, message.id, body)}
       onDelete={(message) => actions.remove(thread.id, message.id)}
     />
@@ -101,6 +101,8 @@ export interface CommentPanelProps {
   onClose: () => void;
   /** 새 대화를 만들었다: 창이 그 대화를 열어 둔다(캔버스 새 핀) */
   onCreated: (thread: CommentThread) => void;
+  /** 링크로 연 대화(CM-6): 해결된 것이면 `해결된 댓글`을 펼친 채 보인다 */
+  linkedId?: string | null;
 }
 
 /** 댓글 창(C16 · CM-4): 머리 · 미해결 대화 · `해결된 댓글 n개 보기` · 입력. Esc로 닫는다 */
@@ -112,6 +114,7 @@ export function CommentPanel({
   onNext,
   onClose,
   onCreated,
+  linkedId = null,
 }: CommentPanelProps) {
   const panel = useCommentPanel(docRef, threads, newThread, onCreated);
   const copy = useCopyCommentLink(docRef);
@@ -120,12 +123,7 @@ export function CommentPanel({
   const label = pin ? PIN_PANEL_LABEL : PANEL_LABEL;
   const onResolve = () => void actions.resolve(panel.open.map(({ id }) => id));
   const view = (thread: CommentThread) => (
-    <PanelThread
-      key={thread.id}
-      thread={thread}
-      panel={panel}
-      onCopyLink={copy.copy}
-    />
+    <PanelThread key={thread.id} thread={thread} panel={panel} copy={copy} />
   );
   return (
     <section
@@ -148,6 +146,7 @@ export function CommentPanel({
         {panel.open.map(view)}
         <ResolvedThreads
           threads={panel.resolved}
+          linkedId={linkedId}
           busy={actions.busy}
           renderThread={view}
           onReopen={(id) => void actions.reopen(id)}

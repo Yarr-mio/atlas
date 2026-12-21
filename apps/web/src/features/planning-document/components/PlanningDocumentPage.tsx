@@ -1,7 +1,11 @@
 import { PlanningKind } from '@polaris/schema';
 import { Suspense, useEffect, useRef } from 'react';
 import type * as Y from 'yjs';
-import { type FollowRequest, LinkScopeProvider } from '@/editors/links';
+import {
+  type FollowRequest,
+  LinkScopeProvider,
+  useTrackUnsavedLinks,
+} from '@/editors/links';
 import { PLANNING_KIND_LABEL } from '@/features/app-shell';
 import { DocumentComments } from '@/features/comments';
 import { DeletedItemNotice } from '@/features/planning-document/components/DeletedItemNotice';
@@ -88,6 +92,7 @@ export function PlanningDocumentPage({
   const linkScope = useLinkScopeValue(documentId);
   const version = useVersionStatus(documentId);
   const unsaved = useUnsavedEdits(doc, documentId);
+  useTrackUnsavedLinks(doc, documentId);
   const versionDialogs = useVersionDialogs();
   useVersionListRequest(versionDialogs.openList);
   const canvas = useCanvasCaptureState();
