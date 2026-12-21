@@ -41,8 +41,7 @@ export {
   type LinkProjection,
   projectDocument,
 } from './projection.ts';
-export { diffItems } from './diff.ts';
-export { restoreState } from './restore-state.ts';
+export * from './version-exports.ts';
 export {
   type LinkView,
   onLocalLinkChange,
@@ -297,4 +296,4 @@ export {
   topScreenNodes,
 } from './screens-tree.ts';
 export * from './screens-spec-exports.ts';
-export { compareVersions } from './version-compare.ts';
+export * from './markdown.ts';

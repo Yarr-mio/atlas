@@ -106,6 +106,7 @@ export class DocumentStoreService {
         contentHash: documentHash(input.content),
         schemaVersion: input.content.meta.schemaVersion,
         size: input.state.byteLength,
+        markdown: input.content.markdown ?? null,
       };
       await tx.documentContent.upsert({
         where: { documentId },
