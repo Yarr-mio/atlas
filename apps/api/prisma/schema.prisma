@@ -102,6 +102,14 @@ enum QaCaseStatus {
   @@map("qa_case_status")
 }
 
+/// 받은함 항목 종류(알림 노트 1절). 원천 테이블이 생기는 웨이브가 값과 원천 칸을 더한다
+enum InboxKind {
+  version_approved
+  version_approval_revoked
+
+  @@map("inbox_kind")
+}
+
 // ◇ 전역 테이블: user · auth_identity · session · workspace
 
 model User {
@@ -127,6 +135,7 @@ model User {
   documentChanges    DocumentChangeActor[]
   trashedItems       TrashItem[]
   qaCasesCreated     QaCase[]              @relation("QaCaseCreatedBy")
+  inboxActed         InboxItem[]           @relation("InboxActor")
 
   @@map("user")
 }
@@ -207,6 +216,7 @@ model Workspace {
   versionApprovals  VersionApproval[]
   qaCases           QaCase[]
   qaCaseAssignees   QaCaseAssignee[]
+  inboxItems        InboxItem[]
 
   @@map("workspace")
 }
@@ -224,6 +234,7 @@ model WorkspaceMember {
   user               User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
   planningApproverOf ProjectPlanningApprover[]
   qaAssignments      QaCaseAssignee[]
+  inboxItems         InboxItem[]
 
   @@id([workspaceId, userId])
   @@index([userId])
@@ -425,10 +436,11 @@ model VersionApproval {
   revokedAt    DateTime? @map("revoked_at") @db.Timestamptz
   revokeReason String?   @map("revoke_reason")
 
-  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  version   DocumentVersion @relation(fields: [workspaceId, versionId], references: [workspaceId, id], onDelete: Cascade)
-  approver  User            @relation("VersionApprovedBy", fields: [approverId], references: [id], onDelete: Restrict)
-  revoker   User?           @relation("VersionApprovalRevokedBy", fields: [revokedBy], references: [id], onDelete: Restrict)
+  workspace  Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  version    DocumentVersion @relation(fields: [workspaceId, versionId], references: [workspaceId, id], onDelete: Cascade)
+  approver   User            @relation("VersionApprovedBy", fields: [approverId], references: [id], onDelete: Restrict)
+  revoker    User?           @relation("VersionApprovalRevokedBy", fields: [revokedBy], references: [id], onDelete: Restrict)
+  inboxItems InboxItem[]
 
   @@unique([workspaceId, id])
   @@unique([versionId], where: raw("revoked_at IS NULL"))
@@ -610,4 +622,36 @@ model QaCaseAssignee {
   @@id([qaCaseId, userId])
   @@index([workspaceId, userId])
   @@map("qa_case_assignee")
+}
+
+/// 나에게 온 요청(알림 노트 5절 · ERD E-2). 받는 사람마다 행 하나, 내용은 원천 테이블에 둔다.
+/// CHECK: kind에 맞는 원천 칸 정확히 하나 (마이그레이션 SQL). 팀에서 빠지면 함께 지워진다(ON DELETE CASCADE)
+model InboxItem {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  workspaceId       String    @map("workspace_id") @db.Uuid
+  recipientId       String    @map("recipient_id") @db.Uuid
+  kind              InboxKind
+  actorId           String?   @map("actor_id") @db.Uuid
+  /// 에이전트가 한 일이면 그 토큰. agent_grant 테이블(W14) 전이라 외래키 없음
+  viaGrantId        String?   @map("via_grant_id") @db.Uuid
+  versionApprovalId String?   @map("version_approval_id") @db.Uuid
+  resolvedAt        DateTime? @map("resolved_at") @db.Timestamptz
+  /// 메일 발송 대상(W10-02 예약 발송이 읽는다)
+  emailRequired     Boolean   @default(false) @map("email_required")
+  emailSentAt       DateTime? @map("email_sent_at") @db.Timestamptz
+  emailError        String?   @map("email_error")
+  emailAttempts     Int       @default(0) @map("email_attempts")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  workspace       Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  recipient       WorkspaceMember  @relation(fields: [workspaceId, recipientId], references: [workspaceId, userId], onDelete: Cascade)
+  actor           User?            @relation("InboxActor", fields: [actorId], references: [id], onDelete: Restrict)
+  versionApproval VersionApproval? @relation(fields: [workspaceId, versionApprovalId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@unique([workspaceId, id])
+  @@unique([recipientId, kind, versionApprovalId])
+  @@index([recipientId, resolvedAt, createdAt(sort: Desc)])
+  @@index([emailRequired, emailSentAt], map: "inbox_item_email_pending_idx", where: raw("email_required AND email_sent_at IS NULL"))
+  @@map("inbox_item")
 }

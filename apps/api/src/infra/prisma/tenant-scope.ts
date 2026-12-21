@@ -39,6 +39,7 @@ const TENANT_SCALARS: Readonly<Record<string, ReadonlySet<string>>> = {
   ),
   QaCase: new Set(Object.values(Prisma.QaCaseScalarFieldEnum)),
   QaCaseAssignee: new Set(Object.values(Prisma.QaCaseAssigneeScalarFieldEnum)),
+  InboxItem: new Set(Object.values(Prisma.InboxItemScalarFieldEnum)),
 };
 
 const READ_OPERATIONS = new Set([

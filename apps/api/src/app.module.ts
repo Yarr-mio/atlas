@@ -21,6 +21,7 @@ import { LinkReviewModule } from '@/modules/link-review/link-review.module.ts';
 import { LinkTargetModule } from '@/modules/link-target/link-target.module.ts';
 import { VersionModule } from '@/modules/version/version.module.ts';
 import { QaCaseModule } from '@/modules/qa-case/qa-case.module.ts';
+import { InboxModule } from '@/modules/inbox/inbox.module.ts';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { QaCaseModule } from '@/modules/qa-case/qa-case.module.ts';
     SearchModule,
     VersionModule,
     QaCaseModule,
+    InboxModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ProblemFilter },
