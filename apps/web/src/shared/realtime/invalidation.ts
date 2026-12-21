@@ -55,4 +55,5 @@ export const INVALIDATION: Record<SseEntity, Invalidation> = {
     wsKeys.devDocs(ws),
   ],
   dev_doc: (_event, ws) => [wsKeys.devDocs(ws)],
+  dev_doc_history: (_event, ws) => [wsKeys.devDocHistories(ws)],
 };

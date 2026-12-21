@@ -158,7 +158,10 @@ function head(branch: DevDocTreeBranch, doc: DevDocTreeDoc): DevDocHead {
       status: branch.status,
     },
     repository: branch.repository,
-    documents: { human: crypto.randomUUID(), agent: null },
+    documents: {
+      human: doc.hasHuman ? crypto.randomUUID() : null,
+      agent: doc.hasAgent ? crypto.randomUUID() : null,
+    },
     createdAt: CREATED_AT,
   };
 }

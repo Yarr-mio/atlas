@@ -106,6 +106,7 @@ const EXPECTED: Record<SseEntity, QueryKey[]> = {
     ['ws', WS, 'dev-docs'],
   ],
   dev_doc: [['ws', WS, 'dev-docs']],
+  dev_doc_history: [['ws', WS, 'dev-doc-history']],
 };
 
 describe('SSE 이벤트 → 쿼리 무효화', () => {

@@ -56,6 +56,10 @@ export const wsKeys = {
     [...wsKeys.devDocs(ws), projectKey, 'tree'] as const,
   devDocHead: (ws: string, projectKey: string, devDocId: string) =>
     [...wsKeys.devDocs(ws), projectKey, 'head', devDocId] as const,
+  /** 개발 문서 이력(L2). SSE dev_doc_history가 이 앞부분 전체를 무효화한다 */
+  devDocHistories: (ws: string) => [...scope(ws), 'dev-doc-history'] as const,
+  devDocHistory: (ws: string, projectKey: string, devDocId: string) =>
+    [...wsKeys.devDocHistories(ws), projectKey, devDocId] as const,
   /** 프로젝트에 연결한 레포(F09 · D10) */
   repositories: (ws: string) => [...scope(ws), 'repositories'] as const,
   repositoryList: (ws: string, projectKey: string) =>

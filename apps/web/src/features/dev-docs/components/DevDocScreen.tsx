@@ -5,7 +5,8 @@ import {
   useDevDocHead,
   useRepositories,
 } from '@/features/dev-docs/hooks/use-dev-docs';
-import { DevDocPropertiesPanel } from '@/features/dev-docs/properties';
+import { DevDocExportMenu } from '@/features/dev-docs/export';
+import { DevDocSidePanel } from '@/features/dev-docs/panel';
 
 export interface DevDocScreenProps {
   ws: string;
@@ -34,13 +35,22 @@ export function DevDocScreen({ ws, projectKey, devDocId }: DevDocScreenProps) {
       <DevDocHeader
         head={head}
         split={showsRepositorySplit(repositories?.items.length ?? 0)}
+        actions={
+          <DevDocExportMenu
+            ws={ws}
+            projectKey={projectKey}
+            devDocId={devDocId}
+            documents={head.documents}
+          />
+        }
       />
       <div className="flex min-h-0 flex-1 max-lg:flex-col">
         <DevDocBody head={head} />
-        <DevDocPropertiesPanel
+        <DevDocSidePanel
           ws={ws}
           projectKey={projectKey}
           devDocId={devDocId}
+          head={head}
         />
       </div>
     </article>
