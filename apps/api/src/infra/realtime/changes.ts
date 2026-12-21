@@ -114,3 +114,26 @@ export function planningApproverChanged(projectId: string, op: SseOp): Change {
     projectId,
   };
 }
+
+/** 프로젝트 레포 등록 · 별칭 변경 · 해제(D-13). 받는 쪽은 레포 목록과 개발 문서 트리를 무효화한다 */
+export function projectRepositoryChanged(
+  projectId: string,
+  repositoryId: string,
+  op: SseOp,
+): Change {
+  return {
+    entity: SseEntity.enum.project_repository,
+    op,
+    id: repositoryId,
+    projectId,
+  };
+}
+
+/** 브랜치 폴더 · 개발 문서가 생기거나 바뀜. 받는 쪽은 그 프로젝트의 개발 문서 트리와 문서 머리를 무효화한다 */
+export function devDocChanged(
+  projectId: string,
+  id: string,
+  op: SseOp,
+): Change {
+  return { entity: SseEntity.enum.dev_doc, op, id, projectId };
+}

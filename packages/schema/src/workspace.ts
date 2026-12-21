@@ -191,6 +191,9 @@ export const AuditAction = {
   PlanningApproverRemove: 'project.planning_approver_remove',
   VersionApprove: 'version.approve',
   VersionApprovalRevoke: 'version.approval_revoke',
+  RepositoryAdd: 'project.repository_add',
+  RepositoryAliasChange: 'project.repository_alias_change',
+  RepositoryRemove: 'project.repository_remove',
 } as const;
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
 

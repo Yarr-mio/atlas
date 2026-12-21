@@ -43,6 +43,15 @@ const TENANT_SCALARS: Readonly<Record<string, ReadonlySet<string>>> = {
   CommentThread: new Set(Object.values(Prisma.CommentThreadScalarFieldEnum)),
   CommentMessage: new Set(Object.values(Prisma.CommentMessageScalarFieldEnum)),
   Mention: new Set(Object.values(Prisma.MentionScalarFieldEnum)),
+  ProjectRepository: new Set(
+    Object.values(Prisma.ProjectRepositoryScalarFieldEnum),
+  ),
+  DevBranch: new Set(Object.values(Prisma.DevBranchScalarFieldEnum)),
+  DevBranchAssignee: new Set(
+    Object.values(Prisma.DevBranchAssigneeScalarFieldEnum),
+  ),
+  DevDoc: new Set(Object.values(Prisma.DevDocScalarFieldEnum)),
+  DevDocAssignee: new Set(Object.values(Prisma.DevDocAssigneeScalarFieldEnum)),
 };
 
 const READ_OPERATIONS = new Set([
