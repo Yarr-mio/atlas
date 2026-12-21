@@ -1,4 +1,10 @@
-import { type KeyboardEvent, type RefObject, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type RefObject,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { handleMentionKey } from '@/features/comments/lib/mention-keys';
 import {
   encodeMentions,
@@ -9,6 +15,29 @@ import {
   mentionQueryAt,
   type PickedMention,
 } from '@/features/comments/lib/mention-text';
+
+/**
+ * 멘션을 고른 뒤 커서 자리. 새 글(text)이 그려진 바로 뒤에 두어야 이어 친 글자가 그 뒤에 들어간다.
+ * 돌려준 함수로 자리를 맡겨 둔다
+ */
+function usePendingCaret(
+  inputRef: RefObject<HTMLTextAreaElement | null>,
+  text: string,
+): (caret: number) => void {
+  const caretRef = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    const caret = caretRef.current;
+    if (input && caret !== null) {
+      caretRef.current = null;
+      input.focus();
+      input.setSelectionRange(caret, caret);
+    }
+  }, [text, inputRef]);
+  return (caret) => {
+    caretRef.current = caret;
+  };
+}
 
 export interface MentionInitial {
   text: string;
@@ -26,6 +55,7 @@ export function useMentionInput(
   const [query, setQuery] = useState<MentionQuery | null>(null);
   const [active, setActive] = useState(0);
   const candidates = query ? mentionCandidates(members, query.query) : [];
+  const placeCaret = usePendingCaret(inputRef, text);
 
   const pick = (member: MentionMember) => {
     const input = inputRef.current;
@@ -39,10 +69,7 @@ export function useMentionInput(
       { name: member.name, userId: member.userId },
     ]);
     setQuery(null);
-    requestAnimationFrame(() => {
-      input.focus();
-      input.setSelectionRange(next.caret, next.caret);
-    });
+    placeCaret(next.caret);
   };
 
   const onKeyDown = (
