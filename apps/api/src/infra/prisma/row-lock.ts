@@ -25,3 +25,12 @@ export async function lockDocument(
 ): Promise<void> {
   await tx.$queryRaw`SELECT id FROM document WHERE workspace_id = ${workspaceId}::uuid AND id = ${documentId}::uuid FOR UPDATE`;
 }
+
+/** 트랜잭션이 끝날 때까지 개발 문서 행을 잠가 같은 문서의 자유 속성 수정을 차례로 세운다 */
+export async function lockDevDoc(
+  tx: Pick<Prisma.TransactionClient, '$queryRaw'>,
+  workspaceId: string,
+  devDocId: string,
+): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM dev_doc WHERE workspace_id = ${workspaceId}::uuid AND id = ${devDocId}::uuid FOR UPDATE`;
+}

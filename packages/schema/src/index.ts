@@ -2,6 +2,7 @@ export * from './asset.ts';
 export * from './comment.ts';
 export * from './auth.ts';
 export * from './dev-doc.ts';
+export * from './dev-doc-properties.ts';
 export * from './dev-doc-path.ts';
 export * from './document.ts';
 export * from './flow.ts';

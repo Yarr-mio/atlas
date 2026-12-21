@@ -4,6 +4,7 @@ export type { TenantClient } from '@/infra/prisma/tenant-client.ts';
 export { isUniqueViolation, onUniqueViolation } from '@/infra/prisma/errors.ts';
 export {
   lockCommentThread,
+  lockDevDoc,
   lockDocument,
   lockUser,
 } from '@/infra/prisma/row-lock.ts';

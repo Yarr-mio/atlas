@@ -137,3 +137,12 @@ export function devDocChanged(
 ): Change {
   return { entity: SseEntity.enum.dev_doc, op, id, projectId };
 }
+
+/** 사용자 설정이 바뀜. 본인만 받으므로 id는 사용자 id다. 받는 쪽은 내 설정을 무효화한다 */
+export function userPreferenceChanged(userId: string): Change {
+  return {
+    entity: SseEntity.enum.user_preference,
+    op: SseOp.enum.updated,
+    id: userId,
+  };
+}
