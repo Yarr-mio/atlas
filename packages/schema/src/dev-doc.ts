@@ -32,6 +32,10 @@ export type DevDocKind = z.infer<typeof DevDocKind>;
 export const DocumentVariant = z.enum(['human', 'agent', 'structured']);
 export type DocumentVariant = z.infer<typeof DocumentVariant>;
 
+/** 문서 상태(D-3, 2026-11-26 고정). 고정 문서에는 없다 */
+export const DevDocStatus = z.enum(['todo', 'in_progress', 'done']);
+export type DevDocStatus = z.infer<typeof DevDocStatus>;
+
 /** 브랜치 폴더 상태(D-7). 보관은 트리에서 기본 숨김 */
 export const DevBranchStatus = z.enum(['active', 'archived']);
 export type DevBranchStatus = z.infer<typeof DevBranchStatus>;
@@ -109,6 +113,8 @@ export const DevDocTreeDoc = z.object({
   title: z.string(),
   fileName: z.string(),
   category: DevDocCategory,
+  /** 자유 속성 status(D-3). 트리 상태 필터가 쓴다 */
+  status: DevDocStatus.nullable(),
   hasHuman: z.boolean(),
   hasAgent: z.boolean(),
 });

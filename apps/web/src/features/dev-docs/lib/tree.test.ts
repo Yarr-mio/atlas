@@ -63,4 +63,30 @@ describe('개발 문서 트리 모양', () => {
       ['2026-12-01-a', '2026-12-02-z'],
     );
   });
+
+  it('보관 폴더는 보기를 켤 때만, 레포를 고르면 그 레포 묶음만', () => {
+    const tree = {
+      repositories: [FE, BE],
+      branches: [
+        fakeBranch('feat/fe', { repository: FE }),
+        fakeBranch('feat/be', { repository: BE }),
+        fakeBranch('old', { repository: BE, archived: true }),
+      ],
+    };
+    const names = (view: ReturnType<typeof devDocTreeView>) =>
+      view.groups.flatMap(({ branches }) =>
+        branches.map(({ branch }) => branch.name),
+      );
+    expect(names(devDocTreeView(tree))).toEqual(['feat/fe', 'feat/be']);
+    expect(names(devDocTreeView(tree, { showArchived: true }))).toContain(
+      'old',
+    );
+    const onlyBe = devDocTreeView(tree, { repositoryId: BE.id });
+    expect(onlyBe.groups.map(({ repository }) => repository?.alias)).toEqual([
+      'BE',
+    ]);
+    expect(
+      names(devDocTreeView(tree, { repositoryId: crypto.randomUUID() })),
+    ).toEqual(['feat/fe', 'feat/be']);
+  });
 });

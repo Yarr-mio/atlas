@@ -13,6 +13,7 @@ import { CollabPresenceStore } from '@/shared/collab/collab-presence';
 import { HeldProvider } from '@/shared/collab/held-provider';
 import { RemoteHold } from '@/shared/collab/remote-hold';
 import { resetUndo } from '@/shared/undo/undo-resets';
+import { attachQaTcRejectedUpload } from '@/shared/collab/qa-tc-rejected-upload';
 
 /** connecting · connected · disconnected */
 export { WebSocketStatus as ConnectionStatus };
@@ -95,6 +96,7 @@ export class CollabSession {
     this.url = url;
     this.documentId = documentId;
     this.announce = announce;
+    attachQaTcRejectedUpload(this.doc, documentId, () => this.provider);
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {

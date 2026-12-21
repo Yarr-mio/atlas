@@ -1,4 +1,8 @@
-import { DEV_DOC_CATEGORY_LABEL, type DevDocTreeDoc } from '@polaris/schema';
+import {
+  DEV_DOC_CATEGORY_LABEL,
+  DevBranchStatus,
+  type DevDocTreeDoc,
+} from '@polaris/schema';
 import { Link } from '@tanstack/react-router';
 import {
   BookMarked,
@@ -9,7 +13,14 @@ import {
   Plus,
 } from 'lucide-react';
 import { useState } from 'react';
+import { BranchFolderMenu } from '@/features/dev-docs/branch-menu';
 import { LazyCreateBranchDialog } from '@/features/dev-docs/components/LazyPanels';
+import {
+  DevDocFilterBar,
+  filterDevDocTree,
+  useDevDocFilter,
+  useMyUserId,
+} from '@/features/dev-docs/filters';
 import { useDevDocTree } from '@/features/dev-docs/hooks/use-dev-docs';
 import {
   devDocLink,
@@ -85,11 +96,19 @@ function BranchRows({
       <div className={cx(ROW_CLASS, INDENT.folder)} title={branch.name}>
         <Folder aria-hidden />
         <span className="min-w-0 flex-1 truncate">{branch.slug}</span>
+        {branch.status === DevBranchStatus.enum.archived && (
+          <span className="text-caption text-text-tertiary">보관</span>
+        )}
         <span className="flex -space-x-1">
           {branch.assignees.slice(0, MAX_AVATARS).map(({ userId, name }) => (
             <Avatar key={userId} name={name} size={20} title={name} />
           ))}
         </span>
+        <BranchFolderMenu
+          ws={params.ws}
+          projectKey={params.projectKey}
+          branch={branch}
+        />
       </div>
       {categories.map(({ category, docs }) => (
         <div key={category}>
@@ -144,7 +163,11 @@ function RepositoryGroup({
 export function DevDocsSidebar(params: DevDocsParams) {
   const { data: tree } = useDevDocTree(params.ws, params.projectKey);
   const [creatingBranch, setCreatingBranch] = useState(false);
-  const view = tree ? devDocTreeView(tree) : undefined;
+  const { filter, setFilter } = useDevDocFilter(params.ws, params.projectKey);
+  const meId = useMyUserId();
+  const view = tree
+    ? devDocTreeView(filterDevDocTree(tree, { filter, meId }), filter)
+    : undefined;
   return (
     <>
       <Link {...newDevDocLink(params)} className={ACTION_CLASS}>
@@ -159,6 +182,11 @@ export function DevDocsSidebar(params: DevDocsParams) {
         <FolderPlus aria-hidden />
         <span className="min-w-0 flex-1 truncate">새 브랜치 폴더</span>
       </button>
+      <DevDocFilterBar
+        filter={filter}
+        onChange={setFilter}
+        repositories={tree?.repositories ?? []}
+      />
       <h3 className={cx(HEAD_CLASS, 'mt-2')}>
         <BookMarked aria-hidden />
         공통 문서

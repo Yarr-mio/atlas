@@ -36,6 +36,7 @@ export class DevDocTreeService {
               title: true,
               fileName: true,
               category: true,
+              properties: true,
               documents: DOCUMENT_SELECT,
             },
           },
