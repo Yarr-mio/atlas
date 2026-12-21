@@ -2,13 +2,15 @@ import type { EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import type { ReactNode } from 'react';
 import type * as Y from 'yjs';
+import { BlockCommentMargin } from '@/editors/blocks/components/BlockCommentMargin';
 import { BlockHandle } from '@/editors/blocks/components/BlockHandle';
+import { useBlockComments } from '@/editors/blocks/hooks/block-comments';
+import { useBlockPointer } from '@/editors/blocks/hooks/use-block-pointer';
 import type { BlockMenuItem } from '@/editors/blocks/lib/block-menu';
 import type { BlockEditorSetup } from '@/editors/blocks/lib/create-block-view';
 import { caretBox } from '@/editors/blocks/lib/overlay-position';
 import { SlashMenuList } from '@/editors/blocks/components/SlashMenuList';
 import { useBlockEditor } from '@/editors/blocks/hooks/use-block-editor';
-import { useBlockHandle } from '@/editors/blocks/hooks/use-block-handle';
 import { useSlashMenu } from '@/editors/blocks/hooks/use-slash-menu';
 import { useCollabAwareness } from '@/shared/collab';
 import { cx } from '@/ui';
@@ -33,6 +35,27 @@ export interface BlockEditorProps {
   className?: string;
   /** 편집기 위에 더 띄울 것(PRD 이미지 · 표 도구) */
   renderOverlay?: (view: EditorView, state: EditorState) => ReactNode;
+  /** 블록 여백 댓글(CM-1)을 둘지. 댓글 기능(BlockCommentsProvider) 안에서만 그린다 */
+  comments?: boolean;
+}
+
+interface CommentMarginSlotProps {
+  view: EditorView | null;
+  state: EditorState | null;
+  hovered: number | null;
+}
+
+/** 댓글 기능(BlockCommentsProvider) 안이고 화면이 있을 때만 여백 댓글을 그린다 */
+function CommentMarginSlot({ view, state, hovered }: CommentMarginSlotProps) {
+  const comments = useBlockComments();
+  return view && state && comments ? (
+    <BlockCommentMargin
+      view={view}
+      state={state}
+      comments={comments}
+      hovered={hovered}
+    />
+  ) : null;
 }
 
 /**
@@ -48,6 +71,7 @@ export function BlockEditor({
   autoFocus,
   className,
   renderOverlay,
+  comments: commentsOn,
 }: BlockEditorProps) {
   const awareness = useCollabAwareness();
   const { mount, view, state, menuKeysRef } = useBlockEditor({
@@ -58,20 +82,17 @@ export function BlockEditor({
     autoFocus,
   });
   const menu = useSlashMenu(view, state, menuKeysRef, menuItems);
-  const blockHandle = useBlockHandle(view, state);
+  const pointer = useBlockPointer(view, state, handle);
   const menuBox = view && menu ? caretBox(view, menu.slash.to) : null;
 
   return (
-    <div
-      className={cx('block-editor relative', className)}
-      {...(handle ? blockHandle.events : undefined)}
-    >
+    <div className={cx('block-editor relative', className)} {...pointer.events}>
       <div ref={mount} />
       {handle && (
         <BlockHandle
           view={view}
-          target={blockHandle.target}
-          onMenuOpenChange={blockHandle.onMenuOpenChange}
+          target={pointer.blockHandle.target}
+          onMenuOpenChange={pointer.blockHandle.onMenuOpenChange}
         />
       )}
       {menu && menuBox && (
@@ -82,6 +103,13 @@ export function BlockEditor({
         />
       )}
       {view && state && renderOverlay?.(view, state)}
+      {commentsOn && (
+        <CommentMarginSlot
+          view={view}
+          state={state}
+          hovered={pointer.hovered}
+        />
+      )}
     </div>
   );
 }

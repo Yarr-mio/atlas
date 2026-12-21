@@ -3,6 +3,7 @@ import { Suspense, useEffect, useRef } from 'react';
 import type * as Y from 'yjs';
 import { LinkScopeProvider } from '@/editors/links';
 import { PLANNING_KIND_LABEL } from '@/features/app-shell';
+import { DocumentComments } from '@/features/comments';
 import { DeletedItemNotice } from '@/features/planning-document/components/DeletedItemNotice';
 import { DocHeader } from '@/features/planning-document/components/DocHeader';
 import { DocumentLayout } from '@/features/planning-document/components/DocumentLayout';
@@ -62,23 +63,25 @@ export function PlanningDocumentPage({
         >
           {kind === PlanningKind.enum.screens && <ScreensViewTabs />}
         </DocHeader>
-        <DocumentLayout>
-          {editor ? (
-            <Suspense fallback={<DocumentPlaceholder kind={kind} />}>
-              {ready ? (
-                <editor.Editor
-                  doc={doc}
-                  undoOrigin={undoOrigin}
-                  {...(follow.request ? { follow: follow.request } : {})}
-                />
-              ) : (
-                <DocumentPlaceholder kind={kind} />
-              )}
-            </Suspense>
-          ) : (
-            <EditorPending />
-          )}
-        </DocumentLayout>
+        <DocumentComments documentId={documentId}>
+          <DocumentLayout>
+            {editor ? (
+              <Suspense fallback={<DocumentPlaceholder kind={kind} />}>
+                {ready ? (
+                  <editor.Editor
+                    doc={doc}
+                    undoOrigin={undoOrigin}
+                    {...(follow.request ? { follow: follow.request } : {})}
+                  />
+                ) : (
+                  <DocumentPlaceholder kind={kind} />
+                )}
+              </Suspense>
+            ) : (
+              <EditorPending />
+            )}
+          </DocumentLayout>
+        </DocumentComments>
         {follow.missing && <DeletedItemNotice onDismiss={follow.dismiss} />}
         <VersionDialogs
           documentId={documentId}

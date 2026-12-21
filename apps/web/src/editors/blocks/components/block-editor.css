@@ -120,3 +120,11 @@
   background: var(--color-surface-selected);
   box-shadow: 0 0 0 4px var(--color-surface-selected);
 }
+
+/* 댓글 집중 모드(CM-4a): 창이 열린 블록만 가림막 위로 */
+.block-editor .ProseMirror .block-comment-focus {
+  position: relative;
+  z-index: var(--z-index-comment-target);
+  background: var(--color-surface);
+  border-radius: var(--radius-control);
+}

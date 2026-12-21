@@ -2,6 +2,7 @@ import {
   type InboxItem,
   InboxKind,
   InboxTab,
+  InboxTargetType,
   PLANNING_KIND_LABEL,
   versionName,
 } from '@polaris/schema';
@@ -10,12 +11,12 @@ import { relativeTimeLabel } from '@/shared/time';
 /** 한 사람이 없는 일(시스템)의 이름 */
 const SYSTEM_ACTOR = '시스템';
 
-export type InboxTone = 'success' | 'neutral';
+export type InboxTone = 'success' | 'neutral' | 'info';
 
 interface KindDisplay {
   label: string;
   tone: InboxTone;
-  /** 제목 끝말: `PRD v1.1.0 승인` */
+  /** 제목 끝말: `PRD v1.1.0 승인` · `PRD 댓글` */
   action: string;
   link: string;
 }
@@ -34,12 +35,29 @@ export const INBOX_KIND_DISPLAY: Readonly<Record<InboxKind, KindDisplay>> = {
     action: '승인 취소',
     link: '버전 보기',
   },
+  [InboxKind.enum.mention]: {
+    label: '멘션',
+    tone: 'info',
+    action: '댓글',
+    link: '댓글 열기',
+  },
 };
 
-/** 무엇: `PRD v1.1.0 승인` */
+/** 무엇: `PRD v1.1.0 승인` · `PRD 댓글` */
 export function inboxTitle(item: InboxItem): string {
-  const { documentKind, label } = item.version;
-  return `${PLANNING_KIND_LABEL[documentKind]} ${versionName(label)} ${INBOX_KIND_DISPLAY[item.kind].action}`;
+  const { target } = item;
+  const action = INBOX_KIND_DISPLAY[item.kind].action;
+  const kind = PLANNING_KIND_LABEL[target.documentKind];
+  return target.type === InboxTargetType.Version
+    ? `${kind} ${versionName(target.label)} ${action}`
+    : `${kind} ${action}`;
+}
+
+/** 멘션한 댓글 글(따옴표). 버전 항목은 없다 */
+export function inboxExcerpt(item: InboxItem): string | null {
+  return item.target.type === InboxTargetType.Comment
+    ? `"${item.target.excerpt}"`
+    : null;
 }
 
 /** 누가 · 언제: `하늘 · 방금` */

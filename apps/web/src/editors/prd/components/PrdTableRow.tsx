@@ -2,7 +2,10 @@ import { PRD_TABLE_COLUMNS, type PrdTableKey } from '@polaris/schema';
 import { Link2, X } from 'lucide-react';
 import { useRevealRow } from '@/editors/prd/hooks/use-reveal-row';
 import type * as Y from 'yjs';
+import { useBlockComments } from '@/editors/blocks';
 import { PrdCellInput } from '@/editors/prd/components/PrdCellInput';
+import { RowCommentButton } from '@/editors/prd/components/RowCommentButton';
+import { RowCommentPanel } from '@/editors/prd/components/RowCommentPanel';
 import {
   cellLabel,
   COLUMN_TEXT,
@@ -48,12 +51,13 @@ function RowDeleteButton({
 }
 
 interface CodeCellProps {
+  rowId: string;
   code: string;
   selected: boolean;
   onLink?: () => void;
 }
 
-function CodeCell({ code, selected, onLink }: CodeCellProps) {
+function CodeCell({ rowId, code, selected, onLink }: CodeCellProps) {
   return (
     <td className={CELL}>
       <div className="flex flex-col items-start gap-2">
@@ -70,8 +74,18 @@ function CodeCell({ code, selected, onLink }: CodeCellProps) {
             연결
           </Button>
         )}
+        <RowCommentButton itemKey={rowId} />
       </div>
     </td>
+  );
+}
+
+/** 고른 행은 강조, 댓글 창이 열린 행은 가림막 위로 띄운다(CM-4a) */
+function rowClass(selected: boolean, commentFocused: boolean): string {
+  return cx(
+    'group border-b border-border last:border-b-0',
+    selected && 'bg-surface-selected',
+    commentFocused && 'relative z-comment-target bg-surface',
   );
 }
 
@@ -105,46 +119,45 @@ export function PrdTableRow({
   onDelete,
 }: PrdTableRowProps) {
   const rowRef = useRevealRow(revealed);
+  const commentFocused = useBlockComments()?.focusRow === row.id;
   const columns = PRD_TABLE_COLUMNS[table];
   const editable = columns.filter((column) => column !== CODE_COLUMN);
   return (
-    <tr
-      ref={rowRef}
-      className={cx(
-        'group border-b border-border last:border-b-0',
-        selected && 'bg-surface-selected',
-      )}
-    >
-      {editable.length < columns.length && (
-        <CodeCell
-          code={row.cells.code ?? ''}
-          selected={selected}
-          onLink={onLink}
-        />
-      )}
-      {editable.map((column, index) => {
-        const last = index === editable.length - 1;
-        return (
-          <td key={column} className={CELL}>
-            <PrdCellInput
-              doc={doc}
-              undoOrigin={undoOrigin}
-              rowId={row.id}
-              rowNumber={number}
-              column={column}
-              value={row.cells[column] ?? ''}
-              autoFocus={focusFirst && index === 0}
-              className={COLUMN_TEXT[column]}
-            />
-            {last && (
-              <RowDeleteButton
-                label={cellLabel(number, '삭제')}
-                onClick={onDelete}
+    <>
+      <tr ref={rowRef} className={rowClass(selected, commentFocused)}>
+        {editable.length < columns.length && (
+          <CodeCell
+            rowId={row.id}
+            code={row.cells.code ?? ''}
+            selected={selected}
+            onLink={onLink}
+          />
+        )}
+        {editable.map((column, index) => {
+          const last = index === editable.length - 1;
+          return (
+            <td key={column} className={CELL}>
+              <PrdCellInput
+                doc={doc}
+                undoOrigin={undoOrigin}
+                rowId={row.id}
+                rowNumber={number}
+                column={column}
+                value={row.cells[column] ?? ''}
+                autoFocus={focusFirst && index === 0}
+                className={COLUMN_TEXT[column]}
               />
-            )}
-          </td>
-        );
-      })}
-    </tr>
+              {last && (
+                <RowDeleteButton
+                  label={cellLabel(number, '삭제')}
+                  onClick={onDelete}
+                />
+              )}
+            </td>
+          );
+        })}
+      </tr>
+      <RowCommentPanel rowId={row.id} columns={columns.length} />
+    </>
   );
 }

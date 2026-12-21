@@ -50,6 +50,9 @@ export const wsKeys = {
     [...scope(ws), 'qa-cases', projectId] as const,
   qaCase: (ws: string, projectId: string, qaCaseId: string) =>
     [...wsKeys.qaCases(ws, projectId), qaCaseId] as const,
+  /** 문서 댓글 대화(CM-1 ~ 6) */
+  comments: (ws: string, documentId: string) =>
+    [...scope(ws), 'comments', documentId] as const,
   /** 팀 안의 내 것 */
   mine: (ws: string) => [...scope(ws), ME] as const,
   preferences: (ws: string) => [...wsKeys.mine(ws), 'preferences'] as const,
