@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { type Locator, userEvent } from 'vitest/browser';
 import {
   type FakeComments,
   fakeComments,
@@ -118,22 +118,67 @@ describe('지운 블록의 댓글 (CM-7, W10 결정 3)', () => {
     '`$shortcut`로 종류만 바꾸면 대화가 그 블록에 남는다',
     async ({ shortcut, selector }) => {
       const { body, count } = await commentOnSecond();
-      await body.getByText(SECOND).click();
-      const text = body.getByText(SECOND).element().firstChild;
-      getSelection()?.collapse(text, 0);
-      await expect
-        .poll(() => getSelection()?.anchorOffset === 0 && document.hasFocus())
-        .toBe(true);
+      await caretToStart(body);
       await userEvent.keyboard(shortcut);
       await expect
         .poll(() => body.element().querySelector(selector)?.textContent)
         .toBe(SECOND);
-      await expect.element(count).toBeVisible();
-      const block = body.element().querySelector(selector);
-      const top = (element: Element) => element.getBoundingClientRect().top;
-      expect(block && Math.abs(top(count.element()) - top(block))).toBeLessThan(
-        count.element().getBoundingClientRect().height,
+      await expectBeside(count, body.element().querySelector(selector));
+    },
+  );
+
+  it.each([
+    {
+      via: '바로 Backspace(입력 규칙 되돌림)',
+      keys: '',
+      text: `## ${SECOND}`,
+    },
+    {
+      via: '커서를 옮긴 뒤 Backspace(PRD+6)',
+      keys: '{ArrowRight}{ArrowLeft}',
+      text: SECOND,
+    },
+  ])(
+    '`## `로 제목이 된 블록을 $via로 문단으로 되돌려도 대화가 남는다',
+    async ({ keys, text }) => {
+      const { body, count } = await commentOnSecond();
+      await caretToStart(body);
+      await userEvent.keyboard('## ');
+      await expect
+        .poll(() => body.element().querySelector('h4')?.textContent)
+        .toBe(SECOND);
+      await userEvent.keyboard(`${keys}{Backspace}`);
+      await expect
+        .poll(
+          () =>
+            [...body.element().querySelectorAll('p')].find(
+              (paragraph) => paragraph.textContent === text,
+            ) ?? null,
+        )
+        .not.toBeNull();
+      expect(body.element().querySelector('h4')).toBeNull();
+      const paragraph = [...body.element().querySelectorAll('p')].find(
+        (each) => each.textContent === text,
       );
+      await expectBeside(count, paragraph ?? null);
     },
   );
 });
+
+/** 둘째 문단 맨 앞에 커서를 둔다(Mac Chromium은 Home으로 옮기지 않는다) */
+async function caretToStart(body: Locator) {
+  await body.getByText(SECOND).click();
+  getSelection()?.collapse(body.getByText(SECOND).element().firstChild, 0);
+  await expect
+    .poll(() => getSelection()?.anchorOffset === 0 && document.hasFocus())
+    .toBe(true);
+}
+
+/** 개수 버튼이 그 블록 옆(같은 높이)에 있다 */
+async function expectBeside(count: Locator, block: Element | null) {
+  await expect.element(count).toBeVisible();
+  const top = (element: Element) => element.getBoundingClientRect().top;
+  expect(block && Math.abs(top(count.element()) - top(block))).toBeLessThan(
+    count.element().getBoundingClientRect().height,
+  );
+}

@@ -134,6 +134,15 @@ describe('블록 종류만 바꾸면 대화가 그 블록에 남는다 (W10 결�
     expect(indexOf(doc, position)).toBe(1);
   });
 
+  it('제목으로 바꾼 뒤 다시 문단으로 되돌려도(Backspace · `텍스트`) 따라간다', () => {
+    const { doc, body } = paragraphs(3);
+    const position = positionOf(body, 1);
+    replace(body, 1, 'heading');
+    replace(body, 1, 'paragraph');
+    expect(isBlockRemoved(doc, position)).toBe(false);
+    expect(indexOf(doc, position)).toBe(1);
+  });
+
   it('앞에 먼저 지운 블록이 있어도 따라간다', () => {
     const { doc, body } = paragraphs(4);
     const position = positionOf(body, 2);

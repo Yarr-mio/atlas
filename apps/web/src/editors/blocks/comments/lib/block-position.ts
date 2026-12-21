@@ -42,36 +42,46 @@ function contains(item: Y.Item, id: Y.ID): boolean {
   );
 }
 
-/**
- * 블록 종류 바꾸기(문단 → 제목 · 목록): y-prosemirror는 옛 블록을 지우고 같은 자리에 새 블록을 넣는다.
- * 지운 블록 왼쪽으로 지운 항목만 이어지다 처음 만난 살아 있는 블록이, 그 사이 지운 항목을 오른쪽 기준(rightOrigin)으로
- * 넣은 것이고 종류가 다르면 그 새 블록을 따라간다. 옛 블록이 GC로 비워져 종류를 모르면 새 블록이 글 문단이 아닐 때만 따른다
- */
-function replacementOf(removed: Y.Item): Y.Item | null {
-  const candidate = insertedBefore(removed);
-  const next = candidate && elementOf(candidate);
-  if (!candidate || !next) {
-    return null;
-  }
-  const old = elementOf(removed);
-  const changed = old
-    ? old.nodeName !== next.nodeName
-    : next.nodeName !== PARAGRAPH;
-  return changed ? candidate : null;
+interface Insertion {
+  /** 지운 블록 자리에 새로 넣은 살아 있는 블록 */
+  inserted: Y.Item;
+  /** 그 블록이 오른쪽 기준(rightOrigin)으로 삼은, 바로 앞에 바뀐 블록 */
+  replaced: Y.Item;
 }
 
-/** 지운 항목 왼쪽으로 지운 항목만 이어지다 처음 만난 살아 있는 항목이, 그 사이 지운 항목 앞에 넣은 것이면 그 항목 */
-function insertedBefore(removed: Y.Item): Y.Item | null {
-  const between: Y.Item[] = [removed];
-  let candidate = removed.left;
-  while (candidate?.deleted) {
-    between.push(candidate);
-    candidate = candidate.left;
+/**
+ * 블록 종류 바꾸기(문단 → 제목 · 목록 · 다시 문단): y-prosemirror는 옛 블록을 지우고 같은 자리에 새 블록을 넣는다.
+ * 지운 블록 왼쪽으로 지운 항목만 이어지다 처음 만난 살아 있는 블록이, 그 사이 지운 항목을 오른쪽 기준으로 넣은 것이고
+ * 댓글 단 블록이나 바로 앞에 바뀐 블록(제목 → 문단으로 되돌림)과 종류가 다르면 그 새 블록을 따라간다.
+ * 둘 다 GC로 비워져 종류를 모르면 새 블록이 글 문단이 아닐 때만 따른다
+ */
+function replacementOf(removed: Y.Item): Y.Item | null {
+  const insertion = insertedBefore(removed);
+  const next = insertion && elementOf(insertion.inserted);
+  if (!insertion || !next) {
+    return null;
   }
-  const origin = candidate?.rightOrigin;
-  return candidate && origin && between.some((item) => contains(item, origin))
-    ? candidate
-    : null;
+  const known = [removed, insertion.replaced]
+    .map((item) => elementOf(item)?.nodeName)
+    .filter((name) => name !== undefined);
+  const changed =
+    known.length > 0
+      ? known.some((name) => name !== next.nodeName)
+      : next.nodeName !== PARAGRAPH;
+  return changed ? insertion.inserted : null;
+}
+
+/** 지운 항목 왼쪽으로 지운 항목만 이어지다 처음 만난 살아 있는 항목이, 그 사이 지운 항목 앞에 넣은 것이면 그 넣음 */
+function insertedBefore(removed: Y.Item): Insertion | null {
+  const between: Y.Item[] = [removed];
+  let inserted = removed.left;
+  while (inserted?.deleted) {
+    between.push(inserted);
+    inserted = inserted.left;
+  }
+  const origin = inserted?.rightOrigin;
+  const replaced = origin && between.find((item) => contains(item, origin));
+  return inserted && replaced ? { inserted, replaced } : null;
 }
 
 const idKey = ({ client, clock }: Y.ID) => `${client}:${clock}`;
