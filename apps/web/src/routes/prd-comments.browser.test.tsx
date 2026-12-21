@@ -275,7 +275,7 @@ describe('댓글 링크 (CM-6)', () => {
     const panel = await commentOnOverview(screen, '해결된 링크 대화');
     await panel.getByRole('button', { name: '해결' }).click();
     await expect
-      .element(panel.getByRole('heading', { name: '블록 댓글 · 0' }))
+      .element(panel.getByRole('heading', { name: '1. 개요 블록 댓글 · 0' }))
       .toBeVisible();
     await panel.getByRole('button', { name: '닫기' }).click();
     await expect.element(panel).not.toBeInTheDocument();
