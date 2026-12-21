@@ -1,6 +1,19 @@
+export { QaCaseDetailPage } from '@/features/qa/components/QaCaseDetailPage';
+export type { QaCaseDetailPageProps } from '@/features/qa/components/QaCaseDetailPage';
+export { QaCaseKeyInvalid } from '@/features/qa/components/QaCaseKeyInvalid';
 export { QaListPage } from '@/features/qa/components/QaListPage';
 export type { QaListPageProps } from '@/features/qa/components/QaListPage';
 export { QaSidebar } from '@/features/qa/components/QaSidebar';
 export type { QaSidebarProps } from '@/features/qa/components/QaSidebar';
+export { parseQaCaseKey, QA_CASE_KEY_KIND } from '@/features/qa/lib/case-key';
+export {
+  parseQaDetailSearch,
+  qaDetailTab,
+  QA_DETAIL_TAB_DEFAULT,
+} from '@/features/qa/lib/detail-search';
+export type {
+  QaDetailSearch,
+  QaDetailTab,
+} from '@/features/qa/lib/detail-search';
 export { parseQaListSearch, QA_LIST_NEW } from '@/features/qa/lib/search';
 export type { QaListSearch } from '@/features/qa/lib/search';

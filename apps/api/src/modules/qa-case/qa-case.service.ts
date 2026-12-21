@@ -97,7 +97,7 @@ function toQaCase(row: QaCaseRow): QaCase {
   };
 }
 
-/** QA 건 목록 · 생성 · 상세 · 수정. 원본은 PostgreSQL이고 MCP도 이 서비스를 부른다 */
+/** QA 건 목록/생성/상세/수정이며 원본은 PostgreSQL이고 MCP도 이 서비스를 부름 */
 @Injectable()
 export class QaCaseService {
   private readonly db: Database;
@@ -191,7 +191,19 @@ export class QaCaseService {
       params.ws,
       params.projectKey,
     );
-    return toQaCase(await this.findCase(actor, project.id, params.qaCaseId));
+    return toQaCase(
+      await this.findCase(actor, project.id, { id: params.qaCaseId }),
+    );
+  }
+
+  async getBySeq(
+    userId: string,
+    ws: string,
+    projectKey: string,
+    seq: number,
+  ): Promise<QaCase> {
+    const { actor, project } = await this.scope(userId, ws, projectKey);
+    return toQaCase(await this.findCase(actor, project.id, { seq }));
   }
 
   async update(
@@ -254,10 +266,10 @@ export class QaCaseService {
   private async findCase(
     actor: WorkspaceActor,
     projectId: string,
-    qaCaseId: string,
+    where: { id: string } | { seq: number },
   ): Promise<QaCaseRow> {
     const row = await this.tenant(actor).qaCase.findFirst({
-      where: { id: qaCaseId, projectId },
+      where: { ...where, projectId },
       include: CASE_INCLUDE,
     });
     if (!row) {

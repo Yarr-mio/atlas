@@ -1,4 +1,6 @@
 import type { QaCase } from '@polaris/schema';
+import { Link, useNavigate } from '@tanstack/react-router';
+import type { MouseEvent } from 'react';
 import {
   assigneeLabel,
   dueOnLabel,
@@ -6,7 +8,8 @@ import {
   QA_STATUS_LABEL,
   QA_STATUS_TONE,
 } from '@/features/qa/lib/labels';
-import { Avatar, Badge, SettingsTable, type TableColumn } from '@/ui';
+import { Avatar, Badge, cx, SettingsTable, type TableColumn } from '@/ui';
+import { FOCUS_RING } from '@/ui/focus';
 
 const COLUMNS: TableColumn[] = [
   { label: '제목' },
@@ -16,15 +19,46 @@ const COLUMNS: TableColumn[] = [
   { label: '마감', width: 'w-20' },
 ];
 
-function QaCaseRow({ item }: { item: QaCase }) {
+function detailLink(ws: string, projectKey: string, qaKey: string) {
+  return {
+    to: '/w/$ws/p/$projectKey/qa/$qaKey' as const,
+    params: { ws, projectKey, qaKey },
+    search: {},
+  };
+}
+
+function QaCaseRow({
+  item,
+  ws,
+  projectKey,
+}: {
+  item: QaCase;
+  ws: string;
+  projectKey: string;
+}) {
   const assignee = assigneeLabel(item.assignees);
+  const navigate = useNavigate();
+  const link = detailLink(ws, projectKey, item.key);
+  const open = () => {
+    void navigate(link);
+  };
+  const onRowClick = (event: MouseEvent<HTMLTableRowElement>) => {
+    if ((event.target as HTMLElement).closest('a')) {
+      return;
+    }
+    open();
+  };
   return (
-    <tr>
+    <tr className="cursor-pointer hover:bg-surface-hover" onClick={onRowClick}>
       <td>
-        <span className="flex flex-col gap-0.5">
+        <Link
+          {...link}
+          aria-label={`${item.key} ${item.name}`}
+          className={cx('flex flex-col gap-0.5', FOCUS_RING)}
+        >
           <span className="text-caption text-text-tertiary">{item.key}</span>
           <span className="font-semibold text-text">{item.name}</span>
-        </span>
+        </Link>
       </td>
       <td>
         <Badge tone={QA_STATUS_TONE[item.status]} dot>
@@ -49,14 +83,16 @@ function QaCaseRow({ item }: { item: QaCase }) {
 
 export interface QaCaseTableProps {
   items: readonly QaCase[];
+  ws: string;
+  projectKey: string;
 }
 
-/** L01 QA 건 표. 행은 상세가 생기기 전에는 누르지 않는다 */
-export function QaCaseTable({ items }: QaCaseTableProps) {
+/** L01 QA 건 표이며 번호/이름은 링크이며 행 클릭으로도 상세 이동 */
+export function QaCaseTable({ items, ws, projectKey }: QaCaseTableProps) {
   return (
     <SettingsTable label="QA 건" columns={COLUMNS}>
       {items.map((item) => (
-        <QaCaseRow key={item.id} item={item} />
+        <QaCaseRow key={item.id} item={item} ws={ws} projectKey={projectKey} />
       ))}
     </SettingsTable>
   );

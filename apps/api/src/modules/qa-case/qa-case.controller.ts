@@ -17,11 +17,12 @@ import {
   QaCaseListQueryDto,
   QaCaseParamDto,
   QaCaseProjectParamDto,
+  QaCaseSeqParamDto,
   UpdateQaCaseDto,
 } from '@/modules/qa-case/dto.ts';
 import { QaCaseService } from '@/modules/qa-case/qa-case.service.ts';
 
-/** 프로젝트 안 QA 건 목록 · 생성 · 상세 · 수정 */
+/** 프로젝트 안 QA 건 목록/생성/상세/수정 */
 @Controller('workspaces/:ws/projects/:projectKey/qa-cases')
 @UseGuards(SessionGuard)
 export class QaCaseController {
@@ -58,6 +59,19 @@ export class QaCaseController {
       params.ws,
       params.projectKey,
       body,
+    );
+  }
+
+  @Get('by-seq/:seq')
+  getBySeq(
+    @CurrentSession() session: ActiveSession,
+    @Param() params: QaCaseSeqParamDto,
+  ): Promise<QaCase> {
+    return this.qaCases.getBySeq(
+      session.userId,
+      params.ws,
+      params.projectKey,
+      params.seq,
     );
   }
 

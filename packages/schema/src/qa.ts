@@ -6,12 +6,14 @@ export const QA_CASE_BUILD_MAX = 80;
 export const QA_CASE_REF_MAX = 80;
 export const QA_CASE_REFS_MAX = 20;
 export const QA_CASE_ASSIGNEES_MAX = 50;
+/** PostgreSQL INTEGER 상한이며 이보다 큰 번호는 400으로 거절함 */
+export const QA_CASE_SEQ_MAX = 2_147_483_647;
 
-/** 화면 문구: 전체 · 가벼운 건. 가벼운 건의 동작 차이는 후속 */
+/** 화면 문구 전체/가벼운 건이며 가벼운 건의 동작 차이는 후속 */
 export const QaCaseScale = z.enum(['full', 'light']);
 export type QaCaseScale = z.infer<typeof QaCaseScale>;
 
-/** 화면 문구: 준비 · 1차 테스트 · 2차 테스트 · 확인 대기 · 완료 */
+/** 화면 문구 준비/1차 테스트/2차 테스트/확인 대기/완료 */
 export const QaCaseStatus = z.enum([
   'preparing',
   'first_test',
@@ -40,13 +42,22 @@ export const QaCaseParam = ProjectParam.extend({
 });
 export type QaCaseParam = z.infer<typeof QaCaseParam>;
 
+/** 경로의 seq이며 문자열로 와도 1 이상 상한 이하 정수만 받음 */
+export const QaCaseSeq = z.coerce.number().int().min(1).max(QA_CASE_SEQ_MAX);
+export type QaCaseSeq = z.infer<typeof QaCaseSeq>;
+
+export const QaCaseSeqParam = ProjectParam.extend({
+  seq: QaCaseSeq,
+});
+export type QaCaseSeqParam = z.infer<typeof QaCaseSeqParam>;
+
 export const QaCaseListQuery = z.object({
   status: QaCaseStatus.optional(),
   assigneeId: z.uuid().optional(),
 });
 export type QaCaseListQuery = z.infer<typeof QaCaseListQuery>;
 
-/** 생성. 상태 · 번호 · 만든 사람은 서버가 정한다 */
+/** 생성 시 상태/번호/만든 사람은 서버가 정함 */
 export const CreateQaCaseInput = z.object({
   name: QaCaseName,
   assigneeIds: AssigneeIds,
@@ -106,7 +117,7 @@ export type QaCase = z.infer<typeof QaCase>;
 export const QaCaseList = z.object({ items: z.array(QaCase) });
 export type QaCaseList = z.infer<typeof QaCaseList>;
 
-/** 화면 표기 QA-1, QA-2 */
+/** 화면 표기용 QA 번호 */
 export function qaCaseKey(seq: number): string {
   return `QA-${seq}`;
 }

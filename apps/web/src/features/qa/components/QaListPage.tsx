@@ -60,6 +60,8 @@ function EmptyNotice({ children }: { children: string }) {
 }
 
 interface ListBodyProps {
+  ws: string;
+  projectKey: string;
   items: readonly QaCase[] | undefined;
   error: unknown;
   loading: boolean;
@@ -67,7 +69,15 @@ interface ListBodyProps {
   assignee: QaAssigneeFilter;
 }
 
-function ListBody({ items, error, loading, status, assignee }: ListBodyProps) {
+function ListBody({
+  ws,
+  projectKey,
+  items,
+  error,
+  loading,
+  status,
+  assignee,
+}: ListBodyProps) {
   if (error) {
     return (
       <p role="alert" className="text-body-sm text-text-danger">
@@ -85,7 +95,7 @@ function ListBody({ items, error, loading, status, assignee }: ListBodyProps) {
   if (visible.length === 0) {
     return <EmptyNotice>{EMPTY_FILTER}</EmptyNotice>;
   }
-  return <QaCaseTable items={visible} />;
+  return <QaCaseTable items={visible} ws={ws} projectKey={projectKey} />;
 }
 
 interface ListHeaderProps {
@@ -208,6 +218,8 @@ function QaListReady({
       />
       <div className="flex flex-col gap-3 px-8 pt-6 pb-8">
         <ListBody
+          ws={ws}
+          projectKey={projectKey}
           items={list.data?.items}
           error={list.error ?? project.error}
           loading={project.isPending || list.isPending}

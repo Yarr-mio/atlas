@@ -57,11 +57,25 @@ describe('격리 · 권한', () => {
       ).status,
     ).toBe(NOT_FOUND);
 
+    expect(
+      (
+        await callQa(f, `/by-seq/${created.seq}`, f.member.cookie, {
+          projectKey: OTHER_PROJECT_KEY,
+        })
+      ).status,
+    ).toBe(NOT_FOUND);
+
     const otherTeam = await jsonRequest(
       `${qaCasesUrl(f, PROJECT_KEY, f.otherWs)}/${created.id}`,
       f.otherTeamMember.cookie,
     );
     expect(otherTeam.status).toBe(NOT_FOUND);
+
+    const otherTeamBySeq = await jsonRequest(
+      `${qaCasesUrl(f, PROJECT_KEY, f.otherWs)}/by-seq/${created.seq}`,
+      f.otherTeamMember.cookie,
+    );
+    expect(otherTeamBySeq.status).toBe(NOT_FOUND);
 
     const outsiderCalls = await Promise.all([
       callQa(f, '', f.outsider.cookie),
@@ -70,6 +84,7 @@ describe('격리 · 권한', () => {
         body: { name: '침입', assigneeIds: [f.outsider.id] },
       }),
       callQa(f, `/${created.id}`, f.outsider.cookie),
+      callQa(f, `/by-seq/${created.seq}`, f.outsider.cookie),
       callQa(f, `/${created.id}`, f.outsider.cookie, {
         method: 'PATCH',
         body: { name: '탈취' },

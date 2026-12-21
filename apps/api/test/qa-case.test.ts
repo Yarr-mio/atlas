@@ -6,6 +6,7 @@ import {
   callQa,
   createProject,
   createQaCase,
+  NOT_FOUND,
   OK,
   type QaCaseFixture,
   startQaCaseFixture,
@@ -133,6 +134,33 @@ describe('QA 건 조회 · 수정', () => {
     ).json()) as { items: QaCase[] };
     expect(byAssignee.items.map((item) => item.id)).toContain(testing.id);
     expect(byAssignee.items.map((item) => item.id)).not.toContain(preparing.id);
+  });
+
+  it('seq로 상세를 읽는다', async () => {
+    const created = await createQaCase(f, f.member.cookie, {
+      name: '번호 조회',
+      assigneeIds: [f.member.id],
+    });
+    const response = await callQa(f, `/by-seq/${created.seq}`, f.member.cookie);
+    expect(response.status).toBe(OK);
+    expect(await response.json()).toMatchObject({
+      id: created.id,
+      seq: created.seq,
+      key: created.key,
+      name: '번호 조회',
+    });
+  });
+
+  it('없는 seq는 404, 범위 밖 seq는 400', async () => {
+    const missing = await callQa(f, '/by-seq/9999', f.member.cookie);
+    expect(missing.status).toBe(NOT_FOUND);
+    expect(await missing.json()).toMatchObject({ code: 'request.not_found' });
+
+    for (const seq of ['0', '1.5', 'abc', '2147483648']) {
+      const invalid = await callQa(f, `/by-seq/${seq}`, f.member.cookie);
+      expect(invalid.status).toBe(BAD_REQUEST);
+      expect(await invalid.json()).toMatchObject({ code: 'request.invalid' });
+    }
   });
 
   it('수정에서 assigneeIds를 보내면 바꾸고, 빼면 기존 담당자를 유지한다', async () => {
