@@ -13,6 +13,8 @@ const EXPECTED: Record<Action, readonly Role[]> = {
   'document.trash': ['owner', 'admin', 'member'],
   'document.restore': ['owner', 'admin', 'member'],
   'version.tag': ['owner', 'admin', 'member'],
+  'qa.create': ['owner', 'admin', 'member'],
+  'qa.edit': ['owner', 'admin', 'member'],
   'trash.purge': ['owner', 'admin'],
   'member.invite': ['owner', 'admin'],
   'member.role': ['owner', 'admin'],
