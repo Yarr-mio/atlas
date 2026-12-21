@@ -2,6 +2,7 @@
 export const EntryKindLabel = {
   Document: '기획 문서',
   Item: '기획 항목',
+  DevDoc: '개발 문서',
   Command: '명령',
 } as const;
 
