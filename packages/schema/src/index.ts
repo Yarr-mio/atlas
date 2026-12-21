@@ -31,3 +31,4 @@ export { ErrorCode } from './errors.ts';
 export * from './workspace.ts';
 export * from './realtime/index.ts';
 export * from './dev-doc-template.ts';
+export * from './dev-doc-link.ts';

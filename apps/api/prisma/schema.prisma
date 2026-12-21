@@ -98,6 +98,14 @@ enum DevDocKind {
 }
 
 /// 브랜치 폴더 카테고리(D-2). schema DEV_DOC_CATEGORIES와 같다
+/// 개발 문서 외부 링크 종류(D-6 1단계)
+enum DevDocExternalLinkKind {
+  github_pr
+  github_issue
+
+  @@map("dev_doc_external_link_kind")
+}
+
 enum DevDocCategory {
   design
   plan
@@ -177,28 +185,29 @@ model User {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  identities         AuthIdentity[]
-  sessions           Session[]
-  memberships        WorkspaceMember[]
-  agentGuideUpdates  Workspace[]           @relation("AgentGuideUpdatedBy")
-  invitesSent        WorkspaceInvite[]     @relation("InvitedBy")
-  invitesAccepted    WorkspaceInvite[]     @relation("AcceptedBy")
-  auditLogs          AuditLog[]
-  documentsCreated   Document[]            @relation("DocumentCreatedBy")
-  versionsCreated    DocumentVersion[]     @relation("VersionCreatedBy")
-  versionNotesEdited DocumentVersion[]     @relation("VersionNoteEditedBy")
-  versionApprovals   VersionApproval[]     @relation("VersionApprovedBy")
-  approvalsRevoked   VersionApproval[]     @relation("VersionApprovalRevokedBy")
-  documentChanges    DocumentChangeActor[]
-  trashedItems       TrashItem[]
-  qaCasesCreated     QaCase[]              @relation("QaCaseCreatedBy")
-  inboxActed         InboxItem[]           @relation("InboxActor")
-  commentThreads     CommentThread[]       @relation("CommentThreadCreatedBy")
-  threadsResolved    CommentThread[]       @relation("CommentThreadResolvedBy")
-  commentMessages    CommentMessage[]
-  repositoriesAdded  ProjectRepository[]   @relation("RepositoryCreatedBy")
-  devBranchesCreated DevBranch[]           @relation("DevBranchCreatedBy")
-  devDocsCreated     DevDoc[]              @relation("DevDocCreatedBy")
+  identities                 AuthIdentity[]
+  sessions                   Session[]
+  memberships                WorkspaceMember[]
+  agentGuideUpdates          Workspace[]           @relation("AgentGuideUpdatedBy")
+  invitesSent                WorkspaceInvite[]     @relation("InvitedBy")
+  invitesAccepted            WorkspaceInvite[]     @relation("AcceptedBy")
+  auditLogs                  AuditLog[]
+  documentsCreated           Document[]            @relation("DocumentCreatedBy")
+  versionsCreated            DocumentVersion[]     @relation("VersionCreatedBy")
+  versionNotesEdited         DocumentVersion[]     @relation("VersionNoteEditedBy")
+  versionApprovals           VersionApproval[]     @relation("VersionApprovedBy")
+  approvalsRevoked           VersionApproval[]     @relation("VersionApprovalRevokedBy")
+  documentChanges            DocumentChangeActor[]
+  trashedItems               TrashItem[]
+  qaCasesCreated             QaCase[]              @relation("QaCaseCreatedBy")
+  inboxActed                 InboxItem[]           @relation("InboxActor")
+  commentThreads             CommentThread[]       @relation("CommentThreadCreatedBy")
+  threadsResolved            CommentThread[]       @relation("CommentThreadResolvedBy")
+  commentMessages            CommentMessage[]
+  repositoriesAdded          ProjectRepository[]   @relation("RepositoryCreatedBy")
+  devBranchesCreated         DevBranch[]           @relation("DevBranchCreatedBy")
+  devDocsCreated             DevDoc[]              @relation("DevDocCreatedBy")
+  devDocExternalLinksCreated DevDocExternalLink[]  @relation("DevDocExternalLinkCreatedBy")
 
   @@map("user")
 }
@@ -262,32 +271,34 @@ model Workspace {
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
-  agentGuideEditor   User?                     @relation("AgentGuideUpdatedBy", fields: [agentGuideUpdatedBy], references: [id], onDelete: Restrict)
-  members            WorkspaceMember[]
-  invites            WorkspaceInvite[]
-  projects           Project[]
-  documents          Document[]
-  assets             Asset[]
-  auditLogs          AuditLog[]
-  trashItems         TrashItem[]
-  anchors            Anchor[]
-  links              Link[]
-  documentChanges    DocumentChange[]
-  changeActors       DocumentChangeActor[]
-  documentVersions   DocumentVersion[]
-  planningApprovers  ProjectPlanningApprover[]
-  versionApprovals   VersionApproval[]
-  qaCases            QaCase[]
-  qaCaseAssignees    QaCaseAssignee[]
-  inboxItems         InboxItem[]
-  commentThreads     CommentThread[]
-  commentMessages    CommentMessage[]
-  mentions           Mention[]
-  repositories       ProjectRepository[]
-  devBranches        DevBranch[]
-  devBranchAssignees DevBranchAssignee[]
-  devDocs            DevDoc[]
-  devDocAssignees    DevDocAssignee[]
+  agentGuideEditor    User?                     @relation("AgentGuideUpdatedBy", fields: [agentGuideUpdatedBy], references: [id], onDelete: Restrict)
+  members             WorkspaceMember[]
+  invites             WorkspaceInvite[]
+  projects            Project[]
+  documents           Document[]
+  assets              Asset[]
+  auditLogs           AuditLog[]
+  trashItems          TrashItem[]
+  anchors             Anchor[]
+  links               Link[]
+  documentChanges     DocumentChange[]
+  changeActors        DocumentChangeActor[]
+  documentVersions    DocumentVersion[]
+  planningApprovers   ProjectPlanningApprover[]
+  versionApprovals    VersionApproval[]
+  qaCases             QaCase[]
+  qaCaseAssignees     QaCaseAssignee[]
+  inboxItems          InboxItem[]
+  commentThreads      CommentThread[]
+  commentMessages     CommentMessage[]
+  mentions            Mention[]
+  repositories        ProjectRepository[]
+  devBranches         DevBranch[]
+  devBranchAssignees  DevBranchAssignee[]
+  devDocs             DevDoc[]
+  devDocAssignees     DevDocAssignee[]
+  devDocLinks         DevDocLink[]
+  devDocExternalLinks DevDocExternalLink[]
 
   @@map("workspace")
 }
@@ -401,6 +412,7 @@ model Document {
   changes        DocumentChange[]
   assets         DocumentAsset[]
   commentThreads CommentThread[]
+  devDocLinks    DevDocLink[]
   devDoc         DevDoc?           @relation(fields: [workspaceId, devDocId], references: [workspaceId, id], onDelete: Cascade)
 
   @@unique([workspaceId, id])
@@ -834,10 +846,11 @@ model ProjectRepository {
   updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt      DateTime?        @map("deleted_at") @db.Timestamptz
 
-  workspace Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  project   Project     @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
-  creator   User        @relation("RepositoryCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
-  branches  DevBranch[]
+  workspace     Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project       Project              @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+  creator       User                 @relation("RepositoryCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  branches      DevBranch[]
+  externalLinks DevDocExternalLink[]
 
   @@unique([workspaceId, id])
   @@unique([projectId, owner, name], where: raw("deleted_at IS NULL"))
@@ -904,12 +917,13 @@ model DevDoc {
   updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt   DateTime?       @map("deleted_at") @db.Timestamptz
 
-  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  project   Project          @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
-  branch    DevBranch?       @relation(fields: [workspaceId, branchId], references: [workspaceId, id], onDelete: NoAction)
-  creator   User?            @relation("DevDocCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
-  documents Document[]
-  assignees DevDocAssignee[]
+  workspace     Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project       Project              @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+  branch        DevBranch?           @relation(fields: [workspaceId, branchId], references: [workspaceId, id], onDelete: NoAction)
+  creator       User?                @relation("DevDocCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  documents     Document[]
+  assignees     DevDocAssignee[]
+  externalLinks DevDocExternalLink[]
 
   @@unique([workspaceId, id])
   @@unique([projectId, fileName], where: raw("deleted_at IS NULL"))
@@ -931,4 +945,51 @@ model DevDocAssignee {
   @@id([devDocId, userId])
   @@index([workspaceId, userId])
   @@map("dev_doc_assignee")
+}
+
+/// 위키링크 투영(D-5 · S-2): 출발 본문(document)의 Y.Text가 원본이고 저장 때마다 다시 쓴다.
+/// 대상은 프로젝트 안에서 유일한 파일명(고정 문서는 이름)으로 가리킨다. 백링크는 대상 이름으로 찾는다
+model DevDocLink {
+  id               String @id @default(uuid(7)) @db.Uuid
+  workspaceId      String @map("workspace_id") @db.Uuid
+  sourceDocumentId String @map("source_document_id") @db.Uuid
+  targetName       String @map("target_name")
+  /// `[[파일명#제목]]`의 제목. 없으면 빈 문자열
+  heading          String @default("")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  source    Document  @relation(fields: [workspaceId, sourceDocumentId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@unique([workspaceId, id])
+  @@unique([sourceDocumentId, targetName, heading])
+  @@index([workspaceId, targetName])
+  @@map("dev_doc_link")
+}
+
+/// 개발 문서에 붙인 GitHub PR · 이슈(D-6). 상태 · 동기화 시각은 GitHub App(W15)이 채운다
+model DevDocExternalLink {
+  id                  String                 @id @default(uuid(7)) @db.Uuid
+  workspaceId         String                 @map("workspace_id") @db.Uuid
+  devDocId            String                 @map("dev_doc_id") @db.Uuid
+  kind                DevDocExternalLinkKind
+  url                 String
+  /// `owner/name`(소문자)
+  repository          String
+  /// 같은 레포가 프로젝트에 등록돼 있으면 그 레포
+  projectRepositoryId String?                @map("project_repository_id") @db.Uuid
+  number              Int
+  title               String
+  state               String?
+  syncedAt            DateTime?              @map("synced_at") @db.Timestamptz
+  createdBy           String?                @map("created_by") @db.Uuid
+  createdAt           DateTime               @default(now()) @map("created_at") @db.Timestamptz
+
+  workspace         Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  devDoc            DevDoc             @relation(fields: [workspaceId, devDocId], references: [workspaceId, id], onDelete: Cascade)
+  projectRepository ProjectRepository? @relation(fields: [workspaceId, projectRepositoryId], references: [workspaceId, id], onDelete: NoAction)
+  creator           User?              @relation("DevDocExternalLinkCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@unique([devDocId, url])
+  @@map("dev_doc_external_link")
 }

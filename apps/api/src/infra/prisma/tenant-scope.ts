@@ -52,6 +52,10 @@ const TENANT_SCALARS: Readonly<Record<string, ReadonlySet<string>>> = {
   ),
   DevDoc: new Set(Object.values(Prisma.DevDocScalarFieldEnum)),
   DevDocAssignee: new Set(Object.values(Prisma.DevDocAssigneeScalarFieldEnum)),
+  DevDocLink: new Set(Object.values(Prisma.DevDocLinkScalarFieldEnum)),
+  DevDocExternalLink: new Set(
+    Object.values(Prisma.DevDocExternalLinkScalarFieldEnum),
+  ),
 };
 
 const READ_OPERATIONS = new Set([
