@@ -41,6 +41,6 @@ export class DocumentContentService {
       Y.applyUpdate(document, state, origin);
     }
     ensureSchemaVersion(document, origin);
-    await this.seed.seed(target, document, origin);
+    await this.seed.seed(target, document, origin, state === null);
   }
 }

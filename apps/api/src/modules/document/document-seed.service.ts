@@ -1,12 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  fillMarkdownTemplate,
   hasIaNodes,
   hasPrd,
   seedFlow,
   seedIa,
   seedPrd,
 } from '@polaris/doc-model';
-import { PlanningKind, type PrdInfo } from '@polaris/schema';
+import {
+  DEV_DOC_DOCUMENT_TYPE,
+  type DevDocCategory,
+  DocumentVariant,
+  PlanningKind,
+  type PrdInfo,
+} from '@polaris/schema';
 import type * as Y from 'yjs';
 import { Database } from '@/infra/prisma/index.ts';
 import type { StoreTarget } from '@/modules/document/collab-context.ts';
@@ -37,7 +44,19 @@ export class DocumentSeedService {
     this.db = db;
   }
 
-  async seed(target: StoreTarget, doc: Y.Doc, origin: unknown): Promise<void> {
+  /** fresh: 저장된 상태 없이 처음 여는 문서 */
+  async seed(
+    target: StoreTarget,
+    doc: Y.Doc,
+    origin: unknown,
+    fresh = false,
+  ): Promise<void> {
+    if (target.documentType === DEV_DOC_DOCUMENT_TYPE && fresh) {
+      const category = await this.humanCategory(target);
+      if (category !== null) {
+        fillMarkdownTemplate(doc, category, origin);
+      }
+    }
     if (target.documentType === PlanningKind.enum.flow) {
       seedFlow(doc, origin);
     }
@@ -47,6 +66,21 @@ export class DocumentSeedService {
     if (target.documentType === PlanningKind.enum.ia && !hasIaNodes(doc)) {
       seedIa(doc, await this.projectName(target), origin);
     }
+  }
+
+  /** 사람용 버전이면 그 문서의 카테고리(D-4 템플릿). AI용 · 공통 문서는 null */
+  private async humanCategory(
+    target: StoreTarget,
+  ): Promise<DevDocCategory | null> {
+    const document = await this.db
+      .tenant(target.workspaceId)
+      .document.findUniqueOrThrow({
+        where: { id: target.documentId },
+        select: { variant: true, devDoc: { select: { category: true } } },
+      });
+    return document.variant === DocumentVariant.enum.human
+      ? (document.devDoc?.category ?? null)
+      : null;
   }
 
   private async projectName(target: StoreTarget): Promise<string> {
