@@ -12,6 +12,7 @@ import { ScreensViewTabs } from '@/features/planning-document/components/Screens
 import { useDocumentReady } from '@/features/planning-document/hooks/use-document-ready';
 import { useFollowRequest } from '@/features/planning-document/hooks/use-follow-request';
 import { useDocumentExport } from '@/features/planning-document/hooks/use-document-export';
+import { useVersionListRequest } from '@/features/planning-document/hooks/use-version-list-request';
 import { useLinkScopeValue } from '@/features/planning-document/hooks/use-link-scope-value';
 import { PLANNING_EDITORS } from '@/features/planning-document/lib/planning-editors';
 import { canExport } from '@/features/planning-document/lib/planning-export';
@@ -87,6 +88,7 @@ export function PlanningDocumentPage({
   const version = useVersionStatus(documentId);
   const unsaved = useUnsavedEdits(doc, documentId);
   const versionDialogs = useVersionDialogs();
+  useVersionListRequest(versionDialogs.openList);
   const canvas = useCanvasCaptureState();
   const exporter = useDocumentExport(kind, doc, canvas.capture);
   const editor = PLANNING_EDITORS[kind];
