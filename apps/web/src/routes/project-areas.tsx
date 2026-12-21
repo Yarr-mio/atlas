@@ -9,6 +9,7 @@ import {
   useForgetProject,
   useTeamName,
 } from '@/features/app-shell';
+import { DevDocPage, DevDocsHome, NewDevDocDialog } from '@/features/dev-docs';
 import {
   ConnectionNotices,
   PresenceAvatars,
@@ -35,10 +36,6 @@ import { TrashPage } from '@/features/trash';
 import { UnviewableDocument } from '@/features/unviewable-document';
 import { CollabAwarenessProvider, useCollabDocument } from '@/shared/collab';
 import { projectRoute } from '@/routes/project';
-
-function EmptyBody() {
-  return null;
-}
 
 interface DocumentSessionProps {
   documentId: string;
@@ -96,11 +93,76 @@ export const planningRoute = createRoute({
   component: PlanningBody,
 });
 
+/** 개발 문서 영역(D04). 문서 주소는 docs/:devDocId(IA-4) */
 export const devDocsRoute = createRoute({
   getParentRoute: () => projectRoute,
   path: 'docs',
   staticData: { area: 'dev', crumb: AREA_TITLE.dev },
-  component: EmptyBody,
+});
+
+function DevDocsIndexRoute() {
+  const { ws, projectKey } = devDocsIndexRoute.useParams();
+  return <DevDocsHome ws={ws} projectKey={projectKey} />;
+}
+
+export const devDocsIndexRoute = createRoute({
+  getParentRoute: () => devDocsRoute,
+  path: '/',
+  component: DevDocsIndexRoute,
+});
+
+function NewDevDocRoute() {
+  const { ws, projectKey } = newDevDocRoute.useParams();
+  const navigate = useNavigate();
+  return (
+    <>
+      <DevDocsHome ws={ws} projectKey={projectKey} />
+      <NewDevDocDialog
+        ws={ws}
+        projectKey={projectKey}
+        open
+        onClose={() => {
+          void navigate({
+            to: '/w/$ws/p/$projectKey/docs',
+            params: { ws, projectKey },
+          });
+        }}
+        onCreated={(devDocId) => {
+          void navigate({
+            to: '/w/$ws/p/$projectKey/docs/$devDocId',
+            params: { ws, projectKey, devDocId },
+          });
+        }}
+      />
+    </>
+  );
+}
+
+/** D03 새 문서(모달) */
+export const newDevDocRoute = createRoute({
+  getParentRoute: () => devDocsRoute,
+  path: 'new',
+  staticData: { crumb: '새 문서' },
+  component: NewDevDocRoute,
+});
+
+function DevDocRoute() {
+  const { ws, projectKey, devDocId } = devDocRoute.useParams();
+  return (
+    <DevDocPage
+      key={devDocId}
+      ws={ws}
+      projectKey={projectKey}
+      devDocId={devDocId}
+    />
+  );
+}
+
+/** D01 개발 문서 하나. 화면은 지연 로딩한다 */
+export const devDocRoute = createRoute({
+  getParentRoute: () => devDocsRoute,
+  path: '$devDocId',
+  component: DevDocRoute,
 });
 
 /** QA 영역이며 목록은 qa 경로이고 나머지 하위 주소는 아직 보류 안내 */

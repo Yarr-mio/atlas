@@ -40,6 +40,9 @@ const AUDIT_ACTION_LABEL: Readonly<Record<AuditAction, string>> = {
   [AuditAction.PlanningApproverRemove]: '기획 문서 승인자 빼기',
   [AuditAction.VersionApprove]: '버전 승인',
   [AuditAction.VersionApprovalRevoke]: '버전 승인 취소',
+  [AuditAction.RepositoryAdd]: '레포 연결',
+  [AuditAction.RepositoryAliasChange]: '레포 별칭 변경',
+  [AuditAction.RepositoryRemove]: '레포 연결 해제',
 };
 
 const isAuditAction = (action: string): action is AuditAction =>

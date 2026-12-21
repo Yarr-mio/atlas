@@ -6,7 +6,10 @@ import { meSettingsRoute } from '@/routes/me-settings';
 import { projectIndexRoute, projectRoute } from '@/routes/project';
 import { createProjectRoute, projectListRoute } from '@/routes/projects';
 import {
+  devDocRoute,
+  devDocsIndexRoute,
   devDocsRoute,
+  newDevDocRoute,
   planningRoute,
   projectSettingsRoute,
   qaDetailRoute,
@@ -34,7 +37,11 @@ export const routeTree = rootRoute.addChildren([
       projectRoute.addChildren([
         projectIndexRoute,
         planningRoute,
-        devDocsRoute,
+        devDocsRoute.addChildren([
+          devDocsIndexRoute,
+          newDevDocRoute,
+          devDocRoute,
+        ]),
         qaRoute.addChildren([qaIndexRoute, qaDetailRoute, qaHoldRoute]),
         trashRoute,
         projectSettingsRoute,

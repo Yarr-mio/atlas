@@ -50,4 +50,9 @@ export const INVALIDATION: Record<SseEntity, Invalidation> = {
   inbox_item: (_event, ws) => [wsKeys.inbox(ws)],
   comment: ({ docId }, ws) =>
     docId === undefined ? [] : [wsKeys.comments(ws, docId)],
+  project_repository: (_event, ws) => [
+    wsKeys.repositories(ws),
+    wsKeys.devDocs(ws),
+  ],
+  dev_doc: (_event, ws) => [wsKeys.devDocs(ws)],
 };
