@@ -5,6 +5,7 @@ export { isUniqueViolation, onUniqueViolation } from '@/infra/prisma/errors.ts';
 export {
   databaseNow,
   lockCommentThread,
+  lockDevDoc,
   lockDocument,
   lockQaCase,
   lockUser,

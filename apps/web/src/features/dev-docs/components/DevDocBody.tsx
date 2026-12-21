@@ -1,17 +1,40 @@
 import type { DevDocHead } from '@polaris/schema';
+import { useState } from 'react';
+import { DevDocVariantToggle } from '@/features/dev-docs/components/DevDocVariantToggle';
+import { DevDocVersion } from '@/features/dev-docs/components/DevDocVersion';
+import {
+  type BodyVariant,
+  DEFAULT_BODY_VARIANT,
+  MISSING_VARIANT_COPY,
+} from '@/features/dev-docs/lib/variant';
 
 export interface DevDocBodyProps {
   /** 본문 편집기는 head.documents.human · agent(document id)로 연다 */
   head: DevDocHead;
 }
 
-/** 문서 본문 자리. W11-02가 Markdown 편집기로 채운다(이 파일은 지연 로딩 묶음에만 들어간다) */
+/** 문서 본문: [사람용 | AI용] 토글 + 그 버전의 Markdown 편집기(이 파일은 지연 로딩 묶음에만 들어간다) */
 export function DevDocBody({ head }: DevDocBodyProps) {
+  const [variant, setVariant] = useState<BodyVariant>(DEFAULT_BODY_VARIANT);
+  const documentId = head.documents[variant];
   return (
     <section
       aria-label="본문"
-      data-document-id={head.documents.human ?? undefined}
-      className="min-h-0 flex-1 px-8 py-6"
-    />
+      className="flex min-h-0 flex-1 flex-col gap-4 px-8 py-6"
+    >
+      <DevDocVariantToggle value={variant} onChange={setVariant} />
+      {documentId ? (
+        <DevDocVersion
+          key={documentId}
+          documentId={documentId}
+          variant={variant}
+          category={head.category}
+        />
+      ) : (
+        <p className="text-body-sm text-text-tertiary">
+          {MISSING_VARIANT_COPY[variant]}
+        </p>
+      )}
+    </section>
   );
 }

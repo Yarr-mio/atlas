@@ -45,17 +45,44 @@ function treeBranch(branch: DevDocTreeBranch): TreeBranch {
   return { branch, categories: categoriesOf(branch.docs) };
 }
 
+/** 필터(D-8) 중 트리 모양이 정하는 것 */
+export interface TreeViewOptions {
+  /** 보관된 폴더 보기(기본 꺼짐) */
+  showArchived?: boolean;
+  /** 이 레포 묶음만. 레포 구분이 보일 때(2개 이상)만 쓰고, 없는 레포면 무시한다 */
+  repositoryId?: string | null;
+}
+
 /**
  * 트리 화면 모양(D-8): 레포 머리(2개 이상일 때만) → 브랜치 폴더 → 카테고리(문서 있는 것만) → 문서.
- * 보관 폴더는 숨긴다. 해제된 레포의 폴더는 맨 뒤 "레포 없음" 묶음
+ * 보관 폴더는 기본 숨김. 해제된 레포의 폴더는 맨 뒤 "레포 없음" 묶음
  */
-export function devDocTreeView(tree: DevDocTree): DevDocTreeView {
+export function devDocTreeView(
+  tree: DevDocTree,
+  { showArchived = false, repositoryId = null }: TreeViewOptions = {},
+): DevDocTreeView {
   const branches = tree.branches
-    .filter(({ status }) => status === DevBranchStatus.enum.active)
+    .filter(
+      ({ status }) => showArchived || status === DevBranchStatus.enum.active,
+    )
     .map(treeBranch);
   const split = showsRepositorySplit(tree.repositories.length);
   if (!split) {
     return { split, groups: [{ repository: null, branches }] };
+  }
+  const chosen = tree.repositories.find(({ id }) => id === repositoryId);
+  if (chosen) {
+    return {
+      split,
+      groups: [
+        {
+          repository: chosen,
+          branches: branches.filter(
+            ({ branch }) => branch.repository?.id === chosen.id,
+          ),
+        },
+      ],
+    };
   }
   const groups: TreeRepositoryGroup[] = tree.repositories.map((repository) => ({
     repository,

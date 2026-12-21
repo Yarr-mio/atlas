@@ -1,10 +1,18 @@
 import { z } from 'zod';
 import { DEV_DOC_CATEGORIES } from './dev-doc-path.ts';
-import { ProjectParam } from './project.ts';
+import { PlanningKind, ProjectParam } from './project.ts';
 import { ProjectRepository } from './repository.ts';
 
 export const DEV_BRANCH_NAME_MAX = 200;
 export const DEV_DOC_TITLE_MAX = 120;
+
+/** document.type 가운데 개발 문서 본문(W11-01). 저장 · 협업 연결은 기획 종류와 이것을 받는다 */
+export const DEV_DOC_DOCUMENT_TYPE = 'dev_doc';
+export const StoredDocumentType = z.enum([
+  ...PlanningKind.options,
+  DEV_DOC_DOCUMENT_TYPE,
+]);
+export type StoredDocumentType = z.infer<typeof StoredDocumentType>;
 
 /** 브랜치 폴더 카테고리(D-2) */
 export const DevDocCategory = z.enum(DEV_DOC_CATEGORIES);
@@ -23,6 +31,10 @@ export type DevDocKind = z.infer<typeof DevDocKind>;
 /** 개발 문서 본문(document 행)의 버전: 사람용 · AI용 · 구조화(고정 문서) */
 export const DocumentVariant = z.enum(['human', 'agent', 'structured']);
 export type DocumentVariant = z.infer<typeof DocumentVariant>;
+
+/** 문서 상태(D-3, 2026-11-26 고정). 고정 문서에는 없다 */
+export const DevDocStatus = z.enum(['todo', 'in_progress', 'done']);
+export type DevDocStatus = z.infer<typeof DevDocStatus>;
 
 /** 브랜치 폴더 상태(D-7). 보관은 트리에서 기본 숨김 */
 export const DevBranchStatus = z.enum(['active', 'archived']);
@@ -101,6 +113,8 @@ export const DevDocTreeDoc = z.object({
   title: z.string(),
   fileName: z.string(),
   category: DevDocCategory,
+  /** 자유 속성 status(D-3). 트리 상태 필터가 쓴다 */
+  status: DevDocStatus.nullable(),
   hasHuman: z.boolean(),
   hasAgent: z.boolean(),
 });

@@ -1,22 +1,28 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { ensureSchemaVersion } from '@polaris/doc-model';
+import { ErrorCode } from '@polaris/schema';
 import * as Y from 'yjs';
+import { AppError } from '@/common/errors/app-error.ts';
 import { Database } from '@/infra/prisma/index.ts';
 import type { StoreTarget } from '@/modules/document/collab-context.ts';
 import { DocumentSeedService } from '@/modules/document/document-seed.service.ts';
+import { DocumentStoreService } from '@/modules/document/document-store.service.ts';
 
 /** document_content 읽기(문서를 메모리에 올릴 때) */
 @Injectable()
 export class DocumentContentService {
   private readonly db: Database;
   private readonly seed: DocumentSeedService;
+  private readonly store: DocumentStoreService;
 
   constructor(
     @Inject(Database) db: Database,
     @Inject(DocumentSeedService) seed: DocumentSeedService,
+    @Inject(DocumentStoreService) store: DocumentStoreService,
   ) {
     this.db = db;
     this.seed = seed;
+    this.store = store;
   }
 
   /** 저장된 Y.Doc 상태. 한 번도 저장하지 않은 문서면 null */
@@ -41,6 +47,23 @@ export class DocumentContentService {
       Y.applyUpdate(document, state, origin);
     }
     ensureSchemaVersion(document, origin);
-    await this.seed.seed(target, document, origin);
+    if (await this.seed.seed(target, document, origin, state === null)) {
+      await this.saveSeeded(target, document);
+    }
+  }
+
+  /**
+   * 불러오며 채운 템플릿은 Hocuspocus가 저장하지 않고(onUpdate가 불러오기 뒤에 붙음) 연결이 없으면 문서를 내린다.
+   * 그대로 두면 다시 불러올 때 또 채워 열려 있던 탭의 템플릿과 합쳐지므로 그 자리에서 저장한다
+   */
+  private async saveSeeded(target: StoreTarget, document: Y.Doc) {
+    const result = await this.store.store(target, document);
+    if (!result.ok) {
+      throw new AppError(
+        ErrorCode.ServerInternal,
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        `문서 ${target.documentId} 첫 틀 저장 실패`,
+      );
+    }
   }
 }

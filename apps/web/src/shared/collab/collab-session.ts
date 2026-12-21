@@ -1,4 +1,4 @@
-import { HocuspocusProvider, WebSocketStatus } from '@hocuspocus/provider';
+import { type HocuspocusProvider, WebSocketStatus } from '@hocuspocus/provider';
 import {
   CollabDenyReason,
   CollabSignal,
@@ -10,6 +10,8 @@ import * as Y from 'yjs';
 import { API_BASE } from '@/shared/api-client';
 import { trackEditing } from '@/shared/collab/collab-editing';
 import { CollabPresenceStore } from '@/shared/collab/collab-presence';
+import { HeldProvider } from '@/shared/collab/held-provider';
+import { RemoteHold } from '@/shared/collab/remote-hold';
 import { resetUndo } from '@/shared/undo/undo-resets';
 import { attachQaTcRejectedUpload } from '@/shared/collab/qa-tc-rejected-upload';
 
@@ -76,6 +78,8 @@ export class CollabSession {
   readonly doc = new Y.Doc();
   /** 같은 문서를 보는 사람들(awareness) */
   readonly presence = new CollabPresenceStore();
+  /** 받은 원격 메시지 보류(D-18). Markdown 편집기가 한글 조합 중에 닫는다 */
+  readonly remoteHold = new RemoteHold();
   private readonly url: string;
   private readonly documentId: string;
   private readonly announce: boolean;
@@ -110,24 +114,27 @@ export class CollabSession {
     if (this.provider) {
       return;
     }
-    this.provider = new HocuspocusProvider({
-      url: this.url,
-      name: this.documentId,
-      document: this.doc,
-      onStatus: ({ status }) =>
-        this.update({
-          status,
-          synced: this.state.synced && status === WebSocketStatus.Connected,
-        }),
-      onSynced: ({ state }) =>
-        this.update({ synced: state, loaded: this.state.loaded || state }),
-      onAuthenticationFailed: ({ reason }) => {
-        const denied = CollabDenyReason.safeParse(reason);
-        this.update({ denied: denied.success ? denied.data : 'not_found' });
+    this.provider = new HeldProvider(
+      {
+        url: this.url,
+        name: this.documentId,
+        document: this.doc,
+        onStatus: ({ status }) =>
+          this.update({
+            status,
+            synced: this.state.synced && status === WebSocketStatus.Connected,
+          }),
+        onSynced: ({ state }) =>
+          this.update({ synced: state, loaded: this.state.loaded || state }),
+        onAuthenticationFailed: ({ reason }) => {
+          const denied = CollabDenyReason.safeParse(reason);
+          this.update({ denied: denied.success ? denied.data : 'not_found' });
+        },
+        onUnsyncedChanges: ({ number }) => this.update({ pending: number > 0 }),
+        onStateless: ({ payload }) => this.receive(payload),
       },
-      onUnsyncedChanges: ({ number }) => this.update({ pending: number > 0 }),
-      onStateless: ({ payload }) => this.receive(payload),
-    });
+      this.remoteHold,
+    );
     if (this.provider.awareness && this.announce) {
       this.presence.attach(this.provider.awareness);
       this.stopTrackingEditing = trackEditing(this.provider.awareness);
@@ -142,6 +149,7 @@ export class CollabSession {
     this.presence.detach();
     this.provider?.destroy();
     this.provider = null;
+    this.remoteHold.clear();
     this.update({ status: WebSocketStatus.Disconnected, synced: false });
   }
 

@@ -1,0 +1,84 @@
+/* Markdown 편집기 실시간 미리보기(D-1). 원문은 그대로, 모양만 입힌다 */
+
+.markdown-editor .cm-editor {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-lg);
+  line-height: var(--text-body-lg--line-height);
+  color: var(--color-text);
+}
+
+.markdown-editor .cm-editor.cm-focused {
+  outline: none;
+}
+
+.markdown-editor .cm-content {
+  padding: 0;
+  caret-color: var(--color-text);
+}
+
+.markdown-editor .cm-md-heading {
+  font-weight: 600;
+}
+
+.markdown-editor .cm-md-heading-1 {
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  padding-top: 12px;
+}
+
+.markdown-editor .cm-md-heading-2 {
+  font-size: var(--text-h1);
+  line-height: var(--text-h1--line-height);
+  padding-top: 12px;
+}
+
+.markdown-editor .cm-md-heading-3 {
+  font-size: var(--text-h2);
+  line-height: var(--text-h2--line-height);
+  padding-top: 8px;
+}
+
+.markdown-editor .cm-md-strong {
+  font-weight: 600;
+}
+
+.markdown-editor .cm-md-emphasis {
+  font-style: italic;
+}
+
+.markdown-editor .cm-md-strike {
+  text-decoration: line-through;
+}
+
+.markdown-editor .cm-md-inline-code {
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-sm);
+}
+
+.markdown-editor .cm-md-code-block {
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  line-height: var(--text-code--line-height);
+  background: var(--color-surface-subtle);
+}
+
+.markdown-editor .cm-md-table {
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+}
+
+.markdown-editor .cm-md-quote {
+  border-left: 3px solid var(--color-border-strong);
+  padding-left: 12px;
+  color: var(--color-text-secondary);
+}
+
+.markdown-editor .cm-md-list-mark {
+  color: var(--color-text-tertiary);
+}
+
+.markdown-editor .cm-md-guide {
+  color: var(--color-text-placeholder);
+}

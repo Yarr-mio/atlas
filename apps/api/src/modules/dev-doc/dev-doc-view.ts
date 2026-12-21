@@ -1,5 +1,6 @@
 import {
   DEV_DOC_CATEGORIES,
+  DevDocFreeProperties,
   type DevBranch,
   type DevBranchStatus,
   type DevDocCategory,
@@ -66,6 +67,8 @@ export interface TreeDocRow {
   title: string;
   fileName: string;
   category: DevDocCategory | null;
+  /** 자유 속성 jsonb(D-3) */
+  properties: unknown;
   documents: DocumentRow[];
 }
 
@@ -129,6 +132,7 @@ export function toTreeDocs(rows: readonly TreeDocRow[]): DevDocTreeDoc[] {
               title: row.title,
               fileName: row.fileName,
               category: row.category,
+              status: DevDocFreeProperties.parse(row.properties ?? {}).status,
               hasHuman: documentOf(row.documents, 'human') !== null,
               hasAgent: documentOf(row.documents, 'agent') !== null,
             },
