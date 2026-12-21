@@ -17,6 +17,28 @@ export async function lockCommentThread(
   await tx.$queryRaw`SELECT id FROM comment_thread WHERE workspace_id = ${workspaceId}::uuid AND id = ${threadId}::uuid FOR UPDATE`;
 }
 
+/** QA 건 행 잠금, TC 잠금 요청과 저장의 순서 보장 */
+export async function lockQaCase(
+  tx: Pick<Prisma.TransactionClient, '$queryRaw'>,
+  workspaceId: string,
+  qaCaseId: string,
+): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM qa_case WHERE workspace_id = ${workspaceId}::uuid AND id = ${qaCaseId}::uuid FOR UPDATE`;
+}
+
+/** 데이터베이스 서버 시각 */
+export async function databaseNow(
+  tx: Pick<Prisma.TransactionClient, '$queryRaw'>,
+): Promise<Date> {
+  const [row] = await tx.$queryRaw<
+    { now: Date }[]
+  >`SELECT clock_timestamp() AS now`;
+  if (!row) {
+    throw new Error('데이터베이스 시각 조회 실패');
+  }
+  return row.now;
+}
+
 /** 트랜잭션이 끝날 때까지 문서 행을 잠가 같은 문서의 태그 달기를 차례로 세운다 */
 export async function lockDocument(
   tx: Pick<Prisma.TransactionClient, '$queryRaw'>,

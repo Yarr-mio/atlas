@@ -20,6 +20,8 @@ export * from './prd-table.ts';
 export * from './planning-approver.ts';
 export * from './project.ts';
 export * from './qa.ts';
+export * from './qa-tc.ts';
+export * from './qa-tc-rejected.ts';
 export * from './repository.ts';
 export * from './screen-spec.ts';
 export * from './screens.ts';
