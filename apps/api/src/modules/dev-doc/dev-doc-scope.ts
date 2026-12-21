@@ -1,12 +1,20 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Action } from '@polaris/policy';
 import type { ProjectParam } from '@polaris/schema';
+import { notFoundError, type AppError } from '@/common/errors/app-error.ts';
 import { Database, type TenantClient } from '@/infra/prisma/index.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
 import {
   WorkspaceAccess,
   type WorkspaceActor,
 } from '@/modules/workspace/workspace-access.service.ts';
+
+const DEV_DOC_NOT_FOUND = '개발 문서를 찾을 수 없습니다.';
+
+/** 없거나 지운 개발 문서, 다른 프로젝트의 개발 문서 */
+export function devDocNotFound(): AppError {
+  return notFoundError(DEV_DOC_NOT_FOUND);
+}
 
 export interface DevDocContext {
   actor: WorkspaceActor;

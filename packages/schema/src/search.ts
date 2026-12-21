@@ -26,7 +26,7 @@ export const SearchProject = z.object({
 });
 export type SearchProject = z.infer<typeof SearchProject>;
 
-export const SearchHitType = z.enum(['document', 'item']);
+export const SearchHitType = z.enum(['document', 'item', 'dev_doc']);
 export type SearchHitType = z.infer<typeof SearchHitType>;
 
 const SearchHitBase = z.object({
@@ -35,7 +35,7 @@ const SearchHitBase = z.object({
   documentKind: PlanningKind,
 });
 
-/** 기획 문서 하나, 또는 그 안 항목 하나(서버에 투영된 anchor, F01 · F02 결정 2) */
+/** 기획 문서 하나, 그 안 항목 하나(서버에 투영된 anchor, F01 · F02 결정 2), 또는 개발 문서 하나(W11-06) */
 export const SearchHit = z.discriminatedUnion('type', [
   SearchHitBase.extend({ type: z.literal(SearchHitType.enum.document) }),
   SearchHitBase.extend({
@@ -44,6 +44,13 @@ export const SearchHit = z.discriminatedUnion('type', [
     anchorKind: AnchorKind,
     label: z.string(),
     code: z.string().nullable(),
+  }),
+  z.object({
+    type: z.literal(SearchHitType.enum.dev_doc),
+    project: SearchProject,
+    devDocId: z.uuid(),
+    title: z.string(),
+    fileName: z.string(),
   }),
 ]);
 export type SearchHit = z.infer<typeof SearchHit>;

@@ -4,13 +4,16 @@ import {
   TemplateSectionNeed,
 } from '@polaris/schema';
 import * as Y from 'yjs';
+import { markdownSections } from './markdown-sections.ts';
+
+export {
+  diffMarkdownSections,
+  type MarkdownSection,
+  markdownSections,
+} from './markdown-sections.ts';
 
 /** Markdown 개발 문서 한 버전의 본문(D-1): Y.Doc 하나에 Y.Text 하나, frontmatter 없는 Markdown 원문 */
 export const MARKDOWN_SHARE = 'markdown';
-
-const H2_PATTERN = /^##[ \t]+(.+?)[ \t]*#*[ \t]*$/;
-const FENCE_PATTERN = /^[ \t]{0,3}(`{3,}|~{3,})/;
-const LINE_BREAK = /\r?\n/;
 
 export function markdownTextOf(doc: Y.Doc): Y.Text {
   return doc.getText(MARKDOWN_SHARE);
@@ -22,24 +25,9 @@ export function selectMarkdown(doc: Y.Doc): string {
 
 /** 코드 블록 밖의 H2 제목들 */
 export function markdownH2Titles(markdown: string): string[] {
-  const titles: string[] = [];
-  let fence: string | null = null;
-  for (const line of markdown.split(LINE_BREAK)) {
-    const marker = FENCE_PATTERN.exec(line)?.[1];
-    if (marker !== undefined) {
-      if (fence === null) {
-        fence = marker;
-      } else if (marker[0] === fence[0] && marker.length >= fence.length) {
-        fence = null;
-      }
-      continue;
-    }
-    const title = fence === null ? H2_PATTERN.exec(line)?.[1] : undefined;
-    if (title !== undefined) {
-      titles.push(title);
-    }
-  }
-  return titles;
+  return markdownSections(markdown)
+    .filter((section) => section.heading)
+    .map((section) => section.title);
 }
 
 /** 템플릿 필수 절 가운데 본문에 H2로 없는 것(D-4: 경고만 한다) */

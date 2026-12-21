@@ -4,6 +4,7 @@ import {
   DevBranchAssigneeParam,
   DevBranchParam,
   DevDocAssigneeParam,
+  DevDocExportQuery,
   DevDocFilter,
   DevDocParam,
   ProjectParam,
@@ -26,3 +27,4 @@ export class UpdateDevDocPropertiesDto extends createZodDto(
   UpdateDevDocPropertiesInput,
 ) {}
 export class DevDocFilterDto extends createZodDto(DevDocFilter) {}
+export class DevDocExportQueryDto extends createZodDto(DevDocExportQuery) {}

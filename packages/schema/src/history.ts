@@ -21,8 +21,26 @@ export const ItemChange = z.object({
 });
 export type ItemChange = z.infer<typeof ItemChange>;
 
-/** document_change.summary: 직전 저장 JSON과 이번 JSON의 항목(anchor) 단위 비교 */
+/** Markdown 개발 문서의 절(H2) 하나의 변화(D-12). 이전 값은 남기지 않는다(2026-12-08) */
+export const SectionChangeKind = z.enum(['added', 'updated', 'deleted']);
+export type SectionChangeKind = z.infer<typeof SectionChangeKind>;
+
+/** 첫 H2 앞부분(머리말)의 절 제목 */
+export const PREAMBLE_SECTION_TITLE = '';
+
+export const SectionChange = z.object({
+  /** H2 제목. 첫 H2 앞부분은 PREAMBLE_SECTION_TITLE */
+  title: z.string(),
+  kind: SectionChangeKind,
+});
+export type SectionChange = z.infer<typeof SectionChange>;
+
+/**
+ * document_change.summary: 직전 저장과 이번 저장의 비교.
+ * 구조화 문서는 항목(anchor) 단위 items, Markdown 개발 문서는 절(H2) 단위 sections
+ */
 export const DocumentChangeSummary = z.object({
-  items: z.array(ItemChange),
+  items: z.array(ItemChange).default([]),
+  sections: z.array(SectionChange).default([]),
 });
 export type DocumentChangeSummary = z.infer<typeof DocumentChangeSummary>;

@@ -11,6 +11,7 @@ export {
   lockUser,
 } from '@/infra/prisma/row-lock.ts';
 export type { AnchorSearchRow } from '@/infra/prisma/anchor-search.ts';
+export type { DevDocSearchRow } from '@/infra/prisma/dev-doc-search.ts';
 export { PrismaModule } from '@/infra/prisma/prisma.module.ts';
 export * from '@/infra/prisma/generated/enums.ts';
 export type {

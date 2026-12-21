@@ -13,6 +13,7 @@ export {
   auditLogAdded,
   commentChanged,
   devDocChanged,
+  devDocHistoryAdded,
   documentVersionTagged,
   documentVersionUpdated,
   inboxItemChanged,

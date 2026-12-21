@@ -7,6 +7,8 @@ import { DevDocFilterController } from '@/modules/dev-doc/dev-doc-filter.control
 import { DevDocFilterService } from '@/modules/dev-doc/dev-doc-filter.service.ts';
 import { DevDocPropertiesController } from '@/modules/dev-doc/dev-doc-properties.controller.ts';
 import { DevDocPropertiesService } from '@/modules/dev-doc/dev-doc-properties.service.ts';
+import { DevDocExportController } from '@/modules/dev-doc/dev-doc-export.controller.ts';
+import { DevDocExportService } from '@/modules/dev-doc/dev-doc-export.service.ts';
 import { DevBranchService } from '@/modules/dev-doc/dev-branch.service.ts';
 import { DevDocController } from '@/modules/dev-doc/dev-doc.controller.ts';
 import { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
@@ -23,6 +25,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     DevDocController,
     DevDocPropertiesController,
     DevDocFilterController,
+    DevDocExportController,
   ],
   providers: [
     DevDocScope,
@@ -32,7 +35,8 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     DevBranchEditService,
     DevDocPropertiesService,
     DevDocFilterService,
+    DevDocExportService,
   ],
-  exports: [DevBranchService, DevDocService],
+  exports: [DevBranchService, DevDocService, DevDocScope],
 })
 export class DevDocModule {}
