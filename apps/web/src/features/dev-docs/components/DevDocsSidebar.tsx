@@ -9,7 +9,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { useState } from 'react';
-import { CreateBranchDialog } from '@/features/dev-docs/components/CreateBranchDialog';
+import { LazyCreateBranchDialog } from '@/features/dev-docs/components/LazyPanels';
 import { useDevDocTree } from '@/features/dev-docs/hooks/use-dev-docs';
 import {
   devDocLink,
@@ -171,7 +171,7 @@ export function DevDocsSidebar(params: DevDocsParams) {
           split={view.split}
         />
       ))}
-      <CreateBranchDialog
+      <LazyCreateBranchDialog
         ws={params.ws}
         projectKey={params.projectKey}
         repositories={tree?.repositories ?? []}
