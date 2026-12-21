@@ -7,7 +7,6 @@ import {
   type DevDocHead,
 } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { DevDocLinkRenameService } from '@/modules/dev-doc/dev-doc-link-rename.service.ts';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
 import { connect, waitFor } from './support/collab-client.ts';
 import {
@@ -32,7 +31,6 @@ import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
 const STORE_TIMEOUT_MS = 20_000;
 const NO_CONTENT = 204;
-const RENAMED = '2026-12-23-새-이름';
 
 let testDb: TestDatabase;
 let auth: AuthApp;
@@ -100,7 +98,7 @@ async function backlinks(
 
 describe('위키링크 투영 · 백링크(D-5 · S-2)', () => {
   it(
-    '두 버전의 링크를 문서 하나로 합쳐 백링크에 보이고, 이름이 바뀌면 두 버전 링크를 고친다',
+    '두 버전의 링크를 문서 하나로 합쳐 백링크에 보이고, PATCH로 이름이 바뀌면 두 버전 링크를 고친다',
     async () => {
       const key = await freshProject(f, 'L');
       const target = await createDevDoc(f, key, {
@@ -134,18 +132,15 @@ describe('위키링크 투영 · 백링크(D-5 · S-2)', () => {
       ).json()) as DevDocBacklinkList;
       expect(own.items).toEqual([]);
 
-      const { projectId } = await tenant().devDoc.findUniqueOrThrow({
-        where: { id: target.id },
-        select: { projectId: true },
-      });
-      const fixed = await auth.app.get(DevDocLinkRenameService).rewrite({
-        workspaceId: f.workspaceId,
-        projectId,
-        userId: f.member.id,
-        from: target.fileName,
-        to: RENAMED,
-      });
-      expect(fixed).toBe(2);
+      const renamed = await callProject(
+        f,
+        `${key}/dev-docs/${target.id}`,
+        f.member.cookie,
+        { method: 'PATCH', body: { title: '새 이름' } },
+      );
+      expect(renamed.status).toBe(OK);
+      const { fileName: RENAMED } = (await renamed.json()) as DevDocHead;
+      expect(RENAMED).not.toBe(target.fileName);
       expect(await storedMarkdown(human)).toContain(
         `[[${RENAMED}]] [[없는 문서]]`,
       );
@@ -154,11 +149,13 @@ describe('위키링크 투영 · 백링크(D-5 · S-2)', () => {
         where: { sourceDocumentId: { in: [human, agent] } },
         select: { targetName: true },
       });
-      expect(projected.map((row) => row.targetName).sort()).toEqual([
-        RENAMED,
-        RENAMED,
-        '없는 문서',
-      ]);
+      expect(projected.map((row) => row.targetName).sort()).toEqual(
+        [RENAMED, RENAMED, '없는 문서'].sort(),
+      );
+      const after = (await (
+        await backlinks(key, target.id)
+      ).json()) as DevDocBacklinkList;
+      expect(after.items.map((item) => item.devDocId)).toEqual([source.id]);
     },
     STORE_TIMEOUT_MS * 3,
   );
