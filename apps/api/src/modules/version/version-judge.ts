@@ -9,7 +9,7 @@ export type VersionJudge = (document: {
   type: DocumentType;
 }) => boolean;
 
-/** 지금 문서 종류는 모두 기획 문서다. 개발 문서 종류가 생기면(W11) 여기서 거른다 */
+/** 기획 문서 종류만 버전을 단다(개발 문서 dev_doc은 버전 없음, D-12) */
 export const tagsVersions: VersionJudge = ({ type }) =>
   PlanningKind.safeParse(type).success;
 
@@ -17,12 +17,12 @@ export const VERSION_JUDGE = Symbol('VERSION_JUDGE');
 
 const DOCUMENT_UNSUPPORTED = '버전은 기획 문서에만 달 수 있습니다.';
 
-/** 버전을 다룰 수 없는 문서(개발 문서)면 400 */
-export function assertVersioned(
+/** 버전을 다룰 수 없는 문서(개발 문서)면 400. 통과하면 종류가 기획 문서로 좁혀진다 */
+export function assertVersioned<T extends Parameters<VersionJudge>[0]>(
   judge: VersionJudge,
-  document: Parameters<VersionJudge>[0],
-): void {
-  if (!judge(document)) {
+  document: T,
+): asserts document is T & { type: PlanningKind } {
+  if (!judge(document) || !PlanningKind.safeParse(document.type).success) {
     throw new AppError(
       ErrorCode.VersionDocumentUnsupported,
       HttpStatus.BAD_REQUEST,

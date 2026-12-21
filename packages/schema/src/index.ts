@@ -1,6 +1,8 @@
 export * from './asset.ts';
 export * from './comment.ts';
 export * from './auth.ts';
+export * from './dev-doc.ts';
+export * from './dev-doc-path.ts';
 export * from './document.ts';
 export * from './flow.ts';
 export * from './history.ts';
@@ -17,6 +19,7 @@ export * from './prd-table.ts';
 export * from './planning-approver.ts';
 export * from './project.ts';
 export * from './qa.ts';
+export * from './repository.ts';
 export * from './screen-spec.ts';
 export * from './screens.ts';
 export * from './search.ts';

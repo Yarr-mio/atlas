@@ -29,13 +29,14 @@ enum WorkspaceRole {
   @@map("workspace_role")
 }
 
-/// 기획 문서 다섯 종류(명세 C-1). 개발 문서 종류는 W03에서 넓힌다
+/// 기획 문서 다섯 종류(명세 C-1) + 개발 문서 본문(dev_doc, W11). 개발 문서 종류 · 버전은 dev_doc.kind · document.variant
 enum DocumentType {
   prd
   ia
   policy
   flow
   screens
+  dev_doc
 
   @@map("document_type")
 }
@@ -67,6 +68,53 @@ enum LinkOrigin {
   issue
 
   @@map("link_origin")
+}
+
+/// 레포 연결 방식(D-13): W11 수동 등록, GitHub App(W15)이 같은 행을 github_app으로 바꾼다
+enum RepositorySource {
+  manual
+  github_app
+
+  @@map("repository_source")
+}
+
+/// 브랜치 폴더 상태(D-7)
+enum DevBranchStatus {
+  active
+  archived
+
+  @@map("dev_branch_status")
+}
+
+/// 개발 문서 종류(D-14). markdown 말고는 공통 고정 문서
+enum DevDocKind {
+  markdown
+  api_spec
+  erd
+  architecture
+  environment
+
+  @@map("dev_doc_kind")
+}
+
+/// 브랜치 폴더 카테고리(D-2). schema DEV_DOC_CATEGORIES와 같다
+enum DevDocCategory {
+  design
+  plan
+  work_log
+  troubleshooting
+  adr
+
+  @@map("dev_doc_category")
+}
+
+/// 개발 문서 본문 버전(D-1): 사람용 · AI용 · 구조화(고정 문서)
+enum DocumentVariant {
+  human
+  agent
+  structured
+
+  @@map("document_variant")
 }
 
 enum InviteKind {
@@ -148,6 +196,9 @@ model User {
   commentThreads     CommentThread[]       @relation("CommentThreadCreatedBy")
   threadsResolved    CommentThread[]       @relation("CommentThreadResolvedBy")
   commentMessages    CommentMessage[]
+  repositoriesAdded  ProjectRepository[]   @relation("RepositoryCreatedBy")
+  devBranchesCreated DevBranch[]           @relation("DevBranchCreatedBy")
+  devDocsCreated     DevDoc[]              @relation("DevDocCreatedBy")
 
   @@map("user")
 }
@@ -211,27 +262,32 @@ model Workspace {
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
-  agentGuideEditor  User?                     @relation("AgentGuideUpdatedBy", fields: [agentGuideUpdatedBy], references: [id], onDelete: Restrict)
-  members           WorkspaceMember[]
-  invites           WorkspaceInvite[]
-  projects          Project[]
-  documents         Document[]
-  assets            Asset[]
-  auditLogs         AuditLog[]
-  trashItems        TrashItem[]
-  anchors           Anchor[]
-  links             Link[]
-  documentChanges   DocumentChange[]
-  changeActors      DocumentChangeActor[]
-  documentVersions  DocumentVersion[]
-  planningApprovers ProjectPlanningApprover[]
-  versionApprovals  VersionApproval[]
-  qaCases           QaCase[]
-  qaCaseAssignees   QaCaseAssignee[]
-  inboxItems        InboxItem[]
-  commentThreads    CommentThread[]
-  commentMessages   CommentMessage[]
-  mentions          Mention[]
+  agentGuideEditor   User?                     @relation("AgentGuideUpdatedBy", fields: [agentGuideUpdatedBy], references: [id], onDelete: Restrict)
+  members            WorkspaceMember[]
+  invites            WorkspaceInvite[]
+  projects           Project[]
+  documents          Document[]
+  assets             Asset[]
+  auditLogs          AuditLog[]
+  trashItems         TrashItem[]
+  anchors            Anchor[]
+  links              Link[]
+  documentChanges    DocumentChange[]
+  changeActors       DocumentChangeActor[]
+  documentVersions   DocumentVersion[]
+  planningApprovers  ProjectPlanningApprover[]
+  versionApprovals   VersionApproval[]
+  qaCases            QaCase[]
+  qaCaseAssignees    QaCaseAssignee[]
+  inboxItems         InboxItem[]
+  commentThreads     CommentThread[]
+  commentMessages    CommentMessage[]
+  mentions           Mention[]
+  repositories       ProjectRepository[]
+  devBranches        DevBranch[]
+  devBranchAssignees DevBranchAssignee[]
+  devDocs            DevDoc[]
+  devDocAssignees    DevDocAssignee[]
 
   @@map("workspace")
 }
@@ -245,12 +301,14 @@ model WorkspaceMember {
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
-  workspace          Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  user               User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  planningApproverOf ProjectPlanningApprover[]
-  qaAssignments      QaCaseAssignee[]
-  inboxItems         InboxItem[]
-  mentions           Mention[]
+  workspace            Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user                 User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planningApproverOf   ProjectPlanningApprover[]
+  qaAssignments        QaCaseAssignee[]
+  inboxItems           InboxItem[]
+  mentions             Mention[]
+  devBranchAssignments DevBranchAssignee[]
+  devDocAssignments    DevDocAssignee[]
 
   @@id([workspaceId, userId])
   @@index([userId])
@@ -303,6 +361,9 @@ model Project {
   trashItems        TrashItem[]
   planningApprovers ProjectPlanningApprover[]
   qaCases           QaCase[]
+  repositories      ProjectRepository[]
+  devBranches       DevBranch[]
+  devDocs           DevDoc[]
 
   @@unique([workspaceId, id])
   @@unique([workspaceId, key], where: raw("deleted_at IS NULL"))
@@ -311,19 +372,22 @@ model Project {
 
 /// ERD B절(W02-06 최소 칸 + W03-01 저장 노트 "예상 테이블"). 담당 · 버전 · 개발 문서 칸은 해당 웨이브에서 넓힌다
 model Document {
-  id               String       @id @default(uuid(7)) @db.Uuid
-  workspaceId      String       @map("workspace_id") @db.Uuid
-  projectId        String       @map("project_id") @db.Uuid
+  id               String           @id @default(uuid(7)) @db.Uuid
+  workspaceId      String           @map("workspace_id") @db.Uuid
+  projectId        String           @map("project_id") @db.Uuid
   type             DocumentType
-  title            String       @default("")
-  parentId         String?      @map("parent_id") @db.Uuid
-  sortKey          String?      @map("sort_key")
-  createdBy        String?      @map("created_by") @db.Uuid
-  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz
-  deletedAt        DateTime?    @map("deleted_at") @db.Timestamptz
+  title            String           @default("")
+  parentId         String?          @map("parent_id") @db.Uuid
+  sortKey          String?          @map("sort_key")
+  createdBy        String?          @map("created_by") @db.Uuid
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt        DateTime?        @map("deleted_at") @db.Timestamptz
   /// 현재 버전(저장 L3 · CD-16): 태그를 달면 새 태그로, 복원하면 고른 태그로 옮긴다. 기획 문서만
-  currentVersionId String?      @map("current_version_id") @db.Uuid
+  currentVersionId String?          @map("current_version_id") @db.Uuid
+  /// 개발 문서 본문만(type = dev_doc): 속한 개발 문서와 버전. CHECK는 마이그레이션 SQL
+  devDocId         String?          @map("dev_doc_id") @db.Uuid
+  variant          DocumentVariant?
 
   workspace      Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   project        Project           @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
@@ -337,8 +401,10 @@ model Document {
   changes        DocumentChange[]
   assets         DocumentAsset[]
   commentThreads CommentThread[]
+  devDoc         DevDoc?           @relation(fields: [workspaceId, devDocId], references: [workspaceId, id], onDelete: Cascade)
 
   @@unique([workspaceId, id])
+  @@unique([devDocId, variant])
   @@index([workspaceId, projectId, type], where: raw("deleted_at IS NULL"))
   @@index([workspaceId, parentId])
   @@map("document")
@@ -748,4 +814,119 @@ model Mention {
   @@id([messageId, userId])
   @@index([workspaceId, userId])
   @@map("mention")
+}
+
+/// 프로젝트에 연결한 레포(D-13). 해제는 deleted_at이고 그 레포의 폴더는 "레포 없음"으로 보인다
+model ProjectRepository {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  workspaceId    String           @map("workspace_id") @db.Uuid
+  projectId      String           @map("project_id") @db.Uuid
+  owner          String
+  name           String
+  alias          String
+  source         RepositorySource @default(manual)
+  /// GitHub App 설치(W15)
+  installationId BigInt?          @map("installation_id")
+  createdBy      String           @map("created_by") @db.Uuid
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt      DateTime?        @map("deleted_at") @db.Timestamptz
+
+  workspace Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project     @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+  creator   User        @relation("RepositoryCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  branches  DevBranch[]
+
+  @@unique([workspaceId, id])
+  @@unique([projectId, owner, name], where: raw("deleted_at IS NULL"))
+  @@unique([projectId, alias], where: raw("deleted_at IS NULL"))
+  @@map("project_repository")
+}
+
+/// 브랜치 폴더(D-7). 구분 키는 (레포, slug)이고 레포 없음끼리도 같은 slug는 하나(NULLS NOT DISTINCT, 마이그레이션 SQL)
+model DevBranch {
+  id           String          @id @default(uuid(7)) @db.Uuid
+  workspaceId  String          @map("workspace_id") @db.Uuid
+  projectId    String          @map("project_id") @db.Uuid
+  repositoryId String?         @map("repository_id") @db.Uuid
+  name         String
+  slug         String
+  status       DevBranchStatus @default(active)
+  createdBy    String          @map("created_by") @db.Uuid
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  workspace  Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project    Project             @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+  repository ProjectRepository?  @relation(fields: [workspaceId, repositoryId], references: [workspaceId, id], onDelete: NoAction)
+  creator    User                @relation("DevBranchCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  assignees  DevBranchAssignee[]
+  docs       DevDoc[]
+
+  @@unique([workspaceId, id])
+  @@unique([projectId, repositoryId, slug])
+  @@map("dev_branch")
+}
+
+/// 브랜치 폴더 담당(D-7, 표시용). 팀에서 빠지면 함께 빠진다
+model DevBranchAssignee {
+  workspaceId String @map("workspace_id") @db.Uuid
+  branchId    String @map("branch_id") @db.Uuid
+  userId      String @map("user_id") @db.Uuid
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  branch    DevBranch       @relation(fields: [workspaceId, branchId], references: [workspaceId, id], onDelete: Cascade)
+  member    WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@id([branchId, userId])
+  @@index([workspaceId, userId])
+  @@map("dev_branch_assignee")
+}
+
+/// 개발 문서(트리의 파일 하나, D-2 · D-14). branch_id NULL = 공통 문서, category는 브랜치 폴더 문서만(CHECK, 마이그레이션 SQL)
+model DevDoc {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  workspaceId String          @map("workspace_id") @db.Uuid
+  projectId   String          @map("project_id") @db.Uuid
+  branchId    String?         @map("branch_id") @db.Uuid
+  kind        DevDocKind      @default(markdown)
+  category    DevDocCategory?
+  date        DateTime?       @db.Date
+  slug        String
+  fileName    String          @map("file_name")
+  title       String
+  /// 자유 속성(D-3). 시스템 속성은 경로에서 나온다
+  properties  Json            @default("{}")
+  createdBy   String?         @map("created_by") @db.Uuid
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt   DateTime?       @map("deleted_at") @db.Timestamptz
+
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project          @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+  branch    DevBranch?       @relation(fields: [workspaceId, branchId], references: [workspaceId, id], onDelete: NoAction)
+  creator   User?            @relation("DevDocCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  documents Document[]
+  assignees DevDocAssignee[]
+
+  @@unique([workspaceId, id])
+  @@unique([projectId, fileName], where: raw("deleted_at IS NULL"))
+  @@unique([projectId, kind], where: raw("kind <> 'markdown'"))
+  @@index([workspaceId, projectId, branchId])
+  @@map("dev_doc")
+}
+
+/// 공통 문서 담당(D-15, 표시용). 브랜치 폴더 문서는 폴더 담당을 쓴다
+model DevDocAssignee {
+  workspaceId String @map("workspace_id") @db.Uuid
+  devDocId    String @map("dev_doc_id") @db.Uuid
+  userId      String @map("user_id") @db.Uuid
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  devDoc    DevDoc          @relation(fields: [workspaceId, devDocId], references: [workspaceId, id], onDelete: Cascade)
+  member    WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@id([devDocId, userId])
+  @@index([workspaceId, userId])
+  @@map("dev_doc_assignee")
 }

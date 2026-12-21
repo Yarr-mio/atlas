@@ -176,10 +176,14 @@ export class ProjectService {
     const actor = await this.access.actorFor(ws, userId);
     const project = await this.find(actor, key);
     const rows = await this.tenant(actor).document.findMany({
-      where: { projectId: project.id, deletedAt: null },
+      where: {
+        projectId: project.id,
+        deletedAt: null,
+        type: { in: [...PLANNING_ORDER] },
+      },
     });
     return rows
-      .map((row) => ({ id: row.id, kind: row.type }))
+      .map((row) => ({ id: row.id, kind: PlanningKind.parse(row.type) }))
       .sort(
         (a, b) =>
           PLANNING_ORDER.indexOf(a.kind) - PLANNING_ORDER.indexOf(b.kind),
