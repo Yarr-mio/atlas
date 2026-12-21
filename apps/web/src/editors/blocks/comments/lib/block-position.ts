@@ -48,18 +48,9 @@ function contains(item: Y.Item, id: Y.ID): boolean {
  * 넣은 것이고 종류가 다르면 그 새 블록을 따라간다. 옛 블록이 GC로 비워져 종류를 모르면 새 블록이 글 문단이 아닐 때만 따른다
  */
 function replacementOf(removed: Y.Item): Y.Item | null {
-  const between: Y.Item[] = [removed];
-  let candidate = removed.left;
-  while (candidate?.deleted) {
-    between.push(candidate);
-    candidate = candidate.left;
-  }
-  const origin = candidate?.rightOrigin;
-  const next = candidate ? elementOf(candidate) : null;
-  if (!candidate || !origin || !next) {
-    return null;
-  }
-  if (!between.some((item) => contains(item, origin))) {
+  const candidate = insertedBefore(removed);
+  const next = candidate && elementOf(candidate);
+  if (!candidate || !next) {
     return null;
   }
   const old = elementOf(removed);
@@ -67,6 +58,20 @@ function replacementOf(removed: Y.Item): Y.Item | null {
     ? old.nodeName !== next.nodeName
     : next.nodeName !== PARAGRAPH;
   return changed ? candidate : null;
+}
+
+/** 지운 항목 왼쪽으로 지운 항목만 이어지다 처음 만난 살아 있는 항목이, 그 사이 지운 항목 앞에 넣은 것이면 그 항목 */
+function insertedBefore(removed: Y.Item): Y.Item | null {
+  const between: Y.Item[] = [removed];
+  let candidate = removed.left;
+  while (candidate?.deleted) {
+    between.push(candidate);
+    candidate = candidate.left;
+  }
+  const origin = candidate?.rightOrigin;
+  return candidate && origin && between.some((item) => contains(item, origin))
+    ? candidate
+    : null;
 }
 
 const idKey = ({ client, clock }: Y.ID) => `${client}:${clock}`;
