@@ -144,6 +144,8 @@ model User {
   documentChanges    DocumentChangeActor[]
   trashedItems       TrashItem[]
   qaCasesCreated     QaCase[]              @relation("QaCaseCreatedBy")
+  qaTcWorkbooksUpdated QaTcWorkbook[]      @relation("QaTcWorkbookUpdatedBy")
+  qaTcLocksHeld      QaTcLock[]            @relation("QaTcLockHolder")
   inboxActed         InboxItem[]           @relation("InboxActor")
   commentThreads     CommentThread[]       @relation("CommentThreadCreatedBy")
   threadsResolved    CommentThread[]       @relation("CommentThreadResolvedBy")
@@ -228,6 +230,9 @@ model Workspace {
   versionApprovals  VersionApproval[]
   qaCases           QaCase[]
   qaCaseAssignees   QaCaseAssignee[]
+  qaTcWorkbooks     QaTcWorkbook[]
+  qaTcLocks         QaTcLock[]
+  qaTcRequests      QaTcRequest[]
   inboxItems        InboxItem[]
   commentThreads    CommentThread[]
   commentMessages   CommentMessage[]
@@ -620,11 +625,68 @@ model QaCase {
   project   Project          @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
   creator   User             @relation("QaCaseCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
   assignees QaCaseAssignee[]
+  tcWorkbook QaTcWorkbook?
+  tcLock     QaTcLock?
+  tcRequests QaTcRequest[]
 
   @@unique([workspaceId, id])
   @@unique([workspaceId, projectId, seq])
   @@index([workspaceId, projectId])
   @@map("qa_case")
+}
+
+/// QA TC 통합 문서. QA 건당 하나, 내용은 JSON, 저장마다 version 증가
+model QaTcWorkbook {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  qaCaseId    String   @unique @map("qa_case_id") @db.Uuid
+  version     Int      @default(1)
+  content     Json
+  updatedBy   String   @map("updated_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  qaCase    QaCase    @relation(fields: [workspaceId, qaCaseId], references: [workspaceId, id], onDelete: Cascade)
+  editor    User      @relation("QaTcWorkbookUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, qaCaseId])
+  @@map("qa_tc_workbook")
+}
+
+/// QA TC 편집 잠금. QA 건당 한 행, token은 해시만 저장
+model QaTcLock {
+  workspaceId String   @map("workspace_id") @db.Uuid
+  qaCaseId    String   @map("qa_case_id") @db.Uuid
+  holderId    String   @map("holder_id") @db.Uuid
+  tokenHash   String   @map("token_hash")
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  qaCase    QaCase    @relation(fields: [workspaceId, qaCaseId], references: [workspaceId, id], onDelete: Cascade)
+  holder    User      @relation("QaTcLockHolder", fields: [holderId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, qaCaseId])
+  @@unique([workspaceId, qaCaseId])
+  @@index([holderId])
+  @@map("qa_tc_lock")
+}
+
+/// QA TC 변경 요청 기록. 같은 requestId 재전송의 중복 반영 방지
+model QaTcRequest {
+  workspaceId   String   @map("workspace_id") @db.Uuid
+  qaCaseId      String   @map("qa_case_id") @db.Uuid
+  requestId     String   @map("request_id") @db.Uuid
+  resultVersion Int      @map("result_version")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  qaCase    QaCase    @relation(fields: [workspaceId, qaCaseId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@id([workspaceId, qaCaseId, requestId])
+  @@map("qa_tc_request")
 }
 
 /// QA 건 담당자. 팀에서 내보내면 담당에서도 빠진다(ON DELETE CASCADE)
