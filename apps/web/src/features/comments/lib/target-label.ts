@@ -3,6 +3,7 @@ import {
   COMMENT_TARGET_LABEL_MAX,
   type CommentTarget,
   CommentTargetType,
+  type CommentThread,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { decodeBlockPosition } from '@/editors/blocks/comments';
@@ -25,4 +26,17 @@ export function commentTargetLabel(
       ? sectionLabel(doc, target.position)
       : commentItemLabel(doc, target.itemKey);
   return label?.slice(0, COMMENT_TARGET_LABEL_MAX) ?? null;
+}
+
+/** 창 제목의 대상 이름: 지금 문서에서 읽은 이름, 없으면(지운 행 등) 대화에 저장한 이름 */
+export function panelTargetLabel(
+  doc: Y.Doc,
+  target: CommentTarget,
+  threads: readonly CommentThread[],
+): string | null {
+  return (
+    commentTargetLabel(doc, target) ??
+    threads.find(({ targetLabel }) => targetLabel)?.targetLabel ??
+    null
+  );
 }

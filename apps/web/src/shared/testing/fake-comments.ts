@@ -3,6 +3,8 @@ import {
   CommentThreadStatus,
   CreateCommentThreadInput,
   CommentBodyInput,
+  CommentTargetType,
+  MoveCommentBlockInput,
 } from '@polaris/schema';
 import { HttpStatus } from '@/shared/api-client';
 import {
@@ -13,9 +15,13 @@ import {
 
 const CREATED = 201;
 const THREADS_PATH =
-  /^\/workspaces\/[^/]+\/projects\/[^/]+\/documents\/([^/]+)\/comment-threads(?:\/([^/]+))?(?:\/(messages|resolve|reopen))?$/;
+  /^\/workspaces\/[^/]+\/projects\/[^/]+\/documents\/([^/]+)\/comment-threads(?:\/([^/]+))?(?:\/(messages|resolve|reopen|position))?$/;
 const MEMBERS_PATH = /^\/workspaces\/[^/]+\/members$/;
-const Action = { Messages: 'messages', Resolve: 'resolve' } as const;
+const Action = {
+  Messages: 'messages',
+  Resolve: 'resolve',
+  Position: 'position',
+} as const;
 
 export interface FakePerson {
   id: string;
@@ -55,23 +61,27 @@ function setStatus(thread: CommentThread, action: string | undefined) {
   thread.resolvedAt = resolved ? new Date().toISOString() : null;
 }
 
-/** 팀원 목록 · 댓글 대화 목록 · 만들기 · 답글 · 해결 · 다시 열기. 그 밖은 undefined */
+function replyMembers(store: FakeComments): ApiReply {
+  return {
+    body: {
+      items: store.members.map(({ id, name, email }) => ({
+        userId: id,
+        name,
+        email,
+        avatarUrl: null,
+        role: 'member',
+      })),
+    },
+  };
+}
+
+/** 팀원 목록 · 댓글 대화 목록 · 만들기 · 답글 · 해결 · 다시 열기 · 블록 위치 고치기. 그 밖은 undefined */
 export function replyComments(
   store: FakeComments,
   call: ApiCall,
 ): ApiReply | undefined {
   if (MEMBERS_PATH.test(call.path)) {
-    return {
-      body: {
-        items: store.members.map(({ id, name, email }) => ({
-          userId: id,
-          name,
-          email,
-          avatarUrl: null,
-          role: 'member',
-        })),
-      },
-    };
+    return replyMembers(store);
   }
   const match = THREADS_PATH.exec(call.path);
   if (!match) {
@@ -100,11 +110,26 @@ export function replyComments(
   if (!thread) {
     return { status: HttpStatus.NotFound, body: { code: 'request.not_found' } };
   }
+  return replyThread(store, thread, call, action);
+}
+
+/** 대화 하나: 읽기 · 답글 · 블록 위치 고치기 · 해결 · 다시 열기 */
+function replyThread(
+  store: FakeComments,
+  thread: CommentThread,
+  call: ApiCall,
+  action: string | undefined,
+): ApiReply {
   if (action === Action.Messages) {
     thread.messages.push(
       message(store, CommentBodyInput.parse(call.body).body),
     );
     return { status: CREATED, body: thread };
+  }
+  if (action === Action.Position) {
+    const { position } = MoveCommentBlockInput.parse(call.body);
+    thread.target = { type: CommentTargetType.Block, position };
+    return { status: HttpStatus.NoContent };
   }
   if (action) {
     setStatus(thread, action);

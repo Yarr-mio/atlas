@@ -4,6 +4,7 @@ import {
   decodeBlockPosition,
   followBlockPosition,
   isBlockRemoved,
+  movedBlockPosition,
 } from '@/editors/blocks/comments/lib/block-position';
 
 function toBase64(bytes: Uint8Array): string {
@@ -159,22 +160,45 @@ describe('블록 종류만 바꾸면 대화가 그 블록에 남는다 (W10 결�
     expect(isBlockRemoved(doc, position)).toBe(true);
   });
 
-  it('옛 블록이 GC로 비워져 종류를 몰라도(새로 읽은 문서) 제목 · 목록이면 따라가고, 새 문단이면 숨긴다', () => {
-    const doc = new Y.Doc();
-    const body = doc.getXmlFragment('body');
-    body.insert(0, [
-      new Y.XmlElement('paragraph'),
-      new Y.XmlElement('paragraph'),
-      new Y.XmlElement('paragraph'),
-    ]);
-    const changed = positionOf(body, 0);
-    const removed = positionOf(body, 2);
+  it('바꾼 세션이 저장한 새 위치는 새로 읽은 문서(GC로 옛 블록을 따라갈 수 없음)에서도 그 블록에 붙는다', () => {
+    const { doc, body } = paragraphs(3);
+    const position = positionOf(body, 1);
+    replace(body, 1, 'heading');
+    replace(body, 1, 'paragraph');
+    const moved = movedBlockPosition(doc, position);
+    expect(moved).not.toBeNull();
+    expect(movedBlockPosition(doc, moved ?? '')).toBeNull();
 
-    replace(body, 0, 'heading');
-    body.delete(2, 1);
-    body.insert(2, [new Y.XmlElement('paragraph')]);
-    expect(isBlockRemoved(doc, changed)).toBe(false);
-    expect(indexOf(doc, changed)).toBe(0);
-    expect(isBlockRemoved(doc, removed)).toBe(true);
+    const reloaded = new Y.Doc();
+    Y.applyUpdate(reloaded, Y.encodeStateAsUpdate(doc));
+    expect(isBlockRemoved(reloaded, position)).toBe(true);
+    expect(isBlockRemoved(reloaded, moved ?? '')).toBe(false);
+    expect(indexOf(reloaded, moved ?? '')).toBe(1);
+  });
+
+  it('새 위치를 저장한 뒤 ⌘Z로 종류를 되돌려도 그 블록에 붙고, 지우면 숨는다', () => {
+    const { doc, body, undo } = paragraphs(3);
+    const position = positionOf(body, 1);
+    undo.stopCapturing();
+    replace(body, 1, 'heading');
+    const moved = movedBlockPosition(doc, position) ?? '';
+    undo.undo();
+    expect(isBlockRemoved(doc, moved)).toBe(false);
+    expect(indexOf(doc, moved)).toBe(1);
+    const restored = movedBlockPosition(doc, moved) ?? '';
+    undo.redo();
+    expect(indexOf(doc, moved)).toBe(1);
+    expect(indexOf(doc, restored)).toBe(1);
+    body.delete(1, 1);
+    expect(isBlockRemoved(doc, moved)).toBe(true);
+    expect(isBlockRemoved(doc, restored)).toBe(true);
+  });
+
+  it('그대로인 블록 · 지운 블록은 고칠 위치가 없다', () => {
+    const { doc, body } = paragraphs(2);
+    const position = positionOf(body, 1);
+    expect(movedBlockPosition(doc, position)).toBeNull();
+    body.delete(1, 1);
+    expect(movedBlockPosition(doc, position)).toBeNull();
   });
 });

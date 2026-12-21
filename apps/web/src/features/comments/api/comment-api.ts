@@ -83,6 +83,11 @@ export const commentApi = {
       method: 'PATCH',
       body: JSON.stringify({ pin, ...labelField(targetLabel) }),
     }),
+  moveBlock: (ref: CommentDocRef, threadId: string, position: string) =>
+    apiRequest(`${threadPath(ref, threadId)}/position`, NoContent, {
+      method: 'PATCH',
+      body: JSON.stringify({ position }),
+    }),
   reopen: (ref: CommentDocRef, threadId: string) =>
     apiRequest(`${threadPath(ref, threadId)}/reopen`, NoContent, post()),
 };

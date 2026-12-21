@@ -102,6 +102,9 @@ export const CommentPin = z.object({
 });
 export type CommentPin = z.infer<typeof CommentPin>;
 
+/** 본문 블록 위치: Yjs 상대 위치를 base64로(CM-1) */
+const CommentBlockPosition = z.base64().min(1).max(COMMENT_POSITION_MAX);
+
 /**
  * 댓글을 다는 곳: 본문 블록은 Yjs 상대 위치(CM-1), 요구사항 표 행은 그 행(anchor의 item_key),
  * 캔버스 요소는 핀(CM-1b)
@@ -109,7 +112,7 @@ export type CommentPin = z.infer<typeof CommentPin>;
 export const CommentTarget = z.discriminatedUnion('type', [
   z.object({
     type: z.literal(CommentTargetType.Block),
-    position: z.base64().min(1).max(COMMENT_POSITION_MAX),
+    position: CommentBlockPosition,
   }),
   z.object({ type: z.literal(CommentTargetType.Row), itemKey: z.uuid() }),
   CommentPin,
@@ -173,6 +176,15 @@ export const MoveCommentPinInput = z.object({
   targetLabel: CommentTargetLabel.optional(),
 });
 export type MoveCommentPinInput = z.infer<typeof MoveCommentPinInput>;
+
+/**
+ * 블록 대화의 위치 고치기(CM-7, W10 결정 3): 블록 종류를 바꾸거나 ⌘Z로 되살려 블록 항목이 바뀌면
+ * 웹이 새 블록 위치로 한 번 다시 저장한다. 새로 읽은 문서에서도 그 블록에 붙는다
+ */
+export const MoveCommentBlockInput = z.object({
+  position: CommentBlockPosition,
+});
+export type MoveCommentBlockInput = z.infer<typeof MoveCommentBlockInput>;
 export type CommentBodyInput = z.infer<typeof CommentBodyInput>;
 
 export const CommentDocumentParam = DocumentVersionParam;

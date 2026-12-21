@@ -11,4 +11,5 @@ export type {
 export {
   decodeBlockPosition,
   isBlockRemoved,
+  movedBlockPosition,
 } from '@/editors/blocks/comments/lib/block-position';

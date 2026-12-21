@@ -4,6 +4,7 @@ import {
   CommentMessageParam,
   CommentThreadParam,
   CreateCommentThreadInput,
+  MoveCommentBlockInput,
   MoveCommentPinInput,
 } from '@polaris/schema';
 import { createZodDto } from '@/common/validation/zod-dto.ts';
@@ -18,3 +19,4 @@ export class CreateCommentThreadDto extends createZodDto(
 ) {}
 export class CommentBodyDto extends createZodDto(CommentBodyInput) {}
 export class MoveCommentPinDto extends createZodDto(MoveCommentPinInput) {}
+export class MoveCommentBlockDto extends createZodDto(MoveCommentBlockInput) {}

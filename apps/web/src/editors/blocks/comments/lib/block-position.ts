@@ -1,5 +1,14 @@
 import * as Y from 'yjs';
 
+function toBase64(bytes: Uint8Array): string {
+  return btoa(String.fromCharCode(...bytes));
+}
+
+/** Yjs 상대 위치 → 블록 위치(base64) */
+export function encodeBlockPosition(relative: Y.RelativePosition): string {
+  return toBase64(Y.encodeRelativePosition(relative));
+}
+
 function fromBase64(text: string): Uint8Array | null {
   try {
     return Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
@@ -22,9 +31,6 @@ export function decodeBlockPosition(
     return null;
   }
 }
-
-/** 새 블록이 글 문단이면, 옛 블록 종류를 모를 때(GC) 제자리 교체로 보지 않는다(Enter로 새 문단을 넣은 것과 구별) */
-const PARAGRAPH = 'paragraph';
 
 function elementOf(item: Y.Item): Y.XmlElement | null {
   const content: unknown = item.content;
@@ -53,7 +59,8 @@ interface Insertion {
  * 블록 종류 바꾸기(문단 → 제목 · 목록 · 다시 문단): y-prosemirror는 옛 블록을 지우고 같은 자리에 새 블록을 넣는다.
  * 지운 블록 왼쪽으로 지운 항목만 이어지다 처음 만난 살아 있는 블록이, 그 사이 지운 항목을 오른쪽 기준으로 넣은 것이고
  * 댓글 단 블록이나 바로 앞에 바뀐 블록(제목 → 문단으로 되돌림)과 종류가 다르면 그 새 블록을 따라간다.
- * 둘 다 GC로 비워져 종류를 모르면 새 블록이 글 문단이 아닐 때만 따른다
+ * 옛 블록이 GC로 비워져 종류를 모르면 따르지 않는다: 바꾼 세션이 새 위치를 서버에 저장해 두므로(movedBlockPosition)
+ * 새로 읽은 문서는 이미 새 블록을 가리킨다
  */
 function replacementOf(removed: Y.Item): Y.Item | null {
   const insertion = insertedBefore(removed);
@@ -61,13 +68,10 @@ function replacementOf(removed: Y.Item): Y.Item | null {
   if (!insertion || !next) {
     return null;
   }
-  const known = [removed, insertion.replaced]
-    .map((item) => elementOf(item)?.nodeName)
-    .filter((name) => name !== undefined);
-  const changed =
-    known.length > 0
-      ? known.some((name) => name !== next.nodeName)
-      : next.nodeName !== PARAGRAPH;
+  const changed = [removed, insertion.replaced].some((item) => {
+    const old = elementOf(item);
+    return old !== null && old.nodeName !== next.nodeName;
+  });
   return changed ? insertion.inserted : null;
 }
 
@@ -84,6 +88,40 @@ function insertedBefore(removed: Y.Item): Insertion | null {
   return inserted && replaced ? { inserted, replaced } : null;
 }
 
+/**
+ * ⌘Z로 종류 바꾸기를 되돌림: 지운 새 블록이 오른쪽 기준(rightOrigin)으로 삼은 자리부터 지운 항목을 따라가며,
+ * 종류가 다르고 되살린(redone) 옛 블록을 찾는다. 그 옛 블록의 redone이 되살린 블록이다
+ */
+function restoredOriginOf(doc: Y.Doc, removed: Y.Item): Y.Item | null {
+  const name = elementOf(removed)?.nodeName;
+  const origin = removed.rightOrigin;
+  let item =
+    name && origin && received(doc, origin) ? itemAt(doc, origin) : null;
+  while (item?.deleted) {
+    const old = elementOf(item);
+    if (item.redone && old && old.nodeName !== name) {
+      return item;
+    }
+    item = item.right;
+  }
+  return null;
+}
+
+/** 지운 블록 다음에 따라갈 항목: 제자리 교체로 넣은 새 블록, 아니면 되돌려 되살린 옛 블록 */
+function stepFrom(doc: Y.Doc, removed: Y.Item): Y.ID | null {
+  return (replacementOf(removed) ?? restoredOriginOf(doc, removed))?.id ?? null;
+}
+
+function received(doc: Y.Doc, id: Y.ID): boolean {
+  return Y.getState(doc.store, id.client) > id.clock;
+}
+
+/** 저장소의 항목. 지워 비운 GC 구조면 null */
+function itemAt(doc: Y.Doc, id: Y.ID): Y.Item | null {
+  const found = Y.getItem(doc.store, id);
+  return found instanceof Y.Item ? found : null;
+}
+
 const idKey = ({ client, clock }: Y.ID) => `${client}:${clock}`;
 
 /**
@@ -96,17 +134,15 @@ function liveItemOf(doc: Y.Doc, id: Y.ID): Y.Item | null | undefined {
   let item: Y.Item | null = null;
   while (next && !seen.has(idKey(next))) {
     seen.add(idKey(next));
-    if (Y.getState(doc.store, next.client) <= next.clock) {
+    if (!received(doc, next)) {
       return undefined;
     }
-    const found = Y.getItem(doc.store, next);
-    if (!(found instanceof Y.Item)) {
+    const found = itemAt(doc, next);
+    if (!found) {
       return null;
     }
     item = found;
-    next =
-      found.redone ??
-      (found.deleted ? (replacementOf(found)?.id ?? null) : null);
+    next = found.redone ?? (found.deleted ? stepFrom(doc, found) : null);
   }
   return item;
 }
@@ -154,4 +190,19 @@ export function followBlockPosition(
 export function isBlockRemoved(doc: Y.Doc, position: string): boolean {
   const relative = decodeBlockPosition(position);
   return relative !== null && followBlockPosition(doc, relative) === null;
+}
+
+/**
+ * 블록 항목이 바뀌어(종류 바꾸기 · ⌘Z로 되살림) 그 블록을 따라간 새 위치. 그대로거나 지웠거나 모르면 null.
+ * 웹이 서버에 한 번 다시 저장해, 새로 읽은 문서(GC로 옛 블록을 따라갈 수 없음)에서도 그 블록에 붙게 한다
+ */
+export function movedBlockPosition(
+  doc: Y.Doc,
+  position: string,
+): string | null {
+  const relative = decodeBlockPosition(position);
+  const followed = relative && followBlockPosition(doc, relative);
+  return followed && followed !== relative
+    ? encodeBlockPosition(followed)
+    : null;
 }

@@ -11,32 +11,55 @@ import { EDITOR_UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
 import { OWNER_SHELL, renderAt } from '@/routes/testing/render-route';
 
-/** 서버 없이 PRD 문서 연결을 흉내 낸다: 받자마자 PRD 첫 내용을 넣고 동기화를 알린다 */
+/** 서버 문서: 처음 연결이 PRD 첫 내용을 넣고, 편집은 여기 쌓여 새로 고침(다시 그리기)에 다시 읽힌다(GC 켬) */
+const server = vi.hoisted(() => ({
+  doc: null as import('yjs').Doc | null,
+}));
+
+/** 서버 없이 PRD 문서 연결을 흉내 낸다: 서버 문서를 받고, 이 화면의 편집을 서버 문서에 보낸다 */
 vi.mock('@hocuspocus/provider', async (importOriginal) => {
   const original =
     await importOriginal<typeof import('@hocuspocus/provider')>();
   const model = await import('@polaris/doc-model');
+  const Y = await import('yjs');
   class FakeProvider {
     readonly awareness = null;
+    private readonly stop: () => void;
 
     constructor(options: {
       document: import('yjs').Doc;
       onSynced: (data: { state: boolean }) => void;
       onStatus: (data: { status: string }) => void;
     }) {
+      const { document } = options;
+      const forward = (update: Uint8Array) => {
+        if (server.doc) {
+          Y.applyUpdate(server.doc, update);
+        }
+      };
+      document.on('update', forward);
+      this.stop = () => document.off('update', forward);
       queueMicrotask(() => {
-        model.ensureSchemaVersion(options.document);
-        model.seedPrd(options.document, {
-          product: '알림톡',
-          author: '민석',
-          writtenOn: '2026-12-15',
-        });
+        if (server.doc) {
+          Y.applyUpdate(document, Y.encodeStateAsUpdate(server.doc));
+        } else {
+          model.ensureSchemaVersion(document);
+          model.seedPrd(document, {
+            product: '알림톡',
+            author: '민석',
+            writtenOn: '2026-12-15',
+          });
+          server.doc = new Y.Doc();
+          Y.applyUpdate(server.doc, Y.encodeStateAsUpdate(document));
+        }
         options.onStatus({ status: original.WebSocketStatus.Connected });
         options.onSynced({ state: true });
       });
     }
 
-    destroy(): void {}
+    destroy(): void {
+      this.stop();
+    }
   }
   return { ...original, HocuspocusProvider: FakeProvider };
 });
@@ -56,6 +79,7 @@ const DESKTOP = { width: 1280, height: 800 };
 let store: FakeComments;
 
 beforeEach(() => {
+  server.doc = null;
   store = fakeComments(AUTHOR, [AUTHOR]);
   const projects = readProjects(fakeProjects());
   stubShellApi(
@@ -163,6 +187,34 @@ describe('지운 블록의 댓글 (CM-7, W10 결정 3)', () => {
       await expectBeside(count, paragraph ?? null);
     },
   );
+
+  it('문단 → 제목 → 문단(`## ` + Backspace) 뒤 새로 고쳐도 대화가 그 블록에 남고, 지우면 숨는다', async () => {
+    const { screen, body } = await commentOnSecond();
+    const created = store.threads[0]?.target;
+    await caretToStart(body);
+    await userEvent.keyboard('## ');
+    await expect
+      .poll(() => body.element().querySelector('h4')?.textContent)
+      .toBe(SECOND);
+    await userEvent.keyboard('{ArrowRight}{ArrowLeft}{Backspace}');
+    await expect.element(body.getByText(SECOND)).toBeVisible();
+    await expect.poll(() => store.threads[0]?.target).not.toEqual(created);
+
+    await screen.unmount();
+    const reloaded = await renderAt(PRD);
+    const again = reloaded.screen.getByRole('textbox', { name: OVERVIEW });
+    const count = reloaded.screen.getByRole('button', { name: '댓글 1개' });
+    await expect.element(again.getByText(SECOND)).toBeVisible();
+    await expectBeside(count, again.getByText(SECOND).element().closest('p'));
+
+    await userEvent.hover(again.getByText(SECOND));
+    await reloaded.screen.getByRole('button', { name: '블록 손잡이' }).click();
+    await reloaded.screen
+      .getByRole('menu', { name: '블록 편집' })
+      .getByRole('menuitem', { name: '삭제' })
+      .click();
+    await expect.element(count).not.toBeInTheDocument();
+  });
 });
 
 /** 둘째 문단 맨 앞에 커서를 둔다(Mac Chromium은 Home으로 옮기지 않는다) */

@@ -9,6 +9,7 @@ import {
 import * as Y from 'yjs';
 import {
   decodeBlockPosition,
+  encodeBlockPosition as encodeRelative,
   followBlockPosition,
 } from '@/editors/blocks/comments/lib/block-position';
 
@@ -66,10 +67,6 @@ function syncOf(state: EditorState): SyncState | null {
   return sync;
 }
 
-function toBase64(bytes: Uint8Array): string {
-  return btoa(String.fromCharCode(...bytes));
-}
-
 /** 블록 시작 위치 → Yjs 상대 위치(base64). 앞에 글이 늘어도 그 블록을 따라간다 */
 export function encodeBlockPosition(
   state: EditorState,
@@ -84,7 +81,7 @@ export function encodeBlockPosition(
     sync.type,
     sync.binding.mapping,
   );
-  return toBase64(Y.encodeRelativePosition(relative));
+  return encodeRelative(relative);
 }
 
 /**

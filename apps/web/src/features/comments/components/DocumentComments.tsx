@@ -1,8 +1,10 @@
+import type { CommentThread } from '@polaris/schema';
 import type { ReactNode } from 'react';
 import type * as Y from 'yjs';
 import { BlockCommentsProvider } from '@/editors/blocks/comments';
 import { CanvasCommentsProvider } from '@/editors/canvas/comments';
 import { CommentPanel } from '@/features/comments/components/CommentPanel';
+import { useBlockPositionSync } from '@/features/comments/hooks/use-block-position-sync';
 import { useCommentContexts } from '@/features/comments/hooks/use-comment-contexts';
 import { useCommentDocRef } from '@/features/comments/hooks/use-comment-doc-ref';
 import { useCommentFocus } from '@/features/comments/hooks/use-comment-focus';
@@ -14,10 +16,11 @@ import {
   nextOpenThread,
   threadsAt,
 } from '@/features/comments/lib/panel-threads';
-import { commentTargetLabel } from '@/features/comments/lib/target-label';
+import { panelTargetLabel } from '@/features/comments/lib/target-label';
 import { Toast } from '@/ui';
 
 const MISSING_TEXT = '링크의 댓글을 찾을 수 없습니다';
+const NO_THREADS: readonly CommentThread[] = [];
 
 export interface DocumentCommentsProps {
   documentId: string;
@@ -38,7 +41,9 @@ export function DocumentComments({
   const docRef = useCommentDocRef(documentId);
   const threads = useDocumentComments(docRef);
   const focus = useCommentFocus(threads);
-  const visible = useVisibleComments(doc, threads ?? [], focus.target);
+  const loaded = threads ?? NO_THREADS;
+  useBlockPositionSync(doc, docRef, loaded);
+  const visible = useVisibleComments(doc, loaded, focus.target);
   const { target, threads: all } = visible;
   const shown = target ? threadsAt(all, target) : [];
   const next = target ? nextOpenThread(all, shown) : null;
@@ -50,10 +55,7 @@ export function DocumentComments({
       threads={shown}
       newThread={{
         target: newTarget,
-        label:
-          commentTargetLabel(doc, newTarget) ??
-          shown.find(({ targetLabel }) => targetLabel)?.targetLabel ??
-          null,
+        label: panelTargetLabel(doc, newTarget, shown),
       }}
       hasNext={next !== null}
       onNext={() => next && focus.setTarget(focusOf(next))}
