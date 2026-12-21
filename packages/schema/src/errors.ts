@@ -35,6 +35,7 @@ export const ErrorCode = {
   QaTcLockConflict: 'qa.tc_lock_conflict',
   QaTcVersionConflict: 'qa.tc_version_conflict',
   QaTcLimitExceeded: 'qa.tc_limit_exceeded',
+  QaTcRequestConflict: 'qa.tc_request_conflict',
   VersionRestoreRejected: 'version.restore_rejected',
   VersionAlreadyApproved: 'version.already_approved',
   VersionNotApproved: 'version.not_approved',
