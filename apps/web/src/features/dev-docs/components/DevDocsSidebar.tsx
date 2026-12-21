@@ -1,14 +1,8 @@
 import { DEV_DOC_CATEGORY_LABEL, type DevDocTreeDoc } from '@polaris/schema';
 import { Link } from '@tanstack/react-router';
-import {
-  BookMarked,
-  FileText,
-  Folder,
-  FolderGit2,
-  FolderPlus,
-  Plus,
-} from 'lucide-react';
+import { FileText, Folder, FolderGit2, FolderPlus, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { CommonDocsSection } from '@/features/dev-docs/common';
 import { LazyCreateBranchDialog } from '@/features/dev-docs/components/LazyPanels';
 import { useDevDocTree } from '@/features/dev-docs/hooks/use-dev-docs';
 import {
@@ -22,25 +16,15 @@ import {
   type TreeBranch,
   type TreeRepositoryGroup,
 } from '@/features/dev-docs/lib/tree';
+import {
+  TREE_ACTION_CLASS as ACTION_CLASS,
+  TREE_DOC_CLASS as DOC_CLASS,
+  TREE_HEAD_CLASS as HEAD_CLASS,
+  TREE_INDENT as INDENT,
+  TREE_ROW_CLASS as ROW_CLASS,
+} from '@/features/dev-docs/lib/tree-classes';
 import { Avatar, cx } from '@/ui';
-import { FOCUS_RING } from '@/ui/focus';
 
-const ROW_CLASS =
-  'flex h-8 items-center gap-2 rounded-control px-2 text-body text-text outline-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-icon';
-const ACTION_CLASS = cx(
-  ROW_CLASS,
-  FOCUS_RING,
-  'w-full text-left hover:bg-surface-hover',
-);
-const DOC_CLASS = cx(
-  ROW_CLASS,
-  FOCUS_RING,
-  '[&:not([aria-current=page])]:hover:bg-surface-hover aria-[current=page]:bg-surface-selected aria-[current=page]:font-medium aria-[current=page]:text-text-accent',
-);
-const HEAD_CLASS =
-  'flex h-7 items-center gap-2 px-2 text-caption font-medium text-text-tertiary [&_svg]:size-3.5 [&_svg]:shrink-0';
-/** 트리 한 단계 들여쓰기 */
-const INDENT = { folder: 'pl-2', category: 'pl-6', doc: 'pl-10' } as const;
 const MAX_AVATARS = 2;
 const HAS_VERSION = '●';
 const NO_VERSION = '○';
@@ -138,7 +122,7 @@ function RepositoryGroup({
 }
 
 /**
- * 사이드바 `Area=개발`(D04 · D08): 새 문서 · 새 브랜치 폴더 → 공통 문서(내용은 W11-04) →
+ * 사이드바 `Area=개발`(D04 · D08): 새 문서 · 새 브랜치 폴더 → 공통 문서(고정 4종 → 자유 문서) →
  * 레포 머리(2개 이상일 때만) → 브랜치 폴더 → 카테고리 → 문서(사람용 · AI용 ●/○)
  */
 export function DevDocsSidebar(params: DevDocsParams) {
@@ -159,10 +143,7 @@ export function DevDocsSidebar(params: DevDocsParams) {
         <FolderPlus aria-hidden />
         <span className="min-w-0 flex-1 truncate">새 브랜치 폴더</span>
       </button>
-      <h3 className={cx(HEAD_CLASS, 'mt-2')}>
-        <BookMarked aria-hidden />
-        공통 문서
-      </h3>
+      <CommonDocsSection params={params} docs={tree?.common ?? []} />
       {view?.groups.map((group) => (
         <RepositoryGroup
           key={group.repository?.id ?? NO_REPOSITORY_LABEL}

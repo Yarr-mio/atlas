@@ -24,13 +24,33 @@ export const DEV_DOC_CATEGORY_LABEL: Readonly<
   adr: 'ADR',
 };
 
-/** 공통 고정 문서 이름(D-5 · D-14). 다른 문서가 쓸 수 없다 */
-export const DEV_DOC_RESERVED_NAMES = [
-  'API 명세',
-  'ERD',
-  '아키텍처 개요',
-  '환경 · 배포',
+/** 공통 고정 문서 종류(CM-1 · D-14). 프로젝트에 하나씩, 트리에서도 이 순서 */
+export const FIXED_DEV_DOC_KINDS = [
+  'api_spec',
+  'erd',
+  'architecture',
+  'environment',
 ] as const;
+export type FixedDevDocKind = (typeof FIXED_DEV_DOC_KINDS)[number];
+
+/** 고정 문서 이름 = 파일명(`공통/<종류 이름>`, D-2) */
+export const FIXED_DEV_DOC_NAME: Readonly<Record<FixedDevDocKind, string>> = {
+  api_spec: 'API 명세',
+  erd: 'ERD',
+  architecture: '아키텍처 개요',
+  environment: '환경 · 배포',
+};
+
+/** 공통 고정 문서 이름(D-5 · D-14). 다른 문서가 쓸 수 없다 */
+export const DEV_DOC_RESERVED_NAMES: readonly string[] =
+  FIXED_DEV_DOC_KINDS.map((kind) => FIXED_DEV_DOC_NAME[kind]);
+
+export function isFixedDevDocKind(kind: string): kind is FixedDevDocKind {
+  return (FIXED_DEV_DOC_KINDS as readonly string[]).includes(kind);
+}
+
+/** 공통 문서 경로의 첫 칸(D-2). 공통 문서는 레포 · 브랜치에 속하지 않는다 */
+export const COMMON_DEV_DOC_FOLDER = '공통';
 
 /** 파일명 날짜를 정하는 시간대. 팀이 한국에 있어 서울 날짜를 쓴다 */
 export const DEV_DOC_TIME_ZONE = 'Asia/Seoul';
@@ -119,4 +139,9 @@ export function devDocPath({
   fileName,
 }: DevDocPathParts): string {
   return [branchSlug, DEV_DOC_CATEGORY_LABEL[category], fileName].join('/');
+}
+
+/** 공통 문서 경로 `공통/<파일명>`(고정 문서는 종류 이름, 자유 문서는 `YYYY-MM-DD-<slug>`) */
+export function commonDevDocPath(fileName: string): string {
+  return [COMMON_DEV_DOC_FOLDER, fileName].join('/');
 }

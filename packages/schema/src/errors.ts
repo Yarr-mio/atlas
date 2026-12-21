@@ -28,6 +28,7 @@ export const ErrorCode = {
   DevBranchTaken: 'dev_branch.taken',
   DevBranchRepositoryRequired: 'dev_branch.repository_required',
   DevDocNameReserved: 'dev_doc.name_reserved',
+  DevDocFixed: 'dev_doc.fixed',
   TrashKindUnsupported: 'trash.kind_unsupported',
   AssetTooLarge: 'asset.too_large',
   AssetTypeUnsupported: 'asset.type_unsupported',

@@ -1,11 +1,14 @@
 import {
+  commonDevDocPath,
   DEV_DOC_CATEGORIES,
+  FIXED_DEV_DOC_KINDS,
   type DevBranch,
   type DevBranchStatus,
   type DevDocCategory,
   type DevDocKind,
   type DocumentVariant,
   type DevBranchRepository,
+  type DevDocCommonDoc,
   type DevDocHead,
   type DevDocTreeDoc,
   devDocPath,
@@ -13,6 +16,11 @@ import {
 } from '@polaris/schema';
 
 const ISO_DATE_LENGTH = 10;
+
+/** DB date 칸(UTC 자정) → `YYYY-MM-DD` */
+export function toIsoDate(date: Date): string {
+  return date.toISOString().slice(0, ISO_DATE_LENGTH);
+}
 
 export const PERSON_SELECT = {
   member: { select: { user: { select: { id: true, name: true } } } },
@@ -142,24 +150,48 @@ export function toTreeDocs(rows: readonly TreeDocRow[]): DevDocTreeDoc[] {
     );
 }
 
-/** 브랜치 폴더 문서의 머리. 공통 문서(폴더 없음)는 W11-04에서 넓힌다 */
-export function toDevDocHead(row: HeadRow): DevDocHead | null {
-  const { branch, category, date } = row;
-  if (branch === null || category === null || date === null) {
-    return null;
+export interface CommonDocRow {
+  id: string;
+  kind: DevDocKind;
+  title: string;
+  fileName: string;
+}
+
+/** 공통 문서 순서: 고정 문서(CM-1 순) 다음 자유 문서(파일명 순, D-14) */
+function commonOrder(kind: DevDocKind): number {
+  const index = (FIXED_DEV_DOC_KINDS as readonly DevDocKind[]).indexOf(kind);
+  return index === -1 ? FIXED_DEV_DOC_KINDS.length : index;
+}
+
+export function toCommonDocs(rows: readonly CommonDocRow[]): DevDocCommonDoc[] {
+  return rows
+    .map(({ id, kind, title, fileName }) => ({ id, kind, title, fileName }))
+    .sort(
+      (a, b) =>
+        commonOrder(a.kind) - commonOrder(b.kind) ||
+        a.fileName.localeCompare(b.fileName),
+    );
+}
+
+function headLocation(
+  row: HeadRow,
+): Pick<DevDocHead, 'path' | 'category' | 'branch' | 'repository'> {
+  const { branch, category } = row;
+  if (branch === null || category === null) {
+    return {
+      path: commonDevDocPath(row.fileName),
+      category: null,
+      branch: null,
+      repository: null,
+    };
   }
   return {
-    id: row.id,
-    kind: row.kind,
-    title: row.title,
-    fileName: row.fileName,
     path: devDocPath({
       branchSlug: branch.slug,
       category,
       fileName: row.fileName,
     }),
     category,
-    date: date.toISOString().slice(0, ISO_DATE_LENGTH),
     branch: {
       id: branch.id,
       name: branch.name,
@@ -167,9 +199,22 @@ export function toDevDocHead(row: HeadRow): DevDocHead | null {
       status: branch.status,
     },
     repository: toBranchRepository(branch.repository),
+  };
+}
+
+/** 문서 머리. 공통 문서(폴더 없음)는 경로 `공통/<파일명>`, 레포 · 브랜치 없음 */
+export function toDevDocHead(row: HeadRow): DevDocHead {
+  return {
+    id: row.id,
+    kind: row.kind,
+    title: row.title,
+    fileName: row.fileName,
+    ...headLocation(row),
+    date: row.date === null ? null : toIsoDate(row.date),
     documents: {
       human: documentOf(row.documents, 'human'),
       agent: documentOf(row.documents, 'agent'),
+      structured: documentOf(row.documents, 'structured'),
     },
     createdAt: row.createdAt.toISOString(),
   };

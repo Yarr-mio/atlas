@@ -12,6 +12,7 @@ const BE = fakeRepository('BE', 'org/atlas-api');
 describe('개발 문서 트리 모양', () => {
   it('레포가 1개 이하면 머리 없는 묶음 하나', () => {
     const view = devDocTreeView({
+      common: [],
       repositories: [FE],
       branches: [fakeBranch('feat/1-a', { repository: FE })],
     });
@@ -23,6 +24,7 @@ describe('개발 문서 트리 모양', () => {
 
   it('레포가 2개 이상이면 레포별로 나누고 해제된 레포 폴더는 레포 없음으로', () => {
     const view = devDocTreeView({
+      common: [],
       repositories: [FE, BE],
       branches: [
         fakeBranch('feat/12-saved-list', { repository: FE }),
@@ -41,6 +43,7 @@ describe('개발 문서 트리 모양', () => {
 
   it('보관 폴더는 숨기고 카테고리는 문서 있는 것만 정해진 순서로', () => {
     const view = devDocTreeView({
+      common: [],
       repositories: [],
       branches: [
         fakeBranch('feat/1-a', {

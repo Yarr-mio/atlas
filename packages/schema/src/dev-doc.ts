@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DEV_DOC_CATEGORIES } from './dev-doc-path.ts';
+import { DEV_DOC_CATEGORIES, FIXED_DEV_DOC_KINDS } from './dev-doc-path.ts';
 import { ProjectParam } from './project.ts';
 import { ProjectRepository } from './repository.ts';
 
@@ -11,13 +11,7 @@ export const DevDocCategory = z.enum(DEV_DOC_CATEGORIES);
 export type DevDocCategory = z.infer<typeof DevDocCategory>;
 
 /** 개발 문서 종류(D-14). markdown은 브랜치 폴더 · 공통 자유 문서, 나머지는 공통 고정 문서 */
-export const DevDocKind = z.enum([
-  'markdown',
-  'api_spec',
-  'erd',
-  'architecture',
-  'environment',
-]);
+export const DevDocKind = z.enum(['markdown', ...FIXED_DEV_DOC_KINDS]);
 export type DevDocKind = z.infer<typeof DevDocKind>;
 
 /** 개발 문서 본문(document 행)의 버전: 사람용 · AI용 · 구조화(고정 문서) */
@@ -70,6 +64,14 @@ export const CreateDevDocInput = z
   });
 export type CreateDevDocInput = z.infer<typeof CreateDevDocInput>;
 
+/** 공통 자유 문서(5절 · D16): 카테고리 · 템플릿 없는 Markdown 본문 하나. 경로 `공통/YYYY-MM-DD-<slug>` */
+export const CreateCommonDevDocInput = z.object({ title: DevDocTitle });
+export type CreateCommonDevDocInput = z.infer<typeof CreateCommonDevDocInput>;
+
+/** 이름 바꾸기. 파일명은 날짜를 두고 새 제목으로 다시 계산한다. 고정 문서는 거부(CM-1) */
+export const RenameDevDocInput = z.object({ title: DevDocTitle });
+export type RenameDevDocInput = z.infer<typeof RenameDevDocInput>;
+
 export const DevDocPerson = z.object({
   userId: z.uuid(),
   name: z.string(),
@@ -112,8 +114,21 @@ export const DevDocTreeBranch = DevBranch.extend({
 });
 export type DevDocTreeBranch = z.infer<typeof DevDocTreeBranch>;
 
-/** 사이드바 `Area=개발` 트리(D04 · D08). 레포는 등록 순, 폴더는 이름 순. 보관 폴더도 담고 웹이 숨긴다 */
+/** 공통 문서 묶음의 한 줄(D-14). 담당 아바타는 보이지 않는다(D-15) */
+export const DevDocCommonDoc = z.object({
+  id: z.uuid(),
+  kind: DevDocKind,
+  title: z.string(),
+  fileName: z.string(),
+});
+export type DevDocCommonDoc = z.infer<typeof DevDocCommonDoc>;
+
+/**
+ * 사이드바 `Area=개발` 트리(D04 · D08). 공통 문서는 고정 4종(CM-1 순) → 자유 문서(파일명 순).
+ * 레포는 등록 순, 폴더는 이름 순. 보관 폴더도 담고 웹이 숨긴다
+ */
 export const DevDocTree = z.object({
+  common: z.array(DevDocCommonDoc),
   repositories: z.array(ProjectRepository),
   branches: z.array(DevDocTreeBranch),
 });
@@ -125,20 +140,30 @@ export const DevDocHead = z.object({
   kind: DevDocKind,
   title: z.string(),
   fileName: z.string(),
-  /** `<branch-slug>/<카테고리>/<파일명>`(레포 별칭은 웹이 레포 2개 이상일 때 앞에 붙인다) */
+  /**
+   * 브랜치 폴더 문서는 `<branch-slug>/<카테고리>/<파일명>`(레포 별칭은 웹이 레포 2개 이상일 때 앞에 붙인다),
+   * 공통 문서는 `공통/<파일명>`
+   */
   path: z.string(),
-  category: DevDocCategory,
-  date: z.iso.date(),
-  branch: z.object({
-    id: z.uuid(),
-    name: z.string(),
-    slug: z.string(),
-    status: DevBranchStatus,
-  }),
+  /** 공통 문서는 null */
+  category: DevDocCategory.nullable(),
+  /** 고정 문서는 null */
+  date: z.iso.date().nullable(),
+  /** 공통 문서는 null */
+  branch: z
+    .object({
+      id: z.uuid(),
+      name: z.string(),
+      slug: z.string(),
+      status: DevBranchStatus,
+    })
+    .nullable(),
   repository: DevBranchRepository.nullable(),
+  /** 브랜치 폴더 문서 · 자유 문서는 human(자유 문서는 본문 하나), 고정 문서는 structured */
   documents: z.object({
     human: z.uuid().nullable(),
     agent: z.uuid().nullable(),
+    structured: z.uuid().nullable(),
   }),
   createdAt: z.iso.datetime(),
 });
