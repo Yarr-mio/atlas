@@ -9,12 +9,14 @@ import {
 import { useCommentTool } from '@/editors/canvas/hooks/comment-tool';
 import { useCanvasSize } from '@/editors/canvas/hooks/use-canvas-size';
 import { useFlowPinBoxes } from '@/editors/canvas/hooks/use-flow-pin-boxes';
+import { CAPTURE_SKIP_CLASS } from '@/editors/canvas/lib/capture-filter';
 import {
   type PinPoint,
   pinPoint,
   placedPins,
 } from '@/editors/canvas/lib/comment-pins';
 import { flowNodeAt } from '@/editors/canvas/lib/node-at-point';
+import { cx } from '@/ui';
 
 function useLayerKeys(comments: CanvasCommentsValue): string[] {
   const { pins, focus } = comments;
@@ -43,7 +45,12 @@ function CommentLayer({ comments }: { comments: CanvasCommentsValue }) {
   };
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-canvas-overlay overflow-hidden">
+    <div
+      className={cx(
+        'pointer-events-none absolute inset-0 z-canvas-overlay overflow-hidden',
+        CAPTURE_SKIP_CLASS,
+      )}
+    >
       {tool?.active && (
         <CommentToolOverlay
           nodeAt={flowNodeAt}
