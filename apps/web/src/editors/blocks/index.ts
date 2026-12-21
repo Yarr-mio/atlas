@@ -24,3 +24,17 @@ export {
   caretBox,
 } from '@/editors/blocks/lib/overlay-position';
 export type { OverlayBox } from '@/editors/blocks/lib/overlay-position';
+export {
+  BlockCommentsProvider,
+  useBlockComments,
+} from '@/editors/blocks/hooks/block-comments';
+export type {
+  BlockCommentMark,
+  BlockCommentSpot,
+  BlockCommentsValue,
+  RowCommentMark,
+} from '@/editors/blocks/hooks/block-comments';
+export {
+  ADD_COMMENT_LABEL,
+  commentCountLabel,
+} from '@/editors/blocks/components/BlockCommentMargin';

@@ -182,6 +182,7 @@ function SectionBody({
       createSetup={createSetup}
       menuItems={menuItems}
       handle
+      comments
       className="prd-body"
       renderOverlay={renderPrdOverlay}
     />

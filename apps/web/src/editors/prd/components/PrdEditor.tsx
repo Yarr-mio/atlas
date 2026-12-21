@@ -2,13 +2,14 @@ import { selectPrdSections } from '@polaris/doc-model';
 import { ASSET_IMAGE_MIME_TYPES } from '@polaris/schema';
 import { useEffect } from 'react';
 import type * as Y from 'yjs';
-import { routeEditorWrites } from '@/editors/blocks';
+import { routeEditorWrites, useBlockComments } from '@/editors/blocks';
 import type { FollowRequest } from '@/editors/links';
 import { PrdInfoTable } from '@/editors/prd/components/PrdInfoTable';
 import { PrdSectionList } from '@/editors/prd/components/PrdSectionList';
 import { PrdToc } from '@/editors/prd/components/PrdToc';
 import { RequirementLinksPanel } from '@/editors/prd/components/RequirementLinksPanel';
 import { useImageInsert } from '@/editors/prd/hooks/use-image-insert';
+import { PRD_SUBTITLE, PRD_TITLE } from '@/editors/prd/lib/prd-title';
 import { useRequirementSelection } from '@/editors/prd/hooks/use-requirement-selection';
 import type { AssetTarget } from '@/shared/asset-upload';
 import { useDocSelector } from '@/shared/collab';
@@ -35,6 +36,7 @@ export function PrdEditor({ doc, undoOrigin, assets, follow }: PrdEditorProps) {
   const { tools, fileInputRef, onPicked, message, clearMessage } =
     useImageInsert(assets);
   const requirement = useRequirementSelection(doc, follow);
+  const comments = useBlockComments();
 
   useEffect(() => routeEditorWrites(doc, undoOrigin), [doc, undoOrigin]);
 
@@ -43,10 +45,21 @@ export function PrdEditor({ doc, undoOrigin, assets, follow }: PrdEditorProps) {
   }
   return (
     <>
-      <DocumentSheet>
+      <DocumentSheet
+        overlay={
+          (comments?.focus ?? comments?.focusRow) && (
+            <div
+              aria-hidden
+              data-testid="comment-focus-dim"
+              className="absolute inset-0 z-comment-dim bg-surface/70"
+              onClick={comments.close}
+            />
+          )
+        }
+      >
         <header className="flex flex-col items-center gap-1">
-          <p className="text-title font-bold">PRD</p>
-          <p className="text-body-sm text-text-accent">제품 요구사항 명세서</p>
+          <p className="text-title font-bold">{PRD_TITLE}</p>
+          <p className="text-body-sm text-text-accent">{PRD_SUBTITLE}</p>
         </header>
         <PrdInfoTable doc={doc} undoOrigin={undoOrigin} />
         <hr className="border-border-subtle" />

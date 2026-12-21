@@ -53,14 +53,16 @@ packages/policy/src/actions.ts   역할 → 허용 액션 목록
 - **`db.global`은 테넌트 범위 가드를 지나지 않는다.** 그래서 허용 목록으로만 쓴다. 목록 밖 파일에서 쓰면 `pnpm check:repo`(`scripts/repo-rules/global-db.ts`)가 실패한다.
   - 팀 테이블을 건너는 읽기 · 쓰기는 `Database`(`infra/prisma/database.ts`)의 이름 있는 함수로만 한다.
 
-    | 함수                                     | 하는 일                          | 팀 범위를 못 쓰는 이유   |
-    | ---------------------------------------- | -------------------------------- | ------------------------ |
-    | `membership(slug, userId)`               | 팀 주소 + 사용자 → 멤버십        | actor를 정하기 전이다    |
-    | `memberships(userId)`                    | 내 팀 목록                       | 여러 팀을 건넌다         |
-    | `createWorkspaceWithOwner(team, userId)` | 새 팀 + owner 멤버십을 한 쓰기로 | 팀 id가 아직 없다        |
-    | `inviteWorkspace(tokenHash)`             | 초대 토큰 → 팀 id                | 토큰만으로는 팀을 모른다 |
-    | `documentWorkspace(documentId)`          | 문서 id → 팀 id(문서 연결 인증)  | actor를 정하기 전이다    |
-    | `workspacesWithTrashBefore(before)`      | 30일 휴지통 정리 대상 팀         | 여러 팀을 건넌다         |
+    | 함수                                          | 하는 일                          | 팀 범위를 못 쓰는 이유   |
+    | --------------------------------------------- | -------------------------------- | ------------------------ |
+    | `membership(slug, userId)`                    | 팀 주소 + 사용자 → 멤버십        | actor를 정하기 전이다    |
+    | `memberships(userId)`                         | 내 팀 목록                       | 여러 팀을 건넌다         |
+    | `createWorkspaceWithOwner(team, userId)`      | 새 팀 + owner 멤버십을 한 쓰기로 | 팀 id가 아직 없다        |
+    | `inviteWorkspace(tokenHash)`                  | 초대 토큰 → 팀 id                | 토큰만으로는 팀을 모른다 |
+    | `documentWorkspace(documentId)`               | 문서 id → 팀 id(문서 연결 인증)  | actor를 정하기 전이다    |
+    | `workspacesWithTrashBefore(before)`           | 30일 휴지통 정리 대상 팀         | 여러 팀을 건넌다         |
+    | `workspacesWithInboxResolvedBefore(before)`   | 90일 받은함 정리 대상 팀         | 여러 팀을 건넌다         |
+    | `workspacesWithPendingInboxMail(maxAttempts)` | 받은함 메일 예약 발송 대상 팀    | 여러 팀을 건넌다         |
 
   - 전역 테이블 · 팀 행 자체만 다루는 파일은 `db.global`을 직접 써도 된다. 이 파일들에서 팀 테이블 관계(`members` · `memberships` · `invites` …)를 읽거나 쓰지 않는다. 필요하면 위 표에 함수를 더한다.
 

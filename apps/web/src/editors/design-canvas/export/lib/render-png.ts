@@ -1,3 +1,4 @@
+import { canvasPng } from '@/shared/export';
 import { drawScene } from '@/editors/design-canvas/export/lib/draw-scene';
 import { textFont } from '@/editors/design-canvas/export/lib/draw-text';
 import type { ExportScene } from '@/editors/design-canvas/export/lib/export-scene';
@@ -10,8 +11,6 @@ import {
   missingImageCount,
   type ResolveImageUrl,
 } from '@/editors/design-canvas/export/lib/load-images';
-
-const PNG_TYPE = 'image/png';
 
 /** 만든 PNG와, 파일을 못 읽어 점선 자리로 넣은 이미지 수 */
 export interface RenderedPng {
@@ -32,33 +31,43 @@ async function loadFonts(scene: ExportScene, theme: ExportTheme) {
   );
 }
 
+/** 그린 캔버스와, 파일을 못 읽어 점선 자리로 넣은 이미지 수 */
+export interface RenderedScene {
+  readonly canvas: HTMLCanvasElement;
+  readonly missingImages: number;
+}
+
 /**
- * 그림 → PNG 파일(CV-33): 노드 크기 그대로(1px = 캔버스 1px) 바탕 없이 그린다. 글꼴 · 이미지를 먼저 읽는다.
- * 캔버스를 못 만들거나 파일로 못 바꾸면 던진다. 이미지 파일을 못 읽어도 멈추지 않고 그 수를 돌려준다
+ * 그림 → 캔버스: 노드 크기 × scale로 바탕 없이 그린다. 글꼴 · 이미지를 먼저 읽는다.
+ * 캔버스를 못 만들면 던진다. 이미지 파일을 못 읽어도 멈추지 않고 그 수를 돌려준다
  */
-export async function renderPng(
+export async function renderScene(
   scene: ExportScene,
   resolve: ResolveImageUrl | null,
-): Promise<RenderedPng> {
+  scale = 1,
+): Promise<RenderedScene> {
   const theme = readExportTheme();
   const [images] = await Promise.all([
     loadExportImages(scene.items, resolve),
     loadFonts(scene, theme),
   ]);
   const canvas = document.createElement('canvas');
-  canvas.width = Math.max(MIN_SIZE, Math.ceil(scene.root.width));
-  canvas.height = Math.max(MIN_SIZE, Math.ceil(scene.root.height));
+  canvas.width = Math.max(MIN_SIZE, Math.ceil(scene.width * scale));
+  canvas.height = Math.max(MIN_SIZE, Math.ceil(scene.height * scale));
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    throw new Error('PNG를 그릴 캔버스를 만들지 못했다');
+    throw new Error('그림을 그릴 캔버스를 만들지 못했다');
   }
+  ctx.scale(scale, scale);
   drawScene(ctx, scene, theme, images);
-  const blob = await new Promise<Blob>((resolveBlob, reject) =>
-    canvas.toBlob(
-      (made) =>
-        made ? resolveBlob(made) : reject(new Error('PNG로 바꾸지 못했다')),
-      PNG_TYPE,
-    ),
-  );
-  return { blob, missingImages: missingImageCount(scene.items, images) };
+  return { canvas, missingImages: missingImageCount(scene.items, images) };
+}
+
+/** 그림 → PNG 파일(CV-33): 노드 크기 그대로(1px = 캔버스 1px). 파일로 못 바꾸면 던진다 */
+export async function renderPng(
+  scene: ExportScene,
+  resolve: ResolveImageUrl | null,
+): Promise<RenderedPng> {
+  const { canvas, missingImages } = await renderScene(scene, resolve);
+  return { blob: await canvasPng(canvas), missingImages };
 }

@@ -46,6 +46,7 @@ import { CanvasNode } from '@/editors/canvas/components/CanvasNode';
 import { CanvasStepEdge } from '@/editors/canvas/components/CanvasStepEdge';
 import { CanvasToolbar } from '@/editors/canvas/components/CanvasToolbar';
 import { CanvasZoomControls } from '@/editors/canvas/components/CanvasZoomControls';
+import { useCanvasCapture } from '@/editors/canvas/hooks/use-canvas-capture';
 import { useCanvasFlow } from '@/editors/canvas/hooks/use-canvas-flow';
 import { useKeepSelectionVisible } from '@/editors/canvas/hooks/use-keep-selection-visible';
 import { useZoomVariable } from '@/editors/canvas/hooks/use-zoom-variable';
@@ -211,6 +212,7 @@ function CanvasFlow(props: CanvasFlowProps) {
   useKeepSelectionVisible(props.keepSelectionVisible ?? false);
   const onPaneClick = usePaneClick(props.onPaneClick);
   const root = useRef<HTMLDivElement>(null);
+  useCanvasCapture(root);
 
   return (
     <CanvasEdgeContext value={edgeActions}>

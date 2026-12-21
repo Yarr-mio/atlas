@@ -1,8 +1,9 @@
 import { PlanningKind } from '@polaris/schema';
 import { Suspense, useEffect, useRef } from 'react';
 import type * as Y from 'yjs';
-import { LinkScopeProvider } from '@/editors/links';
+import { type FollowRequest, LinkScopeProvider } from '@/editors/links';
 import { PLANNING_KIND_LABEL } from '@/features/app-shell';
+import { DocumentComments } from '@/features/comments';
 import { DeletedItemNotice } from '@/features/planning-document/components/DeletedItemNotice';
 import { DocHeader } from '@/features/planning-document/components/DocHeader';
 import { DocumentLayout } from '@/features/planning-document/components/DocumentLayout';
@@ -11,21 +12,62 @@ import { EditorPending } from '@/features/planning-document/components/EditorPen
 import { ScreensViewTabs } from '@/features/planning-document/components/ScreensViewTabs';
 import { useDocumentReady } from '@/features/planning-document/hooks/use-document-ready';
 import { useFollowRequest } from '@/features/planning-document/hooks/use-follow-request';
+import { useDocumentExport } from '@/features/planning-document/hooks/use-document-export';
+import { useVersionListRequest } from '@/features/planning-document/hooks/use-version-list-request';
 import { useLinkScopeValue } from '@/features/planning-document/hooks/use-link-scope-value';
 import { PLANNING_EDITORS } from '@/features/planning-document/lib/planning-editors';
+import { canExport } from '@/features/planning-document/lib/planning-export';
 import {
   useVersionDialogs,
   useVersionStatus,
   VersionDialogs,
 } from '@/features/versions';
 import { type CollabConnection, useUnsavedEdits } from '@/shared/collab';
-import { useDocUndo } from '@/shared/undo';
+import {
+  CanvasCaptureContext,
+  ExportNotice,
+  useCanvasCaptureState,
+} from '@/shared/export';
+import { type UndoOrigin, useDocUndo } from '@/shared/undo';
 
 export interface PlanningDocumentPageProps {
   kind: PlanningKind;
   documentId: string;
   doc: Y.Doc;
   connection: CollabConnection;
+}
+
+/** 본문: 종류별 편집기. 문서 내용을 받기 전에는 빈 바탕 · 스켈레톤(C+10) */
+function DocumentBody({
+  kind,
+  doc,
+  undoOrigin,
+  ready,
+  follow,
+}: {
+  kind: PlanningKind;
+  doc: Y.Doc;
+  undoOrigin: UndoOrigin;
+  ready: boolean;
+  follow: FollowRequest | undefined;
+}) {
+  const editor = PLANNING_EDITORS[kind];
+  if (!editor) {
+    return <EditorPending />;
+  }
+  return (
+    <Suspense fallback={<DocumentPlaceholder kind={kind} />}>
+      {ready ? (
+        <editor.Editor
+          doc={doc}
+          undoOrigin={undoOrigin}
+          {...(follow ? { follow } : {})}
+        />
+      ) : (
+        <DocumentPlaceholder kind={kind} />
+      )}
+    </Suspense>
+  );
 }
 
 /**
@@ -47,45 +89,48 @@ export function PlanningDocumentPage({
   const version = useVersionStatus(documentId);
   const unsaved = useUnsavedEdits(doc, documentId);
   const versionDialogs = useVersionDialogs();
+  useVersionListRequest(versionDialogs.openList);
+  const canvas = useCanvasCaptureState();
+  const exporter = useDocumentExport(kind, doc, canvas.capture);
   const editor = PLANNING_EDITORS[kind];
+  const exportable =
+    ready && editor && !exporter.busy && canExport(kind, canvas.capture);
   useEffect(() => editor?.preload(), [editor]);
   return (
     <LinkScopeProvider value={linkScope}>
-      <div ref={pageRef} className="flex h-full flex-col">
-        <DocHeader
-          kind={kind}
-          version={version}
-          onNewVersion={versionDialogs.openTag}
-          onOpenVersions={versionDialogs.openList}
-        >
-          {kind === PlanningKind.enum.screens && <ScreensViewTabs />}
-        </DocHeader>
-        <DocumentLayout>
-          {editor ? (
-            <Suspense fallback={<DocumentPlaceholder kind={kind} />}>
-              {ready ? (
-                <editor.Editor
-                  doc={doc}
-                  undoOrigin={undoOrigin}
-                  {...(follow.request ? { follow: follow.request } : {})}
-                />
-              ) : (
-                <DocumentPlaceholder kind={kind} />
-              )}
-            </Suspense>
-          ) : (
-            <EditorPending />
-          )}
-        </DocumentLayout>
-        {follow.missing && <DeletedItemNotice onDismiss={follow.dismiss} />}
-        <VersionDialogs
-          documentId={documentId}
-          documentName={PLANNING_KIND_LABEL[kind]}
-          status={version}
-          unsaved={unsaved}
-          dialogs={versionDialogs}
-        />
-      </div>
+      <CanvasCaptureContext value={canvas.register}>
+        <div ref={pageRef} className="flex h-full flex-col">
+          <DocHeader
+            kind={kind}
+            version={version}
+            onNewVersion={versionDialogs.openTag}
+            onOpenVersions={versionDialogs.openList}
+            onExport={exportable ? exporter.start : undefined}
+          >
+            {kind === PlanningKind.enum.screens && <ScreensViewTabs />}
+          </DocHeader>
+          <DocumentComments documentId={documentId}>
+            <DocumentLayout>
+              <DocumentBody
+                kind={kind}
+                doc={doc}
+                undoOrigin={undoOrigin}
+                ready={ready}
+                follow={follow.request}
+              />
+            </DocumentLayout>
+          </DocumentComments>
+          {follow.missing && <DeletedItemNotice onDismiss={follow.dismiss} />}
+          <ExportNotice status={exporter} />
+          <VersionDialogs
+            documentId={documentId}
+            documentName={PLANNING_KIND_LABEL[kind]}
+            status={version}
+            unsaved={unsaved}
+            dialogs={versionDialogs}
+          />
+        </div>
+      </CanvasCaptureContext>
     </LinkScopeProvider>
   );
 }

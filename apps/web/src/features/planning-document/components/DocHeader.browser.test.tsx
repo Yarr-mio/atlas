@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { DocHeader } from '@/features/planning-document/components/DocHeader';
 
-const EXPORT_ITEMS = ['Word로 내보내기', 'PDF로 내보내기', '버전'];
+const MENU_ITEMS = ['Word로 내보내기', 'PDF로 내보내기', '버전'];
 const NEW_VERSION = '새 버전';
 const VERSION_TEXT = /^v\d/;
 const TAGGED: VersionStatus = {
@@ -15,21 +15,33 @@ const TAGGED: VersionStatus = {
   currentApproved: false,
 };
 
-describe('문서 머리 `⋯` (C-4 · G04 · W04 결정 1)', () => {
-  it('누르면 메뉴가 열리고, 버전 상태를 받기 전에는 항목이 모두 꺼져 있으며 내보내기가 꺼진 이유가 보인다', async () => {
-    const screen = await render(<DocHeader kind="prd" />);
-    const more = screen.getByRole('button', { name: '문서 더보기' });
-    await expect.element(more).toBeVisible();
+const MORE = '문서 더보기';
 
-    await more.click();
-    const menu = screen.getByRole('menu', { name: '문서 더보기' });
-    await expect.element(menu).toBeVisible();
-    for (const name of EXPORT_ITEMS) {
+async function openMore(screen: Awaited<ReturnType<typeof render>>) {
+  await screen.getByRole('button', { name: MORE }).click();
+  const menu = screen.getByRole('menu', { name: MORE });
+  await expect.element(menu).toBeVisible();
+  return menu;
+}
+
+describe('문서 머리 `⋯` (C-4 · G04 · PRD-14)', () => {
+  it('문서 내용 · 버전 상태를 받기 전에는 항목이 모두 꺼져 있다', async () => {
+    const screen = await render(<DocHeader kind="prd" />);
+    const menu = await openMore(screen);
+    for (const name of MENU_ITEMS) {
       await expect.element(menu.getByRole('menuitem', { name })).toBeDisabled();
     }
-    await expect
-      .element(menu.getByText('내보내기는 아직 준비 중입니다.'))
-      .toBeVisible();
+  });
+
+  it('PRD는 `Word로 내보내기` · `PDF로 내보내기`가 켜지고 누르면 그 형식으로 내보낸다', async () => {
+    const onExport = vi.fn<(format: string) => void>();
+    const screen = await render(<DocHeader kind="prd" onExport={onExport} />);
+    let menu = await openMore(screen);
+    await menu.getByRole('menuitem', { name: 'Word로 내보내기' }).click();
+    expect(onExport).toHaveBeenLastCalledWith('docx');
+    menu = await openMore(screen);
+    await menu.getByRole('menuitem', { name: 'PDF로 내보내기' }).click();
+    expect(onExport).toHaveBeenLastCalledWith('pdf');
   });
 
   it('`버전`은 버전 상태를 받은 뒤 켜지고 버전 목록을 연다(C13)', async () => {
@@ -37,19 +49,19 @@ describe('문서 머리 `⋯` (C-4 · G04 · W04 결정 1)', () => {
     const screen = await render(
       <DocHeader kind="prd" version={TAGGED} onOpenVersions={onOpenVersions} />,
     );
-    await screen.getByRole('button', { name: '문서 더보기' }).click();
-    const menu = screen.getByRole('menu', { name: '문서 더보기' });
+    const menu = await openMore(screen);
     await menu.getByRole('menuitem', { name: '버전' }).click();
     expect(onOpenVersions).toHaveBeenCalledOnce();
   });
 
-  it('Word 내보내기는 PRD에만 있다', async () => {
-    const screen = await render(<DocHeader kind="policy" />);
-    await screen.getByRole('button', { name: '문서 더보기' }).click();
-    const menu = screen.getByRole('menu', { name: '문서 더보기' });
+  it('다른 기획 문서는 `PDF로 내보내기`만 있다(Word는 PRD만)', async () => {
+    const screen = await render(
+      <DocHeader kind="policy" onExport={vi.fn<(format: string) => void>()} />,
+    );
+    const menu = await openMore(screen);
     await expect
       .element(menu.getByRole('menuitem', { name: 'PDF로 내보내기' }))
-      .toBeDisabled();
+      .toBeEnabled();
     expect(
       menu.getByRole('menuitem', { name: 'Word로 내보내기' }).query(),
     ).toBeNull();

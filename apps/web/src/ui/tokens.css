@@ -186,6 +186,10 @@
   --z-index-canvas-hint: 4;
   --z-index-canvas-overlay: 5;
   --z-index-canvas-top-bar: 6;
+  /* 댓글 집중 모드(CM-4a): 가림막 < 띄운 블록 · 개수 버튼 < 댓글 창 */
+  --z-index-comment-dim: 10;
+  --z-index-comment-target: 11;
+  --z-index-comment-panel: 12;
 
   --shadow-focus: 0 0 0 3px
     color-mix(in srgb, var(--palette-blue-500) 25%, transparent);

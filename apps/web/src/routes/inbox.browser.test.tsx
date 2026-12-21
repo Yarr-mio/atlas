@@ -1,0 +1,165 @@
+import { type InboxItem, InboxTargetType } from '@polaris/schema';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HttpStatus } from '@/shared/api-client';
+import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
+import { stubShellApi } from '@/shared/testing/fake-shell';
+import { type ApiCall, HttpMethod } from '@/shared/testing/stub-api';
+import { OWNER_SHELL, renderAt } from '@/routes/testing/render-route';
+
+/** 문서 화면으로 옮겨 가도 서버 없이 연결 중으로 남게 한다 */
+vi.mock('@hocuspocus/provider', async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import('@hocuspocus/provider')>();
+  class FakeProvider {
+    readonly awareness = null;
+    destroy(): void {}
+  }
+  return { ...original, HocuspocusProvider: FakeProvider };
+});
+
+const START = '/w/polaris/p/ATLAS/qa/bugs';
+const INBOX = '/workspaces/polaris/inbox';
+const RESOLVE_PATH = /^\/workspaces\/polaris\/inbox\/([^/]+)\/resolve$/;
+const BELL = /^나에게 온 요청/;
+const DOC = '00000000-0000-4000-8000-000000000001';
+const HANEUL = { id: '00000000-0000-4000-8000-000000000002', name: '하늘' };
+
+function versionTarget() {
+  const { target } = item('x');
+  if (target.type !== InboxTargetType.Version) {
+    throw new Error('버전 항목이 아닙니다');
+  }
+  return target;
+}
+
+function item(id: string, overrides: Partial<InboxItem> = {}): InboxItem {
+  return {
+    id,
+    kind: 'version_approved',
+    actor: HANEUL,
+    target: {
+      type: 'version',
+      projectKey: 'ATLAS',
+      documentId: DOC,
+      documentKind: 'prd',
+      label: '1.1.0',
+    },
+    createdAt: new Date().toISOString(),
+    resolvedAt: null,
+    ...overrides,
+  };
+}
+
+/** 받은함 API를 메모리에서 흉내 낸다. 해결하면 해결됨 탭으로 옮긴다 */
+function stubInbox(items: InboxItem[]) {
+  const projects = readProjects(fakeProjects());
+  return stubShellApi(OWNER_SHELL, (call: ApiCall) => {
+    const open = items.filter(({ resolvedAt }) => resolvedAt === null);
+    if (call.path === `${INBOX}/count`) {
+      return { body: { open: open.length } };
+    }
+    if (call.path.startsWith(`${INBOX}?`)) {
+      const resolved = call.path.includes('tab=resolved');
+      return {
+        body: {
+          items: resolved
+            ? items.filter(({ resolvedAt }) => resolvedAt !== null)
+            : open,
+          nextCursor: null,
+        },
+      };
+    }
+    const [, resolveId] = RESOLVE_PATH.exec(call.path) ?? [];
+    if (call.method === HttpMethod.Post && resolveId) {
+      const target = items.find(({ id }) => id === resolveId);
+      if (target) {
+        target.resolvedAt = new Date().toISOString();
+      }
+      return { status: HttpStatus.NoContent };
+    }
+    return projects(call);
+  });
+}
+
+beforeEach(() => {
+  vi.useRealTimers();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('상단 바 종 · 받은함 팝오버 (C17)', () => {
+  it('미해결이 없으면 배지가 없다', async () => {
+    stubInbox([
+      item(crypto.randomUUID(), { resolvedAt: '2026-12-20T00:00:00Z' }),
+    ]);
+    const { screen } = await renderAt(START);
+    await expect
+      .element(screen.getByRole('button', { name: '나에게 온 요청' }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByTestId('inbox-badge'))
+      .not.toBeInTheDocument();
+  });
+
+  it('배지는 미해결 수이고, 탭을 바꾸면 해결된 항목이 보인다', async () => {
+    stubInbox([
+      item(crypto.randomUUID()),
+      item(crypto.randomUUID(), { kind: 'version_approval_revoked' }),
+      item(crypto.randomUUID(), {
+        target: { ...versionTarget(), label: '0.9.0' },
+        resolvedAt: '2026-12-20T00:00:00Z',
+      }),
+    ]);
+    const { screen } = await renderAt(START);
+    await expect
+      .element(screen.getByTestId('inbox-badge'))
+      .toHaveTextContent('2');
+
+    await screen.getByRole('button', { name: BELL }).click();
+    const popover = screen.getByRole('dialog', { name: '나에게 온 요청' });
+    await expect
+      .element(popover.getByRole('tab', { name: '미해결 2' }))
+      .toHaveAttribute('aria-selected', 'true');
+    await expect
+      .element(popover.getByText('PRD v1.1.0 승인 취소'))
+      .toBeVisible();
+    await expect
+      .element(popover.getByText('하늘 · 방금').first())
+      .toBeVisible();
+
+    await popover.getByRole('tab', { name: '해결됨' }).click();
+    await expect.element(popover.getByText('PRD v0.9.0 승인')).toBeVisible();
+    await expect
+      .element(popover.getByText('PRD v1.1.0 승인 취소'))
+      .not.toBeInTheDocument();
+  });
+
+  it('항목을 누르면 해결되고 그 문서의 버전 목록으로 간다', async () => {
+    const id = crypto.randomUUID();
+    const calls = stubInbox([item(id)]);
+    const { screen, router } = await renderAt(START);
+    await expect
+      .element(screen.getByTestId('inbox-badge'))
+      .toHaveTextContent('1');
+
+    await screen.getByRole('button', { name: BELL }).click();
+    await screen.getByRole('button', { name: /PRD v1\.1\.0 승인/ }).click();
+
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe(
+        '/w/polaris/p/ATLAS/planning/prd',
+      ),
+    );
+    expect(calls).toContainEqual(
+      expect.objectContaining({
+        method: HttpMethod.Post,
+        path: `${INBOX}/${id}/resolve`,
+      }),
+    );
+    await expect
+      .element(screen.getByTestId('inbox-badge'))
+      .not.toBeInTheDocument();
+  });
+});

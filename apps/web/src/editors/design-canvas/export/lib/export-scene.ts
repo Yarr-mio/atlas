@@ -18,9 +18,11 @@ export interface SceneItem {
   readonly clip: SceneRect | null;
 }
 
-/** 내보낼 그림: 크기 = 내보낼 노드 크기, 그리는 순서(뒤 → 앞) 노드 목록 */
+/** 내보낼 그림: 이름(파일 이름) · 크기(px) · 그리는 순서(뒤 → 앞) 노드 목록 */
 export interface ExportScene {
-  readonly root: ScreenNodeView;
+  readonly name: string;
+  readonly width: number;
+  readonly height: number;
   readonly items: readonly SceneItem[];
 }
 
@@ -38,18 +40,42 @@ const sceneRect = (clip: ClipRect | undefined): SceneRect | null =>
       }
     : null;
 
-/** 화면 캔버스(toCanvasNodes)와 같은 레이어 상자. 내보낼 노드가 0,0 최상위다 */
-function layerBox(node: ScreenNodeView, rootId: string): LayerBox {
-  const root = node.id === rootId;
+/** 최상위 노드를 옮길 거리(그림 왼쪽 위가 0,0이 되게) */
+interface SceneOffset {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** 화면 캔버스(toCanvasNodes)와 같은 레이어 상자. top이면 최상위로 두고 offset만큼 옮긴다 */
+function layerBox(
+  node: ScreenNodeView,
+  top: boolean,
+  offset: SceneOffset,
+): LayerBox {
   return {
     id: node.id,
-    x: root ? 0 : node.x,
-    y: root ? 0 : node.y,
+    x: top ? node.x + offset.x : node.x,
+    y: top ? node.y + offset.y : node.y,
     width: node.width,
     height: node.height,
-    ...(root || node.parent === null ? {} : { parent: node.parent }),
+    ...(top || node.parent === null ? {} : { parent: node.parent }),
     ...(node.type === ScreenNodeType.enum.frame ? { clipsChildren: true } : {}),
   };
+}
+
+/** 그릴 노드들 → 그림 목록(자르기 영역은 화면과 같은 계산 layerAreas) */
+function sceneItems(
+  drawn: readonly ScreenNodeView[],
+  isTop: (node: ScreenNodeView) => boolean,
+  offset: SceneOffset,
+): SceneItem[] {
+  const areas = layerAreas(
+    drawn.map((node) => layerBox(node, isTop(node), offset)),
+  );
+  return drawn.flatMap((node) => {
+    const area = areas.get(node.id);
+    return area ? [{ node, ...area.origin, clip: sceneRect(area.clip) }] : [];
+  });
 }
 
 /**
@@ -68,10 +94,42 @@ export function exportScene(
   const drawn = nodes.filter(
     (node) => node.id === rootId || inside.has(node.id),
   );
-  const areas = layerAreas(drawn.map((node) => layerBox(node, rootId)));
-  const items = drawn.flatMap((node) => {
-    const area = areas.get(node.id);
-    return area ? [{ node, ...area.origin, clip: sceneRect(area.clip) }] : [];
-  });
-  return { root, items };
+  const offset = { x: -root.x, y: -root.y };
+  return {
+    name: root.name,
+    width: root.width,
+    height: root.height,
+    items: sceneItems(drawn, (node) => node.id === rootId, offset),
+  };
+}
+
+/** 여백이 양쪽에 있다 */
+const BOTH_SIDES = 2;
+
+/**
+ * 문서 전체(최상위 노드를 모두 담는 영역 + 둘레 margin)를 그릴 목록으로. 화면 설계 PDF가 쓴다.
+ * 노드가 없으면 null
+ */
+export function documentScene(
+  nodes: readonly ScreenNodeView[],
+  name: string,
+  margin: number,
+): ExportScene | null {
+  const tops = nodes.filter((node) => node.parent === null);
+  if (tops.length === 0) {
+    return null;
+  }
+  const left = Math.min(...tops.map((node) => node.x));
+  const top = Math.min(...tops.map((node) => node.y));
+  const right = Math.max(...tops.map((node) => node.x + node.width));
+  const bottom = Math.max(...tops.map((node) => node.y + node.height));
+  return {
+    name,
+    width: right - left + margin * BOTH_SIDES,
+    height: bottom - top + margin * BOTH_SIDES,
+    items: sceneItems(nodes, (node) => node.parent === null, {
+      x: margin - left,
+      y: margin - top,
+    }),
+  };
 }
