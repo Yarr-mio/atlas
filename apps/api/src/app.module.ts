@@ -23,6 +23,7 @@ import { VersionModule } from '@/modules/version/version.module.ts';
 import { QaCaseModule } from '@/modules/qa-case/qa-case.module.ts';
 import { InboxMailModule } from '@/modules/inbox-mail/inbox-mail.module.ts';
 import { InboxModule } from '@/modules/inbox/inbox.module.ts';
+import { CommentModule } from '@/modules/comment/comment.module.ts';
 
 @Module({
   imports: [
@@ -46,6 +47,7 @@ import { InboxModule } from '@/modules/inbox/inbox.module.ts';
     VersionModule,
     QaCaseModule,
     InboxModule,
+    CommentModule,
     InboxMailModule,
   ],
   providers: [

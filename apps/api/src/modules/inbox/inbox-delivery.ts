@@ -79,3 +79,24 @@ export async function deliverInbox(
   });
   return [...delivered, ...reopened.map(({ recipientId }) => recipientId)];
 }
+
+/**
+ * 원천이 사라진 받은함 행을 지운다(알림 노트 2절: 댓글을 지우면 그 멘션 항목도 지운다).
+ * 원천 쓰기와 같은 트랜잭션에서 부르고, 돌려준 받는 사람에게 커밋 뒤 inboxItemChanged(deleted)를 보낸다
+ */
+export async function withdrawInbox(
+  tx: Pick<TenantClient, 'inboxItem'>,
+  kind: InboxKind,
+  sourceIds: readonly string[],
+): Promise<string[]> {
+  if (sourceIds.length === 0) {
+    return [];
+  }
+  const where = { kind, [INBOX_SOURCE[kind]]: { in: [...sourceIds] } };
+  const rows = await tx.inboxItem.findMany({
+    where,
+    select: { recipientId: true },
+  });
+  await tx.inboxItem.deleteMany({ where });
+  return [...new Set(rows.map(({ recipientId }) => recipientId))];
+}

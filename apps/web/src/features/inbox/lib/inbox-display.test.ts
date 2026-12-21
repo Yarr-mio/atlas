@@ -2,6 +2,7 @@ import type { InboxItem } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
 import {
   inboxBadgeText,
+  inboxExcerpt,
   inboxMeta,
   inboxTabLabel,
   inboxTitle,
@@ -13,7 +14,8 @@ const ITEM: InboxItem = {
   id: '0193f6b0-0000-7000-8000-000000000001',
   kind: 'version_approved',
   actor: { id: '0193f6b0-0000-7000-8000-000000000002', name: '하늘' },
-  version: {
+  target: {
+    type: 'version',
     projectKey: 'ATLAS',
     documentId: '0193f6b0-0000-7000-8000-000000000003',
     documentKind: 'prd',
@@ -29,6 +31,24 @@ describe('받은함 항목 문구', () => {
     expect(inboxTitle({ ...ITEM, kind: 'version_approval_revoked' })).toBe(
       'PRD v1.1.0 승인 취소',
     );
+  });
+
+  it('멘션: 문서 댓글 + 따옴표 댓글 글', () => {
+    const mention: InboxItem = {
+      ...ITEM,
+      kind: 'mention',
+      target: {
+        type: 'comment',
+        projectKey: 'ATLAS',
+        documentId: ITEM.target.documentId,
+        documentKind: 'prd',
+        threadId: ITEM.id,
+        excerpt: '@민석 확인',
+      },
+    };
+    expect(inboxTitle(mention)).toBe('PRD 댓글');
+    expect(inboxExcerpt(mention)).toBe('"@민석 확인"');
+    expect(inboxExcerpt(ITEM)).toBeNull();
   });
 
   it('누가 · 언제', () => {

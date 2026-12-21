@@ -21,6 +21,8 @@ export interface PlanningSearch {
   anchor?: string;
   /** 버전 목록(C13) 바로 열기: 받은함 승인 항목(C17)에서 온다 */
   versions?: true;
+  /** 댓글 대화 바로 열기(CM-6 · 0절 주소): 댓글 링크 · 받은함 멘션 항목에서 온다 */
+  thread?: string;
 }
 
 function isScreensView(value: unknown): value is ScreensView {
@@ -39,11 +41,13 @@ export function parsePlanningSearch(
   const view = search['view'];
   const spec = textParam(search, 'spec');
   const anchor = textParam(search, 'anchor');
+  const thread = textParam(search, 'thread');
   return {
     ...(isScreensView(view) && view !== ScreensView.Storyboard ? { view } : {}),
     ...(spec ? { spec } : {}),
     ...(anchor ? { anchor } : {}),
     ...(search['versions'] === true ? { versions: true } : {}),
+    ...(thread ? { thread } : {}),
   };
 }
 

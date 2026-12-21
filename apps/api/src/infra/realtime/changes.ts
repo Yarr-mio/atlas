@@ -68,6 +68,22 @@ export function qaCaseChanged(
   };
 }
 
+/** 문서 댓글 대화가 생기거나 바뀜(CM-1 ~ 4). 받는 쪽은 그 문서의 댓글을 무효화한다 */
+export function commentChanged(
+  projectId: string,
+  documentId: string,
+  threadId: string,
+  op: SseOp,
+): Change {
+  return {
+    entity: SseEntity.enum.comment,
+    op,
+    id: threadId,
+    projectId,
+    docId: documentId,
+  };
+}
+
 /** 받은함 행이 생기거나 해결됨(알림 노트 4절). 본인만 받으므로 id는 받는 사람의 사용자 id다 */
 export function inboxItemChanged(recipientId: string, op: SseOp): Change {
   return { entity: SseEntity.enum.inbox_item, op, id: recipientId };

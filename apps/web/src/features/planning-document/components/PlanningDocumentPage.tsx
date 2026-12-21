@@ -3,6 +3,7 @@ import { Suspense, useEffect, useRef } from 'react';
 import type * as Y from 'yjs';
 import { type FollowRequest, LinkScopeProvider } from '@/editors/links';
 import { PLANNING_KIND_LABEL } from '@/features/app-shell';
+import { DocumentComments } from '@/features/comments';
 import { DeletedItemNotice } from '@/features/planning-document/components/DeletedItemNotice';
 import { DocHeader } from '@/features/planning-document/components/DocHeader';
 import { DocumentLayout } from '@/features/planning-document/components/DocumentLayout';
@@ -108,15 +109,17 @@ export function PlanningDocumentPage({
           >
             {kind === PlanningKind.enum.screens && <ScreensViewTabs />}
           </DocHeader>
-          <DocumentLayout>
-            <DocumentBody
-              kind={kind}
-              doc={doc}
-              undoOrigin={undoOrigin}
-              ready={ready}
-              follow={follow.request}
-            />
-          </DocumentLayout>
+          <DocumentComments documentId={documentId}>
+            <DocumentLayout>
+              <DocumentBody
+                kind={kind}
+                doc={doc}
+                undoOrigin={undoOrigin}
+                ready={ready}
+                follow={follow.request}
+              />
+            </DocumentLayout>
+          </DocumentComments>
           {follow.missing && <DeletedItemNotice onDismiss={follow.dismiss} />}
           <ExportNotice status={exporter} />
           <VersionDialogs

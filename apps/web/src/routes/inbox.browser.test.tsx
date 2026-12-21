@@ -1,4 +1,4 @@
-import type { InboxItem } from '@polaris/schema';
+import { type InboxItem, InboxTargetType } from '@polaris/schema';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpStatus } from '@/shared/api-client';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
@@ -24,12 +24,21 @@ const BELL = /^나에게 온 요청/;
 const DOC = '00000000-0000-4000-8000-000000000001';
 const HANEUL = { id: '00000000-0000-4000-8000-000000000002', name: '하늘' };
 
+function versionTarget() {
+  const { target } = item('x');
+  if (target.type !== InboxTargetType.Version) {
+    throw new Error('버전 항목이 아닙니다');
+  }
+  return target;
+}
+
 function item(id: string, overrides: Partial<InboxItem> = {}): InboxItem {
   return {
     id,
     kind: 'version_approved',
     actor: HANEUL,
-    version: {
+    target: {
+      type: 'version',
       projectKey: 'ATLAS',
       documentId: DOC,
       documentKind: 'prd',
@@ -99,7 +108,7 @@ describe('상단 바 종 · 받은함 팝오버 (C17)', () => {
       item(crypto.randomUUID()),
       item(crypto.randomUUID(), { kind: 'version_approval_revoked' }),
       item(crypto.randomUUID(), {
-        version: { ...item('x').version, label: '0.9.0' },
+        target: { ...versionTarget(), label: '0.9.0' },
         resolvedAt: '2026-12-20T00:00:00Z',
       }),
     ]);

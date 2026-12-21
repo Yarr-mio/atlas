@@ -20,6 +20,7 @@ import { ySyncPlugin } from 'y-prosemirror';
 import type { Awareness } from 'y-protocols/awareness';
 import type * as Y from 'yjs';
 import { resetBlockAtStart } from '@/editors/blocks/lib/block-backspace';
+import { commentFocusPlugin } from '@/editors/blocks/lib/comment-focus-plugin';
 import type { HintsOf } from '@/editors/blocks/lib/block-hint';
 import { blockMarksOf, blockNodesOf } from '@/editors/blocks/lib/block-schema';
 import { markdownShortcuts } from '@/editors/blocks/lib/markdown-shortcuts';
@@ -125,5 +126,6 @@ export function blockPlugins(input: BlockPluginsInput): Plugin[] {
     dropCursor(),
     placeholder(input.hintsOf),
     ...(input.awareness ? remoteCursors(input.awareness) : []),
+    commentFocusPlugin(),
   ];
 }

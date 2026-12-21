@@ -1,0 +1,135 @@
+import {
+  type CommentTarget,
+  type CommentThread,
+  openThreadCount,
+} from '@polaris/schema';
+import type { CommentDocRef } from '@/features/comments/api/comment-api';
+import { CommentComposer } from '@/features/comments/components/CommentComposer';
+import { CommentThreadView } from '@/features/comments/components/CommentThreadView';
+import { PanelHeader } from '@/features/comments/components/PanelHeader';
+import { ResolvedThreads } from '@/features/comments/components/ResolvedThreads';
+import { useCommentPanel } from '@/features/comments/hooks/use-comment-panel';
+import { useCopyCommentLink } from '@/features/comments/hooks/use-copy-comment-link';
+
+export const PANEL_LABEL = '블록 댓글';
+const ESCAPE = 'Escape';
+
+export function panelTitle(open: number): string {
+  return `${PANEL_LABEL} · ${open}`;
+}
+
+/** 링크 복사 · 실패 안내 */
+function PanelNotices({
+  copied,
+  error,
+}: {
+  copied: boolean;
+  error: string | undefined;
+}) {
+  return (
+    <>
+      {copied && (
+        <p role="status" className="text-caption text-text-tertiary">
+          링크를 복사했습니다
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-caption text-text-danger">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
+interface PanelThreadProps {
+  thread: CommentThread;
+  panel: ReturnType<typeof useCommentPanel>;
+  onCopyLink: () => void;
+}
+
+function PanelThread({ thread, panel, onCopyLink }: PanelThreadProps) {
+  const { actions } = panel;
+  return (
+    <CommentThreadView
+      thread={thread}
+      meId={panel.meId}
+      members={panel.candidates}
+      busy={actions.busy}
+      expanded={panel.expanded.has(thread.id)}
+      onToggle={() => panel.toggle(thread.id)}
+      onCopyLink={onCopyLink}
+      onEdit={(message, body) => actions.edit(thread.id, message.id, body)}
+      onDelete={(message) => actions.remove(thread.id, message.id)}
+    />
+  );
+}
+
+export interface CommentPanelProps {
+  docRef: CommentDocRef;
+  /** 이 블록의 대화(해결 포함) */
+  threads: readonly CommentThread[];
+  /** 미해결 대화가 없을 때 새 대화를 다는 곳 */
+  newTarget: CommentTarget;
+  hasNext: boolean;
+  onNext: () => void;
+  onClose: () => void;
+}
+
+/** 댓글 창(C16 · CM-4): 머리 · 미해결 대화 · `해결된 댓글 n개 보기` · 입력. Esc로 닫는다 */
+export function CommentPanel({
+  docRef,
+  threads,
+  newTarget,
+  hasNext,
+  onNext,
+  onClose,
+}: CommentPanelProps) {
+  const panel = useCommentPanel(docRef, threads, newTarget);
+  const copy = useCopyCommentLink(docRef);
+  const { actions, linkTarget } = panel;
+  const onResolve = () => void actions.resolve(panel.open.map(({ id }) => id));
+  const view = (thread: CommentThread) => (
+    <PanelThread
+      key={thread.id}
+      thread={thread}
+      panel={panel}
+      onCopyLink={() => copy.copy(thread.id)}
+    />
+  );
+  return (
+    <section
+      role="dialog"
+      aria-label={PANEL_LABEL}
+      onKeyDown={(event) => event.key === ESCAPE && onClose()}
+      className="flex w-90 flex-col rounded-card border border-border-subtle bg-surface text-left shadow-popover"
+    >
+      <PanelHeader
+        title={panelTitle(openThreadCount(threads))}
+        canResolve={panel.open.length > 0 && !actions.busy}
+        onResolve={onResolve}
+        hasNext={hasNext}
+        onNext={onNext}
+        onCopyLink={linkTarget ? () => copy.copy(linkTarget.id) : null}
+        onClose={onClose}
+      />
+      <div className="flex max-h-96 flex-col gap-4 overflow-auto px-4 py-3 empty:hidden">
+        {panel.open.map(view)}
+        <ResolvedThreads
+          threads={panel.resolved}
+          busy={actions.busy}
+          renderThread={view}
+          onReopen={(id) => void actions.reopen(id)}
+        />
+        <PanelNotices copied={copy.copied} error={actions.message} />
+      </div>
+      <div className="border-t border-border-subtle p-3">
+        <CommentComposer
+          members={panel.candidates}
+          busy={actions.busy}
+          onSubmit={panel.send}
+        />
+      </div>
+    </section>
+  );
+}
