@@ -24,7 +24,9 @@ export const INBOX_ITEM_SELECT = {
   commentMessage: {
     select: {
       bodyMd: true,
-      thread: { select: { id: true, document: DOCUMENT_SELECT } },
+      thread: {
+        select: { id: true, targetLabel: true, document: DOCUMENT_SELECT },
+      },
     },
   },
 } as const;
@@ -44,7 +46,11 @@ interface InboxItemRow {
   versionApproval: { version: { label: string; document: DocumentRow } } | null;
   commentMessage: {
     bodyMd: string;
-    thread: { id: string; document: DocumentRow | null };
+    thread: {
+      id: string;
+      targetLabel: string | null;
+      document: DocumentRow | null;
+    };
   } | null;
 }
 
@@ -72,6 +78,7 @@ function targetOf(row: InboxItemRow): InboxTarget {
       type: InboxTargetType.Comment,
       ...documentOf(message.thread.document),
       threadId: message.thread.id,
+      targetLabel: message.thread.targetLabel,
       excerpt: commentPlainText(message.bodyMd),
     };
   }

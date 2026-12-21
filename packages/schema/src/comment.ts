@@ -4,6 +4,8 @@ import { DocumentVersionParam } from './version.ts';
 export const COMMENT_BODY_MAX = 5000;
 /** 블록 위치(Yjs 상대 위치를 base64로)의 최대 길이 */
 export const COMMENT_POSITION_MAX = 512;
+/** 대상 이름(창 제목 · 받은함 멘션 항목)의 최대 길이 */
+export const COMMENT_TARGET_LABEL_MAX = 200;
 const MENTION_NAME_MAX = 80;
 
 /** 댓글 본문의 멘션 표기: `@[이름](mention:<사용자 id>)`. 화면에는 `@이름`으로 보인다(CM-3) */
@@ -114,6 +116,16 @@ export const CommentTarget = z.discriminatedUnion('type', [
 ]);
 export type CommentTarget = z.infer<typeof CommentTarget>;
 
+/**
+ * 대화를 만들 때 함께 저장하는 대상 이름(CM-4, W10 결정 3+): FR 행 "FR-01 · 공고 저장",
+ * 문단은 절 이름 "1. 개요", 캔버스 핀은 요소 이름. 대상이 바뀌거나 지워져도 받은함에서 읽힌다
+ */
+export const CommentTargetLabel = z
+  .string()
+  .trim()
+  .min(1)
+  .max(COMMENT_TARGET_LABEL_MAX);
+
 export const CommentThreadStatus = z.enum(['open', 'resolved']);
 export type CommentThreadStatus = z.infer<typeof CommentThreadStatus>;
 
@@ -134,6 +146,8 @@ export const CommentThread = z.object({
   id: z.uuid(),
   documentId: z.uuid(),
   target: CommentTarget,
+  /** 만들 때의 대상 이름. 이름 없이 만든 대화는 null */
+  targetLabel: z.string().nullable(),
   status: CommentThreadStatus,
   resolvedAt: z.iso.datetime().nullable(),
   messages: z.array(CommentMessage).min(1),
@@ -146,6 +160,7 @@ export type CommentThreadList = z.infer<typeof CommentThreadList>;
 
 export const CreateCommentThreadInput = z.object({
   target: CommentTarget,
+  targetLabel: CommentTargetLabel.optional(),
   body: CommentBody,
 });
 export type CreateCommentThreadInput = z.infer<typeof CreateCommentThreadInput>;
@@ -153,7 +168,10 @@ export type CreateCommentThreadInput = z.infer<typeof CreateCommentThreadInput>;
 export const CommentBodyInput = z.object({ body: CommentBody });
 
 /** 핀 옮기기(CM+1): 새 요소 · 상대 위치 */
-export const MoveCommentPinInput = z.object({ pin: CommentPin });
+export const MoveCommentPinInput = z.object({
+  pin: CommentPin,
+  targetLabel: CommentTargetLabel.optional(),
+});
 export type MoveCommentPinInput = z.infer<typeof MoveCommentPinInput>;
 export type CommentBodyInput = z.infer<typeof CommentBodyInput>;
 

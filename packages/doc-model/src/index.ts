@@ -84,12 +84,14 @@ export {
   iaSiblings,
   selectIaNodes,
 } from './ia-tree.ts';
+export { commentItemLabel, commentSectionLabel } from './comment-target.ts';
 export {
   hasPrd,
   PRD_SHARE,
   prdAssetIds,
   prdBodyJson,
   prdSectionBody,
+  prdSectionTitle,
   type PrdSectionView,
   seedPrd,
   selectPrdInfo,

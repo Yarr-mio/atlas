@@ -160,6 +160,11 @@ export function selectPrdSections(doc: Y.Doc): PrdSectionView[] {
   return views.sort((a, b) => a.number - b.number);
 }
 
+/** 절 제목 "1. 개요"(편집기 머리 · 댓글 대상 이름) */
+export function prdSectionTitle({ number, title }: PrdSectionView): string {
+  return `${number}. ${title}`;
+}
+
 /** 절 본문. 편집 엔진(y-prosemirror)이 이 조각에 붙는다 */
 export function prdSectionBody(
   doc: Y.Doc,

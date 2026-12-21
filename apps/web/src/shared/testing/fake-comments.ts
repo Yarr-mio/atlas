@@ -88,6 +88,7 @@ export function replyComments(
       id: crypto.randomUUID(),
       documentId,
       target: input.target,
+      targetLabel: input.targetLabel ?? null,
       status: CommentThreadStatus.enum.open,
       resolvedAt: null,
       messages: [message(store, input.body)],

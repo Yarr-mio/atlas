@@ -43,14 +43,16 @@ export const INBOX_KIND_DISPLAY: Readonly<Record<InboxKind, KindDisplay>> = {
   },
 };
 
-/** 무엇: `PRD v1.1.0 승인` · `PRD 댓글` */
+/** 무엇: `PRD v1.1.0 승인` · `FR-01 · 공고 저장 · PRD 댓글`(멘션은 대상 이름이 있으면 앞에, W10 결정 3+) */
 export function inboxTitle(item: InboxItem): string {
   const { target } = item;
   const action = INBOX_KIND_DISPLAY[item.kind].action;
   const kind = PLANNING_KIND_LABEL[target.documentKind];
-  return target.type === InboxTargetType.Version
-    ? `${kind} ${versionName(target.label)} ${action}`
-    : `${kind} ${action}`;
+  if (target.type === InboxTargetType.Version) {
+    return `${kind} ${versionName(target.label)} ${action}`;
+  }
+  const title = `${kind} ${action}`;
+  return target.targetLabel ? `${target.targetLabel} · ${title}` : title;
 }
 
 /** 멘션한 댓글 글(따옴표). 버전 항목은 없다 */

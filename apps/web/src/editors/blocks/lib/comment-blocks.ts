@@ -7,6 +7,10 @@ import {
   ySyncPluginKey,
 } from 'y-prosemirror';
 import * as Y from 'yjs';
+import {
+  decodeBlockPosition,
+  isBlockRemoved,
+} from '@/editors/blocks/comments/lib/block-position';
 
 /** 댓글을 다는 안쪽 블록(CM-1): 목록 항목 · 표 행. 그 밖은 맨 위 블록(문단 · 제목 · 인용 …) */
 const INNER_BLOCKS: ReadonlySet<string> = new Set([
@@ -66,14 +70,6 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(String.fromCharCode(...bytes));
 }
 
-function fromBase64(text: string): Uint8Array | null {
-  try {
-    return Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
-  } catch {
-    return null;
-  }
-}
-
 /** 블록 시작 위치 → Yjs 상대 위치(base64). 앞에 글이 늘어도 그 블록을 따라간다 */
 export function encodeBlockPosition(
   state: EditorState,
@@ -91,14 +87,17 @@ export function encodeBlockPosition(
   return toBase64(Y.encodeRelativePosition(relative));
 }
 
-/** Yjs 상대 위치(base64) → 이 편집기 안 댓글 블록의 시작 위치. 다른 편집기(절)의 위치면 null */
+/**
+ * Yjs 상대 위치(base64) → 이 편집기 안 댓글 블록의 시작 위치. 다른 편집기(절)의 위치면 null.
+ * 블록이 지워졌으면 null: Yjs는 지운 항목의 위치를 다음 블록으로 옮기지만 댓글은 따라가지 않는다(CM-7)
+ */
 export function resolveBlockPosition(
   state: EditorState,
   position: string,
 ): number | null {
   const sync = syncOf(state);
-  const bytes = fromBase64(position);
-  if (!sync || !bytes) {
+  const relative = decodeBlockPosition(position);
+  if (!sync || !relative || isBlockRemoved(sync.doc, position)) {
     return null;
   }
   let absolute: number | null;
@@ -106,7 +105,7 @@ export function resolveBlockPosition(
     absolute = relativePositionToAbsolutePosition(
       sync.doc,
       sync.type,
-      Y.decodeRelativePosition(bytes),
+      relative,
       sync.binding.mapping,
     );
   } catch {

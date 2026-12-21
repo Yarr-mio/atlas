@@ -109,7 +109,7 @@ export function PlanningDocumentPage({
           >
             {kind === PlanningKind.enum.screens && <ScreensViewTabs />}
           </DocHeader>
-          <DocumentComments documentId={documentId}>
+          <DocumentComments documentId={documentId} doc={doc}>
             <DocumentLayout>
               <DocumentBody
                 kind={kind}

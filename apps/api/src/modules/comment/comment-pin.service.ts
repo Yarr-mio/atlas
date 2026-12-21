@@ -30,13 +30,13 @@ export class CommentPinService {
   async move(
     userId: string,
     { threadId, ...params }: CommentThreadParam,
-    { pin }: MoveCommentPinInput,
+    { pin, targetLabel }: MoveCommentPinInput,
   ): Promise<void> {
     const context = await this.scope.resolve(userId, params);
     await findLiveThread(context, threadId);
     const { count } = await context.tenant.commentThread.updateMany({
       where: { id: threadId, itemKey: { not: null } },
-      data: pinData(pin),
+      data: { ...pinData(pin), targetLabel: targetLabel ?? null },
     });
     if (count === 0) {
       throw new AppError(

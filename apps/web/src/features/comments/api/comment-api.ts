@@ -32,11 +32,25 @@ function post(body?: unknown): RequestInit {
   };
 }
 
+/** 대상 이름이 없으면 칸을 빼고 보낸다 */
+function labelField(targetLabel: string | null) {
+  return targetLabel ? { targetLabel } : {};
+}
+
 /** 문서 댓글(CM-1 ~ 6) */
 export const commentApi = {
   list: (ref: CommentDocRef) => apiRequest(threadsPath(ref), CommentThreadList),
-  create: (ref: CommentDocRef, target: CommentTarget, body: string) =>
-    apiRequest(threadsPath(ref), CommentThread, post({ target, body })),
+  create: (
+    ref: CommentDocRef,
+    target: CommentTarget,
+    targetLabel: string | null,
+    body: string,
+  ) =>
+    apiRequest(
+      threadsPath(ref),
+      CommentThread,
+      post({ target, ...labelField(targetLabel), body }),
+    ),
   reply: (ref: CommentDocRef, threadId: string, body: string) =>
     apiRequest(
       `${threadPath(ref, threadId)}/messages`,
@@ -59,10 +73,15 @@ export const commentApi = {
     }),
   resolve: (ref: CommentDocRef, threadId: string) =>
     apiRequest(`${threadPath(ref, threadId)}/resolve`, NoContent, post()),
-  movePin: (ref: CommentDocRef, threadId: string, pin: CommentPin) =>
+  movePin: (
+    ref: CommentDocRef,
+    threadId: string,
+    pin: CommentPin,
+    targetLabel: string | null,
+  ) =>
     apiRequest(`${threadPath(ref, threadId)}/pin`, NoContent, {
       method: 'PATCH',
-      body: JSON.stringify({ pin }),
+      body: JSON.stringify({ pin, ...labelField(targetLabel) }),
     }),
   reopen: (ref: CommentDocRef, threadId: string) =>
     apiRequest(`${threadPath(ref, threadId)}/reopen`, NoContent, post()),

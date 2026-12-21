@@ -22,6 +22,7 @@ export const THREAD_SELECT = {
   itemKey: true,
   pinX: true,
   pinY: true,
+  targetLabel: true,
   status: true,
   resolvedAt: true,
   createdAt: true,
@@ -49,6 +50,7 @@ interface ThreadRow {
   itemKey: string | null;
   pinX: number | null;
   pinY: number | null;
+  targetLabel: string | null;
   status: CommentThreadStatus;
   resolvedAt: Date | null;
   createdAt: Date;
@@ -104,6 +106,7 @@ export function toCommentThread(row: ThreadRow): CommentThread {
     id: row.id,
     documentId: row.documentId,
     target: targetOf(row),
+    targetLabel: row.targetLabel,
     status: row.status,
     resolvedAt: row.resolvedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),

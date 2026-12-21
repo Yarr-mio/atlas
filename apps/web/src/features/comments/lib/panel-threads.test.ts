@@ -18,6 +18,7 @@ function thread(
     id,
     documentId: 'doc',
     target: { type: 'block', position },
+    targetLabel: null,
     status,
     resolvedAt: null,
     messages: [],

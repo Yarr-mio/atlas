@@ -43,10 +43,24 @@ describe('받은함 항목 문구', () => {
         documentId: ITEM.target.documentId,
         documentKind: 'prd',
         threadId: ITEM.id,
+        targetLabel: null,
         excerpt: '@민석 확인',
       },
     };
     expect(inboxTitle(mention)).toBe('PRD 댓글');
+    const named: InboxItem = {
+      ...mention,
+      target: {
+        type: 'comment',
+        projectKey: 'ATLAS',
+        documentId: ITEM.target.documentId,
+        documentKind: 'prd',
+        threadId: ITEM.id,
+        targetLabel: 'FR-01 · 공고 저장',
+        excerpt: '@민석 확인',
+      },
+    };
+    expect(inboxTitle(named)).toBe('FR-01 · 공고 저장 · PRD 댓글');
     expect(inboxExcerpt(mention)).toBe('"@민석 확인"');
     expect(inboxExcerpt(ITEM)).toBeNull();
   });

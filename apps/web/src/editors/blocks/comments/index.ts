@@ -8,3 +8,7 @@ export type {
   BlockCommentsValue,
   RowCommentMark,
 } from '@/editors/blocks/comments/hooks/block-comments';
+export {
+  decodeBlockPosition,
+  isBlockRemoved,
+} from '@/editors/blocks/comments/lib/block-position';
