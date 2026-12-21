@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { can } from '@polaris/policy';
-import { PlanningKind } from '@polaris/schema';
+import { DocumentVariant, StoredDocumentType } from '@polaris/schema';
 import { z } from 'zod';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import { readCookie } from '@/common/http/cookies.ts';
@@ -69,9 +69,12 @@ export class DocumentAccessService {
     if (!member || !document) {
       throw notFound();
     }
-    // 개발 문서 본문의 저장 · 검증은 편집기(W11-02)가 붙인다. 그 전에는 열지 않는다
-    const documentType = PlanningKind.safeParse(document.type);
-    if (!documentType.success) {
+    // 개발 문서는 Markdown 본문(사람용 · AI용)만 연다. 구조화 고정 문서는 W11-04가 연다
+    const documentType = StoredDocumentType.safeParse(document.type);
+    if (
+      !documentType.success ||
+      document.variant === DocumentVariant.enum.structured
+    ) {
       throw notFound();
     }
     const actor = { workspaceId, role: member.role };
