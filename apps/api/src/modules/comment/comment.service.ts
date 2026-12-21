@@ -28,6 +28,7 @@ import {
 } from '@/modules/comment/comment-thread-lookup.ts';
 import {
   decodePosition,
+  pinData,
   LIVE_THREAD,
   THREAD_SELECT,
   toCommentThread,
@@ -124,13 +125,16 @@ export class CommentService {
     return findLiveThread(context, threadId);
   }
 
-  /** 블록은 상대 위치를 그대로, 요구사항 행은 그 행의 anchor를 단다(투영 전 새 행이면 404) */
+  /** 블록은 상대 위치, 캔버스 핀은 요소 id와 상대 위치를 그대로, 요구사항 행은 그 행의 anchor를 단다(투영 전 새 행이면 404) */
   private async targetData(
     { tenant, documentId }: CommentContext,
     target: CommentTarget,
   ) {
     if (target.type === CommentTargetType.Block) {
       return { relPosition: decodePosition(target.position) };
+    }
+    if (target.type === CommentTargetType.Pin) {
+      return pinData(target);
     }
     const anchor = await tenant.anchor.findFirst({
       where: { documentId, itemKey: target.itemKey, deleted: false },

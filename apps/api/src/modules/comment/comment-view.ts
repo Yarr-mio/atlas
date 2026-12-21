@@ -1,4 +1,5 @@
 import {
+  type CommentPin,
   type CommentTarget,
   type CommentThread,
   CommentTargetType,
@@ -18,6 +19,9 @@ export const THREAD_SELECT = {
   id: true,
   documentId: true,
   relPosition: true,
+  itemKey: true,
+  pinX: true,
+  pinY: true,
   status: true,
   resolvedAt: true,
   createdAt: true,
@@ -42,6 +46,9 @@ interface ThreadRow {
   id: string;
   documentId: string | null;
   relPosition: Uint8Array | null;
+  itemKey: string | null;
+  pinX: number | null;
+  pinY: number | null;
   status: CommentThreadStatus;
   resolvedAt: Date | null;
   createdAt: Date;
@@ -64,6 +71,14 @@ export function decodePosition(position: string): Uint8Array<ArrayBuffer> {
 }
 
 function targetOf(row: ThreadRow): CommentTarget {
+  if (row.itemKey !== null && row.pinX !== null && row.pinY !== null) {
+    return {
+      type: CommentTargetType.Pin,
+      itemKey: row.itemKey,
+      x: row.pinX,
+      y: row.pinY,
+    };
+  }
   if (row.anchor) {
     return { type: CommentTargetType.Row, itemKey: row.anchor.itemKey };
   }
@@ -74,6 +89,11 @@ function targetOf(row: ThreadRow): CommentTarget {
     };
   }
   throw new Error(`댓글 대화 ${row.id}에 대상이 없다`);
+}
+
+/** 핀 → 저장 칸 */
+export function pinData({ itemKey, x, y }: CommentPin) {
+  return { itemKey, pinX: x, pinY: y };
 }
 
 export function toCommentThread(row: ThreadRow): CommentThread {

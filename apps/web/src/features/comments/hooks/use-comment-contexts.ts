@@ -1,0 +1,60 @@
+import { CommentTargetType } from '@polaris/schema';
+import type { ReactNode } from 'react';
+import type { BlockCommentsValue } from '@/editors/blocks';
+import type { CanvasCommentsValue } from '@/editors/canvas';
+import type { CommentDocRef } from '@/features/comments/api/comment-api';
+import { useCommentActions } from '@/features/comments/hooks/use-comment-actions';
+import type { CommentFocus } from '@/features/comments/hooks/use-comment-focus';
+import {
+  blockMarks,
+  pinMarks,
+  rowMarks,
+} from '@/features/comments/lib/panel-threads';
+import type { CommentThread } from '@polaris/schema';
+
+export interface CommentContexts {
+  block: BlockCommentsValue;
+  canvas: CanvasCommentsValue;
+}
+
+/** 대화 · 열린 곳 · 창을 편집기 문맥 둘(글 문서 블록 · 캔버스 핀)로 나눠 준다 */
+export function useCommentContexts(
+  docRef: CommentDocRef,
+  threads: readonly CommentThread[],
+  focus: CommentFocus,
+  panel: ReactNode,
+): CommentContexts {
+  const actions = useCommentActions(docRef);
+  const { target } = focus;
+  return {
+    block: {
+      marks: blockMarks(threads),
+      focus: target?.type === CommentTargetType.Block ? target.spot : null,
+      open: (spot) => focus.setTarget({ type: CommentTargetType.Block, spot }),
+      rowMarks: rowMarks(threads),
+      focusRow: target?.type === CommentTargetType.Row ? target.itemKey : null,
+      openRow: (itemKey) =>
+        focus.setTarget({ type: CommentTargetType.Row, itemKey }),
+      close: focus.close,
+      panel,
+    },
+    canvas: {
+      pins: pinMarks(threads),
+      focus: target?.type === CommentTargetType.Pin ? target.spot : null,
+      open: (spot) => focus.setTarget({ type: CommentTargetType.Pin, spot }),
+      move: (threadId, { itemKey, x, y }) => {
+        if (target?.type === CommentTargetType.Pin) {
+          focus.close();
+        }
+        void actions.movePin(threadId, {
+          type: CommentTargetType.Pin,
+          itemKey,
+          x,
+          y,
+        });
+      },
+      close: focus.close,
+      panel,
+    },
+  };
+}

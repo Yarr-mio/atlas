@@ -70,4 +70,11 @@ describe('CommentTarget', () => {
       CommentTarget.safeParse({ type: 'row', itemKey: HANEUL }).success,
     ).toBe(true);
   });
+
+  it('핀은 요소 id와 0 ~ 1 상대 위치', () => {
+    const pin = { type: 'pin', itemKey: HANEUL, x: 0.25, y: 1 };
+    expect(CommentTarget.safeParse(pin).success).toBe(true);
+    expect(CommentTarget.safeParse({ ...pin, x: 1.2 }).success).toBe(false);
+    expect(CommentTarget.safeParse({ ...pin, y: -0.1 }).success).toBe(false);
+  });
 });

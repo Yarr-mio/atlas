@@ -82,15 +82,35 @@ export function commentPlainText(body: string): string {
 
 export const CommentBody = z.string().trim().min(1).max(COMMENT_BODY_MAX);
 
-export const CommentTargetType = { Block: 'block', Row: 'row' } as const;
+export const CommentTargetType = {
+  Block: 'block',
+  Row: 'row',
+  Pin: 'pin',
+} as const;
 
-/** 댓글을 다는 곳(CM-1): 본문 블록은 Yjs 상대 위치, 요구사항 표 행은 그 행(anchor의 item_key) */
+/** 요소 안 상대 위치(왼쪽 위 0 ~ 오른쪽 아래 1). 요소를 옮기거나 키워도 같은 자리를 가리킨다 */
+const PinRatio = z.number().min(0).max(1);
+
+/** 캔버스 댓글 핀(CM-1b): 요소(캔버스 노드 id = 문서 항목 id)와 그 안의 상대 위치 */
+export const CommentPin = z.object({
+  type: z.literal(CommentTargetType.Pin),
+  itemKey: z.uuid(),
+  x: PinRatio,
+  y: PinRatio,
+});
+export type CommentPin = z.infer<typeof CommentPin>;
+
+/**
+ * 댓글을 다는 곳: 본문 블록은 Yjs 상대 위치(CM-1), 요구사항 표 행은 그 행(anchor의 item_key),
+ * 캔버스 요소는 핀(CM-1b)
+ */
 export const CommentTarget = z.discriminatedUnion('type', [
   z.object({
     type: z.literal(CommentTargetType.Block),
     position: z.base64().min(1).max(COMMENT_POSITION_MAX),
   }),
   z.object({ type: z.literal(CommentTargetType.Row), itemKey: z.uuid() }),
+  CommentPin,
 ]);
 export type CommentTarget = z.infer<typeof CommentTarget>;
 
@@ -131,6 +151,10 @@ export const CreateCommentThreadInput = z.object({
 export type CreateCommentThreadInput = z.infer<typeof CreateCommentThreadInput>;
 
 export const CommentBodyInput = z.object({ body: CommentBody });
+
+/** 핀 옮기기(CM+1): 새 요소 · 상대 위치 */
+export const MoveCommentPinInput = z.object({ pin: CommentPin });
+export type MoveCommentPinInput = z.infer<typeof MoveCommentPinInput>;
 export type CommentBodyInput = z.infer<typeof CommentBodyInput>;
 
 export const CommentDocumentParam = DocumentVersionParam;

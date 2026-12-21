@@ -7,6 +7,7 @@ import { ReactFlowProvider } from '@xyflow/react';
 import { useMemo, useRef } from 'react';
 import { screenTitle } from '@/editors/design-canvas/lib/node-title';
 import { PreviewHotspotButton } from '@/editors/design-canvas/preview/components/PreviewHotspotButton';
+import { PreviewCommentLayer } from '@/editors/design-canvas/preview/components/PreviewCommentLayer';
 import { PreviewPins } from '@/editors/design-canvas/preview/components/PreviewPins';
 import { useFitScale } from '@/editors/design-canvas/preview/hooks/use-fit-scale';
 import { previewHotspots } from '@/editors/design-canvas/preview/lib/preview-layers';
@@ -20,6 +21,9 @@ export interface PreviewScreenProps {
   frame: ScreenNodeView;
   descriptions: readonly ScreenDescriptionView[];
   onClick: (click: ScreenClick) => void;
+  /** 위쪽 바 `댓글`이 켜져 있다(PV-4) */
+  commenting: boolean;
+  onCommentPicked: () => void;
 }
 
 /**
@@ -31,6 +35,8 @@ export function PreviewScreen({
   frame,
   descriptions,
   onClick,
+  commenting,
+  onCommentPicked,
 }: PreviewScreenProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const scale = useFitScale(stageRef, frame);
@@ -71,6 +77,13 @@ export function PreviewScreen({
           frame={frame}
           descriptions={descriptions}
           scale={scale}
+        />
+        <PreviewCommentLayer
+          nodes={nodes}
+          frame={frame}
+          scale={scale}
+          commenting={commenting}
+          onPicked={onCommentPicked}
         />
       </div>
     </div>

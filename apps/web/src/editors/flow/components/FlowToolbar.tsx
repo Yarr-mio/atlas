@@ -13,6 +13,7 @@ import {
   STEP_DRAG_TYPE,
   TOOL_LABEL,
 } from '@/editors/flow/lib/flow-tools';
+import { CommentToolButton } from '@/editors/canvas';
 import { IconButton, Menu, MenuItem } from '@/ui';
 
 const MORE_LABEL = '도형 더보기';
@@ -104,6 +105,8 @@ export function FlowToolbar({ tool, onTool }: FlowToolbarProps) {
         <MoreShapes tool={tool} onTool={onTool} />
         <Divider />
         {PLACE_TOOLS.map(button)}
+        <Divider />
+        <CommentToolButton />
       </div>
     </Panel>
   );

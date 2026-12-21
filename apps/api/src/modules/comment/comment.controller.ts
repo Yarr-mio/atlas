@@ -15,6 +15,7 @@ import type { CommentThread, CommentThreadList } from '@polaris/schema';
 import { CurrentSession, SessionGuard } from '@/modules/auth/session.guard.ts';
 import type { ActiveSession } from '@/modules/auth/session.service.ts';
 import { CommentEditService } from '@/modules/comment/comment-edit.service.ts';
+import { CommentPinService } from '@/modules/comment/comment-pin.service.ts';
 import { CommentStatusService } from '@/modules/comment/comment-status.service.ts';
 import { CommentService } from '@/modules/comment/comment.service.ts';
 import {
@@ -23,6 +24,7 @@ import {
   CommentMessageParamDto,
   CommentThreadParamDto,
   CreateCommentThreadDto,
+  MoveCommentPinDto,
 } from '@/modules/comment/dto.ts';
 
 /** 문서 댓글(CM-1 ~ 6): 대화 목록 · 하나 · 새 대화 · 답글 · 수정 · 삭제 · 해결 · 다시 열기 */
@@ -34,15 +36,28 @@ export class CommentController {
   private readonly comments: CommentService;
   private readonly edits: CommentEditService;
   private readonly statuses: CommentStatusService;
+  private readonly pins: CommentPinService;
 
   constructor(
     @Inject(CommentService) comments: CommentService,
     @Inject(CommentEditService) edits: CommentEditService,
     @Inject(CommentStatusService) statuses: CommentStatusService,
+    @Inject(CommentPinService) pins: CommentPinService,
   ) {
     this.comments = comments;
     this.edits = edits;
     this.statuses = statuses;
+    this.pins = pins;
+  }
+
+  @Patch(':threadId/pin')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  movePin(
+    @CurrentSession() session: ActiveSession,
+    @Param() params: CommentThreadParamDto,
+    @Body() body: MoveCommentPinDto,
+  ): Promise<void> {
+    return this.pins.move(session.userId, params, body);
   }
 
   @Get()

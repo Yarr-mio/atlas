@@ -18,6 +18,8 @@ export function useCommentPanel(
   docRef: CommentDocRef,
   threads: readonly CommentThread[],
   newTarget: CommentTarget,
+  /** 새 대화를 만들었다(창이 그 대화를 보이게 한다) */
+  onCreated: (thread: CommentThread) => void,
 ) {
   const actions = useCommentActions(docRef);
   const members = useMembers(docRef.ws).data?.items ?? [];
@@ -42,7 +44,11 @@ export function useCommentPanel(
 
   const send = async (body: string) => {
     if (!current) {
-      return actions.create(newTarget, body);
+      const created = await actions.create(newTarget, body);
+      if (created) {
+        onCreated(created);
+      }
+      return created !== null;
     }
     const done = await actions.reply(current.id, body);
     if (done) {
