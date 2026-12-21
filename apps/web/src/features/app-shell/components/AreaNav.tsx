@@ -5,6 +5,7 @@ import { NavItem } from '@/features/app-shell/components/NavItem';
 import { PLANNING_KIND_ICON } from '@/features/app-shell/components/planning-kind-icon';
 import { planningLink } from '@/features/app-shell/lib/project-links';
 import type { ProjectParams } from '@/features/app-shell/lib/project-links';
+import { DevDocsSidebar } from '@/features/dev-docs';
 import { usePlanningDocuments } from '@/features/project';
 import { QaSidebar } from '@/features/qa';
 
@@ -25,10 +26,11 @@ function PlanningNav({ params }: { params: ProjectParams }) {
   ));
 }
 
-/** 개발 목록은 웨이브 11이라 지금은 비어 있다 */
 const AREA_LIST: Record<AppArea, (params: ProjectParams) => ReactNode> = {
   planning: (params) => <PlanningNav params={params} />,
-  dev: () => null,
+  dev: (params) => (
+    <DevDocsSidebar ws={params.ws} projectKey={params.projectKey} />
+  ),
   qa: (params) => <QaSidebar ws={params.ws} projectKey={params.projectKey} />,
 };
 

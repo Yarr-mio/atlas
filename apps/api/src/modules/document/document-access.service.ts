@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { can } from '@polaris/policy';
+import { PlanningKind } from '@polaris/schema';
 import { z } from 'zod';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import { readCookie } from '@/common/http/cookies.ts';
@@ -68,6 +69,11 @@ export class DocumentAccessService {
     if (!member || !document) {
       throw notFound();
     }
+    // 개발 문서 본문의 저장 · 검증은 편집기(W11-02)가 붙인다. 그 전에는 열지 않는다
+    const documentType = PlanningKind.safeParse(document.type);
+    if (!documentType.success) {
+      throw notFound();
+    }
     const actor = { workspaceId, role: member.role };
     return {
       userId,
@@ -76,7 +82,7 @@ export class DocumentAccessService {
       workspaceId,
       projectId: document.projectId,
       documentId,
-      documentType: document.type,
+      documentType: documentType.data,
       readOnly: !can(actor, 'document.edit', { workspaceId }),
     };
   }

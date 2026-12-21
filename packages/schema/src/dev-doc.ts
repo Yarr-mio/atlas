@@ -1,0 +1,145 @@
+import { z } from 'zod';
+import { DEV_DOC_CATEGORIES } from './dev-doc-path.ts';
+import { ProjectParam } from './project.ts';
+import { ProjectRepository } from './repository.ts';
+
+export const DEV_BRANCH_NAME_MAX = 200;
+export const DEV_DOC_TITLE_MAX = 120;
+
+/** 브랜치 폴더 카테고리(D-2) */
+export const DevDocCategory = z.enum(DEV_DOC_CATEGORIES);
+export type DevDocCategory = z.infer<typeof DevDocCategory>;
+
+/** 개발 문서 종류(D-14). markdown은 브랜치 폴더 · 공통 자유 문서, 나머지는 공통 고정 문서 */
+export const DevDocKind = z.enum([
+  'markdown',
+  'api_spec',
+  'erd',
+  'architecture',
+  'environment',
+]);
+export type DevDocKind = z.infer<typeof DevDocKind>;
+
+/** 개발 문서 본문(document 행)의 버전: 사람용 · AI용 · 구조화(고정 문서) */
+export const DocumentVariant = z.enum(['human', 'agent', 'structured']);
+export type DocumentVariant = z.infer<typeof DocumentVariant>;
+
+/** 브랜치 폴더 상태(D-7). 보관은 트리에서 기본 숨김 */
+export const DevBranchStatus = z.enum(['active', 'archived']);
+export type DevBranchStatus = z.infer<typeof DevBranchStatus>;
+
+/** git 브랜치 이름. 공백이 없고 `/`로 시작 · 끝나지 않는다 */
+export const DevBranchName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(DEV_BRANCH_NAME_MAX)
+  .regex(/^[^\s/](?:\S*[^\s/])?$/);
+export type DevBranchName = z.infer<typeof DevBranchName>;
+
+export const DevDocTitle = z.string().trim().min(1).max(DEV_DOC_TITLE_MAX);
+export type DevDocTitle = z.infer<typeof DevDocTitle>;
+
+export const DevDocParam = ProjectParam.extend({ devDocId: z.uuid() });
+export type DevDocParam = z.infer<typeof DevDocParam>;
+
+/**
+ * 브랜치 폴더 만들기(D11). 레포는 2개 이상이면 필수, 1개면 생략 시 그 레포, 0개면 없음.
+ * 만든 사람이 기본 담당이다(D-7)
+ */
+export const CreateDevBranchInput = z.object({
+  name: DevBranchName,
+  repositoryId: z.uuid().nullable().optional(),
+});
+export type CreateDevBranchInput = z.infer<typeof CreateDevBranchInput>;
+
+/**
+ * 새 문서(D03). 브랜치 폴더는 id로 고르거나 이름으로 준다(이름이면 없을 때 만든다, D-7).
+ * 경로 · 파일명 · 날짜는 서버가 정하고 사람용 버전 document를 만든다
+ */
+export const CreateDevDocInput = z
+  .object({
+    branchId: z.uuid().optional(),
+    branchName: DevBranchName.optional(),
+    repositoryId: z.uuid().nullable().optional(),
+    category: DevDocCategory,
+    title: DevDocTitle,
+  })
+  .refine((v) => (v.branchId === undefined) !== (v.branchName === undefined), {
+    message: 'branchId · branchName 중 하나만 준다',
+  });
+export type CreateDevDocInput = z.infer<typeof CreateDevDocInput>;
+
+export const DevDocPerson = z.object({
+  userId: z.uuid(),
+  name: z.string(),
+});
+export type DevDocPerson = z.infer<typeof DevDocPerson>;
+
+/** 폴더가 속한 레포. 해제된 레포의 폴더는 null("레포 없음") */
+export const DevBranchRepository = z.object({
+  id: z.uuid(),
+  alias: z.string(),
+  fullName: z.string(),
+});
+export type DevBranchRepository = z.infer<typeof DevBranchRepository>;
+
+export const DevBranch = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  slug: z.string(),
+  status: DevBranchStatus,
+  repository: DevBranchRepository.nullable(),
+  assignees: z.array(DevDocPerson),
+  createdAt: z.iso.datetime(),
+});
+export type DevBranch = z.infer<typeof DevBranch>;
+
+/** 트리의 문서 한 줄. 사람용 · AI용 버전 유무(●/○, D-8) */
+export const DevDocTreeDoc = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  fileName: z.string(),
+  category: DevDocCategory,
+  hasHuman: z.boolean(),
+  hasAgent: z.boolean(),
+});
+export type DevDocTreeDoc = z.infer<typeof DevDocTreeDoc>;
+
+/** 폴더와 그 안 문서. 문서는 카테고리 순 → 파일명 순 */
+export const DevDocTreeBranch = DevBranch.extend({
+  docs: z.array(DevDocTreeDoc),
+});
+export type DevDocTreeBranch = z.infer<typeof DevDocTreeBranch>;
+
+/** 사이드바 `Area=개발` 트리(D04 · D08). 레포는 등록 순, 폴더는 이름 순. 보관 폴더도 담고 웹이 숨긴다 */
+export const DevDocTree = z.object({
+  repositories: z.array(ProjectRepository),
+  branches: z.array(DevDocTreeBranch),
+});
+export type DevDocTree = z.infer<typeof DevDocTree>;
+
+/** 문서 머리(경로 · 레포 줄)와 버전별 document id. 본문 편집기는 document id로 연다 */
+export const DevDocHead = z.object({
+  id: z.uuid(),
+  kind: DevDocKind,
+  title: z.string(),
+  fileName: z.string(),
+  /** `<branch-slug>/<카테고리>/<파일명>`(레포 별칭은 웹이 레포 2개 이상일 때 앞에 붙인다) */
+  path: z.string(),
+  category: DevDocCategory,
+  date: z.iso.date(),
+  branch: z.object({
+    id: z.uuid(),
+    name: z.string(),
+    slug: z.string(),
+    status: DevBranchStatus,
+  }),
+  repository: DevBranchRepository.nullable(),
+  documents: z.object({
+    human: z.uuid().nullable(),
+    agent: z.uuid().nullable(),
+  }),
+  createdAt: z.iso.datetime(),
+});
+export type DevDocHead = z.infer<typeof DevDocHead>;

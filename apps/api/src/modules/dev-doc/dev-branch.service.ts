@@ -1,0 +1,189 @@
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import {
+  type CreateDevBranchInput,
+  type DevBranch,
+  devBranchSlug,
+  ErrorCode,
+  type ProjectParam,
+  SseOp,
+} from '@polaris/schema';
+import { AppError, notFoundError } from '@/common/errors/app-error.ts';
+import { onUniqueViolation, type TenantClient } from '@/infra/prisma/index.ts';
+import { devDocChanged, RealtimeBus } from '@/infra/realtime/index.ts';
+import {
+  BRANCH_INCLUDE,
+  type BranchRow,
+  toDevBranch,
+} from '@/modules/dev-doc/dev-doc-view.ts';
+import { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
+import { liveRepositories } from '@/modules/project/repository.service.ts';
+import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
+
+const REPOSITORY_NOT_FOUND = '레포를 찾을 수 없습니다.';
+const REPOSITORY_REQUIRED = '레포가 여러 개라 폴더의 레포를 골라야 합니다.';
+const BRANCH_TAKEN = '이 레포에 같은 브랜치 폴더가 이미 있습니다.';
+
+export type BranchTx = Pick<
+  TenantClient,
+  'projectRepository' | 'devBranch' | 'devBranchAssignee'
+>;
+
+export interface BranchTarget {
+  name: string;
+  /** undefined · null이면 레포 수로 정한다(2개 이상 필수 · 1개 자동 · 0개 없음) */
+  repositoryId?: string | null | undefined;
+}
+
+function repositoryRequired(): AppError {
+  return new AppError(
+    ErrorCode.DevBranchRepositoryRequired,
+    HttpStatus.BAD_REQUEST,
+    REPOSITORY_REQUIRED,
+  );
+}
+
+export function branchTaken(): AppError {
+  return new AppError(
+    ErrorCode.DevBranchTaken,
+    HttpStatus.CONFLICT,
+    BRANCH_TAKEN,
+  );
+}
+
+/**
+ * 브랜치 폴더(D-7 · D11): 구분 키는 (레포, 브랜치 slug). 만든 사람이 기본 담당.
+ * 새 문서가 폴더 이름으로 오면 같은 서비스로 찾거나 만든다
+ */
+@Injectable()
+export class DevBranchService {
+  private readonly scope: DevDocScope;
+  private readonly events: RealtimeBus;
+
+  constructor(
+    @Inject(DevDocScope) scope: DevDocScope,
+    @Inject(RealtimeBus) events: RealtimeBus,
+  ) {
+    this.scope = scope;
+    this.events = events;
+  }
+
+  async create(
+    userId: string,
+    params: ProjectParam,
+    input: CreateDevBranchInput,
+  ): Promise<DevBranch> {
+    const { actor, project, tenant } = await this.scope.resolve(
+      userId,
+      params,
+      'document.edit',
+    );
+    const row = await onUniqueViolation(
+      () =>
+        tenant.$transaction(async (tx) => {
+          const repositoryId = await this.resolveRepository(
+            tx,
+            project.id,
+            input.repositoryId,
+          );
+          const slug = devBranchSlug(input.name);
+          const existing = await tx.devBranch.findFirst({
+            where: { projectId: project.id, repositoryId, slug },
+            select: { id: true },
+          });
+          if (existing) {
+            throw branchTaken();
+          }
+          return this.insert(tx, actor, project.id, {
+            name: input.name,
+            repositoryId,
+          });
+        }),
+      branchTaken,
+    );
+    this.events.publish(
+      actor.workspaceId,
+      devDocChanged(project.id, row.id, SseOp.enum.created),
+    );
+    return toDevBranch(row);
+  }
+
+  /** 문서를 처음 쓸 때(D-7): 같은 (레포, slug) 폴더가 있으면 그것, 없으면 만든다. 만들었는지도 돌려준다 */
+  async ensure(
+    tx: BranchTx,
+    actor: WorkspaceActor,
+    projectId: string,
+    target: BranchTarget,
+  ): Promise<{ row: BranchRow; created: boolean }> {
+    const repositoryId = await this.resolveRepository(
+      tx,
+      projectId,
+      target.repositoryId,
+    );
+    const existing = await tx.devBranch.findFirst({
+      where: { projectId, repositoryId, slug: devBranchSlug(target.name) },
+      include: BRANCH_INCLUDE,
+    });
+    if (existing) {
+      return { row: existing, created: false };
+    }
+    return {
+      row: await this.insert(tx, actor, projectId, {
+        name: target.name,
+        repositoryId,
+      }),
+      created: true,
+    };
+  }
+
+  private async insert(
+    tx: BranchTx,
+    actor: WorkspaceActor,
+    projectId: string,
+    branch: { name: string; repositoryId: string | null },
+  ): Promise<BranchRow> {
+    const created = await tx.devBranch.create({
+      data: {
+        workspaceId: actor.workspaceId,
+        projectId,
+        repositoryId: branch.repositoryId,
+        name: branch.name,
+        slug: devBranchSlug(branch.name),
+        createdBy: actor.userId,
+      },
+    });
+    await tx.devBranchAssignee.create({
+      data: {
+        workspaceId: actor.workspaceId,
+        branchId: created.id,
+        userId: actor.userId,
+      },
+    });
+    return tx.devBranch.findFirstOrThrow({
+      where: { id: created.id },
+      include: BRANCH_INCLUDE,
+    });
+  }
+
+  /** 고른 레포가 이 프로젝트의 살아 있는 레포인지 보고, 안 골랐으면 레포 수로 정한다(D-7) */
+  private async resolveRepository(
+    tx: BranchTx,
+    projectId: string,
+    repositoryId: string | null | undefined,
+  ): Promise<string | null> {
+    const live = await liveRepositories(tx, projectId);
+    if (repositoryId !== undefined && repositoryId !== null) {
+      if (!live.some((repository) => repository.id === repositoryId)) {
+        throw notFoundError(REPOSITORY_NOT_FOUND);
+      }
+      return repositoryId;
+    }
+    const [only, ...rest] = live;
+    if (only === undefined) {
+      return null;
+    }
+    if (rest.length > 0) {
+      throw repositoryRequired();
+    }
+    return only.id;
+  }
+}

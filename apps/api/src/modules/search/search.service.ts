@@ -1,5 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { SearchQuery, SearchResult } from '@polaris/schema';
+import {
+  PlanningKind,
+  type SearchQuery,
+  type SearchResult,
+} from '@polaris/schema';
 import { Database } from '@/infra/prisma/index.ts';
 import {
   type DocumentSearchRow,
@@ -52,7 +56,7 @@ export class SearchService {
     if (kinds.length === 0) {
       return [];
     }
-    return this.db.tenant(actor.workspaceId).document.findMany({
+    const rows = await this.db.tenant(actor.workspaceId).document.findMany({
       where: {
         type: { in: kinds },
         deletedAt: null,
@@ -65,5 +69,6 @@ export class SearchService {
         project: { select: { key: true, name: true } },
       },
     });
+    return rows.map((row) => ({ ...row, type: PlanningKind.parse(row.type) }));
   }
 }
