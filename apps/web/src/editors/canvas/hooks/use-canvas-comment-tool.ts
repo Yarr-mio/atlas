@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useCanvasComments } from '@/editors/canvas/hooks/canvas-comments';
+import { useCanvasComments } from '@/editors/canvas/comments/hooks/canvas-comments';
 import type { CanvasCommentTool } from '@/editors/canvas/hooks/comment-tool';
 
 /**

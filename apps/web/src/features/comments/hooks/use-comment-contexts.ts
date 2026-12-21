@@ -1,7 +1,7 @@
 import { CommentTargetType } from '@polaris/schema';
 import type { ReactNode } from 'react';
-import type { BlockCommentsValue } from '@/editors/blocks';
-import type { CanvasCommentsValue } from '@/editors/canvas';
+import type { BlockCommentsValue } from '@/editors/blocks/comments';
+import type { CanvasCommentsValue } from '@/editors/canvas/comments';
 import type { CommentDocRef } from '@/features/comments/api/comment-api';
 import { useCommentActions } from '@/features/comments/hooks/use-comment-actions';
 import type { CommentFocus } from '@/features/comments/hooks/use-comment-focus';

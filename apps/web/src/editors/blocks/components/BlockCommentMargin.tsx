@@ -1,7 +1,7 @@
 import { MessageSquare, MessageSquarePlus } from 'lucide-react';
 import type { EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import type { BlockCommentsValue } from '@/editors/blocks/hooks/block-comments';
+import type { BlockCommentsValue } from '@/editors/blocks/comments/hooks/block-comments';
 import {
   type CommentSpot,
   useCommentSpots,
