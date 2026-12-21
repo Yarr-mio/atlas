@@ -1,0 +1,81 @@
+import type { InboxKind } from '@polaris/schema';
+import type { TenantClient } from '@/infra/prisma/index.ts';
+import { INBOX_SOURCE, inboxSourceData } from '@/modules/inbox/inbox-source.ts';
+
+/** 받은함 행을 쓰는 트랜잭션 클라이언트 */
+export type InboxTx = Pick<TenantClient, 'inboxItem' | 'workspaceMember'>;
+
+/** 같은 (받는 사람, kind, 원천)이 다시 오면: 무시하거나 미해결로 되돌리고 시각을 갱신한다(알림 노트 2절) */
+export const InboxRepeat = {
+  Ignore: 'ignore',
+  Reopen: 'reopen',
+} as const;
+export type InboxRepeat = (typeof InboxRepeat)[keyof typeof InboxRepeat];
+
+/** 받은함에 넣을 일 하나 */
+export interface InboxNotice {
+  workspaceId: string;
+  kind: InboxKind;
+  /** kind의 원천 행 id(INBOX_SOURCE) */
+  sourceId: string;
+  /** 한 사람. 받는 사람에서 빠진다 */
+  actorId: string | null;
+  /** 받을 후보. 겹쳐도 한 사람 한 행 */
+  candidateIds: readonly string[];
+  repeat?: InboxRepeat;
+}
+
+/** 후보에서 겹침과 한 사람 본인을 뺀다 */
+export function inboxRecipients(
+  candidateIds: readonly string[],
+  actorId: string | null,
+): string[] {
+  return [...new Set(candidateIds)].filter((id) => id !== actorId);
+}
+
+/**
+ * 받은함 행을 만든다(뒤 작업이 원천 쓰기와 같은 트랜잭션에서 부르는 공개 함수).
+ * 팀원이 아닌 후보는 뺀다. 같은 일 두 번은 UNIQUE로 무시하고, Reopen이면 기존 행을 미해결로 되돌린다.
+ * 행이 생기거나 되돌아간 받는 사람을 돌려준다(커밋 뒤 SSE inboxItemChanged)
+ */
+export async function deliverInbox(
+  tx: InboxTx,
+  notice: InboxNotice,
+): Promise<string[]> {
+  const candidates = inboxRecipients(notice.candidateIds, notice.actorId);
+  if (candidates.length === 0) {
+    return [];
+  }
+  const members = await tx.workspaceMember.findMany({
+    where: { userId: { in: candidates } },
+    select: { userId: true },
+  });
+  const recipientIds = members.map(({ userId }) => userId);
+  const source = inboxSourceData(notice.kind, notice.sourceId);
+  const created = await tx.inboxItem.createManyAndReturn({
+    data: recipientIds.map((recipientId) => ({
+      workspaceId: notice.workspaceId,
+      recipientId,
+      kind: notice.kind,
+      actorId: notice.actorId,
+      ...source,
+    })),
+    skipDuplicates: true,
+    select: { recipientId: true },
+  });
+  const delivered = created.map(({ recipientId }) => recipientId);
+  if (notice.repeat !== InboxRepeat.Reopen) {
+    return delivered;
+  }
+  const repeated = recipientIds.filter((id) => !delivered.includes(id));
+  const reopened = await tx.inboxItem.updateManyAndReturn({
+    where: {
+      recipientId: { in: repeated },
+      kind: notice.kind,
+      [INBOX_SOURCE[notice.kind]]: notice.sourceId,
+    },
+    data: { resolvedAt: null, createdAt: new Date(), actorId: notice.actorId },
+    select: { recipientId: true },
+  });
+  return [...delivered, ...reopened.map(({ recipientId }) => recipientId)];
+}

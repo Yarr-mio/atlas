@@ -11,6 +11,7 @@ import { EditorPending } from '@/features/planning-document/components/EditorPen
 import { ScreensViewTabs } from '@/features/planning-document/components/ScreensViewTabs';
 import { useDocumentReady } from '@/features/planning-document/hooks/use-document-ready';
 import { useFollowRequest } from '@/features/planning-document/hooks/use-follow-request';
+import { useVersionListRequest } from '@/features/planning-document/hooks/use-version-list-request';
 import { useLinkScopeValue } from '@/features/planning-document/hooks/use-link-scope-value';
 import { PLANNING_EDITORS } from '@/features/planning-document/lib/planning-editors';
 import {
@@ -47,6 +48,7 @@ export function PlanningDocumentPage({
   const version = useVersionStatus(documentId);
   const unsaved = useUnsavedEdits(doc, documentId);
   const versionDialogs = useVersionDialogs();
+  useVersionListRequest(versionDialogs.openList);
   const editor = PLANNING_EDITORS[kind];
   useEffect(() => editor?.preload(), [editor]);
   return (

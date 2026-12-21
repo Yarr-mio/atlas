@@ -18,6 +18,7 @@ export const SseEntity = z.enum([
   'version_approval',
   'planning_approver',
   'qa_case',
+  'inbox_item',
 ]);
 export type SseEntity = z.infer<typeof SseEntity>;
 

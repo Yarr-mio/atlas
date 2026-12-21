@@ -68,6 +68,11 @@ export function qaCaseChanged(
   };
 }
 
+/** 받은함 행이 생기거나 해결됨(알림 노트 4절). 본인만 받으므로 id는 받는 사람의 사용자 id다 */
+export function inboxItemChanged(recipientId: string, op: SseOp): Change {
+  return { entity: SseEntity.enum.inbox_item, op, id: recipientId };
+}
+
 /** 버전 승인 · 승인 취소(CD-32 · CD-33). 받는 쪽은 그 문서의 버전(목록 배지 · 머리 배지)을 무효화한다 */
 export function versionApprovalChanged(
   projectId: string,

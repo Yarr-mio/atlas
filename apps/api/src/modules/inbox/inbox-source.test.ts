@@ -1,0 +1,24 @@
+import { InboxKind } from '@polaris/schema';
+import { describe, expect, it } from 'vitest';
+import { INBOX_SOURCE, inboxSourceData } from '@/modules/inbox/inbox-source.ts';
+
+const SOURCE_ID = '0193f6b0-0000-7000-8000-000000000001';
+
+describe('kind ↔ 원천 칸 (알림 노트 5절)', () => {
+  it('승인 · 승인 취소는 version_approval을 가리킨다', () => {
+    expect(INBOX_SOURCE[InboxKind.enum.version_approved]).toBe(
+      'versionApprovalId',
+    );
+    expect(INBOX_SOURCE[InboxKind.enum.version_approval_revoked]).toBe(
+      'versionApprovalId',
+    );
+  });
+
+  it('쓰기 입력은 kind의 원천 칸 하나만 채운다', () => {
+    for (const kind of InboxKind.options) {
+      expect(inboxSourceData(kind, SOURCE_ID)).toEqual({
+        [INBOX_SOURCE[kind]]: SOURCE_ID,
+      });
+    }
+  });
+});
