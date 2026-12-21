@@ -177,7 +177,10 @@ describe('개발 문서 트리', () => {
       .element(screen.getByLabelText('문서 경로'))
       .toHaveTextContent('공통 / API 명세');
     await expect
-      .element(screen.getByRole('complementary', { name: '속성' }))
+      .element(screen.getByRole('tabpanel', { name: '속성' }))
       .toBeVisible();
+    await expect
+      .element(screen.getByRole('button', { name: 'Markdown 내보내기' }))
+      .not.toBeInTheDocument();
   });
 });

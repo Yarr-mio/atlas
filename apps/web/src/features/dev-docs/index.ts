@@ -18,8 +18,8 @@ export {
   devDocsLink,
   newDevDocLink,
 } from '@/features/dev-docs/lib/links';
+export type { DevDocsParams } from '@/features/dev-docs/lib/links';
 export {
   type DevDocSearch,
-  type DevDocsParams,
   parseDevDocSearch,
-} from '@/features/dev-docs/lib/links';
+} from '@/features/dev-docs/lib/doc-search';

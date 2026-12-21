@@ -2,6 +2,7 @@ export {
   MarkdownEditor,
   type MarkdownEditorProps,
 } from '@/editors/markdown/components/MarkdownEditor';
+export type { WikilinkSource } from '@/editors/markdown/wikilinks';
 export {
   MissingSectionsWarning,
   type MissingSectionsWarningProps,

@@ -1,4 +1,4 @@
-import { Layers, Plus } from 'lucide-react';
+import { FileCode2, Layers, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { PLANNING_KIND_ICON } from '@/features/app-shell';
 import type {
@@ -12,7 +12,12 @@ const COMMAND_ICON: Readonly<Record<PaletteCommand, ReactNode>> = {
 };
 
 export function EntryIconView({ icon }: { icon: EntryIcon }) {
-  return 'planning' in icon
-    ? PLANNING_KIND_ICON[icon.planning]
-    : COMMAND_ICON[icon.command];
+  if ('planning' in icon) {
+    return PLANNING_KIND_ICON[icon.planning];
+  }
+  return 'command' in icon ? (
+    COMMAND_ICON[icon.command]
+  ) : (
+    <FileCode2 aria-hidden />
+  );
 }

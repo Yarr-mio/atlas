@@ -6,6 +6,10 @@ import type * as Y from 'yjs';
 import { compositionHold } from '@/editors/markdown/lib/composition-hold';
 import { livePreview } from '@/editors/markdown/lib/live-preview';
 import { markdownSync } from '@/editors/markdown/lib/markdown-sync';
+import {
+  wikilinks,
+  type WikilinkSourceBox,
+} from '@/editors/markdown/wikilinks';
 import type { RemoteHold } from '@/shared/collab';
 import type { UndoOrigin } from '@/shared/undo';
 
@@ -15,6 +19,8 @@ export interface MarkdownEditorSetup {
   remoteHold: RemoteHold;
   label: string;
   readOnly: boolean;
+  /** 위키링크 대상 · 동작(D-5). 비어 있으면 모양만 입힌다 */
+  wikilinkBox: WikilinkSourceBox;
 }
 
 /**
@@ -27,6 +33,7 @@ export function markdownExtensions({
   remoteHold,
   label,
   readOnly,
+  wikilinkBox,
 }: MarkdownEditorSetup): Extension[] {
   return [
     markdown({ base: markdownLanguage }),
@@ -38,5 +45,6 @@ export function markdownExtensions({
     livePreview,
     markdownSync(text, undoOrigin),
     compositionHold(remoteHold),
+    wikilinks(wikilinkBox),
   ];
 }

@@ -130,9 +130,9 @@ describe('⌘K 검색 (IA-6 · P-8)', () => {
     ]);
 
     const mine = await f.result(otherTeam, { q: '비밀', project: 'ATLAS' });
-    expect(mine.current.map((hit) => hit.documentId)).toEqual([
-      outside.documents.flow,
-    ]);
+    expect(
+      mine.current.map((hit) => ('documentId' in hit ? hit.documentId : null)),
+    ).toEqual([outside.documents.flow]);
     expect(mine.others).toEqual([]);
 
     const res = await f.search(team, { q: '비밀' }, otherTeam.cookie);

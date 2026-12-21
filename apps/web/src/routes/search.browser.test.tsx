@@ -72,17 +72,24 @@ const FOUND: SearchResult = {
 };
 const EMPTY: SearchResult = { current: [], others: [] };
 
+const SERVER_ERROR = 500;
+const DEV_DOC = '00000000-0000-4000-8000-000000000003';
+
 let result: SearchResult;
+let failing: boolean;
 let calls: ApiCall[];
 
 beforeEach(() => {
   collab.synced = false;
   collab.denied = null;
   result = FOUND;
+  failing = false;
   const projects = readProjects(fakeProjects());
   calls = stubShellApi(OWNER_SHELL, (call) =>
     call.path.startsWith('/workspaces/polaris/search')
-      ? { body: result }
+      ? failing
+        ? { status: SERVER_ERROR, body: { code: 'internal' } }
+        : { body: result }
       : projects(call),
   );
 });
@@ -204,6 +211,58 @@ describe('⌘K 검색 (B02 ~ B04)', () => {
       .toHaveAttribute('aria-selected', 'true');
     await userEvent.keyboard('{Enter}');
     await expect.element(palette).not.toBeInTheDocument();
+  });
+
+  it('개발 문서 결과는 제목 · 파일명으로 보이고, 고르면 그 개발 문서로 간다', async () => {
+    result = {
+      current: [
+        {
+          type: 'dev_doc',
+          project: atlas,
+          devDocId: DEV_DOC,
+          title: '결제 재시도 계획',
+          fileName: '2026-12-22-결제-재시도-계획',
+        },
+      ],
+      others: [],
+    };
+    const { screen, router } = await renderAt(START);
+    await userEvent.keyboard(SHORTCUT);
+    const palette = screen.getByRole('dialog', { name: 'Atlas에서 검색' });
+    await palette.getByRole('combobox').fill('결제');
+    const hit = palette.getByRole('option', { name: /결제 재시도 계획/ });
+    await expect.element(hit).toBeVisible();
+    expect(hit.element().textContent).toContain('2026-12-22-결제-재시도-계획');
+    expect(hit.element().textContent).toContain('개발 문서');
+    await userEvent.keyboard('{Enter}');
+    await expect.element(palette).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(
+      `/w/polaris/p/ATLAS/docs/${DEV_DOC}`,
+    );
+  });
+
+  it('검색이 실패하면 앞 결과를 비우고 오류 안내를 보이며, Enter는 막히지 않는다(W08 결정 7)', async () => {
+    const { screen, router } = await renderAt(START);
+    await userEvent.keyboard(SHORTCUT);
+    const palette = screen.getByRole('dialog', { name: 'Atlas에서 검색' });
+    const input = palette.getByRole('combobox');
+    await input.fill('재연결');
+    await expect
+      .element(palette.getByRole('option', { name: /채팅 재연결/ }))
+      .toBeVisible();
+
+    failing = true;
+    await input.fill('프로젝트');
+    await expect.element(palette.getByRole('alert')).toBeVisible();
+    await expect
+      .element(palette.getByRole('option', { name: /채팅 재연결/ }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(palette.getByRole('option', { name: /프로젝트 이동/ }))
+      .toHaveAttribute('aria-selected', 'true');
+    await userEvent.keyboard('{Enter}');
+    await expect.element(palette).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/w/polaris/projects');
   });
 
   it('기획 문서를 열면 최근 연 문서에 남는다', async () => {

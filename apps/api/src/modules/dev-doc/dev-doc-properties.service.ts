@@ -38,7 +38,7 @@ const PROPERTIES_INCLUDE = {
 
 type PropertiesRow = NonNullable<Awaited<ReturnType<typeof findRow>>>;
 
-function findRow(
+export function findRow(
   tenant: Pick<TenantClient, 'devDoc'>,
   projectId: string,
   devDocId: string,
@@ -49,7 +49,7 @@ function findRow(
   });
 }
 
-function toProperties(row: PropertiesRow): DevDocProperties {
+export function toProperties(row: PropertiesRow): DevDocProperties {
   const free = DevDocFreeProperties.parse(row.properties ?? {});
   const branch = row.branch ? toDevBranch(row.branch) : null;
   return {

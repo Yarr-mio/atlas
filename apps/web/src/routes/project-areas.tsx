@@ -153,12 +153,14 @@ export const newDevDocRoute = createRoute({
 
 function DevDocRoute() {
   const { ws, projectKey, devDocId } = devDocRoute.useParams();
+  const search = devDocRoute.useSearch();
   return (
     <DevDocPage
       key={devDocId}
       ws={ws}
       projectKey={projectKey}
       devDocId={devDocId}
+      search={search}
     />
   );
 }

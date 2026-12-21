@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useProjects } from '@/features/project';
 import { useSearchResults } from '@/features/search/hooks/use-search-results';
 import {
+  failedSections,
   hasSearchHits,
   idleSections,
   type PaletteSection,
@@ -18,6 +19,8 @@ export interface PaletteView {
   noResults: boolean;
   /** 보이는 줄이 아직 지금 검색어의 결과가 아니라 Enter로 열지 않는다 */
   pending: boolean;
+  /** 검색 요청이 실패했다. 결과 대신 오류 안내 + 이름이 맞는 명령만 보인다 */
+  failed: boolean;
 }
 
 /** 이 팀에 지금 있는 프로젝트 키. 목록을 받기 전에는 비어 있다(지운 프로젝트의 최근 문서가 잠깐 보이지 않게) */
@@ -34,20 +37,30 @@ export function usePaletteSections(
 ): PaletteView {
   const [recent] = useState(readRecentDocuments);
   const liveProjectKeys = useLiveProjectKeys(ws);
-  const { data, pending } = useSearchResults(ws, projectKey, query);
+  const { data, pending, failed } = useSearchResults(ws, projectKey, query);
   if (query.trim() === '') {
     return {
       sections: idleSections(ws, recentInTeam(recent, ws, liveProjectKeys)),
       noResults: false,
       pending: false,
+      failed: false,
+    };
+  }
+  if (failed) {
+    return {
+      sections: failedSections(ws, query),
+      noResults: false,
+      pending: false,
+      failed: true,
     };
   }
   if (!data) {
-    return { sections: [], noResults: false, pending: true };
+    return { sections: [], noResults: false, pending: true, failed: false };
   }
   return {
     sections: resultSections(ws, projectKey, query, data),
     noResults: !pending && !hasSearchHits(data),
     pending,
+    failed: false,
   };
 }

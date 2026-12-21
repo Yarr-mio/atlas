@@ -264,7 +264,7 @@ describe('개발 문서 댓글 (W11-07 I01)', () => {
       `${DOCS_PATH}/${docs.common[0]?.id ?? ''}`,
     );
     await expect
-      .element(screen.getByRole('complementary', { name: '속성' }))
+      .element(screen.getByRole('tabpanel', { name: '속성' }))
       .toBeVisible();
     await expect
       .element(screen.getByRole('tab', { name: '속성' }))
@@ -272,5 +272,24 @@ describe('개발 문서 댓글 (W11-07 I01)', () => {
     await expect
       .element(screen.getByRole('tab', { name: '댓글' }))
       .not.toBeInTheDocument();
+  });
+
+  it('패널 탭은 속성 · 댓글 · 이력이고, 백링크 · PR 절은 속성 탭 안에 남는다(W11-05 · W11-06)', async () => {
+    const { screen } = await openDoc();
+    const tabs = screen
+      .getByRole('tablist', { name: '문서 패널' })
+      .getByRole('tab');
+    expect(tabs.elements().map((tab) => tab.textContent)).toEqual([
+      '속성',
+      '댓글',
+      '이력',
+    ]);
+    const properties = screen.getByRole('tabpanel', { name: '속성' });
+    await expect
+      .element(properties.getByRole('heading', { name: '백링크' }))
+      .toBeVisible();
+    await expect
+      .element(properties.getByRole('heading', { name: 'PR · 이슈' }))
+      .toBeVisible();
   });
 });

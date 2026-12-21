@@ -10,6 +10,11 @@ export interface ContentReplacement {
   target: StoreTarget;
   userId: string;
   write: (doc: Y.Doc) => void;
+  /**
+   * 열린 편집 세션의 실행 취소 스택을 그대로 둔다. 서버가 일부만 고칠 때(이름 변경 링크 수정) 쓴다.
+   * 기본은 비운다(복원처럼 내용을 갈아 끼울 때)
+   */
+  keepUndo?: boolean;
 }
 
 export type ContentReplacer = (

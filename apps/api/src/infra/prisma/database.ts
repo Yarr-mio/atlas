@@ -4,6 +4,11 @@ import {
   type AnchorSearchRow,
   searchAnchors,
 } from '@/infra/prisma/anchor-search.ts';
+import {
+  type DevDocSearchInput,
+  type DevDocSearchRow,
+  searchDevDocs,
+} from '@/infra/prisma/dev-doc-search.ts';
 import type { PrismaClient } from '@/infra/prisma/generated/client.ts';
 import { WorkspaceRole } from '@/infra/prisma/generated/enums.ts';
 import { PrismaService } from '@/infra/prisma/prisma.service.ts';
@@ -166,5 +171,10 @@ export class Database {
   /** ⌘K 항목 검색(P-8). 원시 SQL이 workspace_id 조건을 직접 건다 */
   async searchAnchors(input: AnchorSearchInput): Promise<AnchorSearchRow[]> {
     return searchAnchors(this.prisma, input);
+  }
+
+  /** ⌘K 개발 문서 검색(W11-06). 원시 SQL이 workspace_id 조건을 직접 건다 */
+  async searchDevDocs(input: DevDocSearchInput): Promise<DevDocSearchRow[]> {
+    return searchDevDocs(this.prisma, input);
   }
 }

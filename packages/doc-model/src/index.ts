@@ -289,4 +289,4 @@ export {
 export { roundScreenValue, type ScreenPoint } from './screens-structure.ts';
 export * from './screens-spec-exports.ts';
 export * from './qa-tc-exports.ts';
-export * from './markdown.ts';
+export * from './dev-doc-exports.ts';

@@ -8,6 +8,7 @@ import { DocumentChangeSummary } from '@polaris/schema';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
+import { RealtimeBus } from '@/infra/realtime/index.ts';
 import { SessionService } from '@/modules/auth/session.service.ts';
 import type { StoreTarget } from '@/modules/document/collab-context.ts';
 import type { DocumentStoreStep } from '@/modules/document/document-store-steps.ts';
@@ -94,7 +95,7 @@ function storeWith(
 ) {
   return new DocumentStoreService(
     testDb.db,
-    { projection, history: [new HistoryStep(judge)] },
+    { projection, history: [new HistoryStep(judge, new RealtimeBus())] },
     authors,
   );
 }

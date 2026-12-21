@@ -1,0 +1,12 @@
+/* 위키링크(D-5): 살아 있는 링크는 강조색, 끊긴 링크는 위험색 점선 */
+
+.markdown-editor .cm-md-wikilink {
+  color: var(--color-text-accent);
+  cursor: pointer;
+}
+
+.markdown-editor .cm-md-wikilink-broken {
+  color: var(--color-text-danger);
+  text-decoration: underline dashed;
+  cursor: text;
+}

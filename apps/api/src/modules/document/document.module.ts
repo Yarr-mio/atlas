@@ -12,6 +12,7 @@ import { LiveDocuments } from '@/modules/document/live-documents.ts';
 import { HistoryModule } from '@/modules/history/history.module.ts';
 import { HistoryStep } from '@/modules/history/history.step.ts';
 import { ProjectionModule } from '@/modules/projection/projection.module.ts';
+import { DevDocLinkStep } from '@/modules/projection/dev-doc-link.step.ts';
 import { ProjectionStep } from '@/modules/projection/projection.step.ts';
 
 @Module({
@@ -26,12 +27,13 @@ import { ProjectionStep } from '@/modules/projection/projection.step.ts';
       provide: DOCUMENT_STORE_STEPS,
       useFactory: (
         projection: ProjectionStep,
+        devDocLinks: DevDocLinkStep,
         history: HistoryStep,
       ): DocumentStoreSteps => ({
-        projection: [projection],
+        projection: [projection, devDocLinks],
         history: [history],
       }),
-      inject: [ProjectionStep, HistoryStep],
+      inject: [ProjectionStep, DevDocLinkStep, HistoryStep],
     },
   ],
   exports: [

@@ -3,6 +3,7 @@ import {
   AnchorKind,
   DevBranchStatus,
   DevDocCategory,
+  DevDocExternalLinkKind,
   DevDocKind,
   DocumentVariant,
   LinkKind,
@@ -16,6 +17,7 @@ import {
   AnchorKind as AnchorKindEnum,
   DevBranchStatus as DevBranchStatusEnum,
   DevDocCategory as DevDocCategoryEnum,
+  DevDocExternalLinkKind as DevDocExternalLinkKindEnum,
   DevDocKind as DevDocKindEnum,
   DocumentType,
   DocumentVariant as DocumentVariantEnum,
@@ -49,6 +51,9 @@ describe('Prisma enum ↔ 공유 상수 (ERD E-6)', () => {
     expect(Object.values(DevDocKindEnum)).toEqual(DevDocKind.options);
     expect(Object.values(DevDocCategoryEnum)).toEqual(DevDocCategory.options);
     expect(Object.values(DocumentVariantEnum)).toEqual(DocumentVariant.options);
+    expect(Object.values(DevDocExternalLinkKindEnum)).toEqual(
+      DevDocExternalLinkKind.options,
+    );
   });
 
   it('AnchorKind · LinkKind · LinkOrigin = schema', () => {

@@ -1,10 +1,13 @@
 import {
+  AddDevDocExternalLinkInput,
   CreateCommonDevDocInput,
   CreateDevBranchInput,
   CreateDevDocInput,
+  DevDocExternalLinkParam,
   DevBranchAssigneeParam,
   DevBranchParam,
   DevDocAssigneeParam,
+  DevDocExportQuery,
   DevDocFilter,
   DevDocParam,
   ProjectParam,
@@ -18,6 +21,12 @@ export class DevDocProjectParamDto extends createZodDto(ProjectParam) {}
 export class DevDocParamDto extends createZodDto(DevDocParam) {}
 export class CreateDevBranchDto extends createZodDto(CreateDevBranchInput) {}
 export class CreateDevDocDto extends createZodDto(CreateDevDocInput) {}
+export class DevDocExternalLinkParamDto extends createZodDto(
+  DevDocExternalLinkParam,
+) {}
+export class AddDevDocExternalLinkDto extends createZodDto(
+  AddDevDocExternalLinkInput,
+) {}
 export class CreateCommonDevDocDto extends createZodDto(
   CreateCommonDevDocInput,
 ) {}
@@ -32,3 +41,4 @@ export class UpdateDevDocPropertiesDto extends createZodDto(
   UpdateDevDocPropertiesInput,
 ) {}
 export class DevDocFilterDto extends createZodDto(DevDocFilter) {}
+export class DevDocExportQueryDto extends createZodDto(DevDocExportQuery) {}

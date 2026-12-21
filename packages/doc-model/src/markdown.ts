@@ -5,12 +5,18 @@ import {
 } from '@polaris/schema';
 import * as Y from 'yjs';
 
+export {
+  diffMarkdownSections,
+  type MarkdownSection,
+  markdownSections,
+} from './markdown-sections.ts';
+
 /** Markdown 개발 문서 한 버전의 본문(D-1): Y.Doc 하나에 Y.Text 하나, frontmatter 없는 Markdown 원문 */
 export const MARKDOWN_SHARE = 'markdown';
 
 const H2_PATTERN = /^##[ \t]+(.+?)[ \t]*#*[ \t]*$/;
+const HEADING_PATTERN = /^#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$/;
 const FENCE_PATTERN = /^[ \t]{0,3}(`{3,}|~{3,})/;
-const LINE_BREAK = /\r?\n/;
 
 export function markdownTextOf(doc: Y.Doc): Y.Text {
   return doc.getText(MARKDOWN_SHARE);
@@ -20,11 +26,18 @@ export function selectMarkdown(doc: Y.Doc): string {
   return markdownTextOf(doc).toJSON();
 }
 
-/** 코드 블록 밖의 H2 제목들 */
-export function markdownH2Titles(markdown: string): string[] {
-  const titles: string[] = [];
+interface HeadingLine {
+  title: string;
+  /** 그 줄의 시작 위치 */
+  offset: number;
+}
+
+/** 코드 블록 밖에서 pattern에 맞는 제목 줄들 */
+function headingLines(markdown: string, pattern: RegExp): HeadingLine[] {
+  const headings: HeadingLine[] = [];
   let fence: string | null = null;
-  for (const line of markdown.split(LINE_BREAK)) {
+  let offset = 0;
+  for (const line of markdown.split('\n')) {
     const marker = FENCE_PATTERN.exec(line)?.[1];
     if (marker !== undefined) {
       if (fence === null) {
@@ -32,14 +45,32 @@ export function markdownH2Titles(markdown: string): string[] {
       } else if (marker[0] === fence[0] && marker.length >= fence.length) {
         fence = null;
       }
-      continue;
+    } else {
+      const title = fence === null ? pattern.exec(line)?.[1] : undefined;
+      if (title !== undefined) {
+        headings.push({ title, offset });
+      }
     }
-    const title = fence === null ? H2_PATTERN.exec(line)?.[1] : undefined;
-    if (title !== undefined) {
-      titles.push(title);
-    }
+    offset += line.length + 1;
   }
-  return titles;
+  return headings;
+}
+
+/** 코드 블록 밖의 H2 제목들 */
+export function markdownH2Titles(markdown: string): string[] {
+  return headingLines(markdown, H2_PATTERN).map((heading) => heading.title);
+}
+
+/** `[[문서#제목]]`의 제목(아무 수준)이 시작하는 위치. 없으면 null */
+export function markdownHeadingOffset(
+  markdown: string,
+  title: string,
+): number | null {
+  return (
+    headingLines(markdown, HEADING_PATTERN).find(
+      (heading) => heading.title === title,
+    )?.offset ?? null
+  );
 }
 
 /** 템플릿 필수 절 가운데 본문에 H2로 없는 것(D-4: 경고만 한다) */

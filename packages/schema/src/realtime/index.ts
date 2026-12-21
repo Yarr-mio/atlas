@@ -22,6 +22,7 @@ export const SseEntity = z.enum([
   'comment',
   'project_repository',
   'dev_doc',
+  'dev_doc_history',
 ]);
 export type SseEntity = z.infer<typeof SseEntity>;
 

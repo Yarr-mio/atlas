@@ -1,0 +1,131 @@
+import type * as Y from 'yjs';
+import { markdownTextOf } from './markdown.ts';
+
+/** Obsidian 호환 위키링크(D-5): `[[파일명]]` · `[[파일명|표시]]` · `[[파일명#제목]]`(· `[[파일명#제목|표시]]`) */
+export interface Wikilink {
+  /** `[[`부터 `]]`까지 원문 위치 */
+  readonly from: number;
+  readonly to: number;
+  /** 대상 파일명(고정 문서는 이름) */
+  readonly target: string;
+  /** 대상 파일명 원문 위치 */
+  readonly targetFrom: number;
+  readonly heading: string | null;
+  readonly alias: string | null;
+}
+
+export interface TextEdit {
+  readonly from: number;
+  readonly to: number;
+  readonly insert: string;
+}
+
+const WIKILINK = /\[\[([^\]\n]+?)\]\]/g;
+const FENCE = /^[ \t]{0,3}(`{3,}|~{3,})/;
+const INLINE_CODE = /(`+)[^`\n]*?\1/g;
+const HTML_COMMENT = /<!--[\s\S]*?-->/g;
+const NOT_LINE_BREAK = /[^\n]/g;
+const ALIAS_MARK = '|';
+const HEADING_MARK = '#';
+const LINK_OPEN = 2;
+const NO_INDEX = -1;
+
+function emptyOrNull(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed === '' ? null : trimmed;
+}
+
+const blank = (text: string): string => text.replace(NOT_LINE_BREAK, ' ');
+
+/** 코드 블록 · 인라인 코드 · HTML 주석(템플릿 가이드)을 같은 길이의 공백으로 가린다(위치는 그대로) */
+function maskCode(markdown: string): string {
+  let fence: string | null = null;
+  return markdown
+    .replace(HTML_COMMENT, blank)
+    .split('\n')
+    .map((line) => {
+      const marker = FENCE.exec(line)?.[1];
+      if (marker !== undefined) {
+        if (fence === null) {
+          fence = marker;
+        } else if (marker[0] === fence[0] && marker.length >= fence.length) {
+          fence = null;
+        }
+        return ' '.repeat(line.length);
+      }
+      return fence === null
+        ? line.replace(INLINE_CODE, (code) => ' '.repeat(code.length))
+        : ' '.repeat(line.length);
+    })
+    .join('\n');
+}
+
+function wikilinkAt(match: RegExpExecArray): Wikilink | null {
+  const inner = match[1]!;
+  const aliasAt = inner.indexOf(ALIAS_MARK);
+  const reference = aliasAt === NO_INDEX ? inner : inner.slice(0, aliasAt);
+  const headingAt = reference.indexOf(HEADING_MARK);
+  const rawTarget =
+    headingAt === NO_INDEX ? reference : reference.slice(0, headingAt);
+  const target = rawTarget.trim();
+  if (target === '') {
+    return null;
+  }
+  return {
+    from: match.index,
+    to: match.index + match[0].length,
+    target,
+    targetFrom:
+      match.index + LINK_OPEN + rawTarget.length - rawTarget.trimStart().length,
+    heading:
+      headingAt === NO_INDEX
+        ? null
+        : emptyOrNull(reference.slice(headingAt + 1)),
+    alias: aliasAt === NO_INDEX ? null : emptyOrNull(inner.slice(aliasAt + 1)),
+  };
+}
+
+/** 코드 밖의 위키링크들(원문 순서) */
+export function parseWikilinks(markdown: string): Wikilink[] {
+  const links: Wikilink[] = [];
+  for (const match of maskCode(markdown).matchAll(WIKILINK)) {
+    const link = wikilinkAt(match);
+    if (link !== null) {
+      links.push(link);
+    }
+  }
+  return links;
+}
+
+/** 대상 이름이 from인 링크의 파일명 부분만 to로 바꾸는 편집(앞에서 뒤 순서) */
+export function wikilinkRenameEdits(
+  markdown: string,
+  from: string,
+  to: string,
+): TextEdit[] {
+  return parseWikilinks(markdown)
+    .filter((link) => link.target === from)
+    .map((link) => ({
+      from: link.targetFrom,
+      to: link.targetFrom + link.target.length,
+      insert: to,
+    }));
+}
+
+/** 문서 이름이 바뀌면 본문(Y.Text)의 링크를 고친다(D-5). 바꾼 링크 수 */
+export function renameWikilinks(
+  doc: Y.Doc,
+  from: string,
+  to: string,
+  origin?: unknown,
+): number {
+  const text = markdownTextOf(doc);
+  const edits = wikilinkRenameEdits(text.toJSON(), from, to);
+  doc.transact(() => {
+    for (const edit of [...edits].reverse()) {
+      text.delete(edit.from, edit.to - edit.from);
+      text.insert(edit.from, edit.insert);
+    }
+  }, origin);
+  return edits.length;
+}
