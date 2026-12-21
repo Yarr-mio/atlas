@@ -12,6 +12,7 @@ export * from './planning-content.ts';
 export * from './policy.ts';
 export * from './prd.ts';
 export * from './prd-table.ts';
+export * from './planning-approver.ts';
 export * from './project.ts';
 export * from './qa.ts';
 export * from './screen-spec.ts';

@@ -20,6 +20,8 @@ const AUDIENCE: Record<SseEntity, Audience> = {
   [SseEntity.enum.projection]: Audience.Team,
   [SseEntity.enum.trash]: Audience.Team,
   [SseEntity.enum.document_version]: Audience.Team,
+  [SseEntity.enum.version_approval]: Audience.Team,
+  [SseEntity.enum.planning_approver]: Audience.Team,
   [SseEntity.enum.qa_case]: Audience.Team,
 };
 

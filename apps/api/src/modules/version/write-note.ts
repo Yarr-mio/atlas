@@ -2,11 +2,9 @@ import {
   compareVersionLabels,
   type UpdateVersionNoteInput,
 } from '@polaris/schema';
-import { notFoundError } from '@/common/errors/app-error.ts';
 import type { StoreTx } from '@/modules/document/document-store-steps.ts';
 import { checkNotes } from '@/modules/version/tag-rules.ts';
-
-const VERSION_NOT_FOUND = '버전을 찾을 수 없습니다.';
+import { versionNotFound } from '@/modules/version/version-lookup.ts';
 
 export interface NoteTarget {
   documentId: string;
@@ -29,7 +27,7 @@ export async function writeNote(
   });
   const version = versions.find(({ id }) => id === versionId);
   if (!version) {
-    throw notFoundError(VERSION_NOT_FOUND);
+    throw versionNotFound();
   }
   const firstTag = versions.every(
     ({ label }) => compareVersionLabels(label, version.label) >= 0,

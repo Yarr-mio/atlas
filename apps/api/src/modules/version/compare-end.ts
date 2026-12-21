@@ -6,11 +6,9 @@ import {
   type VersionCompareEnd,
   type VersionSide,
 } from '@polaris/schema';
-import { notFoundError } from '@/common/errors/app-error.ts';
 import type { TenantClient } from '@/infra/prisma/index.ts';
 import { stateContent } from '@/modules/version/state-content.ts';
-
-const VERSION_NOT_FOUND = '버전을 찾을 수 없습니다.';
+import { findDocumentVersion } from '@/modules/version/version-lookup.ts';
 
 const EMPTY_CONTENT: DocumentContent = {
   meta: { schemaVersion: DOC_SCHEMA_VERSION },
@@ -47,13 +45,11 @@ async function tagEnd(
   document: CompareDocument,
   versionId: string,
 ): Promise<CompareEnd> {
-  const version = await tenant.documentVersion.findFirst({
-    where: { id: versionId, documentId: document.id },
-    select: { id: true, label: true, state: true },
+  const version = await findDocumentVersion(tenant, document.id, versionId, {
+    id: true,
+    label: true,
+    state: true,
   });
-  if (!version) {
-    throw notFoundError(VERSION_NOT_FOUND);
-  }
   return {
     end: { versionId: version.id, label: version.label },
     content: stateContent(version.state, document.type),

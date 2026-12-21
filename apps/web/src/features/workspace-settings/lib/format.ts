@@ -21,7 +21,7 @@ export function auditTime(at: string): string {
   return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-const AUDIT_ACTION_LABEL: Record<string, string> = {
+const AUDIT_ACTION_LABEL: Readonly<Record<AuditAction, string>> = {
   [AuditAction.MemberRoleChange]: '팀 역할 변경',
   [AuditAction.MemberRemove]: '멤버 내보내기',
   [AuditAction.InviteCreate]: '이메일 초대',
@@ -36,11 +36,18 @@ const AUDIT_ACTION_LABEL: Record<string, string> = {
   [AuditAction.TrashPurge]: '영구 삭제',
   [AuditAction.TrashExpire]: '30일 지나 자동 삭제',
   [AuditAction.VersionRestore]: '버전 복원',
+  [AuditAction.PlanningApproverAdd]: '기획 문서 승인자 추가',
+  [AuditAction.PlanningApproverRemove]: '기획 문서 승인자 빼기',
+  [AuditAction.VersionApprove]: '버전 승인',
+  [AuditAction.VersionApprovalRevoke]: '버전 승인 취소',
 };
+
+const isAuditAction = (action: string): action is AuditAction =>
+  Object.hasOwn(AUDIT_ACTION_LABEL, action);
 
 /** 모르는 동작(뒤 웨이브에서 늘어남)은 코드 그대로 */
 export function auditActionLabel(action: string): string {
-  return AUDIT_ACTION_LABEL[action] ?? action;
+  return isAuditAction(action) ? AUDIT_ACTION_LABEL[action] : action;
 }
 
 /** 팀 이름 → 주소 제안. 영문 · 숫자만 남기고, 남는 게 없으면 빈 값 */

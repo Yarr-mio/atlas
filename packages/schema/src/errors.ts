@@ -22,6 +22,7 @@ export const ErrorCode = {
   InviteExpired: 'invite.expired',
   InviteEmailMismatch: 'invite.email_mismatch',
   ProjectKeyTaken: 'project.key_taken',
+  ProjectApproverNotMember: 'project.approver_not_member',
   TrashKindUnsupported: 'trash.kind_unsupported',
   AssetTooLarge: 'asset.too_large',
   AssetTypeUnsupported: 'asset.type_unsupported',
@@ -32,6 +33,8 @@ export const ErrorCode = {
   VersionNothingSaved: 'version.nothing_saved',
   QaAssigneeNotMember: 'qa.assignee_not_member',
   VersionRestoreRejected: 'version.restore_rejected',
+  VersionAlreadyApproved: 'version.already_approved',
+  VersionNotApproved: 'version.not_approved',
   TenantWorkspaceMismatch: 'tenant.workspace_mismatch',
   ServerInternal: 'server.internal',
 } as const;

@@ -1,5 +1,5 @@
 import { addPrdRow, ensureSchemaVersion } from '@polaris/doc-model';
-import type { VersionStatus } from '@polaris/schema';
+import type { PlanningApprover, VersionStatus } from '@polaris/schema';
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
 import * as Y from 'yjs';
@@ -20,6 +20,7 @@ const KEY = 'VER';
 const SERVER = 'server';
 const CREATED = 201;
 const OK = 200;
+const NO_CONTENT = 204;
 export const USER_NAME = '민석';
 
 export interface VersionTeam {
@@ -34,6 +35,8 @@ export interface Problem {
   code: string;
   detail: string;
 }
+
+export type TeamRole = 'owner' | 'admin' | 'member';
 
 export interface VersionCall {
   body?: unknown;
@@ -99,6 +102,45 @@ export class VersionFixture {
     await this.auth.app.get(DocumentSeedService).seed(target, doc, SERVER);
     const cookie = cookieHeader({ [AuthCookie.Session]: token });
     return { ws, cookie, userId: user.id, target, doc };
+  }
+
+  /** owner의 팀에 사람을 한 명 더한다. 같은 문서를 다른 세션으로 부른다 */
+  async member(
+    owner: VersionTeam,
+    name: string,
+    role: TeamRole = 'member',
+  ): Promise<VersionTeam> {
+    const db = this.testDb.db;
+    const user = await db.global.user.create({
+      data: { email: `${randomUUID()}@example.com`, name },
+    });
+    await db.tenant(owner.target.workspaceId).workspaceMember.create({
+      data: { workspaceId: owner.target.workspaceId, userId: user.id, role },
+    });
+    const token = await this.auth.app.get(SessionService).create(user.id, null);
+    const cookie = cookieHeader({ [AuthCookie.Session]: token });
+    return { ...owner, cookie, userId: user.id };
+  }
+
+  /** 프로젝트 기획 문서 승인자 API(F08). userId가 있으면 그 사람 하나 */
+  approvers(caller: VersionTeam, userId?: string, method?: string) {
+    const path = userId === undefined ? '' : `/${userId}`;
+    return jsonRequest(
+      `${this.auth.baseUrl}/workspaces/${caller.ws}/projects/${KEY}/planning-approvers${path}`,
+      caller.cookie,
+      { method },
+    );
+  }
+
+  async approverList(caller: VersionTeam): Promise<PlanningApprover[]> {
+    const res = await this.approvers(caller);
+    expect(res.status).toBe(OK);
+    return ((await res.json()) as { items: PlanningApprover[] }).items;
+  }
+
+  async addApprover(caller: VersionTeam, approver: VersionTeam): Promise<void> {
+    const res = await this.approvers(caller, approver.userId, 'PUT');
+    expect(res.status).toBe(NO_CONTENT);
   }
 
   async save(owner: VersionTeam): Promise<void> {

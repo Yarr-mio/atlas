@@ -24,6 +24,7 @@ const LABELS = { older: '1.0.2', newer: '1.0.3' };
 const REASON = '출시 범위를 v1.0.2로 되돌림';
 const OK = 200;
 const STORE_TIMEOUT_MS = 20_000;
+const UNRESTORABLE = '이 버전은 지금 문서 구조로 복원할 수 없습니다.';
 
 /** 개발 문서 종류가 아직 없어(W11) 이 테스트가 개발 문서로 정한 문서 */
 const developmentDocs = new Set<string>();
@@ -118,6 +119,7 @@ describe('버전 복원 (W09-04 · CD-16 ~ CD-19)', () => {
       tagged: true,
       maxLabel: LABELS.newer,
       saved: true,
+      currentApproved: false,
     });
     expect(await savedJson(owner)).toEqual(await versionJson(owner, older.id));
     const items = await list(owner);
@@ -195,6 +197,49 @@ describe('버전 복원 (W09-04 · CD-16 ~ CD-19)', () => {
         currentLabel: LABELS.older,
         maxLabel: LABELS.newer,
       });
+    } finally {
+      client.close();
+    }
+  });
+
+  it('지금 문서 구조로 읽을 수 없는 버전은 열린 문서에 쓰기 전에 409로 막는다', async () => {
+    const { owner, older } = await changingAfterTwoTags();
+    await tenantOf(owner).documentVersion.update({
+      where: { id: older.id },
+      data: { state: new Uint8Array(Y.encodeStateAsUpdate(new Y.Doc())) },
+    });
+    const client = await connect(
+      fx.auth.baseUrl,
+      owner.target.documentId,
+      owner.cookie,
+    );
+    try {
+      const openBefore = toDocumentJson(client.doc);
+      const savedBefore = await savedJson(owner);
+
+      const problem = await rejected(await restore(owner, older.id), 409);
+
+      expect(problem).toMatchObject({
+        code: ErrorCode.VersionRestoreRejected,
+        detail: UNRESTORABLE,
+      });
+      expect(toDocumentJson(client.doc)).toEqual(openBefore);
+      expect(
+        client.stateless.filter(
+          (payload) =>
+            CollabSignal.parse(JSON.parse(payload)).type ===
+            CollabSignalType.enum.content_replaced,
+        ),
+      ).toEqual([]);
+      expect(await savedJson(owner)).toEqual(savedBefore);
+      expect(await fx.status(owner)).toMatchObject({
+        currentLabel: LABELS.newer,
+        changing: true,
+      });
+      const audits = await tenantOf(owner).auditLog.count({
+        where: { action: AuditAction.VersionRestore },
+      });
+      expect(audits).toBe(0);
     } finally {
       client.close();
     }

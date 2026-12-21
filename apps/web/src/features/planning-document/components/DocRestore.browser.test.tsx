@@ -86,6 +86,7 @@ function versionOf(label: string, current: boolean): VersionItem {
     changeReason: '가입 흐름 보완',
     noteEditedBy: null,
     noteEditedAt: null,
+    approval: null,
   };
 }
 

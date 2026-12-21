@@ -2,6 +2,7 @@ import { Settings } from 'lucide-react';
 import { AgentSection } from '@/features/project/components/AgentSection';
 import { BasicInfoSection } from '@/features/project/components/BasicInfoSection';
 import { DeleteProjectSection } from '@/features/project/components/DeleteProjectSection';
+import { PlanningApproversSection } from '@/features/project/components/PlanningApproversSection';
 import { useProject } from '@/features/project/hooks/use-projects';
 import { wsKeys } from '@/shared/query/keys';
 import { useInvalidate } from '@/shared/query/query-client';
@@ -42,7 +43,7 @@ function SettingsHeader({
   );
 }
 
-/** F08 프로젝트 설정 · 일반. GitHub · 브랜치 폴더 탭은 W11, 기획 문서 승인자는 W09-05 */
+/** F08 프로젝트 설정 · 일반. GitHub · 브랜치 폴더 탭은 W11 */
 export function ProjectSettingsPage({
   ws,
   projectKey,
@@ -71,6 +72,7 @@ export function ProjectSettingsPage({
               onSaved={reload}
             />
             <AgentSection ws={ws} project={project} onSaved={reload} />
+            <PlanningApproversSection ws={ws} project={project} />
             <DeleteProjectSection
               ws={ws}
               project={project}

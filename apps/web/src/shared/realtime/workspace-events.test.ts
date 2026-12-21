@@ -93,6 +93,11 @@ const EXPECTED: Record<SseEntity, QueryKey[]> = {
   ],
   trash: [['ws', WS, 'trash']],
   document_version: [['ws', WS, 'versions', DOC_ID]],
+  version_approval: [['ws', WS, 'versions', DOC_ID]],
+  planning_approver: [
+    ['ws', WS, 'projects'],
+    ['ws', WS, 'versions'],
+  ],
   qa_case: [['ws', WS, 'qa-cases', PROJECT_ID]],
 };
 

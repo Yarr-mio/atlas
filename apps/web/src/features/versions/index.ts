@@ -7,3 +7,4 @@ export {
   canTagNewVersion,
   versionLabelText,
 } from '@/features/versions/lib/version-display';
+export { ApprovalBadge } from '@/features/versions/components/ApprovalBadge';
