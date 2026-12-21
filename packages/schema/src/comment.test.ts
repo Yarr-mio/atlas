@@ -38,8 +38,7 @@ describe('멘션 파싱 (CM-3)', () => {
 });
 
 describe('해결 개수 (AC-PE-24)', () => {
-  const thread = (status: 'open' | 'resolved') =>
-    ({ status }) as CommentThread;
+  const thread = (status: 'open' | 'resolved') => ({ status }) as CommentThread;
 
   it('미해결만 센다', () => {
     expect(

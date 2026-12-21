@@ -45,7 +45,10 @@ const InboxDocument = {
   documentKind: PlanningKind,
 };
 
-export const InboxTargetType = { Version: 'version', Comment: 'comment' } as const;
+export const InboxTargetType = {
+  Version: 'version',
+  Comment: 'comment',
+} as const;
 
 /** 항목을 누르면 가는 곳(알림 노트 2절): 승인 → 그 문서의 버전 목록(C13), 멘션 → 그 대화의 댓글 창 */
 export const InboxTarget = z.discriminatedUnion('type', [
