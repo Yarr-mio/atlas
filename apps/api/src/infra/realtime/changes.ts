@@ -53,3 +53,17 @@ export function documentVersionTagged(
     docId: documentId,
   };
 }
+
+/** QA 건이 생기거나 바뀜. 받는 쪽은 그 프로젝트의 QA 목록 · 상세를 무효화한다 */
+export function qaCaseChanged(
+  projectId: string,
+  qaCaseId: string,
+  op: typeof SseOp.enum.created | typeof SseOp.enum.updated,
+): Change {
+  return {
+    entity: SseEntity.enum.qa_case,
+    op,
+    id: qaCaseId,
+    projectId,
+  };
+}

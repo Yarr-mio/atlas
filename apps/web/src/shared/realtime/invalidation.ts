@@ -40,4 +40,6 @@ export const INVALIDATION: Record<SseEntity, Invalidation> = {
   ],
   trash: (_event, ws) => [wsKeys.trash(ws)],
   document_version: ({ docId }, ws) => versionsOf(docId, ws),
+  qa_case: ({ projectId }, ws) =>
+    projectId === undefined ? [] : [wsKeys.qaCases(ws, projectId)],
 };

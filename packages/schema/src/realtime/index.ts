@@ -15,6 +15,7 @@ export const SseEntity = z.enum([
   'projection',
   'trash',
   'document_version',
+  'qa_case',
 ]);
 export type SseEntity = z.infer<typeof SseEntity>;
 

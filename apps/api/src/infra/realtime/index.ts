@@ -14,4 +14,5 @@ export {
   documentVersionTagged,
   documentVersionUpdated,
   projectionUpdated,
+  qaCaseChanged,
 } from '@/infra/realtime/changes.ts';
