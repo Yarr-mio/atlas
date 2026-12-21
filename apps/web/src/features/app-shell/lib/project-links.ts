@@ -21,8 +21,8 @@ const AREA_LINK: Record<AppArea, (params: ProjectParams) => LinkProps> = {
   planning: (params) => planningLink(params, DEFAULT_PLANNING_KIND),
   dev: (params) => ({ to: '/w/$ws/p/$projectKey/docs', params }),
   qa: (params) => ({
-    to: '/w/$ws/p/$projectKey/qa/$',
-    params: { ...params, _splat: '' },
+    to: '/w/$ws/p/$projectKey/qa',
+    params,
   }),
 };
 

@@ -9,5 +9,8 @@ coverage/
 !.env.example
 .vitest/
 
+# local agent memory
+atlas-commit-convention.md
+
 # Prisma 생성 코드 (pnpm install 때 prisma generate)
 apps/api/src/infra/prisma/generated/

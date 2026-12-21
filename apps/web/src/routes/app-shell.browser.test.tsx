@@ -58,14 +58,21 @@ describe('앱 틀', () => {
 
     await segment.getByRole('link', { name: 'QA' }).click();
     await expect
-      .element(screen.getByRole('heading', { name: '보류된 페이지' }))
+      .element(screen.getByRole('heading', { name: 'QA 건' }))
       .toBeVisible();
     await expect
-      .element(screen.getByRole('navigation', { name: '영역 목록' }))
-      .toBeEmptyDOMElement();
+      .element(screen.getByRole('navigation', { name: '경로' }))
+      .toHaveTextContent('/QA/QA 건');
+    await expect
+      .element(
+        screen
+          .getByRole('navigation', { name: '영역 목록' })
+          .getByRole('link', { name: 'QA 건' }),
+      )
+      .toBeVisible();
   });
 
-  it('QA 아래 모든 경로에 보류된 페이지 안내가 뜬다', async () => {
+  it('QA 아래 아직 없는 하위 경로에 보류된 페이지 안내가 뜬다', async () => {
     const { screen } = await renderAt(`${PROJECT_PATH}/qa/bugs/BUG-12`);
     await expect
       .element(screen.getByRole('heading', { name: '보류된 페이지' }))

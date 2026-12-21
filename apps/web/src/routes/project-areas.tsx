@@ -18,6 +18,7 @@ import {
   PlanningDocumentPage,
 } from '@/features/planning-document';
 import { ProjectSettingsPage, usePlanningDocument } from '@/features/project';
+import { parseQaListSearch, QA_LIST_NEW, QaListPage } from '@/features/qa';
 import { useRememberRecentDocument } from '@/features/search';
 import { TrashPage } from '@/features/trash';
 import { UnviewableDocument } from '@/features/unviewable-document';
@@ -91,11 +92,54 @@ export const devDocsRoute = createRoute({
   component: EmptyBody,
 });
 
-/** QA 화면 보류 중(IA-3): /qa 아래 모든 경로가 안내 하나 */
+/** QA 영역. 목록은 /qa, 나머지 하위 주소는 아직 보류 안내 */
 export const qaRoute = createRoute({
   getParentRoute: () => projectRoute,
-  path: 'qa/$',
+  path: 'qa',
   staticData: { area: 'qa', crumb: AREA_TITLE.qa },
+});
+
+function QaListRoute() {
+  const { ws, projectKey } = qaIndexRoute.useParams();
+  const { new: createOpen } = qaIndexRoute.useSearch();
+  const navigate = useNavigate();
+  return (
+    <QaListPage
+      ws={ws}
+      projectKey={projectKey}
+      teamName={useTeamName(ws)}
+      createOpen={createOpen === QA_LIST_NEW}
+      onCreateOpen={() => {
+        void navigate({
+          to: '/w/$ws/p/$projectKey/qa',
+          params: { ws, projectKey },
+          search: { new: QA_LIST_NEW },
+        });
+      }}
+      onCreateClose={() => {
+        void navigate({
+          to: '/w/$ws/p/$projectKey/qa',
+          params: { ws, projectKey },
+          search: {},
+        });
+      }}
+    />
+  );
+}
+
+/** L01 */
+export const qaIndexRoute = createRoute({
+  getParentRoute: () => qaRoute,
+  path: '/',
+  staticData: { crumb: 'QA 건' },
+  validateSearch: parseQaListSearch,
+  component: QaListRoute,
+});
+
+/** 버그 리포트 등 아직 없는 QA 하위 화면 */
+export const qaHoldRoute = createRoute({
+  getParentRoute: () => qaRoute,
+  path: '$',
   component: OnHoldNotice,
 });
 

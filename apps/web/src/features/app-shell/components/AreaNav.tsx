@@ -6,6 +6,7 @@ import { PLANNING_KIND_ICON } from '@/features/app-shell/components/planning-kin
 import { planningLink } from '@/features/app-shell/lib/project-links';
 import type { ProjectParams } from '@/features/app-shell/lib/project-links';
 import { usePlanningDocuments } from '@/features/project';
+import { QaSidebar } from '@/features/qa';
 
 /** 프로젝트를 만들 때 생긴 기획 문서 다섯 개(명세 C-1 · C-2). 만들기 · 지우기 버튼은 없다 */
 function PlanningNav({ params }: { params: ProjectParams }) {
@@ -24,11 +25,11 @@ function PlanningNav({ params }: { params: ProjectParams }) {
   ));
 }
 
-/** 개발 목록은 웨이브 11, QA 목록은 보류(IA-3)라 지금은 비어 있다 */
+/** 개발 목록은 웨이브 11이라 지금은 비어 있다 */
 const AREA_LIST: Record<AppArea, (params: ProjectParams) => ReactNode> = {
   planning: (params) => <PlanningNav params={params} />,
   dev: () => null,
-  qa: () => null,
+  qa: (params) => <QaSidebar ws={params.ws} projectKey={params.projectKey} />,
 };
 
 export interface AreaNavProps {

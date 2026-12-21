@@ -7,4 +7,7 @@ export type {
   TeamSettingsSearch,
   TeamSettingsTab,
 } from '@/features/workspace-settings/lib/settings-search';
-export { useMembers } from '@/features/workspace-settings/api/queries';
+export {
+  useMembers,
+  useWorkspace,
+} from '@/features/workspace-settings/api/queries';
