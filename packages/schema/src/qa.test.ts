@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   CreateQaCaseInput,
+  QA_CASE_SEQ_MAX,
+  QaCaseSeq,
+  QaCaseSeqParam,
   QaCaseStatus,
   UpdateQaCaseInput,
   qaCaseKey,
@@ -57,5 +60,23 @@ describe('QaCaseStatus · qaCaseKey', () => {
 
   it('번호를 QA-n 표기로 만든다', () => {
     expect(qaCaseKey(3)).toBe('QA-3');
+  });
+});
+
+describe('QaCaseSeq', () => {
+  it('1과 상한은 받고, 0 · 소수 · 상한 초과는 거절한다', () => {
+    expect(QaCaseSeq.parse('1')).toBe(1);
+    expect(QaCaseSeq.parse(String(QA_CASE_SEQ_MAX))).toBe(QA_CASE_SEQ_MAX);
+    expect(QaCaseSeq.safeParse('0').success).toBe(false);
+    expect(QaCaseSeq.safeParse('1.5').success).toBe(false);
+    expect(QaCaseSeq.safeParse(String(QA_CASE_SEQ_MAX + 1)).success).toBe(
+      false,
+    );
+  });
+
+  it('경로 파라미터로 팀 · 프로젝트 · seq를 받는다', () => {
+    expect(
+      QaCaseSeqParam.parse({ ws: 'polaris', projectKey: 'ATLAS', seq: '3' }),
+    ).toEqual({ ws: 'polaris', projectKey: 'ATLAS', seq: 3 });
   });
 });
