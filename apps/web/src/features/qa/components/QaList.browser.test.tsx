@@ -1,7 +1,6 @@
 import type { Member, Project, QaCase } from '@polaris/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { QaListPage } from '@/features/qa/components/QaListPage';
-import { renderWithQuery } from '@/shared/testing/render-with-query';
+import { renderQaList } from '@/features/qa/testing/render-qa-list';
 import { fakeProjects } from '@/shared/testing/fake-projects';
 import {
   HttpMethod,
@@ -111,10 +110,6 @@ function stubList(stub: ListStub = {}) {
   });
 }
 
-function Page() {
-  return <QaListPage ws={WS} projectKey={KEY} teamName={TEAM_NAME} />;
-}
-
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -129,7 +124,11 @@ describe('L01 QA 건 목록', () => {
         qaCase(1, '끝난 건', 'done', SEOYEON),
       ],
     });
-    const screen = await renderWithQuery(<Page />);
+    const { screen } = await renderQaList({
+      ws: WS,
+      projectKey: KEY,
+      teamName: TEAM_NAME,
+    });
     await expect
       .element(screen.getByRole('heading', { name: 'QA 건' }))
       .toBeVisible();
@@ -147,7 +146,11 @@ describe('L01 QA 건 목록', () => {
         qaCase(1, '끝난 건', 'done', SEOYEON),
       ],
     });
-    const screen = await renderWithQuery(<Page />);
+    const { screen } = await renderQaList({
+      ws: WS,
+      projectKey: KEY,
+      teamName: TEAM_NAME,
+    });
     await expect
       .element(screen.getByRole('table', { name: 'QA 건' }))
       .toBeVisible();
@@ -168,13 +171,21 @@ describe('L01 QA 건 목록', () => {
 
   it('건이 없으면 빈 목록 안내를 보인다', async () => {
     stubList({ items: [] });
-    const screen = await renderWithQuery(<Page />);
+    const { screen } = await renderQaList({
+      ws: WS,
+      projectKey: KEY,
+      teamName: TEAM_NAME,
+    });
     await expect.element(screen.getByText('QA 건이 없습니다')).toBeVisible();
   });
 
   it('목록을 받는 동안 로딩을 보인다', async () => {
     stubList({ delayList: true });
-    const screen = await renderWithQuery(<Page />);
+    const { screen } = await renderQaList({
+      ws: WS,
+      projectKey: KEY,
+      teamName: TEAM_NAME,
+    });
     await expect
       .element(screen.getByLabelText('QA 건을 불러오는 중'))
       .toBeVisible();
@@ -182,18 +193,29 @@ describe('L01 QA 건 목록', () => {
 
   it('목록 오류는 서버 문구를 보인다', async () => {
     stubList({ listStatus: 500, listDetail: '목록을 읽지 못했습니다.' });
-    const screen = await renderWithQuery(<Page />);
+    const { screen } = await renderQaList({
+      ws: WS,
+      projectKey: KEY,
+      teamName: TEAM_NAME,
+    });
     await expect
       .element(screen.getByRole('alert'))
       .toHaveTextContent('목록을 읽지 못했습니다.');
   });
 
-  it('행은 링크가 아니다', async () => {
+  it('번호와 이름은 상세로 가는 링크다', async () => {
     stubList({
       items: [qaCase(1, '로그인 흐름', 'preparing', HANEUL)],
     });
-    const screen = await renderWithQuery(<Page />);
-    await expect.element(screen.getByText('로그인 흐름')).toBeVisible();
-    expect(screen.getByRole('link').all()).toHaveLength(0);
+    const { screen } = await renderQaList({
+      ws: WS,
+      projectKey: KEY,
+      teamName: TEAM_NAME,
+    });
+    const link = screen.getByRole('link', { name: 'QA-1 로그인 흐름' });
+    await expect.element(link).toBeVisible();
+    await expect
+      .element(link)
+      .toHaveAttribute('href', '/w/polaris/p/ATLAS/qa/QA-1');
   });
 });

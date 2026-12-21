@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { QaListPage } from '@/features/qa/components/QaListPage';
 import {
   ASSIGNEE_ERROR,
   HANEUL,
@@ -9,22 +8,26 @@ import {
   TEAM_NAME,
   WS,
 } from '@/features/qa/testing/qa-create-stub';
-import { renderWithQuery } from '@/shared/testing/render-with-query';
+import { renderQaList } from '@/features/qa/testing/render-qa-list';
 import { HttpMethod } from '@/shared/testing/stub-api';
 import { useViewport } from '@/shared/testing/viewport';
 
-function Page() {
-  return <QaListPage ws={WS} projectKey={KEY} teamName={TEAM_NAME} />;
+function openPage() {
+  return renderQaList({ ws: WS, projectKey: KEY, teamName: TEAM_NAME });
 }
 
-async function openDialog(screen: Awaited<ReturnType<typeof renderWithQuery>>) {
+async function openDialog(
+  screen: Awaited<ReturnType<typeof renderQaList>>['screen'],
+) {
   await screen.getByRole('button', { name: '새 QA 건' }).click();
   await expect
     .element(screen.getByRole('dialog', { name: '새 QA 건' }))
     .toBeVisible();
 }
 
-async function pickHaneul(screen: Awaited<ReturnType<typeof renderWithQuery>>) {
+async function pickHaneul(
+  screen: Awaited<ReturnType<typeof renderQaList>>['screen'],
+) {
   await screen.getByRole('button', { name: '담당자 추가' }).click();
   await screen.getByRole('option', { name: '하늘' }).click();
   await userEvent.keyboard('{Escape}');
@@ -39,7 +42,7 @@ describe('L02 새 QA 건', () => {
 
   it('이름과 담당자가 없으면 만들기가 꺼져 있다', async () => {
     stubCreate();
-    const screen = await renderWithQuery(<Page />);
+    const { screen } = await openPage();
     await openDialog(screen);
     await expect
       .element(screen.getByRole('button', { name: '만들기' }))
@@ -52,7 +55,7 @@ describe('L02 새 QA 건', () => {
 
   it('만들면 모달만 닫고 목록에 보인다', async () => {
     const { calls } = stubCreate();
-    const screen = await renderWithQuery(<Page />);
+    const { screen } = await openPage();
     await openDialog(screen);
     await screen.getByLabelText('이름').fill('로그인 흐름');
     await pickHaneul(screen);
@@ -71,7 +74,7 @@ describe('L02 새 QA 건', () => {
 
   it('브랜치 공백은 빼고, 비어 있으면 refs를 보내지 않는다', async () => {
     const { calls } = stubCreate();
-    const screen = await renderWithQuery(<Page />);
+    const { screen } = await openPage();
     await openDialog(screen);
     await screen.getByLabelText('이름').fill('로그인 흐름');
     await screen.getByLabelText('브랜치').fill('  feat/login  ');
@@ -92,7 +95,7 @@ describe('L02 새 QA 건', () => {
 
   it('만드는 동안 버튼을 끄고 중복 생성을 막는다', async () => {
     const { calls, finishCreate } = stubCreate({ delayCreate: true });
-    const screen = await renderWithQuery(<Page />);
+    const { screen } = await openPage();
     await openDialog(screen);
     await screen.getByLabelText('이름').fill('로그인 흐름');
     await pickHaneul(screen);
@@ -111,7 +114,7 @@ describe('L02 새 QA 건', () => {
 
   it('생성이 실패하면 모달과 입력을 유지하고 서버 문구를 보인다', async () => {
     stubCreate({ createStatus: 400, createDetail: ASSIGNEE_ERROR });
-    const screen = await renderWithQuery(<Page />);
+    const { screen } = await openPage();
     await openDialog(screen);
     await screen.getByLabelText('이름').fill('로그인 흐름');
     await pickHaneul(screen);
@@ -129,7 +132,7 @@ describe('L02 새 QA 건', () => {
 
   it('한글 조합 중 Enter로는 제출하지 않는다', async () => {
     const { calls } = stubCreate();
-    const screen = await renderWithQuery(<Page />);
+    const { screen } = await openPage();
     await openDialog(screen);
     await screen.getByLabelText('이름').fill('로그인 흐름');
     await pickHaneul(screen);
@@ -154,7 +157,7 @@ describe('L02 새 QA 건', () => {
 
   it('담당자 Popover는 잘리지 않고 키보드로 고르며 Esc가 먼저 닫는다', async () => {
     stubCreate();
-    const screen = await renderWithQuery(<Page />);
+    const { screen } = await openPage();
     await openDialog(screen);
     await screen.getByRole('button', { name: '담당자 추가' }).click();
     const listbox = screen.getByRole('listbox', { name: '담당자' });
