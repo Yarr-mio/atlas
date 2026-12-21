@@ -4,7 +4,7 @@ import {
   PLANNING_KIND_LABEL,
 } from '@/features/app-shell/lib/areas';
 
-/** 상단 바 경로 자리: 라우트 staticData.crumb + 기획 문서 종류. 개발 문서 경로(레포 · 브랜치 · 카테고리)는 웨이브 11 */
+/** 상단 바 경로에 라우트 crumb와 기획 문서 종류/QA 번호 추가이며 개발 문서 경로 레포/브랜치/카테고리는 웨이브 11 */
 export function useBreadcrumb(): string[] {
   const crumbs = useMatches({
     select: (matches) =>
@@ -13,6 +13,11 @@ export function useBreadcrumb(): string[] {
       ),
     structuralSharing: true,
   });
-  const { kind } = useParams({ strict: false });
-  return isPlanningKind(kind) ? [...crumbs, PLANNING_KIND_LABEL[kind]] : crumbs;
+  const { kind, qaKey } = useParams({ strict: false });
+  if (isPlanningKind(kind)) {
+    return [...crumbs, PLANNING_KIND_LABEL[kind]];
+  }
+  return typeof qaKey === 'string' && qaKey.startsWith('QA-')
+    ? [...crumbs, qaKey]
+    : crumbs;
 }
