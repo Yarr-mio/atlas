@@ -47,6 +47,7 @@ const BROWSER_TEST_DEPS = [
   'docx',
   'html-to-image',
   'pdf-lib',
+  '@codemirror/autocomplete',
   '@codemirror/commands',
   '@codemirror/lang-markdown',
   '@codemirror/language',
