@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { BlockCommentsProvider } from '@/editors/blocks';
-import { CanvasCommentsProvider } from '@/editors/canvas';
+import { BlockCommentsProvider } from '@/editors/blocks/comments';
+import { CanvasCommentsProvider } from '@/editors/canvas/comments';
 import { CommentPanel } from '@/features/comments/components/CommentPanel';
 import { useCommentContexts } from '@/features/comments/hooks/use-comment-contexts';
 import { useCommentDocRef } from '@/features/comments/hooks/use-comment-doc-ref';

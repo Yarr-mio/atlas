@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import type * as Y from 'yjs';
 import { BlockCommentMargin } from '@/editors/blocks/components/BlockCommentMargin';
 import { BlockHandle } from '@/editors/blocks/components/BlockHandle';
-import { useBlockComments } from '@/editors/blocks/hooks/block-comments';
+import { useBlockComments } from '@/editors/blocks/comments/hooks/block-comments';
 import { useBlockPointer } from '@/editors/blocks/hooks/use-block-pointer';
 import type { BlockMenuItem } from '@/editors/blocks/lib/block-menu';
 import type { BlockEditorSetup } from '@/editors/blocks/lib/create-block-view';

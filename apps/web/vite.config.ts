@@ -52,6 +52,8 @@ const BROWSER_TEST_DEPS = [
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { tsconfigPaths: true },
+  // 첫 묶음 크기 검사(scripts/check-bundle-size.ts)가 진입 청크 · 정적 import를 읽는다
+  build: { manifest: true },
   server: { proxy: API_PROXY },
   preview: { proxy: API_PROXY },
   test: {
