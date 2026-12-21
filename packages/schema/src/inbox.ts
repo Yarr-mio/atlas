@@ -6,11 +6,12 @@ import { WorkspaceSlugParam } from './workspace.ts';
 
 /**
  * 받은함 항목 종류(알림 노트 1절). 원천 테이블이 생기는 웨이브가 값을 더한다:
- * mention(W10-04) · plan_change · schedule_impact(W12) · issue_assigned · issue_handoff(W13)
+ * plan_change · schedule_impact(W12) · issue_assigned · issue_handoff(W13)
  */
 export const InboxKind = z.enum([
   'version_approved',
   'version_approval_revoked',
+  'mention',
 ]);
 export type InboxKind = z.infer<typeof InboxKind>;
 
@@ -21,6 +22,7 @@ export type InboxKind = z.infer<typeof InboxKind>;
 export const INBOX_RESOLVES_ON_OPEN: Readonly<Record<InboxKind, boolean>> = {
   version_approved: true,
   version_approval_revoked: true,
+  mention: true,
 };
 
 /** 팝오버 탭: 미해결 · 해결됨 */
@@ -37,21 +39,37 @@ export type InboxItemParam = z.infer<typeof InboxItemParam>;
 
 const InboxActor = z.object({ id: z.uuid(), name: z.string() });
 
-/** 승인 · 승인 취소 항목이 가리키는 버전. 누르면 그 문서의 버전 목록(C13)으로 간다 */
-export const InboxVersionTarget = z.object({
+const InboxDocument = {
   projectKey: z.string(),
   documentId: z.uuid(),
   documentKind: PlanningKind,
-  label: VersionLabel,
-});
-export type InboxVersionTarget = z.infer<typeof InboxVersionTarget>;
+};
+
+export const InboxTargetType = { Version: 'version', Comment: 'comment' } as const;
+
+/** 항목을 누르면 가는 곳(알림 노트 2절): 승인 → 그 문서의 버전 목록(C13), 멘션 → 그 대화의 댓글 창 */
+export const InboxTarget = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal(InboxTargetType.Version),
+    ...InboxDocument,
+    label: VersionLabel,
+  }),
+  z.object({
+    type: z.literal(InboxTargetType.Comment),
+    ...InboxDocument,
+    threadId: z.uuid(),
+    /** 멘션한 댓글 글(멘션 표기는 `@이름`) */
+    excerpt: z.string(),
+  }),
+]);
+export type InboxTarget = z.infer<typeof InboxTarget>;
 
 /** 받은함 한 행: 누가 · 무엇 · 언제 */
 export const InboxItem = z.object({
   id: z.uuid(),
   kind: InboxKind,
   actor: InboxActor.nullable(),
-  version: InboxVersionTarget,
+  target: InboxTarget,
   createdAt: z.iso.datetime(),
   resolvedAt: z.iso.datetime().nullable(),
 });

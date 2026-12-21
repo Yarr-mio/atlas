@@ -106,8 +106,17 @@ enum QaCaseStatus {
 enum InboxKind {
   version_approved
   version_approval_revoked
+  mention
 
   @@map("inbox_kind")
+}
+
+/// 댓글 대화 상태(CM-4)
+enum CommentThreadStatus {
+  open
+  resolved
+
+  @@map("comment_thread_status")
 }
 
 // ◇ 전역 테이블: user · auth_identity · session · workspace
@@ -136,6 +145,9 @@ model User {
   trashedItems       TrashItem[]
   qaCasesCreated     QaCase[]              @relation("QaCaseCreatedBy")
   inboxActed         InboxItem[]           @relation("InboxActor")
+  commentThreads     CommentThread[]       @relation("CommentThreadCreatedBy")
+  threadsResolved    CommentThread[]       @relation("CommentThreadResolvedBy")
+  commentMessages    CommentMessage[]
 
   @@map("user")
 }
@@ -217,6 +229,9 @@ model Workspace {
   qaCases           QaCase[]
   qaCaseAssignees   QaCaseAssignee[]
   inboxItems        InboxItem[]
+  commentThreads    CommentThread[]
+  commentMessages   CommentMessage[]
+  mentions          Mention[]
 
   @@map("workspace")
 }
@@ -235,6 +250,7 @@ model WorkspaceMember {
   planningApproverOf ProjectPlanningApprover[]
   qaAssignments      QaCaseAssignee[]
   inboxItems         InboxItem[]
+  mentions           Mention[]
 
   @@id([workspaceId, userId])
   @@index([userId])
@@ -320,6 +336,7 @@ model Document {
   anchors        Anchor[]
   changes        DocumentChange[]
   assets         DocumentAsset[]
+  commentThreads CommentThread[]
 
   @@unique([workspaceId, id])
   @@index([workspaceId, projectId, type], where: raw("deleted_at IS NULL"))
@@ -507,10 +524,11 @@ model Anchor {
   deleted     Boolean    @default(false)
   updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  document  Document  @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
-  outgoing  Link[]    @relation("LinkSource")
-  incoming  Link[]    @relation("LinkTarget")
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  document  Document        @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
+  outgoing  Link[]          @relation("LinkSource")
+  incoming  Link[]          @relation("LinkTarget")
+  comments  CommentThread[]
 
   @@unique([workspaceId, id])
   @@unique([documentId, itemKey])
@@ -635,6 +653,7 @@ model InboxItem {
   /// 에이전트가 한 일이면 그 토큰. agent_grant 테이블(W14) 전이라 외래키 없음
   viaGrantId        String?   @map("via_grant_id") @db.Uuid
   versionApprovalId String?   @map("version_approval_id") @db.Uuid
+  commentMessageId  String?   @map("comment_message_id") @db.Uuid
   resolvedAt        DateTime? @map("resolved_at") @db.Timestamptz
   /// 메일 발송 대상(W10-02 예약 발송이 읽는다)
   emailRequired     Boolean   @default(false) @map("email_required")
@@ -648,10 +667,79 @@ model InboxItem {
   recipient       WorkspaceMember  @relation(fields: [workspaceId, recipientId], references: [workspaceId, userId], onDelete: Cascade)
   actor           User?            @relation("InboxActor", fields: [actorId], references: [id], onDelete: Restrict)
   versionApproval VersionApproval? @relation(fields: [workspaceId, versionApprovalId], references: [workspaceId, id], onDelete: Cascade)
+  commentMessage  CommentMessage?  @relation(fields: [workspaceId, commentMessageId], references: [workspaceId, id], onDelete: Cascade)
 
   @@unique([workspaceId, id])
   @@unique([recipientId, kind, versionApprovalId])
+  @@unique([recipientId, kind, commentMessageId])
   @@index([recipientId, resolvedAt, createdAt(sort: Desc)])
   @@index([emailRequired, emailSentAt], map: "inbox_item_email_pending_idx", where: raw("email_required AND email_sent_at IS NULL"))
   @@map("inbox_item")
+}
+
+/// 댓글 대화(CM-1 · ERD E 댓글). 대상은 문서(지금은 기획 문서) 하나. 이슈(issue_id)는 W13이 더한다(CHECK, 마이그레이션 SQL).
+/// 블록은 rel_position(Yjs 상대 위치), 요구사항 표 행은 anchor_id
+model CommentThread {
+  id          String              @id @default(uuid(7)) @db.Uuid
+  workspaceId String              @map("workspace_id") @db.Uuid
+  documentId  String?             @map("document_id") @db.Uuid
+  anchorId    String?             @map("anchor_id") @db.Uuid
+  relPosition Bytes?              @map("rel_position")
+  status      CommentThreadStatus @default(open)
+  resolvedBy  String?             @map("resolved_by") @db.Uuid
+  resolvedAt  DateTime?           @map("resolved_at") @db.Timestamptz
+  createdBy   String              @map("created_by") @db.Uuid
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  document  Document?        @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
+  anchor    Anchor?          @relation(fields: [workspaceId, anchorId], references: [workspaceId, id], onDelete: Cascade)
+  creator   User             @relation("CommentThreadCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  resolver  User?            @relation("CommentThreadResolvedBy", fields: [resolvedBy], references: [id], onDelete: Restrict)
+  messages  CommentMessage[]
+
+  @@unique([workspaceId, id])
+  @@index([documentId])
+  @@map("comment_thread")
+}
+
+/// 댓글 하나. 지우면 deleted_at(soft delete, ERD E-4). 원댓글을 지우면 대화의 댓글을 모두 지운다
+model CommentMessage {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  threadId    String    @map("thread_id") @db.Uuid
+  authorId    String    @map("author_id") @db.Uuid
+  /// 에이전트가 쓴 댓글이면 그 토큰. agent_grant(W14) 전이라 외래키 없음
+  viaGrantId  String?   @map("via_grant_id") @db.Uuid
+  bodyMd      String    @map("body_md")
+  editedAt    DateTime? @map("edited_at") @db.Timestamptz
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  workspace  Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  thread     CommentThread @relation(fields: [workspaceId, threadId], references: [workspaceId, id], onDelete: Cascade)
+  author     User          @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  mentions   Mention[]
+  inboxItems InboxItem[]
+
+  @@unique([workspaceId, id])
+  @@index([threadId, createdAt])
+  @@map("comment_message")
+}
+
+/// 댓글이 멘션한 팀원. 팀에서 빠지면 함께 지워진다
+model Mention {
+  workspaceId String @map("workspace_id") @db.Uuid
+  messageId   String @map("message_id") @db.Uuid
+  userId      String @map("user_id") @db.Uuid
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  message   CommentMessage  @relation(fields: [workspaceId, messageId], references: [workspaceId, id], onDelete: Cascade)
+  member    WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@id([messageId, userId])
+  @@index([workspaceId, userId])
+  @@map("mention")
 }

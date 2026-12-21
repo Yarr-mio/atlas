@@ -5,6 +5,7 @@ import { APPROVER_NAME, InboxFixture, LABEL } from './support/inbox-fixture.ts';
 import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
 const NO_CONTENT = 204;
+const CONFLICT = 409;
 
 let t: InboxFixture;
 
@@ -26,7 +27,8 @@ describe('승인 알림 (CD-35)', () => {
     expect(items[0]).toMatchObject({
       kind: InboxKind.enum.version_approved,
       actor: { id: approver.userId, name: APPROVER_NAME },
-      version: {
+      target: {
+        type: 'version',
         projectKey: 'VER',
         documentId: writer.target.documentId,
         documentKind: 'prd',
@@ -50,6 +52,14 @@ describe('승인 알림 (CD-35)', () => {
       InboxKind.enum.version_approved,
     ]);
     expect(await t.openCount(approver)).toBe(0);
+  });
+
+  it('두 번째 승인이 409로 롤백되면 받은함 행도 늘지 않는다', async () => {
+    const { writer, approver, versionId } = await t.approvalTeam();
+    await t.approve(approver, versionId);
+    expect((await t.approve(approver, versionId)).status).toBe(CONFLICT);
+    expect(await t.rowsOf(writer)).toHaveLength(1);
+    expect(await t.tenant(writer).versionApproval.count()).toBe(1);
   });
 
   it('태그한 사람이 직접 승인하면 행이 없다', async () => {

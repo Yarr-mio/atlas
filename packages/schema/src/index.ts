@@ -1,4 +1,5 @@
 export * from './asset.ts';
+export * from './comment.ts';
 export * from './auth.ts';
 export * from './document.ts';
 export * from './flow.ts';
