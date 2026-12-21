@@ -43,6 +43,8 @@ export const DocumentContent = z.object({
   links: z.record(z.uuid(), DocLink),
   /** PRD 문서만(W04-03): 문서 정보 · 14개 절 본문 */
   prd: PrdContent.optional(),
+  /** Markdown 개발 문서 본문만(W11-02, D-1): 원문 그대로. 저장 때 document_content.markdown 사본이 된다 */
+  markdown: z.string().optional(),
 });
 export type DocumentContent = z.infer<typeof DocumentContent>;
 
