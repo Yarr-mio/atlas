@@ -45,8 +45,8 @@ export class CommentFixture {
     return { writer, haneul, jieun };
   }
 
-  /** team()과 같고, 문서는 개발 문서(사람용 본문) 하나. devDocId는 주소의 개발 문서 id */
-  async devDocTeam() {
+  /** team()과 같고, 문서는 개발 문서 본문 하나(기본 사람용). devDocId는 주소의 개발 문서 id */
+  async devDocTeam(variant: 'human' | 'structured' = 'human') {
     const team = await this.team();
     const { workspaceId, projectId } = team.writer.target;
     const tenant = this.fx.testDb.db.tenant(workspaceId);
@@ -65,7 +65,7 @@ export class CommentFixture {
         projectId,
         type: DEV_DOC,
         devDocId: devDoc.id,
-        variant: 'human',
+        variant,
       },
     });
     const onDevDoc = (member: VersionTeam): VersionTeam => ({

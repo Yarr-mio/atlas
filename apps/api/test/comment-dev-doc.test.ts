@@ -75,6 +75,14 @@ describe('개발 문서 댓글 (W11-07 I01)', () => {
     ).toEqual({ type: 'text', ...MOVED });
   });
 
+  it('고정 문서의 구조화 본문에는 댓글을 달거나 읽을 수 없다(404, W11-2)', async () => {
+    const { writer } = await c.devDocTeam('structured');
+    expect(
+      (await c.call(writer, '', { target: TEXT, body: '고정' })).status,
+    ).toBe(NOT_FOUND);
+    expect((await c.call(writer)).status).toBe(NOT_FOUND);
+  });
+
   it('다른 팀은 그 개발 문서의 대화를 읽거나 달 수 없고(404), 서로 섞이지 않는다', async () => {
     const { writer } = await c.devDocTeam();
     await c.create(writer, '우리 팀', TEXT);
