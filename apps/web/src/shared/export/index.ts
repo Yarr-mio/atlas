@@ -16,6 +16,7 @@ export {
   type ExportImageUrl,
   loadExportImages,
 } from '@/shared/export/lib/export-images';
+export { loadAssetImages } from '@/shared/export/lib/load-asset-images';
 export { canvasPng, canvasScale } from '@/shared/export/lib/canvas-size';
 export { captureElement } from '@/shared/export/lib/capture-element';
 export {
