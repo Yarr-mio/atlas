@@ -6,7 +6,7 @@ import {
   SearchHitType,
   type SearchResult,
 } from '@polaris/schema';
-import type { AnchorSearchRow } from '@/infra/prisma/index.ts';
+import type { AnchorSearchRow, DevDocSearchRow } from '@/infra/prisma/index.ts';
 
 /** 지금 프로젝트 · 다른 프로젝트 묶음마다 최대 결과 수 */
 export const SEARCH_GROUP_LIMIT = 20;
@@ -47,14 +47,33 @@ function itemHit(row: AnchorSearchRow): SearchHit {
   };
 }
 
-/** 문서 → 항목 순으로 지금 프로젝트 · 다른 프로젝트 묶음을 만든다(F01 · F02 결정 1) */
+function devDocHit(row: DevDocSearchRow): SearchHit {
+  return {
+    type: SearchHitType.enum.dev_doc,
+    project: { key: row.projectKey, name: row.projectName },
+    devDocId: row.devDocId,
+    title: row.title,
+    fileName: row.fileName,
+  };
+}
+
+export interface SearchRows {
+  documents: readonly DocumentSearchRow[];
+  devDocs: readonly DevDocSearchRow[];
+  anchors: readonly AnchorSearchRow[];
+}
+
+/** 기획 문서 → 개발 문서 → 기획 항목 순으로 지금 프로젝트 · 다른 프로젝트 묶음을 만든다(F01 · F02 결정 1) */
 export function groupHits(
   currentProjectKey: string | undefined,
-  documents: readonly DocumentSearchRow[],
-  anchors: readonly AnchorSearchRow[],
+  { documents, devDocs, anchors }: SearchRows,
 ): SearchResult {
   const isCurrent = (hit: SearchHit) => hit.project.key === currentProjectKey;
-  const hits = [...documents.map(documentHit), ...anchors.map(itemHit)];
+  const hits = [
+    ...documents.map(documentHit),
+    ...devDocs.map(devDocHit),
+    ...anchors.map(itemHit),
+  ];
   return {
     current: hits.filter(isCurrent).slice(0, SEARCH_GROUP_LIMIT),
     others: hits.filter((hit) => !isCurrent(hit)).slice(0, SEARCH_GROUP_LIMIT),

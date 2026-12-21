@@ -9,6 +9,10 @@ import { DevDocFilterController } from '@/modules/dev-doc/dev-doc-filter.control
 import { DevDocFilterService } from '@/modules/dev-doc/dev-doc-filter.service.ts';
 import { DevDocPropertiesController } from '@/modules/dev-doc/dev-doc-properties.controller.ts';
 import { DevDocPropertiesService } from '@/modules/dev-doc/dev-doc-properties.service.ts';
+import { DevDocHistoryController } from '@/modules/dev-doc/dev-doc-history.controller.ts';
+import { DevDocHistoryService } from '@/modules/dev-doc/dev-doc-history.service.ts';
+import { DevDocExportController } from '@/modules/dev-doc/dev-doc-export.controller.ts';
+import { DevDocExportService } from '@/modules/dev-doc/dev-doc-export.service.ts';
 import { DevBranchService } from '@/modules/dev-doc/dev-branch.service.ts';
 import { DevDocController } from '@/modules/dev-doc/dev-doc.controller.ts';
 import { DevDocLinkController } from '@/modules/dev-doc/dev-doc-link.controller.ts';
@@ -31,6 +35,8 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     DevDocPropertiesController,
     DevDocFilterController,
     CommonDevDocController,
+    DevDocExportController,
+    DevDocHistoryController,
     DevDocLinkController,
   ],
   providers: [
@@ -43,6 +49,8 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     DevBranchEditService,
     DevDocPropertiesService,
     DevDocFilterService,
+    DevDocExportService,
+    DevDocHistoryService,
     DevDocLinkService,
     DevDocLinkRenameService,
   ],

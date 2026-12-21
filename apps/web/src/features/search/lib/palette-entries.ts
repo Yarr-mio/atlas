@@ -31,7 +31,7 @@ const COMMAND_LINK: Readonly<
 };
 
 export type EntryIcon =
-  { planning: PlanningKind } | { command: PaletteCommand };
+  { planning: PlanningKind } | { command: PaletteCommand } | { devDoc: true };
 
 export interface PaletteEntry {
   id: string;
@@ -80,7 +80,21 @@ function section(
   };
 }
 
-function hitTitle(hit: SearchHit): string {
+function devDocLink(
+  ws: string,
+  projectKey: string,
+  devDocId: string,
+): LinkProps {
+  return {
+    to: '/w/$ws/p/$projectKey/docs/$devDocId',
+    params: { ws, projectKey, devDocId },
+  };
+}
+
+type PlanningHit = Exclude<SearchHit, { type: 'dev_doc' }>;
+type DevDocHit = Extract<SearchHit, { type: 'dev_doc' }>;
+
+function hitTitle(hit: PlanningHit): string {
   const documentLabel = PLANNING_KIND_LABEL[hit.documentKind];
   if (hit.type === SearchHitType.enum.document) {
     return documentLabel;
@@ -89,7 +103,26 @@ function hitTitle(hit: SearchHit): string {
   return `${documentLabel} · ${name}`;
 }
 
+function kindLabel(kind: string, hit: SearchHit, other: boolean): string {
+  return other ? `${hit.project.key} · ${kind}` : kind;
+}
+
+/** 개발 문서 줄: 제목, 옆에 파일명 */
+function devDocEntry(ws: string, hit: DevDocHit, other: boolean): PaletteEntry {
+  return {
+    id: `dev-doc:${hit.devDocId}`,
+    icon: { devDoc: true },
+    title: hit.title,
+    meta: hit.fileName,
+    kind: kindLabel(EntryKindLabel.DevDoc, hit, other),
+    link: devDocLink(ws, hit.project.key, hit.devDocId),
+  };
+}
+
 function hitEntry(ws: string, hit: SearchHit, other: boolean): PaletteEntry {
+  if (hit.type === SearchHitType.enum.dev_doc) {
+    return devDocEntry(ws, hit, other);
+  }
   const isItem = hit.type === SearchHitType.enum.item;
   const kind = isItem ? EntryKindLabel.Item : EntryKindLabel.Document;
   return {
@@ -97,7 +130,7 @@ function hitEntry(ws: string, hit: SearchHit, other: boolean): PaletteEntry {
     icon: { planning: hit.documentKind },
     title: hitTitle(hit),
     meta: isItem ? ANCHOR_KIND_LABEL[hit.anchorKind] : undefined,
-    kind: other ? `${hit.project.key} · ${kind}` : kind,
+    kind: kindLabel(kind, hit, other),
     link: planningLink(
       ws,
       hit.project.key,
@@ -164,6 +197,13 @@ export function resultSections(
       result.others.map((hit) => hitEntry(ws, hit, true)),
       OTHERS_PREVIEW,
     ),
+    section('commands', SectionLabel.Commands, commandEntries(ws, query)),
+  ]);
+}
+
+/** 검색 요청이 실패했을 때: 결과 없이 이름이 맞는 명령만 */
+export function failedSections(ws: string, query: string): PaletteSection[] {
+  return nonEmpty([
     section('commands', SectionLabel.Commands, commandEntries(ws, query)),
   ]);
 }

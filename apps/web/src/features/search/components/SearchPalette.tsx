@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { NoResults } from '@/features/search/components/NoResults';
+import { SearchFailed } from '@/features/search/components/SearchFailed';
 import { PaletteGroup } from '@/features/search/components/PaletteGroup';
 import { PaletteFooter } from '@/features/search/components/PaletteFooter';
 import { PaletteInput } from '@/features/search/components/PaletteInput';
@@ -50,12 +51,13 @@ export function SearchPalette({ ws, projectKey, onClose }: SearchPaletteProps) {
         className="max-h-[min(460px,60vh)] overflow-y-auto p-2 empty:hidden"
       >
         {palette.noResults && <NoResults query={palette.query} />}
+        {palette.failed && <SearchFailed />}
         {palette.sections.map((section, index) => (
           <PaletteGroup
             key={section.id}
             section={section}
             entries={palette.visible[index] ?? []}
-            separated={index > 0 || palette.noResults}
+            separated={index > 0 || palette.noResults || palette.failed}
             query={palette.query}
             optionId={optionId}
             activeId={palette.activeId}

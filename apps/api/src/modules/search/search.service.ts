@@ -16,7 +16,7 @@ import {
   type WorkspaceActor,
 } from '@/modules/workspace/workspace-access.service.ts';
 
-/** ⌘K 검색(IA-6 · P-8): 팀원이 볼 수 있는 팀 안 기획 문서와 그 안 항목. 지운 문서 · 프로젝트는 빼고 지금 프로젝트를 먼저 묶는다 */
+/** ⌘K 검색(IA-6 · P-8): 팀원이 볼 수 있는 팀 안 기획 문서 · 그 안 항목 · 개발 문서(W11-06). 지운 문서 · 프로젝트는 빼고 지금 프로젝트를 먼저 묶는다 */
 @Injectable()
 export class SearchService {
   private readonly db: Database;
@@ -36,16 +36,18 @@ export class SearchService {
     { q, project }: SearchQuery,
   ): Promise<SearchResult> {
     const actor = await this.access.actorFor(ws, userId);
-    const [documents, anchors] = await Promise.all([
+    const input = {
+      workspaceId: actor.workspaceId,
+      query: q,
+      currentProjectKey: project ?? null,
+      limit: SEARCH_GROUP_LIMIT,
+    };
+    const [documents, devDocs, anchors] = await Promise.all([
       this.planningDocuments(actor, q),
-      this.db.searchAnchors({
-        workspaceId: actor.workspaceId,
-        query: q,
-        currentProjectKey: project ?? null,
-        limit: SEARCH_GROUP_LIMIT,
-      }),
+      this.db.searchDevDocs(input),
+      this.db.searchAnchors(input),
     ]);
-    return groupHits(project, documents, anchors);
+    return groupHits(project, { documents, devDocs, anchors });
   }
 
   private async planningDocuments(

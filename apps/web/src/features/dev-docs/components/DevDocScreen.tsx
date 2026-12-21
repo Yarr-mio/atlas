@@ -6,9 +6,9 @@ import {
   useDevDocHead,
   useRepositories,
 } from '@/features/dev-docs/hooks/use-dev-docs';
-import { DevDocLinkSections } from '@/features/dev-docs/links';
+import { DevDocExportMenu } from '@/features/dev-docs/export';
 import type { DevDocSearch } from '@/features/dev-docs/lib/doc-search';
-import { DevDocPropertiesPanel } from '@/features/dev-docs/properties';
+import { DevDocSidePanel } from '@/features/dev-docs/panel';
 
 export interface DevDocScreenProps {
   ws: string;
@@ -44,6 +44,16 @@ export function DevDocScreen({
       <DevDocHeader
         head={head}
         split={showsRepositorySplit(repositories?.items.length ?? 0)}
+        actions={
+          isFixedDevDocKind(head.kind) ? null : (
+            <DevDocExportMenu
+              ws={ws}
+              projectKey={projectKey}
+              devDocId={devDocId}
+              documents={head.documents}
+            />
+          )
+        }
       />
       <div className="flex min-h-0 flex-1 max-lg:flex-col">
         {isFixedDevDocKind(head.kind) ? (
@@ -56,17 +66,12 @@ export function DevDocScreen({
             search={search}
           />
         )}
-        <DevDocPropertiesPanel
+        <DevDocSidePanel
           ws={ws}
           projectKey={projectKey}
           devDocId={devDocId}
-        >
-          <DevDocLinkSections
-            ws={ws}
-            projectKey={projectKey}
-            devDocId={devDocId}
-          />
-        </DevDocPropertiesPanel>
+          head={head}
+        />
       </div>
     </article>
   );

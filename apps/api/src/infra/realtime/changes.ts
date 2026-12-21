@@ -138,6 +138,20 @@ export function devDocChanged(
   return { entity: SseEntity.enum.dev_doc, op, id, projectId };
 }
 
+/** 개발 문서 본문을 저장함(L2 이력이 생겼을 수 있음). 받는 쪽은 개발 문서 이력을 무효화한다 */
+export function devDocHistoryAdded(
+  projectId: string,
+  documentId: string,
+): Change {
+  return {
+    entity: SseEntity.enum.dev_doc_history,
+    op: SseOp.enum.updated,
+    id: documentId,
+    projectId,
+    docId: documentId,
+  };
+}
+
 /** 사용자 설정이 바뀜. 본인만 받으므로 id는 사용자 id다. 받는 쪽은 내 설정을 무효화한다 */
 export function userPreferenceChanged(userId: string): Change {
   return {

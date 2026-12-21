@@ -210,7 +210,7 @@ describe('속성 패널(D01)', () => {
     const calls = stubDevDocs(store);
     const doc = store.branches[0]?.docs[0];
     const { screen } = await renderAt(`${DOCS_PATH}/${doc?.id ?? ''}`);
-    const panel = screen.getByRole('complementary', { name: '속성' });
+    const panel = screen.getByRole('tabpanel', { name: '속성' });
     await expect.element(panel.getByText('feat/mine')).toBeVisible();
 
     await panel.getByRole('combobox', { name: '상태' }).click();

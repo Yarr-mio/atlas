@@ -13,7 +13,7 @@ export function usePalette(
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  const { sections, noResults, pending } = usePaletteSections(
+  const { sections, noResults, pending, failed } = usePaletteSections(
     ws,
     projectKey,
     query,
@@ -37,6 +37,7 @@ export function usePalette(
     sections,
     visible,
     noResults,
+    failed,
     expanded,
     expand,
     open,

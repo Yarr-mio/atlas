@@ -5,6 +5,12 @@ import {
 } from '@polaris/schema';
 import * as Y from 'yjs';
 
+export {
+  diffMarkdownSections,
+  type MarkdownSection,
+  markdownSections,
+} from './markdown-sections.ts';
+
 /** Markdown 개발 문서 한 버전의 본문(D-1): Y.Doc 하나에 Y.Text 하나, frontmatter 없는 Markdown 원문 */
 export const MARKDOWN_SHARE = 'markdown';
 
