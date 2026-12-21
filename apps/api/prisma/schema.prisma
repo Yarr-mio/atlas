@@ -199,8 +199,22 @@ model User {
   repositoriesAdded  ProjectRepository[]   @relation("RepositoryCreatedBy")
   devBranchesCreated DevBranch[]           @relation("DevBranchCreatedBy")
   devDocsCreated     DevDoc[]              @relation("DevDocCreatedBy")
+  preferences        UserPreference[]
 
   @@map("user")
+}
+
+/// 사용자 설정(D-8 트리 필터 등). 팀 밖 전역 테이블이고 key에 범위(예: 프로젝트 id)를 넣는다. 읽기 · 쓰기 전에 그 범위의 팀원인지 서비스가 본다
+model UserPreference {
+  userId    String   @map("user_id") @db.Uuid
+  key       String
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, key])
+  @@map("user_preference")
 }
 
 model AuthIdentity {
