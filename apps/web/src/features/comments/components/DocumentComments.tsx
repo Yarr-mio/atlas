@@ -46,6 +46,7 @@ export function DocumentComments({
       onNext={() => next && focus.setTarget(focusOf(next))}
       onClose={focus.close}
       onCreated={(thread) => focus.setTarget(focusOf(thread))}
+      linkedId={focus.linked}
     />
   );
   const contexts = useCommentContexts(docRef, all, focus, panel);

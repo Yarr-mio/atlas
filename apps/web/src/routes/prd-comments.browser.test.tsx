@@ -267,6 +267,28 @@ describe('댓글 링크 (CM-6)', () => {
       .element(screen.getByText('링크의 댓글을 찾을 수 없습니다'))
       .toBeVisible();
   });
+
+  it('해결된 대화의 링크로 열면 `해결된 댓글`을 펼친 채 그 대화를 강조한다', async () => {
+    const { screen, router } = await openPrd();
+    const panel = await commentOnOverview(screen, '해결된 링크 대화');
+    await panel.getByRole('button', { name: '해결' }).click();
+    await expect
+      .element(panel.getByRole('heading', { name: '블록 댓글 · 0' }))
+      .toBeVisible();
+    await panel.getByRole('button', { name: '닫기' }).click();
+    await expect.element(panel).not.toBeInTheDocument();
+    const threadId = store.threads[0]?.id ?? '';
+
+    await router.navigate({ ...PRD_ROUTE, search: { thread: threadId } });
+    const linked = screen.getByRole('dialog', { name: '블록 댓글' });
+    await expect
+      .element(linked.getByRole('button', { name: '해결된 댓글 1개 보기' }))
+      .toHaveAttribute('aria-expanded', 'true');
+    await expect.element(linked.getByText('해결된 링크 대화')).toBeVisible();
+    expect(
+      linked.getByText('해결된 링크 대화').element().closest('[aria-current]'),
+    ).not.toBeNull();
+  });
 });
 
 describe('받은함 멘션 → 댓글 창 (AC-PE-23 · 알림 노트 2절)', () => {

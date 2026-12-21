@@ -1,5 +1,12 @@
 import { addFrame } from '@/support/canvas.ts';
-import { downloadBy, expectFormat, FileMagic } from '@/support/download.ts';
+import {
+  type DownloadedFile,
+  downloadBy,
+  expectFormat,
+  FileMagic,
+  pdfPageCount,
+  zipEntryText,
+} from '@/support/download.ts';
 import { expect, test } from '@/support/fixtures.ts';
 import {
   addPolicyTable,
@@ -11,8 +18,16 @@ import {
   typePolicyCell,
 } from '@/support/planning.ts';
 
-/** Word 파일(zip) 안 본문 파일 이름: 압축하지 않은 목록에 그대로 보인다 */
+/** Word 파일(zip) 안 본문 파일 이름 */
 const DOCX_BODY = 'word/document.xml';
+/** PRD Word 문서 제목줄(편집기 PRD_SUBTITLE) */
+const PRD_SUBTITLE = '제품 요구사항 명세서';
+
+/** PDF가 비어 있지 않고 쪽이 하나 이상이다 */
+function expectPdfPages(file: DownloadedFile): void {
+  expectFormat(file, FileMagic.Pdf);
+  expect(pdfPageCount(file.bytes)).toBeGreaterThanOrEqual(1);
+}
 
 test.describe('AC-PE-35 · AC-PE-03 내보내기 (PRD-14 · CV-33)', () => {
   test('PRD: Word · PDF를 문서명 파일로 내려받는다(문서명이 비면 PRD)', async ({
@@ -37,14 +52,17 @@ test.describe('AC-PE-35 · AC-PE-03 내보내기 (PRD-14 · CV-33)', () => {
     );
     expect(word.name).toBe('공고 지원.docx');
     expectFormat(word, FileMagic.Docx);
-    expect(word.bytes.includes(DOCX_BODY)).toBe(true);
+    const body = zipEntryText(word.bytes, DOCX_BODY) ?? '';
+    for (const text of [PRD_SUBTITLE, '1. 개요', '공고 지원 서비스']) {
+      expect(body).toContain(text);
+    }
 
     const pdf = await downloadBy(
       page,
       await moreMenuItem(page, 'PDF로 내보내기'),
     );
     expect(pdf.name).toBe('공고 지원.pdf');
-    expectFormat(pdf, FileMagic.Pdf);
+    expectPdfPages(pdf);
   });
 
   test('다른 기획 문서는 PDF만 있고 종류 이름 파일로 내려받는다', async ({
@@ -61,7 +79,7 @@ test.describe('AC-PE-35 · AC-PE-03 내보내기 (PRD-14 · CV-33)', () => {
       await moreMenuItem(page, 'PDF로 내보내기'),
     );
     expect(policy.name).toBe('정책 정의표.pdf');
-    expectFormat(policy, FileMagic.Pdf);
+    expectPdfPages(policy);
 
     for (const [kind, name] of [
       [PlanningKind.Ia, 'IA.pdf'],
@@ -74,7 +92,7 @@ test.describe('AC-PE-35 · AC-PE-03 내보내기 (PRD-14 · CV-33)', () => {
         await moreMenuItem(page, 'PDF로 내보내기'),
       );
       expect(file.name).toBe(name);
-      expectFormat(file, FileMagic.Pdf);
+      expectPdfPages(file);
     }
   });
 
