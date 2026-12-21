@@ -69,7 +69,7 @@ export class DocumentAccessService {
     if (!member || !document) {
       throw notFound();
     }
-    // 개발 문서는 Markdown 본문(사람용 · AI용)만 연다. 구조화 고정 문서는 W11-04가 연다
+    // 개발 문서는 Markdown 본문(사람용 · AI용 · 공통 자유 문서)만 연다. 구조화 고정 문서는 전용 편집기(W11-2)가 연다
     const documentType = StoredDocumentType.safeParse(document.type);
     if (
       !documentType.success ||

@@ -1,4 +1,4 @@
-import { AuditAction, ErrorCode } from '@polaris/schema';
+import { AuditAction, ErrorCode, FIXED_DEV_DOC_KINDS } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
 import {
@@ -197,7 +197,14 @@ describe('다른 팀 데이터', () => {
       PROJECT_KEY,
       outsider,
     );
-    expect(ownTree).toEqual({ repositories: [], branches: [] });
+    expect({
+      ...ownTree,
+      common: ownTree.common.map((doc) => doc.kind),
+    }).toEqual({
+      common: [...FIXED_DEV_DOC_KINDS],
+      repositories: [],
+      branches: [],
+    });
     const crossDoc = await callProject(
       f,
       `${PROJECT_KEY}/dev-docs/${doc.id}`,

@@ -11,7 +11,7 @@ import { fakeBranch, fakeRepository } from '@/shared/testing/fake-dev-docs';
 const FE = fakeRepository('FE', 'org/atlas-web');
 const BE = fakeRepository('BE', 'org/atlas-api');
 const FE_BRANCH = fakeBranch('feat/12-saved-list', { repository: FE });
-const TREE = { repositories: [FE, BE], branches: [FE_BRANCH] };
+const TREE = { common: [], repositories: [FE, BE], branches: [FE_BRANCH] };
 
 describe('새 문서 창 값', () => {
   it('첫 레포의 첫 폴더를 고르고 제목이 있으면 폴더 id로 보낸다', () => {
@@ -48,7 +48,7 @@ describe('새 문서 창 값', () => {
     };
     expect(newDevDocBody(TREE, none)).toMatchObject({ repositoryId: null });
 
-    const single = { repositories: [FE], branches: [] };
+    const single = { common: [], repositories: [FE], branches: [] };
     const form = {
       ...initialNewDevDocForm(single),
       branchName: 'main',
@@ -58,7 +58,7 @@ describe('새 문서 창 값', () => {
   });
 
   it('제목이나 브랜치 이름이 비면 보낼 수 없다', () => {
-    const empty = { repositories: [], branches: [] };
+    const empty = { common: [], repositories: [], branches: [] };
     const form = initialNewDevDocForm(empty);
     expect(newDevDocBody(empty, { ...form, title: '제목' })).toBeNull();
     expect(newDevDocBody(empty, { ...form, branchName: 'a' })).toBeNull();
