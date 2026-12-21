@@ -217,8 +217,9 @@ describe('디자인 캔버스 그리기 (W06-02 · CV-1)', () => {
     await userEvent.keyboard('{Escape}');
     await pressed('선택');
 
-    await expect
-      .element(toolbar.getByRole('button', { name: '댓글' }))
-      .toBeDisabled();
+    await userEvent.keyboard('c');
+    await pressed('댓글');
+    await userEvent.keyboard('{Escape}');
+    await pressed('선택');
   });
 });

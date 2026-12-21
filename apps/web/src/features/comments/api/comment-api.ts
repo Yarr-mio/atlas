@@ -1,4 +1,5 @@
 import {
+  type CommentPin,
   type CommentTarget,
   CommentThread,
   CommentThreadList,
@@ -58,6 +59,11 @@ export const commentApi = {
     }),
   resolve: (ref: CommentDocRef, threadId: string) =>
     apiRequest(`${threadPath(ref, threadId)}/resolve`, NoContent, post()),
+  movePin: (ref: CommentDocRef, threadId: string, pin: CommentPin) =>
+    apiRequest(`${threadPath(ref, threadId)}/pin`, NoContent, {
+      method: 'PATCH',
+      body: JSON.stringify({ pin }),
+    }),
   reopen: (ref: CommentDocRef, threadId: string) =>
     apiRequest(`${threadPath(ref, threadId)}/reopen`, NoContent, post()),
 };

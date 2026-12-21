@@ -1,4 +1,4 @@
-import type { CommentTarget } from '@polaris/schema';
+import type { CommentPin, CommentTarget, CommentThread } from '@polaris/schema';
 import { useCallback, useState } from 'react';
 import {
   type CommentDocRef,
@@ -13,12 +13,17 @@ const FALLBACK = '댓글을 저장하지 못했습니다. 다시 시도해 주�
 export interface CommentActions {
   busy: boolean;
   message: string | undefined;
-  create: (target: CommentTarget, body: string) => Promise<boolean>;
+  /** 만든 대화. 실패하면 null */
+  create: (
+    target: CommentTarget,
+    body: string,
+  ) => Promise<CommentThread | null>;
   reply: (threadId: string, body: string) => Promise<boolean>;
   edit: (threadId: string, messageId: string, body: string) => Promise<boolean>;
   remove: (threadId: string, messageId: string) => Promise<boolean>;
   resolve: (threadIds: readonly string[]) => Promise<boolean>;
   reopen: (threadId: string) => Promise<boolean>;
+  movePin: (threadId: string, pin: CommentPin) => Promise<boolean>;
 }
 
 /** 댓글 쓰기(CM-3 · 4). 성공하면 문서 댓글을 다시 읽고 true, 실패하면 문구를 남기고 false */
@@ -48,7 +53,13 @@ export function useCommentActions(ref: CommentDocRef): CommentActions {
   return {
     busy,
     message,
-    create: (target, body) => run(() => commentApi.create(ref, target, body)),
+    create: async (target, body) => {
+      let created: CommentThread | null = null;
+      await run(async () => {
+        created = await commentApi.create(ref, target, body);
+      });
+      return created;
+    },
     reply: (threadId, body) => run(() => commentApi.reply(ref, threadId, body)),
     edit: (threadId, messageId, body) =>
       run(() => commentApi.edit(ref, threadId, messageId, body)),
@@ -59,5 +70,7 @@ export function useCommentActions(ref: CommentDocRef): CommentActions {
         Promise.all(threadIds.map((id) => commentApi.resolve(ref, id))),
       ),
     reopen: (threadId) => run(() => commentApi.reopen(ref, threadId)),
+    movePin: (threadId, pin) =>
+      run(() => commentApi.movePin(ref, threadId, pin)),
   };
 }

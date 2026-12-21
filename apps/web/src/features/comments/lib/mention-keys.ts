@@ -24,24 +24,35 @@ interface KeyLike {
   key: string;
   metaKey: boolean;
   ctrlKey: boolean;
+  shiftKey: boolean;
 }
 
-/** 후보가 떠 있으면 ↑↓ · Enter · Esc를 먼저 받는다. ⌘Enter는 보내기. 그 밖은 null */
+/** 후보 목록이 떠 있을 때 Enter · Esc */
+const LIST_KEY: Readonly<Record<string, MentionKey>> = {
+  [Key.Enter]: MentionKey.Pick,
+  [Key.Escape]: MentionKey.Close,
+};
+
+/** 보내기 Enter: 캔버스 핀은 Enter(Shift+Enter는 줄바꿈), 나머지는 ⌘Enter */
+function sendsOnEnter(event: KeyLike, enterSends: boolean): boolean {
+  return enterSends ? !event.shiftKey : event.metaKey || event.ctrlKey;
+}
+
+/** 후보가 떠 있으면 ↑↓ · Enter · Esc를 먼저 받는다. 그다음 보내기 Enter. 그 밖은 null */
 export function mentionKeyAction(
   event: KeyLike,
   listOpen: boolean,
+  enterSends = false,
 ): MentionKeyAction | null {
   const step = STEP[event.key];
+  const listKey = LIST_KEY[event.key];
   if (listOpen && step !== undefined) {
     return { name: MentionKey.Move, step };
   }
-  if (listOpen && event.key === Key.Enter) {
-    return { name: MentionKey.Pick, step: 0 };
+  if (listOpen && listKey) {
+    return { name: listKey, step: 0 };
   }
-  if (listOpen && event.key === Key.Escape) {
-    return { name: MentionKey.Close, step: 0 };
-  }
-  return event.key === Key.Enter && (event.metaKey || event.ctrlKey)
+  return event.key === Key.Enter && sendsOnEnter(event, enterSends)
     ? { name: MentionKey.Submit, step: 0 }
     : null;
 }
@@ -57,9 +68,10 @@ export interface MentionKeyHandlers {
 export function handleMentionKey(
   event: KeyLike & { preventDefault: () => void; stopPropagation: () => void },
   candidateCount: number,
+  enterSends: boolean,
   handlers: MentionKeyHandlers,
 ): void {
-  const action = mentionKeyAction(event, candidateCount > 0);
+  const action = mentionKeyAction(event, candidateCount > 0, enterSends);
   if (!action) {
     return;
   }

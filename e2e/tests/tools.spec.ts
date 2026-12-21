@@ -1,7 +1,7 @@
 import { expect, test } from '@/support/fixtures.ts';
 
 test.describe('도구 단축키 (CV-1)', () => {
-  test('V · H · P · T · N은 그 도구를 고르고, C(댓글)는 꺼져 있어 바뀌지 않는다', async ({
+  test('V · H · P · T · N · C는 그 도구를 고르고, Esc로 선택으로 돌아온다', async ({
     canvas,
   }) => {
     const pressed = canvas.pressedTool();
@@ -16,6 +16,8 @@ test.describe('도구 단축키 (CV-1)', () => {
       await expect(pressed).toHaveAccessibleName(label);
     }
     await canvas.press('c');
+    await expect(pressed).toHaveAccessibleName('댓글');
+    await canvas.press('Escape');
     await expect(pressed).toHaveAccessibleName('선택');
   });
 

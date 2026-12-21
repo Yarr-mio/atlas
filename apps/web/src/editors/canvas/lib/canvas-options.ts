@@ -4,6 +4,7 @@ import type { ReactNode, Ref } from 'react';
 import type * as Y from 'yjs';
 import type { RenderCanvasNode } from '@/editors/canvas/hooks/canvas-render-context';
 import type { CanvasView } from '@/editors/canvas/hooks/use-canvas-view';
+import type { CanvasCommentTool } from '@/editors/canvas/hooks/comment-tool';
 import type {
   CanvasConnection,
   CanvasEdgePatch,
@@ -86,6 +87,8 @@ export interface CanvasPointerOptions {
   pointerTool?: CanvasPointerTool;
   /** 빈 곳을 눌렀다(캔버스 좌표). 끌기는 부르지 않는다 [흐름] */
   onPaneClick?: (at: CanvasPoint) => void;
+  /** 댓글 도구를 편집기 도구로 쥔다. 없으면 캔버스가 쥐고 C · Esc를 받는다 [디자인] */
+  commentTool?: CanvasCommentTool;
 }
 
 /** 캔버스 위에 떠 있는 편집기 막대 */

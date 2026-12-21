@@ -1,4 +1,7 @@
 import { Panel } from '@xyflow/react';
+import { MessageSquarePlus } from 'lucide-react';
+import { COMMENT_TOOL_LABEL } from '@/editors/canvas/components/CommentToolButton';
+import { useCommentTool } from '@/editors/canvas/hooks/comment-tool';
 import type {
   CanvasAction,
   CanvasToolbarProps,
@@ -28,8 +31,20 @@ function ActionButton({ action }: { action: CanvasAction }) {
   );
 }
 
-/** 아래 가운데 떠 있는 도구 모음(DS-9). 보조 동작 | 만들기 하나 */
+/** 아래 가운데 떠 있는 도구 모음(DS-9). 보조 동작(+ 댓글 기능 안이면 댓글 도구) | 만들기 하나 */
 export function CanvasToolbar({ actions, create }: CanvasToolbarProps) {
+  const tool = useCommentTool();
+  const all: readonly CanvasAction[] = tool
+    ? [
+        ...actions,
+        {
+          label: COMMENT_TOOL_LABEL,
+          icon: <MessageSquarePlus />,
+          onClick: () => tool.setActive(!tool.active),
+          pressed: tool.active,
+        },
+      ]
+    : actions;
   return (
     <Panel position="bottom-center">
       <div
@@ -37,10 +52,10 @@ export function CanvasToolbar({ actions, create }: CanvasToolbarProps) {
         aria-label="캔버스 도구"
         className="flex items-center gap-1 rounded-card border border-border-subtle bg-surface p-1 shadow-popover"
       >
-        {actions.map((action) => (
+        {all.map((action) => (
           <ActionButton key={action.label} action={action} />
         ))}
-        {actions.length > 0 && create && (
+        {all.length > 0 && create && (
           <span aria-hidden className="mx-1 h-6 w-px bg-border" />
         )}
         {create && (
