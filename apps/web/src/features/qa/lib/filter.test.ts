@@ -32,9 +32,11 @@ function qaCase(
 }
 
 const PREPARING = qaCase('준비 건', 'preparing', HANEUL);
-const TESTING = qaCase('테스트 건', 'first_test', SEOYEON);
+const FIRST = qaCase('1차 건', 'first_test', SEOYEON);
+const SECOND = qaCase('2차 건', 'second_test', HANEUL);
+const WAITING = qaCase('확인 건', 'awaiting_confirmation', SEOYEON);
 const DONE = qaCase('끝난 건', 'done', HANEUL);
-const ITEMS = [PREPARING, TESTING, DONE];
+const ITEMS = [PREPARING, FIRST, SECOND, WAITING, DONE];
 
 describe('filterQaCases', () => {
   it('진행 중은 완료를 뺀 네 상태다', () => {
@@ -44,7 +46,7 @@ describe('filterQaCases', () => {
         QA_STATUS_FILTER.inProgress,
         QA_ASSIGNEE_FILTER_ALL,
       ).map((item) => item.name),
-    ).toEqual(['준비 건', '테스트 건']);
+    ).toEqual(['준비 건', '1차 건', '2차 건', '확인 건']);
   });
 
   it('상태 하나와 담당자로 거른다', () => {
@@ -57,6 +59,6 @@ describe('filterQaCases', () => {
       filterQaCases(ITEMS, QA_STATUS_FILTER.all, SEOYEON).map(
         (item) => item.name,
       ),
-    ).toEqual(['테스트 건']);
+    ).toEqual(['1차 건', '확인 건']);
   });
 });
