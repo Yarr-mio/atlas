@@ -1,4 +1,4 @@
-import type { DevDocTemplateCategory } from '@polaris/schema';
+import type { DevDocCategory } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { useMissingSections } from '@/editors/markdown/hooks/use-missing-sections';
 
@@ -6,7 +6,7 @@ const SECTION_SEPARATOR = ', ';
 
 export interface MissingSectionsWarningProps {
   doc: Y.Doc;
-  category: DevDocTemplateCategory;
+  category: DevDocCategory;
 }
 
 /** 편집기 위 "⚠ 필수 섹션 누락: …"(D-4). 막지 않고 알리기만 한다 */

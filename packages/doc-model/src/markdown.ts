@@ -1,6 +1,6 @@
 import {
   DEV_DOC_TEMPLATES,
-  type DevDocTemplateCategory,
+  type DevDocCategory,
   TemplateSectionNeed,
 } from '@polaris/schema';
 import * as Y from 'yjs';
@@ -45,7 +45,7 @@ export function markdownH2Titles(markdown: string): string[] {
 /** 템플릿 필수 절 가운데 본문에 H2로 없는 것(D-4: 경고만 한다) */
 export function missingRequiredSections(
   markdown: string,
-  category: DevDocTemplateCategory,
+  category: DevDocCategory,
 ): string[] {
   const present = new Set(markdownH2Titles(markdown));
   return DEV_DOC_TEMPLATES[category].sections
@@ -58,7 +58,7 @@ export function missingRequiredSections(
 }
 
 /** 새 사람용 문서의 시작 본문: 절마다 H2 + 가이드(HTML 주석, 읽기 화면에 안 보임) */
-export function templateMarkdown(category: DevDocTemplateCategory): string {
+export function templateMarkdown(category: DevDocCategory): string {
   return DEV_DOC_TEMPLATES[category].sections
     .map(({ title, guide }) =>
       guide === '' ? `## ${title}\n\n` : `## ${title}\n<!-- ${guide} -->\n\n`,
@@ -69,7 +69,7 @@ export function templateMarkdown(category: DevDocTemplateCategory): string {
 /** 본문이 비어 있으면 템플릿으로 채운다. 채웠으면 true */
 export function fillMarkdownTemplate(
   doc: Y.Doc,
-  category: DevDocTemplateCategory,
+  category: DevDocCategory,
   origin?: unknown,
 ): boolean {
   const text = markdownTextOf(doc);

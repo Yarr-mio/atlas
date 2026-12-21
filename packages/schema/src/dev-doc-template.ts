@@ -1,14 +1,5 @@
 import { z } from 'zod';
-
-/** 브랜치 폴더 안 개발 문서 카테고리(D-2). 사람용 템플릿이 카테고리마다 하나다(D-4) */
-export const DevDocTemplateCategory = z.enum([
-  'design',
-  'plan',
-  'work_log',
-  'troubleshooting',
-  'adr',
-]);
-export type DevDocTemplateCategory = z.infer<typeof DevDocTemplateCategory>;
+import type { DevDocCategory } from './dev-doc.ts';
 
 export const TemplateSectionNeed = z.enum([
   'required',
@@ -39,7 +30,7 @@ const FILL_REQUIRED =
   '필수 절은 빠뜨리지 않는다. 절 안 내용과 절 추가는 자유다. 문서 맨 위에 frontmatter를 넣지 않는다.';
 
 export const DEV_DOC_TEMPLATES: Readonly<
-  Record<DevDocTemplateCategory, DevDocTemplate>
+  Record<DevDocCategory, DevDocTemplate>
 > = {
   design: {
     sections: [

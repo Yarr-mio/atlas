@@ -1,4 +1,4 @@
-import { DevDocTemplateCategory } from '@polaris/schema';
+import { DevDocCategory } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import {
@@ -9,11 +9,11 @@ import {
   templateMarkdown,
 } from './markdown.ts';
 
-const { plan: Plan, design: Design } = DevDocTemplateCategory.enum;
+const { plan: Plan, design: Design } = DevDocCategory.enum;
 
 describe('필수 섹션 누락 판정', () => {
   it('템플릿 그대로면 누락이 없다', () => {
-    for (const category of DevDocTemplateCategory.options) {
+    for (const category of DevDocCategory.options) {
       expect(
         missingRequiredSections(templateMarkdown(category), category),
       ).toEqual([]);

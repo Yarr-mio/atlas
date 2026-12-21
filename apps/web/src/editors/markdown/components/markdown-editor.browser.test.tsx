@@ -1,4 +1,4 @@
-import { DevDocTemplateCategory } from '@polaris/schema';
+import { DevDocCategory } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -107,11 +107,11 @@ describe('필수 섹션 누락 경고', () => {
   it('필수 H2가 빠지면 편집기 위에 경고하고, 다시 넣으면 사라진다', async () => {
     const doc = new Y.Doc();
     const text = markdownTextOf(doc);
-    text.insert(0, templateMarkdown(DevDocTemplateCategory.enum.plan));
+    text.insert(0, templateMarkdown(DevDocCategory.enum.plan));
     const screen = await render(
       <MissingSectionsWarning
         doc={doc}
-        category={DevDocTemplateCategory.enum.plan}
+        category={DevDocCategory.enum.plan}
       />,
     );
     await expect.element(screen.getByRole('status')).not.toBeInTheDocument();
