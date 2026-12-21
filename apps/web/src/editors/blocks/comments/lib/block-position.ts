@@ -1,35 +1,16 @@
 import * as Y from 'yjs';
-
-function toBase64(bytes: Uint8Array): string {
-  return btoa(String.fromCharCode(...bytes));
-}
+import { decodeRelative, encodeRelative } from '@/shared/relative-position';
 
 /** Yjs 상대 위치 → 블록 위치(base64) */
 export function encodeBlockPosition(relative: Y.RelativePosition): string {
-  return toBase64(Y.encodeRelativePosition(relative));
-}
-
-function fromBase64(text: string): Uint8Array | null {
-  try {
-    return Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
-  } catch {
-    return null;
-  }
+  return encodeRelative(relative);
 }
 
 /** 블록 위치(base64) → Yjs 상대 위치. 깨진 값이면 null */
 export function decodeBlockPosition(
   position: string,
 ): Y.RelativePosition | null {
-  const bytes = fromBase64(position);
-  if (!bytes) {
-    return null;
-  }
-  try {
-    return Y.decodeRelativePosition(bytes);
-  } catch {
-    return null;
-  }
+  return decodeRelative(position);
 }
 
 function elementOf(item: Y.Item): Y.XmlElement | null {

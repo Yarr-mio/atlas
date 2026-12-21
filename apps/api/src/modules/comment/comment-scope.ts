@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type CommentDocumentParam, PlanningKind } from '@polaris/schema';
+import { type CommentDocumentParam, StoredDocumentType } from '@polaris/schema';
 import { notFoundError } from '@/common/errors/app-error.ts';
 import { Database, type TenantClient } from '@/infra/prisma/index.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
@@ -19,7 +19,7 @@ export interface CommentContext {
 
 /**
  * 요청 경로의 팀 · 프로젝트 · 문서를 확정한다. 팀원이면 누구나 댓글을 단다. 팀원이 아니거나 다른 프로젝트 · 지운 문서면 같은 404.
- * 개발 문서 본문(dev_doc) 댓글은 W11-07이 열기 전까지 같은 404다
+ * 기획 문서와 개발 문서 본문(dev_doc, W11-07)에 댓글을 단다
  */
 @Injectable()
 export class CommentScope {
@@ -49,7 +49,7 @@ export class CommentScope {
         id: documentId,
         projectId: project.id,
         deletedAt: null,
-        type: { in: PlanningKind.options },
+        type: { in: StoredDocumentType.options },
       },
       select: { id: true },
     });

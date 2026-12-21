@@ -134,6 +134,12 @@ export class CommentService {
     if (target.type === CommentTargetType.Block) {
       return { relPosition: decodePosition(target.position) };
     }
+    if (target.type === CommentTargetType.Text) {
+      return {
+        relPosition: decodePosition(target.position),
+        relEnd: decodePosition(target.end),
+      };
+    }
     if (target.type === CommentTargetType.Pin) {
       return pinData(target);
     }

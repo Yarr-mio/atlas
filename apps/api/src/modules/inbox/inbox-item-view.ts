@@ -4,11 +4,17 @@ import {
   type InboxTarget,
   InboxTargetType,
   PlanningKind,
+  StoredDocumentType,
 } from '@polaris/schema';
 import type { InboxKind } from '@/infra/prisma/index.ts';
 
 const DOCUMENT_SELECT = {
-  select: { id: true, type: true, project: { select: { key: true } } },
+  select: {
+    id: true,
+    type: true,
+    devDocId: true,
+    project: { select: { key: true } },
+  },
 } as const;
 
 /** 목록 한 행이 읽는 칸 */
@@ -34,6 +40,7 @@ export const INBOX_ITEM_SELECT = {
 interface DocumentRow {
   id: string;
   type: string;
+  devDocId: string | null;
   project: { key: string };
 }
 
@@ -54,11 +61,22 @@ interface InboxItemRow {
   } | null;
 }
 
+/** 버전 승인은 기획 문서에만 있다 */
 function documentOf(document: DocumentRow) {
   return {
     projectKey: document.project.key,
     documentId: document.id,
     documentKind: PlanningKind.parse(document.type),
+  };
+}
+
+/** 멘션은 기획 문서와 개발 문서 본문(W11-07)의 대화. 개발 문서면 주소의 개발 문서 id */
+function commentDocumentOf(document: DocumentRow) {
+  return {
+    projectKey: document.project.key,
+    documentId: document.id,
+    documentKind: StoredDocumentType.parse(document.type),
+    devDocId: document.devDocId,
   };
 }
 
@@ -76,7 +94,7 @@ function targetOf(row: InboxItemRow): InboxTarget {
   if (message?.thread.document) {
     return {
       type: InboxTargetType.Comment,
-      ...documentOf(message.thread.document),
+      ...commentDocumentOf(message.thread.document),
       threadId: message.thread.id,
       targetLabel: message.thread.targetLabel,
       excerpt: commentPlainText(message.bodyMd),
