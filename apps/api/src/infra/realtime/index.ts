@@ -15,5 +15,6 @@ export {
   documentVersionUpdated,
   planningApproverChanged,
   projectionUpdated,
+  qaCaseChanged,
   versionApprovalChanged,
 } from '@/infra/realtime/changes.ts';

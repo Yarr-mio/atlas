@@ -9,6 +9,8 @@ export const ACTIONS = [
   'document.trash',
   'document.restore',
   'version.tag',
+  'qa.create',
+  'qa.edit',
   'version.restore',
   'trash.purge',
   'member.invite',
@@ -28,6 +30,8 @@ const MEMBER_ACTIONS: readonly Action[] = [
   'document.trash',
   'document.restore',
   'version.tag',
+  'qa.create',
+  'qa.edit',
   'version.restore',
 ];
 

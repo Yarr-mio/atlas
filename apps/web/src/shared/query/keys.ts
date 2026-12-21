@@ -45,6 +45,11 @@ export const wsKeys = {
     [...wsKeys.versions(ws, documentId), 'list'] as const,
   versionCompare: (ws: string, documentId: string, from: string, to: string) =>
     [...wsKeys.versions(ws, documentId), 'compare', from, to] as const,
+  /** QA 건 목록 · 상세. SSE는 projectId만 실으므로 키도 프로젝트 id를 쓴다 */
+  qaCases: (ws: string, projectId: string) =>
+    [...scope(ws), 'qa-cases', projectId] as const,
+  qaCase: (ws: string, projectId: string, qaCaseId: string) =>
+    [...wsKeys.qaCases(ws, projectId), qaCaseId] as const,
   /** 팀 안의 내 것 */
   mine: (ws: string) => [...scope(ws), ME] as const,
   preferences: (ws: string) => [...wsKeys.mine(ws), 'preferences'] as const,
