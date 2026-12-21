@@ -46,6 +46,7 @@ import { CanvasNode } from '@/editors/canvas/components/CanvasNode';
 import { CanvasStepEdge } from '@/editors/canvas/components/CanvasStepEdge';
 import { CanvasCommentLayer } from '@/editors/canvas/components/CanvasCommentLayer';
 import { CanvasToolbar } from '@/editors/canvas/components/CanvasToolbar';
+import { CommentToolKeys } from '@/editors/canvas/components/CommentToolKeys';
 import { CommentToolProvider } from '@/editors/canvas/hooks/comment-tool';
 import { useCanvasCommentTool } from '@/editors/canvas/hooks/use-canvas-comment-tool';
 import { CanvasZoomControls } from '@/editors/canvas/components/CanvasZoomControls';
@@ -246,6 +247,7 @@ function CanvasFlow(props: CanvasFlowProps) {
       >
         <Background variant={BackgroundVariant.Dots} />
         <CanvasZoomBinding target={root} />
+        <CommentToolKeys scope={root} enabled={!props.commentTool} />
         {count !== undefined && (
           <Panel
             position="bottom-left"

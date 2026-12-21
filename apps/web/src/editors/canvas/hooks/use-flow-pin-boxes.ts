@@ -8,6 +8,7 @@ import { useCallback, useMemo } from 'react';
 import {
   type PinBox,
   type PinPoint,
+  type PinRatio,
   pinRatio,
 } from '@/editors/canvas/lib/comment-pins';
 
@@ -26,14 +27,14 @@ export interface FlowPinBoxes {
   /** 요소의 화면 상자(층 기준 px). 지운 · 없는 요소면 null */
   screenBox: (itemKey: string) => PinBox | null;
   /** 누른 화면 좌표 → 그 요소 안 상대 위치 */
-  ratioAt: (itemKey: string, client: PinPoint) => PinBox | null;
+  ratioAt: (itemKey: string, client: PinPoint) => PinRatio | null;
 }
 
 /**
  * 핀을 그릴 요소들의 상자(React Flow). 요소를 옮기거나 키우면 다시 셈해 핀이 따라가고,
  * 화면 이동 · 확대에도 같은 자리에 있다
  */
-export function useFlowPinBoxes(itemKeys: readonly string[]) {
+export function useFlowPinBoxes(itemKeys: readonly string[]): FlowPinBoxes {
   const nodes = useInternalNodes(itemKeys);
   const { x, y, zoom } = useViewport();
   const { getInternalNode, screenToFlowPosition } = useReactFlow();

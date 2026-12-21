@@ -86,6 +86,8 @@ const AUTHOR = {
 const PANEL = '댓글';
 const PIN = 'canvas-comment-pin';
 const TOOL = 'canvas-comment-tool';
+/** 캔버스 왼쪽 위 빈 자리(노드 · 막대에 가리지 않는 곳, 캔버스 기준 px) */
+const EMPTY_SPOT = { x: 40, y: 120 };
 
 const KINDS = [
   { kind: 'ia', path: `${PROJECT}/ia` },
@@ -184,6 +186,30 @@ describe('캔버스 댓글 핀 (CM-1b · AC-PE-23 핀)', () => {
           screen.getByRole('dialog', { name: PANEL }).getByText(`${kind} 확인`),
         )
         .toBeVisible();
+    },
+  );
+});
+
+describe('단축키 C는 댓글 도구만 켠다 (리뷰: FL-5 바로 타자와 겹침)', () => {
+  useViewport(DESKTOP);
+
+  it.each(KINDS)(
+    '$kind: 빈 캔버스 위에서 C → 댓글 도구 덮개만, 글 상자는 없다. Esc로 끈다',
+    async ({ kind, path }) => {
+      const { screen } = await openKind(path, kind);
+      const pane = document.querySelector<HTMLElement>('.react-flow__pane');
+      if (!pane) {
+        throw new Error('캔버스가 없다');
+      }
+      await userEvent.hover(pane, { position: EMPTY_SPOT });
+      const textareas = document.querySelectorAll('textarea').length;
+      await userEvent.keyboard('c');
+
+      await expect.element(screen.getByTestId(TOOL)).toBeVisible();
+      expect(document.querySelectorAll('textarea').length).toBe(textareas);
+      expect(document.activeElement?.tagName).not.toBe('TEXTAREA');
+      await userEvent.keyboard('{Escape}');
+      await expect.element(screen.getByTestId(TOOL)).not.toBeInTheDocument();
     },
   );
 });

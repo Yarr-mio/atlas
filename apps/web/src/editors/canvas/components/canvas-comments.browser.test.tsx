@@ -207,4 +207,29 @@ describe('캔버스 댓글 층 (CM-1b · CM+1)', () => {
     expect(moved?.spot.x).toBeCloseTo(0.75, 1);
     expect(moved?.spot.y).toBeCloseTo(0.25, 1);
   });
+
+  it('열린 창이 있거나 C를 누르고 있으면(반복) 댓글 도구를 바꾸지 않는다', async () => {
+    const { doc } = twoCards();
+    const screen = await openCanvas(doc);
+    const dialog = document.createElement('dialog');
+    document.body.append(dialog);
+    dialog.show();
+    await userEvent.keyboard('c');
+    expect(screen.getByTestId(COMMENT_TOOL_OVERLAY_TEST_ID).query()).toBeNull();
+    dialog.remove();
+
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        code: 'KeyC',
+        key: 'c',
+        repeat: true,
+        bubbles: true,
+      }),
+    );
+    expect(screen.getByTestId(COMMENT_TOOL_OVERLAY_TEST_ID).query()).toBeNull();
+    await userEvent.keyboard('c');
+    await expect
+      .element(screen.getByTestId(COMMENT_TOOL_OVERLAY_TEST_ID))
+      .toBeVisible();
+  });
 });
