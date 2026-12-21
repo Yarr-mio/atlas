@@ -8,6 +8,8 @@ function qaCasesPath(ws: string, projectKey: string): string {
 export const qaCaseApi = {
   list: (ws: string, projectKey: string) =>
     apiRequest(qaCasesPath(ws, projectKey), QaCaseList),
+  getBySeq: (ws: string, projectKey: string, seq: number) =>
+    apiRequest(`${qaCasesPath(ws, projectKey)}/by-seq/${seq}`, QaCase),
   create: (ws: string, projectKey: string, input: CreateQaCaseInput) =>
     apiRequest(qaCasesPath(ws, projectKey), QaCase, {
       method: 'POST',
