@@ -2,6 +2,7 @@ import type { Node } from '@xyflow/react';
 import { describe, expect, it } from 'vitest';
 import {
   absoluteOrigin,
+  boundsOf,
   canvasNodeBox,
   canvasNodeBoxes,
 } from '@/editors/canvas/lib/node-box';
@@ -83,5 +84,23 @@ describe('absoluteOrigin', () => {
       x: 100,
       y: 40,
     });
+  });
+});
+
+describe('boundsOf', () => {
+  it('상자를 모두 담는 사각형에 둘레 여백을 더한다', () => {
+    expect(
+      boundsOf(
+        [
+          { x: 10, y: 20, width: 100, height: 50 },
+          { x: -30, y: 100, width: 40, height: 40 },
+        ],
+        5,
+      ),
+    ).toEqual({ x: -35, y: 15, width: 150, height: 130 });
+  });
+
+  it('상자가 없으면 null', () => {
+    expect(boundsOf([], 5)).toBeNull();
   });
 });

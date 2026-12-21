@@ -4,23 +4,27 @@ import type { ReactNode } from 'react';
 import { PLANNING_KIND_ICON, PLANNING_KIND_LABEL } from '@/features/app-shell';
 import type { PlanningKind } from '@/features/app-shell';
 import { DocVersionLine } from '@/features/planning-document/components/DocVersionLine';
+import { ExportFormat } from '@/features/planning-document/lib/export-file-name';
 import { canTagNewVersion, versionLabelText } from '@/features/versions';
-import { Button, cx, IconButton, Menu, MenuItem, MenuSeparator } from '@/ui';
+import { Button, cx, IconButton, Menu, MenuItem } from '@/ui';
 
 const MORE_LABEL = '문서 더보기';
 /** Word 내보내기는 PRD만(C-4) */
 const WORD_EXPORT_KIND: PlanningKind = 'prd';
-/** 꺼진 항목이 왜 꺼졌는지 메뉴 안에 보인다(R-6). 내보내기 W10 */
-const PENDING_NOTE = '내보내기는 아직 준비 중입니다.';
 
 function noop() {}
 
-/** 문서 더보기 `⋯`(C-4 · 구현 색인 G04): `버전`은 버전 목록(C13)을 연다. 내보내기는 W10까지 꺼 둔다 */
+/**
+ * 문서 더보기 `⋯`(C-4 · 구현 색인 G04): `Word로 내보내기`(PRD만) · `PDF로 내보내기`(PRD-14) · `버전`(C13).
+ * 내보내기는 문서 내용을 받은 뒤 켜지고, 내보내는 동안 꺼진다
+ */
 function MoreMenu({
   kind,
+  onExport,
   onOpenVersions,
 }: {
   kind: PlanningKind;
+  onExport: ((format: ExportFormat) => void) | undefined;
   onOpenVersions: (() => void) | undefined;
 }) {
   return (
@@ -31,11 +35,17 @@ function MoreMenu({
       )}
     >
       {kind === WORD_EXPORT_KIND && (
-        <MenuItem disabled onSelect={noop}>
+        <MenuItem
+          disabled={onExport === undefined}
+          onSelect={() => onExport?.(ExportFormat.Word)}
+        >
           Word로 내보내기
         </MenuItem>
       )}
-      <MenuItem disabled onSelect={noop}>
+      <MenuItem
+        disabled={onExport === undefined}
+        onSelect={() => onExport?.(ExportFormat.Pdf)}
+      >
         PDF로 내보내기
       </MenuItem>
       <MenuItem
@@ -44,10 +54,6 @@ function MoreMenu({
       >
         버전
       </MenuItem>
-      <MenuSeparator />
-      <p className="px-2 py-1 text-caption text-text-tertiary">
-        {PENDING_NOTE}
-      </p>
     </Menu>
   );
 }
@@ -62,6 +68,7 @@ export function DocHeader({
   version,
   onNewVersion,
   onOpenVersions,
+  onExport,
   children,
 }: {
   kind: PlanningKind;
@@ -70,6 +77,8 @@ export function DocHeader({
   onNewVersion?: () => void;
   /** 버전 목록 창(C13)을 연다 */
   onOpenVersions?: () => void;
+  /** 지금 문서를 그 형식 파일로 내려받는다(PRD-14). 없으면 내보내기가 꺼져 있다 */
+  onExport?: ((format: ExportFormat) => void) | undefined;
   /** 머리 아래 줄(예: 화면 설계 보기 탭, C-3) */
   children?: ReactNode;
 }) {
@@ -88,7 +97,11 @@ export function DocHeader({
         <h1 className="flex-1 text-title font-bold whitespace-nowrap text-text">
           {PLANNING_KIND_LABEL[kind]}
         </h1>
-        <MoreMenu kind={kind} onOpenVersions={version && onOpenVersions} />
+        <MoreMenu
+          kind={kind}
+          onExport={onExport}
+          onOpenVersions={version && onOpenVersions}
+        />
         <Button
           disabled={!version || !canTagNewVersion(version)}
           onClick={onNewVersion}
