@@ -5,6 +5,7 @@ import {
   useDevDocHead,
   useRepositories,
 } from '@/features/dev-docs/hooks/use-dev-docs';
+import { DevDocPropertiesPanel } from '@/features/dev-docs/properties';
 
 export interface DevDocScreenProps {
   ws: string;
@@ -34,7 +35,14 @@ export function DevDocScreen({ ws, projectKey, devDocId }: DevDocScreenProps) {
         head={head}
         split={showsRepositorySplit(repositories?.items.length ?? 0)}
       />
-      <DevDocBody head={head} />
+      <div className="flex min-h-0 flex-1 max-lg:flex-col">
+        <DevDocBody head={head} />
+        <DevDocPropertiesPanel
+          ws={ws}
+          projectKey={projectKey}
+          devDocId={devDocId}
+        />
+      </div>
     </article>
   );
 }
