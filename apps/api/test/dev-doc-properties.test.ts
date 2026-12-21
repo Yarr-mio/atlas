@@ -91,21 +91,21 @@ describe('속성 패널(D-3)', () => {
 
     const saved = await properties(
       path,
-      { method: 'PATCH', body: { status: 'in-progress', tags: ['api'] } },
+      { method: 'PATCH', body: { status: 'in_progress', tags: ['api'] } },
       f.teammate.cookie,
     );
-    expect(saved).toMatchObject({ status: 'in-progress', tags: ['api'] });
+    expect(saved).toMatchObject({ status: 'in_progress', tags: ['api'] });
     const tagsOnly = await properties(path, {
       method: 'PATCH',
       body: { tags: ['api', '저장'] },
     });
     expect(tagsOnly).toMatchObject({
-      status: 'in-progress',
+      status: 'in_progress',
       tags: ['api', '저장'],
     });
 
     const tree = await readTree(f, key);
-    expect(tree.branches[0]?.docs[0]).toMatchObject({ status: 'in-progress' });
+    expect(tree.branches[0]?.docs[0]).toMatchObject({ status: 'in_progress' });
 
     const cleared = await properties(path, {
       method: 'PATCH',
