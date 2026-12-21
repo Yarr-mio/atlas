@@ -23,11 +23,64 @@ export function decodeBlockPosition(
   }
 }
 
-/** ⌘Z로 되살린 항목은 새 항목이라(redone) 끝까지 따라간다. 아직 받지 않았으면 undefined, 지워 비웠으면(GC) null */
+/** 새 블록이 글 문단이면, 옛 블록 종류를 모를 때(GC) 제자리 교체로 보지 않는다(Enter로 새 문단을 넣은 것과 구별) */
+const PARAGRAPH = 'paragraph';
+
+function elementOf(item: Y.Item): Y.XmlElement | null {
+  const content: unknown = item.content;
+  return content instanceof Y.ContentType &&
+    content.type instanceof Y.XmlElement
+    ? content.type
+    : null;
+}
+
+function contains(item: Y.Item, id: Y.ID): boolean {
+  return (
+    item.id.client === id.client &&
+    item.id.clock <= id.clock &&
+    id.clock < item.id.clock + item.length
+  );
+}
+
+/**
+ * 블록 종류 바꾸기(문단 → 제목 · 목록): y-prosemirror는 옛 블록을 지우고 같은 자리에 새 블록을 넣는다.
+ * 지운 블록 왼쪽으로 지운 항목만 이어지다 처음 만난 살아 있는 블록이, 그 사이 지운 항목을 오른쪽 기준(rightOrigin)으로
+ * 넣은 것이고 종류가 다르면 그 새 블록을 따라간다. 옛 블록이 GC로 비워져 종류를 모르면 새 블록이 글 문단이 아닐 때만 따른다
+ */
+function replacementOf(removed: Y.Item): Y.Item | null {
+  const between: Y.Item[] = [removed];
+  let candidate = removed.left;
+  while (candidate?.deleted) {
+    between.push(candidate);
+    candidate = candidate.left;
+  }
+  const origin = candidate?.rightOrigin;
+  const next = candidate ? elementOf(candidate) : null;
+  if (!candidate || !origin || !next) {
+    return null;
+  }
+  if (!between.some((item) => contains(item, origin))) {
+    return null;
+  }
+  const old = elementOf(removed);
+  const changed = old
+    ? old.nodeName !== next.nodeName
+    : next.nodeName !== PARAGRAPH;
+  return changed ? candidate : null;
+}
+
+const idKey = ({ client, clock }: Y.ID) => `${client}:${clock}`;
+
+/**
+ * 블록 항목을 지금 그 블록까지 따라간다: ⌘Z로 되살린 항목(redone) · 종류를 바꾼 새 블록.
+ * 아직 받지 않았으면 undefined, 지워 비웠으면(GC 구조) null
+ */
 function liveItemOf(doc: Y.Doc, id: Y.ID): Y.Item | null | undefined {
+  const seen = new Set<string>();
   let next: Y.ID | null = id;
   let item: Y.Item | null = null;
-  while (next) {
+  while (next && !seen.has(idKey(next))) {
+    seen.add(idKey(next));
     if (Y.getState(doc.store, next.client) <= next.clock) {
       return undefined;
     }
@@ -36,7 +89,9 @@ function liveItemOf(doc: Y.Doc, id: Y.ID): Y.Item | null | undefined {
       return null;
     }
     item = found;
-    next = found.redone;
+    next =
+      found.redone ??
+      (found.deleted ? (replacementOf(found)?.id ?? null) : null);
   }
   return item;
 }
@@ -55,14 +110,33 @@ function isDeleted(item: Y.Item): boolean {
 }
 
 /**
+ * 블록 위치를 지금 그 블록으로 옮긴다(⌘Z로 되살림 · 종류 바꾸기). 블록이 지워졌으면 null(CM-7, W10 결정 3).
+ * 블록을 가리키지 않거나 아직 모르면 받은 그대로
+ */
+export function followBlockPosition(
+  doc: Y.Doc,
+  relative: Y.RelativePosition,
+): Y.RelativePosition | null {
+  if (!relative.item) {
+    return relative;
+  }
+  const item = liveItemOf(doc, relative.item);
+  if (item === undefined) {
+    return relative;
+  }
+  if (item === null || isDeleted(item)) {
+    return null;
+  }
+  return Y.compareIDs(item.id, relative.item)
+    ? relative
+    : new Y.RelativePosition(null, null, item.id, relative.assoc);
+}
+
+/**
  * 댓글을 단 블록이 지워졌는지(CM-7, W10 결정 3). 블록 위치는 그 블록 항목을 가리키므로,
- * 그 항목(또는 감싼 목록 · 표)이 지워졌으면 true. ⌘Z로 되살리면 false. 아직 모르면 false
+ * 그 항목(또는 감싼 목록 · 표)이 지워졌으면 true. ⌘Z로 되살리거나 종류만 바꿨으면 false. 아직 모르면 false
  */
 export function isBlockRemoved(doc: Y.Doc, position: string): boolean {
   const relative = decodeBlockPosition(position);
-  if (!relative?.item) {
-    return false;
-  }
-  const item = liveItemOf(doc, relative.item);
-  return item === undefined ? false : item === null || isDeleted(item);
+  return relative !== null && followBlockPosition(doc, relative) === null;
 }

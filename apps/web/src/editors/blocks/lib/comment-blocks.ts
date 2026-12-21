@@ -9,7 +9,7 @@ import {
 import * as Y from 'yjs';
 import {
   decodeBlockPosition,
-  isBlockRemoved,
+  followBlockPosition,
 } from '@/editors/blocks/comments/lib/block-position';
 
 /** 댓글을 다는 안쪽 블록(CM-1): 목록 항목 · 표 행. 그 밖은 맨 위 블록(문단 · 제목 · 인용 …) */
@@ -89,15 +89,17 @@ export function encodeBlockPosition(
 
 /**
  * Yjs 상대 위치(base64) → 이 편집기 안 댓글 블록의 시작 위치. 다른 편집기(절)의 위치면 null.
- * 블록이 지워졌으면 null: Yjs는 지운 항목의 위치를 다음 블록으로 옮기지만 댓글은 따라가지 않는다(CM-7)
+ * 블록이 지워졌으면 null: Yjs는 지운 항목의 위치를 다음 블록으로 옮기지만 댓글은 따라가지 않는다(CM-7).
+ * 종류만 바꾼 블록(y-prosemirror가 새 항목으로 바꿔 넣음)은 그 새 블록에 붙는다
  */
 export function resolveBlockPosition(
   state: EditorState,
   position: string,
 ): number | null {
   const sync = syncOf(state);
-  const relative = decodeBlockPosition(position);
-  if (!sync || !relative || isBlockRemoved(sync.doc, position)) {
+  const decoded = decodeBlockPosition(position);
+  const relative = sync && decoded && followBlockPosition(sync.doc, decoded);
+  if (!sync || !relative) {
     return null;
   }
   let absolute: number | null;

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { isBlockRemoved } from '@/editors/blocks/comments/lib/block-position';
+import {
+  decodeBlockPosition,
+  followBlockPosition,
+  isBlockRemoved,
+} from '@/editors/blocks/comments/lib/block-position';
 
 function toBase64(bytes: Uint8Array): string {
   return btoa(String.fromCharCode(...bytes));
@@ -82,5 +86,86 @@ describe('댓글을 단 블록이 지워졌는지 (CM-7)', () => {
     expect(isBlockRemoved(doc, first)).toBe(true);
     expect(isBlockRemoved(doc, '!!')).toBe(false);
     expect(isBlockRemoved(new Y.Doc(), first)).toBe(false);
+  });
+
+  it('맨 앞 블록 앞에 새 블록을 넣으면 그 위치는 그대로 그 블록', () => {
+    const { doc, body } = paragraphs(1);
+    const position = positionOf(body, 0);
+    body.insert(0, [new Y.XmlElement('paragraph')]);
+    expect(isBlockRemoved(doc, position)).toBe(false);
+    expect(indexOf(doc, position)).toBe(1);
+  });
+});
+
+/** y-prosemirror가 블록 종류를 바꾸는 방식: 한 트랜잭션에서 지우고 같은 자리에 새 요소 */
+function replace(body: Y.XmlFragment, index: number, nodeName: string) {
+  body.doc?.transact(() => {
+    body.delete(index, 1);
+    body.insert(index, [new Y.XmlElement(nodeName)]);
+  });
+}
+
+/** 블록 위치를 따라간 뒤의 자리(부모 안 순서). 지웠으면 null */
+function indexOf(doc: Y.Doc, position: string): number | null {
+  const relative = decodeBlockPosition(position);
+  const followed = relative && followBlockPosition(doc, relative);
+  return followed
+    ? (Y.createAbsolutePositionFromRelativePosition(followed, doc)?.index ??
+        null)
+    : null;
+}
+
+describe('블록 종류만 바꾸면 대화가 그 블록에 남는다 (W10 결정 3, 리뷰 #262)', () => {
+  it('문단 → 제목 · 목록이면 새 블록을 따라가고, ⌘Z로 되돌리면 옛 블록', () => {
+    const { doc, body, undo } = paragraphs(3);
+    const position = positionOf(body, 1);
+
+    replace(body, 1, 'heading');
+    expect(isBlockRemoved(doc, position)).toBe(false);
+    expect(indexOf(doc, position)).toBe(1);
+
+    undo.stopCapturing();
+    replace(body, 1, 'bullet_list');
+    expect(indexOf(doc, position)).toBe(1);
+
+    undo.undo();
+    undo.undo();
+    expect(isBlockRemoved(doc, position)).toBe(false);
+    expect(indexOf(doc, position)).toBe(1);
+  });
+
+  it('앞에 먼저 지운 블록이 있어도 따라간다', () => {
+    const { doc, body } = paragraphs(4);
+    const position = positionOf(body, 2);
+    body.delete(1, 1);
+    replace(body, 1, 'heading');
+    expect(indexOf(doc, position)).toBe(1);
+  });
+
+  it('지운 뒤 같은 자리에 새 문단을 넣어도(Enter) 숨긴 채로 둔다', () => {
+    const { doc, body } = paragraphs(3);
+    const position = positionOf(body, 1);
+    body.delete(1, 1);
+    body.insert(1, [new Y.XmlElement('paragraph')]);
+    expect(isBlockRemoved(doc, position)).toBe(true);
+  });
+
+  it('옛 블록이 GC로 비워져 종류를 몰라도(새로 읽은 문서) 제목 · 목록이면 따라가고, 새 문단이면 숨긴다', () => {
+    const doc = new Y.Doc();
+    const body = doc.getXmlFragment('body');
+    body.insert(0, [
+      new Y.XmlElement('paragraph'),
+      new Y.XmlElement('paragraph'),
+      new Y.XmlElement('paragraph'),
+    ]);
+    const changed = positionOf(body, 0);
+    const removed = positionOf(body, 2);
+
+    replace(body, 0, 'heading');
+    body.delete(2, 1);
+    body.insert(2, [new Y.XmlElement('paragraph')]);
+    expect(isBlockRemoved(doc, changed)).toBe(false);
+    expect(indexOf(doc, changed)).toBe(0);
+    expect(isBlockRemoved(doc, removed)).toBe(true);
   });
 });

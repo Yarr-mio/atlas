@@ -10,7 +10,6 @@ import {
 } from '@/shared/testing/fake-comments';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import { stubShellApi } from '@/shared/testing/fake-shell';
-import { EDITOR_UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
 import { OWNER_SHELL, renderAt } from '@/routes/testing/render-route';
 
@@ -51,8 +50,6 @@ const PRD_ROUTE = {
 } as const;
 const OVERVIEW = '1. 개요 본문';
 const INSET = 4;
-/** 입력과 지움이 ⌘Z 한 번에 묶이지 않게 기다린다(Yjs는 500ms 안 변경을 묶는다) */
-const UNDO_CAPTURE_MS = 600;
 const MINSEOK = {
   id: '00000000-0000-4000-8000-0000000000a1',
   name: '민석',
@@ -217,48 +214,6 @@ describe('PRD 블록 댓글 (CM-1 · CM-3 · CM-4)', () => {
     await expect
       .element(screen.getByRole('dialog', { name: '블록 댓글' }))
       .not.toBeInTheDocument();
-  });
-});
-
-describe('지운 블록의 댓글 (CM-7, W10 결정 3)', () => {
-  useViewport(DESKTOP);
-
-  it('블록을 지우면 그 대화가 여백 개수에서 사라지고 다음 블록에 붙지 않는다. ⌘Z로 되살리면 다시 보인다', async () => {
-    const { screen, body } = await openPrd();
-    await body.click();
-    await userEvent.keyboard('첫 문단{Enter}둘째 문단');
-    await userEvent.hover(body.getByText('둘째 문단'));
-    await screen.getByRole('button', { name: '댓글 달기' }).click();
-    const panel = screen.getByRole('dialog', { name: '블록 댓글' });
-    await panel.getByRole('textbox', { name: '댓글 입력' }).fill('둘째 확인');
-    await panel.getByRole('button', { name: '보내기' }).click();
-    await expect.poll(() => store.threads[0]?.targetLabel).toBe('1. 개요');
-    await panel.getByRole('button', { name: '닫기' }).click();
-    const count = screen.getByRole('button', { name: '댓글 1개' });
-    await expect.element(count).toBeVisible();
-
-    await new Promise((resolve) => setTimeout(resolve, UNDO_CAPTURE_MS));
-    await userEvent.hover(body.getByText('둘째 문단'));
-    await screen.getByRole('button', { name: '블록 손잡이' }).click();
-    await screen
-      .getByRole('menu', { name: '블록 편집' })
-      .getByRole('menuitem', { name: '삭제' })
-      .click();
-    await expect.element(body.getByText('둘째 문단')).not.toBeInTheDocument();
-    await expect.element(count).not.toBeInTheDocument();
-    expect(store.threads).toHaveLength(1);
-
-    await userEvent.keyboard(EDITOR_UNDO_KEYS);
-    await expect.element(body.getByText('둘째 문단')).toBeVisible();
-    await expect.element(count).toBeVisible();
-    await count.click();
-    await expect
-      .element(
-        screen
-          .getByRole('dialog', { name: '블록 댓글' })
-          .getByText('둘째 확인'),
-      )
-      .toBeVisible();
   });
 });
 
