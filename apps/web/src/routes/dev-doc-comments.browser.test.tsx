@@ -14,6 +14,7 @@ import {
 } from '@/shared/testing/fake-comments';
 import {
   fakeBranch,
+  fakeCommonDocs,
   fakeDoc,
   type FakeDevDocs,
   replyDevDocs,
@@ -115,6 +116,7 @@ beforeEach(() => {
   store = fakeComments(MINSEOK, [MINSEOK, HANEUL]);
   docs = {
     repositories: [],
+    common: [],
     branches: [
       fakeBranch('feat/21-chat-api', { docs: [fakeDoc('design', TITLE)] }),
     ],
@@ -254,5 +256,21 @@ describe('개발 문서 댓글 (W11-07 I01)', () => {
       .getByRole('article', { name: CARD });
     await expect.element(card).toHaveAttribute('aria-current', 'true');
     await expect.poll(() => inbox.resolved).toBe(true);
+  });
+
+  it('고정 문서는 본문 자리만 바뀌고 오른쪽 패널은 `속성`만 있다(댓글은 W11-2)', async () => {
+    docs.common = fakeCommonDocs();
+    const { screen } = await renderAt(
+      `${DOCS_PATH}/${docs.common[0]?.id ?? ''}`,
+    );
+    await expect
+      .element(screen.getByRole('complementary', { name: '속성' }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole('tab', { name: '속성' }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole('tab', { name: '댓글' }))
+      .not.toBeInTheDocument();
   });
 });

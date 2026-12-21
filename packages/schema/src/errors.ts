@@ -28,6 +28,7 @@ export const ErrorCode = {
   DevBranchTaken: 'dev_branch.taken',
   DevBranchRepositoryRequired: 'dev_branch.repository_required',
   DevDocNameReserved: 'dev_doc.name_reserved',
+  DevDocFixed: 'dev_doc.fixed',
   DevDocStatusUnsupported: 'dev_doc.status_unsupported',
   DevDocAssigneeNotMember: 'dev_doc.assignee_not_member',
   DevDocAssigneeOnFolder: 'dev_doc.assignee_on_folder',

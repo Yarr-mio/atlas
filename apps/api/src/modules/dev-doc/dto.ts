@@ -1,4 +1,5 @@
 import {
+  CreateCommonDevDocInput,
   CreateDevBranchInput,
   CreateDevDocInput,
   DevBranchAssigneeParam,
@@ -7,6 +8,7 @@ import {
   DevDocFilter,
   DevDocParam,
   ProjectParam,
+  RenameDevDocInput,
   UpdateDevBranchInput,
   UpdateDevDocPropertiesInput,
 } from '@polaris/schema';
@@ -16,6 +18,10 @@ export class DevDocProjectParamDto extends createZodDto(ProjectParam) {}
 export class DevDocParamDto extends createZodDto(DevDocParam) {}
 export class CreateDevBranchDto extends createZodDto(CreateDevBranchInput) {}
 export class CreateDevDocDto extends createZodDto(CreateDevDocInput) {}
+export class CreateCommonDevDocDto extends createZodDto(
+  CreateCommonDevDocInput,
+) {}
+export class RenameDevDocDto extends createZodDto(RenameDevDocInput) {}
 export class DevDocAssigneeParamDto extends createZodDto(DevDocAssigneeParam) {}
 export class DevBranchParamDto extends createZodDto(DevBranchParam) {}
 export class DevBranchAssigneeParamDto extends createZodDto(

@@ -63,7 +63,8 @@ function LoadingBody() {
 export interface DevDocVersionProps {
   documentId: string;
   variant: BodyVariant;
-  category: DevDocCategory;
+  /** 공통 자유 문서는 null: 템플릿이 없어 필수 섹션 경고도 없다 */
+  category: DevDocCategory | null;
   /** 본문 댓글(W11-07 I01). 없으면(편집기만 보는 테스트) 댓글 없이 그린다 */
   comments?: DevDocVersionComments;
   /** 협업 서버 주소. 기본은 같은 출처 API(테스트가 바꾼다) */
@@ -106,7 +107,9 @@ export function DevDocVersion({
       )}
       {connection.loaded ? (
         <>
-          {human && <MissingSectionsWarning doc={doc} category={category} />}
+          {human && category !== null && (
+            <MissingSectionsWarning doc={doc} category={category} />
+          )}
           <WithComments documentId={documentId} doc={doc} comments={comments}>
             <MarkdownEditor
               doc={doc}

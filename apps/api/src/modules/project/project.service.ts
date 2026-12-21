@@ -18,6 +18,7 @@ import {
   type TenantClient,
 } from '@/infra/prisma/index.ts';
 import { RealtimeBus } from '@/infra/realtime/index.ts';
+import { ensureFixedDevDocs } from '@/modules/dev-doc/fixed-dev-docs.ts';
 import { readProjectSettings } from '@/modules/project/project-settings.ts';
 import { WorkspaceAccess } from '@/modules/workspace/workspace-access.service.ts';
 
@@ -84,7 +85,7 @@ export class ProjectService {
     return rows.map(toProject);
   }
 
-  /** 프로젝트와 기획 문서 다섯 개를 한 트랜잭션으로 만든다 */
+  /** 프로젝트와 기획 문서 다섯 개 · 공통 고정 문서 4종을 한 트랜잭션으로 만든다 */
   async create(
     userId: string,
     ws: string,
@@ -108,6 +109,10 @@ export class ProjectService {
               type,
               createdBy: userId,
             })),
+          });
+          await ensureFixedDevDocs(tx, {
+            workspaceId: actor.workspaceId,
+            projectId: project.id,
           });
           return project;
         }),

@@ -111,3 +111,42 @@ export async function problemOf(
   expect(response.status).toBe(status);
   return (await response.json()) as Problem;
 }
+
+/** 공통 자유 문서(D16) */
+export function callCreateCommonDoc(
+  fixture: QaCaseFixture,
+  projectKey: string,
+  title: string,
+  cookie = fixture.member.cookie,
+): Promise<Response> {
+  return callProject(fixture, `${projectKey}/dev-docs/common`, cookie, {
+    method: 'POST',
+    body: { title },
+  });
+}
+
+export async function createCommonDevDoc(
+  fixture: QaCaseFixture,
+  projectKey: string,
+  title: string,
+  cookie = fixture.member.cookie,
+): Promise<DevDocHead> {
+  return created(await callCreateCommonDoc(fixture, projectKey, title, cookie));
+}
+
+export function callRenameDevDoc(
+  fixture: QaCaseFixture,
+  projectKey: string,
+  devDocId: string,
+  title: string,
+): Promise<Response> {
+  return callProject(
+    fixture,
+    `${projectKey}/dev-docs/${devDocId}`,
+    fixture.member.cookie,
+    {
+      method: 'PATCH',
+      body: { title },
+    },
+  );
+}
