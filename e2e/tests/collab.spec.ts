@@ -1,4 +1,6 @@
+import { settledBox } from '@/support/canvas.ts';
 import { expect, test } from '@/support/fixtures.ts';
+import { canvasPath } from '@/support/project.ts';
 import {
   addRequirement,
   MOD,
@@ -43,6 +45,13 @@ async function cutCollabSockets(page: Page) {
     },
   };
 }
+
+/** 캔버스 댓글 핀 · 댓글 도구 덮개 · 핀 대화 창(W10-05) */
+const PIN = 'canvas-comment-pin';
+const COMMENT_TOOL = 'canvas-comment-tool';
+const PIN_DIALOG = '댓글';
+/** 요소를 끌어 옮길 거리(화면 px, 100% 배율) */
+const MOVE = { x: 120, y: 60 };
 
 const overview = (page: Page) => page.getByRole('region', { name: OVERVIEW });
 
@@ -133,6 +142,51 @@ test.describe('함께 편집 (C-13 · CM · C-10 · LB-6)', () => {
     await expect(
       linked.getByRole('dialog', { name: COMMENT_DIALOG }),
     ).toContainText('확인 부탁');
+  });
+
+  test('AC-PE-23 캔버스 요소에 댓글 도구(C)로 핀을 달면 팀원에게도 보이고 누르면 그 대화가 열리며, 요소를 옮기면 핀이 따라간다', async ({
+    canvas,
+    project,
+    teammate,
+  }) => {
+    const { page } = canvas;
+    await canvas.draw('r', { x: 60, y: 80, width: 160, height: 100 });
+    const [rect] = await canvas.layerIds();
+    await canvas.press('Escape');
+    const box = await settledBox(canvas, rect!);
+
+    await canvas.press('c');
+    await expect(page.getByTestId(COMMENT_TOOL)).toBeVisible();
+    await canvas.click({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    const dialog = page.getByRole('dialog', { name: PIN_DIALOG });
+    await dialog
+      .getByRole('textbox', { name: '댓글 입력' })
+      .fill('버튼 문구 확인');
+    await dialog.getByRole('textbox', { name: '댓글 입력' }).press('Enter');
+    await expect(dialog).toContainText('버튼 문구 확인');
+    await expect(page.getByTestId(COMMENT_TOOL)).toBeHidden();
+    const pin = page.getByTestId(PIN);
+    await expect(pin).toHaveAccessibleName('기획자 B의 댓글');
+    await dialog.getByRole('button', { name: '닫기' }).click();
+
+    const c = teammate.page;
+    await c.goto(canvasPath(project));
+    const theirPin = c.getByTestId(PIN);
+    await expect(theirPin).toBeVisible();
+    await theirPin.click();
+    await expect(c.getByRole('dialog', { name: PIN_DIALOG })).toContainText(
+      '버튼 문구 확인',
+    );
+
+    const before = (await pin.boundingBox())!;
+    const from = { x: box.x + 20, y: box.y + 20 };
+    await canvas.drag(from, { x: from.x + MOVE.x, y: from.y + MOVE.y });
+    await expect
+      .poll(async () => {
+        const after = (await pin.boundingBox())!;
+        return [Math.round(after.x - before.x), Math.round(after.y - before.y)];
+      })
+      .toEqual([MOVE.x, MOVE.y]);
   });
 
   test('AC-PE-24 댓글을 해결하면 개수 버튼이 줄고 해결된 댓글에 나오며, 다시 열면 개수가 돌아온다', async ({
