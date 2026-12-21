@@ -21,21 +21,21 @@ export const NO_CONTENT = 204;
 export type QaTcContext = {
   testDb: TestDatabase;
   f: QaCaseFixture;
+  auth: AuthApp;
 };
 
 /** TC 통합 문서 테스트용 데이터베이스와 QA 건 준비 */
 export function useQaTcContext(): QaTcContext {
   const context = {} as QaTcContext;
-  let auth: AuthApp;
 
   beforeAll(async () => {
     context.testDb = await startTestDatabase();
-    auth = await startAuthApp(context.testDb.databaseUrl);
-    context.f = await startQaCaseFixture(context.testDb, auth);
+    context.auth = await startAuthApp(context.testDb.databaseUrl);
+    context.f = await startQaCaseFixture(context.testDb, context.auth);
   }, CONTAINER_TIMEOUT_MS);
 
   afterAll(async () => {
-    await auth.app.close();
+    await context.auth.app.close();
     await context.testDb.stop();
   });
 
