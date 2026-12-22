@@ -1,25 +1,35 @@
 import { describe, expect, it, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { cdp, page, userEvent } from 'vitest/browser';
 import type { WikilinkSource } from '@/editors/markdown/wikilinks';
 import { renderCollabMarkdown } from '@/editors/markdown/testing/collab-markdown-page';
 
 const TARGET = '2026-12-22-대상-분석';
+const TARGET_PATH = 'feat/21-chat-api/Design';
+const SELF = '2026-12-22-대상-계획';
 const CREATED = '2026-12-23-새-계획';
 /** userEvent.keyboard에서 `[[`는 `[` 한 글자다 */
 const OPEN_LINK = '[[[[';
+const ENTER = 'Enter';
+const ENTER_CODE = 13;
+/** 자동완성이 다시 열린 뒤 키를 받기까지 기다리는 시간(CodeMirror interactionDelay보다 길게) */
+const SETTLE_MS = 200;
 
 function fakeSource() {
   return {
-    names: [TARGET, 'API 명세'],
+    targets: [
+      { name: TARGET, path: TARGET_PATH },
+      { name: SELF, path: TARGET_PATH },
+      { name: 'API 명세', path: '공통' },
+    ],
+    current: SELF,
     open: vi.fn<WikilinkSource['open']>(),
     create: vi.fn<WikilinkSource['create']>(() => Promise.resolve(CREATED)),
   };
 }
 
-async function typeAtEnd(
-  client: Awaited<ReturnType<typeof renderCollabMarkdown>>['a'],
-  keys: string,
-) {
+type Client = Awaited<ReturnType<typeof renderCollabMarkdown>>['a'];
+
+async function typeAtEnd(client: Client, keys: string) {
   const view = client.view();
   view.focus();
   view.dispatch({ selection: { anchor: view.state.doc.length } });
@@ -27,12 +37,23 @@ async function typeAtEnd(
 }
 
 describe('위키링크(D-5 · I02)', () => {
-  it('`[[` 자동완성에서 고르면 [[파일명]] 링크가 된다', async () => {
+  it('`[[` 자동완성: "문서 연결" 머리 · 경로가 보이고 지금 문서는 없으며, 고르면 [[파일명]] 링크가 된다', async () => {
     const source = fakeSource();
     const { a, b } = await renderCollabMarkdown('본문 ', source);
     await typeAtEnd(a, `${OPEN_LINK}대상`);
-    await page.getByRole('option', { name: TARGET }).click();
 
+    const listbox = page.getByRole('listbox');
+    await expect.element(listbox.getByText('문서 연결')).toBeVisible();
+    const rows = () =>
+      [...listbox.element().querySelectorAll('[role="option"]')].map(
+        (row) => row.textContent,
+      );
+    expect(rows()).toEqual([
+      `${TARGET}${TARGET_PATH}`,
+      '새 문서 "대상" 만들기',
+    ]);
+    const option = listbox.getByText(TARGET);
+    await option.click();
     await expect.poll(() => a.shown()).toBe(`본문 [[${TARGET}]]`);
     await expect.poll(() => b.shown()).toBe(a.shown());
     const link = a.box.element().querySelector('.cm-md-wikilink');
@@ -43,17 +64,103 @@ describe('위키링크(D-5 · I02)', () => {
     const source = fakeSource();
     const { a } = await renderCollabMarkdown('', source);
     await typeAtEnd(a, `${OPEN_LINK}새 계획`);
-    await page.getByRole('option', { name: '새 문서: 새 계획' }).click();
+    await page
+      .getByRole('option', { name: '새 문서 "새 계획" 만들기' })
+      .click();
 
     await expect.poll(() => a.shown()).toBe(`[[${CREATED}]]`);
     expect(source.create).toHaveBeenCalledWith('새 계획');
     expect(source.open).not.toHaveBeenCalled();
   });
 
+  it('한글 조합 중 Enter는 입력기 몫이라 후보를 고르지 않는다', async () => {
+    const source = fakeSource();
+    const { a } = await renderCollabMarkdown('', source);
+    await typeAtEnd(a, `${OPEN_LINK}대상`);
+    await expect.element(page.getByRole('listbox')).toBeVisible();
+
+    await cdp().send('Input.imeSetComposition', {
+      text: 'ㄱ',
+      selectionStart: 1,
+      selectionEnd: 1,
+    });
+    expect(a.view().composing).toBe(true);
+    await expect
+      .element(page.getByRole('option', { name: '새 문서 "대상ㄱ" 만들기' }))
+      .toBeVisible();
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    a.view().contentDOM.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: ENTER,
+        keyCode: ENTER_CODE,
+        isComposing: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await cdp().send('Input.insertText', { text: '기' });
+
+    await expect.poll(() => a.shown()).toBe('[[대상기');
+    expect(source.create).not.toHaveBeenCalled();
+  });
+
+  it('조합이 막 시작된 순간(글자가 바뀌기 전)의 Enter도 후보를 고르지 않는다', async () => {
+    const source = fakeSource();
+    const { a } = await renderCollabMarkdown('', source);
+    await typeAtEnd(a, `${OPEN_LINK}대상`);
+    await expect.element(page.getByRole('listbox')).toBeVisible();
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+
+    const content = a.view().contentDOM;
+    content.dispatchEvent(
+      new CompositionEvent('compositionstart', { bubbles: true }),
+    );
+    expect(a.view().compositionStarted).toBe(true);
+    content.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: ENTER,
+        keyCode: ENTER_CODE,
+        isComposing: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    content.dispatchEvent(
+      new CompositionEvent('compositionend', { bubbles: true }),
+    );
+
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    expect(a.shown()).not.toContain(']]');
+    expect(source.create).not.toHaveBeenCalled();
+  });
+
+  it('본문은 본문 글꼴이고 인라인 코드 · 코드 블록만 고정폭이다(D3)', async () => {
+    const { a } = await renderCollabMarkdown(
+      '본문 `코드`\n\n```\nblock\n```',
+      fakeSource(),
+    );
+    const content = a.box.element();
+    const fontOf = (selector: string) =>
+      getComputedStyle(content.querySelector(selector)!).fontFamily;
+    const mono = getComputedStyle(document.documentElement)
+      .getPropertyValue('--font-mono')
+      .split(',')[0]!
+      .replace(/['"]/g, '')
+      .trim();
+    await expect
+      .poll(() => content.querySelector('.cm-md-code-block'))
+      .not.toBeNull();
+
+    expect(fontOf('.cm-line')).toContain('Noto Sans KR');
+    expect(fontOf('.cm-line')).not.toContain(mono);
+    expect(fontOf('.cm-md-inline-code')).toContain(mono);
+    expect(fontOf('.cm-md-code-block')).toContain(mono);
+  });
+
   it('대상이 없는 링크는 끊긴 링크로 보이고, 살아 있는 링크를 누르면 제목과 함께 연다', async () => {
     const source = fakeSource();
     const { a } = await renderCollabMarkdown(
-      `[[없는 문서]] 와 [[${TARGET}#배경|배경]]`,
+      `[[없는 문서]] 와 [[${TARGET}#배경|배경]] [[${SELF}]]`,
       source,
     );
     const broken = a.box.getByTitle('끊긴 링크');

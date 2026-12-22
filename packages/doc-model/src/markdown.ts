@@ -4,6 +4,7 @@ import {
   TemplateSectionNeed,
 } from '@polaris/schema';
 import * as Y from 'yjs';
+import { codeFenceTracker } from './markdown-fence.ts';
 
 export {
   diffMarkdownSections,
@@ -16,7 +17,6 @@ export const MARKDOWN_SHARE = 'markdown';
 
 const H2_PATTERN = /^##[ \t]+(.+?)[ \t]*#*[ \t]*$/;
 const HEADING_PATTERN = /^#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$/;
-const FENCE_PATTERN = /^[ \t]{0,3}(`{3,}|~{3,})/;
 
 export function markdownTextOf(doc: Y.Doc): Y.Text {
   return doc.getText(MARKDOWN_SHARE);
@@ -35,21 +35,12 @@ interface HeadingLine {
 /** 코드 블록 밖에서 pattern에 맞는 제목 줄들 */
 function headingLines(markdown: string, pattern: RegExp): HeadingLine[] {
   const headings: HeadingLine[] = [];
-  let fence: string | null = null;
+  const inCode = codeFenceTracker();
   let offset = 0;
   for (const line of markdown.split('\n')) {
-    const marker = FENCE_PATTERN.exec(line)?.[1];
-    if (marker !== undefined) {
-      if (fence === null) {
-        fence = marker;
-      } else if (marker[0] === fence[0] && marker.length >= fence.length) {
-        fence = null;
-      }
-    } else {
-      const title = fence === null ? pattern.exec(line)?.[1] : undefined;
-      if (title !== undefined) {
-        headings.push({ title, offset });
-      }
+    const title = inCode(line) ? undefined : pattern.exec(line)?.[1];
+    if (title !== undefined) {
+      headings.push({ title, offset });
     }
     offset += line.length + 1;
   }

@@ -1,5 +1,6 @@
 import type * as Y from 'yjs';
 import { markdownTextOf } from './markdown.ts';
+import { codeFenceTracker } from './markdown-fence.ts';
 
 /** Obsidian 호환 위키링크(D-5): `[[파일명]]` · `[[파일명|표시]]` · `[[파일명#제목]]`(· `[[파일명#제목|표시]]`) */
 export interface Wikilink {
@@ -21,7 +22,6 @@ export interface TextEdit {
 }
 
 const WIKILINK = /\[\[([^\]\n]+?)\]\]/g;
-const FENCE = /^[ \t]{0,3}(`{3,}|~{3,})/;
 const INLINE_CODE = /(`+)[^`\n]*?\1/g;
 const HTML_COMMENT = /<!--[\s\S]*?-->/g;
 const NOT_LINE_BREAK = /[^\n]/g;
@@ -39,24 +39,15 @@ const blank = (text: string): string => text.replace(NOT_LINE_BREAK, ' ');
 
 /** 코드 블록 · 인라인 코드 · HTML 주석(템플릿 가이드)을 같은 길이의 공백으로 가린다(위치는 그대로) */
 function maskCode(markdown: string): string {
-  let fence: string | null = null;
+  const inCode = codeFenceTracker();
   return markdown
     .replace(HTML_COMMENT, blank)
     .split('\n')
-    .map((line) => {
-      const marker = FENCE.exec(line)?.[1];
-      if (marker !== undefined) {
-        if (fence === null) {
-          fence = marker;
-        } else if (marker[0] === fence[0] && marker.length >= fence.length) {
-          fence = null;
-        }
-        return ' '.repeat(line.length);
-      }
-      return fence === null
-        ? line.replace(INLINE_CODE, (code) => ' '.repeat(code.length))
-        : ' '.repeat(line.length);
-    })
+    .map((line) =>
+      inCode(line)
+        ? ' '.repeat(line.length)
+        : line.replace(INLINE_CODE, (code) => ' '.repeat(code.length)),
+    )
     .join('\n');
 }
 
