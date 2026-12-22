@@ -2,6 +2,7 @@ import type { CreateQaCaseInput, QaCaseScale } from '@polaris/schema';
 
 export interface CreateQaCaseForm {
   name: string;
+  target: string;
   branch: string;
   assigneeIds: readonly string[];
   dueOn: string;
@@ -9,7 +10,7 @@ export interface CreateQaCaseForm {
   build: string;
 }
 
-/** 브랜치 · 빌드 · 마감이 비면 해당 칸을 보내지 않는다. 앞뒤 공백은 뺀다 */
+/** 브랜치, 빌드, 마감이 비면 해당 칸을 빼며 테스트 대상은 보내지 않음 */
 export function createQaCaseBody(form: CreateQaCaseForm): CreateQaCaseInput {
   const branch = form.branch.trim();
   const build = form.build.trim();

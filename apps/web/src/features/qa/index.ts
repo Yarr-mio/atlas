@@ -5,6 +5,8 @@ export type { QaCaseDetailPageProps } from '@/features/qa/components/QaCaseDetai
 export { QaCaseKeyInvalid } from '@/features/qa/components/QaCaseKeyInvalid';
 export { QaListPage } from '@/features/qa/components/QaListPage';
 export type { QaListPageProps } from '@/features/qa/components/QaListPage';
+export { QaPendingPage } from '@/features/qa/components/QaPendingPage';
+export type { QaPendingPageProps } from '@/features/qa/components/QaPendingPage';
 export { QaSidebar } from '@/features/qa/components/QaSidebar';
 export type { QaSidebarProps } from '@/features/qa/components/QaSidebar';
 export { parseQaCaseKey, QA_CASE_KEY_KIND } from '@/features/qa/lib/case-key';

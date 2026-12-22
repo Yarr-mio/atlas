@@ -29,6 +29,7 @@ const ENTER = 'Enter';
 const CREATE_FAILED = 'QA 건을 만들지 못했습니다.';
 const EMPTY_FORM: CreateQaCaseForm = {
   name: '',
+  target: '',
   branch: '',
   assigneeIds: [],
   dueOn: '',
@@ -74,7 +75,14 @@ function CreateFields({
         }
       />
       <Input
-        label="브랜치"
+        label="테스트 대상"
+        value={form.target}
+        onChange={(event) =>
+          onChange({ ...form, target: event.currentTarget.value })
+        }
+      />
+      <Input
+        label="개발 문서 · 브랜치"
         value={form.branch}
         maxLength={QA_CASE_REF_MAX}
         onChange={(event) =>
@@ -86,22 +94,40 @@ function CreateFields({
         value={form.assigneeIds}
         onChange={(assigneeIds) => onChange({ ...form, assigneeIds })}
       />
+      <CreateMetaFields form={form} onChange={onChange} />
+    </div>
+  );
+}
+
+function CreateMetaFields({
+  form,
+  onChange,
+}: {
+  form: CreateQaCaseForm;
+  onChange: (next: CreateQaCaseForm) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-3">
       <Input
         label="마감"
         type="date"
+        className="min-w-32 flex-1"
         value={form.dueOn}
         onChange={(event) =>
           onChange({ ...form, dueOn: event.currentTarget.value })
         }
       />
-      <Select
-        label="규모"
-        value={form.scale}
-        options={SCALE_OPTIONS}
-        onChange={(scale) => onChange({ ...form, scale })}
-      />
+      <div className="min-w-32 flex-1">
+        <Select
+          label="규모"
+          value={form.scale}
+          options={SCALE_OPTIONS}
+          onChange={(scale) => onChange({ ...form, scale })}
+        />
+      </div>
       <Input
         label="빌드"
+        className="min-w-32 flex-1"
         value={form.build}
         maxLength={QA_CASE_BUILD_MAX}
         onChange={(event) =>
@@ -191,6 +217,7 @@ export function CreateQaCaseDialog({
       open={open}
       onClose={onClose}
       title="새 QA 건"
+      size="large"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
