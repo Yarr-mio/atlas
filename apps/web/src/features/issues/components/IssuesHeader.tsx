@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import type { IssueSort } from '@/features/issues/board/contract';
+import type { IssueSort } from '@polaris/schema';
 import { IssueFilterButton } from '@/features/issues/filters/components/IssueFilterButton';
 import type { IssueFilter } from '@/features/issues/filters/lib/issue-filter';
 import { Button, Select } from '@/ui';

@@ -1,4 +1,4 @@
-import type { IssueStatus } from '@/features/issues/board/contract';
+import type { IssueStatus } from '@polaris/schema';
 import { BoardColumnView } from '@/features/issues/board/components/BoardColumnView';
 import { useBoardDrag } from '@/features/issues/board/hooks/use-board-drag';
 import {

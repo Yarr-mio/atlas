@@ -1,5 +1,9 @@
 import { ISSUE_ASSIGNEE_ME } from '@polaris/schema';
 import type { LinkProps } from '@tanstack/react-router';
+import type {
+  IssueBoardSearch,
+  IssueListSearch,
+} from '@/features/issues/lib/search';
 
 export interface IssuesParams {
   ws: string;
@@ -33,5 +37,29 @@ export function issueLink(params: IssuesParams, issueKey: string) {
   return {
     to: '/w/$ws/p/$projectKey/issues/$issueKey',
     params: { ...params, issueKey },
+  } satisfies LinkProps;
+}
+
+/** 보드를 이 검색 값(필터 · 새 이슈 창)으로 */
+export function issueBoardSearchLink(
+  params: IssuesParams,
+  search: IssueBoardSearch,
+) {
+  return {
+    to: '/w/$ws/p/$projectKey/issues',
+    params,
+    search,
+  } satisfies LinkProps;
+}
+
+/** 목록을 이 검색 값(필터 · 정렬 · 새 이슈 창)으로 */
+export function issueListSearchLink(
+  params: IssuesParams,
+  search: IssueListSearch,
+) {
+  return {
+    to: '/w/$ws/p/$projectKey/issues/list',
+    params,
+    search,
   } satisfies LinkProps;
 }

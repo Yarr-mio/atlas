@@ -36,13 +36,13 @@ describe('이슈 필터 · 주소(G06)', () => {
     const filter = {
       ...DEFAULT_ISSUE_FILTER,
       statuses: ['done' as const],
-      branches: ['feat/21-chat-api'],
+      branchIds: [LABEL],
       staleOnly: true,
     };
     const search = issueSearchOf(filter);
     expect(search).toEqual({
       status: ['done'],
-      branch: ['feat/21-chat-api'],
+      branch: [LABEL],
       stale: '1',
     });
     expect(filterOf(parseIssueSearch({ ...search }))).toEqual(filter);

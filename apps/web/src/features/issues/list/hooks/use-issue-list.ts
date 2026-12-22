@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import type { IssueSort } from '@/features/issues/board/contract';
+import type { IssueSort } from '@polaris/schema';
 import type { IssueTarget } from '@/features/issues/board/hooks/use-issue-board';
 import {
   type IssueFilter,

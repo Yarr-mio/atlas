@@ -1,10 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { boardApi } from '@/features/issues/board/api/api';
-import type {
-  IssueBoard,
-  IssueSummary,
-} from '@/features/issues/board/contract';
+import type { IssueBoard, IssueSummary } from '@polaris/schema';
 import type { BoardMove } from '@/features/issues/board/lib/board-move';
 import type { IssueFilter } from '@/features/issues/filters/lib/issue-filter';
 import { issueQuery } from '@/features/issues/filters/lib/issue-filter';
@@ -64,11 +61,4 @@ export function useMoveIssue(
 export interface PendingMove {
   card: IssueSummary;
   move: BoardMove;
-}
-
-export function useIssueLabels({ ws, projectKey }: IssueTarget) {
-  return useQuery({
-    queryKey: wsKeys.labels(ws, projectKey),
-    queryFn: () => boardApi.labels(ws, projectKey),
-  });
 }

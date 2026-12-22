@@ -9,14 +9,17 @@ export type { IssueDetailPageProps } from '@/features/issues/components/IssueDet
 export type { NewIssueDialogProps } from '@/features/issues/components/NewIssueDialog';
 export {
   issueBoardLink,
+  issueBoardSearchLink,
   issueLink,
   issueListLink,
+  issueListSearchLink,
   issueTeamLink,
 } from '@/features/issues/lib/links';
 export type { IssuesParams } from '@/features/issues/lib/links';
 export {
   parseIssueBoardSearch,
   parseIssueListSearch,
+  withNewIssue,
 } from '@/features/issues/lib/search';
 export type {
   IssueBoardSearch,

@@ -2,8 +2,8 @@ import { showsRepositorySplit } from '@polaris/schema';
 import { ListFilter } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useDevDocTree } from '@/features/dev-docs';
-import { ISSUE_STATUSES } from '@/features/issues/board/contract';
-import { useIssueLabels } from '@/features/issues/board/hooks/use-issue-board';
+import { IssueStatus } from '@polaris/schema';
+import { useLabels } from '@/features/issues/hooks/use-issues';
 import {
   DEFAULT_ISSUE_FILTER,
   filterConditionCount,
@@ -66,12 +66,16 @@ interface OptionsProps {
   set: (patch: Partial<IssueFilter>) => void;
 }
 
-/** 라벨(이슈 라벨) · 브랜치 · 레포(개발 문서 트리의 폴더 · 레포) 칸 */
+/** 라벨(이슈 라벨) · 브랜치 폴더 · 레포(개발 문서 트리의 폴더 · 레포) 칸. 레포가 2개 이상이면 폴더 앞에 별칭 */
 function SourceOptions({ ws, projectKey, filter, set }: OptionsProps) {
-  const labels = useIssueLabels({ ws, projectKey }).data?.items ?? [];
+  const labels = useLabels(ws, projectKey).data?.items ?? [];
   const tree = useDevDocTree(ws, projectKey).data;
-  const branches = [...new Set(tree?.branches.map(({ name }) => name) ?? [])];
   const repositories = tree?.repositories ?? [];
+  const split = showsRepositorySplit(repositories.length);
+  const branches = (tree?.branches ?? []).map(({ id, name, repository }) => ({
+    value: id,
+    label: split && repository ? `${repository.alias} · ${name}` : name,
+  }));
   return (
     <>
       {labels.length > 0 && (
@@ -86,15 +90,15 @@ function SourceOptions({ ws, projectKey, filter, set }: OptionsProps) {
       {branches.length > 0 && (
         <Section title="브랜치">
           <ChipChoices
-            options={branches.map((name) => ({ value: name, label: name }))}
-            chosen={filter.branches}
+            options={branches}
+            chosen={filter.branchIds}
             onToggle={(name) =>
-              set({ branches: toggled(filter.branches, name) })
+              set({ branchIds: toggled(filter.branchIds, name) })
             }
           />
         </Section>
       )}
-      {showsRepositorySplit(repositories.length) && (
+      {split && (
         <Section title="레포">
           {repositories.map(({ id, alias, fullName }) => (
             <Checkbox
@@ -119,7 +123,7 @@ function FilterOptions(props: OptionsProps) {
     <div className="flex w-68 flex-col">
       <Section title="상태">
         <ChipChoices
-          options={ISSUE_STATUSES.map((status) => ({
+          options={IssueStatus.options.map((status) => ({
             value: status,
             label: status,
           }))}

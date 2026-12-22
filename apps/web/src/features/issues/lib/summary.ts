@@ -1,7 +1,4 @@
-import {
-  isClaimExpired,
-  type IssueSummary,
-} from '@/features/issues/board/contract';
+import { isClaimExpired, type IssueSummary } from '@polaris/schema';
 import { relativeTimeLabel } from '@/shared/time';
 
 export const NO_ASSIGNEE = '담당 없음';

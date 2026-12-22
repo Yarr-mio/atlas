@@ -1,10 +1,10 @@
 import {
   ISSUE_ASSIGNEE_ME,
-  ISSUE_SORTS,
-  ISSUE_STATUSES,
+  ISSUE_SORT_VALUES,
+  ISSUE_STATUS_VALUES,
   type IssueSort,
   type IssueStatus,
-} from '@/features/issues/board/contract';
+} from '@polaris/schema';
 
 /** 이슈 필터(G06): 비어 있는 목록은 전체. 주소의 검색 값으로 남아 새로 고침 · 공유된다 */
 export interface IssueFilter {
@@ -12,7 +12,8 @@ export interface IssueFilter {
   mine: boolean;
   statuses: IssueStatus[];
   labelIds: string[];
-  branches: string[];
+  /** 브랜치 폴더(dev_branch) id */
+  branchIds: string[];
   repositoryIds: string[];
   blockedOnly: boolean;
   staleOnly: boolean;
@@ -22,7 +23,7 @@ export const DEFAULT_ISSUE_FILTER: IssueFilter = {
   mine: false,
   statuses: [],
   labelIds: [],
-  branches: [],
+  branchIds: [],
   repositoryIds: [],
   blockedOnly: false,
   staleOnly: false,
@@ -71,11 +72,11 @@ function isOn(value: unknown): boolean {
 }
 
 function isStatus(value: string): value is IssueStatus {
-  return ISSUE_STATUSES.some((status) => status === value);
+  return ISSUE_STATUS_VALUES.some((status) => status === value);
 }
 
 function isSort(value: unknown): value is IssueSort {
-  return ISSUE_SORTS.some((sort) => sort === value);
+  return ISSUE_SORT_VALUES.some((sort) => sort === value);
 }
 
 /** 주소 → 검색 값. 모르는 값은 버린다 */
@@ -102,7 +103,7 @@ export function filterOf(search: IssueSearch): IssueFilter {
     mine: search.assignee === ME,
     statuses: search.status ?? [],
     labelIds: search.label ?? [],
-    branches: search.branch ?? [],
+    branchIds: search.branch ?? [],
     repositoryIds: search.repo ?? [],
     blockedOnly: search.blocked === ON,
     staleOnly: search.stale === ON,
@@ -122,7 +123,7 @@ export function issueSearchOf(
     [KEY.assignee]: filter.mine ? ME : undefined,
     [KEY.status]: filter.statuses,
     [KEY.label]: filter.labelIds,
-    [KEY.branch]: filter.branches,
+    [KEY.branch]: filter.branchIds,
     [KEY.repo]: filter.repositoryIds,
     [KEY.blocked]: filter.blockedOnly ? ON : undefined,
     [KEY.stale]: filter.staleOnly ? ON : undefined,
@@ -135,7 +136,7 @@ export function filterConditionCount(filter: IssueFilter): number {
   return (
     filter.statuses.length +
     filter.labelIds.length +
-    filter.branches.length +
+    filter.branchIds.length +
     filter.repositoryIds.length +
     Number(filter.blockedOnly) +
     Number(filter.staleOnly)
@@ -166,7 +167,7 @@ export function issueQuery(
   }
   list(KEY.status, filter.statuses);
   list(KEY.label, filter.labelIds);
-  list(KEY.branch, filter.branches);
+  list(KEY.branch, filter.branchIds);
   list(KEY.repo, filter.repositoryIds);
   if (filter.blockedOnly) {
     params.set(KEY.blocked, QUERY_TRUE);

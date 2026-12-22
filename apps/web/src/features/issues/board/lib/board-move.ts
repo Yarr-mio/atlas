@@ -3,7 +3,7 @@ import type {
   IssueStatus,
   IssueSummary,
   MoveIssueInput,
-} from '@/features/issues/board/contract';
+} from '@polaris/schema';
 import { BOARD_STATUSES } from '@/features/issues/lib/status';
 
 export interface BoardColumn {

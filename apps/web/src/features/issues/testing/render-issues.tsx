@@ -60,6 +60,7 @@ function routeTree(history: RouterHistory, queryClient: QueryClient) {
       const [filter, sort] = [filterOf(search), sortOf(search)];
       return (
         <IssueListPage
+          title="목록"
           {...PARAMS}
           filter={filter}
           sort={sort}

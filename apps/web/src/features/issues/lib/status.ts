@@ -1,4 +1,4 @@
-import type { IssueStatus } from '@/features/issues/board/contract';
+import type { IssueStatus } from '@polaris/schema';
 import type { BadgeTone } from '@/ui';
 
 /** 보드 열(E01): canceled는 열이 없다(목록에서 상태 필터로 본다) */

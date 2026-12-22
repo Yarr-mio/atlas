@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react';
 import type { DragEvent } from 'react';
-import type { IssueStatus } from '@/features/issues/board/contract';
+import type { IssueStatus } from '@polaris/schema';
 import {
   CARD_ID_ATTRIBUTE,
   IssueCard,
@@ -86,7 +86,7 @@ export function BoardColumnView({
   return (
     <section
       aria-label={status}
-      className="flex w-60 shrink-0 flex-col gap-2 rounded-card bg-surface-muted p-2"
+      className="flex min-w-44 flex-1 flex-col gap-2 rounded-card bg-surface-muted p-2"
     >
       <ColumnHead
         status={status}

@@ -14,10 +14,7 @@ import {
 import { Badge, cx, Popover } from '@/ui';
 import { Checkbox, Radio } from '@/ui/Choice';
 import type { PopoverTriggerProps } from '@/ui/Popover';
-import {
-  FILTER_SECTION_CLASS,
-  filterChipClass,
-} from '@/ui/filter-chip';
+import { FILTER_SECTION_CLASS, filterChipClass } from '@/ui/filter-chip';
 
 const POPOVER_LABEL = '트리 필터';
 /** 팝오버는 누른 칩이 아니라 칩 줄 왼쪽 아래에 연다(D04) */
@@ -35,11 +32,7 @@ function Chip({
   children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      {...trigger}
-      className={filterChipClass(active)}
-    >
+    <button type="button" {...trigger} className={filterChipClass(active)}>
       {children}
       <ChevronDown aria-hidden />
     </button>

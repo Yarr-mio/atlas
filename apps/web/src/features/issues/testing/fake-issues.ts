@@ -1,11 +1,10 @@
 import {
-  ISSUE_STATUSES,
   type IssueBoard,
-  type IssueStatus,
+  IssueStatus,
   type IssueSummary,
   type Label,
   type MoveIssueInput,
-} from '@/features/issues/board/contract';
+} from '@polaris/schema';
 import {
   type ApiCall,
   type ApiReply,
@@ -71,7 +70,7 @@ export interface FakeIssues {
 
 function boardOf(store: FakeIssues): IssueBoard {
   return {
-    columns: ISSUE_STATUSES.map((status) => ({
+    columns: IssueStatus.options.map((status) => ({
       status,
       issues: store.issues.filter((issue) => issue.status === status),
     })),

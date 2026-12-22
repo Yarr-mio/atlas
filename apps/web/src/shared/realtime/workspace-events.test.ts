@@ -96,6 +96,7 @@ const EXPECTED: Record<SseEntity, QueryKey[]> = {
     ['ws', WS, 'trash'],
     ['ws', WS, 'dev-docs'],
     ['ws', WS, 'search'],
+    ['ws', WS, 'issues'],
   ],
   document_version: [['ws', WS, 'versions', DOC_ID]],
   version_approval: [['ws', WS, 'versions', DOC_ID]],

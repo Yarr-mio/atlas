@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import type { IssueSummary } from '@/features/issues/board/contract';
+import type { IssueSummary } from '@polaris/schema';
 import {
   fakeIssue,
   type FakeIssues,

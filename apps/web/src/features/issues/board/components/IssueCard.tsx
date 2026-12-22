@@ -1,11 +1,7 @@
 import { MoreHorizontal } from 'lucide-react';
 import type { DragEvent } from 'react';
-import type {
-  IssueStatus,
-  IssueSummary,
-} from '@/features/issues/board/contract';
+import { IssueStatus, type IssueSummary } from '@polaris/schema';
 import { IssueBadges } from '@/features/issues/components/IssueBadges';
-import { ISSUE_STATUSES } from '@/features/issues/board/contract';
 import { issueNote, NO_ASSIGNEE } from '@/features/issues/lib/summary';
 import { Avatar, cx, IconButton, Menu, MenuItem } from '@/ui';
 
@@ -38,7 +34,7 @@ function CardMenu({
       <p className="px-2 pt-1 pb-0.5 text-caption text-text-tertiary">
         상태 바꾸기
       </p>
-      {ISSUE_STATUSES.map((status) => (
+      {IssueStatus.options.map((status) => (
         <MenuItem
           key={status}
           selected={issue.status === status}

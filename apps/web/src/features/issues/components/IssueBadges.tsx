@@ -1,5 +1,5 @@
 import { Bot } from 'lucide-react';
-import type { IssueSummary } from '@/features/issues/board/contract';
+import type { IssueSummary } from '@polaris/schema';
 import { CLAIM_KIND, claimView } from '@/features/issues/lib/summary';
 import { Badge } from '@/ui';
 

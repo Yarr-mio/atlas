@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { BoardDragHandlers } from '@/features/issues/board/components/BoardColumnView';
-import type { IssueBoard, IssueStatus } from '@/features/issues/board/contract';
+import type { IssueBoard, IssueStatus } from '@polaris/schema';
 import type { PendingMove } from '@/features/issues/board/hooks/use-issue-board';
 import {
   boardColumns,

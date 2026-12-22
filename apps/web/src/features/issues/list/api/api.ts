@@ -1,4 +1,4 @@
-import { IssueListParser } from '@/features/issues/board/contract';
+import { IssueList } from '@polaris/schema';
 import { issuesPath } from '@/features/issues/lib/api-path';
 import { apiRequest } from '@/shared/api-client';
 
@@ -7,6 +7,6 @@ export const listApi = {
   list: (ws: string, projectKey: string, query: string) =>
     apiRequest(
       `${issuesPath(ws, projectKey)}${query ? `?${query}` : ''}`,
-      IssueListParser,
+      IssueList,
     ),
 };
