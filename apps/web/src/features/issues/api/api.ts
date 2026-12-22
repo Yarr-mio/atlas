@@ -6,7 +6,7 @@ import {
 } from '@polaris/schema';
 import { apiRequest } from '@/shared/api-client';
 
-function issuesPath(ws: string, projectKey: string): string {
+export function issuesPath(ws: string, projectKey: string): string {
   return `/workspaces/${encodeURIComponent(ws)}/projects/${encodeURIComponent(projectKey)}`;
 }
 

@@ -7,12 +7,14 @@ import { CommentMoveService } from '@/modules/comment/comment-move.service.ts';
 import { CommentScope } from '@/modules/comment/comment-scope.ts';
 import { CommentStatusService } from '@/modules/comment/comment-status.service.ts';
 import { CommentService } from '@/modules/comment/comment.service.ts';
+import { IssueCommentTimeline } from '@/modules/comment/issue-comment-timeline.ts';
+import { IssueModule } from '@/modules/issue/issue.module.ts';
 import { ProjectModule } from '@/modules/project/project.module.ts';
 import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
 
-/** 문서 댓글 · 멘션(CM-1 ~ 6 · CM+4). 지금은 기획 문서의 블록 · 요구사항 행 */
+/** 문서 · 이슈 댓글과 멘션(CM-1 ~ 6 · CM+4). 이슈 댓글은 이슈 타임라인의 한 원천 */
 @Module({
-  imports: [AuthModule, WorkspaceModule, ProjectModule],
+  imports: [AuthModule, WorkspaceModule, ProjectModule, IssueModule],
   controllers: [CommentController],
   providers: [
     CommentScope,
@@ -21,6 +23,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     CommentEditService,
     CommentStatusService,
     CommentMoveService,
+    IssueCommentTimeline,
   ],
 })
 export class CommentModule {}

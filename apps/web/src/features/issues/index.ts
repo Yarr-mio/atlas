@@ -16,9 +16,11 @@ export {
 export type { IssuesParams } from '@/features/issues/lib/links';
 export {
   parseIssueBoardSearch,
+  parseIssueDetailSearch,
   parseIssueListSearch,
 } from '@/features/issues/lib/search';
 export type {
   IssueBoardSearch,
+  IssueDetailSearch,
   IssueListSearch,
 } from '@/features/issues/lib/search';
