@@ -9,7 +9,11 @@ import {
 } from '@polaris/schema';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import { onUniqueViolation, type TenantClient } from '@/infra/prisma/index.ts';
-import { devDocChanged, RealtimeBus } from '@/infra/realtime/index.ts';
+import {
+  devDocChanged,
+  issueChanged,
+  RealtimeBus,
+} from '@/infra/realtime/index.ts';
 import {
   BRANCH_INCLUDE,
   type BranchRow,
@@ -106,11 +110,33 @@ export class DevBranchService {
         }),
       branchTaken,
     );
-    this.events.publish(
-      actor.workspaceId,
-      devDocChanged(project.id, row.id, SseOp.enum.created),
-    );
+    await this.publishCreated(tenant, actor.workspaceId, {
+      projectId: project.id,
+      branchId: row.id,
+    });
     return toDevBranch(row);
+  }
+
+  /**
+   * 커밋 뒤 SSE: 새 폴더(dev_doc)와, 이름의 키로 자동으로 이은 이슈(issue, 그 이슈 연결 탭이 다시 읽게).
+   * 문서를 처음 쓰며 폴더를 만든 경우(DevDocService)도 이것을 부른다
+   */
+  async publishCreated(
+    tenant: Pick<TenantClient, 'issueBranch'>,
+    workspaceId: string,
+    { projectId, branchId }: { projectId: string; branchId: string },
+  ): Promise<void> {
+    const linked = await tenant.issueBranch.findMany({
+      where: { devBranchId: branchId },
+      select: { issueId: true },
+    });
+    this.events.publish(
+      workspaceId,
+      devDocChanged(projectId, branchId, SseOp.enum.created),
+      ...linked.map(({ issueId }) =>
+        issueChanged(projectId, issueId, SseOp.enum.updated),
+      ),
+    );
   }
 
   /** 문서를 처음 쓸 때(D-7): 같은 (레포, slug) 폴더가 있으면 그것, 없으면 만든다. 만들었는지도 돌려준다 */

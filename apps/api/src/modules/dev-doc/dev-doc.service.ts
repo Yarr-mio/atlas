@@ -78,10 +78,10 @@ export class DevDocService {
       tenant.$transaction((tx) => this.insert(tx, actor, project.id, input)),
     );
     if (created.branchCreated) {
-      this.events.publish(
-        actor.workspaceId,
-        devDocChanged(project.id, created.branchId, SseOp.enum.created),
-      );
+      await this.branches.publishCreated(tenant, actor.workspaceId, {
+        projectId: project.id,
+        branchId: created.branchId,
+      });
     }
     this.events.publish(
       actor.workspaceId,
