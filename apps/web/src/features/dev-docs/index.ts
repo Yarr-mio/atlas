@@ -13,6 +13,7 @@ export {
   useDevDocTree,
   useRepositories,
 } from '@/features/dev-docs/hooks/use-dev-docs';
+export { useWikilinkReader } from '@/features/dev-docs/hooks/use-wikilink-reader';
 export {
   devDocLink,
   devDocsLink,

@@ -1,6 +1,8 @@
 import { ISSUE_BODY_MAX } from '@polaris/schema';
+import { IssueBodyPreview } from '@/features/issues/detail/components/IssueBodyPreview';
 import { TextConflict } from '@/features/issues/detail/components/TextConflict';
 import type { TextField } from '@/features/issues/detail/hooks/use-text-field';
+import type { IssuesParams } from '@/features/issues/lib/links';
 import { Button, TextArea } from '@/ui';
 
 const TITLE = '설명';
@@ -8,6 +10,7 @@ const EMPTY = '설명이 없습니다.';
 const BODY_ROWS = 8;
 
 export interface IssueBodyFieldProps {
+  target: IssuesParams;
   body: string;
   field: TextField;
   busy: boolean;
@@ -15,9 +18,14 @@ export interface IssueBodyFieldProps {
 
 /**
  * E04 설명: 본문은 RDB Markdown이라 실시간 공동 편집이 아니다. `고치기`를 누르면 글 칸에서 고치고 저장한다.
- * 보기는 Markdown 글을 그대로(줄바꿈 유지) 보인다
+ * 볼 때는 Markdown을 꾸며 보여 준다
  */
-export function IssueBodyField({ body, field, busy }: IssueBodyFieldProps) {
+export function IssueBodyField({
+  target,
+  body,
+  field,
+  busy,
+}: IssueBodyFieldProps) {
   return (
     <section aria-label={TITLE} className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
@@ -61,14 +69,10 @@ export function IssueBodyField({ body, field, busy }: IssueBodyFieldProps) {
             </div>
           )}
         </div>
+      ) : body === '' ? (
+        <p className="text-body text-text-tertiary">{EMPTY}</p>
       ) : (
-        <p className="text-body break-words whitespace-pre-wrap text-text">
-          {body === '' ? (
-            <span className="text-text-tertiary">{EMPTY}</span>
-          ) : (
-            body
-          )}
-        </p>
+        <IssueBodyPreview target={target} body={body} />
       )}
     </section>
   );

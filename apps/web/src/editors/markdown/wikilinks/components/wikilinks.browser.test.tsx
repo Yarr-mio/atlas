@@ -24,7 +24,9 @@ function fakeSource() {
     ],
     current: SELF,
     open: vi.fn<WikilinkSource['open']>(),
-    create: vi.fn<WikilinkSource['create']>(() => Promise.resolve(CREATED)),
+    create: vi.fn<NonNullable<WikilinkSource['create']>>(() =>
+      Promise.resolve(CREATED),
+    ),
   };
 }
 

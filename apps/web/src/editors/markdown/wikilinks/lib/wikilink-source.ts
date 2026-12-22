@@ -14,8 +14,8 @@ export interface WikilinkSource {
   current: string | null;
   /** 링크를 눌렀을 때. 대상이 있는 링크만 부른다 */
   open: (target: string, heading: string | null) => void;
-  /** 없는 이름을 골랐을 때 새 문서를 만들고 그 파일명을 돌려준다(열지 않는다) */
-  create: (title: string) => Promise<string>;
+  /** 없는 이름을 골랐을 때 새 문서를 만들고 그 파일명을 돌려준다(열지 않는다). 읽기 화면에는 없다 */
+  create?: (title: string) => Promise<string>;
 }
 
 /**
