@@ -6,3 +6,12 @@ export const DEV_DOC_STATUS_LABEL: Readonly<Record<DevDocStatus, string>> = {
   in_progress: '진행 중',
   done: '완료',
 };
+
+/** 상태 칩 색(D04 · D01): todo neutral · in-progress info · done success */
+export const DEV_DOC_STATUS_TONE: Readonly<
+  Record<DevDocStatus, 'neutral' | 'info' | 'success'>
+> = {
+  todo: 'neutral',
+  in_progress: 'info',
+  done: 'success',
+};
