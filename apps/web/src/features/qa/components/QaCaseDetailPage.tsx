@@ -1,10 +1,12 @@
 import type { QaCase } from '@polaris/schema';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useRef, type RefObject } from 'react';
 import { useQaCaseBySeq } from '@/features/qa/hooks/use-qa-case';
+import { QaCaseDetailLayout } from '@/features/qa/components/QaCaseDetailLayout';
 import {
   QA_DETAIL_TAB_DEFAULT,
   QA_DETAIL_TAB_LABEL,
   QA_DETAIL_TABS,
+  type QaDetailPanel,
   type QaDetailTab,
 } from '@/features/qa/lib/detail-search';
 import {
@@ -37,7 +39,9 @@ export interface QaCaseDetailPageProps {
   projectKey: string;
   seq: number;
   tab: QaDetailTab;
+  panel: QaDetailPanel | null;
   onTabChange: (tab: QaDetailTab) => void;
+  onPanelChange: (panel: QaDetailPanel | null) => void;
 }
 
 function isNotFound(error: unknown): boolean {
@@ -142,50 +146,95 @@ function DetailTabs({
 function DetailBody({
   item,
   tab,
+  panel,
   onTabChange,
+  onPanelChange,
   ws,
   projectKey,
   projectId,
+  undoScope,
 }: {
   item: QaCase;
   tab: QaDetailTab;
+  panel: QaDetailPanel | null;
   onTabChange: (tab: QaDetailTab) => void;
+  onPanelChange: (panel: QaDetailPanel | null) => void;
   ws: string;
   projectKey: string;
   projectId: string | undefined;
+  undoScope: RefObject<HTMLDivElement | null>;
 }) {
   const cases = tab === QA_DETAIL_TAB_DEFAULT;
   return (
-    <div className="flex min-h-full flex-col bg-surface-subtle">
-      <DetailHeader item={item} />
-      <DetailTabs current={tab} onChange={onTabChange} />
-      <section
-        role="tabpanel"
-        aria-label={QA_DETAIL_TAB_LABEL[tab]}
-        className={cases ? 'px-8 py-5' : 'px-8 py-16'}
-      >
-        {cases ? (
-          <Suspense
-            fallback={
-              <p className="py-10 text-center text-body-sm text-text-tertiary">
-                {TC_LOADING}
-              </p>
-            }
-          >
-            <QaTcTab
-              ws={ws}
-              projectKey={projectKey}
-              projectId={projectId}
-              qaCaseId={item.id}
-            />
-          </Suspense>
-        ) : (
-          <p className="text-center text-body-sm text-text-tertiary">
-            {PENDING}
-          </p>
-        )}
-      </section>
-    </div>
+    <QaCaseDetailLayout undoScope={undoScope}>
+      <div className="flex min-h-full flex-col bg-surface-subtle">
+        <DetailHeader item={item} />
+        <DetailTabs current={tab} onChange={onTabChange} />
+        <section
+          role="tabpanel"
+          aria-label={QA_DETAIL_TAB_LABEL[tab]}
+          className={cases ? 'px-8 py-5' : 'px-8 py-16'}
+        >
+          <DetailTabBody
+            cases={cases}
+            item={item}
+            panel={panel}
+            ws={ws}
+            projectKey={projectKey}
+            projectId={projectId}
+            undoScope={undoScope}
+            onPanelChange={onPanelChange}
+          />
+        </section>
+      </div>
+    </QaCaseDetailLayout>
+  );
+}
+
+function DetailTabBody({
+  cases,
+  item,
+  panel,
+  ws,
+  projectKey,
+  projectId,
+  undoScope,
+  onPanelChange,
+}: {
+  cases: boolean;
+  item: QaCase;
+  panel: QaDetailPanel | null;
+  ws: string;
+  projectKey: string;
+  projectId: string | undefined;
+  undoScope: RefObject<HTMLDivElement | null>;
+  onPanelChange: (panel: QaDetailPanel | null) => void;
+}) {
+  if (!cases) {
+    return (
+      <p className="text-center text-body-sm text-text-tertiary">{PENDING}</p>
+    );
+  }
+  return (
+    <Suspense
+      fallback={
+        <p className="py-10 text-center text-body-sm text-text-tertiary">
+          {TC_LOADING}
+        </p>
+      }
+    >
+      <QaTcTab
+        ws={ws}
+        projectKey={projectKey}
+        projectId={projectId}
+        qaCaseId={item.id}
+        panelSheet={panel?.sheet}
+        panelRow={panel?.row}
+        undoScope={undoScope}
+        onOpenPanel={(sheet, row) => onPanelChange({ sheet, row })}
+        onClosePanel={() => onPanelChange(null)}
+      />
+    </Suspense>
   );
 }
 
@@ -216,8 +265,11 @@ export function QaCaseDetailPage({
   projectKey,
   seq,
   tab,
+  panel,
   onTabChange,
+  onPanelChange,
 }: QaCaseDetailPageProps) {
+  const undoScope = useRef<HTMLDivElement | null>(null);
   const project = useProject(ws, projectKey);
   const detail = useQaCaseBySeq(ws, projectKey, project.data?.id, seq);
 
@@ -235,10 +287,13 @@ export function QaCaseDetailPage({
     <DetailBody
       item={detail.data}
       tab={tab}
+      panel={panel}
       onTabChange={onTabChange}
+      onPanelChange={onPanelChange}
       ws={ws}
       projectKey={projectKey}
       projectId={project.data?.id}
+      undoScope={undoScope}
     />
   );
 }

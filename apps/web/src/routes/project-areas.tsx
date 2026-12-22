@@ -31,9 +31,10 @@ import {
   parseQaCaseKey,
   parseQaDetailSearch,
   parseQaListSearch,
+  qaDetailPanel,
+  qaDetailSearch,
   qaDetailTab,
   QA_CASE_KEY_KIND,
-  QA_DETAIL_TAB_DEFAULT,
   QA_LIST_NEW,
   QaCaseDetailPage,
   QaCaseKeyInvalid,
@@ -231,7 +232,9 @@ export const qaIndexRoute = createRoute({
 
 function QaDetailRoute() {
   const { ws, projectKey, qaKey } = qaDetailRoute.useParams();
-  const tab = qaDetailTab(qaDetailRoute.useSearch());
+  const search = qaDetailRoute.useSearch();
+  const tab = qaDetailTab(search);
+  const panel = qaDetailPanel(search);
   const navigate = useNavigate();
   const parsed = parseQaCaseKey(qaKey);
   if (parsed.kind === QA_CASE_KEY_KIND.other) {
@@ -246,11 +249,19 @@ function QaDetailRoute() {
       projectKey={projectKey}
       seq={parsed.seq}
       tab={tab}
+      panel={panel}
       onTabChange={(next) => {
         void navigate({
           to: '/w/$ws/p/$projectKey/qa/$qaKey',
           params: { ws, projectKey, qaKey },
-          search: next === QA_DETAIL_TAB_DEFAULT ? {} : { tab: next },
+          search: qaDetailSearch({ tab: next }),
+        });
+      }}
+      onPanelChange={(next) => {
+        void navigate({
+          to: '/w/$ws/p/$projectKey/qa/$qaKey',
+          params: { ws, projectKey, qaKey },
+          search: qaDetailSearch({ tab, panel: next }),
         });
       }}
     />

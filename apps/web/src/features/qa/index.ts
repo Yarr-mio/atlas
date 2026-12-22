@@ -10,10 +10,13 @@ export type { QaSidebarProps } from '@/features/qa/components/QaSidebar';
 export { parseQaCaseKey, QA_CASE_KEY_KIND } from '@/features/qa/lib/case-key';
 export {
   parseQaDetailSearch,
+  qaDetailPanel,
+  qaDetailSearch,
   qaDetailTab,
   QA_DETAIL_TAB_DEFAULT,
 } from '@/features/qa/lib/detail-search';
 export type {
+  QaDetailPanel,
   QaDetailSearch,
   QaDetailTab,
 } from '@/features/qa/lib/detail-search';
