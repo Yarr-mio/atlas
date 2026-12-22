@@ -113,6 +113,8 @@ function listWhere(
     ...(query.parent === undefined
       ? {}
       : { parent: { number: query.parent, projectId: scope.projectId } }),
+    /** 상위가 없는 이슈만(#310, 상위 이슈 후보) */
+    ...(query.topLevel ? { parentId: null } : {}),
     ...(query.q
       ? {
           OR: [

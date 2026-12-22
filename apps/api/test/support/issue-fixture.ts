@@ -1,4 +1,9 @@
-import type { IssueDetail, IssueSummary } from '@polaris/schema';
+import type {
+  IssueDetail,
+  IssueLink,
+  IssueLinkList,
+  IssueSummary,
+} from '@polaris/schema';
 import { expect } from 'vitest';
 import { callProject } from './dev-doc-fixture.ts';
 import type { JsonInit } from './json-request.ts';
@@ -64,4 +69,34 @@ export async function listNumbers(
   expect(response.status).toBe(OK);
   const list = (await response.json()) as { items: IssueSummary[] };
   return list.items.map(({ number }) => number);
+}
+
+/** `POST <키>/issues/:number/links` */
+export function addIssueLink(
+  f: QaCaseFixture,
+  { key, number }: { key: string; number: number },
+  target: Record<string, unknown>,
+  cookie = f.member.cookie,
+): Promise<Response> {
+  return callIssues(f, key, `/${number}/links`, {
+    method: 'POST',
+    body: { target },
+    cookie,
+  });
+}
+
+/** 잇기 응답(201)의 연결 */
+export async function addedLink(response: Response): Promise<IssueLink> {
+  expect(response.status).toBe(CREATED);
+  return (await response.json()) as IssueLink;
+}
+
+export async function issueLinks(
+  f: QaCaseFixture,
+  key: string,
+  number: number,
+): Promise<IssueLink[]> {
+  const response = await callIssues(f, key, `/${number}/links`);
+  expect(response.status).toBe(OK);
+  return ((await response.json()) as IssueLinkList).items;
 }

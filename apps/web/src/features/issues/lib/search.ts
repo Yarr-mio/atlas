@@ -17,6 +17,11 @@ export type IssueBoardSearch = Omit<IssueSearch, 'sort'> & NewFlag;
 /** 목록 주소: 필터 + 정렬 + `?new=1`. `?assignee=me`면 내 이슈 */
 export type IssueListSearch = IssueSearch & NewFlag;
 
+/** 이슈 상세 `?entry=<타임라인 항목 id>`: 그 항목(멘션된 댓글 등)으로 스크롤해 강조한다 */
+export interface IssueDetailSearch {
+  entry?: string;
+}
+
 function isNewFlag(value: unknown): boolean {
   return (
     value === true ||
@@ -46,4 +51,11 @@ export function parseIssueListSearch(
 /** 새 이슈 창을 여는 검색 값(지금 필터는 둔다) */
 export function withNewIssue<T extends object>(search: T): T & NewFlag {
   return { ...search, new: NEW_FLAG };
+}
+
+export function parseIssueDetailSearch(
+  search: Record<string, unknown>,
+): IssueDetailSearch {
+  const entry = search['entry'];
+  return typeof entry === 'string' && entry !== '' ? { entry } : {};
 }

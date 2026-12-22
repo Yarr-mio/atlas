@@ -12,6 +12,8 @@ export * from './inbox.ts';
 export * from './issue.ts';
 export * from './issue-key.ts';
 export * from './issue-rules.ts';
+export * from './issue-timeline.ts';
+export * from './issue-link.ts';
 export * from './ia.ts';
 export * from './link.ts';
 export * from './link-target.ts';

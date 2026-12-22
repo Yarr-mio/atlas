@@ -9,7 +9,8 @@ import {
 
 /** 로그인한 사람과 그 팀. 테스트가 고치면 다음 읽기부터 바뀐 값으로 답한다 */
 export interface FakeShell {
-  me: Pick<Me, 'name' | 'email'>;
+  /** id를 주면 /me가 늘 그 id로 답한다(내 댓글 판정 등). 없으면 읽을 때마다 새 id */
+  me: Pick<Me, 'name' | 'email'> & Partial<Pick<Me, 'id'>>;
   workspaces: Pick<WorkspaceSummary, 'slug' | 'name' | 'role'>[];
 }
 

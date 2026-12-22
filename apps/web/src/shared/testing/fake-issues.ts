@@ -1,11 +1,19 @@
 import {
   type CreateIssueInput,
+  type CreateLabelInput,
   type IssueDetail,
+  type Label,
   issueKey,
   ISSUE_PRIORITY_DEFAULT,
   ISSUE_STATUS_DEFAULT,
 } from '@polaris/schema';
 import { HttpStatus } from '@/shared/api-client';
+import type { FakePerson } from '@/shared/testing/fake-comments';
+import {
+  type FakeIssueDetail,
+  fakeIssueDetail,
+  replyIssueDetail,
+} from '@/shared/testing/fake-issue-detail';
 import {
   type ApiCall,
   type ApiReply,
@@ -18,16 +26,69 @@ const MEMBERS_PATH = /^\/workspaces\/[^/]+\/members$/;
 const CREATED = 201;
 const RESOURCE = { issues: 'issues', labels: 'labels' } as const;
 const AT = '2026-12-23T00:00:00.000Z';
-const ME = { userId: '0193a000-0000-7000-8000-0000000000e1', name: '민석' };
+/** 이슈를 만든 사람 · 댓글을 쓰는 사람(FakeShell me에 같은 id를 주면 내 댓글이 된다) */
+export const FAKE_ISSUE_ME = {
+  userId: '0193a000-0000-7000-8000-0000000000e1',
+  name: '민석',
+};
+const ME = FAKE_ISSUE_ME;
 
 /** 이슈 API 한 프로젝트 분량의 메모리 저장소. 만든 이슈와 받은 요청 본문이 쌓인다 */
 export interface FakeIssues {
   issues: IssueDetail[];
   created: CreateIssueInput[];
+  labels: Label[];
+  members: FakePerson[];
+  /** 상세(고치기 · 타임라인 · 댓글 · 연결) */
+  detail: FakeIssueDetail;
 }
 
 export function fakeIssues(): FakeIssues {
-  return { issues: [], created: [] };
+  const labels: Label[] = [];
+  return {
+    issues: [],
+    created: [],
+    labels,
+    members: [],
+    detail: fakeIssueDetail(ME, labels),
+  };
+}
+
+function replyLabels(store: FakeIssues, call: ApiCall): ApiReply {
+  if (call.method !== HttpMethod.Post) {
+    return { body: { items: store.labels } };
+  }
+  const input = call.body as CreateLabelInput;
+  const label: Label = {
+    id: crypto.randomUUID(),
+    name: input.name,
+    color: input.color ?? 'neutral',
+  };
+  store.labels.push(label);
+  return { status: CREATED, body: label };
+}
+
+function replyMembers(store: FakeIssues): ApiReply {
+  return {
+    body: {
+      items: store.members.map(({ id, name, email }) => ({
+        userId: id,
+        name,
+        email,
+        avatarUrl: null,
+        role: 'member',
+      })),
+    },
+  };
+}
+
+/** 테스트가 미리 넣는 이슈(만들기와 같은 값) */
+export function seedIssue(
+  store: FakeIssues,
+  projectKey: string,
+  body: CreateIssueInput,
+): IssueDetail {
+  return addIssue(store, projectKey, body);
 }
 
 function addIssue(
@@ -72,18 +133,22 @@ function replyIssue(store: FakeIssues, number: string): ApiReply {
     : { status: HttpStatus.NotFound, body: { code: 'request.not_found' } };
 }
 
-/** 팀원 · 이슈 목록 · 만들기 · 상세 · 라벨 목록에 답한다. 그 밖은 undefined */
+/** 팀원 · 이슈 목록 · 만들기 · 상세(고치기 · 타임라인 · 댓글 · 연결) · 라벨에 답한다. 그 밖은 undefined */
 export function replyIssues(
   store: FakeIssues,
   call: ApiCall,
 ): ApiReply | undefined {
   if (MEMBERS_PATH.test(call.path)) {
-    return { body: { items: [] } };
+    return replyMembers(store);
+  }
+  const detail = replyIssueDetail(store.issues, store.detail, call);
+  if (detail) {
+    return detail;
   }
   const [, projectKey = '', resource, number] =
     ISSUES_PATH.exec(call.path) ?? [];
   if (resource === RESOURCE.labels) {
-    return { body: { items: [] } };
+    return replyLabels(store, call);
   }
   if (resource !== RESOURCE.issues) {
     return undefined;

@@ -5,7 +5,7 @@ export {
   LazyIssueDetailPage as IssueDetailPage,
   LazyNewIssueDialog as NewIssueDialog,
 } from '@/features/issues/components/LazyIssues';
-export type { IssueDetailPageProps } from '@/features/issues/components/IssueDetailPage';
+export type { IssueDetailPageProps } from '@/features/issues/detail/components/IssueDetailPage';
 export type { NewIssueDialogProps } from '@/features/issues/components/NewIssueDialog';
 export {
   issueBoardLink,
@@ -18,11 +18,13 @@ export {
 export type { IssuesParams } from '@/features/issues/lib/links';
 export {
   parseIssueBoardSearch,
+  parseIssueDetailSearch,
   parseIssueListSearch,
   withNewIssue,
 } from '@/features/issues/lib/search';
 export type {
   IssueBoardSearch,
+  IssueDetailSearch,
   IssueListSearch,
 } from '@/features/issues/lib/search';
 export {

@@ -15,8 +15,7 @@ import { lockCommentThread, type TenantClient } from '@/infra/prisma/index.ts';
 import { CommentEvents } from '@/modules/comment/comment-events.ts';
 import {
   type MentionTx,
-  resolveMentions,
-  syncMentions,
+  writeCommentMessage,
 } from '@/modules/comment/comment-mentions.ts';
 import {
   type CommentContext,
@@ -153,27 +152,17 @@ export class CommentService {
     return { anchorId: anchor.id };
   }
 
-  private async writeMessage(
+  private writeMessage(
     tx: MessageTx,
     context: CommentContext,
     threadId: string,
     body: string,
   ): Promise<string[]> {
-    const mentions = await resolveMentions(tx, body);
-    const message = await tx.commentMessage.create({
-      data: {
-        workspaceId: context.actor.workspaceId,
-        threadId,
-        authorId: context.actor.userId,
-        bodyMd: mentions.body,
-      },
-      select: { id: true },
-    });
-    return syncMentions(tx, {
+    return writeCommentMessage(tx, {
       workspaceId: context.actor.workspaceId,
-      messageId: message.id,
+      threadId,
       authorId: context.actor.userId,
-      userIds: mentions.userIds,
+      body,
     });
   }
 }

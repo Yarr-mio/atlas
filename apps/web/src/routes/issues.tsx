@@ -12,6 +12,7 @@ import {
   issueSearchOf,
   NewIssueDialog,
   parseIssueBoardSearch,
+  parseIssueDetailSearch,
   parseIssueListSearch,
   sortOf,
   withNewIssue,
@@ -122,12 +123,18 @@ export const issueTeamRoute = createRoute({
 
 function IssueDetailRoute() {
   const { ws, projectKey, issueKey } = issueDetailRoute.useParams();
+  const { entry } = issueDetailRoute.useSearch();
   const parsed = parseIssueKey(issueKey);
   if (!parsed || parsed.projectKey !== projectKey) {
     return <UnviewableDocument />;
   }
   return (
-    <IssueDetailPage ws={ws} projectKey={projectKey} number={parsed.number} />
+    <IssueDetailPage
+      ws={ws}
+      projectKey={projectKey}
+      number={parsed.number}
+      entry={entry}
+    />
   );
 }
 
@@ -135,5 +142,6 @@ function IssueDetailRoute() {
 export const issueDetailRoute = createRoute({
   getParentRoute: () => issuesRoute,
   path: '$issueKey',
+  validateSearch: parseIssueDetailSearch,
   component: IssueDetailRoute,
 });

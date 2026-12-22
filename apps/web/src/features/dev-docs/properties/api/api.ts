@@ -1,5 +1,6 @@
 import {
   DevDocProperties,
+  LinkedIssueList,
   type UpdateDevDocPropertiesInput,
 } from '@polaris/schema';
 import { projectPath } from '@/features/dev-docs/api/api';
@@ -20,6 +21,9 @@ function assigneePath(
 
 /** 오른쪽 속성 패널(D-3): 속성 읽기 · 자유 속성 저장 · 공통 문서 담당 */
 export const propertiesApi = {
+  /** 연결 묶음 `이슈` 줄(I-9 역조회, 저장은 issue_link · issue_branch) */
+  issues: (ws: string, projectKey: string, devDocId: string) =>
+    apiRequest(`${docPath(ws, projectKey, devDocId)}/issues`, LinkedIssueList),
   get: (ws: string, projectKey: string, devDocId: string) =>
     apiRequest(
       `${docPath(ws, projectKey, devDocId)}/properties`,
