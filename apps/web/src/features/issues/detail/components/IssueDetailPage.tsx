@@ -1,4 +1,5 @@
 import { type IssueDetail, TrashKind } from '@polaris/schema';
+import { useTopBarCrumbs } from '@/features/app-shell';
 import { IssueBodyField } from '@/features/issues/detail/components/IssueBodyField';
 import { IssueHeader } from '@/features/issues/detail/components/IssueHeader';
 import { IssueSidePanel } from '@/features/issues/detail/components/IssueSidePanel';
@@ -53,6 +54,7 @@ function LoadFailed({ busy, onRetry }: { busy: boolean; onRetry: () => void }) {
 
 /** 이슈 본문 열(머리 · 설명 · 타임라인)과 오른쪽 패널 */
 function IssueView({ target, issue, entry, onTrash }: IssueViewProps) {
+  useTopBarCrumbs([issue.key]);
   const { save, busy } = useIssueSave(target);
   const title = useTextField({ field: 'title', issue, save });
   const body = useTextField({ field: 'bodyMd', issue, save });

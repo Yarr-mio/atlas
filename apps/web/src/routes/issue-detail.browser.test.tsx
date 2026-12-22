@@ -13,6 +13,7 @@ import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import { stubShellApi } from '@/shared/testing/fake-shell';
 import type { ApiCall } from '@/shared/testing/stub-api';
 import { useViewport } from '@/shared/testing/viewport';
+import { topBarCrumbs } from '@/routes/testing/dev-doc-screen-fakes';
 import { OWNER_SHELL, renderAt } from '@/routes/testing/render-route';
 
 const ISSUE_PATH = '/w/polaris/p/ATLAS/issues/ATLAS-1';
@@ -80,6 +81,7 @@ describe('이슈 상세(E04)', () => {
 
   it('제목과 본문을 그 자리에서 고치면 version을 실어 저장한다', async () => {
     const { screen } = await renderAt(ISSUE_PATH);
+    await expect.poll(topBarCrumbs).toEqual(['이슈', 'ATLAS-1']);
     await screen.getByRole('button', { name: '채팅 API 재연결' }).click();
     const title = screen.getByRole('textbox', { name: '이슈 제목' });
     await title.fill('채팅 소켓 재연결');
