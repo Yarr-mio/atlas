@@ -28,6 +28,8 @@ import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
 const ISSUE = 'issue';
 const ROUNDS = 5;
+/** 다섯 번 되풀이하는 동시 쓰기라 전체 테스트 부하에서 기본 5초를 넘길 수 있다 */
+const ROUNDS_TIMEOUT_MS = 30_000;
 
 let testDb: TestDatabase;
 let auth: AuthApp;
@@ -97,27 +99,31 @@ describe('하위의 하위 막기(#307 리뷰)', () => {
     expect(await grandchildren(key)).toBe(0);
   });
 
-  it('두 이슈의 상위를 동시에 고쳐도(X → Y, Y → Z) 2단계가 되지 않는다', async () => {
-    for (let round = 0; round < ROUNDS; round += 1) {
-      const key = await freshProject(f, 'Q');
-      const x = await createIssue(f, key, { title: 'X' });
-      const y = await createIssue(f, key, { title: 'Y' });
-      const z = await createIssue(f, key, { title: 'Z' });
+  it(
+    '두 이슈의 상위를 동시에 고쳐도(X → Y, Y → Z) 2단계가 되지 않는다',
+    async () => {
+      for (let round = 0; round < ROUNDS; round += 1) {
+        const key = await freshProject(f, 'Q');
+        const x = await createIssue(f, key, { title: 'X' });
+        const y = await createIssue(f, key, { title: 'Y' });
+        const z = await createIssue(f, key, { title: 'Z' });
 
-      const results = await Promise.all([
-        setParent(key, x.number, y.number),
-        setParent(key, y.number, z.number),
-      ]);
+        const results = await Promise.all([
+          setParent(key, x.number, y.number),
+          setParent(key, y.number, z.number),
+        ]);
 
-      const statuses = results.map(({ status }) => status).sort();
-      expect(statuses).toEqual([OK, BAD_REQUEST].sort());
-      const rejected = results.find(({ status }) => status === BAD_REQUEST);
-      expect((await problemOf(rejected!, BAD_REQUEST)).code).toBe(
-        ErrorCode.IssueParentInvalid,
-      );
-      expect(await grandchildren(key)).toBe(0);
-    }
-  });
+        const statuses = results.map(({ status }) => status).sort();
+        expect(statuses).toEqual([OK, BAD_REQUEST].sort());
+        const rejected = results.find(({ status }) => status === BAD_REQUEST);
+        expect((await problemOf(rejected!, BAD_REQUEST)).code).toBe(
+          ErrorCode.IssueParentInvalid,
+        );
+        expect(await grandchildren(key)).toBe(0);
+      }
+    },
+    ROUNDS_TIMEOUT_MS,
+  );
 });
 
 describe('상위 후보(#307 리뷰)', () => {
