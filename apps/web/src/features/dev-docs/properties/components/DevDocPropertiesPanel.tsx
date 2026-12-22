@@ -1,6 +1,12 @@
 import { DevDocAssigneeScope, type DevDocProperties } from '@polaris/schema';
 import { Plus, X } from 'lucide-react';
-import { type KeyboardEvent, type ReactNode, useState } from 'react';
+import {
+  type FocusEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  useRef,
+  useState,
+} from 'react';
 import { AssigneeEditor } from '@/features/dev-docs/assignees';
 import { LinkedIssues } from '@/features/dev-docs/properties/components/LinkedIssues';
 import {
@@ -49,57 +55,74 @@ function TagChip({ tag, onRemove }: { tag: string; onRemove: () => void }) {
   );
 }
 
-/** 태그 칩 + `＋`(누르면 그 자리에 입력 칸, Enter로 더하고 Esc · 포커스 잃으면 닫음) */
-function TagEditor({
-  tags,
-  onChange,
+/** 태그 입력 칸. Enter · 포커스 잃음은 친 글을 태그로 더하고, Esc는 버린다 */
+function TagInput({
+  onAdd,
+  onClose,
 }: {
-  tags: readonly string[];
-  onChange: (tags: string[]) => void;
+  onAdd: (text: string) => void;
+  onClose: () => void;
 }) {
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const cancelled = useRef(false);
+  const blur = (event: FocusEvent<HTMLInputElement>) => {
+    if (!cancelled.current) {
+      onAdd(event.currentTarget.value);
+    }
+    onClose();
+  };
   const keyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === ESCAPE) {
-      setDraft(null);
+      cancelled.current = true;
+      onClose();
       return;
     }
     if (event.key !== ENTER || event.nativeEvent.isComposing) {
       return;
     }
     event.preventDefault();
-    const next = addTag(tags, draft ?? '');
+    onAdd(event.currentTarget.value);
     setDraft('');
-    if (next.length !== tags.length) {
-      onChange(next);
-    }
   };
+  return (
+    <Input
+      autoFocus
+      aria-label={TAG_LABEL}
+      placeholder={TAG_LABEL}
+      value={draft}
+      className="w-28"
+      onChange={(event) => setDraft(event.currentTarget.value)}
+      onKeyDown={keyDown}
+      onBlur={blur}
+    />
+  );
+}
+
+/** 태그 칩 + `＋`(누르면 그 자리에 입력 칸) */
+function TagEditor({
+  tags,
+  onAdd,
+  onRemove,
+}: {
+  tags: readonly string[];
+  onAdd: (text: string) => void;
+  onRemove: (tag: string) => void;
+}) {
+  const [adding, setAdding] = useState(false);
   return (
     <div className="flex flex-wrap items-center gap-1">
       {tags.map((tag) => (
-        <TagChip
-          key={tag}
-          tag={tag}
-          onRemove={() => onChange(tags.filter((item) => item !== tag))}
-        />
+        <TagChip key={tag} tag={tag} onRemove={() => onRemove(tag)} />
       ))}
-      {draft === null ? (
+      {adding ? (
+        <TagInput onAdd={onAdd} onClose={() => setAdding(false)} />
+      ) : (
         <IconButton
           label={TAG_LABEL}
           icon={<Plus aria-hidden />}
           variant="ghost"
           size="sm"
-          onClick={() => setDraft('')}
-        />
-      ) : (
-        <Input
-          autoFocus
-          aria-label={TAG_LABEL}
-          placeholder={TAG_LABEL}
-          value={draft}
-          className="w-28"
-          onChange={(event) => setDraft(event.currentTarget.value)}
-          onKeyDown={keyDown}
-          onBlur={() => setDraft(null)}
+          onClick={() => setAdding(true)}
         />
       )}
     </div>
@@ -167,7 +190,7 @@ function PanelBody({
   target: Target;
   properties: DevDocProperties;
 }) {
-  const update = useUpdateDevDocProperties(target);
+  const { changeStatus, changeTags } = useUpdateDevDocProperties(target);
   return (
     <div className="flex flex-col gap-5 px-4 py-4">
       <Group title="시스템 속성">
@@ -185,16 +208,16 @@ function PanelBody({
       <Group title="자유 속성">
         {properties.statusApplies && (
           <Row label="상태">
-            <StatusPicker
-              value={properties.status}
-              onChange={(status) => update.mutate({ status })}
-            />
+            <StatusPicker value={properties.status} onChange={changeStatus} />
           </Row>
         )}
         <Row label="태그">
           <TagEditor
             tags={properties.tags}
-            onChange={(tags) => update.mutate({ tags })}
+            onAdd={(text) => changeTags((tags) => addTag(tags, text))}
+            onRemove={(tag) =>
+              changeTags((tags) => tags.filter((item) => item !== tag))
+            }
           />
         </Row>
       </Group>

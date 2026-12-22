@@ -1,8 +1,12 @@
-import type { UpdateDevDocPropertiesInput } from '@polaris/schema';
+import type {
+  DevDocProperties,
+  UpdateDevDocPropertiesInput,
+} from '@polaris/schema';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { propertiesApi } from '@/features/dev-docs/properties/api/api';
 import { wsKeys } from '@/shared/query/keys';
 import { useInvalidate } from '@/shared/query/query-client';
+import { serialMutation } from '@/shared/query/serial-mutation';
 
 interface DocTarget {
   ws: string;
@@ -31,11 +35,17 @@ export function useDevDocProperties(target: DocTarget) {
   });
 }
 
-/** 자유 속성 저장. 응답으로 패널을 바꾸고 트리(상태 필터)는 다시 읽는다 */
+/**
+ * 자유 속성 저장. 패널에 바로 반영하고(낙관적) 마지막 응답으로 맞춘다. 태그는 통째로 저장하므로
+ * 그려진 값이 아니라 방금 반영한 값에서 고친다(이어서 바꿔도 앞의 태그가 빠지지 않는다). 트리(상태 필터)는 다시 읽고, 실패하면 속성도 다시 읽는다
+ */
 export function useUpdateDevDocProperties(target: DocTarget) {
   const client = useQueryClient();
   const invalidate = useInvalidate();
-  return useMutation({
+  const queryKey = propertiesKey(target);
+  const serial = serialMutation(client, queryKey);
+  const save = useMutation({
+    ...serial.options,
     mutationFn: (input: UpdateDevDocPropertiesInput) =>
       propertiesApi.update(
         target.ws,
@@ -43,11 +53,33 @@ export function useUpdateDevDocProperties(target: DocTarget) {
         target.devDocId,
         input,
       ),
+    onMutate: async (input) => {
+      await client.cancelQueries({ queryKey });
+      client.setQueryData<DevDocProperties>(
+        queryKey,
+        (current) => current && { ...current, ...input },
+      );
+    },
+    onError: () => client.invalidateQueries({ queryKey }),
     onSuccess: (properties) => {
-      client.setQueryData(propertiesKey(target), properties);
+      if (serial.isLast()) {
+        client.setQueryData(queryKey, properties);
+      }
       invalidate(wsKeys.devDocTree(target.ws, target.projectKey));
     },
   });
+  const changeTags = (edit: (tags: readonly string[]) => string[]) => {
+    const tags = client.getQueryData<DevDocProperties>(queryKey)?.tags ?? [];
+    const next = edit(tags);
+    if (next.length !== tags.length) {
+      save.mutate({ tags: next });
+    }
+  };
+  return {
+    changeStatus: (status: DevDocProperties['status']) =>
+      save.mutate({ status }),
+    changeTags,
+  };
 }
 
 /** 공통 문서 담당 추가 · 빼기(D-15, 속성 패널에서만) */
