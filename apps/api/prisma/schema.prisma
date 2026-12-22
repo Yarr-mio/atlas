@@ -147,9 +147,10 @@ enum QaCaseScale {
   @@map("qa_case_scale")
 }
 
-/// QA 건 상태. 화면 문구는 준비 · 1차 테스트 · 2차 테스트 · 확인 대기 · 완료
+/// QA 건 상태. 화면 문구는 준비 · 진행 중 · 1차 테스트 · 2차 테스트 · 확인 대기 · 완료
 enum QaCaseStatus {
   preparing
+  in_progress
   first_test
   second_test
   awaiting_confirmation

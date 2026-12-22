@@ -48,9 +48,10 @@ describe('UpdateQaCaseInput', () => {
 });
 
 describe('QaCaseStatus · qaCaseKey', () => {
-  it('상태 다섯 가지를 받는다', () => {
+  it('상태 여섯 가지를 받는다', () => {
     expect(QaCaseStatus.options).toEqual([
       'preparing',
+      'in_progress',
       'first_test',
       'second_test',
       'awaiting_confirmation',
