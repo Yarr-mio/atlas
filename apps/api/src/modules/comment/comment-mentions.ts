@@ -68,3 +68,28 @@ export async function syncMentions(
     candidateIds: userIds,
   });
 }
+
+export interface MessageWrite {
+  workspaceId: string;
+  threadId: string;
+  authorId: string;
+  body: string;
+}
+
+/** 대화에 댓글 하나를 쓰고 멘션을 맞춘다(받은함에 넣은 사람 id를 돌려준다) */
+export async function writeCommentMessage(
+  tx: MentionTx & Pick<TenantClient, 'commentMessage'>,
+  { workspaceId, threadId, authorId, body }: MessageWrite,
+): Promise<string[]> {
+  const mentions = await resolveMentions(tx, body);
+  const message = await tx.commentMessage.create({
+    data: { workspaceId, threadId, authorId, bodyMd: mentions.body },
+    select: { id: true },
+  });
+  return syncMentions(tx, {
+    workspaceId,
+    messageId: message.id,
+    authorId,
+    userIds: mentions.userIds,
+  });
+}
