@@ -1,12 +1,13 @@
-import { Plus } from 'lucide-react';
+import { useState } from 'react';
 import { QaTcEditor } from '@/features/qa/components/QaTcEditor';
+import { QaTcEmptyUpload } from '@/features/qa/components/QaTcEmptyUpload';
+import type { QaTcXlsxPending } from '@/features/qa/hooks/use-qa-tc-xlsx';
 import { useCanEditQa } from '@/features/qa/hooks/use-can-edit-qa';
 import {
   useCreateQaTcWorkbook,
   useQaTcWorkbook,
 } from '@/features/qa/hooks/use-qa-tc-workbook';
 import { ApiError, errorMessage, HttpStatus } from '@/shared/api-client';
-import { Button } from '@/ui';
 
 export interface QaTcTabProps {
   ws: string;
@@ -22,45 +23,6 @@ function isMissing(error: unknown): boolean {
   return error instanceof ApiError && error.status === HttpStatus.NotFound;
 }
 
-function QaTcEmpty({
-  editable,
-  pending,
-  error,
-  onCreate,
-}: {
-  editable: boolean;
-  pending: boolean;
-  error: string | null;
-  onCreate: () => void;
-}) {
-  return (
-    <div className="flex justify-center py-10">
-      <section className="flex w-90 flex-col items-center gap-2 rounded-card border border-dashed border-border bg-surface px-6 py-8 text-center">
-        <h2 className="text-body font-bold text-text">아직 TC가 없습니다</h2>
-        <p className="text-body-sm text-text-secondary">
-          빈 표를 만들어 테스트 케이스를 작성하세요
-        </p>
-        {editable && (
-          <Button
-            size="sm"
-            className="mt-2"
-            leadingIcon={<Plus aria-hidden />}
-            disabled={pending}
-            onClick={onCreate}
-          >
-            TC 생성
-          </Button>
-        )}
-        {error && (
-          <p role="alert" className="text-body-sm text-text-danger">
-            {error}
-          </p>
-        )}
-      </section>
-    </div>
-  );
-}
-
 export function QaTcTab({
   ws,
   projectKey,
@@ -73,6 +35,9 @@ export function QaTcTab({
   const editable = readOnly === undefined ? canEdit : !readOnly;
   const workbook = useQaTcWorkbook(ws, projectKey, projectId, qaCaseId);
   const create = useCreateQaTcWorkbook(ws, projectKey, projectId, qaCaseId);
+  const [pendingImport, setPendingImport] = useState<QaTcXlsxPending | null>(
+    null,
+  );
 
   if (workbook.isPending) {
     return (
@@ -83,7 +48,7 @@ export function QaTcTab({
   }
   if (workbook.isError && isMissing(workbook.error)) {
     return (
-      <QaTcEmpty
+      <QaTcEmptyUpload
         editable={editable}
         pending={create.isPending}
         error={
@@ -92,6 +57,8 @@ export function QaTcTab({
             : null
         }
         onCreate={() => create.mutate()}
+        create={() => create.mutateAsync()}
+        onImport={setPendingImport}
       />
     );
   }
@@ -110,6 +77,8 @@ export function QaTcTab({
       qaCaseId={qaCaseId}
       readOnly={!editable}
       collabUrl={collabUrl}
+      pendingImport={pendingImport}
+      onPendingImportDone={() => setPendingImport(null)}
     />
   );
 }
