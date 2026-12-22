@@ -16,7 +16,7 @@ const SORT_OPTIONS: readonly { value: IssueSort; label: string }[] = [
   { value: 'updated', label: '정렬: 최근 수정' },
   { value: 'created', label: '정렬: 만든 순' },
   { value: 'priority', label: '정렬: 우선순위' },
-  { value: 'key', label: '정렬: 키' },
+  { value: 'number', label: '정렬: 번호' },
 ];
 
 export interface IssuesHeaderProps {

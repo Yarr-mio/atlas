@@ -60,12 +60,17 @@ describe('이슈 필터 · 주소(G06)', () => {
     ).toBe(3);
   });
 
-  it('서버 쿼리는 여러 값을 같은 이름으로 되풀이한다', () => {
+  it('서버 쿼리(IssueListQuery)는 여러 값을 쉼표로, 켜기는 true로', () => {
     expect(
       issueQuery(
-        { ...DEFAULT_ISSUE_FILTER, mine: true, statuses: ['todo', 'done'] },
-        { sort: 'key', cursor: undefined },
+        {
+          ...DEFAULT_ISSUE_FILTER,
+          mine: true,
+          statuses: ['todo', 'done'],
+          blockedOnly: true,
+        },
+        { sort: 'number' },
       ),
-    ).toBe('assignee=me&status=todo&status=done&sort=key');
+    ).toBe('assignee=me&status=todo%2Cdone&blocked=true&sort=number');
   });
 });

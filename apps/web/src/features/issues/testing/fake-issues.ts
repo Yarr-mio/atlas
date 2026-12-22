@@ -1,11 +1,11 @@
-import type {
-  IssueBoard,
-  IssueLabel,
-  IssueStatus,
-  IssueSummary,
-  MoveIssueInput,
+import {
+  ISSUE_STATUSES,
+  type IssueBoard,
+  type IssueStatus,
+  type IssueSummary,
+  type Label,
+  type MoveIssueInput,
 } from '@/features/issues/board/contract';
-import { BOARD_STATUSES } from '@/features/issues/lib/status';
 import {
   type ApiCall,
   type ApiReply,
@@ -19,9 +19,10 @@ const RANK_WIDTH = 4;
 const SERVER_ERROR = 500;
 /** 경로 칸 · 검색 값(가짜 서버가 읽는 것) */
 const PART = { board: 'board', labels: 'labels', move: 'move' } as const;
-const QUERY = { me: 'me', on: '1', byKey: 'key' } as const;
+const LIST_SEPARATOR = ',';
+const QUERY = { me: 'me', on: 'true', byNumber: 'number' } as const;
 const ISSUES_PATH =
-  /^\/workspaces\/[^/]+\/projects\/[^/]+\/issues(?:\/(board|labels|\d+))?(?:\/(move))?(?:\?(.*))?$/;
+  /^\/workspaces\/[^/]+\/projects\/[^/]+\/(issues|labels)(?:\/(board|\d+))?(?:\/(move))?(?:\?(.*))?$/;
 
 export const MINSEOK = {
   userId: '0193a000-0000-7000-8000-0000000000e1',
@@ -43,7 +44,7 @@ export function fakeIssue(
     status,
     blocked: false,
     blockedReason: null,
-    priority: 'none',
+    priority: 'medium',
     rank: String(number).padStart(RANK_WIDTH, '0'),
     version: 1,
     parent: null,
@@ -52,6 +53,7 @@ export function fakeIssue(
     claim: null,
     stale: false,
     lastUpdate: null,
+    statusChangedAt: UPDATED_AT,
     updatedAt: UPDATED_AT,
     ...options,
   };
@@ -60,7 +62,7 @@ export function fakeIssue(
 /** 가짜 서버 상태: 이슈(보드 순서는 배열 순서) · 라벨 · 다음 옮기기 실패 여부 */
 export interface FakeIssues {
   issues: IssueSummary[];
-  labels: IssueLabel[];
+  labels: Label[];
   /** 한 번 쓰이면 꺼진다 */
   failNextMove?: boolean;
   /** 목록 한 쪽 크기(더 불러오기) */
@@ -69,16 +71,18 @@ export interface FakeIssues {
 
 function boardOf(store: FakeIssues): IssueBoard {
   return {
-    columns: BOARD_STATUSES.map((status) => ({
+    columns: ISSUE_STATUSES.map((status) => ({
       status,
-      items: store.issues.filter((issue) => issue.status === status),
+      issues: store.issues.filter((issue) => issue.status === status),
     })),
   };
 }
 
 function matches(issue: IssueSummary, query: URLSearchParams): boolean {
-  const statuses = query.getAll('status');
-  const labels = query.getAll('label');
+  const listOf = (key: string) =>
+    (query.get(key) ?? '').split(LIST_SEPARATOR).filter(Boolean);
+  const statuses = listOf('status');
+  const labels = listOf('label');
   const mine = query.get('assignee') === QUERY.me;
   return (
     (statuses.length === 0 || statuses.includes(issue.status)) &&
@@ -92,7 +96,7 @@ function matches(issue: IssueSummary, query: URLSearchParams): boolean {
 }
 
 function sorted(items: IssueSummary[], sort: string | null): IssueSummary[] {
-  return sort === QUERY.byKey
+  return sort === QUERY.byNumber
     ? [...items].sort((a, b) => a.number - b.number)
     : items;
 }
@@ -124,14 +128,14 @@ function move(store: FakeIssues, number: number, input: MoveIssueInput) {
   }
   const moved = { ...issue, status: input.status, version: issue.version + 1 };
   const rest = store.issues.filter((item) => item.id !== issue.id);
-  const before = rest.findIndex(({ id }) => id === input.beforeId);
-  const after = rest.findIndex(({ id }) => id === input.afterId);
+  const before = rest.findIndex(({ number: n }) => n === input.beforeNumber);
+  const after = rest.findIndex(({ number: n }) => n === input.afterNumber);
   const at = before >= 0 ? before : after >= 0 ? after + 1 : rest.length;
   store.issues = [...rest.slice(0, at), moved, ...rest.slice(at)];
   return { body: moved };
 }
 
-/** /issues · /issues/board · /issues/labels · /issues/:n/move에 답한다. 다른 호출은 undefined */
+/** /issues · /issues/board · /labels · /issues/:n/move에 답한다. 다른 호출은 undefined */
 export function replyIssues(
   store: FakeIssues,
   call: ApiCall,
@@ -140,13 +144,13 @@ export function replyIssues(
   if (!match) {
     return undefined;
   }
-  const [, sub, action, queryString] = match;
+  const [, resource, sub, action, queryString] = match;
   const query = new URLSearchParams(queryString ?? '');
+  if (resource === PART.labels) {
+    return { body: { items: store.labels } };
+  }
   if (sub === PART.board) {
     return { body: boardOf(store) };
-  }
-  if (sub === PART.labels) {
-    return { body: { items: store.labels } };
   }
   if (action === PART.move && call.method === HttpMethod.Post) {
     return move(store, Number(sub), call.body as MoveIssueInput);

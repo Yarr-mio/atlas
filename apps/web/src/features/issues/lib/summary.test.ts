@@ -30,8 +30,7 @@ describe('카드 · 목록 칸(E01 · E02)', () => {
 
   it('점유: 만료 · 에이전트 · 사람', () => {
     const claim = {
-      userId: MINSEOK.userId,
-      name: '민석',
+      user: MINSEOK,
       viaGrantId: null,
       expiresAt: '2026-12-22T04:00:00.000Z',
     };

@@ -1,4 +1,7 @@
-import type { IssueSummary } from '@/features/issues/board/contract';
+import {
+  isClaimExpired,
+  type IssueSummary,
+} from '@/features/issues/board/contract';
 import { relativeTimeLabel } from '@/shared/time';
 
 export const NO_ASSIGNEE = '담당 없음';
@@ -35,10 +38,10 @@ export function claimView(issue: IssueSummary, now: Date): ClaimView {
   if (!claim) {
     return { kind: CLAIM_KIND.none };
   }
-  if (new Date(claim.expiresAt).getTime() <= now.getTime()) {
+  if (isClaimExpired(claim, now)) {
     return { kind: CLAIM_KIND.expired };
   }
   return claim.viaGrantId
-    ? { kind: CLAIM_KIND.agent, name: claim.name }
-    : { kind: CLAIM_KIND.person, name: claim.name };
+    ? { kind: CLAIM_KIND.agent, name: claim.user.name }
+    : { kind: CLAIM_KIND.person, name: claim.user.name };
 }

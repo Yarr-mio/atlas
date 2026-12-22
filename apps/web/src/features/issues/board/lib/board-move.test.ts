@@ -12,8 +12,8 @@ const C = fakeIssue(3, 'todo');
 const D = fakeIssue(4, 'in_progress');
 const BOARD: IssueBoard = {
   columns: [
-    { status: 'todo', items: [A, B, C] },
-    { status: 'in_progress', items: [D] },
+    { status: 'todo', issues: [A, B, C] },
+    { status: 'in_progress', issues: [D] },
   ],
 };
 
@@ -42,8 +42,8 @@ describe('보드 카드 옮기기(E01)', () => {
     });
     expect(move?.input).toEqual({
       status: 'in_progress',
-      afterId: D.id,
-      beforeId: null,
+      afterNumber: D.number,
+      beforeNumber: null,
     });
     expect(keys(move?.board, 'todo')).toEqual(['ATLAS-1', 'ATLAS-3']);
     expect(keys(move?.board, 'in_progress')).toEqual(['ATLAS-4', 'ATLAS-2']);
@@ -57,8 +57,8 @@ describe('보드 카드 옮기기(E01)', () => {
     });
     expect(move?.input).toEqual({
       status: 'todo',
-      afterId: null,
-      beforeId: A.id,
+      afterNumber: null,
+      beforeNumber: A.number,
     });
     expect(keys(move?.board, 'todo')).toEqual([
       'ATLAS-3',

@@ -16,7 +16,7 @@ export function boardColumns(board: IssueBoard | undefined): BoardColumn[] {
   return BOARD_STATUSES.map((status) => ({
     status,
     items:
-      board?.columns.find((column) => column.status === status)?.items ?? [],
+      board?.columns.find((column) => column.status === status)?.issues ?? [],
   }));
 }
 
@@ -56,10 +56,10 @@ function itemsOf(
 function neighbors(
   target: readonly IssueSummary[],
   at: number,
-): Pick<MoveIssueInput, 'afterId' | 'beforeId'> {
+): Pick<MoveIssueInput, 'afterNumber' | 'beforeNumber'> {
   return {
-    afterId: target[at - 1]?.id ?? null,
-    beforeId: target[at]?.id ?? null,
+    afterNumber: target[at - 1]?.number ?? null,
+    beforeNumber: target[at]?.number ?? null,
   };
 }
 
@@ -76,9 +76,9 @@ function placed(
       return column.status === drop.status
         ? {
             status: drop.status,
-            items: [...rest.slice(0, drop.at), moved, ...rest.slice(drop.at)],
+            issues: [...rest.slice(0, drop.at), moved, ...rest.slice(drop.at)],
           }
-        : { status: column.status, items: rest };
+        : { status: column.status, issues: rest };
     }),
   };
 }

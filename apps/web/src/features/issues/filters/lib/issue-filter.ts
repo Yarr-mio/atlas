@@ -1,4 +1,5 @@
 import {
+  ISSUE_ASSIGNEE_ME,
   ISSUE_SORTS,
   ISSUE_STATUSES,
   type IssueSort,
@@ -39,9 +40,13 @@ const KEY = {
   blocked: 'blocked',
   stale: 'stale',
   sort: 'sort',
+  cursor: 'cursor',
 } as const;
-const ME = 'me';
+const ME = ISSUE_ASSIGNEE_ME;
 const ON = '1';
+/** 서버 쿼리(IssueListQuery): 여러 값은 쉼표, 켜기는 true */
+const LIST_SEPARATOR = ',';
+const QUERY_TRUE = 'true';
 
 export interface IssueSearch {
   assignee?: typeof ME;
@@ -137,17 +142,43 @@ export function filterConditionCount(filter: IssueFilter): number {
   );
 }
 
-/** 서버 요청의 쿼리 문자열(목록 · 보드 공통). 여러 값은 같은 이름을 되풀이한다 */
+export interface IssueQueryExtra {
+  sort?: IssueSort;
+  cursor?: string;
+}
+
+/**
+ * 서버 요청의 쿼리 문자열(목록 · 보드 공통, IssueListQuery 모양).
+ * status · label · branch · repo는 쉼표로 여러 개, blocked · stale은 true
+ */
 export function issueQuery(
   filter: IssueFilter,
-  extra: Record<string, string | undefined> = {},
+  { sort, cursor }: IssueQueryExtra = {},
 ): string {
   const params = new URLSearchParams();
-  const search = issueSearchOf(filter);
-  for (const [key, value] of Object.entries({ ...search, ...extra })) {
-    for (const item of listOf(value)) {
-      params.append(key, item);
+  const list = (key: string, values: readonly string[]) => {
+    if (values.length > 0) {
+      params.set(key, values.join(LIST_SEPARATOR));
     }
+  };
+  if (filter.mine) {
+    params.set(KEY.assignee, ME);
+  }
+  list(KEY.status, filter.statuses);
+  list(KEY.label, filter.labelIds);
+  list(KEY.branch, filter.branches);
+  list(KEY.repo, filter.repositoryIds);
+  if (filter.blockedOnly) {
+    params.set(KEY.blocked, QUERY_TRUE);
+  }
+  if (filter.staleOnly) {
+    params.set(KEY.stale, QUERY_TRUE);
+  }
+  if (sort) {
+    params.set(KEY.sort, sort);
+  }
+  if (cursor) {
+    params.set(KEY.cursor, cursor);
   }
   return params.toString();
 }

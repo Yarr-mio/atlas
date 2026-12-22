@@ -68,7 +68,7 @@ export interface PendingMove {
 
 export function useIssueLabels({ ws, projectKey }: IssueTarget) {
   return useQuery({
-    queryKey: wsKeys.issueLabels(ws, projectKey),
+    queryKey: wsKeys.labels(ws, projectKey),
     queryFn: () => boardApi.labels(ws, projectKey),
   });
 }

@@ -16,7 +16,7 @@ import { useViewport } from '@/shared/testing/viewport';
 let store: FakeIssues;
 let calls: ApiCall[];
 
-const LABEL = { id: crypto.randomUUID(), name: 'api' };
+const LABEL = { id: crypto.randomUUID(), name: 'api', color: 'info' as const };
 
 beforeEach(() => {
   store = {
@@ -69,7 +69,7 @@ describe('이슈 목록(E02 · G06)', () => {
     await expect.poll(() => rowKeys(first.screen)).toEqual(['ATLAS-5']);
     await expect.element(filters.getByText('조건 2개')).toBeVisible();
     expect(lastListCall()).toContain('status=todo');
-    expect(lastListCall()).toContain('blocked=1');
+    expect(lastListCall()).toContain('blocked=true');
 
     await first.reload();
     await expect.poll(() => rowKeys(first.screen)).toEqual(['ATLAS-5']);
@@ -108,9 +108,9 @@ describe('이슈 목록(E02 · G06)', () => {
       .not.toBeInTheDocument();
 
     await screen.getByRole('combobox', { name: '정렬' }).click();
-    await screen.getByRole('option', { name: '정렬: 키' }).click();
+    await screen.getByRole('option', { name: '정렬: 번호' }).click();
     await expect.poll(() => rowKeys(screen)).toEqual(['ATLAS-1', 'ATLAS-2']);
-    expect(lastListCall()).toContain('sort=key');
+    expect(lastListCall()).toContain('sort=number');
   });
 
   it('조건에 맞는 이슈가 없으면 안내한다', async () => {

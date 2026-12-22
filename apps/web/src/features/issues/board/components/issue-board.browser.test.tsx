@@ -95,8 +95,8 @@ describe('이슈 보드(E01)', () => {
     expect(keysIn(screen, 'todo')).toEqual(['ATLAS-1', 'ATLAS-3']);
     expect(moves()[0]?.body).toEqual({
       status: 'in_review',
-      afterId: null,
-      beforeId: null,
+      afterNumber: null,
+      beforeNumber: null,
     });
   });
 
@@ -112,8 +112,8 @@ describe('이슈 보드(E01)', () => {
       .toEqual(['ATLAS-3', 'ATLAS-1', 'ATLAS-2']);
     expect(moves()[0]?.body).toEqual({
       status: 'todo',
-      afterId: null,
-      beforeId: A.id,
+      afterNumber: null,
+      beforeNumber: A.number,
     });
   });
 

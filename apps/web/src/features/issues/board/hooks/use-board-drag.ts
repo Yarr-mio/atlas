@@ -22,7 +22,7 @@ export function useBoardDrag(board: IssueBoard | undefined, move: Move) {
   const apply = (issueId: string, status: IssueStatus, index: number) => {
     const next = moveOnBoard(view, { issueId, status, index });
     const card = view?.columns
-      .flatMap(({ items }) => items)
+      .flatMap(({ issues }) => issues)
       .find(({ id }) => id === issueId);
     if (!next || !card) {
       return false;
