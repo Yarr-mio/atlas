@@ -2,9 +2,15 @@ import { z } from 'zod';
 import { QaCaseParam } from './qa.ts';
 import { PageQuery, pageOf } from './pagination.ts';
 import { QaTcColumnKind } from './qa-tc-env.ts';
-import { QA_TC_LOCK_TOKEN_MAX } from './qa-tc-lock.ts';
+import {
+  QA_TC_OPTION_LIMIT,
+  QaTcColumnTypeName,
+  QaTcOption,
+  QaTcRowLinks,
+} from './qa-tc-column.ts';
 
 export * from './qa-tc-env.ts';
+export * from './qa-tc-column.ts';
 /** QA TC 통합 문서 상한 */
 export const QA_TC_SHEET_LIMIT = 10;
 export const QA_TC_COLUMN_LIMIT = 30;
@@ -46,6 +52,8 @@ export const QaTcColumn = z.object({
   label: Label,
   title: Title,
   kind: z.literal(QaTcColumnKind.envResult).optional(),
+  type: QaTcColumnTypeName.optional(),
+  options: z.array(QaTcOption).max(QA_TC_OPTION_LIMIT).optional(),
 });
 export type QaTcColumn = z.infer<typeof QaTcColumn>;
 
@@ -55,6 +63,7 @@ export const QaTcRow = z.object({
   result: QaTcResult.nullable(),
   note: NoteText,
   cells: z.record(Id, CellText),
+  links: QaTcRowLinks.optional(),
 });
 export type QaTcRow = z.infer<typeof QaTcRow>;
 
@@ -74,180 +83,11 @@ export type QaTcContent = z.infer<typeof QaTcContent>;
 export const QaTcWorkbookParam = QaCaseParam;
 export type QaTcWorkbookParam = z.infer<typeof QaTcWorkbookParam>;
 
-const sheetRef = { sheetId: Id };
-
-export const QaTcOperationType = {
-  set_cell: 'set_cell',
-  set_result: 'set_result',
-  set_note: 'set_note',
-  add_row: 'add_row',
-  delete_row: 'delete_row',
-  rename_row: 'rename_row',
-  add_column: 'add_column',
-  delete_column: 'delete_column',
-  convert_column: 'convert_column',
-  move_row: 'move_row',
-  set_column_label: 'set_column_label',
-  set_column_title: 'set_column_title',
-  add_sheet: 'add_sheet',
-  delete_sheet: 'delete_sheet',
-  rename_sheet: 'rename_sheet',
-} as const;
-
-export const QaTcOperation = z.discriminatedUnion('type', [
-  z.object({
-    type: z.literal(QaTcOperationType.set_cell),
-    ...sheetRef,
-    rowId: Id,
-    columnId: Id,
-    value: CellText,
-  }),
-  z.object({
-    type: z.literal(QaTcOperationType.set_result),
-    ...sheetRef,
-    rowId: Id,
-    result: QaTcResult.nullable(),
-  }),
-  z.object({
-    type: z.literal(QaTcOperationType.set_note),
-    ...sheetRef,
-    rowId: Id,
-    note: NoteText,
-  }),
-  z.object({
-    type: z.literal(QaTcOperationType.add_row),
-    ...sheetRef,
-    rowId: Id,
-    name: Name.optional(),
-    afterRowId: Id.nullable().optional(),
-  }),
-  z.object({
-    type: z.literal(QaTcOperationType.delete_row),
-    ...sheetRef,
-    rowId: Id,
-  }),
-  z.object({
-    type: z.literal(QaTcOperationType.rename_row),
-    ...sheetRef,
-    rowId: Id,
-    name: Name,
-  }),
-  z.object({
-    type: z.literal(QaTcOperationType.add_column),
-    ...sheetRef,
-    columnId: Id,
-    label: Label.optional(),
-    title: Title.optional(),
-    afterColumnId: Id.nullable().optional(),
-    kind: z.literal(QaTcColumnKind.envResult).optional(),
-  }),
-  z.object({
-    type: z.literal(QaTcOperationType.convert_column),
-    ...sheetRef,
-    columnId: Id,
-  }),
-  z.object({
-    type: z.literal(QaTcOperationType.move_row),
-    ...sheetRef,
-    rowId: Id,
-    afterRowId: Id.nullable(),
-  }),
-  z.object({
-    type: z.literal(QaTcOperationType.delete_column),
-    ...sheetRef,
-    columnId: Id,
-  }),
-  z.object({
-    type: z.literal(QaTcOperationType.set_column_label),
-    ...sheetRef,
-    columnId: Id,
-    label: Label,
-  }),
-  z.object({
-    type: z.literal(QaTcOperationType.set_column_title),
-    ...sheetRef,
-    columnId: Id,
-    title: Title,
-  }),
-  z.object({
-    type: z.literal(QaTcOperationType.add_sheet),
-    sheetId: Id,
-    name: Name,
-    columns: z
-      .array(
-        z.object({
-          id: Id,
-          label: Label,
-          title: Title,
-          kind: z.literal(QaTcColumnKind.envResult).optional(),
-        }),
-      )
-      .max(QA_TC_COLUMN_LIMIT),
-    rows: z.array(z.object({ id: Id, name: Name })).max(QA_TC_ROW_LIMIT),
-    afterSheetId: Id.nullable().optional(),
-  }),
-  z.object({
-    type: z.literal(QaTcOperationType.delete_sheet),
-    sheetId: Id,
-  }),
-  z.object({
-    type: z.literal(QaTcOperationType.rename_sheet),
-    sheetId: Id,
-    name: Name,
-  }),
-]);
-export type QaTcOperation = z.infer<typeof QaTcOperation>;
-
-export const PatchQaTcWorkbookInput = z.object({
-  lockToken: z.string().min(1).max(QA_TC_LOCK_TOKEN_MAX),
-  baseVersion: z.int().min(1),
-  requestId: z.uuid(),
-  operations: z.array(QaTcOperation).min(1).max(QA_TC_OPERATION_LIMIT),
-});
-export type PatchQaTcWorkbookInput = z.infer<typeof PatchQaTcWorkbookInput>;
-
 export const QaTcActorKind = {
   user: 'user',
   agent: 'agent',
 } as const;
 export type QaTcActorKind = (typeof QaTcActorKind)[keyof typeof QaTcActorKind];
-
-export const QaTcAgentOperation = z.discriminatedUnion('type', [
-  z.object({
-    type: z.literal(QaTcOperationType.set_cell),
-    ...sheetRef,
-    rowId: Id,
-    columnId: Id,
-    value: CellText,
-    /** 에이전트가 읽은 시점의 셀 값, 적용 시점 값과 다르면 충돌 */
-    expectedValue: CellText.optional(),
-  }),
-  z.object({
-    type: z.literal(QaTcOperationType.add_sheet),
-    sheetId: Id,
-    name: Name,
-    columns: z
-      .array(
-        z.object({
-          id: Id,
-          label: Label,
-          title: Title,
-          kind: z.literal(QaTcColumnKind.envResult).optional(),
-        }),
-      )
-      .max(QA_TC_COLUMN_LIMIT),
-    rows: z.array(z.object({ id: Id, name: Name })).max(QA_TC_ROW_LIMIT),
-    afterSheetId: Id.nullable().optional(),
-  }),
-]);
-export type QaTcAgentOperation = z.infer<typeof QaTcAgentOperation>;
-
-export const SaveQaTcAgentDraftInput = z.object({
-  baseVersion: z.int().min(1).optional(),
-  requestId: z.uuid(),
-  operations: z.array(QaTcAgentOperation).min(1).max(QA_TC_OPERATION_LIMIT),
-});
-export type SaveQaTcAgentDraftInput = z.infer<typeof SaveQaTcAgentDraftInput>;
 
 export const QaTcVersion = z.object({
   version: z.int().min(1),
