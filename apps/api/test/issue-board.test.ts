@@ -25,6 +25,8 @@ import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
 const SAME_RANK = 'a0';
 const CONCURRENT_ROUNDS = 5;
+/** 다섯 번 돌며 프로젝트를 새로 만든다(전체 검사 부하에서도 넉넉하게, issue-parent와 같은 값) */
+const ROUNDS_TIMEOUT_MS = 30_000;
 
 let testDb: TestDatabase;
 let auth: AuthApp;
@@ -77,34 +79,38 @@ describe('보드 rank 겹침(#307 리뷰 권함)', () => {
 });
 
 describe('동시 옮기기(#309 리뷰 권함)', () => {
-  it('rank가 겹친 열에서 두 사람이 동시에 옮겨도 어느 순서로 처리하든 같은 결과다', async () => {
-    for (let round = 0; round < CONCURRENT_ROUNDS; round += 1) {
-      const key = await freshProject(f, 'C');
-      const cards = [];
-      for (const title of ['하나', '둘', '셋', '넷']) {
-        cards.push(await createIssue(f, key, { title }));
+  it(
+    'rank가 겹친 열에서 두 사람이 동시에 옮겨도 어느 순서로 처리하든 같은 결과다',
+    async () => {
+      for (let round = 0; round < CONCURRENT_ROUNDS; round += 1) {
+        const key = await freshProject(f, 'C');
+        const cards = [];
+        for (const title of ['하나', '둘', '셋', '넷']) {
+          cards.push(await createIssue(f, key, { title }));
+        }
+        const [one, two, three, four] = cards;
+        await testDb.db.tenant(f.workspaceId).issue.updateMany({
+          where: { id: { in: cards.map(({ id }) => id) } },
+          data: { rank: SAME_RANK },
+        });
+        const responses = await Promise.all([
+          move(key, one!.number, {
+            status: 'todo',
+            afterNumber: three!.number,
+            beforeNumber: four!.number,
+          }),
+          move(key, four!.number, {
+            status: 'todo',
+            afterNumber: null,
+            beforeNumber: two!.number,
+          }),
+        ]);
+        expect(responses.map(({ status }) => status)).toEqual([OK, OK]);
+        expect(await boardColumn(f, key, 'todo')).toEqual([4, 2, 3, 1]);
       }
-      const [one, two, three, four] = cards;
-      await testDb.db.tenant(f.workspaceId).issue.updateMany({
-        where: { id: { in: cards.map(({ id }) => id) } },
-        data: { rank: SAME_RANK },
-      });
-      const responses = await Promise.all([
-        move(key, one!.number, {
-          status: 'todo',
-          afterNumber: three!.number,
-          beforeNumber: four!.number,
-        }),
-        move(key, four!.number, {
-          status: 'todo',
-          afterNumber: null,
-          beforeNumber: two!.number,
-        }),
-      ]);
-      expect(responses.map(({ status }) => status)).toEqual([OK, OK]);
-      expect(await boardColumn(f, key, 'todo')).toEqual([4, 2, 3, 1]);
-    }
-  });
+    },
+    ROUNDS_TIMEOUT_MS,
+  );
 });
 
 describe('브랜치 · 레포 필터(G06)', () => {
