@@ -24,6 +24,9 @@ export const ISSUE_SORT_VALUES = [
 /** 목록 담당 필터의 "나" */
 export const ISSUE_ASSIGNEE_ME = 'me';
 
+/** 목록 담당 필터의 "담당 없음" */
+export const ISSUE_ASSIGNEE_NONE = 'none';
+
 /** 이슈 번호 상한(Postgres int). 넘는 번호는 400 */
 export const ISSUE_NUMBER_MAX = 2_147_483_647;
 

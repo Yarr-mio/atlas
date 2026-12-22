@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   ISSUE_ASSIGNEE_ME,
+  ISSUE_ASSIGNEE_NONE,
   ISSUE_BOARD_HIDE_AFTER_MS,
   ISSUE_STALE_AFTER_MS,
   type IssueBoard,
@@ -57,6 +58,29 @@ function branchWhere(query: IssueFilterQuery): Prisma.IssueWhereInput[] {
   ];
 }
 
+/** 담당 필터: 고른 사람(me = 나) 중 하나가 담당이거나, none이면 담당이 없는 이슈 */
+function assigneeWhere(
+  assignee: IssueFilterQuery['assignee'],
+  userId: string,
+): Prisma.IssueWhereInput[] {
+  if (!assignee?.length) {
+    return [];
+  }
+  const people = assignee
+    .filter((value) => value !== ISSUE_ASSIGNEE_NONE)
+    .map((value) => (value === ISSUE_ASSIGNEE_ME ? userId : value));
+  return [
+    {
+      OR: [
+        { assignees: { some: { userId: { in: people } } } },
+        ...(assignee.includes(ISSUE_ASSIGNEE_NONE)
+          ? [{ assignees: { none: {} } }]
+          : []),
+      ],
+    },
+  ];
+}
+
 /** 목록 · 보드가 같이 쓰는 필터(G06) */
 function filterWhere(
   query: IssueFilterQuery,
@@ -66,18 +90,8 @@ function filterWhere(
   return {
     projectId,
     deletedAt: null,
-    AND: branchWhere(query),
+    AND: [...branchWhere(query), ...assigneeWhere(query.assignee, userId)],
     ...(query.status ? { status: { in: query.status } } : {}),
-    ...(query.assignee
-      ? {
-          assignees: {
-            some: {
-              userId:
-                query.assignee === ISSUE_ASSIGNEE_ME ? userId : query.assignee,
-            },
-          },
-        }
-      : {}),
     ...(query.label
       ? { labels: { some: { labelId: { in: query.label } } } }
       : {}),

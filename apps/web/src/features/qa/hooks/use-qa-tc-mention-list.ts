@@ -7,7 +7,7 @@ import {
   type QaTcMentionQuery,
   type QaTcMentionView,
 } from '@/features/qa/lib/qa-tc-mention';
-import { isComposingKey } from '@/features/qa/lib/qa-tc-shortcuts';
+import { isComposingKey } from '@/shared/composing-key';
 
 const KEY = {
   down: 'ArrowDown',
