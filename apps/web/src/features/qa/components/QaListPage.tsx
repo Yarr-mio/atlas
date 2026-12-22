@@ -7,6 +7,11 @@ import { QaFilters } from '@/features/qa/components/QaFilters';
 import { useCanCreateQa } from '@/features/qa/hooks/use-can-create-qa';
 import { useQaCases } from '@/features/qa/hooks/use-qa-cases';
 import {
+  QA_DUE_SORT,
+  sortQaCasesByDue,
+  type QaDueSort,
+} from '@/features/qa/lib/due-sort';
+import {
   filterQaCases,
   QA_ASSIGNEE_FILTER_ALL,
   QA_STATUS_FILTER,
@@ -67,6 +72,8 @@ interface ListBodyProps {
   loading: boolean;
   status: QaStatusFilter;
   assignee: QaAssigneeFilter;
+  dueSort: QaDueSort;
+  projectId: string | undefined;
 }
 
 function ListBody({
@@ -77,6 +84,8 @@ function ListBody({
   loading,
   status,
   assignee,
+  dueSort,
+  projectId,
 }: ListBodyProps) {
   if (error) {
     return (
@@ -91,20 +100,32 @@ function ListBody({
   if (items.length === 0) {
     return <EmptyNotice>{EMPTY_LIST}</EmptyNotice>;
   }
-  const visible = filterQaCases(items, status, assignee);
+  const visible = sortQaCasesByDue(
+    filterQaCases(items, status, assignee),
+    dueSort,
+  );
   if (visible.length === 0) {
     return <EmptyNotice>{EMPTY_FILTER}</EmptyNotice>;
   }
-  return <QaCaseTable items={visible} ws={ws} projectKey={projectKey} />;
+  return (
+    <QaCaseTable
+      items={visible}
+      ws={ws}
+      projectKey={projectKey}
+      projectId={projectId}
+    />
+  );
 }
 
 interface ListHeaderProps {
   canCreate: boolean;
   status: QaStatusFilter;
   assignee: QaAssigneeFilter;
+  dueSort: QaDueSort;
   members: Parameters<typeof QaFilters>[0]['members'];
   onStatusChange: (status: QaStatusFilter) => void;
   onAssigneeChange: (assignee: QaAssigneeFilter) => void;
+  onDueSortChange: (dueSort: QaDueSort) => void;
   onCreate: () => void;
 }
 
@@ -112,9 +133,11 @@ function ListHeader({
   canCreate,
   status,
   assignee,
+  dueSort,
   members,
   onStatusChange,
   onAssigneeChange,
+  onDueSortChange,
   onCreate,
 }: ListHeaderProps) {
   return (
@@ -123,9 +146,11 @@ function ListHeader({
       <QaFilters
         status={status}
         assignee={assignee}
+        dueSort={dueSort}
         members={members}
         onStatusChange={onStatusChange}
         onAssigneeChange={onAssigneeChange}
+        onDueSortChange={onDueSortChange}
       />
       {canCreate && (
         <Button size="sm" leadingIcon={<Plus aria-hidden />} onClick={onCreate}>
@@ -186,11 +211,12 @@ function QaListReady({
   const members = useMembers(ws);
   const canCreate = useCanCreateQa(ws);
   const [status, setStatus] = useState<QaStatusFilter>(
-    QA_STATUS_FILTER.inProgress,
+    QA_STATUS_FILTER.preparing,
   );
   const [assignee, setAssignee] = useState<QaAssigneeFilter>(
     QA_ASSIGNEE_FILTER_ALL,
   );
+  const [dueSort, setDueSort] = useState<QaDueSort>(QA_DUE_SORT.all);
   const dialog = useCreateDialog(createOpen, onCreateOpen, onCreateClose);
   const items = memberItems(members.data);
 
@@ -200,9 +226,11 @@ function QaListReady({
         canCreate={canCreate}
         status={status}
         assignee={assignee}
+        dueSort={dueSort}
         members={items}
         onStatusChange={setStatus}
         onAssigneeChange={setAssignee}
+        onDueSortChange={setDueSort}
         onCreate={dialog.openCreate}
       />
       <div className="flex flex-col gap-3 px-8 pt-6 pb-8">
@@ -214,6 +242,8 @@ function QaListReady({
           loading={project.isPending || list.isPending}
           status={status}
           assignee={assignee}
+          dueSort={dueSort}
+          projectId={project.data?.id}
         />
       </div>
       {canCreate && dialog.requested && (

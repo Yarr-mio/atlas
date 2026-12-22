@@ -1,4 +1,9 @@
-import { type CreateQaCaseInput, QaCase, QaCaseList } from '@polaris/schema';
+import {
+  type CreateQaCaseInput,
+  QaCase,
+  QaCaseList,
+  type UpdateQaCaseInput,
+} from '@polaris/schema';
 import { apiRequest } from '@/shared/api-client';
 
 function qaCasesPath(ws: string, projectKey: string): string {
@@ -15,4 +20,18 @@ export const qaCaseApi = {
       method: 'POST',
       body: JSON.stringify(input),
     }),
+  update: (
+    ws: string,
+    projectKey: string,
+    qaCaseId: string,
+    input: UpdateQaCaseInput,
+  ) =>
+    apiRequest(
+      `${qaCasesPath(ws, projectKey)}/${encodeURIComponent(qaCaseId)}`,
+      QaCase,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+      },
+    ),
 };

@@ -4,6 +4,7 @@ import {
   ASSIGNEE_ERROR,
   HANEUL,
   KEY,
+  SEOYEON,
   stubCreate,
   TEAM_NAME,
   WS,
@@ -29,7 +30,15 @@ async function pickHaneul(
   screen: Awaited<ReturnType<typeof renderQaList>>['screen'],
 ) {
   await screen.getByRole('button', { name: '담당자 추가' }).click();
-  await screen.getByRole('option', { name: '하늘' }).click();
+  await screen.getByRole('option', { name: '하늘 Member' }).click();
+  await userEvent.keyboard('{Escape}');
+}
+
+async function pickLoginBranch(
+  screen: Awaited<ReturnType<typeof renderQaList>>['screen'],
+) {
+  await screen.getByRole('button', { name: '개발 문서 · 브랜치 추가' }).click();
+  await screen.getByRole('option', { name: 'feat/login' }).click();
   await userEvent.keyboard('{Escape}');
 }
 
@@ -44,10 +53,18 @@ describe('L02 새 QA 건', () => {
     stubCreate();
     const { screen } = await openPage();
     await openDialog(screen);
-    await expect.element(screen.getByLabelText('테스트 대상')).toBeVisible();
-    await expect
-      .element(screen.getByLabelText('개발 문서 · 브랜치'))
-      .toBeVisible();
+    const dialog = screen.getByRole('dialog', { name: '새 QA 건' });
+    await expect.element(screen.getByText('테스트 대상')).toBeVisible();
+    await expect.element(screen.getByText('개발 문서 · 브랜치')).toBeVisible();
+    const due = dialog.getByLabelText('마감').element().parentElement;
+    const build = screen.getByLabelText('빌드').element().parentElement;
+    const scale = screen.getByRole('radiogroup', { name: '규모' }).element();
+    expect(due?.getBoundingClientRect().height).toBe(
+      scale.getBoundingClientRect().height,
+    );
+    expect(build?.getBoundingClientRect().height).toBe(
+      scale.getBoundingClientRect().height,
+    );
     await expect
       .element(screen.getByRole('button', { name: '만들기' }))
       .toBeDisabled();
@@ -76,12 +93,18 @@ describe('L02 새 QA 건', () => {
     });
   });
 
-  it('브랜치 공백은 빼고, 비어 있으면 refs를 보내지 않는다', async () => {
+  it('고른 브랜치는 refs로 보내고 개발 담당을 넣는다', async () => {
     const { calls } = stubCreate();
     const { screen } = await openPage();
     await openDialog(screen);
     await screen.getByLabelText('이름').fill('로그인 흐름');
-    await screen.getByLabelText('개발 문서 · 브랜치').fill('  feat/login  ');
+    await pickLoginBranch(screen);
+    expect(
+      getComputedStyle(screen.getByLabelText('feat/login').element())
+        .borderRadius,
+    ).toBe('4px');
+    await expect.element(screen.getByLabelText('담당 서연')).toBeVisible();
+    await expect.element(screen.getByText('개발')).toBeVisible();
     await pickHaneul(screen);
     await screen.getByRole('button', { name: '만들기' }).click();
     await expect
@@ -90,11 +113,33 @@ describe('L02 새 QA 건', () => {
     expect(calls.find((call) => call.method === HttpMethod.Post)?.body).toEqual(
       {
         name: '로그인 흐름',
-        assigneeIds: [HANEUL.userId],
+        assigneeIds: [SEOYEON.userId, HANEUL.userId],
         scale: 'full',
         refs: ['feat/login'],
       },
     );
+  });
+
+  it('자동으로 넣은 담당을 빼면 다시 넣지 않는다', async () => {
+    stubCreate();
+    const { screen } = await openPage();
+    await openDialog(screen);
+    await pickLoginBranch(screen);
+    await expect.element(screen.getByLabelText('담당 서연')).toBeVisible();
+    await screen.getByLabelText('담당 서연').hover();
+    await screen.getByRole('button', { name: '서연 담당에서 빼기' }).click();
+    await expect
+      .element(screen.getByLabelText('담당 서연'))
+      .not.toBeInTheDocument();
+    await screen.getByLabelText('feat/login').hover();
+    await screen
+      .getByRole('button', { name: 'feat/login 연결에서 빼기' })
+      .click();
+    await pickLoginBranch(screen);
+    await expect.element(screen.getByLabelText('feat/login')).toBeVisible();
+    await expect
+      .element(screen.getByLabelText('담당 서연'))
+      .not.toBeInTheDocument();
   });
 
   it('만드는 동안 버튼을 끄고 중복 생성을 막는다', async () => {
@@ -177,6 +222,7 @@ describe('L02 새 QA 건', () => {
     expect(panel.contains(hit)).toBe(true);
 
     await userEvent.keyboard('{ArrowDown}{Enter}');
+    await screen.getByLabelText('담당 하늘').hover();
     await expect
       .element(screen.getByRole('button', { name: '하늘 담당에서 빼기' }))
       .toBeVisible();

@@ -63,6 +63,13 @@ describe('QA 목록 주소', () => {
           .getByRole('link', { name: '버그 리포트' }),
       )
       .toBeVisible();
+    await expect
+      .element(
+        screen
+          .getByRole('navigation', { name: '영역 목록' })
+          .getByRole('link', { name: '내 할 일' }),
+      )
+      .toBeVisible();
     await screen
       .getByRole('navigation', { name: '영역 목록' })
       .getByRole('link', { name: '새 QA 건' })
