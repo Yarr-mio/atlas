@@ -80,7 +80,38 @@ function failRewritesOnce() {
     .mockRejectedValueOnce(new Error(REWRITE_FAILED));
 }
 
+const DEV_DOCUMENT = 'dev_document';
+
+function moveToTrash(key: string, targetId: string) {
+  return callProject(f, `${key}/trash`, f.member.cookie, {
+    method: 'POST',
+    body: { kind: DEV_DOCUMENT, targetId },
+  });
+}
+
 describe('이름 변경 복구(W11 결정 3)', () => {
+  it(
+    '휴지통에 같은 파일명 문서가 있어도 보통 이름 바꾸기는 본문 링크 · 백링크를 새 이름으로 고친다(#295 리뷰)',
+    async () => {
+      const key = await freshProject(f, 'T');
+      const trashed = await newDoc(f, key, '회의록');
+      expect((await moveToTrash(key, trashed.id)).status).toBe(CREATED);
+      const target = await newDoc(f, key, '회의록');
+      expect(target.fileName).toBe(trashed.fileName);
+      const source = await newDoc(f, key, '출발');
+      const body = source.documents.human!;
+      await appendBody(f, body, `\n[[${target.fileName}]]`);
+      expect(await bodyBecomes(f, body, `[[${target.fileName}]]`)).toBe(true);
+
+      const renamed = await rename(key, target.id, '바뀐 회의록');
+
+      expect(renamed.linksRewritten).toBe(true);
+      expect(await bodyBecomes(f, body, `[[${renamed.fileName}]]`)).toBe(true);
+      expect(await backlinkIds(f, key, target.id)).toEqual([source.id]);
+    },
+    STORE_TIMEOUT_MS * 3,
+  );
+
   it(
     '링크 수정이 실패하면 이름은 바뀐 채 linksRewritten false, 같은 이름으로 다시 요청하면 고친다',
     async () => {
