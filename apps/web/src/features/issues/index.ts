@@ -5,7 +5,7 @@ export {
   LazyIssueDetailPage as IssueDetailPage,
   LazyNewIssueDialog as NewIssueDialog,
 } from '@/features/issues/components/LazyIssues';
-export type { IssueDetailPageProps } from '@/features/issues/components/IssueDetailPage';
+export type { IssueDetailPageProps } from '@/features/issues/detail/components/IssueDetailPage';
 export type { NewIssueDialogProps } from '@/features/issues/components/NewIssueDialog';
 export {
   issueBoardLink,

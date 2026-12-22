@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ComposerKind } from '@/features/issues/detail/timeline/components/composer-kinds';
+import type { ComposerKind } from '@/features/issues/detail/timeline/lib/composer-kind';
 import type { IssueTarget } from '@/features/issues/lib/links';
 import { Select } from '@/ui';
 

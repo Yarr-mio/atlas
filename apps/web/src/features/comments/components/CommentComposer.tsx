@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { MentionList } from '@/features/comments/components/MentionList';
 import {
   type MentionInitial,
@@ -22,6 +22,39 @@ export interface CommentComposerProps {
   enterSends?: boolean;
   onSubmit: (body: string) => Promise<boolean>;
   onCancel?: () => void;
+  /** 보내기 버튼 왼쪽에 둘 것(이슈 타임라인의 종류 고르기 상자) */
+  extraActions?: ReactNode;
+}
+
+interface ComposerActionsProps {
+  extraActions: ReactNode;
+  onCancel: (() => void) | undefined;
+  submitLabel: string;
+  disabled: boolean;
+  onSubmit: () => void;
+}
+
+/** 입력 아래 줄: (종류 고르기) · 취소 · 보내기 */
+function ComposerActions({
+  extraActions,
+  onCancel,
+  submitLabel,
+  disabled,
+  onSubmit,
+}: ComposerActionsProps) {
+  return (
+    <div className="flex justify-end gap-2">
+      {extraActions}
+      {onCancel && (
+        <Button variant="ghost" size="sm" onClick={onCancel}>
+          취소
+        </Button>
+      )}
+      <Button size="sm" disabled={disabled} onClick={onSubmit}>
+        {submitLabel}
+      </Button>
+    </div>
+  );
 }
 
 /** 댓글 입력(CM-3): 글 + `@` 멘션 후보(팀원, ↑↓ · Enter로 고름). ⌘Enter로도 보낸다 */
@@ -33,6 +66,7 @@ export function CommentComposer({
   enterSends = false,
   onSubmit,
   onCancel,
+  extraActions,
 }: CommentComposerProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const input = useMentionInput(inputRef, members, initial, enterSends);
@@ -68,20 +102,13 @@ export function CommentComposer({
           />
         )}
       </div>
-      <div className="flex justify-end gap-2">
-        {onCancel && (
-          <Button variant="ghost" size="sm" onClick={onCancel}>
-            취소
-          </Button>
-        )}
-        <Button
-          size="sm"
-          disabled={busy || input.text.trim() === ''}
-          onClick={() => void submit()}
-        >
-          {submitLabel}
-        </Button>
-      </div>
+      <ComposerActions
+        extraActions={extraActions}
+        onCancel={onCancel}
+        submitLabel={submitLabel}
+        disabled={busy || input.text.trim() === ''}
+        onSubmit={() => void submit()}
+      />
     </div>
   );
 }

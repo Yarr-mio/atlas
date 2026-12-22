@@ -26,3 +26,4 @@ export {
   parseDevDocSearch,
 } from '@/features/dev-docs/lib/doc-search';
 export { DevDocsLayout } from '@/features/dev-docs/manage/components/DevDocsLayout';
+export { AssigneeEditor } from '@/features/dev-docs/assignees';

@@ -1,6 +1,6 @@
 import { TimelineComposer } from '@/features/issues/detail/timeline/components/TimelineComposer';
 import { TimelineEntryView } from '@/features/issues/detail/timeline/components/entry-views';
-import type { ComposerKind } from '@/features/issues/detail/timeline/components/composer-kinds';
+import type { ComposerKind } from '@/features/issues/detail/timeline/lib/composer-kind';
 import { useIssueTimeline } from '@/features/issues/detail/timeline/hooks/use-issue-timeline';
 import type { IssueTarget } from '@/features/issues/lib/links';
 

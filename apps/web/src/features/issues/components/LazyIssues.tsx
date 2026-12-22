@@ -1,10 +1,10 @@
 import { lazy, Suspense } from 'react';
-import type { IssueDetailPageProps } from '@/features/issues/components/IssueDetailPage';
+import type { IssueDetailPageProps } from '@/features/issues/detail/components/IssueDetailPage';
 import type { NewIssueDialogProps } from '@/features/issues/components/NewIssueDialog';
 
 /** 이슈 화면 · 새 이슈 창은 첫 묶음에 넣지 않고 처음 그릴 때 받는다 */
 const IssueDetailPageChunk = lazy(async () => ({
-  default: (await import('@/features/issues/components/IssueDetailPage'))
+  default: (await import('@/features/issues/detail/components/IssueDetailPage'))
     .IssueDetailPage,
 }));
 
