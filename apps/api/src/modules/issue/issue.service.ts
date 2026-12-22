@@ -8,7 +8,7 @@ import {
   type UpdateIssueInput,
 } from '@polaris/schema';
 import { notFoundError } from '@/common/errors/app-error.ts';
-import type { TenantClient } from '@/infra/prisma/index.ts';
+import { lockIssues, type TenantClient } from '@/infra/prisma/index.ts';
 import { issueChanged, RealtimeBus } from '@/infra/realtime/index.ts';
 import { linkIssueToBranches } from '@/modules/issue/issue-branch-link.ts';
 import { versionConflict } from '@/modules/issue/issue-errors.ts';
@@ -141,7 +141,11 @@ export class IssueService {
     return detail;
   }
 
-  /** 트랜잭션 안의 고치기. version이 그새 바뀌었으면 null(아무것도 안 쓰고 알림도 없다), 아니면 받은함이 생긴 사람 */
+  /**
+   * 트랜잭션 안의 고치기. version이 그새 바뀌었으면 null(아무것도 안 쓰고 알림도 없다), 아니면 받은함이 생긴 사람.
+   * 보드 옮기기 · 진행 기록은 version 없이 상태를 바꾸므로, 행을 잠근 뒤 지금 상태를 다시 읽어 열 순서(rank)를 정한다.
+   * 상위도 고치면 resolveParent가 두 이슈를 id 순으로 먼저 잠가 교착이 나지 않는다
+   */
   private async write(
     tx: WriteTx,
     { actor, project }: IssueContext,
@@ -157,8 +161,13 @@ export class IssueService {
             parentNumber: input.parentNumber,
             issueId: row.id,
           });
+    await lockIssues(tx, actor.workspaceId, [row.id]);
+    const current = await tx.issue.findFirst({
+      where: { id: row.id, deletedAt: null },
+      select: { status: true },
+    });
     const statusChanged =
-      input.status !== undefined && input.status !== row.status;
+      input.status !== undefined && input.status !== current?.status;
     const { count } = await tx.issue.updateMany({
       where: { id: row.id, version: input.version, deletedAt: null },
       data: {

@@ -107,7 +107,7 @@ describe('QA 건 상세', () => {
     await expect
       .element(screen.getByRole('button', { name: '진행 상태' }))
       .toHaveTextContent('1차 테스트');
-    await expect.element(screen.getByText('대상')).not.toBeInTheDocument();
+    await expect.element(screen.getByText(/대상 —/)).toBeVisible();
     await expect.element(screen.getByText(/담당 하늘/)).toBeVisible();
     await expect.element(screen.getByText(/지정 하늘/)).toBeVisible();
     await expect.element(screen.getByText(/빌드/)).not.toBeInTheDocument();
@@ -119,9 +119,38 @@ describe('QA 건 상세', () => {
       .toHaveTextContent('/QA/QA-3');
   });
 
+  it('상세 머리에는 저장된 테스트 대상 이름을 보인다', async () => {
+    stubQa({
+      item: qaCase(3, '공고 저장 · 회원가입 흐름', {
+        refs: ['feat/login'],
+        targets: [
+          {
+            documentId: '0193f6b0-0000-7000-8000-0000000000d1',
+            itemKey: '0193f6b0-0000-7000-8000-0000000000d2',
+            documentKind: 'prd',
+            kind: 'requirement',
+            label: '로그인',
+            code: 'FR-01',
+            deleted: false,
+          },
+        ],
+      }),
+    });
+    const { screen } = await renderAt(`${PROJECT_PATH}/qa/QA-3`);
+    await expect
+      .element(screen.getByText(/대상 FR-01 · 로그인 · 담당 하늘 · 지정 하늘/))
+      .toBeVisible();
+    await expect
+      .element(screen.getByText('FR-01 · 로그인'))
+      .toHaveClass('text-text-accent');
+    await expect
+      .element(screen.getByText('feat/login'))
+      .not.toBeInTheDocument();
+  });
+
   it('담당자와 지정자는 진행 상태를 바꾼다', async () => {
     const { screen } = await renderAt(`${PROJECT_PATH}/qa/QA-3`);
-    await expect.element(screen.getByText('대상')).not.toBeInTheDocument();
+    await expect.element(screen.getByText(/대상 —/)).toBeVisible();
     await expect
       .element(screen.getByText('feat/login'))
       .not.toBeInTheDocument();

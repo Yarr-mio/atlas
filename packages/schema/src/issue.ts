@@ -131,7 +131,7 @@ export const IssueSummary = z.object({
   priority: IssuePriority,
   /** 보드 열 안 순서(문자열 순위 값) */
   rank: z.string(),
-  /** 낙관적 잠금(S-8). PATCH에 그대로 보낸다 */
+  /** 낙관적 잠금(S-8). PATCH에 그대로 보낸다. 제목 · 설명 · 속성 고치기와 담당이 바뀌는 인계만 올리고, 그 밖의 진행 기록 · 점유 · 보드 옮기기는 올리지 않는다 */
   version: z.number().int().positive(),
   parent: IssueRef.nullable(),
   assignees: z.array(IssuePerson),

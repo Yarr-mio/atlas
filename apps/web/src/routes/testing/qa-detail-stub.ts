@@ -39,6 +39,7 @@ export function qaCase(
     dueOn: '2026-12-10',
     build: '1.4.0 (412)',
     refs: ['feat/login'],
+    targets: [],
     assignees: [{ userId: HANEUL_ID, name: '하늘' }],
     createdBy: { userId: HANEUL_ID, name: '하늘' },
     createdAt: '2026-12-10T00:00:00.000Z',

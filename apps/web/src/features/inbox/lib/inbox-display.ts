@@ -63,6 +63,12 @@ export const INBOX_KIND_DISPLAY: Readonly<Record<InboxKind, KindDisplay>> = {
     action: '인계',
     link: '이슈 열기',
   },
+  [InboxKind.enum.qa_case_assigned]: {
+    label: 'QA 담당',
+    tone: 'info',
+    action: '담당 지정',
+    link: 'QA 건 열기',
+  },
 };
 
 /** 무엇: `PRD v1.1.0 승인` · `FR-01 · 공고 저장 · PRD 댓글`(멘션은 대상 이름이 있으면 앞에, W10 결정 3+) */
@@ -78,6 +84,9 @@ export function inboxTitle(item: InboxItem): string {
       ? DELETED_ISSUE_LABEL
       : `${target.issueKey} ${target.title}`;
     return `${name} · ${action}`;
+  }
+  if (target.type === InboxTargetType.QaCase) {
+    return `${target.qaCaseKey} ${target.name} · ${action}`;
   }
   if (target.deleted) {
     return `${DELETED_DOCUMENT_LABEL} · ${action}`;

@@ -51,6 +51,7 @@ export function qaListCase(
     dueOn: '2026-12-10',
     build: null,
     refs: [],
+    targets: [],
     assignees: [{ userId: assignee.userId, name: assignee.name }],
     createdBy: { userId: assignee.userId, name: assignee.name },
     createdAt: '2026-12-10T00:00:00.000Z',

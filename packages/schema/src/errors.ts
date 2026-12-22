@@ -41,6 +41,8 @@ export const ErrorCode = {
   VersionNoteRequired: 'version.note_required',
   VersionNothingSaved: 'version.nothing_saved',
   QaAssigneeNotMember: 'qa.assignee_not_member',
+  QaTargetInvalid: 'qa.target_invalid',
+  QaStatusForbidden: 'qa.status_forbidden',
   IssueVersionConflict: 'issue.version_conflict',
   IssueParentInvalid: 'issue.parent_invalid',
   IssueAssigneeNotMember: 'issue.assignee_not_member',

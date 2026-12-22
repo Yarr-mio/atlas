@@ -166,6 +166,7 @@ enum InboxKind {
   mention
   issue_assigned
   issue_handoff
+  qa_case_assigned
 
   @@map("inbox_kind")
 }
@@ -313,6 +314,7 @@ model Workspace {
   versionApprovals    VersionApproval[]
   qaCases             QaCase[]
   qaCaseAssignees     QaCaseAssignee[]
+  qaCaseTargets       QaCaseTarget[]
   qaTcWorkbooks       QaTcWorkbook[]
   qaTcLocks           QaTcLock[]
   qaTcRequests        QaTcRequest[]
@@ -646,10 +648,11 @@ model Anchor {
 
   workspace  Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   document   Document        @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
-  outgoing   Link[]          @relation("LinkSource")
-  incoming   Link[]          @relation("LinkTarget")
-  comments   CommentThread[]
-  issueLinks IssueLink[]
+  outgoing      Link[]          @relation("LinkSource")
+  incoming      Link[]          @relation("LinkTarget")
+  comments      CommentThread[]
+  issueLinks    IssueLink[]
+  qaCaseTargets QaCaseTarget[]
 
   @@unique([workspaceId, id])
   @@unique([documentId, itemKey])
@@ -741,6 +744,8 @@ model QaCase {
   project    Project          @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
   creator    User             @relation("QaCaseCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
   assignees  QaCaseAssignee[]
+  targets    QaCaseTarget[]
+  inboxItems InboxItem[]
   tcWorkbook QaTcWorkbook?
   tcLock     QaTcLock?
   tcRequests QaTcRequest[]
@@ -938,6 +943,22 @@ model QaCaseAssignee {
   @@map("qa_case_assignee")
 }
 
+/// QA 건 테스트 대상이며 연결 1건 1줄
+model QaCaseTarget {
+  workspaceId String @map("workspace_id") @db.Uuid
+  qaCaseId    String @map("qa_case_id") @db.Uuid
+  anchorId    String @map("anchor_id") @db.Uuid
+  pos         Int
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  qaCase    QaCase    @relation(fields: [workspaceId, qaCaseId], references: [workspaceId, id], onDelete: Cascade)
+  anchor    Anchor    @relation(fields: [workspaceId, anchorId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@id([qaCaseId, anchorId])
+  @@index([workspaceId, anchorId])
+  @@map("qa_case_target")
+}
+
 /// 나에게 온 요청(알림 노트 5절 · ERD E-2). 받는 사람마다 행 하나, 내용은 원천 테이블에 둔다.
 /// CHECK: kind에 맞는 원천 칸 정확히 하나 (마이그레이션 SQL). 팀에서 빠지면 함께 지워진다(ON DELETE CASCADE)
 model InboxItem {
@@ -954,6 +975,8 @@ model InboxItem {
   issueId           String?   @map("issue_id") @db.Uuid
   /// 인계 받음(issue_handoff)의 원천 진행 기록(W13)
   statusUpdateId    String?   @map("status_update_id") @db.Uuid
+  /// QA 건 담당 지정(qa_case_assigned)의 원천
+  qaCaseId          String?   @map("qa_case_id") @db.Uuid
   resolvedAt        DateTime? @map("resolved_at") @db.Timestamptz
   /// 메일 발송 대상(W10-02 예약 발송이 읽는다)
   emailRequired     Boolean   @default(false) @map("email_required")
@@ -970,12 +993,14 @@ model InboxItem {
   commentMessage  CommentMessage?  @relation(fields: [workspaceId, commentMessageId], references: [workspaceId, id], onDelete: Cascade)
   issue           Issue?           @relation(fields: [workspaceId, issueId], references: [workspaceId, id], onDelete: Cascade)
   statusUpdate    StatusUpdate?    @relation(fields: [workspaceId, statusUpdateId], references: [workspaceId, id], onDelete: Cascade)
+  qaCase          QaCase?          @relation(fields: [workspaceId, qaCaseId], references: [workspaceId, id], onDelete: Cascade)
 
   @@unique([workspaceId, id])
   @@unique([recipientId, kind, versionApprovalId])
   @@unique([recipientId, kind, commentMessageId])
   @@unique([recipientId, kind, issueId])
   @@unique([recipientId, kind, statusUpdateId])
+  @@unique([recipientId, kind, qaCaseId])
   @@index([recipientId, resolvedAt, createdAt(sort: Desc)])
   @@index([emailRequired, emailSentAt], map: "inbox_item_email_pending_idx", where: raw("email_required AND email_sent_at IS NULL"))
   @@map("inbox_item")

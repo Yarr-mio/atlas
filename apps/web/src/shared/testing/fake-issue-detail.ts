@@ -67,13 +67,13 @@ export function fakeIssueDetail(
   };
 }
 
-/** PATCH의 id 목록 칸을 상세의 담당 · 라벨로 바꾼다 */
+/** PATCH의 id 목록 칸을 상세의 담당 · 라벨로 바꾼다(version은 부르는 쪽이 올린다) */
 function applyPatch(
   store: FakeIssueDetail,
   issue: IssueDetail,
   { version: _version, assigneeIds, labelIds, ...fields }: UpdateIssueInput,
 ) {
-  Object.assign(issue, fields, { version: issue.version + 1 });
+  Object.assign(issue, fields);
   if (assigneeIds) {
     issue.assignees = assigneeIds.map(
       (userId) =>
@@ -120,6 +120,7 @@ function patchIssue(
     return conflict(issue);
   }
   applyPatch(store, issue, input);
+  issue.version += 1;
   return { body: issue };
 }
 
@@ -185,6 +186,7 @@ function postUpdate(
       version: issue.version,
       assigneeIds: input.assigneeIds,
     });
+    issue.version += 1;
   }
   return {
     status: CREATED,
