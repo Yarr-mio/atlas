@@ -15,7 +15,7 @@ export interface CreateQaCaseForm {
   build: string;
 }
 
-/** 빌드, 마감, 개발 문서 이름이 비면 해당 칸을 빼며 테스트 대상은 보내지 않음 */
+/** 빌드, 마감, 개발 문서 이름이 비면 해당 칸을 빼며 테스트 대상은 documentId와 itemKey만 보냄 */
 export function createQaCaseBody(form: CreateQaCaseForm): CreateQaCaseInput {
   const build = form.build.trim();
   const dueOn = form.dueOn.trim();
@@ -24,6 +24,10 @@ export function createQaCaseBody(form: CreateQaCaseForm): CreateQaCaseInput {
     name: form.name.trim(),
     assigneeIds: [...form.assigneeIds],
     scale: form.scale,
+    targets: form.targets.map((target) => ({
+      documentId: target.documentId,
+      itemKey: target.itemKey,
+    })),
     ...(dueOn === '' ? {} : { dueOn }),
     ...(build === '' ? {} : { build }),
     ...(refs.length === 0 ? {} : { refs }),
