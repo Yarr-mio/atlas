@@ -1,6 +1,8 @@
 import type { QaCase } from '@polaris/schema';
+import { QaTcTab } from '@/features/qa/components/QaTcTab';
 import { useQaCaseBySeq } from '@/features/qa/hooks/use-qa-case';
 import {
+  QA_DETAIL_TAB_DEFAULT,
   QA_DETAIL_TAB_LABEL,
   QA_DETAIL_TABS,
   type QaDetailTab,
@@ -135,11 +137,18 @@ function DetailBody({
   item,
   tab,
   onTabChange,
+  ws,
+  projectKey,
+  projectId,
 }: {
   item: QaCase;
   tab: QaDetailTab;
   onTabChange: (tab: QaDetailTab) => void;
+  ws: string;
+  projectKey: string;
+  projectId: string | undefined;
 }) {
+  const cases = tab === QA_DETAIL_TAB_DEFAULT;
   return (
     <div className="flex min-h-full flex-col bg-surface-subtle">
       <DetailHeader item={item} />
@@ -147,28 +156,29 @@ function DetailBody({
       <section
         role="tabpanel"
         aria-label={QA_DETAIL_TAB_LABEL[tab]}
-        className="px-8 py-16"
+        className={cases ? 'px-8 py-5' : 'px-8 py-16'}
       >
-        <p className="text-center text-body-sm text-text-tertiary">{PENDING}</p>
+        {cases ? (
+          <QaTcTab
+            ws={ws}
+            projectKey={projectKey}
+            projectId={projectId}
+            qaCaseId={item.id}
+          />
+        ) : (
+          <p className="text-center text-body-sm text-text-tertiary">
+            {PENDING}
+          </p>
+        )}
       </section>
     </div>
   );
 }
 
-/** QA 건 상세 틀이며 탭 내용은 아직 준비 중임 */
-export function QaCaseDetailPage({
-  ws,
-  projectKey,
-  seq,
-  tab,
-  onTabChange,
-}: QaCaseDetailPageProps) {
-  const project = useProject(ws, projectKey);
-  const detail = useQaCaseBySeq(ws, projectKey, project.data?.id, seq);
-
-  if (isNotFound(project.error)) {
-    return <UnviewableDocument />;
-  }
+function detailFallback(
+  project: ReturnType<typeof useProject>,
+  detail: ReturnType<typeof useQaCaseBySeq>,
+) {
   if (project.isPending || (project.data !== undefined && detail.isPending)) {
     return <DetailSkeleton />;
   }
@@ -183,8 +193,38 @@ export function QaCaseDetailPage({
       </p>
     );
   }
+  return null;
+}
+
+/** QA 건 상세와 테스트 케이스 탭의 TC 시트 */
+export function QaCaseDetailPage({
+  ws,
+  projectKey,
+  seq,
+  tab,
+  onTabChange,
+}: QaCaseDetailPageProps) {
+  const project = useProject(ws, projectKey);
+  const detail = useQaCaseBySeq(ws, projectKey, project.data?.id, seq);
+
+  if (isNotFound(project.error)) {
+    return <UnviewableDocument />;
+  }
+  const fallback = detailFallback(project, detail);
+  if (fallback) {
+    return fallback;
+  }
   if (detail.data === undefined) {
     return <DetailSkeleton />;
   }
-  return <DetailBody item={detail.data} tab={tab} onTabChange={onTabChange} />;
+  return (
+    <DetailBody
+      item={detail.data}
+      tab={tab}
+      onTabChange={onTabChange}
+      ws={ws}
+      projectKey={projectKey}
+      projectId={project.data?.id}
+    />
+  );
 }
