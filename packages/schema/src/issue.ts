@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { PageQuery, pageOf } from './pagination.ts';
 import {
   ISSUE_ASSIGNEE_ME,
+  ISSUE_ASSIGNEE_NONE,
   ISSUE_NUMBER_MAX,
   ISSUE_SORT_VALUES,
   ISSUE_STATUS_VALUES,
@@ -171,11 +172,13 @@ const QueryFlag = z
   .enum([FLAG_TRUE, 'false'])
   .transform((value) => value === FLAG_TRUE);
 
-/** 목록 · 보드가 같이 쓰는 필터(G06). status · label · branch · repo는 쉼표로 여러 개 */
+/** 목록 · 보드가 같이 쓰는 필터(G06). status · assignee · label · branch · repo는 쉼표로 여러 개 */
 export const IssueFilterQuery = z.object({
   status: csvOf(IssueStatus).optional(),
-  /** `me` 또는 user id */
-  assignee: z.union([z.literal(ISSUE_ASSIGNEE_ME), z.uuid()]).optional(),
+  /** `me` · `none`(담당 없음) · user id 중 하나라도 맞는 이슈 */
+  assignee: csvOf(
+    z.union([z.enum([ISSUE_ASSIGNEE_ME, ISSUE_ASSIGNEE_NONE]), z.uuid()]),
+  ).optional(),
   label: csvOf(z.uuid()).optional(),
   /** 브랜치 폴더(dev_branch) id: issue_branch로 이은 이슈 */
   branch: csvOf(z.uuid()).optional(),

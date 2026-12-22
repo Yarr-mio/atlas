@@ -168,6 +168,38 @@ describe('브랜치 · 레포 필터(G06)', () => {
   });
 });
 
+describe('담당 필터(G06): 여러 명 · 담당 없음', () => {
+  it('고른 사람 중 하나라도 담당이면 나오고, none은 담당 없는 이슈를 더한다(목록 · 보드)', async () => {
+    const key = await freshProject(f, 'A');
+    const [me, other] = [f.member.id, f.owner.id];
+    await createIssue(f, key, { title: '내 것', assigneeIds: [me] });
+    await createIssue(f, key, { title: '남의 것', assigneeIds: [other] });
+    await createIssue(f, key, { title: '함께', assigneeIds: [me, other] });
+    await createIssue(f, key, { title: '담당 없음' });
+    const numbers = (query: string) =>
+      listNumbers(f, key, `?sort=number&${query}`);
+
+    expect(await numbers('assignee=me')).toEqual([3, 1]);
+    expect(await numbers(`assignee=${other}`)).toEqual([3, 2]);
+    expect(await numbers(`assignee=me,${other}`)).toEqual([3, 2, 1]);
+    expect(await numbers('assignee=none')).toEqual([4]);
+    expect(await numbers('assignee=me,none')).toEqual([4, 3, 1]);
+    expect(await numbers(`assignee=${crypto.randomUUID()}`)).toEqual([]);
+    expect(await numbers('assignee=me,none&q=담당')).toEqual([4]);
+
+    const board = await callIssues(f, key, `/board?assignee=${other},none`);
+    expect(board.status).toBe(OK);
+    const { columns } = (await board.json()) as {
+      columns: { issues: { number: number }[] }[];
+    };
+    expect(
+      columns.flatMap(({ issues }) => issues.map(({ number }) => number)),
+    ).toEqual([2, 3, 4]);
+    const wrong = await callIssues(f, key, '?assignee=me,준호');
+    expect(wrong.status).toBe(BAD_REQUEST);
+  });
+});
+
 describe('이슈 번호 상한(#307 리뷰 권함)', () => {
   it('Postgres int를 넘는 번호는 500이 아니라 400', async () => {
     const key = await freshProject(f, 'M');
