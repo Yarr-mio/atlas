@@ -58,18 +58,17 @@ async function countTenantQueries(run: () => Promise<unknown>) {
   const db = auth.app.get(Database);
   const original = db.tenant.bind(db);
   let count = 0;
-  const spy = vi.spyOn(db, 'tenant').mockImplementation(
-    (workspaceId) =>
-      original(workspaceId).$extends({
-        query: {
-          $allModels: {
-            $allOperations: ({ args, query }) => {
-              count += 1;
-              return query(args);
-            },
+  const spy = vi.spyOn(db, 'tenant').mockImplementation((workspaceId) =>
+    original(workspaceId).$extends({
+      query: {
+        $allModels: {
+          $allOperations: ({ args, query }) => {
+            count += 1;
+            return query(args);
           },
         },
-      }),
+      },
+    }),
   );
   try {
     await run();
