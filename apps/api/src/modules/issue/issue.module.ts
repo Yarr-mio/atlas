@@ -4,6 +4,7 @@ import { IssueController } from '@/modules/issue/issue.controller.ts';
 import { IssueMoveService } from '@/modules/issue/issue-move.service.ts';
 import { IssueProgressController } from '@/modules/issue/issue-progress.controller.ts';
 import { IssueProgressService } from '@/modules/issue/issue-progress.service.ts';
+import { IssueProgressTimeline } from '@/modules/issue/issue-progress-timeline.ts';
 import { IssueQueryService } from '@/modules/issue/issue-query.service.ts';
 import { IssueScope } from '@/modules/issue/issue-scope.ts';
 import { IssueService } from '@/modules/issue/issue.service.ts';
@@ -37,6 +38,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     IssueQueryService,
     IssueMoveService,
     IssueProgressService,
+    IssueProgressTimeline,
     LabelService,
     IssueTrashTarget,
     IssueTimelineSources,

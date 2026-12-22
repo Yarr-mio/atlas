@@ -6,9 +6,11 @@ import {
   IssueLinkTargetKind,
   type IssuePerson,
   type Label,
+  type IssueStatusUpdateEntry,
   type IssueTimelineEntry,
   IssueTimelineEntryType,
   parseGitHubLink,
+  PostStatusUpdateInput,
   type UpdateIssueInput,
 } from '@polaris/schema';
 import { HttpStatus } from '@/shared/api-client';
@@ -19,13 +21,14 @@ import {
 } from '@/shared/testing/stub-api';
 
 const DETAIL_PATH =
-  /^\/workspaces\/[^/]+\/projects\/[^/]+\/issues\/(\d+)(?:\/(timeline|comments|links)(?:\/([^/?]+))?)?(?:\?.*)?$/;
+  /^\/workspaces\/[^/]+\/projects\/[^/]+\/issues\/(\d+)(?:\/(timeline|comments|links|updates)(?:\/([^/?]+))?)?(?:\?.*)?$/;
 const CREATED = 201;
 const CONFLICT = 409;
 const Resource = {
   Timeline: 'timeline',
   Comments: 'comments',
   Links: 'links',
+  Updates: 'updates',
 } as const;
 
 /** 이슈 상세 API(고치기 · 타임라인 · 댓글 · 연결)를 메모리에서 흉내 낸다 */
@@ -37,6 +40,8 @@ export interface FakeIssueDetail {
   patches: UpdateIssueInput[];
   /** 받은 댓글 글 */
   comments: string[];
+  /** 받은 진행 기록(W13-03) */
+  updates: PostStatusUpdateInput[];
   /** 다음 PATCH들을 차례로 409로 막고 이 값을 이슈에 먼저 적용해 지금 값으로 준다(다른 사람이 먼저 바꿈) */
   conflicts: Partial<IssueDetail>[];
   /** 담당 id → 사람(PATCH assigneeIds를 담당으로 바꿀 때) */
@@ -55,6 +60,7 @@ export function fakeIssueDetail(
     links: [],
     patches: [],
     comments: [],
+    updates: [],
     conflicts: [],
     people: [me],
     labels,
@@ -148,6 +154,44 @@ function replyComments(
   return { body: found };
 }
 
+/** 진행 기록: 타임라인에 붙이고 막힘 · 인계 담당만 이슈에 반영한다(점유 · 상태는 흉내 내지 않는다) */
+function postUpdate(
+  store: FakeIssueDetail,
+  issue: IssueDetail,
+  call: ApiCall,
+): ApiReply {
+  const raw = call.body as PostStatusUpdateInput;
+  store.updates.push(raw);
+  const input = PostStatusUpdateInput.parse(raw);
+  const entry: IssueStatusUpdateEntry = {
+    type: IssueTimelineEntryType.StatusUpdate,
+    id: crypto.randomUUID(),
+    kind: input.kind,
+    summary: input.summary === '' ? (input.next ?? '') : input.summary,
+    next: input.next ?? null,
+    blockers: input.blockers ?? null,
+    branch: input.branch ?? null,
+    commitSha: input.commitSha ?? null,
+    links: input.links,
+    statusFrom: null,
+    statusTo: null,
+    actor: store.me,
+    viaGrantId: null,
+    createdAt: new Date().toISOString(),
+  };
+  store.timeline.push(entry);
+  if (input.assigneeIds) {
+    applyPatch(store, issue, {
+      version: issue.version,
+      assigneeIds: input.assigneeIds,
+    });
+  }
+  return {
+    status: CREATED,
+    body: { update: entry, issue, otherClaim: null },
+  };
+}
+
 /** 연결: GitHub URL만 실제로 읽고(나머지 종류는 테스트가 store.links에 넣는다) 떼기는 id로 */
 function replyLinks(
   store: FakeIssueDetail,
@@ -203,6 +247,9 @@ export function replyIssueDetail(
   }
   if (resource === Resource.Timeline) {
     return { body: { items: store.timeline } };
+  }
+  if (resource === Resource.Updates) {
+    return postUpdate(store, issue, call);
   }
   return resource === Resource.Comments
     ? replyComments(store, call, id)

@@ -6,7 +6,6 @@ import {
   PostStatusUpdateInput,
   type PostStatusUpdateResult,
   SseOp,
-  type StatusUpdateList,
 } from '@polaris/schema';
 import { lockIssues, type TenantClient } from '@/infra/prisma/index.ts';
 import { issueChanged, RealtimeBus } from '@/infra/realtime/index.ts';
@@ -77,17 +76,6 @@ export class IssueProgressService {
   ) {
     this.scope = scope;
     this.events = events;
-  }
-
-  async list(userId: string, params: IssueParam): Promise<StatusUpdateList> {
-    const { project, tenant } = await this.scope.resolve(userId, params);
-    const issue = await findIssueRow(tenant, project.id, params.number);
-    const rows = await tenant.statusUpdate.findMany({
-      where: { issueId: issue.id },
-      select: STATUS_UPDATE_SELECT,
-      orderBy: { createdAt: 'asc' },
-    });
-    return { items: rows.map(toStatusUpdateItem) };
   }
 
   async post(

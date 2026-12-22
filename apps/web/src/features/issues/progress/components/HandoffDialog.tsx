@@ -1,4 +1,4 @@
-import type { IssueDetail, Member } from '@polaris/schema';
+import type { Member } from '@polaris/schema';
 import { type FormEvent, useState } from 'react';
 import { usePostStatusUpdate } from '@/features/issues/progress/hooks/use-progress';
 import {
@@ -7,6 +7,7 @@ import {
   type HandoffForm,
   handoffInput,
 } from '@/features/issues/progress/lib/kinds';
+import type { IssueTarget } from '@/features/issues/lib/links';
 import { useMembers } from '@/features/workspace-settings';
 import { errorMessage } from '@/shared/api-client';
 import { Button, Dialog, Input, Select, TextArea } from '@/ui';
@@ -16,12 +17,8 @@ const POST_FAILED = '인계를 남기지 못했습니다.';
 const KEEP_ASSIGNEE = '';
 
 export interface HandoffDialogProps {
-  ws: string;
-  projectKey: string;
-  issue: IssueDetail;
+  target: IssueTarget;
   open: boolean;
-  /** 입력칸에 쓰던 글을 다음 할 일로 채워 연다 */
-  initialNext?: string;
   onClose: () => void;
 }
 
@@ -66,14 +63,11 @@ function HandoffFields({
 
 /** E05 인계: 다음 할 일(필수) · 주의점 · 마지막 커밋 · 관련 문서 · 담당 바꾸기. 점유를 풀고, 담당을 바꾸면 받은 사람에게 알린다 */
 export function HandoffDialog(props: HandoffDialogProps) {
-  const { ws, projectKey, issue, open, initialNext = '', onClose } = props;
-  const [form, setForm] = useState<HandoffForm>({
-    ...EMPTY_HANDOFF,
-    next: initialNext,
-  });
+  const { target, open, onClose } = props;
+  const [form, setForm] = useState<HandoffForm>(EMPTY_HANDOFF);
   const [message, setMessage] = useState<string>();
-  const { data: members } = useMembers(ws);
-  const post = usePostStatusUpdate({ ws, projectKey, number: issue.number });
+  const { data: members } = useMembers(target.ws);
+  const post = usePostStatusUpdate(target);
   const blocked = !canSubmitHandoff(form) || post.isPending;
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

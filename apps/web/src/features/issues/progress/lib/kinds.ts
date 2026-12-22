@@ -1,28 +1,5 @@
-import {
-  PostableStatusKind,
-  STATUS_UPDATE_KIND_LABEL,
-  StatusUpdateKind,
-} from '@polaris/schema';
+import { PostableStatusKind, StatusUpdateKind } from '@polaris/schema';
 import type { BadgeTone } from '@/ui';
-
-/** 웹 입력칸의 종류(E04): 진척 · 막힘 · 인계 · 종료 · 댓글. 시작은 에이전트(MCP)만 */
-export const COMMENT_KIND = 'comment';
-export const COMPOSER_KINDS = [
-  PostableStatusKind.enum.progress,
-  PostableStatusKind.enum.blocked,
-  PostableStatusKind.enum.handoff,
-  PostableStatusKind.enum.done,
-  COMMENT_KIND,
-] as const;
-export type ComposerKind = (typeof COMPOSER_KINDS)[number];
-
-export const COMPOSER_KIND_LABEL: Readonly<Record<ComposerKind, string>> = {
-  progress: STATUS_UPDATE_KIND_LABEL.progress,
-  blocked: STATUS_UPDATE_KIND_LABEL.blocked,
-  handoff: STATUS_UPDATE_KIND_LABEL.handoff,
-  done: STATUS_UPDATE_KIND_LABEL.done,
-  comment: '댓글',
-};
 
 /** 타임라인 칩 색 */
 export const KIND_TONE: Readonly<Record<StatusUpdateKind, BadgeTone>> = {

@@ -98,10 +98,6 @@ export const StatusUpdateItem = z.object({
 });
 export type StatusUpdateItem = z.infer<typeof StatusUpdateItem>;
 
-/** `GET /issues/:number/updates`: 오래된 것부터 */
-export const StatusUpdateList = z.object({ items: z.array(StatusUpdateItem) });
-export type StatusUpdateList = z.infer<typeof StatusUpdateList>;
-
 /** 기록 결과. otherClaim은 다른 사람이 점유 중이었으면 그 사람(막지 않고 알린다) */
 export const PostStatusUpdateResult = z.object({
   update: StatusUpdateItem,

@@ -10,6 +10,7 @@ import {
   linksOf,
 } from '@/features/issues/detail/lib/issue-display';
 import type { IssueTarget } from '@/features/issues/lib/links';
+import { ClaimBar } from '@/features/issues/progress';
 import { Badge, IconButton, Menu, MenuItem } from '@/ui';
 
 const MENU_LABEL = '이슈 메뉴';
@@ -22,7 +23,32 @@ export interface IssueHeaderProps {
   onTrash: () => void;
 }
 
-/** E04 머리: 키 · 제목(그 자리에서 고치기) · 상태 · `⋯`(휴지통), 그 아래 브랜치 폴더 · PR 줄 */
+/** 상태 · blocked 배지와 오른쪽 점유 줄(`인계…`) */
+function IssueStateRow({
+  target,
+  issue,
+}: {
+  target: IssueTarget;
+  issue: IssueDetail;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Badge tone={ISSUE_STATUS_TONE[issue.status]} dot>
+        {issue.status}
+      </Badge>
+      {issue.blocked && (
+        <Badge tone="danger" title={issue.blockedReason ?? undefined}>
+          blocked
+        </Badge>
+      )}
+      <span className="ml-auto">
+        <ClaimBar target={target} claim={issue.claim} />
+      </span>
+    </div>
+  );
+}
+
+/** E04 머리: 키 · 제목(그 자리에서 고치기) · 상태 · 점유 줄과 `인계…` · `⋯`(휴지통), 그 아래 브랜치 폴더 · PR 줄 */
 export function IssueHeader({
   target,
   issue,
@@ -57,16 +83,7 @@ export function IssueHeader({
         </Menu>
       </div>
       <IssueTitleField title={issue.title} field={title} busy={busy} />
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={ISSUE_STATUS_TONE[issue.status]} dot>
-          {issue.status}
-        </Badge>
-        {issue.blocked && (
-          <Badge tone="danger" title={issue.blockedReason ?? undefined}>
-            blocked
-          </Badge>
-        )}
-      </div>
+      <IssueStateRow target={target} issue={issue} />
       {shown.length > 0 && (
         <ul
           aria-label="브랜치 · PR"

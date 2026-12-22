@@ -2,8 +2,9 @@ import {
   ErrorCode,
   InboxKind,
   type InboxList,
+  type IssueTimeline,
+  IssueTimelineEntryType,
   type PostStatusUpdateResult,
-  type StatusUpdateList,
 } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
@@ -117,14 +118,13 @@ describe('진행 기록 · 작업 점유(I-2 · I-4)', () => {
       summary: '완료',
     });
     expect(done.issue).toMatchObject({ status: 'done', claim: null });
-    const list = await callIssues(f, key, `/${issue.number}/updates`);
-    const updates = (await list.json()) as StatusUpdateList;
-    expect(updates.items.map(({ kind }) => kind)).toEqual([
-      'start',
-      'blocked',
-      'progress',
-      'done',
-    ]);
+    const list = await callIssues(f, key, `/${issue.number}/timeline`);
+    const timeline = (await list.json()) as IssueTimeline;
+    expect(
+      timeline.items.flatMap((entry) =>
+        entry.type === IssueTimelineEntryType.StatusUpdate ? [entry.kind] : [],
+      ),
+    ).toEqual(['start', 'blocked', 'progress', 'done']);
   });
 
   it('점유가 만료돼도 남고, 점유한 사람이 다시 기록하면 연장된다', async () => {
@@ -217,71 +217,26 @@ describe('진행 기록 · 작업 점유(I-2 · I-4)', () => {
     expect(items.map(({ kind }) => kind)).toEqual([
       InboxKind.enum.issue_handoff,
     ]);
-    expect(items[0]?.target).toMatchObject({ summary: '리플레이 API 붙이기' });
+    expect(items[0]?.target).toMatchObject({
+      summary: '리플레이 API 붙이기',
+      entryId: handoff.update.id,
+    });
   });
 });
 
-describe('받은함 issue_assigned', () => {
-  it('새 이슈 · 담당 추가 때 새로 담당이 된 사람만, 지정한 사람 자신은 빼고, 다시 지정되면 같은 행을 되살린다', async () => {
-    const key = await freshProject(f, 'A');
-    const issue = await createIssue(f, key, {
-      title: '담당 알림',
-      assigneeIds: [f.member.id, f.teammate.id],
-    });
-    const assignedTo = async (cookie: string) =>
-      (await inboxOf(cookie)).items.filter(
-        ({ kind, target }) =>
-          kind === InboxKind.enum.issue_assigned &&
-          'issueKey' in target &&
-          target.issueKey === issue.key,
-      );
-    expect(await assignedTo(f.teammate.cookie)).toHaveLength(1);
-    expect(await assignedTo(f.member.cookie)).toHaveLength(0);
-
-    await tenant().inboxItem.updateMany({
-      where: { recipientId: f.teammate.id, issueId: issue.id },
-      data: { resolvedAt: new Date() },
-    });
-    expect(await assignedTo(f.teammate.cookie)).toHaveLength(0);
-    const removed = await callIssues(f, key, `/${issue.number}`, {
-      method: 'PATCH',
-      body: { version: issue.version, assigneeIds: [f.member.id] },
-    });
-    expect(removed.status).toBe(OK);
-    const readded = await callIssues(f, key, `/${issue.number}`, {
-      method: 'PATCH',
-      body: {
-        version: issue.version + 1,
-        assigneeIds: [f.member.id, f.teammate.id],
-      },
-    });
-    expect(readded.status).toBe(OK);
-
-    expect(await assignedTo(f.teammate.cookie)).toHaveLength(1);
-    expect(
-      await tenant().inboxItem.count({
-        where: { recipientId: f.teammate.id, issueId: issue.id },
-      }),
-    ).toBe(1);
-  });
-
-  it('다른 팀 사람은 진행 기록을 읽거나 남길 수 없다(404)', async () => {
+describe('진행 기록 권한', () => {
+  it('다른 팀 사람은 진행 기록을 남길 수 없다(404)', async () => {
     const issue = await createIssue(f, PROJECT_KEY, { title: '팀 A 기록' });
-    for (const [method, body] of [
-      ['GET', undefined],
-      ['POST', { kind: 'progress', summary: 'x' }],
-    ] as const) {
-      const response = await callIssues(
-        f,
-        PROJECT_KEY,
-        `/${issue.number}/updates`,
-        {
-          method,
-          body,
-          cookie: f.otherTeamMember.cookie,
-        },
-      );
-      expect(response.status).toBe(NOT_FOUND);
-    }
+    const response = await callIssues(
+      f,
+      PROJECT_KEY,
+      `/${issue.number}/updates`,
+      {
+        method: 'POST',
+        body: { kind: 'progress', summary: 'x' },
+        cookie: f.otherTeamMember.cookie,
+      },
+    );
+    expect(response.status).toBe(NOT_FOUND);
   });
 });

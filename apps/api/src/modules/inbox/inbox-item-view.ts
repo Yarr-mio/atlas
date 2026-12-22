@@ -51,7 +51,7 @@ export const INBOX_ITEM_SELECT = {
     },
   },
   issue: ISSUE_SELECT,
-  statusUpdate: { select: { summary: true, issue: ISSUE_SELECT } },
+  statusUpdate: { select: { id: true, summary: true, issue: ISSUE_SELECT } },
 } as const;
 
 interface DocumentRow {
@@ -85,7 +85,7 @@ interface InboxItemRow {
     };
   } | null;
   issue: IssueRow | null;
-  statusUpdate: { summary: string; issue: IssueRow } | null;
+  statusUpdate: { id: string; summary: string; issue: IssueRow } | null;
 }
 
 interface IssueTargetExtra {
@@ -161,7 +161,7 @@ function targetOf(row: InboxItemRow): InboxTarget {
   if (row.statusUpdate) {
     return issueTargetOf(row.statusUpdate.issue, {
       summary: row.statusUpdate.summary,
-      entryId: null,
+      entryId: row.statusUpdate.id,
     });
   }
   throw new Error(`받은함 행 ${row.id}에 원천이 없다`);
