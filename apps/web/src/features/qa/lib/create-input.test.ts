@@ -8,8 +8,8 @@ const ASSIGNEE = '0193f6b0-0000-7000-8000-000000000001';
 
 const BASE = {
   name: ' 로그인 흐름 ',
-  target: ' FR-01 ',
-  branch: '',
+  targets: [],
+  refs: [],
   assigneeIds: [ASSIGNEE],
   dueOn: '',
   scale: 'full' as const,
@@ -17,19 +17,30 @@ const BASE = {
 };
 
 describe('createQaCaseBody', () => {
-  it('빈 브랜치는 refs를 보내지 않고, 공백은 뺀다', () => {
+  it('빈 개발 문서는 refs를 보내지 않고, 공백은 뺀다', () => {
     expect(createQaCaseBody(BASE)).toEqual({
       name: '로그인 흐름',
       assigneeIds: [ASSIGNEE],
       scale: 'full',
     });
     expect(
-      createQaCaseBody({ ...BASE, branch: '  feat/login  ', build: ' 1.0 ' }),
+      createQaCaseBody({
+        ...BASE,
+        refs: [
+          {
+            kind: 'branch',
+            id: '0193f6b0-0000-7000-8000-0000000000c1',
+            label: '  feat/login  ',
+          },
+        ],
+        build: ' 1.0 ',
+      }),
     ).toMatchObject({
       refs: ['feat/login'],
       build: '1.0',
     });
     expect(createQaCaseBody(BASE)).not.toHaveProperty('target');
+    expect(createQaCaseBody(BASE)).not.toHaveProperty('targets');
   });
 });
 
