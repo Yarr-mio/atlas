@@ -1,3 +1,5 @@
+export { AssigneeField } from '@/features/qa/components/AssigneeField';
+export type { AssigneeFieldProps } from '@/features/qa/components/AssigneeField';
 export { QaCaseDetailPage } from '@/features/qa/components/QaCaseDetailPage';
 export type { QaCaseDetailPageProps } from '@/features/qa/components/QaCaseDetailPage';
 export { QaCaseKeyInvalid } from '@/features/qa/components/QaCaseKeyInvalid';

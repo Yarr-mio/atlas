@@ -45,6 +45,18 @@ export const INBOX_KIND_DISPLAY: Readonly<Record<InboxKind, KindDisplay>> = {
     action: '댓글',
     link: '댓글 열기',
   },
+  [InboxKind.enum.issue_assigned]: {
+    label: '이슈 담당',
+    tone: 'info',
+    action: '담당 지정',
+    link: '이슈 열기',
+  },
+  [InboxKind.enum.issue_handoff]: {
+    label: '인계',
+    tone: 'info',
+    action: '인계',
+    link: '이슈 열기',
+  },
 };
 
 /** 무엇: `PRD v1.1.0 승인` · `FR-01 · 공고 저장 · PRD 댓글`(멘션은 대상 이름이 있으면 앞에, W10 결정 3+) */
@@ -55,6 +67,9 @@ export function inboxTitle(item: InboxItem): string {
     const kind = PLANNING_KIND_LABEL[target.documentKind];
     return `${kind} ${versionName(target.label)} ${action}`;
   }
+  if (target.type === InboxTargetType.Issue) {
+    return `${target.issueKey} ${target.title} · ${action}`;
+  }
   const planning = PlanningKind.safeParse(target.documentKind);
   const kind = planning.success
     ? PLANNING_KIND_LABEL[planning.data]
@@ -63,10 +78,14 @@ export function inboxTitle(item: InboxItem): string {
   return target.targetLabel ? `${target.targetLabel} · ${title}` : title;
 }
 
-/** 멘션한 댓글 글(따옴표). 버전 항목은 없다 */
+/** 멘션한 댓글 글 · 인계 요약(따옴표). 버전 · 담당 지정 항목은 없다 */
 export function inboxExcerpt(item: InboxItem): string | null {
-  return item.target.type === InboxTargetType.Comment
-    ? `"${item.target.excerpt}"`
+  const { target } = item;
+  if (target.type === InboxTargetType.Comment) {
+    return `"${target.excerpt}"`;
+  }
+  return target.type === InboxTargetType.Issue && target.summary !== null
+    ? `"${target.summary}"`
     : null;
 }
 

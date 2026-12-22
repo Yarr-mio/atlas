@@ -10,6 +10,8 @@ import {
 
 const NOW = new Date('2026-12-21T12:00:00Z');
 
+const DOCUMENT_ID = '0193f6b0-0000-7000-8000-000000000003';
+
 const ITEM: InboxItem = {
   id: '0193f6b0-0000-7000-8000-000000000001',
   kind: 'version_approved',
@@ -17,7 +19,7 @@ const ITEM: InboxItem = {
   target: {
     type: 'version',
     projectKey: 'ATLAS',
-    documentId: '0193f6b0-0000-7000-8000-000000000003',
+    documentId: DOCUMENT_ID,
     documentKind: 'prd',
     label: '1.1.0',
   },
@@ -40,7 +42,7 @@ describe('받은함 항목 문구', () => {
       target: {
         type: 'comment',
         projectKey: 'ATLAS',
-        documentId: ITEM.target.documentId,
+        documentId: DOCUMENT_ID,
         documentKind: 'prd',
         devDocId: null,
         threadId: ITEM.id,
@@ -54,7 +56,7 @@ describe('받은함 항목 문구', () => {
       target: {
         type: 'comment',
         projectKey: 'ATLAS',
-        documentId: ITEM.target.documentId,
+        documentId: DOCUMENT_ID,
         documentKind: 'prd',
         devDocId: null,
         threadId: ITEM.id,
@@ -83,5 +85,33 @@ describe('종 배지 · 탭', () => {
   it('미해결 탭에 미해결 수를 붙인다', () => {
     expect(inboxTabLabel('open', 4)).toBe('미해결 4');
     expect(inboxTabLabel('resolved', 4)).toBe('해결됨');
+  });
+
+  it('이슈: 키 · 제목 · 담당 지정 / 인계, 인계는 요약을 따옴표로', () => {
+    const assigned: InboxItem = {
+      ...ITEM,
+      kind: 'issue_assigned',
+      target: {
+        type: 'issue',
+        projectKey: 'ATLAS',
+        issueNumber: 21,
+        issueKey: 'ATLAS-21',
+        title: '채팅 API',
+        summary: null,
+        deleted: false,
+      },
+    };
+    expect(inboxTitle(assigned)).toBe('ATLAS-21 채팅 API · 담당 지정');
+    expect(inboxExcerpt(assigned)).toBeNull();
+    const handoff: InboxItem = {
+      ...assigned,
+      kind: 'issue_handoff',
+      target: {
+        ...assigned.target,
+        summary: '재연결 처리 넘김',
+      } as InboxItem['target'],
+    };
+    expect(inboxTitle(handoff)).toBe('ATLAS-21 채팅 API · 인계');
+    expect(inboxExcerpt(handoff)).toBe('"재연결 처리 넘김"');
   });
 });

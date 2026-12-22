@@ -1,5 +1,12 @@
 import { authedRoute } from '@/routes/authed';
 import { indexRoute } from '@/routes/index';
+import {
+  issueBoardRoute,
+  issueDetailRoute,
+  issueListRoute,
+  issuesRoute,
+  issueTeamRoute,
+} from '@/routes/issues';
 import { holdInviteRoute, inviteRoute } from '@/routes/invite';
 import { loginRoute } from '@/routes/login';
 import { meSettingsRoute } from '@/routes/me-settings';
@@ -43,6 +50,12 @@ export const routeTree = rootRoute.addChildren([
           devDocRoute,
         ]),
         qaRoute.addChildren([qaIndexRoute, qaDetailRoute, qaHoldRoute]),
+        issuesRoute.addChildren([
+          issueBoardRoute,
+          issueListRoute,
+          issueTeamRoute,
+          issueDetailRoute,
+        ]),
         trashRoute,
         projectSettingsRoute,
       ]),
