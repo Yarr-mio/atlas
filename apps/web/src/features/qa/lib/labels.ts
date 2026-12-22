@@ -76,7 +76,7 @@ export function targetNames(names: readonly string[]): string {
   return names.filter((name) => name !== '').join(META_SEP);
 }
 
-/** 상세 머리이며 값이 없는 대상, 빌드, 마감은 줄에서 뺌 */
+/** 상세 머리 담당, 지정이며 값이 없는 빌드, 마감은 줄에서 뺌 */
 export function detailMetaLine(item: QaCase): string {
   const parts = [
     `담당 ${assigneeNames(item.assignees)}`,

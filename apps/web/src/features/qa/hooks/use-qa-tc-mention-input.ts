@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useQaTcMentionContext } from '@/features/qa/hooks/qa-tc-mention-context';
 import { useQaTcMentionList } from '@/features/qa/hooks/use-qa-tc-mention-list';
 import {
@@ -52,7 +52,8 @@ function useDraftSync(
     setDraft(next);
   };
 
-  useEffect(() => {
+  // remoteRef와 같은 순간에 맞춘다. 늦으면 그 사이 blur가 앞 값을 되쓴다(실행 취소한 값이 되살아남)
+  useLayoutEffect(() => {
     const current = draftRef.current;
     const next = draftOf(remote, members);
     const changed =

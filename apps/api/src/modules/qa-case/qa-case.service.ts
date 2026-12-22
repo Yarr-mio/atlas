@@ -5,9 +5,6 @@ import {
   type QaCase,
   type QaCaseListQuery,
   type QaCaseParam,
-  qaCaseKey,
-  type QaCaseScale,
-  type QaCaseStatus,
   SseOp,
   type UpdateQaCaseInput,
 } from '@polaris/schema';
@@ -16,39 +13,30 @@ import { Database, type TenantClient } from '@/infra/prisma/index.ts';
 import { qaCaseChanged, RealtimeBus } from '@/infra/realtime/index.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
 import {
+  inboxChanges,
+  notifyQaAssigned,
+} from '@/modules/qa-case/qa-case-inbox.ts';
+import {
+  replaceTargets,
+  resolveTargetIds,
+} from '@/modules/qa-case/qa-case-targets.ts';
+import {
+  CASE_INCLUDE,
+  type QaCaseRow,
+  toQaCase,
+} from '@/modules/qa-case/qa-case-view.ts';
+import {
+  assertStatusChange,
+  insertCase,
+  writeCase,
+} from '@/modules/qa-case/qa-case-write.ts';
+import {
   WorkspaceAccess,
   type WorkspaceActor,
 } from '@/modules/workspace/workspace-access.service.ts';
 
 const QA_CASE_NOT_FOUND = 'QA 건을 찾을 수 없습니다.';
 const ASSIGNEE_NOT_MEMBER = '담당자는 같은 팀 멤버여야 합니다.';
-const PROJECT_NOT_FOUND = '프로젝트를 찾을 수 없습니다.';
-const ISO_DATE_LENGTH = 10;
-
-const CASE_INCLUDE = {
-  creator: { select: { id: true, name: true } },
-  assignees: {
-    include: {
-      member: { include: { user: { select: { id: true, name: true } } } },
-    },
-    orderBy: { userId: 'asc' as const },
-  },
-};
-
-interface QaCaseRow {
-  id: string;
-  seq: number;
-  name: string;
-  scale: QaCaseScale;
-  status: QaCaseStatus;
-  dueOn: Date | null;
-  build: string | null;
-  refs: string[];
-  createdAt: Date;
-  updatedAt: Date;
-  creator: { id: string; name: string };
-  assignees: { member: { user: { id: string; name: string } } }[];
-}
 
 function qaCaseNotFound(): AppError {
   return notFoundError(QA_CASE_NOT_FOUND);
@@ -60,41 +48,6 @@ function assigneeNotMember(): AppError {
     HttpStatus.BAD_REQUEST,
     ASSIGNEE_NOT_MEMBER,
   );
-}
-
-function dateOnly(value: Date): string {
-  return value.toISOString().slice(0, ISO_DATE_LENGTH);
-}
-
-function parseDueOn(value: string | null | undefined): Date | null | undefined {
-  if (value === undefined) {
-    return undefined;
-  }
-  if (value === null) {
-    return null;
-  }
-  return new Date(`${value}T00:00:00.000Z`);
-}
-
-function toQaCase(row: QaCaseRow): QaCase {
-  return {
-    id: row.id,
-    seq: row.seq,
-    key: qaCaseKey(row.seq),
-    name: row.name,
-    scale: row.scale,
-    status: row.status,
-    dueOn: row.dueOn === null ? null : dateOnly(row.dueOn),
-    build: row.build,
-    refs: row.refs,
-    assignees: row.assignees.map((assignee) => ({
-      userId: assignee.member.user.id,
-      name: assignee.member.user.name,
-    })),
-    createdBy: { userId: row.creator.id, name: row.creator.name },
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-  };
 }
 
 /** QA 건 목록/생성/상세/수정이며 원본은 PostgreSQL이고 MCP도 이 서비스를 부름 */
@@ -147,42 +100,38 @@ export class QaCaseService {
     const actor = await this.access.authorize(ws, userId, 'qa.create');
     const project = await this.projects.find(actor, projectKey);
     await this.assertAssignees(actor, input.assigneeIds);
-    const row = await this.tenant(actor).$transaction(async (tx) => {
-      const [numbered] = await tx.project.updateManyAndReturn({
-        where: { id: project.id, deletedAt: null },
-        data: { qaSeq: { increment: 1 } },
+    const written = await this.tenant(actor).$transaction(async (tx) => {
+      const targetIds = await resolveTargetIds(
+        tx,
+        project.id,
+        input.targets ?? [],
+      );
+      const created = await insertCase(tx, {
+        actor,
+        projectId: project.id,
+        userId,
+        input,
       });
-      if (!numbered) {
-        throw notFoundError(PROJECT_NOT_FOUND);
-      }
-      const created = await tx.qaCase.create({
-        data: {
-          workspaceId: actor.workspaceId,
-          projectId: project.id,
-          seq: numbered.qaSeq,
-          name: input.name,
-          scale: input.scale ?? 'full',
-          status: 'preparing',
-          dueOn: parseDueOn(input.dueOn) ?? null,
-          build: input.build ?? null,
-          refs: input.refs ?? [],
-          createdBy: userId,
-        },
+      await replaceTargets(tx, actor.workspaceId, created.id, targetIds);
+      const inboxRecipients = await notifyQaAssigned(tx, {
+        workspaceId: actor.workspaceId,
+        qaCaseId: created.id,
+        actorId: userId,
+        assigneeIds: input.assigneeIds,
       });
-      await tx.qaCaseAssignee.createMany({
-        data: input.assigneeIds.map((assigneeId) => ({
-          workspaceId: actor.workspaceId,
-          qaCaseId: created.id,
-          userId: assigneeId,
-        })),
-      });
-      return tx.qaCase.findFirstOrThrow({
+      const row = await tx.qaCase.findFirstOrThrow({
         where: { id: created.id, projectId: project.id },
         include: CASE_INCLUDE,
       });
+      return { row, inboxRecipients };
     });
-    this.publish(actor, project.id, row.id, SseOp.enum.created);
-    return toQaCase(row);
+    this.publish(actor, {
+      projectId: project.id,
+      qaCaseId: written.row.id,
+      op: SseOp.enum.created,
+      inboxRecipients: written.inboxRecipients,
+    });
+    return toQaCase(written.row);
   }
 
   async get(userId: string, params: QaCaseParam): Promise<QaCase> {
@@ -219,41 +168,28 @@ export class QaCaseService {
     const row = await this.tenant(actor).$transaction(async (tx) => {
       const current = await tx.qaCase.findFirst({
         where: { id: params.qaCaseId, projectId: project.id },
+        include: { assignees: { select: { userId: true } } },
       });
       if (!current) {
         throw qaCaseNotFound();
       }
-      await tx.qaCase.update({
-        where: { id: current.id },
-        data: {
-          ...(input.name === undefined ? {} : { name: input.name }),
-          ...(input.scale === undefined ? {} : { scale: input.scale }),
-          ...(input.status === undefined ? {} : { status: input.status }),
-          ...(input.dueOn === undefined
-            ? {}
-            : { dueOn: parseDueOn(input.dueOn) ?? null }),
-          ...(input.build === undefined ? {} : { build: input.build }),
-          ...(input.refs === undefined ? {} : { refs: input.refs }),
-        },
+      assertStatusChange(userId, current, input);
+      await writeCase(tx, {
+        workspaceId: actor.workspaceId,
+        projectId: project.id,
+        qaCaseId: current.id,
+        input,
       });
-      if (input.assigneeIds !== undefined) {
-        await tx.qaCaseAssignee.deleteMany({
-          where: { qaCaseId: current.id },
-        });
-        await tx.qaCaseAssignee.createMany({
-          data: input.assigneeIds.map((assigneeId) => ({
-            workspaceId: actor.workspaceId,
-            qaCaseId: current.id,
-            userId: assigneeId,
-          })),
-        });
-      }
       return tx.qaCase.findFirstOrThrow({
         where: { id: current.id, projectId: project.id },
         include: CASE_INCLUDE,
       });
     });
-    this.publish(actor, project.id, row.id, SseOp.enum.updated);
+    this.publish(actor, {
+      projectId: project.id,
+      qaCaseId: row.id,
+      op: SseOp.enum.updated,
+    });
     return toQaCase(row);
   }
 
@@ -293,17 +229,23 @@ export class QaCaseService {
 
   private publish(
     actor: WorkspaceActor,
-    projectId: string,
-    qaCaseId: string,
-    op: SseOp,
+    args: {
+      projectId: string;
+      qaCaseId: string;
+      op: SseOp;
+      inboxRecipients?: readonly string[];
+    },
   ): void {
     this.events.publish(
       actor.workspaceId,
       qaCaseChanged(
-        projectId,
-        qaCaseId,
-        op === SseOp.enum.created ? SseOp.enum.created : SseOp.enum.updated,
+        args.projectId,
+        args.qaCaseId,
+        args.op === SseOp.enum.created
+          ? SseOp.enum.created
+          : SseOp.enum.updated,
       ),
+      ...inboxChanges(args.inboxRecipients ?? []),
     );
   }
 

@@ -6,7 +6,7 @@ import type {
   UpdateDevBranchInput,
   UpdateDevDocPropertiesInput,
 } from '@polaris/schema';
-import { DEFAULT_DEV_DOC_FILTER } from '@polaris/schema';
+import { DEFAULT_DEV_DOC_FILTER, devDocDate } from '@polaris/schema';
 import { HttpStatus } from '@/shared/api-client';
 import type { FakeDevDocs } from '@/shared/testing/fake-dev-docs';
 import {
@@ -17,7 +17,8 @@ import {
 
 /** 개발 문서 속성 · 폴더 메뉴 · 트리 필터(W11-03) 호출 답 */
 
-const TODAY = '2026-12-23';
+/** 앱이 새 문서에 붙이는 오늘 날짜와 같다 */
+const TODAY = devDocDate(new Date());
 const NO_CONTENT = 204;
 
 function findDoc(store: FakeDevDocs, devDocId: string) {

@@ -13,6 +13,7 @@ function qaCase(name: string, dueOn: string | null): QaCase {
     dueOn,
     build: null,
     refs: [],
+    targets: [],
     assignees: [],
     createdBy: { userId: '0193f6b0-0000-7000-8000-000000000001', name: '담당' },
     createdAt: '2026-12-10T00:00:00.000Z',

@@ -92,7 +92,7 @@ async function rankFor(
   return rankBetween(cards[at - 1]?.rank ?? null, cards[at]?.rank ?? null);
 }
 
-/** 보드에서 옮기기: 옮긴 카드 하나의 status · rank만 바꾼다(보드 순서는 끌어서 정한 순서만) */
+/** 보드에서 옮기기: 옮긴 카드 하나의 status · rank만 바꾼다(보드 순서는 끌어서 정한 순서만). version은 올리지 않는다 */
 @Injectable()
 export class IssueMoveService {
   private readonly scope: IssueScope;
@@ -140,7 +140,6 @@ export class IssueMoveService {
         data: {
           status: input.status,
           rank,
-          version: { increment: 1 },
           ...(input.status === current.status
             ? {}
             : { statusChangedAt: new Date() }),

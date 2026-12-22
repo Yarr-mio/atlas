@@ -5,6 +5,7 @@ import {
   type InboxTarget,
   InboxTargetType,
   PlanningKind,
+  qaCaseKey,
   StoredDocumentType,
 } from '@polaris/schema';
 import type { InboxKind } from '@/infra/prisma/index.ts';
@@ -52,6 +53,14 @@ export const INBOX_ITEM_SELECT = {
   },
   issue: ISSUE_SELECT,
   statusUpdate: { select: { id: true, summary: true, issue: ISSUE_SELECT } },
+  qaCase: {
+    select: {
+      id: true,
+      seq: true,
+      name: true,
+      project: { select: { key: true } },
+    },
+  },
 } as const;
 
 interface DocumentRow {
@@ -86,6 +95,12 @@ interface InboxItemRow {
   } | null;
   issue: IssueRow | null;
   statusUpdate: { id: string; summary: string; issue: IssueRow } | null;
+  qaCase: {
+    id: string;
+    seq: number;
+    name: string;
+    project: { key: string };
+  } | null;
 }
 
 interface IssueTargetExtra {
@@ -164,7 +179,23 @@ function targetOf(row: InboxItemRow): InboxTarget {
       entryId: row.statusUpdate.id,
     });
   }
+  if (row.qaCase) {
+    return qaCaseTargetOf(row.qaCase);
+  }
   throw new Error(`받은함 행 ${row.id}에 원천이 없다`);
+}
+
+function qaCaseTargetOf(
+  qaCase: NonNullable<InboxItemRow['qaCase']>,
+): InboxTarget {
+  return {
+    type: InboxTargetType.QaCase,
+    projectKey: qaCase.project.key,
+    qaCaseId: qaCase.id,
+    seq: qaCase.seq,
+    qaCaseKey: qaCaseKey(qaCase.seq),
+    name: qaCase.name,
+  };
 }
 
 /** 행 → API 항목 */

@@ -11,6 +11,7 @@ import {
   IssueLinkExternalKind,
   type TenantClient,
 } from '@/infra/prisma/index.ts';
+import { withLastUpdates } from '@/modules/issue/issue-read.ts';
 import { IssueScope } from '@/modules/issue/issue-scope.ts';
 import {
   ISSUE_SUMMARY_INCLUDE,
@@ -20,13 +21,6 @@ import {
 
 const TEAM_STATUS_INCLUDE = {
   ...ISSUE_SUMMARY_INCLUDE,
-  statusUpdates: {
-    ...ISSUE_SUMMARY_INCLUDE.statusUpdates,
-    select: {
-      ...ISSUE_SUMMARY_INCLUDE.statusUpdates.select,
-      viaGrantId: true,
-    },
-  },
   links: {
     where: { externalKind: IssueLinkExternalKind.github_pr },
     select: { url: true },
@@ -35,16 +29,13 @@ const TEAM_STATUS_INCLUDE = {
 } as const;
 
 interface TeamStatusRow extends IssueSummaryRow {
-  statusUpdates: (IssueSummaryRow['statusUpdates'][number] & {
-    viaGrantId: string | null;
-  })[];
   links: { url: string | null }[];
 }
 
 function toTeamIssue(row: TeamStatusRow, now: Date): TeamStatusIssue {
   return {
     ...toIssueSummary(row, now),
-    lastUpdateViaAgent: row.statusUpdates[0]?.viaGrantId != null,
+    lastUpdateViaAgent: row.lastUpdate?.viaGrantId != null,
     pullRequests: row.links.flatMap(({ url }) =>
       url === null
         ? []
@@ -65,7 +56,7 @@ function byStatusThenRecent(a: TeamStatusIssue, b: TeamStatusIssue): number {
 
 /**
  * 팀 현황(E03 · I-7): 팀원마다 진행 중 · 리뷰 중 이슈와 마지막 기록 · 멈춤 · PR.
- * 이슈 수와 상관없이 팀원 · 이슈 두 번의 조회로 만든다. MCP `get_team_status`(W14)도 forProject를 부른다
+ * 이슈 수와 상관없이 팀원 · 이슈 · 마지막 기록 세 번의 조회로 만든다. MCP `get_team_status`(W14)도 forProject를 부른다
  */
 @Injectable()
 export class IssueTeamService {
@@ -81,7 +72,7 @@ export class IssueTeamService {
   }
 
   async forProject(
-    tenant: Pick<TenantClient, 'issue' | 'workspaceMember'>,
+    tenant: Pick<TenantClient, 'issue' | 'workspaceMember' | '$queryRaw'>,
     projectId: string,
     now: Date,
   ): Promise<TeamStatus> {
@@ -99,7 +90,7 @@ export class IssueTeamService {
         include: TEAM_STATUS_INCLUDE,
       }),
     ]);
-    const issues = rows
+    const issues = (await withLastUpdates(tenant, rows))
       .map((row) => toTeamIssue(row, now))
       .sort(byStatusThenRecent);
     const people: IssuePerson[] = members.map(({ user }) => ({

@@ -29,6 +29,7 @@ const CASE: QaCase = {
   dueOn: null,
   build: null,
   refs: [],
+  targets: [],
   assignees: [HANEUL],
   createdBy: HANEUL,
   createdAt: '2026-12-10T00:00:00.000Z',
@@ -86,7 +87,7 @@ describe('targetNames', () => {
 });
 
 describe('detailMetaLine', () => {
-  it('값이 없는 대상, 빌드, 마감은 줄에서 뺀다', () => {
+  it('값이 없는 빌드, 마감은 줄에서 뺀다', () => {
     expect(detailMetaLine(CASE)).toBe('담당 하늘 · 지정 하늘');
     expect(
       detailMetaLine({ ...CASE, build: '1.4.0 (412)', dueOn: '2026-12-10' }),

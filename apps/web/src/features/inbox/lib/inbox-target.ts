@@ -23,6 +23,12 @@ export function inboxTarget(ws: string, item: InboxItem) {
       search: target.entryId === null ? {} : { entry: target.entryId },
     } as const;
   }
+  if (target.type === InboxTargetType.QaCase) {
+    return {
+      to: '/w/$ws/p/$projectKey/qa/$qaKey',
+      params: { ws, projectKey, qaKey: target.qaCaseKey },
+    } as const;
+  }
   const search = { thread: target.threadId };
   const kind = PlanningKind.safeParse(target.documentKind);
   if (kind.success) {

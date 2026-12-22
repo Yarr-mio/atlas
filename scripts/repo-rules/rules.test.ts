@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AGENTS_MAX_LINES, checkAgentsLength } from './agents-length.ts';
 import { checkAppliedMigrations } from './applied-migrations.ts';
 import { checkEnvFiles } from './env-files.ts';
 import { checkFixBranchTest } from './fix-branch-test.ts';
 import { checkGlobalDb, GLOBAL_DB_ALLOWLIST } from './global-db.ts';
 import { checkMigrationOrder, toTimestamp } from './migration-order.ts';
+import { checkMissingBase } from './missing-base.ts';
 import { checkRequiredTests } from './required-tests.ts';
 
 describe('checkAgentsLength', () => {
@@ -159,5 +160,17 @@ describe('checkGlobalDb', () => {
         { path: 'apps/api/src/main.ts', text: 'globalThis.fetch' },
       ]),
     ).toEqual([]);
+  });
+});
+
+describe('checkMissingBase', () => {
+  it('CI에서 origin/main을 읽지 못하면 실패한다', () => {
+    expect(checkMissingBase(true)[0]?.rule).toBe('missing-base');
+  });
+  it('로컬은 알리고 건너뛴다', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(checkMissingBase(false)).toEqual([]);
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
   });
 });
