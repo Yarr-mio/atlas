@@ -1,4 +1,5 @@
 import type { QaTcResult } from '@polaris/schema';
+import type { MouseEvent } from 'react';
 import {
   peersAt,
   type QaTcLocation,
@@ -9,6 +10,11 @@ import {
   QA_TC_RESULT_EMPTY_LABEL,
   QA_TC_RESULT_LABEL,
 } from '@/features/qa/lib/qa-tc-view';
+import {
+  selectionClass,
+  useQaTcCellKeys,
+} from '@/features/qa/hooks/qa-tc-grid-context';
+import type { QaTcPoint } from '@/features/qa/lib/qa-tc-selection-range';
 import { Badge, cx, Select, type BadgeTone, type SelectOption } from '@/ui';
 
 const OPTIONS: readonly SelectOption<string>[] = [
@@ -46,6 +52,7 @@ export interface QaTcResultSelectProps {
   peers: readonly QaTcPeerSelection[];
   onChange: (value: QaTcResult | null) => void;
   onLocate: (location: QaTcLocation | null) => void;
+  point?: QaTcPoint;
 }
 
 function ResultLabel({ value }: { value: QaTcResult | null }) {
@@ -66,6 +73,70 @@ function PeerNames({ peers }: { peers: readonly QaTcPeerSelection[] }) {
   ));
 }
 
+const SINGLE_CLICK = 1;
+
+function resultMouseHandlers(input: {
+  point?: QaTcPoint;
+  choosing: boolean;
+  readOnly: boolean;
+  startEditing: (point: QaTcPoint) => void;
+}) {
+  const { point, choosing, readOnly, startEditing } = input;
+  return {
+    onClickCapture: (event: MouseEvent<HTMLDivElement>) => {
+      if (point && !choosing && !readOnly && event.detail === SINGLE_CLICK) {
+        startEditing(point);
+      }
+    },
+    onDoubleClick: (event: MouseEvent<HTMLDivElement>) => {
+      if (!point || readOnly) {
+        return;
+      }
+      startEditing(point);
+      const button =
+        event.currentTarget.querySelector<HTMLElement>('[role="combobox"]');
+      requestAnimationFrame(() => button?.click());
+    },
+  };
+}
+
+function ResultControl({
+  label,
+  value,
+  readOnly,
+  onChange,
+}: {
+  label: string;
+  value: QaTcResult | null;
+  readOnly: boolean;
+  onChange: (value: QaTcResult | null) => void;
+}) {
+  if (readOnly) {
+    return <ResultLabel value={value} />;
+  }
+  return (
+    <div className="relative min-w-0 flex-1">
+      <Select
+        label={label}
+        hideLabel
+        size="sm"
+        value={value ?? QA_TC_RESULT_EMPTY}
+        options={OPTIONS}
+        className="w-full border-transparent! bg-transparent aria-expanded:border-transparent! [&>span:first-child]:invisible"
+        onChange={(next) =>
+          onChange(next === QA_TC_RESULT_EMPTY ? null : (next as QaTcResult))
+        }
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 left-2 flex items-center"
+      >
+        <ResultLabel value={value} />
+      </span>
+    </div>
+  );
+}
+
 export function QaTcResultSelect({
   label,
   value,
@@ -74,43 +145,42 @@ export function QaTcResultSelect({
   peers,
   onChange,
   onLocate,
+  point,
 }: QaTcResultSelectProps) {
   const here = peersAt(peers, location);
+  const keys = useQaTcCellKeys();
+  const marks = selectionClass(keys, point);
+  const selected = marks.selected;
+  const choosing = point === undefined || keys.isEditing(point);
   return (
     <div
       className={cx(
         'relative flex min-h-9 items-center gap-1 px-2',
+        selected && 'bg-surface-selected',
+        marks.active && 'ring-1 ring-inset ring-border-focus',
         here[0] && cx('ring-2 ring-inset', RING[here[0].color]),
       )}
+      data-tc-row={point?.row}
+      data-tc-col={point?.col}
+      data-tc-selected={selected || undefined}
       onFocus={() => onLocate(location)}
       onBlur={() => onLocate(null)}
+      {...resultMouseHandlers({
+        point,
+        choosing,
+        readOnly,
+        startEditing: keys.startEditing,
+      })}
     >
-      {readOnly ? (
-        <ResultLabel value={value} />
-      ) : (
-        <div className="relative min-w-0 flex-1">
-          <Select
-            label={label}
-            hideLabel
-            size="sm"
-            value={value ?? QA_TC_RESULT_EMPTY}
-            options={OPTIONS}
-            className="w-full border-transparent! bg-transparent aria-expanded:border-transparent! [&>span:first-child]:invisible"
-            onChange={(next) => {
-              onLocate(location);
-              onChange(
-                next === QA_TC_RESULT_EMPTY ? null : (next as QaTcResult),
-              );
-            }}
-          />
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 left-2 flex items-center"
-          >
-            <ResultLabel value={value} />
-          </span>
-        </div>
-      )}
+      <ResultControl
+        label={label}
+        value={value}
+        readOnly={readOnly}
+        onChange={(next) => {
+          onLocate(location);
+          onChange(next);
+        }}
+      />
       <PeerNames peers={here} />
     </div>
   );

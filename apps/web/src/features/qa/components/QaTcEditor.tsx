@@ -1,6 +1,7 @@
 import { projectQaTc } from '@polaris/doc-model';
 import { qaTcCollabName, type QaTcContent } from '@polaris/schema';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { useDocUndo, type UndoOrigin } from '@/shared/undo';
 import {
   QaTcDeleteDialog,
   type QaTcDeleteKind,
@@ -80,6 +81,116 @@ interface QaTcBoardProps {
   connection: Parameters<typeof QaTcStatus>[0]['connection'];
   presence: Parameters<typeof PresenceAvatars>[0]['others'];
   awareness: Parameters<typeof useQaTcSelection>[0];
+  origin: UndoOrigin;
+}
+
+function LimitNotice({ message }: { message: string | null }) {
+  if (!message) {
+    return null;
+  }
+  return (
+    <p role="alert" className="text-body-sm text-text-danger">
+      {message}
+    </p>
+  );
+}
+
+function BoardDeleteDialog({
+  deleting,
+  onCancel,
+  onConfirm,
+}: {
+  deleting: DeleteTarget | null;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <QaTcDeleteDialog
+      kind={deleting ? deleting.kind : null}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    />
+  );
+}
+
+function BoardGrid({
+  sheet,
+  content,
+  origin,
+  onNotice,
+  readOnly,
+  peers,
+  actions,
+  onLocate,
+  onDelete,
+}: Omit<Parameters<typeof QaTcGrid>[0], 'key'>) {
+  return (
+    <QaTcGrid
+      key={sheet.id}
+      sheet={sheet}
+      content={content}
+      origin={origin}
+      onNotice={onNotice}
+      readOnly={readOnly}
+      peers={peers}
+      actions={actions}
+      onLocate={onLocate}
+      onDelete={onDelete}
+    />
+  );
+}
+
+function BoardToolbar({
+  content,
+  sheetId,
+  readOnly,
+  peers,
+  actions,
+  presence,
+  connection,
+  onSelect,
+  onDelete,
+  onLocate,
+}: {
+  content: QaTcContent;
+  sheetId: string;
+  readOnly: boolean;
+  peers: Parameters<typeof QaTcToolbar>[0]['peers'];
+  actions: ReturnType<typeof qaTcActions>;
+  presence: QaTcBoardProps['presence'];
+  connection: QaTcBoardProps['connection'];
+  onSelect: (sheetId: string) => void;
+  onDelete: (target: DeleteTarget) => void;
+  onLocate: Parameters<typeof QaTcToolbar>[0]['onLocate'];
+}) {
+  return (
+    <QaTcToolbar
+      content={content}
+      activeId={sheetId}
+      readOnly={readOnly}
+      peers={peers}
+      actions={actions}
+      presence={presence}
+      connection={connection}
+      onSelect={onSelect}
+      onDelete={(sheetId) => onDelete({ kind: 'sheet', itemId: sheetId })}
+      onLocate={onLocate}
+    />
+  );
+}
+
+function useBoardDeletion() {
+  const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
+  const confirm = (
+    actions: ReturnType<typeof qaTcActions>,
+    sheet: QaTcContent['sheets'][number] | undefined,
+  ) => {
+    if (deleting && sheet) {
+      actions.remove(sheet.id, deleting.itemId, deleting.kind);
+    }
+    setDeleting(null);
+  };
+  return { deleting, setDeleting, confirm };
 }
 
 function QaTcBoard({
@@ -89,53 +200,52 @@ function QaTcBoard({
   connection,
   presence,
   awareness,
+  origin,
 }: QaTcBoardProps) {
   const [activeId, setActiveId] = useState(content.sheets[0]?.id ?? '');
-  const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
+  const deletion = useBoardDeletion();
+  const { deleting, setDeleting } = deletion;
   const [limitMessage, setLimitMessage] = useState<string | null>(null);
   const { peers, publish } = useQaTcSelection(awareness);
-  const actions = useMemo(() => qaTcActions(doc, setLimitMessage), [doc]);
+  const actions = useMemo(
+    () => qaTcActions(doc, setLimitMessage, origin),
+    [doc, origin],
+  );
   const sheet =
     content.sheets.find((item) => item.id === activeId) ?? content.sheets[0];
-  const confirmDelete = useCallback(() => {
-    if (deleting && sheet) {
-      actions.remove(sheet.id, deleting.itemId, deleting.kind);
-    }
-    setDeleting(null);
-  }, [actions, deleting, sheet]);
+  const confirmDelete = () => deletion.confirm(actions, sheet);
 
   if (!sheet) {
     return null;
   }
   return (
     <div className="flex flex-col gap-3">
-      <QaTcToolbar
+      <BoardToolbar
         content={content}
-        activeId={sheet.id}
+        sheetId={sheet.id}
         readOnly={readOnly}
         peers={peers}
         actions={actions}
         presence={presence}
         connection={connection}
         onSelect={setActiveId}
-        onDelete={(sheetId) => setDeleting({ kind: 'sheet', itemId: sheetId })}
+        onDelete={setDeleting}
         onLocate={publish}
       />
-      {limitMessage && (
-        <p role="alert" className="text-body-sm text-text-danger">
-          {limitMessage}
-        </p>
-      )}
-      <QaTcGrid
+      <LimitNotice message={limitMessage} />
+      <BoardGrid
         sheet={sheet}
+        content={content}
+        origin={origin}
+        onNotice={setLimitMessage}
         readOnly={readOnly}
         peers={peers}
         actions={actions}
         onLocate={publish}
         onDelete={(kind, itemId) => setDeleting({ kind, itemId })}
       />
-      <QaTcDeleteDialog
-        kind={deleting ? deleting.kind : null}
+      <BoardDeleteDialog
+        deleting={deleting}
         onCancel={() => setDeleting(null)}
         onConfirm={confirmDelete}
       />
@@ -147,6 +257,8 @@ function QaTcBoard({
 export function QaTcEditor({ qaCaseId, readOnly, collabUrl }: QaTcEditorProps) {
   const collab = useCollabDocument(qaTcCollabName(qaCaseId), collabUrl);
   const content = useDocSelector(collab.doc, projectQaTc);
+  const scope = useRef<HTMLDivElement>(null);
+  const origin = useDocUndo(collab.doc, scope);
   if (!collab.connection.loaded && content.sheets.length === 0) {
     return (
       <p className="py-10 text-center text-body-sm text-text-tertiary">
@@ -165,13 +277,16 @@ export function QaTcEditor({ qaCaseId, readOnly, collabUrl }: QaTcEditorProps) {
     );
   }
   return (
-    <QaTcBoard
-      content={content}
-      doc={collab.doc}
-      readOnly={readOnly}
-      connection={collab.connection}
-      presence={collab.presence.others}
-      awareness={collab.awareness}
-    />
+    <div ref={scope}>
+      <QaTcBoard
+        origin={origin}
+        content={content}
+        doc={collab.doc}
+        readOnly={readOnly}
+        connection={collab.connection}
+        presence={collab.presence.others}
+        awareness={collab.awareness}
+      />
+    </div>
   );
 }

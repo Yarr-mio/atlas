@@ -18,6 +18,9 @@ import type { QaTcActions } from '@/features/qa/lib/qa-tc-commands';
 import { columnHeadLabel, rowNameLabel } from '@/features/qa/lib/qa-tc-view';
 import { cx, IconButton } from '@/ui';
 
+const RESULT_OFFSET = 1;
+const NOTE_OFFSET = 2;
+
 export const QA_TC_CELL =
   'border-r border-b border-border-subtle bg-surface p-0 align-top';
 export const QA_TC_HEAD =
@@ -148,6 +151,7 @@ function RowName({
             onWrite={(value) =>
               ctx.actions.setRowField(ctx.sheetId, row.id, 'name', value)
             }
+            point={{ row: index, col: 0 }}
           />
         </div>
         {!ctx.readOnly && (
@@ -166,11 +170,13 @@ function FixedCells({
   index,
   ctx,
   location,
+  columns,
 }: {
   row: QaTcRow;
   index: number;
   ctx: QaTcGridContext;
   location: QaTcLocation;
+  columns: readonly QaTcColumn[];
 }) {
   return (
     <>
@@ -185,6 +191,7 @@ function FixedCells({
           onChange={(result) =>
             ctx.actions.setResult(ctx.sheetId, row.id, result)
           }
+          point={{ row: index, col: columns.length + RESULT_OFFSET }}
         />
       </td>
       <td className={QA_TC_CELL}>
@@ -200,6 +207,7 @@ function FixedCells({
           onWrite={(value) =>
             ctx.actions.setRowField(ctx.sheetId, row.id, 'note', value)
           }
+          point={{ row: index, col: columns.length + NOTE_OFFSET }}
         />
       </td>
     </>
@@ -239,10 +247,17 @@ export function QaTcRowView({
             onWrite={(value) =>
               ctx.actions.setCell(ctx.sheetId, row.id, column.id, value)
             }
+            point={{ row: index, col: columnIndex + 1 }}
           />
         </td>
       ))}
-      <FixedCells row={row} index={index} ctx={ctx} location={rowLocation} />
+      <FixedCells
+        row={row}
+        index={index}
+        ctx={ctx}
+        location={rowLocation}
+        columns={columns}
+      />
       {!ctx.readOnly && <td className={QA_TC_CELL} />}
     </tr>
   );

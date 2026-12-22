@@ -1,5 +1,17 @@
-import type { CompositionEvent, FocusEvent } from 'react';
+import {
+  useRef,
+  type RefObject,
+  type CompositionEvent,
+  type FocusEvent,
+  type ReactNode,
+} from 'react';
+import { useQaTcAutoHeight } from '@/features/qa/hooks/use-qa-tc-auto-height';
+import {
+  selectionClass,
+  useQaTcCellKeys,
+} from '@/features/qa/hooks/qa-tc-grid-context';
 import { useQaTcInput } from '@/features/qa/hooks/use-qa-tc-input';
+import type { QaTcPoint } from '@/features/qa/lib/qa-tc-selection-range';
 import {
   peersAt,
   type QaTcLocation,
@@ -31,6 +43,7 @@ export interface QaTcCellInputProps {
   onWrite: (value: string) => void;
   onLocate: (location: QaTcLocation | null) => void;
   onEscape?: () => void;
+  point?: QaTcPoint;
 }
 
 function PeerMarks({ peers }: { peers: readonly QaTcPeerSelection[] }) {
@@ -75,9 +88,14 @@ export function QaTcCellInput({
   onWrite,
   onLocate,
   onEscape,
+  point,
 }: QaTcCellInputProps) {
   const input = useQaTcInput(value, onWrite, maxLength);
   const here = peersAt(peers, location);
+  const keys = useQaTcCellKeys();
+  const marks = selectionClass(keys, point);
+  const frame = useRef<HTMLDivElement>(null);
+  useQaTcAutoHeight(frame, input.value, multiline);
   const shared = {
     'aria-label': label,
     value: input.value,
@@ -99,25 +117,51 @@ export function QaTcCellInput({
     ) => input.onCompositionEnd(event.currentTarget.value),
   };
   return (
-    <div
-      className={cx(
-        'relative h-full',
-        here[0] && cx('ring-2 ring-inset', RING[here[0].color]),
-      )}
-    >
+    <CellFrame point={point} marks={marks} peers={here} frame={frame}>
       {multiline ? (
         <TextArea
           {...shared}
           rows={1}
           className={cx(
             CELL_FIELD,
-            '[&>div]:py-2 [&_textarea]:field-sizing-content',
+            '[&>div]:py-2 [&_textarea]:field-sizing-content [&_textarea]:overflow-hidden [&_textarea]:whitespace-pre-wrap',
           )}
         />
       ) : (
         <Input {...shared} className={CELL_FIELD} />
       )}
-      <PeerMarks peers={here} />
+    </CellFrame>
+  );
+}
+
+function CellFrame({
+  point,
+  marks,
+  peers,
+  children,
+  frame,
+}: {
+  point?: QaTcPoint;
+  marks: { selected: boolean; active: boolean };
+  peers: readonly QaTcPeerSelection[];
+  children: ReactNode;
+  frame: RefObject<HTMLDivElement | null>;
+}) {
+  return (
+    <div
+      ref={frame}
+      className={cx(
+        'relative h-full',
+        marks.selected && 'bg-surface-selected',
+        marks.active && 'ring-1 ring-inset ring-border-focus',
+        peers[0] && cx('ring-2 ring-inset', RING[peers[0].color]),
+      )}
+      data-tc-row={point?.row}
+      data-tc-col={point?.col}
+      data-tc-selected={marks.selected || undefined}
+    >
+      {children}
+      <PeerMarks peers={peers} />
     </div>
   );
 }

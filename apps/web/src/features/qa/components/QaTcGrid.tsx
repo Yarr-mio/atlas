@@ -1,5 +1,11 @@
-import type { QaTcSheet } from '@polaris/schema';
+import type { QaTcContent, QaTcSheet } from '@polaris/schema';
 import { Plus } from 'lucide-react';
+import { useRef } from 'react';
+import {
+  QaTcGridKeysContext,
+  useQaTcGridKeys,
+} from '@/features/qa/hooks/use-qa-tc-grid-keys';
+import type { UndoOrigin } from '@/shared/undo';
 import {
   QA_TC_HEAD,
   QaTcColumnHead,
@@ -17,6 +23,9 @@ import { Button, cx, IconButton } from '@/ui';
 
 export interface QaTcGridProps {
   sheet: QaTcSheet;
+  content: QaTcContent;
+  origin: UndoOrigin;
+  onNotice: (message: string | null) => void;
   readOnly: boolean;
   peers: readonly QaTcPeerSelection[];
   actions: QaTcActions;
@@ -73,6 +82,9 @@ function QaTcHead({ sheet, ctx }: { sheet: QaTcSheet; ctx: QaTcGridContext }) {
 
 export function QaTcGrid({
   sheet,
+  content,
+  origin,
+  onNotice,
   readOnly,
   peers,
   actions,
@@ -88,32 +100,78 @@ export function QaTcGrid({
     onDelete: (kind, itemId) => onDelete(kind, itemId),
   };
   return (
-    <div className="overflow-auto rounded-card border border-border-subtle bg-surface">
-      <table className="w-full border-separate border-spacing-0 text-body-sm">
-        <QaTcHead sheet={sheet} ctx={ctx} />
-        <tbody>
-          {sheet.rows.map((row, index) => (
-            <QaTcRowView
-              key={row.id}
-              row={row}
-              index={index}
-              columns={sheet.columns}
-              ctx={ctx}
-            />
-          ))}
-        </tbody>
-      </table>
-      {!readOnly && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="m-1"
-          leadingIcon={<Plus aria-hidden />}
-          onClick={() => actions.addRow(sheet.id)}
-        >
-          행 추가
-        </Button>
-      )}
-    </div>
+    <QaTcGridBody
+      {...{ sheet, content, origin, onNotice, readOnly, actions, ctx }}
+    />
+  );
+}
+
+function QaTcGuide() {
+  return (
+    <p className="px-2 py-1 text-caption text-text-tertiary">
+      행 이름은 원하는 만큼 셀을 선택한 후 복제하면 자동으로 번호가 매겨져요.
+      일반 셀과 비고에서는 Shift+Enter로 줄바꿈할 수 있어요.
+    </p>
+  );
+}
+
+function QaTcGridBody({
+  sheet,
+  content,
+  origin,
+  onNotice,
+  readOnly,
+  actions,
+  ctx,
+}: Pick<
+  QaTcGridProps,
+  'sheet' | 'content' | 'origin' | 'onNotice' | 'readOnly' | 'actions'
+> & { ctx: QaTcGridContext }) {
+  const root = useRef<HTMLDivElement>(null);
+  const grid = useQaTcGridKeys({
+    sheet,
+    content,
+    readOnly,
+    actions,
+    origin,
+    root,
+    onNotice,
+  });
+  return (
+    <QaTcGridKeysContext.Provider value={grid.keys}>
+      <div
+        ref={root}
+        tabIndex={-1}
+        className="overflow-auto rounded-card border border-border-subtle bg-surface outline-none"
+        {...grid.handlers}
+      >
+        <QaTcGuide />
+        <table className="w-full border-separate border-spacing-0 text-body-sm">
+          <QaTcHead sheet={sheet} ctx={ctx} />
+          <tbody>
+            {sheet.rows.map((row, index) => (
+              <QaTcRowView
+                key={row.id}
+                row={row}
+                index={index}
+                columns={sheet.columns}
+                ctx={ctx}
+              />
+            ))}
+          </tbody>
+        </table>
+        {!readOnly && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="m-1"
+            leadingIcon={<Plus aria-hidden />}
+            onClick={() => actions.addRow(sheet.id)}
+          >
+            행 추가
+          </Button>
+        )}
+      </div>
+    </QaTcGridKeysContext.Provider>
   );
 }
