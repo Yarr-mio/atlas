@@ -243,7 +243,7 @@ describe('개발 문서 트리', () => {
       .element(screen.getByRole('tabpanel', { name: '속성' }))
       .toBeVisible();
     await expect
-      .element(screen.getByRole('button', { name: 'Markdown 내보내기' }))
+      .element(screen.getByRole('button', { name: '문서 메뉴' }))
       .not.toBeInTheDocument();
   });
 });
