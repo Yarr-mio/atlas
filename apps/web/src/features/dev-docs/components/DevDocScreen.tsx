@@ -14,6 +14,8 @@ import { DevDocVariantToggle } from '@/features/dev-docs/components/DevDocVarian
 import { useBodyVariant } from '@/features/dev-docs/hooks/use-body-variant';
 import { devDocCrumbs } from '@/features/dev-docs/lib/path';
 import { useTopBarCrumbs } from '@/features/app-shell';
+import { UnviewableDocument } from '@/features/unviewable-document';
+import { isNotFound } from '@/shared/api-client';
 import type { DevDocSearch } from '@/features/dev-docs/lib/doc-search';
 import {
   CommentsSlotProvider,
@@ -48,7 +50,10 @@ export function DevDocScreen({
   const panel = useDevDocPanelState();
   const commentsSlot = useCommentsSlotState();
   if (error) {
-    return (
+    // 휴지통으로 옮겼거나 지운 문서(남이 옮긴 문서를 보던 중 포함)는 볼 수 없는 문서 안내(I05)
+    return isNotFound(error) ? (
+      <UnviewableDocument />
+    ) : (
       <p role="alert" className="p-8 text-body-sm text-text-danger">
         {LOAD_FAILED}
       </p>
