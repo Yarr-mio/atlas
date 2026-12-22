@@ -6,10 +6,15 @@ import {
   DevDocExternalLinkKind,
   DevDocKind,
   DocumentVariant,
+  InboxKind,
+  IssuePriority,
+  IssueStatus,
+  LabelColor,
   LinkKind,
   LinkOrigin,
   PlanningKind,
   RepositorySource,
+  StatusUpdateKind,
   WorkspaceRole as SchemaWorkspaceRole,
 } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
@@ -21,9 +26,14 @@ import {
   DevDocKind as DevDocKindEnum,
   DocumentType,
   DocumentVariant as DocumentVariantEnum,
+  InboxKind as InboxKindEnum,
+  IssuePriority as IssuePriorityEnum,
+  IssueStatus as IssueStatusEnum,
+  LabelColor as LabelColorEnum,
   LinkKind as LinkKindEnum,
   LinkOrigin as LinkOriginEnum,
   RepositorySource as RepositorySourceEnum,
+  StatusUpdateKind as StatusUpdateKindEnum,
   WorkspaceRole,
 } from '@/infra/prisma/generated/enums.ts';
 
@@ -60,5 +70,15 @@ describe('Prisma enum ↔ 공유 상수 (ERD E-6)', () => {
     expect(Object.values(AnchorKindEnum)).toEqual(AnchorKind.options);
     expect(Object.values(LinkKindEnum)).toEqual(LinkKind.options);
     expect(Object.values(LinkOriginEnum)).toEqual(LinkOrigin.options);
+  });
+
+  it('이슈 · 받은함 enum = schema(W13)', () => {
+    expect(Object.values(IssueStatusEnum)).toEqual(IssueStatus.options);
+    expect(Object.values(IssuePriorityEnum)).toEqual(IssuePriority.options);
+    expect(Object.values(StatusUpdateKindEnum)).toEqual(
+      StatusUpdateKind.options,
+    );
+    expect(Object.values(LabelColorEnum)).toEqual(LabelColor.options);
+    expect(Object.values(InboxKindEnum)).toEqual(InboxKind.options);
   });
 });
