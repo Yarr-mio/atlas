@@ -2,7 +2,6 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   DevDocAssigneeScope,
   type DevDocAssigneeParam,
-  DevDocFreeProperties,
   type DevDocParam,
   type DevDocProperties,
   ErrorCode,
@@ -13,6 +12,7 @@ import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import { lockDevDoc, type TenantClient } from '@/infra/prisma/index.ts';
 import { devDocChanged, RealtimeBus } from '@/infra/realtime/index.ts';
 import { assertAssignable } from '@/modules/dev-doc/dev-doc-assignees.ts';
+import { readFreeProperties } from '@/modules/dev-doc/dev-doc-free-properties.ts';
 import {
   type DevDocContext,
   DevDocScope,
@@ -50,7 +50,7 @@ export function findRow(
 }
 
 export function toProperties(row: PropertiesRow): DevDocProperties {
-  const free = DevDocFreeProperties.parse(row.properties ?? {});
+  const free = readFreeProperties(row.id, row.properties);
   const branch = row.branch ? toDevBranch(row.branch) : null;
   return {
     devDocId: row.id,

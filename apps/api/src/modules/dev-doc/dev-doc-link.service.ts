@@ -10,10 +10,15 @@ import {
   DocumentVariant,
   parseGitHubLink,
   type ParsedGitHubLink,
+  SseOp,
 } from '@polaris/schema';
 import { notFoundError } from '@/common/errors/app-error.ts';
 import type { TenantClient } from '@/infra/prisma/index.ts';
-import { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
+import { devDocChanged, RealtimeBus } from '@/infra/realtime/index.ts';
+import {
+  type DevDocContext,
+  DevDocScope,
+} from '@/modules/dev-doc/dev-doc-scope.ts';
 
 const DEV_DOC_NOT_FOUND = '개발 문서를 찾을 수 없습니다.';
 const LINK_NOT_FOUND = '링크를 찾을 수 없습니다.';
@@ -68,9 +73,14 @@ function toExternalLink(row: ExternalRow, doc: DocRow): DevDocExternalLink {
 @Injectable()
 export class DevDocLinkService {
   private readonly scope: DevDocScope;
+  private readonly events: RealtimeBus;
 
-  constructor(@Inject(DevDocScope) scope: DevDocScope) {
+  constructor(
+    @Inject(DevDocScope) scope: DevDocScope,
+    @Inject(RealtimeBus) events: RealtimeBus,
+  ) {
     this.scope = scope;
+    this.events = events;
   }
 
   /** 이 문서를 링크한 문서들. 두 버전(사람용 · AI용)의 링크를 문서 하나로 합친다 */
@@ -147,11 +157,8 @@ export class DevDocLinkService {
     params: DevDocParam,
     input: AddDevDocExternalLinkInput,
   ): Promise<DevDocExternalLink> {
-    const { actor, project, tenant } = await this.scope.resolve(
-      userId,
-      params,
-      'document.edit',
-    );
+    const context = await this.scope.resolve(userId, params, 'document.edit');
+    const { actor, project, tenant } = context;
     const doc = await this.findDoc(tenant, project.id, params.devDocId);
     const parsed = parseGitHubLink(input.url)!;
     const registered = await tenant.projectRepository.findFirst({
@@ -175,6 +182,7 @@ export class DevDocLinkService {
       },
       select: EXTERNAL_SELECT,
     });
+    this.publish(context, doc.id);
     return toExternalLink(row, doc);
   }
 
@@ -182,11 +190,8 @@ export class DevDocLinkService {
     userId: string,
     params: DevDocExternalLinkParam,
   ): Promise<void> {
-    const { project, tenant } = await this.scope.resolve(
-      userId,
-      params,
-      'document.edit',
-    );
+    const context = await this.scope.resolve(userId, params, 'document.edit');
+    const { project, tenant } = context;
     const doc = await this.findDoc(tenant, project.id, params.devDocId);
     const { count } = await tenant.devDocExternalLink.deleteMany({
       where: { id: params.linkId, devDocId: doc.id },
@@ -194,6 +199,15 @@ export class DevDocLinkService {
     if (count === 0) {
       throw notFoundError(LINK_NOT_FOUND);
     }
+    this.publish(context, doc.id);
+  }
+
+  /** 외부 링크를 붙이거나 떼면 속성 변경과 같은 dev_doc SSE로 패널을 다시 읽게 한다(W11 결정 2) */
+  private publish({ actor, project }: DevDocContext, devDocId: string): void {
+    this.events.publish(
+      actor.workspaceId,
+      devDocChanged(project.id, devDocId, SseOp.enum.updated),
+    );
   }
 
   private async findDoc(

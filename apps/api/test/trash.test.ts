@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { TrashExpiry } from '@/modules/trash/trash-expiry.service.ts';
+import { TrashTargets } from '@/modules/trash/trash-targets.service.ts';
 import { TEST_KIND, TrashFixture } from './support/trash-fixture.ts';
 import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
@@ -52,9 +53,13 @@ describe('휴지통 이동 · 복원 (S-12)', () => {
   });
 
   it('등록되지 않은 종류는 404 trash.kind_unsupported', async () => {
+    // 개발 문서는 실제 대상, 이슈는 테스트 대상이 등록돼 있어 이 요청만 등록 전처럼 만든다
+    vi.spyOn(f.auth.app.get(TrashTargets), 'find').mockReturnValueOnce(
+      undefined,
+    );
     const res = await f.call('', f.member, {
       method: 'POST',
-      body: { kind: 'issue', targetId: randomUUID() },
+      body: { kind: TEST_KIND, targetId: randomUUID() },
     });
     expect(res.status).toBe(404);
     expect(await res.json()).toMatchObject({ code: 'trash.kind_unsupported' });

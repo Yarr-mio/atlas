@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  type DevDocHead,
   type DevDocParam,
   devDocBaseFileName,
   devDocDate,
@@ -8,9 +7,10 @@ import {
   isFixedDevDocKind,
   isReservedDevDocTitle,
   type RenameDevDocInput,
+  type RenameDevDocResult,
   SseOp,
 } from '@polaris/schema';
-import type { TenantClient } from '@/infra/prisma/index.ts';
+import { lockDevDoc, type TenantClient } from '@/infra/prisma/index.ts';
 import { devDocChanged, RealtimeBus } from '@/infra/realtime/index.ts';
 import {
   devDocNotFound,
@@ -22,13 +22,14 @@ import {
   uniqueDevDocFileName,
 } from '@/modules/dev-doc/dev-doc-file-name.ts';
 import { findDevDocHead } from '@/modules/dev-doc/dev-doc-head.ts';
-import { DevDocLinkRenameService } from '@/modules/dev-doc/dev-doc-link-rename.service.ts';
+import { DevDocPendingLinks } from '@/modules/dev-doc/dev-doc-pending-links.ts';
 import { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
 import { toIsoDate } from '@/modules/dev-doc/dev-doc-view.ts';
 
-type RenameTx = Pick<TenantClient, 'devDoc' | 'document'>;
+type RenameTx = Pick<TenantClient, 'devDoc' | 'document' | '$queryRaw'>;
 
 interface RenameTarget {
+  workspaceId: string;
   id: string;
   projectId: string;
   /** 파일명 날짜는 만든 날 그대로 둔다 */
@@ -36,31 +37,42 @@ interface RenameTarget {
   title: string;
 }
 
+/** 고칠 옛 이름: 남아 있던 것 + 방금까지의 파일명. 새 파일명과 같은 것은 고칠 필요가 없다 */
+function pendingNames(
+  current: { fileName: string; pendingLinkNames: string[] },
+  fileName: string,
+): string[] {
+  return [...new Set([...current.pendingLinkNames, current.fileName])].filter(
+    (name) => name !== fileName,
+  );
+}
+
 /**
  * 개발 문서 이름 바꾸기: 제목 · slug · 파일명(날짜는 그대로)과 본문 document 제목을 함께 바꾼다.
- * 고정 문서 4종은 거부한다(CM-1). 커밋 뒤 이 문서를 링크한 본문(두 버전)의 위키링크를 새 파일명으로 고친다(D-5)
+ * 고정 문서 4종은 거부한다(CM-1). 커밋 뒤 이 문서를 링크한 본문(두 버전)의 위키링크를 새 파일명으로 고친다(D-5).
+ * 링크 수정이 실패해도 이름은 바뀐 채 `linksRewritten: false`로 답하고, 같은 이름으로 다시 요청하면 남은 링크를 고친다
  */
 @Injectable()
 export class DevDocRenameService {
   private readonly scope: DevDocScope;
   private readonly events: RealtimeBus;
-  private readonly links: DevDocLinkRenameService;
+  private readonly pending: DevDocPendingLinks;
 
   constructor(
     @Inject(DevDocScope) scope: DevDocScope,
     @Inject(RealtimeBus) events: RealtimeBus,
-    @Inject(DevDocLinkRenameService) links: DevDocLinkRenameService,
+    @Inject(DevDocPendingLinks) pending: DevDocPendingLinks,
   ) {
     this.scope = scope;
     this.events = events;
-    this.links = links;
+    this.pending = pending;
   }
 
   async rename(
     userId: string,
     params: DevDocParam,
     input: RenameDevDocInput,
-  ): Promise<DevDocHead> {
+  ): Promise<RenameDevDocResult> {
     const { actor, project, tenant } = await this.scope.resolve(
       userId,
       params,
@@ -72,7 +84,6 @@ export class DevDocRenameService {
         id: true,
         kind: true,
         title: true,
-        fileName: true,
         date: true,
         createdAt: true,
       },
@@ -88,31 +99,37 @@ export class DevDocRenameService {
     }
     if (row.title !== input.title) {
       const target: RenameTarget = {
+        workspaceId: actor.workspaceId,
         id: row.id,
         projectId: project.id,
         date: row.date ? toIsoDate(row.date) : devDocDate(row.createdAt),
         title: input.title,
       };
-      const fileName = await retryOnFileNameRace(() =>
+      await retryOnFileNameRace(() =>
         tenant.$transaction((tx) => this.apply(tx, target)),
       );
       this.events.publish(
         actor.workspaceId,
         devDocChanged(project.id, row.id, SseOp.enum.updated),
       );
-      await this.links.rewrite({
-        workspaceId: actor.workspaceId,
-        projectId: project.id,
-        userId,
-        from: row.fileName,
-        to: fileName,
-      });
     }
-    return findDevDocHead(tenant, project.id, row.id);
+    const linksRewritten = await this.pending.flush({
+      workspaceId: actor.workspaceId,
+      projectId: project.id,
+      userId,
+      devDocId: row.id,
+    });
+    const head = await findDevDocHead(tenant, project.id, row.id);
+    return { ...head, linksRewritten };
   }
 
-  /** 새 파일명 */
-  private async apply(tx: RenameTx, target: RenameTarget): Promise<string> {
+  /** 새 파일명으로 바꾸고 옛 파일명을 고칠 링크 이름으로 남긴다(링크를 다 고치면 DevDocPendingLinks가 비운다) */
+  private async apply(tx: RenameTx, target: RenameTarget): Promise<void> {
+    await lockDevDoc(tx, target.workspaceId, target.id);
+    const current = await tx.devDoc.findUniqueOrThrow({
+      where: { id: target.id },
+      select: { fileName: true, pendingLinkNames: true },
+    });
     const fileName = await uniqueDevDocFileName(
       tx,
       target.projectId,
@@ -125,12 +142,12 @@ export class DevDocRenameService {
         title: target.title,
         slug: devDocTitleSlug(target.title),
         fileName,
+        pendingLinkNames: pendingNames(current, fileName),
       },
     });
     await tx.document.updateMany({
       where: { devDocId: target.id },
       data: { title: target.title },
     });
-    return fileName;
   }
 }
