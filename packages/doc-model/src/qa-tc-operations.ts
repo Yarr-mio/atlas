@@ -10,6 +10,11 @@ import {
   setQaTcNamedField,
   setQaTcRowField,
 } from './qa-tc-commands.ts';
+import {
+  convertQaTcColumnToEnv,
+  deleteQaTcRows,
+  moveQaTcRow,
+} from './qa-tc-env-commands.ts';
 
 type OperationOf<T extends QaTcOperation['type']> = Extract<
   QaTcOperation,
@@ -57,15 +62,15 @@ const handlers: Handlers = {
       origin,
     ),
   [QaTcOperationType.delete_row]: (doc, operation, origin) =>
-    deleteQaTcItem(
+    deleteQaTcRows(
       doc,
-      {
-        sheetId: operation.sheetId,
-        itemId: operation.rowId,
-        type: QaTcTargetKind.row,
-      },
+      { sheetId: operation.sheetId, rowIds: [operation.rowId] },
       origin,
     ),
+  [QaTcOperationType.move_row]: (doc, operation, origin) =>
+    moveQaTcRow(doc, operation, origin),
+  [QaTcOperationType.convert_column]: (doc, operation, origin) =>
+    convertQaTcColumnToEnv(doc, operation, origin),
   [QaTcOperationType.add_column]: (doc, operation, origin) =>
     addQaTcColumn(
       doc,
