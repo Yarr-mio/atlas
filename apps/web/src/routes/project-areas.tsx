@@ -14,7 +14,9 @@ import {
   DevDocsHome,
   DevDocsLayout,
   NewDevDocDialog,
+  opensAtCommon,
   parseDevDocSearch,
+  parseNewDevDocSearch,
 } from '@/features/dev-docs';
 import {
   ConnectionNotices,
@@ -125,6 +127,7 @@ export const devDocsIndexRoute = createRoute({
 
 function NewDevDocRoute() {
   const { ws, projectKey } = newDevDocRoute.useParams();
+  const search = newDevDocRoute.useSearch();
   const navigate = useNavigate();
   return (
     <>
@@ -133,6 +136,7 @@ function NewDevDocRoute() {
         ws={ws}
         projectKey={projectKey}
         open
+        common={opensAtCommon(search)}
         onClose={() => {
           void navigate({
             to: '/w/$ws/p/$projectKey/docs',
@@ -154,6 +158,7 @@ function NewDevDocRoute() {
 export const newDevDocRoute = createRoute({
   getParentRoute: () => devDocsRoute,
   path: 'new',
+  validateSearch: parseNewDevDocSearch,
   staticData: { crumb: '새 문서' },
   component: NewDevDocRoute,
 });

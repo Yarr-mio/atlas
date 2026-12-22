@@ -17,6 +17,8 @@ export {
   devDocLink,
   devDocsLink,
   newDevDocLink,
+  opensAtCommon,
+  parseNewDevDocSearch,
 } from '@/features/dev-docs/lib/links';
 export type { DevDocsParams } from '@/features/dev-docs/lib/links';
 export {

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { checkAgentsLength } from './repo-rules/agents-length.ts';
 import { checkAppliedMigrations } from './repo-rules/applied-migrations.ts';
 import { checkEnvFiles } from './repo-rules/env-files.ts';
@@ -7,18 +7,30 @@ import { checkGlobalDb, type SourceFile } from './repo-rules/global-db.ts';
 import {
   changedFiles,
   currentBranch,
+  mainDirNames,
   mergeBase,
   trackedFiles,
   untrackedFiles,
 } from './repo-rules/git.ts';
+import {
+  checkMigrationOrder,
+  MIGRATIONS_DIR,
+} from './repo-rules/migration-order.ts';
 import { checkRequiredTests } from './repo-rules/required-tests.ts';
 import type { Violation } from './repo-rules/types.ts';
 
+function migrationNames(): string[] {
+  return readdirSync(MIGRATIONS_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+}
+
 function diffRules(): Violation[] {
   const base = mergeBase();
-  if (base === null) {
+  const mainMigrations = mainDirNames(MIGRATIONS_DIR);
+  if (base === null || mainMigrations === null) {
     console.warn(
-      'check:repo: origin/main이 없어 변경 기준 규칙을 건너뛴다. git fetch origin main 뒤 다시 돌려라.',
+      'check:repo: origin/main이 없어 변경 기준 규칙(fix 브랜치 테스트 · 마이그레이션 수정 · 마이그레이션 이름 순서)을 건너뛴다. git fetch origin main 뒤 다시 돌려라.',
     );
     return [];
   }
@@ -29,6 +41,7 @@ function diffRules(): Violation[] {
       changed.map((f) => f.path),
     ),
     ...checkAppliedMigrations(changed),
+    ...checkMigrationOrder(mainMigrations, migrationNames(), new Date()),
   ];
 }
 

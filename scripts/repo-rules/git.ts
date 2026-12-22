@@ -45,3 +45,14 @@ export function changedFiles(base: string): ChangedFile[] {
   const added = untrackedFiles().map((path) => ({ status: 'A', path }));
   return [...tracked, ...added];
 }
+
+/** origin/main에 있는 폴더(dir 바로 아래) 이름. origin/main이 없으면 null */
+export function mainDirNames(dir: string): string[] | null {
+  try {
+    return lines(
+      git(['ls-tree', '-d', '--name-only', BASE_REF, '--', `${dir}/`]),
+    ).map((path) => path.slice(dir.length + 1));
+  } catch {
+    return null;
+  }
+}

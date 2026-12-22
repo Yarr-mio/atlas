@@ -15,11 +15,11 @@ import { startTestDatabase, type TestDatabase } from './test-database.ts';
 import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
 
 const KEY = 'TRASH';
-export const TEST_KIND = 'dev_document';
+export const TEST_KIND = 'issue';
 
 /**
- * 테스트 전용 대상: 개발 문서(W11)가 아직 없어 기획 문서 행을 개발 문서처럼 쓴다.
- * W11의 실제 대상도 같은 document-tree 함수로 구현한다
+ * 테스트 전용 대상: 이슈(W13)가 아직 휴지통에 등록되지 않아 기획 문서 행을 이슈 자리에 쓴다.
+ * 개발 문서는 실제 대상(DevDocTrashTarget)이 등록돼 있다
  */
 const testTarget: TrashTarget = {
   kind: TEST_KIND,
