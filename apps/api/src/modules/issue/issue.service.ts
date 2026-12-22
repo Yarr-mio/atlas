@@ -28,6 +28,9 @@ type IssueTx = Pick<
   'project' | 'issue' | 'issueAssignee' | 'issueLabel'
 >;
 
+type WriteTx = IssueTx & Pick<TenantClient, '$queryRaw'>;
+type IssueRow = Awaited<ReturnType<typeof findIssueRow>>;
+
 interface Relations {
   workspaceId: string;
   issueId: string;
@@ -89,13 +92,6 @@ export class IssueService {
     const { actor, project, tenant } = context;
     await assertAssignees(tenant, input.assigneeIds);
     await assertLabels(tenant, project.id, input.labelIds);
-    const parentId =
-      input.parentNumber == null
-        ? null
-        : await resolveParent(tenant, {
-            projectId: project.id,
-            parentNumber: input.parentNumber,
-          });
     const number = await tenant.$transaction(async (tx) => {
       const [numbered] = await tx.project.updateManyAndReturn({
         where: { id: project.id, deletedAt: null },
@@ -104,6 +100,14 @@ export class IssueService {
       if (!numbered) {
         throw notFoundError(PROJECT_NOT_FOUND);
       }
+      const parentId =
+        input.parentNumber == null
+          ? null
+          : await resolveParent(tx, {
+              workspaceId: actor.workspaceId,
+              projectId: project.id,
+              parentNumber: input.parentNumber,
+            });
       const created = await tx.issue.create({
         data: {
           workspaceId: actor.workspaceId,
@@ -150,47 +154,18 @@ export class IssueService {
     input: UpdateIssueInput,
   ): Promise<IssueDetail> {
     const context = await this.scope.resolve(userId, params, 'issue.edit');
-    const { actor, project, tenant } = context;
+    const { project, tenant } = context;
     const row = await findIssueRow(tenant, project.id, params.number);
     if (row.version !== input.version) {
       throw versionConflict(
         await findIssueDetail(tenant, project.id, params.number),
       );
     }
-    const parentId = await this.checkUpdate(tenant, project.id, row.id, input);
-    const statusChanged =
-      input.status !== undefined && input.status !== row.status;
-    const updated = await tenant.$transaction(async (tx) => {
-      const { count } = await tx.issue.updateMany({
-        where: { id: row.id, version: input.version, deletedAt: null },
-        data: {
-          title: input.title,
-          bodyMd: input.bodyMd,
-          status: input.status,
-          priority: input.priority,
-          blocked: input.blocked,
-          blockedReason: input.blocked === false ? null : input.blockedReason,
-          parentId,
-          version: { increment: 1 },
-          ...(statusChanged && input.status !== undefined
-            ? {
-                statusChangedAt: new Date(),
-                rank: await lastRankIn(tx, project.id, input.status, row.id),
-              }
-            : {}),
-        },
-      });
-      if (count === 0) {
-        return false;
-      }
-      await replaceRelations(tx, {
-        workspaceId: actor.workspaceId,
-        issueId: row.id,
-        assigneeIds: input.assigneeIds,
-        labelIds: input.labelIds,
-      });
-      return true;
-    });
+    await assertAssignees(tenant, input.assigneeIds ?? []);
+    await assertLabels(tenant, project.id, input.labelIds ?? []);
+    const updated = await tenant.$transaction((tx) =>
+      this.write(tx, context, row, input),
+    );
     const detail = await findIssueDetail(tenant, project.id, params.number);
     if (!updated) {
       throw versionConflict(detail);
@@ -199,22 +174,53 @@ export class IssueService {
     return detail;
   }
 
-  /** 담당 · 라벨 · 상위를 확인하고 바꿀 parentId(안 바꾸면 undefined)를 돌려준다 */
-  private async checkUpdate(
-    tenant: TenantClient,
-    projectId: string,
-    issueId: string,
+  /** 트랜잭션 안의 고치기. version이 그새 바뀌었으면 false */
+  private async write(
+    tx: WriteTx,
+    { actor, project }: IssueContext,
+    row: IssueRow,
     input: UpdateIssueInput,
-  ): Promise<string | null | undefined> {
-    await assertAssignees(tenant, input.assigneeIds ?? []);
-    await assertLabels(tenant, projectId, input.labelIds ?? []);
-    return input.parentNumber == null
-      ? input.parentNumber
-      : resolveParent(tenant, {
-          projectId,
-          parentNumber: input.parentNumber,
-          issueId,
-        });
+  ): Promise<boolean> {
+    const parentId =
+      input.parentNumber == null
+        ? input.parentNumber
+        : await resolveParent(tx, {
+            workspaceId: actor.workspaceId,
+            projectId: project.id,
+            parentNumber: input.parentNumber,
+            issueId: row.id,
+          });
+    const statusChanged =
+      input.status !== undefined && input.status !== row.status;
+    const { count } = await tx.issue.updateMany({
+      where: { id: row.id, version: input.version, deletedAt: null },
+      data: {
+        title: input.title,
+        bodyMd: input.bodyMd,
+        status: input.status,
+        priority: input.priority,
+        blocked: input.blocked,
+        blockedReason: input.blocked === false ? null : input.blockedReason,
+        parentId,
+        version: { increment: 1 },
+        ...(statusChanged && input.status !== undefined
+          ? {
+              statusChangedAt: new Date(),
+              rank: await lastRankIn(tx, project.id, input.status, row.id),
+            }
+          : {}),
+      },
+    });
+    if (count === 0) {
+      return false;
+    }
+    await replaceRelations(tx, {
+      workspaceId: actor.workspaceId,
+      issueId: row.id,
+      assigneeIds: input.assigneeIds,
+      labelIds: input.labelIds,
+    });
+    return true;
   }
 
   private publish({ actor, project }: IssueContext, id: string, op: SseOp) {

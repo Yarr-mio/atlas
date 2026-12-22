@@ -42,6 +42,20 @@ function since(ms: number, now: Date): Date {
   return new Date(now.getTime() - ms);
 }
 
+/** blocked · 상위 번호 · 상위 없음 필터 */
+function treeWhere(
+  query: IssueListQuery,
+  projectId: string,
+): Prisma.IssueWhereInput {
+  return {
+    ...(query.blocked === undefined ? {} : { blocked: query.blocked }),
+    ...(query.parent === undefined
+      ? {}
+      : { parent: { number: query.parent, projectId } }),
+    ...(query.topLevel ? { parentId: null } : {}),
+  };
+}
+
 function listWhere(
   query: IssueListQuery,
   userId: string,
@@ -67,10 +81,7 @@ function listWhere(
     ...(query.label
       ? { labels: { some: { labelId: { in: query.label } } } }
       : {}),
-    ...(query.blocked === undefined ? {} : { blocked: query.blocked }),
-    ...(query.parent === undefined
-      ? {}
-      : { parent: { number: query.parent, projectId } }),
+    ...treeWhere(query, projectId),
     ...(query.q
       ? {
           OR: [

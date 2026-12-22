@@ -1,5 +1,6 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { issueKey, TrashKind } from '@polaris/schema';
+import { lockIssues } from '@/infra/prisma/index.ts';
 import type {
   TrashClient,
   TrashTarget,
@@ -11,7 +12,7 @@ const LABEL_SEPARATOR = ' ';
 
 /**
  * 이슈 휴지통 대상(저장 S-12, 개발 문서와 같은 방식). 휴지통 이슈는 목록 · 보드 · 상세에서 빠지고,
- * 그 하위 이슈는 상위 연결만 끊긴 것처럼 보이다가 되살리면 다시 이어진다(parent_id는 그대로 둔다)
+ * 그 하위 이슈는 상위 연결만 끊긴 것처럼 보이다가 상위를 되살리면 다시 이어진다(parent_id는 그대로 둔다)
  */
 @Injectable()
 export class IssueTrashTarget implements TrashTarget, OnModuleInit {
@@ -47,13 +48,33 @@ export class IssueTrashTarget implements TrashTarget, OnModuleInit {
     );
   }
 
+  /**
+   * 되살린다. 휴지통에 있는 동안 상위가 다른 이슈의 하위가 됐으면 상위 연결을 끊고 되살린다
+   * (하위의 하위 금지, #307 리뷰). 상위 행을 잠가 상위를 고치는 쓰기와 차례로 선다
+   */
   async restore(
     tx: TrashClient,
     { projectId, targetId }: TrashTargetRef,
   ): Promise<void> {
-    await tx.issue.updateMany({
+    const row = await tx.issue.findFirst({
       where: { id: targetId, projectId, deletedAt: { not: null } },
-      data: { deletedAt: null },
+      select: { workspaceId: true, parentId: true },
+    });
+    if (!row) {
+      return;
+    }
+    let parentId = row.parentId;
+    if (parentId !== null) {
+      await lockIssues(tx, row.workspaceId, [targetId, parentId]);
+      const parent = await tx.issue.findFirst({
+        where: { id: parentId },
+        select: { parentId: true },
+      });
+      parentId = parent?.parentId === null ? parentId : null;
+    }
+    await tx.issue.update({
+      where: { id: targetId },
+      data: { deletedAt: null, parentId },
     });
   }
 
