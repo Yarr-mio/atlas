@@ -142,8 +142,6 @@ export function toTreeDocs(rows: readonly TreeDocRow[]): DevDocTreeDoc[] {
               fileName: row.fileName,
               category: row.category,
               status: readFreeProperties(row.id, row.properties).status,
-              hasHuman: documentOf(row.documents, 'human') !== null,
-              hasAgent: documentOf(row.documents, 'agent') !== null,
             },
           ],
     )

@@ -43,6 +43,9 @@ describe('트리 필터 기억(D-8)', () => {
       repositoryIds: [],
       showArchived: true,
       collapsedBranchIds: [crypto.randomUUID()],
+      collapsedCategories: [
+        { branchId: crypto.randomUUID(), category: 'work_log' },
+      ],
     };
     const saved = await callProject(f, url, f.member.cookie, {
       method: 'PUT',

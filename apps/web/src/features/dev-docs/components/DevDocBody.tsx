@@ -17,7 +17,7 @@ export interface DevDocBodyProps {
   body: BodyVariantState;
 }
 
-/** 문서 본문: 고른 버전의 Markdown 편집기(이 파일은 지연 로딩 묶음에만 들어간다). 버전 탭은 머리에 있다(D1) */
+/** 문서 본문: 회색 바탕 위 흰 카드(D01) 안에 고른 버전의 Markdown 편집기(이 파일은 지연 로딩 묶음에만 들어간다). 버전 탭은 머리에 있다(D1) */
 export function DevDocBody({
   ws,
   projectKey,
@@ -32,24 +32,26 @@ export function DevDocBody({
   return (
     <section
       aria-label="본문"
-      className="flex min-h-0 flex-1 flex-col gap-4 px-8 py-6"
+      className="flex min-h-0 flex-1 flex-col bg-surface-subtle px-6 py-6"
     >
-      {documentId ? (
-        <DevDocVersion
-          key={documentId}
-          documentId={documentId}
-          variant={variant}
-          category={head.category}
-          wikilinks={wikilinks}
-          heading={search.heading}
-          onHeadingMissing={body.onHeadingMissing}
-          comments={comments}
-        />
-      ) : (
-        <p className="text-body-sm text-text-tertiary">
-          {MISSING_VARIANT_COPY[variant]}
-        </p>
-      )}
+      <div className="flex flex-col gap-4 rounded-card border border-border-subtle bg-surface px-8 py-6">
+        {documentId ? (
+          <DevDocVersion
+            key={documentId}
+            documentId={documentId}
+            variant={variant}
+            category={head.category}
+            wikilinks={wikilinks}
+            heading={search.heading}
+            onHeadingMissing={body.onHeadingMissing}
+            comments={comments}
+          />
+        ) : (
+          <p className="text-body-sm text-text-tertiary">
+            {MISSING_VARIANT_COPY[variant]}
+          </p>
+        )}
+      </div>
     </section>
   );
 }

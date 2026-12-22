@@ -26,6 +26,11 @@ import {
 import { NO_REPOSITORY_LABEL } from '@/features/dev-docs/lib/path';
 import { devDocTreeView } from '@/features/dev-docs/lib/tree';
 import {
+  openDocPlace,
+  treeExpansion,
+  withCategoryToggled,
+} from '@/features/dev-docs/lib/tree-expansion';
+import {
   TREE_ACTION_CLASS as ACTION_CLASS,
   TREE_HEAD_CLASS as HEAD_CLASS,
 } from '@/features/dev-docs/lib/tree-classes';
@@ -33,33 +38,23 @@ import { IconButton } from '@/ui';
 
 const NEW_BRANCH_LABEL = '새 브랜치 폴더';
 
-/** 지금 주소의 개발 문서가 든 폴더 */
-function useOpenBranchId(tree: DevDocTree | undefined): string | null {
-  const { devDocId } = useParams({ strict: false });
-  if (!tree || devDocId === undefined) {
-    return null;
-  }
-  return (
-    tree.branches.find(({ docs }) => docs.some(({ id }) => id === devDocId))
-      ?.id ?? null
-  );
-}
-
-/** 접은 폴더는 사용자 설정(트리 필터와 같은 행)에 기억한다. 열린 문서의 폴더는 늘 펼친다 */
-function folderExpansion(
+/** 트리 접기: 지금 주소의 문서 자리는 늘 펼치고, 바꾸면 사용자 설정에 기억한다 */
+function useTreeExpansion(
+  tree: DevDocTree | undefined,
   filter: DevDocFilter,
-  openBranchId: string | null,
   setFilter: (next: DevDocFilter) => void,
 ): FolderExpansion {
-  const isExpanded = (branchId: string) =>
-    branchId === openBranchId || !filter.collapsedBranchIds.includes(branchId);
+  const { devDocId } = useParams({ strict: false });
+  const open = tree ? openDocPlace(tree, devDocId) : null;
   return {
-    isExpanded,
-    toggle: (branchId) =>
+    ...treeExpansion(filter, open),
+    toggleFolder: (branchId) =>
       setFilter({
         ...filter,
         collapsedBranchIds: toggled(filter.collapsedBranchIds, branchId),
       }),
+    toggleCategory: (branchId, category) =>
+      setFilter(withCategoryToggled(filter, branchId, category)),
   };
 }
 
@@ -87,7 +82,7 @@ export function DevDocsSidebar(params: DevDocsParams) {
   const [creatingBranch, setCreatingBranch] = useState(false);
   const { filter, setFilter } = useDevDocFilter(params.ws, params.projectKey);
   const meId = useMyUserId();
-  const expansion = folderExpansion(filter, useOpenBranchId(tree), setFilter);
+  const expansion = useTreeExpansion(tree, filter, setFilter);
   const view = tree
     ? devDocTreeView(filterDevDocTree(tree, { filter, meId }), filter)
     : undefined;
