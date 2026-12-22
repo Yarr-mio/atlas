@@ -1,61 +1,43 @@
-import { type DevDocHead } from '@polaris/schema';
-import { FolderGit2 } from 'lucide-react';
+import { type DevDocHead, isFixedDevDocKind } from '@polaris/schema';
+import { FileText } from 'lucide-react';
 import type { ReactNode } from 'react';
-import {
-  devDocPathSegments,
-  NO_REPOSITORY_LABEL,
-} from '@/features/dev-docs/lib/path';
+import { DevDocMenu } from '@/features/dev-docs/manage';
+import type { DevDocTarget } from '@/features/dev-docs/manage/hooks/use-rename-dev-doc';
+import { DevDocStatusChip } from '@/features/dev-docs/properties';
+import { cx } from '@/ui';
 
 export interface DevDocHeaderProps {
   head: DevDocHead;
-  /** 레포가 2개 이상이면 경로 앞에 별칭을 붙인다(D-2 · Q8) */
-  split: boolean;
-  /** 오른쪽 위 버튼 자리(내보내기 등) */
-  actions?: ReactNode;
+  target: DevDocTarget;
+  /** 제목 아래 밑줄 탭(사람용 · AI용). 고정 · 공통 자유 문서는 없다 */
+  tabs?: ReactNode;
 }
 
-/** 레포 줄: 레포 · 브랜치. 공통 문서는 레포 · 브랜치에 속하지 않아 그리지 않는다 */
-function RepositoryLine({
-  head,
-  branch,
-}: {
-  head: DevDocHead;
-  branch: NonNullable<DevDocHead['branch']>;
-}) {
+/**
+ * 문서 머리(D01 · D1): 문서 아이콘 · 파일명 · 상태 칩 · `⋯` 메뉴, 그 아래 사람용 · AI용 밑줄 탭.
+ * 경로는 상단 바(D2), 레포 · 브랜치는 속성 패널에 있다. 고정 문서는 메뉴가 없다(W11 결정 4)
+ */
+export function DevDocHeader({ head, target, tabs }: DevDocHeaderProps) {
   return (
-    <p
-      aria-label="레포"
-      className="flex items-center gap-1.5 text-body-sm text-text-secondary [&_svg]:size-4 [&_svg]:text-icon"
-    >
-      <FolderGit2 aria-hidden />
-      {head.repository ? (
-        <>
-          <span className="font-medium text-text">{head.repository.alias}</span>
-          <span>{head.repository.fullName}</span>
-        </>
-      ) : (
-        <span>{NO_REPOSITORY_LABEL}</span>
+    <header
+      className={cx(
+        'flex flex-col gap-3 border-b border-border-subtle bg-surface px-8 pt-6',
+        !tabs && 'pb-5',
       )}
-      <span aria-hidden>·</span>
-      <span>{branch.name}</span>
-    </p>
-  );
-}
-
-/** 문서 머리: 경로 줄 · 파일명 · 레포 줄(D01 DevDocHeader, 공통 문서는 `Tab=공통 문서`라 레포 줄 없음). 속성 패널 · 사람용/AI용 탭은 뒤 작업 */
-export function DevDocHeader({ head, split, actions }: DevDocHeaderProps) {
-  return (
-    <header className="flex flex-col gap-1 border-b border-border-subtle bg-surface px-8 pt-6 pb-4">
-      <p aria-label="문서 경로" className="text-caption text-text-tertiary">
-        {devDocPathSegments(head, split).join(' / ')}
-      </p>
-      <div className="flex items-start gap-3">
-        <h1 className="flex-1 text-h1 font-semibold break-all text-text">
+    >
+      <div className="flex items-center gap-3">
+        <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-control bg-accent-subtle text-icon-accent [&_svg]:size-5">
+          <FileText aria-hidden />
+        </span>
+        <h1 className="min-w-0 flex-1 text-h1 font-semibold break-all text-text">
           {head.fileName}
         </h1>
-        {actions}
+        <DevDocStatusChip {...target} />
+        {!isFixedDevDocKind(head.kind) && (
+          <DevDocMenu target={target} head={head} />
+        )}
       </div>
-      {head.branch && <RepositoryLine head={head} branch={head.branch} />}
+      {tabs}
     </header>
   );
 }

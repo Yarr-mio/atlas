@@ -137,11 +137,19 @@ function Backlinks({ target }: { target: DocTarget }) {
   );
 }
 
-/** 속성 패널 아래: PR · 이슈 · 백링크 */
+/** 속성 탭 아래: PR · 이슈(연결 절) */
 export function DevDocLinkSections(target: DocTarget) {
   return (
     <div className="flex flex-col gap-5 border-t border-border-subtle px-4 py-4">
       <ExternalLinks target={target} />
+    </div>
+  );
+}
+
+/** 백링크 탭(D01 · D4): 이 문서를 링크한 문서 */
+export function DevDocBacklinks(target: DocTarget) {
+  return (
+    <div className="px-4 py-4">
       <Backlinks target={target} />
     </div>
   );

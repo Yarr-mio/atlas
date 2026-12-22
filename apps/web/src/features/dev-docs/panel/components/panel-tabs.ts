@@ -1,6 +1,7 @@
 import { type DevDocHead, isFixedDevDocKind } from '@polaris/schema';
 import type { ComponentType } from 'react';
 import { DevDocHistoryTab } from '@/features/dev-docs/history';
+import { BacklinksTab } from '@/features/dev-docs/panel/components/BacklinksTab';
 import { CommentsTab } from '@/features/dev-docs/panel/components/CommentsTab';
 import { PropertiesTab } from '@/features/dev-docs/panel/components/PropertiesTab';
 import { DevDocPanelTabId } from '@/features/dev-docs/panel/hooks/dev-doc-panel';
@@ -36,6 +37,7 @@ export const DEFAULT_PANEL_TAB: DevDocPanelTab = {
  */
 export const DEV_DOC_PANEL_TABS: readonly DevDocPanelTab[] = [
   DEFAULT_PANEL_TAB,
+  { id: DevDocPanelTabId.Backlinks, label: '백링크', Content: BacklinksTab },
   {
     id: DevDocPanelTabId.Comments,
     label: '댓글',

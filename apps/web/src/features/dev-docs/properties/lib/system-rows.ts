@@ -19,15 +19,27 @@ export interface SystemRow {
   value: string;
 }
 
-/** 경로에서 나오는 시스템 속성(수정 불가, D-3). 브랜치 폴더 문서는 레포 · 브랜치 · 카테고리 · 날짜, 공통 문서는 종류 · 날짜 */
-export function systemRows(properties: DevDocProperties): SystemRow[] {
+/**
+ * 경로에서 나오는 시스템 속성(수정 불가, D-3). 맨 앞은 프로젝트(D01 · D4),
+ * 브랜치 폴더 문서는 레포 · 브랜치 · 카테고리 · 날짜, 공통 문서는 종류 · 날짜
+ */
+export function systemRows(
+  properties: DevDocProperties,
+  projectKey: string,
+): SystemRow[] {
+  const project = { label: '프로젝트', value: projectKey };
   const date = properties.date
     ? [{ label: '날짜', value: properties.date }]
     : [];
   if (properties.branch === null || properties.category === null) {
-    return [{ label: '종류', value: KIND_LABEL[properties.kind] }, ...date];
+    return [
+      project,
+      { label: '종류', value: KIND_LABEL[properties.kind] },
+      ...date,
+    ];
   }
   return [
+    project,
     {
       label: '레포',
       value: properties.repository

@@ -135,7 +135,7 @@ function PanelBody({
   return (
     <div className="flex flex-col gap-5 px-4 py-4">
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-body-sm">
-        {systemRows(properties).map(({ label, value }) => (
+        {systemRows(properties, target.projectKey).map(({ label, value }) => (
           <div key={label} className="contents">
             <dt className="text-text-tertiary">{label}</dt>
             <dd className="min-w-0 truncate text-text" title={value}>
