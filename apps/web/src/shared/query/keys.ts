@@ -42,6 +42,9 @@ export const wsKeys = {
     [...wsKeys.issues(ws), projectKey, 'list', query] as const,
   issue: (ws: string, projectKey: string, number: number) =>
     [...wsKeys.issues(ws), projectKey, 'detail', number] as const,
+  /** 진행 기록 타임라인(W13-03) */
+  issueUpdates: (ws: string, projectKey: string, number: number) =>
+    [...wsKeys.issue(ws, projectKey, number), 'updates'] as const,
   labels: (ws: string, projectKey: string) =>
     [...wsKeys.issues(ws), projectKey, 'labels'] as const,
   /** 모든 기획 문서의 버전. 승인자가 바뀌면 `승인` 버튼 표시를 함께 다시 읽는다 */
