@@ -36,22 +36,29 @@ export function useBoardDrag(board: IssueBoard | undefined, move: Move) {
     return true;
   };
 
+  /** 끌기 끝: 놓아서 옮겼으면(서버 답 기다림) 옮긴 모양은 그대로 둔다 */
+  const finish = () => {
+    setDraggingId(null);
+    if (!pending.current) {
+      setFrozen(undefined);
+    }
+  };
+
   const handlers: BoardDragHandlers = {
     draggingId,
     start: (issueId) => {
       setFrozen(board);
       setDraggingId(issueId);
     },
-    end: () => {
-      setDraggingId(null);
-      if (!pending.current) {
-        setFrozen(undefined);
-      }
-    },
+    end: finish,
+    /**
+     * 놓기에서도 끌기를 끝낸다: 다른 열에 놓으면 원래 카드 요소가 빠져 dragend가 오지 않는다(#309 리뷰 막음)
+     */
     drop: (status, index) => {
       if (draggingId !== null) {
         apply(draggingId, status, index);
       }
+      finish();
     },
     moveTo: (issueId, status) => {
       const column = boardColumns(view).find((item) => item.status === status);

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import type { IssueSummary } from '@polaris/schema';
 import {
   fakeIssue,
@@ -17,6 +17,8 @@ import { useViewport } from '@/shared/testing/viewport';
 import { wsKeys } from '@/shared/query/keys';
 
 const DRAG_STEPS = 8;
+const DRAGGING_CLASS = 'opacity-40';
+const SETTLE_MS = 300;
 const TOP = { x: 40, y: 8 };
 
 let store: FakeIssues;
@@ -98,6 +100,32 @@ describe('이슈 보드(E01)', () => {
       afterNumber: null,
       beforeNumber: null,
     });
+  });
+
+  it('다른 열에 놓으면 끌기가 끝나고(흐림 풀림), 뒤이어 바깥에서 끌어온 글은 카드를 다시 옮기지 않는다', async () => {
+    const { screen } = await renderIssues(BOARD_PATH);
+    await expect.element(card(screen, B)).toBeVisible();
+    await userEvent.dragAndDrop(card(screen, B), column(screen, 'in_review'), {
+      steps: DRAG_STEPS,
+    });
+    await expect.poll(() => keysIn(screen, 'in_review')).toEqual(['ATLAS-2']);
+    await expect
+      .poll((): string => (card(screen, B).element() as HTMLElement).className)
+      .not.toContain(DRAGGING_CLASS);
+
+    const outside = document.createElement('p');
+    outside.draggable = true;
+    outside.textContent = '바깥 글';
+    document.body.append(outside);
+    await userEvent.dragAndDrop(
+      page.elementLocator(outside),
+      column(screen, 'done'),
+      { steps: DRAG_STEPS },
+    );
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    expect(moves()).toHaveLength(1);
+    expect(keysIn(screen, 'done')).toEqual([]);
+    outside.remove();
   });
 
   it('같은 열 안에서 끌어 순서를 바꾼다', async () => {

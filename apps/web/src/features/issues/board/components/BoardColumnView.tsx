@@ -6,7 +6,11 @@ import {
   IssueCard,
 } from '@/features/issues/board/components/IssueCard';
 import type { BoardColumn } from '@/features/issues/board/lib/board-move';
-import { dropIndex } from '@/features/issues/board/lib/drop-index';
+import {
+  BOARD_DRAG_TYPE,
+  dropIndex,
+  isBoardDrag,
+} from '@/features/issues/board/lib/drop-index';
 import { ISSUE_STATUS_TONE } from '@/features/issues/lib/status';
 import { Badge, IconButton } from '@/ui';
 
@@ -58,6 +62,17 @@ function ColumnHead({
   );
 }
 
+/** 이 보드의 끌기로 표시하고(카드 id) 끌기 상태를 시작한다 */
+function startDrag(
+  event: DragEvent<HTMLElement>,
+  issueId: string,
+  drag: BoardDragHandlers,
+) {
+  event.dataTransfer.effectAllowed = 'move';
+  event.dataTransfer.setData(BOARD_DRAG_TYPE, issueId);
+  drag.start(issueId);
+}
+
 /** 보드 열(E01): 머리(상태 점 · 이름 · 개수 · ＋) + 카드. 카드를 끌어 놓을 수 있다 */
 export function BoardColumnView({
   column,
@@ -67,11 +82,14 @@ export function BoardColumnView({
 }: BoardColumnViewProps) {
   const { status, items } = column;
   const over = (event: DragEvent<HTMLElement>) => {
-    if (drag.draggingId !== null) {
+    if (drag.draggingId !== null && isBoardDrag(event.dataTransfer)) {
       event.preventDefault();
     }
   };
   const drop = (event: DragEvent<HTMLUListElement>) => {
+    if (!isBoardDrag(event.dataTransfer)) {
+      return;
+    }
     event.preventDefault();
     drag.drop(
       status,
@@ -105,11 +123,7 @@ export function BoardColumnView({
             issue={issue}
             now={now}
             dragging={drag.draggingId === issue.id}
-            onDragStart={(event) => {
-              event.dataTransfer.effectAllowed = 'move';
-              event.dataTransfer.setData('text/plain', issue.id);
-              drag.start(issue.id);
-            }}
+            onDragStart={(event) => startDrag(event, issue.id, drag)}
             onDragEnd={drag.end}
             onMoveTo={(next) => drag.moveTo(issue.id, next)}
           />
