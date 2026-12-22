@@ -14,23 +14,13 @@ import {
 import { Badge, cx, Popover } from '@/ui';
 import { Checkbox, Radio } from '@/ui/Choice';
 import type { PopoverTriggerProps } from '@/ui/Popover';
-import { FOCUS_RING } from '@/ui/focus';
+import { FILTER_SECTION_CLASS, filterChipClass } from '@/ui/filter-chip';
 
 const POPOVER_LABEL = '트리 필터';
-const SECTION_CLASS =
-  'px-2 pt-2 pb-1 text-caption font-medium text-text-tertiary';
 /** 팝오버는 누른 칩이 아니라 칩 줄 왼쪽 아래에 연다(D04) */
 const ROW_ANCHOR = '[anchor-name:--dev-doc-filter-row]';
 const POPOVER_AT_ROW =
   '[position-anchor:--dev-doc-filter-row] [position-area:block-end_span-inline-end]';
-const CHIP_CLASS = cx(
-  FOCUS_RING,
-  'inline-flex h-6 items-center gap-0.5 rounded-full border px-2 text-caption [&_svg]:size-3',
-);
-const CHIP_ACTIVE =
-  'border-border-accent bg-accent-subtle font-medium text-text-accent';
-const CHIP_IDLE =
-  'border-border-subtle text-text-secondary hover:bg-surface-hover';
 
 function Chip({
   trigger,
@@ -42,11 +32,7 @@ function Chip({
   children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      {...trigger}
-      className={cx(CHIP_CLASS, active ? CHIP_ACTIVE : CHIP_IDLE)}
-    >
+    <button type="button" {...trigger} className={filterChipClass(active)}>
       {children}
       <ChevronDown aria-hidden />
     </button>
@@ -63,7 +49,7 @@ function ScopeOptions({
   const name = useId();
   return (
     <fieldset>
-      <legend className={SECTION_CLASS}>담당</legend>
+      <legend className={FILTER_SECTION_CLASS}>담당</legend>
       {[
         { value: true, label: '내 담당' },
         { value: false, label: '전체' },
@@ -92,7 +78,7 @@ function FilterOptions({ filter, set, repositories }: FilterOptionsProps) {
     <div className="flex w-56 flex-col">
       <ScopeOptions mine={filter.mine} onChange={(mine) => set({ mine })} />
       <fieldset>
-        <legend className={SECTION_CLASS}>문서 상태</legend>
+        <legend className={FILTER_SECTION_CLASS}>문서 상태</legend>
         {DevDocStatus.options.map((status) => (
           <Checkbox
             key={status}
@@ -107,7 +93,7 @@ function FilterOptions({ filter, set, repositories }: FilterOptionsProps) {
       </fieldset>
       {showsRepositorySplit(repositories.length) && (
         <fieldset>
-          <legend className={SECTION_CLASS}>레포</legend>
+          <legend className={FILTER_SECTION_CLASS}>레포</legend>
           {repositories.map(({ id, alias, fullName }) => (
             <Checkbox
               key={id}
@@ -122,7 +108,7 @@ function FilterOptions({ filter, set, repositories }: FilterOptionsProps) {
         </fieldset>
       )}
       <fieldset className="mt-1 border-t border-border-subtle">
-        <legend className={SECTION_CLASS}>브랜치 폴더</legend>
+        <legend className={FILTER_SECTION_CLASS}>브랜치 폴더</legend>
         <Checkbox
           checked={filter.showArchived}
           onChange={() => set({ showArchived: !filter.showArchived })}

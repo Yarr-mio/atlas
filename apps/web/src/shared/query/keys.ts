@@ -42,6 +42,8 @@ export const wsKeys = {
     [...wsKeys.issues(ws), projectKey, 'list', query] as const,
   issue: (ws: string, projectKey: string, number: number) =>
     [...wsKeys.issues(ws), projectKey, 'detail', number] as const,
+  issueBoard: (ws: string, projectKey: string, query: string) =>
+    [...wsKeys.issues(ws), projectKey, 'board', query] as const,
   labels: (ws: string, projectKey: string) =>
     [...wsKeys.issues(ws), projectKey, 'labels'] as const,
   /** 이슈 상세 타임라인(댓글 · 진행 기록) */

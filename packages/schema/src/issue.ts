@@ -1,16 +1,15 @@
 import { z } from 'zod';
 import { PageQuery, pageOf } from './pagination.ts';
-import { PROJECT_KEY_PATTERN, ProjectParam } from './project.ts';
+import {
+  ISSUE_ASSIGNEE_ME,
+  ISSUE_NUMBER_MAX,
+  ISSUE_SORT_VALUES,
+  ISSUE_STATUS_VALUES,
+} from './issue-key.ts';
+import { ProjectParam } from './project.ts';
 
 /** 이슈 상태(I-3). 고정 6단계, 보드 열 순서와 같다. blocked는 상태와 별개 표시 */
-export const IssueStatus = z.enum([
-  'backlog',
-  'todo',
-  'in_progress',
-  'in_review',
-  'done',
-  'canceled',
-]);
+export const IssueStatus = z.enum(ISSUE_STATUS_VALUES);
 export type IssueStatus = z.infer<typeof IssueStatus>;
 
 /** 우선순위(H01). 화면 문구는 ISSUE_PRIORITY_LABEL */
@@ -54,34 +53,11 @@ export const ISSUE_BODY_MAX = 50_000;
 export const ISSUE_BLOCKED_REASON_MAX = 500;
 export const LABEL_NAME_MAX = 40;
 
-const KEY_SEPARATOR = '-';
-const ISSUE_KEY_PATTERN = new RegExp(
-  `^(?<projectKey>${PROJECT_KEY_PATTERN.source.slice(1, -1)})${KEY_SEPARATOR}(?<number>[1-9][0-9]*)$`,
-);
-
-/** 화면 · 주소 표기 `ATLAS-21`(I-6) */
-export function issueKey(projectKey: string, number: number): string {
-  return `${projectKey}${KEY_SEPARATOR}${number}`;
-}
-
-export interface ParsedIssueKey {
-  projectKey: string;
-  number: number;
-}
-
-/** `ATLAS-21` → { projectKey, number }. 형식이 틀리면 null */
-export function parseIssueKey(key: string): ParsedIssueKey | null {
-  const groups = ISSUE_KEY_PATTERN.exec(key.trim())?.groups;
-  if (!groups) {
-    return null;
-  }
-  const number = Number(groups['number']);
-  return Number.isSafeInteger(number)
-    ? { projectKey: groups['projectKey'] ?? '', number }
-    : null;
-}
-
-export const IssueNumber = z.coerce.number().int().positive();
+export const IssueNumber = z.coerce
+  .number()
+  .int()
+  .positive()
+  .max(ISSUE_NUMBER_MAX);
 
 /** 이슈 하나는 번호로 가리킨다: `/issues/:number` */
 export const IssueParam = ProjectParam.extend({ number: IssueNumber });
@@ -180,10 +156,8 @@ export const IssueDetail = IssueSummary.extend({
 export type IssueDetail = z.infer<typeof IssueDetail>;
 
 /** 목록 정렬(보드는 rank 고정) */
-export const IssueSort = z.enum(['updated', 'created', 'priority', 'number']);
+export const IssueSort = z.enum(ISSUE_SORT_VALUES);
 export type IssueSort = z.infer<typeof IssueSort>;
-
-export const ISSUE_ASSIGNEE_ME = 'me';
 
 /** 쉼표로 여러 값을 받는 쿼리 칸 */
 const csvOf = <T extends z.ZodType<unknown, string>>(item: T) =>
@@ -197,14 +171,24 @@ const QueryFlag = z
   .enum([FLAG_TRUE, 'false'])
   .transform((value) => value === FLAG_TRUE);
 
-/** `GET /issues`: 필터 · 정렬 · 커서. status · label은 쉼표로 여러 개 */
-export const IssueListQuery = PageQuery.extend({
+/** 목록 · 보드가 같이 쓰는 필터(G06). status · label · branch · repo는 쉼표로 여러 개 */
+export const IssueFilterQuery = z.object({
   status: csvOf(IssueStatus).optional(),
   /** `me` 또는 user id */
   assignee: z.union([z.literal(ISSUE_ASSIGNEE_ME), z.uuid()]).optional(),
   label: csvOf(z.uuid()).optional(),
+  /** 브랜치 폴더(dev_branch) id: issue_branch로 이은 이슈 */
+  branch: csvOf(z.uuid()).optional(),
+  /** 레포 id: 그 레포 폴더에 이은 이슈 */
+  repo: csvOf(z.uuid()).optional(),
   blocked: QueryFlag.optional(),
   stale: QueryFlag.optional(),
+});
+export type IssueFilterQuery = z.infer<typeof IssueFilterQuery>;
+
+/** `GET /issues`: 필터 · 정렬 · 커서 */
+export const IssueListQuery = PageQuery.extend({
+  ...IssueFilterQuery.shape,
   parent: IssueNumber.optional(),
   /** 상위가 없는 이슈만(상위 이슈 후보). 상위가 휴지통에 있는 하위 이슈도 뺀다(#307 리뷰) */
   topLevel: QueryFlag.optional(),
@@ -216,7 +200,11 @@ export type IssueListQuery = z.infer<typeof IssueListQuery>;
 export const IssueList = pageOf(IssueSummary);
 export type IssueList = z.infer<typeof IssueList>;
 
-/** `GET /issues/board`: 상태 열마다 rank 순. done · canceled는 14일 지난 것을 뺀다 */
+/** `GET /issues/board?…`: 목록과 같은 필터(정렬 · 커서 없음) */
+export const IssueBoardQuery = IssueFilterQuery;
+export type IssueBoardQuery = IssueFilterQuery;
+
+/** `GET /issues/board`: 상태 열마다 rank 순(같은 rank면 번호 순). done · canceled는 14일 지난 것을 뺀다 */
 export const IssueBoard = z.object({
   columns: z.array(
     z.object({ status: IssueStatus, issues: z.array(IssueSummary) }),
