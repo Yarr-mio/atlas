@@ -17,7 +17,13 @@ export async function findDocumentVersion<
   versionId: string,
   select: S,
 ): Promise<Prisma.DocumentVersionGetPayload<{ select: S }>> {
-  const version = await tenant.documentVersion.findFirst({
+  // 확장 클라이언트 조회 호출의 타입 비교 깊이 제한 회피
+  const version = await (
+    tenant.documentVersion.findFirst as (args: {
+      where: { id: string; documentId: string };
+      select: S;
+    }) => Promise<Prisma.DocumentVersionGetPayload<{ select: S }> | null>
+  )({
     where: { id: versionId, documentId },
     select,
   });
