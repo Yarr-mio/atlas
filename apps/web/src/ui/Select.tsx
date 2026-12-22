@@ -50,6 +50,7 @@ interface TriggerProps<T extends string> {
   labelId: string;
   ariaLabel?: string;
   selected: SelectOption<T> | undefined;
+  placeholder?: string;
   size: SelectSize;
   disabled?: boolean;
   className?: string;
@@ -60,6 +61,7 @@ function SelectTrigger<T extends string>({
   labelId,
   ariaLabel,
   selected,
+  placeholder,
   size,
   disabled,
   className,
@@ -80,7 +82,14 @@ function SelectTrigger<T extends string>({
         className,
       )}
     >
-      <span className="min-w-0 flex-1 truncate">{selected?.label}</span>
+      <span
+        className={cx(
+          'min-w-0 flex-1 truncate',
+          selected ? undefined : 'text-text-tertiary',
+        )}
+      >
+        {selected?.label ?? placeholder}
+      </span>
       <ChevronDown
         aria-hidden
         className={cx('shrink-0 text-icon', SIZE_CLASS[size].icon)}
@@ -126,6 +135,8 @@ export interface SelectProps<T extends string> {
   disabled?: boolean;
   /** 트리거 너비. 기본은 칸을 채움(FILL), 내용에 맞추려면 w-fit */
   className?: string;
+  /** 값이 어느 항목과도 맞지 않을 때(아직 고르지 않음) 보이는 글 */
+  placeholder?: string;
 }
 
 /** 디자인 시스템 Select(`210:2597`): 값 + ⌄. 열면 선택된 항목에 포커스, 화살표 · Home · End로 오가고 Enter · Space로 고른다 */
@@ -138,6 +149,7 @@ export function Select<T extends string>({
   size = 'md',
   disabled,
   className = 'w-full',
+  placeholder,
 }: SelectProps<T>) {
   const labelId = useId();
   const selected = items.find((item) => item.value === value);
@@ -160,6 +172,7 @@ export function Select<T extends string>({
             labelId={labelId}
             ariaLabel={hideLabel ? label : undefined}
             selected={selected}
+            placeholder={placeholder}
             size={size}
             disabled={disabled}
             className={className}

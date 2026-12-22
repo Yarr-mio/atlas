@@ -49,7 +49,7 @@ describe('visibleCommonDocs', () => {
   });
 
   it('상태 필터는 자유 문서에만 걸리고 고정 문서는 남는다', () => {
-    const filter = { ...DEFAULT_DEV_DOC_FILTER, status: 'done' as const };
+    const filter = { ...DEFAULT_DEV_DOC_FILTER, statuses: ['done' as const] };
     expect(names(visibleCommonDocs(DOCS, { filter, meId: ME }))).toEqual([
       'API 명세',
       'ERD',

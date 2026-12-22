@@ -88,20 +88,55 @@ export const UpdateDevBranchInput = z.object({ status: DevBranchStatus });
 export type UpdateDevBranchInput = z.infer<typeof UpdateDevBranchInput>;
 
 /**
- * 사이드바 트리 필터(D-8 · D04). 사용자 설정(user_preference)으로 프로젝트마다 기억한다.
- * 레포 필터는 레포 2개 이상일 때만 보이고 공통 문서 묶음은 늘 보인다
+ * 사이드바 트리 보기 설정(D-8 · D04 · D9). 사용자 설정(user_preference)으로 프로젝트마다 기억한다.
+ * 상태 · 레포는 여러 개 고르고 비어 있으면 전체다. 레포 필터는 레포 2개 이상일 때만 보이고 공통 문서 묶음은 늘 보인다.
+ * 접은 브랜치 폴더도 같이 기억한다
  */
 export const DevDocFilter = z.object({
   mine: z.boolean(),
-  status: DevDocStatus.nullable(),
-  repositoryId: z.uuid().nullable(),
+  statuses: z.array(DevDocStatus),
+  repositoryIds: z.array(z.uuid()),
   showArchived: z.boolean(),
+  collapsedBranchIds: z.array(z.uuid()),
 });
 export type DevDocFilter = z.infer<typeof DevDocFilter>;
 
 export const DEFAULT_DEV_DOC_FILTER: DevDocFilter = {
   mine: false,
-  status: null,
-  repositoryId: null,
+  statuses: [],
+  repositoryIds: [],
   showArchived: false,
+  collapsedBranchIds: [],
 };
+
+/** W11-03에 저장된 한 개짜리 필터(상태 · 레포 하나씩) */
+const LegacyDevDocFilter = z.object({
+  mine: z.boolean(),
+  status: DevDocStatus.nullable(),
+  repositoryId: z.uuid().nullable(),
+  showArchived: z.boolean(),
+});
+
+function listOf<T>(value: T | null): T[] {
+  return value === null ? [] : [value];
+}
+
+/** 저장된 설정 읽기: 지금 모양, 아니면 옛 한 개짜리 모양을 여러 개로 바꾼다. 둘 다 아니면 기본값 */
+export function readDevDocFilter(value: unknown): DevDocFilter {
+  const current = DevDocFilter.safeParse(value);
+  if (current.success) {
+    return current.data;
+  }
+  const legacy = LegacyDevDocFilter.safeParse(value);
+  if (!legacy.success) {
+    return DEFAULT_DEV_DOC_FILTER;
+  }
+  const { mine, status, repositoryId, showArchived } = legacy.data;
+  return {
+    ...DEFAULT_DEV_DOC_FILTER,
+    mine,
+    statuses: listOf(status),
+    repositoryIds: listOf(repositoryId),
+    showArchived,
+  };
+}

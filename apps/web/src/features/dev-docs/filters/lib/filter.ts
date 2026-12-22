@@ -5,6 +5,13 @@ import type {
   DevDocTreeBranch,
 } from '@polaris/schema';
 
+/** 고른 값을 넣거나 뺀 새 목록(여러 개 고르는 필터 · 접은 폴더) */
+export function toggled<T>(list: readonly T[], value: T): T[] {
+  return list.includes(value)
+    ? list.filter((item) => item !== value)
+    : [...list, value];
+}
+
 /** 필터와 지금 사용자. me가 아직 없으면 내 담당은 비어 보인다 */
 export interface TreeFilterContext {
   filter: DevDocFilter;
@@ -23,6 +30,16 @@ function isMine(assigneeIds: readonly string[], meId: string | null): boolean {
   return meId !== null && assigneeIds.includes(meId);
 }
 
+/** 고른 상태가 없으면 모든 상태, 있으면 그중 하나 */
+function statusPasses(
+  statuses: readonly DevDocStatus[],
+  status: DevDocStatus | null,
+): boolean {
+  return (
+    statuses.length === 0 || (status !== null && statuses.includes(status))
+  );
+}
+
 /** 공통 문서 행이 보이는지: 내 담당이면 문서 담당, 상태는 상태가 있는 문서만. 레포 필터와는 상관없다 */
 export function commonDocVisible(
   doc: FilterableCommonDoc,
@@ -31,9 +48,7 @@ export function commonDocVisible(
   if (filter.mine && !isMine(doc.assigneeIds, meId)) {
     return false;
   }
-  return (
-    filter.status === null || !doc.statusApplies || doc.status === filter.status
-  );
+  return !doc.statusApplies || statusPasses(filter.statuses, doc.status);
 }
 
 function filterBranch(
@@ -44,15 +59,17 @@ function filterBranch(
   if (filter.mine && !isMine(assigneeIds, meId)) {
     return null;
   }
-  if (filter.status === null) {
+  if (filter.statuses.length === 0) {
     return branch;
   }
-  const docs = branch.docs.filter(({ status }) => status === filter.status);
+  const docs = branch.docs.filter(({ status }) =>
+    statusPasses(filter.statuses, status),
+  );
   return docs.length === 0 ? null : { ...branch, docs };
 }
 
 /**
- * 트리 필터(D-8) 중 내 담당(폴더 담당) · 상태를 건다. 상태를 고르면 맞는 문서가 없는 폴더는 숨긴다.
+ * 트리 필터(D-8) 중 내 담당(폴더 담당) · 상태(여러 개)를 건다. 상태를 고르면 맞는 문서가 없는 폴더는 숨긴다.
  * 레포 · 보관 폴더는 트리 모양(devDocTreeView)이 정한다
  */
 export function filterDevDocTree(

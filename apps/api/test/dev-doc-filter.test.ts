@@ -39,9 +39,10 @@ describe('트리 필터 기억(D-8)', () => {
 
     const filter = {
       mine: true,
-      status: 'todo',
-      repositoryId: null,
+      statuses: ['todo', 'done'],
+      repositoryIds: [],
       showArchived: true,
+      collapsedBranchIds: [crypto.randomUUID()],
     };
     const saved = await callProject(f, url, f.member.cookie, {
       method: 'PUT',
@@ -62,8 +63,35 @@ describe('트리 필터 기억(D-8)', () => {
 
     const invalid = await callProject(f, url, f.member.cookie, {
       method: 'PUT',
-      body: { ...filter, status: 'wip' },
+      body: { ...filter, statuses: ['wip'] },
     });
     expect(invalid.status).toBe(BAD_REQUEST);
+  });
+
+  it('W11-03에 저장된 한 개짜리 설정도 여러 개 고른 모양으로 읽힌다', async () => {
+    const key = await freshProject(f, 'L');
+    const project = await testDb.db
+      .tenant(f.workspaceId)
+      .project.findFirstOrThrow({ where: { key }, select: { id: true } });
+    const repositoryId = crypto.randomUUID();
+    await testDb.db.tenant(f.workspaceId).userPreference.create({
+      data: {
+        userId: f.member.id,
+        key: `dev_docs.filter:${project.id}`,
+        value: {
+          mine: true,
+          status: 'in_progress',
+          repositoryId,
+          showArchived: false,
+        },
+      },
+    });
+    const read = await callProject(f, `${key}/dev-doc-filter`, f.member.cookie);
+    expect(await read.json()).toEqual({
+      ...DEFAULT_DEV_DOC_FILTER,
+      mine: true,
+      statuses: ['in_progress'],
+      repositoryIds: [repositoryId],
+    });
   });
 });
