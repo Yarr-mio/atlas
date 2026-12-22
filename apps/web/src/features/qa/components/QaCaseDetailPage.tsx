@@ -1,5 +1,5 @@
 import type { QaCase } from '@polaris/schema';
-import { QaTcTab } from '@/features/qa/components/QaTcTab';
+import { lazy, Suspense } from 'react';
 import { useQaCaseBySeq } from '@/features/qa/hooks/use-qa-case';
 import {
   QA_DETAIL_TAB_DEFAULT,
@@ -25,6 +25,12 @@ const LOAD_FAILED = 'QA 건을 불러오지 못했습니다.';
 const PENDING = '준비 중';
 const LOADING_LABEL = 'QA 건을 불러오는 중';
 const META_SEP = ' · ';
+const TC_LOADING = 'TC를 불러오는 중';
+
+/** 테스트 케이스 탭을 열 때 받는 TC 화면 */
+const QaTcTab = lazy(async () => ({
+  default: (await import('@/features/qa/components/QaTcTab')).QaTcTab,
+}));
 
 export interface QaCaseDetailPageProps {
   ws: string;
@@ -159,12 +165,20 @@ function DetailBody({
         className={cases ? 'px-8 py-5' : 'px-8 py-16'}
       >
         {cases ? (
-          <QaTcTab
-            ws={ws}
-            projectKey={projectKey}
-            projectId={projectId}
-            qaCaseId={item.id}
-          />
+          <Suspense
+            fallback={
+              <p className="py-10 text-center text-body-sm text-text-tertiary">
+                {TC_LOADING}
+              </p>
+            }
+          >
+            <QaTcTab
+              ws={ws}
+              projectKey={projectKey}
+              projectId={projectId}
+              qaCaseId={item.id}
+            />
+          </Suspense>
         ) : (
           <p className="text-center text-body-sm text-text-tertiary">
             {PENDING}
