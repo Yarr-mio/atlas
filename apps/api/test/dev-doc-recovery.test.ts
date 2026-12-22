@@ -142,6 +142,38 @@ describe('이름 변경 복구(W11 결정 3)', () => {
     },
     STORE_TIMEOUT_MS * 3,
   );
+  it(
+    '실패한 사이 새 문서가 옛 이름을 차지하면, 다시 시도해도 그 이름의 링크는 새 문서에 남는다',
+    async () => {
+      const key = await freshProject(f, 'Y');
+      const target = await newDoc(f, key, '빼앗길 이름');
+      failRewritesOnce();
+      const renamed = await rename(key, target.id, '바뀐 이름');
+      expect(renamed.linksRewritten).toBe(false);
+      const claimer = await newDoc(f, key, '빼앗길 이름');
+      expect(claimer.fileName).toBe(target.fileName);
+      const source = await newDoc(f, key, '새 문서를 건 문서');
+      const body = source.documents.human!;
+      await appendBody(f, body, `\n[[${claimer.fileName}]]`);
+
+      const retried = await rename(key, target.id, '바뀐 이름');
+
+      expect(retried.linksRewritten).toBe(true);
+      expect(await backlinkIds(f, key, claimer.id)).toEqual([source.id]);
+      const row = await tenant().devDoc.findUniqueOrThrow({
+        where: { id: target.id },
+        select: { pendingLinkNames: true },
+      });
+      expect(row.pendingLinkNames).toEqual([]);
+      const stored = await tenant().documentContent.findUnique({
+        where: { documentId: body },
+        select: { markdown: true },
+      });
+      expect(stored?.markdown).toContain(`[[${claimer.fileName}]]`);
+      expect(stored?.markdown).not.toContain(renamed.fileName);
+    },
+    STORE_TIMEOUT_MS * 2,
+  );
 });
 
 describe('깨진 속성 · 링크 실시간(W11 결정 2)', () => {
