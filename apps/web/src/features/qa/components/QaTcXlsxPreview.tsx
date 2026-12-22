@@ -25,7 +25,7 @@ function PreviewTable({ sheet }: { sheet: QaTcSheet }) {
                 {column.title}
               </th>
             ))}
-            <th className={HEAD}>결과</th>
+            <th className={HEAD}>상태</th>
             <th className={HEAD}>비고</th>
           </tr>
         </thead>

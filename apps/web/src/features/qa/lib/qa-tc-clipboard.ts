@@ -38,7 +38,7 @@ export interface QaTcPastePlan {
 }
 
 import { parseTsv, toTsv } from '@/features/qa/lib/qa-tc-tsv';
-
+import { mentionPlainText } from '@/features/qa/lib/qa-tc-mention';
 const LIMIT_MESSAGE = '붙여넣을 내용이 상한을 넘어 적용하지 않았습니다.';
 const Kind = QaTcColumnKind;
 
@@ -46,25 +46,14 @@ export function resultText(value: QaTcResult | null): string {
   return value === null ? QA_TC_RESULT_EMPTY_LABEL : QA_TC_RESULT_LABEL[value];
 }
 
-const RESULT_BY_TEXT: Record<string, QaTcResult | null> = {
-  [QA_TC_RESULT_EMPTY_LABEL]: null,
-  [QA_TC_RESULT_LABEL.pass]: 'pass',
-  [QA_TC_RESULT_LABEL.fail]: 'fail',
-  [QA_TC_RESULT_LABEL.in_progress]: 'in_progress',
-};
-
 export function parseResultText(text: string): {
   ok: boolean;
   value: QaTcResult | null;
 } {
-  const trimmed = text.trim();
-  if (trimmed === '') {
-    return { ok: true, value: null };
-  }
-  if (Object.hasOwn(RESULT_BY_TEXT, trimmed)) {
-    return { ok: true, value: RESULT_BY_TEXT[trimmed] ?? null };
-  }
-  return { ok: false, value: null };
+  const parsed = qaTcEnvResultValue(text);
+  return parsed === undefined
+    ? { ok: false, value: null }
+    : { ok: true, value: parsed };
 }
 
 function envCellText(value: string): string {
@@ -170,7 +159,11 @@ function writeFor(
     return;
   }
   if (column.kind !== Kind.result) {
-    plan.writes.push({ rowId, column, value });
+    const next =
+      column.kind === Kind.cell || column.kind === Kind.note
+        ? value
+        : mentionPlainText(value);
+    plan.writes.push({ rowId, column, value: next });
     return;
   }
   const parsed = parseResultText(value);

@@ -18,6 +18,7 @@ import {
   type QaTcRange,
 } from '@/features/qa/lib/qa-tc-selection-range';
 import { QA_TC_RESULT_EMPTY_LABEL } from '@/features/qa/lib/qa-tc-view';
+import { mentionPlainText } from '@/features/qa/lib/qa-tc-mention';
 
 const DUPLICATE_LIMIT = '복제할 내용이 상한을 넘어 적용하지 않았습니다.';
 
@@ -162,6 +163,12 @@ function storedValue(column: QaTcGridColumn, value: string): string | null {
   if (column.kind === QaTcColumnKind.envResult) {
     const parsed = qaTcEnvResultValue(value);
     return parsed === undefined ? value : (parsed ?? '');
+  }
+  if (
+    column.kind !== QaTcColumnKind.cell &&
+    column.kind !== QaTcColumnKind.note
+  ) {
+    return mentionPlainText(value);
   }
   return value;
 }

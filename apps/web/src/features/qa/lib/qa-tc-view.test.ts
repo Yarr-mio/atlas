@@ -41,8 +41,8 @@ describe('TC 표시', () => {
     ).toBe('시트4');
   });
 
-  it('결과 문구는 진행 전, 성공, 실패, 진행 중이다', () => {
-    expect(QA_TC_RESULT_EMPTY_LABEL).toBe('진행 전');
+  it('결과 문구는 할 일, 성공, 실패, 진행 중이다', () => {
+    expect(QA_TC_RESULT_EMPTY_LABEL).toBe('할 일');
     expect(QA_TC_RESULT_LABEL).toEqual({
       pass: '성공',
       fail: '실패',

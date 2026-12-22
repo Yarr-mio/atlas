@@ -14,9 +14,11 @@ import type { QaTcXlsxPending } from '@/features/qa/hooks/use-qa-tc-xlsx';
 import { useQaTcSelection } from '@/features/qa/hooks/use-qa-tc-selection';
 import { qaTcActions } from '@/features/qa/lib/qa-tc-commands';
 import { PresenceAvatars } from '@/features/document-presence';
+import { QaTcMentionProvider } from '@/features/qa/components/QaTcMentionMembers';
 import { useCollabDocument, useDocSelector } from '@/shared/collab';
 
 export interface QaTcEditorProps {
+  ws?: string;
   qaCaseId: string;
   readOnly: boolean;
   collabUrl?: string;
@@ -221,6 +223,7 @@ function QaTcBoard(props: QaTcBoardProps) {
 
 /** TC 협업 문서 연결과 시트 화면 */
 export function QaTcEditor({
+  ws,
   qaCaseId,
   readOnly,
   collabUrl,
@@ -250,18 +253,20 @@ export function QaTcEditor({
   }
   return (
     <div ref={scope}>
-      <QaTcBoard
-        origin={origin}
-        content={content}
-        doc={collab.doc}
-        readOnly={readOnly}
-        connection={collab.connection}
-        presence={collab.presence.others}
-        awareness={collab.awareness}
-        loaded={collab.connection.loaded}
-        pendingImport={pendingImport}
-        onPendingImportDone={onPendingImportDone}
-      />
+      <QaTcMentionProvider ws={ws} content={content}>
+        <QaTcBoard
+          origin={origin}
+          content={content}
+          doc={collab.doc}
+          readOnly={readOnly}
+          connection={collab.connection}
+          presence={collab.presence.others}
+          awareness={collab.awareness}
+          loaded={collab.connection.loaded}
+          pendingImport={pendingImport}
+          onPendingImportDone={onPendingImportDone}
+        />
+      </QaTcMentionProvider>
     </div>
   );
 }

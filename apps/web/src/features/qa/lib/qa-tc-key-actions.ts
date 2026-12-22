@@ -19,7 +19,6 @@ import {
 } from '@/features/qa/lib/qa-tc-shortcuts';
 
 const CELL_SELECTOR = '[data-tc-row][data-tc-col]';
-
 export interface QaTcKeyState {
   sheet: QaTcSheet;
   range: QaTcRange | null;
@@ -66,15 +65,14 @@ export function samePoint(point: QaTcPoint | null, other: QaTcPoint): boolean {
   return point?.row === other.row && point.col === other.col;
 }
 
-function enableInput(target: EventTarget, selectAll: boolean) {
+/** 선택 상태에서 입력을 시작하면 기존 글 끝에 커서 배치 */
+function enableInput(target: EventTarget) {
   if (
     target instanceof HTMLInputElement ||
     target instanceof HTMLTextAreaElement
   ) {
     target.readOnly = false;
-    if (selectAll) {
-      target.select();
-    }
+    target.setSelectionRange(target.value.length, target.value.length);
   }
 }
 
@@ -137,7 +135,7 @@ function beginTyping(
     return;
   }
   actions.setEditing(point);
-  enableInput(event.target, event.key !== QaTcKey.process);
+  enableInput(event.target);
 }
 
 function appendLineBreak(target: HTMLTextAreaElement) {
