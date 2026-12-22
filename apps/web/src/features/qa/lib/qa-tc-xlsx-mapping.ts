@@ -1,4 +1,4 @@
-import type { QaTcResult } from '@polaris/schema';
+import { qaTcEnvResultValue, type QaTcResult } from '@polaris/schema';
 
 export type QaTcHeaderRows = 1 | 2;
 
@@ -26,6 +26,7 @@ export interface QaTcXlsxMapping {
 
 const FIXED_TITLE: Record<string, QaTcXlsxColumnKind> = {
   결과: QaTcXlsxColumnKind.result,
+  상태: QaTcXlsxColumnKind.result,
   비고: QaTcXlsxColumnKind.note,
   '행 이름': QaTcXlsxColumnKind.name,
   'tc id': QaTcXlsxColumnKind.name,
@@ -34,16 +35,6 @@ const FIXED_TITLE: Record<string, QaTcXlsxColumnKind> = {
 };
 
 const HEADER_SEARCH_ROWS = 10;
-
-const RESULT_VALUES: Record<string, QaTcResult | null> = {
-  '진행 전': null,
-  성공: 'pass',
-  실패: 'fail',
-  '진행 중': 'in_progress',
-  pass: 'pass',
-  fail: 'fail',
-  'in progress': 'in_progress',
-};
 
 const UNKNOWN_RESULT =
   '결과 열에 알 수 없는 값이 있어 일반 열로 원문을 보존합니다.';
@@ -57,11 +48,7 @@ const DUPLICATE_FIXED: Record<string, string> = {
 
 /** 결과 문구를 저장 값으로 변환, 알 수 없는 값은 undefined */
 export function xlsxResultValue(text: string): QaTcResult | null | undefined {
-  const key = text.trim().toLowerCase().replace(/\s+/g, ' ');
-  if (key === '') {
-    return null;
-  }
-  return Object.hasOwn(RESULT_VALUES, key) ? RESULT_VALUES[key] : undefined;
+  return qaTcEnvResultValue(text);
 }
 
 /** 병합된 위 제목을 오른쪽 빈 칸으로 이어 적용 */

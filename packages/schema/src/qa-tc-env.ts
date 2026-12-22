@@ -15,12 +15,16 @@ export const QA_TC_ENV_NAMES = [
 ] as const;
 
 const ENV_RESULT_VALUES: Record<string, QaTcResult | null> = {
+  '할 일': null,
   '진행 전': null,
   '진행 중': 'in_progress',
   성공: 'pass',
+  완료: 'pass',
   실패: 'fail',
   pass: 'pass',
+  p: 'pass',
   fail: 'fail',
+  f: 'fail',
   'in progress': 'in_progress',
   in_progress: 'in_progress',
 };

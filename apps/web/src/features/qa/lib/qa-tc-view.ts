@@ -15,7 +15,7 @@ export const QA_TC_RESULT_LABEL: Record<QaTcResult, string> = {
   in_progress: '진행 중',
 };
 
-export const QA_TC_RESULT_EMPTY_LABEL = '진행 전';
+export const QA_TC_RESULT_EMPTY_LABEL = '할 일';
 
 export const QA_TC_RESULT_EMPTY = 'none';
 
