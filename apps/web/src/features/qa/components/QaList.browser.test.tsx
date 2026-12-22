@@ -133,6 +133,11 @@ describe('L01 QA 건 목록', () => {
       .element(screen.getByRole('heading', { name: 'QA 건' }))
       .toBeVisible();
     const table = screen.getByRole('table', { name: 'QA 건' });
+    await expect.element(table.getByText('키')).toBeVisible();
+    await expect.element(table.getByText('제목')).toBeVisible();
+    await expect.element(table.getByText('TC')).toBeVisible();
+    await expect.element(table.getByText('열린 버그')).toBeVisible();
+    await expect.element(table.getByText('QA-2')).toBeVisible();
     await expect.element(table.getByText('로그인 흐름')).toBeVisible();
     await expect.element(table.getByText('1차 테스트')).toBeVisible();
     await expect.element(table.getByText('12/10')).toBeVisible();

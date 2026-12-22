@@ -1,5 +1,5 @@
 import type { QaCase } from '@polaris/schema';
-import { ClipboardCheck } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { CreateQaCaseDialog } from '@/features/qa/components/CreateQaCaseDialog';
 import { QaCaseTable } from '@/features/qa/components/QaCaseTable';
@@ -99,8 +99,6 @@ function ListBody({
 }
 
 interface ListHeaderProps {
-  projectKey: string;
-  teamName: string;
   canCreate: boolean;
   status: QaStatusFilter;
   assignee: QaAssigneeFilter;
@@ -111,8 +109,6 @@ interface ListHeaderProps {
 }
 
 function ListHeader({
-  projectKey,
-  teamName,
   canCreate,
   status,
   assignee,
@@ -123,15 +119,7 @@ function ListHeader({
 }: ListHeaderProps) {
   return (
     <header className="flex flex-wrap items-center gap-3 border-b border-border-subtle bg-surface px-8 py-5">
-      <span className="flex size-8 items-center justify-center rounded-control bg-surface-muted text-icon [&_svg]:size-5">
-        <ClipboardCheck aria-hidden />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h1 className="text-h1 font-semibold text-text">QA 건</h1>
-        <p className="text-caption text-text-tertiary">
-          {projectKey} · {teamName}
-        </p>
-      </div>
+      <h1 className="min-w-0 flex-1 text-h1 font-semibold text-text">QA 건</h1>
       <QaFilters
         status={status}
         assignee={assignee}
@@ -139,7 +127,11 @@ function ListHeader({
         onStatusChange={onStatusChange}
         onAssigneeChange={onAssigneeChange}
       />
-      {canCreate && <Button onClick={onCreate}>새 QA 건</Button>}
+      {canCreate && (
+        <Button size="sm" leadingIcon={<Plus aria-hidden />} onClick={onCreate}>
+          새 QA 건
+        </Button>
+      )}
     </header>
   );
 }
@@ -185,7 +177,6 @@ export function QaListPage(props: QaListPageProps) {
 function QaListReady({
   ws,
   projectKey,
-  teamName,
   createOpen,
   onCreateOpen,
   onCreateClose,
@@ -206,8 +197,6 @@ function QaListReady({
   return (
     <div className="flex min-h-full flex-col bg-surface-subtle">
       <ListHeader
-        projectKey={projectKey}
-        teamName={teamName}
         canCreate={canCreate}
         status={status}
         assignee={assignee}

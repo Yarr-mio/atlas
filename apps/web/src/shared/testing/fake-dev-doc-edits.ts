@@ -17,7 +17,7 @@ import {
 
 /** 개발 문서 속성 · 폴더 메뉴 · 트리 필터(W11-03) 호출 답 */
 
-const TODAY = '2026-12-22';
+const TODAY = '2026-12-23';
 const NO_CONTENT = 204;
 
 function findDoc(store: FakeDevDocs, devDocId: string) {

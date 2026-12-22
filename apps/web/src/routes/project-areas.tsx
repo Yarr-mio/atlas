@@ -38,6 +38,7 @@ import {
   QaCaseDetailPage,
   QaCaseKeyInvalid,
   QaListPage,
+  QaPendingPage,
 } from '@/features/qa';
 import { useRememberRecentDocument } from '@/features/search';
 import { TrashPage } from '@/features/trash';
@@ -265,7 +266,31 @@ export const qaDetailRoute = createRoute({
   component: QaDetailRoute,
 });
 
-/** 버그 리포트 등 아직 없는 QA 하위 화면 */
+function QaBugsRoute() {
+  return <QaPendingPage title="버그 리포트" />;
+}
+
+/** L06 버그 리포트 목록 자리 */
+export const qaBugsRoute = createRoute({
+  getParentRoute: () => qaRoute,
+  path: 'bugs',
+  staticData: { crumb: '버그 리포트' },
+  component: QaBugsRoute,
+});
+
+function QaBugDetailRoute() {
+  const { bugKey } = qaBugDetailRoute.useParams();
+  return <QaPendingPage title={bugKey} crumbs={['버그 리포트', bugKey]} />;
+}
+
+/** L07 버그 리포트 상세 자리 */
+export const qaBugDetailRoute = createRoute({
+  getParentRoute: () => qaRoute,
+  path: 'bugs/$bugKey',
+  component: QaBugDetailRoute,
+});
+
+/** 아직 없는 QA 하위 화면 */
 export const qaHoldRoute = createRoute({
   getParentRoute: () => qaRoute,
   path: '$',

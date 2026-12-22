@@ -8,6 +8,7 @@ const ASSIGNEE = '0193f6b0-0000-7000-8000-000000000001';
 
 const BASE = {
   name: ' 로그인 흐름 ',
+  target: ' FR-01 ',
   branch: '',
   assigneeIds: [ASSIGNEE],
   dueOn: '',
@@ -28,6 +29,7 @@ describe('createQaCaseBody', () => {
       refs: ['feat/login'],
       build: '1.0',
     });
+    expect(createQaCaseBody(BASE)).not.toHaveProperty('target');
   });
 });
 

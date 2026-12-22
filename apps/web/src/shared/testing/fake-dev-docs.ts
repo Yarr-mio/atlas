@@ -107,7 +107,7 @@ export function fakeBranch(
 
 const DEV_PATH =
   /^\/workspaces\/[^/]+\/projects\/[^/]+\/(repositories|dev-branches|dev-docs|dev-doc-filter)(?:\/([^/?]+))?(?:\/(properties|assignees)(?:\/([^/?]+))?)?$/;
-const TODAY = '2026-12-22';
+const TODAY = '2026-12-23';
 const RESOURCE = {
   repositories: 'repositories',
   branches: 'dev-branches',
