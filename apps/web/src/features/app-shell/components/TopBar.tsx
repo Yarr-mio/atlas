@@ -1,11 +1,10 @@
-import { ChevronDown, Kanban } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ProjectMenu } from '@/features/app-shell/components/ProjectMenu';
 import type { ShellScope } from '@/features/app-shell/lib/shell-scope';
 import { InboxBell } from '@/features/inbox';
+import { IssuesMenu } from '@/features/issues';
 import { useBreadcrumb } from '@/features/app-shell/hooks/use-breadcrumb';
 import { useSwitcherLabel } from '@/features/app-shell/hooks/use-switcher-label';
-import { Button } from '@/ui';
 
 function Breadcrumb({ extra }: { extra: readonly string[] }) {
   const crumbs = [...useBreadcrumb(), ...extra];
@@ -23,23 +22,19 @@ function Breadcrumb({ extra }: { extra: readonly string[] }) {
   );
 }
 
-/** 이슈 메뉴(웨이브 13)는 자리만 둔다. 검색 입구는 라우트가 넣고, 종은 팀 안에서만, 접속자는 문서 화면이 TopBarPresence로 채운다 */
+/** 이슈 메뉴(L11)는 프로젝트 안에서만. 검색 입구는 라우트가 넣고, 종은 팀 안에서만, 접속자는 문서 화면이 TopBarPresence로 채운다 */
 function TopBarActions({
   ws,
+  projectKey,
   presenceSlotRef,
   search,
-}: Pick<TopBarProps, 'presenceSlotRef' | 'search'> & { ws?: string }) {
+}: Pick<TopBarProps, 'presenceSlotRef' | 'search'> & {
+  ws?: string;
+  projectKey?: string;
+}) {
   return (
     <>
-      <Button
-        variant="ghost"
-        size="sm"
-        disabled
-        leadingIcon={<Kanban aria-hidden />}
-        trailingIcon={<ChevronDown aria-hidden />}
-      >
-        이슈
-      </Button>
+      <IssuesMenu ws={ws} projectKey={projectKey} />
       {search}
       {ws && <InboxBell ws={ws} />}
       <div ref={presenceSlotRef} className="flex" />
@@ -78,6 +73,7 @@ export function TopBar({
       <Breadcrumb extra={pageCrumbs} />
       <TopBarActions
         ws={scope.ws}
+        projectKey={scope.project?.projectKey}
         presenceSlotRef={presenceSlotRef}
         search={search}
       />

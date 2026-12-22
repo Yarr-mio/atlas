@@ -178,9 +178,14 @@ describe('TC 시트 xlsx 업로드', () => {
     await expect.element(dialog).toBeVisible();
     await dialog.getByRole('combobox', { name: '머리글 줄 수' }).click();
     await screen.getByRole('option', { name: '2줄' }).click();
-    await expect.element(dialog.getByText('결과 안드로이드')).toBeVisible();
-    await expect.element(dialog.getByText('결과 폴드')).toBeVisible();
-    await expect.element(dialog.getByText('결과 iOS')).toBeVisible();
+    for (const name of ['결과 안드로이드', '결과 폴드', '결과 iOS']) {
+      await expect
+        .element(
+          dialog.getByRole('table').getByRole('cell', { name, exact: true }),
+        )
+        .toBeVisible();
+      expect(dialog.getByRole('checkbox', { name }).query()).toBeNull();
+    }
     await dialog.getByRole('button', { name: '가져오기' }).click();
     await expect.poll(() => projectQaTc(server.doc).sheets.length).toBe(2);
     const sheet = projectQaTc(server.doc).sheets[1]!;

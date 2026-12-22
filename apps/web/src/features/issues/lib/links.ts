@@ -1,0 +1,37 @@
+import { ISSUE_ASSIGNEE_ME } from '@polaris/schema';
+import type { LinkProps } from '@tanstack/react-router';
+
+export interface IssuesParams {
+  ws: string;
+  projectKey: string;
+}
+
+/** 보드(E01) `/w/:ws/p/:key/issues`. 새 이슈 창은 `?new=1` */
+export function issueBoardLink(params: IssuesParams, openNew = false) {
+  return {
+    to: '/w/$ws/p/$projectKey/issues',
+    params,
+    search: openNew ? { new: '1' as const } : {},
+  } satisfies LinkProps;
+}
+
+/** 목록. 내 이슈는 `?assignee=me` */
+export function issueListLink(params: IssuesParams, mine = false) {
+  return {
+    to: '/w/$ws/p/$projectKey/issues/list',
+    params,
+    search: mine ? { assignee: ISSUE_ASSIGNEE_ME } : {},
+  } satisfies LinkProps;
+}
+
+export function issueTeamLink(params: IssuesParams) {
+  return { to: '/w/$ws/p/$projectKey/issues/team', params } satisfies LinkProps;
+}
+
+/** 이슈 하나 `/w/:ws/p/:key/issues/ATLAS-21` */
+export function issueLink(params: IssuesParams, issueKey: string) {
+  return {
+    to: '/w/$ws/p/$projectKey/issues/$issueKey',
+    params: { ...params, issueKey },
+  } satisfies LinkProps;
+}

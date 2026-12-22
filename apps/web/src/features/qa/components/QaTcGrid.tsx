@@ -20,6 +20,9 @@ import type {
 } from '@/features/qa/hooks/use-qa-tc-selection';
 import type { QaTcActions } from '@/features/qa/lib/qa-tc-commands';
 import { Button, cx, IconButton } from '@/ui';
+import { QaTcEnvAdd } from '@/features/qa/components/QaTcEnvColumns';
+import { hidesQaTcResult } from '@/features/qa/lib/qa-tc-selection-range';
+import { useQaTcRowDrag } from '@/features/qa/hooks/use-qa-tc-row-drag';
 
 export interface QaTcGridProps {
   sheet: QaTcSheet;
@@ -48,9 +51,21 @@ function QaTcHead({ sheet, ctx }: { sheet: QaTcSheet; ctx: QaTcGridContext }) {
             ctx={ctx}
           />
         ))}
-        <th className={cx(QA_TC_HEAD, 'w-36')} rowSpan={2}>
-          결과
-        </th>
+        {!ctx.readOnly && (
+          <th className={cx(QA_TC_HEAD, 'w-36')} rowSpan={2}>
+            <QaTcEnvAdd
+              sheetId={sheet.id}
+              columns={sheet.columns}
+              actions={ctx.actions}
+              onNotice={ctx.onNotice}
+            />
+          </th>
+        )}
+        {!ctx.hideResult && (
+          <th className={cx(QA_TC_HEAD, 'w-36')} rowSpan={2}>
+            결과
+          </th>
+        )}
         <th className={cx(QA_TC_HEAD, 'min-w-44')} rowSpan={2}>
           비고
         </th>
@@ -91,6 +106,10 @@ export function QaTcGrid({
   onLocate,
   onDelete,
 }: QaTcGridProps) {
+  const drag = useQaTcRowDrag(
+    sheet.rows.map((row) => row.id),
+    (rowId, after) => actions.moveRow(sheet.id, rowId, after),
+  );
   const ctx: QaTcGridContext = {
     sheetId: sheet.id,
     readOnly,
@@ -98,6 +117,14 @@ export function QaTcGrid({
     actions,
     onLocate,
     onDelete: (kind, itemId) => onDelete(kind, itemId),
+    onNotice,
+    rowCount: sheet.rows.length,
+    hideResult: hidesQaTcResult(sheet),
+    onMoveRow: (rowId, afterRowId) =>
+      actions.moveRow(sheet.id, rowId, afterRowId),
+    onDragStart: drag.start,
+    rowIds: sheet.rows.map((row) => row.id),
+    draggingId: drag.draggingId,
   };
   return (
     <QaTcGridBody

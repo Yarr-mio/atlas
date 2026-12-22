@@ -20,6 +20,7 @@ export {
   planningApproverChanged,
   projectRepositoryChanged,
   projectionUpdated,
+  issueChanged,
   qaCaseChanged,
   userPreferenceChanged,
   versionApprovalChanged,

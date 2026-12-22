@@ -36,6 +36,16 @@ export const wsKeys = {
   devStatus: (ws: string, projectId: string) =>
     [...scope(ws), 'dev-status', projectId] as const,
   search: (ws: string) => [...scope(ws), 'search'] as const,
+  /** 이슈 · 라벨(W13). SSE issue가 이 아래를 모두 무효화한다 */
+  issues: (ws: string) => [...scope(ws), 'issues'] as const,
+  issueList: (ws: string, projectKey: string, query: unknown) =>
+    [...wsKeys.issues(ws), projectKey, 'list', query] as const,
+  issue: (ws: string, projectKey: string, number: number) =>
+    [...wsKeys.issues(ws), projectKey, 'detail', number] as const,
+  issueBoard: (ws: string, projectKey: string, query: string) =>
+    [...wsKeys.issues(ws), projectKey, 'board', query] as const,
+  labels: (ws: string, projectKey: string) =>
+    [...wsKeys.issues(ws), projectKey, 'labels'] as const,
   /** 모든 기획 문서의 버전. 승인자가 바뀌면 `승인` 버튼 표시를 함께 다시 읽는다 */
   allVersions: (ws: string) => [...scope(ws), 'versions'] as const,
   /** 기획 문서 버전(목록 · 현재 버전 · 머리 표시) */
@@ -61,14 +71,6 @@ export const wsKeys = {
   devDocHistory: (ws: string, projectKey: string, devDocId: string) =>
     [...wsKeys.devDocHistories(ws), projectKey, devDocId] as const,
   /** 프로젝트에 연결한 레포(F09 · D10) */
-  /** 이슈 · 라벨(W13). SSE issue가 이 아래를 모두 무효화한다 */
-  issues: (ws: string) => [...scope(ws), 'issues'] as const,
-  issueList: (ws: string, projectKey: string, query: unknown) =>
-    [...wsKeys.issues(ws), projectKey, 'list', query] as const,
-  issueBoard: (ws: string, projectKey: string, query: string) =>
-    [...wsKeys.issues(ws), projectKey, 'board', query] as const,
-  labels: (ws: string, projectKey: string) =>
-    [...wsKeys.issues(ws), projectKey, 'labels'] as const,
   repositories: (ws: string) => [...scope(ws), 'repositories'] as const,
   repositoryList: (ws: string, projectKey: string) =>
     [...wsKeys.repositories(ws), projectKey] as const,

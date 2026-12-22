@@ -55,7 +55,7 @@ export function QaTcSheetTab(props: QaTcSheetTabProps) {
     <div
       className={cx(
         'flex items-center rounded-control',
-        selected ? 'bg-surface-selected' : 'hover:bg-surface-hover',
+        selected ? 'bg-surface-selected' : 'bg-surface-hover',
       )}
     >
       {props.renaming && !readOnly ? (

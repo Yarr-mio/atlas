@@ -16,6 +16,8 @@ describe('kind ↔ 원천 칸 (알림 노트 5절)', () => {
 
   it('멘션은 comment_message를 가리킨다', () => {
     expect(INBOX_SOURCE[InboxKind.enum.mention]).toBe('commentMessageId');
+    expect(INBOX_SOURCE[InboxKind.enum.issue_assigned]).toBe('issueId');
+    expect(INBOX_SOURCE[InboxKind.enum.issue_handoff]).toBe('statusUpdateId');
   });
 
   it('쓰기 입력은 kind의 원천 칸 하나만 채운다', () => {

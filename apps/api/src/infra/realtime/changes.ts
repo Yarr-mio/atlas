@@ -160,3 +160,8 @@ export function userPreferenceChanged(userId: string): Change {
     id: userId,
   };
 }
+
+/** 이슈 · 라벨이 바뀌면 그 팀의 이슈 쿼리를 다시 읽는다(W13). id는 이슈 또는 라벨 id */
+export function issueChanged(projectId: string, id: string, op: SseOp): Change {
+  return { entity: SseEntity.enum.issue, op, id, projectId };
+}

@@ -1,3 +1,27 @@
+export { IssuesMenu } from '@/features/issues/components/IssuesMenu';
+export type { IssuesMenuProps } from '@/features/issues/components/IssuesMenu';
+export { IssuePlaceholderPage } from '@/features/issues/components/IssuePlaceholderPage';
+export {
+  LazyIssueDetailPage as IssueDetailPage,
+  LazyNewIssueDialog as NewIssueDialog,
+} from '@/features/issues/components/LazyIssues';
+export type { IssueDetailPageProps } from '@/features/issues/components/IssueDetailPage';
+export type { NewIssueDialogProps } from '@/features/issues/components/NewIssueDialog';
+export {
+  issueBoardLink,
+  issueLink,
+  issueListLink,
+  issueTeamLink,
+} from '@/features/issues/lib/links';
+export type { IssuesParams } from '@/features/issues/lib/links';
+export {
+  parseIssueBoardSearch,
+  parseIssueListSearch,
+} from '@/features/issues/lib/search';
+export type {
+  IssueBoardSearch,
+  IssueListSearch,
+} from '@/features/issues/lib/search';
 export {
   LazyIssueBoardPage as IssueBoardPage,
   LazyIssueListPage as IssueListPage,
