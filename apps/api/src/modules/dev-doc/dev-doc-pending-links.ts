@@ -69,8 +69,9 @@ export class DevDocPendingLinks {
   }
 
   /**
-   * 남은 옛 이름 중 지금 같은 프로젝트의 다른 살아 있는 문서가 쓰는 이름. 그 이름의 링크는 이제 그 문서를 가리키므로
-   * 고치지 않고 남은 목록에서만 지운다(되살리기 `-2`와 같은 원칙)
+   * 남은 옛 이름 중 지금 같은 프로젝트의 다른 문서가 쓰는 이름. 그 이름의 링크는 이제 그 문서를 가리키므로
+   * 고치지 않고 남은 목록에서만 지운다(되살리기 `-2`와 같은 원칙). 휴지통에 있는 문서도 이름을 차지한 것으로 본다:
+   * 되살리면 그 링크가 다시 이어져야 해서다(#283 권함)
    */
   private async claimedNames(
     scope: PendingLinkScope,
@@ -79,7 +80,6 @@ export class DevDocPendingLinks {
     const rows = await this.db.tenant(scope.workspaceId).devDoc.findMany({
       where: {
         projectId: scope.projectId,
-        deletedAt: null,
         id: { not: scope.devDocId },
         fileName: { in: [...names] },
       },
