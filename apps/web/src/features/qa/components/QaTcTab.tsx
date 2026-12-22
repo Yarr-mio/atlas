@@ -61,6 +61,7 @@ export function QaTcTab({
   return (
     <QaTcEditor
       ws={ws}
+      projectKey={projectKey}
       qaCaseId={qaCaseId}
       readOnly={!editable}
       collabUrl={collabUrl}
