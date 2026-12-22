@@ -4,6 +4,7 @@ import { IssuesHeader } from '@/features/issues/components/IssuesHeader';
 import type { IssueFilter } from '@/features/issues/filters/lib/issue-filter';
 import { IssueTable } from '@/features/issues/list/components/IssueTable';
 import { useIssueList } from '@/features/issues/list/hooks/use-issue-list';
+import { pagedIssues } from '@/features/issues/list/lib/pages';
 import { Button } from '@/ui';
 
 export interface IssueListPageProps {
@@ -30,7 +31,7 @@ export function IssueListPage({
   onNewIssue,
 }: IssueListPageProps) {
   const list = useIssueList({ ws, projectKey }, filter, sort);
-  const issues = list.data?.pages.flatMap(({ items }) => items) ?? [];
+  const issues = pagedIssues(list.data?.pages);
   return (
     <div className="flex min-h-full flex-col bg-surface-subtle">
       <IssuesHeader
