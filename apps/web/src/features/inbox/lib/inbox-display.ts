@@ -12,6 +12,9 @@ import { relativeTimeLabel } from '@/shared/time';
 /** 개발 문서 본문의 멘션(W11-07) 제목 앞말 */
 const DEV_DOC_LABEL = '개발 문서';
 
+/** 휴지통에 간 이슈의 항목 제목(알림 노트 2절). 열면 볼 수 없음 안내 */
+const DELETED_ISSUE_LABEL = '삭제된 이슈';
+
 /** 한 사람이 없는 일(시스템)의 이름 */
 const SYSTEM_ACTOR = '시스템';
 
@@ -68,7 +71,10 @@ export function inboxTitle(item: InboxItem): string {
     return `${kind} ${versionName(target.label)} ${action}`;
   }
   if (target.type === InboxTargetType.Issue) {
-    return `${target.issueKey} ${target.title} · ${action}`;
+    const name = target.deleted
+      ? DELETED_ISSUE_LABEL
+      : `${target.issueKey} ${target.title}`;
+    return `${name} · ${action}`;
   }
   const planning = PlanningKind.safeParse(target.documentKind);
   const kind = planning.success

@@ -4,6 +4,7 @@ import type {
 } from '@polaris/schema';
 import type { ComponentType } from 'react';
 import { CommentEntry } from '@/features/issues/detail/timeline/components/CommentEntry';
+import { StatusUpdateEntry } from '@/features/issues/detail/timeline/components/StatusUpdateEntry';
 import type { EntryViewProps } from '@/features/issues/detail/timeline/lib/entry-view';
 
 type EntryOf<K extends IssueTimelineEntryKind> = Extract<
@@ -21,6 +22,7 @@ type EntryViews = {
  */
 export const ENTRY_VIEWS: EntryViews = {
   comment: CommentEntry,
+  status_update: StatusUpdateEntry,
 };
 
 /** 항목 하나를 종류에 맞는 컴포넌트로 그린다 */

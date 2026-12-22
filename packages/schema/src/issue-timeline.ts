@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { IssueParam, IssuePerson } from './issue.ts';
+import { StatusUpdateItem } from './issue-progress.ts';
 
 /**
  * 이슈 상세 타임라인(I-7 · F05 2번): 진행 기록과 댓글을 시간순으로 섞어 보여 준다. 저장은 따로다.
@@ -8,6 +9,7 @@ import { IssueParam, IssuePerson } from './issue.ts';
  */
 export const IssueTimelineEntryType = {
   Comment: 'comment',
+  StatusUpdate: 'status_update',
 } as const;
 
 /** 이슈 댓글 하나(저장 comment_thread.issue_id, 대화 하나에 댓글 하나). id는 대화 id */
@@ -22,8 +24,15 @@ export const IssueCommentEntry = z.object({
 });
 export type IssueCommentEntry = z.infer<typeof IssueCommentEntry>;
 
+/** 진행 기록 하나(W13-03, 저장 status_update). id는 기록 id(받은함 인계 항목의 entryId) */
+export const IssueStatusUpdateEntry = StatusUpdateItem.extend({
+  type: z.literal(IssueTimelineEntryType.StatusUpdate),
+});
+export type IssueStatusUpdateEntry = z.infer<typeof IssueStatusUpdateEntry>;
+
 export const IssueTimelineEntry = z.discriminatedUnion('type', [
   IssueCommentEntry,
+  IssueStatusUpdateEntry,
 ]);
 export type IssueTimelineEntry = z.infer<typeof IssueTimelineEntry>;
 export type IssueTimelineEntryKind = IssueTimelineEntry['type'];

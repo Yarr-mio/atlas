@@ -12,6 +12,7 @@ import type { TenantClient } from '@/infra/prisma/index.ts';
 import { issueChanged, RealtimeBus } from '@/infra/realtime/index.ts';
 import { linkIssueToBranches } from '@/modules/issue/issue-branch-link.ts';
 import { versionConflict } from '@/modules/issue/issue-errors.ts';
+import { inboxChanges } from '@/modules/issue/issue-inbox.ts';
 import {
   assertAssignees,
   assertLabels,
@@ -19,51 +20,16 @@ import {
   resolveParent,
 } from '@/modules/issue/issue-fields.ts';
 import { findIssueDetail, findIssueRow } from '@/modules/issue/issue-read.ts';
+import {
+  type RelationsTx,
+  writeRelations,
+} from '@/modules/issue/issue-relations.ts';
 import { type IssueContext, IssueScope } from '@/modules/issue/issue-scope.ts';
 
 const PROJECT_NOT_FOUND = '프로젝트를 찾을 수 없습니다.';
 
-type IssueTx = Pick<
-  TenantClient,
-  'project' | 'issue' | 'issueAssignee' | 'issueLabel'
->;
-
-type WriteTx = IssueTx & Pick<TenantClient, '$queryRaw'>;
+type WriteTx = RelationsTx & Pick<TenantClient, 'issue' | '$queryRaw'>;
 type IssueRow = Awaited<ReturnType<typeof findIssueRow>>;
-
-interface Relations {
-  workspaceId: string;
-  issueId: string;
-  assigneeIds?: readonly string[];
-  labelIds?: readonly string[];
-}
-
-/** 담당 · 라벨을 준 목록으로 바꾼다(준 칸만) */
-async function replaceRelations(
-  tx: IssueTx,
-  { workspaceId, issueId, assigneeIds, labelIds }: Relations,
-): Promise<void> {
-  if (assigneeIds !== undefined) {
-    await tx.issueAssignee.deleteMany({ where: { issueId } });
-    await tx.issueAssignee.createMany({
-      data: [...new Set(assigneeIds)].map((userId) => ({
-        workspaceId,
-        issueId,
-        userId,
-      })),
-    });
-  }
-  if (labelIds !== undefined) {
-    await tx.issueLabel.deleteMany({ where: { issueId } });
-    await tx.issueLabel.createMany({
-      data: [...new Set(labelIds)].map((labelId) => ({
-        workspaceId,
-        issueId,
-        labelId,
-      })),
-    });
-  }
-}
 
 /**
  * 이슈 만들기 · 읽기 · 고치기(S-8: RDB 원본, version 낙관적 잠금). 번호는 project.issue_seq 순번(I-6),
@@ -92,7 +58,7 @@ export class IssueService {
     const { actor, project, tenant } = context;
     await assertAssignees(tenant, input.assigneeIds);
     await assertLabels(tenant, project.id, input.labelIds);
-    const number = await tenant.$transaction(async (tx) => {
+    const { number, recipients } = await tenant.$transaction(async (tx) => {
       const [numbered] = await tx.project.updateManyAndReturn({
         where: { id: project.id, deletedAt: null },
         data: { issueSeq: { increment: 1 } },
@@ -122,8 +88,9 @@ export class IssueService {
           createdBy: actor.userId,
         },
       });
-      await replaceRelations(tx, {
+      const notified = await writeRelations(tx, {
         workspaceId: actor.workspaceId,
+        actorId: actor.userId,
         issueId: created.id,
         assigneeIds: input.assigneeIds,
         labelIds: input.labelIds,
@@ -135,10 +102,10 @@ export class IssueService {
         issueId: created.id,
         number: created.number,
       });
-      return created.number;
+      return { number: created.number, recipients: notified };
     });
     const detail = await findIssueDetail(tenant, project.id, number);
-    this.publish(context, detail.id, SseOp.enum.created);
+    this.publish(context, detail.id, SseOp.enum.created, recipients);
     return detail;
   }
 
@@ -163,24 +130,24 @@ export class IssueService {
     }
     await assertAssignees(tenant, input.assigneeIds ?? []);
     await assertLabels(tenant, project.id, input.labelIds ?? []);
-    const updated = await tenant.$transaction((tx) =>
+    const recipients = await tenant.$transaction((tx) =>
       this.write(tx, context, row, input),
     );
     const detail = await findIssueDetail(tenant, project.id, params.number);
-    if (!updated) {
+    if (recipients === null) {
       throw versionConflict(detail);
     }
-    this.publish(context, detail.id, SseOp.enum.updated);
+    this.publish(context, detail.id, SseOp.enum.updated, recipients);
     return detail;
   }
 
-  /** 트랜잭션 안의 고치기. version이 그새 바뀌었으면 false */
+  /** 트랜잭션 안의 고치기. version이 그새 바뀌었으면 null(아무것도 안 쓰고 알림도 없다), 아니면 받은함이 생긴 사람 */
   private async write(
     tx: WriteTx,
     { actor, project }: IssueContext,
     row: IssueRow,
     input: UpdateIssueInput,
-  ): Promise<boolean> {
+  ): Promise<string[] | null> {
     const parentId =
       input.parentNumber == null
         ? input.parentNumber
@@ -212,18 +179,28 @@ export class IssueService {
       },
     });
     if (count === 0) {
-      return false;
+      return null;
     }
-    await replaceRelations(tx, {
+    return writeRelations(tx, {
       workspaceId: actor.workspaceId,
+      actorId: actor.userId,
       issueId: row.id,
       assigneeIds: input.assigneeIds,
       labelIds: input.labelIds,
     });
-    return true;
   }
 
-  private publish({ actor, project }: IssueContext, id: string, op: SseOp) {
-    this.events.publish(actor.workspaceId, issueChanged(project.id, id, op));
+  /** 이슈 SSE + 받은함이 생긴 사람마다 inbox_item SSE(커밋 뒤) */
+  private publish(
+    { actor, project }: IssueContext,
+    id: string,
+    op: SseOp,
+    inboxRecipients: readonly string[] = [],
+  ) {
+    this.events.publish(
+      actor.workspaceId,
+      issueChanged(project.id, id, op),
+      ...inboxChanges(inboxRecipients),
+    );
   }
 }

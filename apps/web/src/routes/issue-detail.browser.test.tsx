@@ -24,6 +24,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+type Screen = Awaited<ReturnType<typeof renderAt>>['screen'];
+
+/** 입력칸 기본 종류는 진척이라 댓글을 고른다 */
+async function pickComment(screen: Screen) {
+  await screen.getByRole('combobox', { name: '기록 종류' }).click();
+  await screen.getByRole('option', { name: '댓글' }).click();
+}
+
 describe('이슈 상세(E04)', () => {
   useViewport({ width: 1280, height: 800 });
 
@@ -130,6 +138,7 @@ describe('이슈 상세(E04)', () => {
 
   it('댓글 @멘션 → 받은함 항목을 누르면 그 댓글로 간다', async () => {
     const { screen, router } = await renderAt(ISSUE_PATH);
+    await pickComment(screen);
     await screen.getByRole('textbox', { name: '댓글 입력' }).click();
     await userEvent.keyboard('@지');
     await screen.getByRole('option', { name: /지은/ }).click();
@@ -177,6 +186,7 @@ describe('이슈 상세(E04)', () => {
 
   it('내 댓글은 고치고 지울 수 있다', async () => {
     const { screen } = await renderAt(ISSUE_PATH);
+    await pickComment(screen);
     await screen.getByRole('textbox', { name: '댓글 입력' }).fill('첫 댓글');
     await screen.getByRole('button', { name: '남기기' }).click();
     const timeline = screen.getByRole('list', { name: '타임라인' });

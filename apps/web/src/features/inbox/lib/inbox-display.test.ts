@@ -114,6 +114,11 @@ describe('종 배지 · 탭', () => {
     };
     expect(inboxTitle(handoff)).toBe('ATLAS-21 채팅 API · 인계');
     expect(inboxExcerpt(handoff)).toBe('"재연결 처리 넘김"');
+    const deleted: InboxItem = {
+      ...assigned,
+      target: { ...assigned.target, deleted: true } as InboxItem['target'],
+    };
+    expect(inboxTitle(deleted)).toBe('삭제된 이슈 · 담당 지정');
     const mention: InboxItem = {
       ...assigned,
       kind: 'mention',

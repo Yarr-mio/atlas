@@ -17,6 +17,7 @@ import {
   IssueTimeline,
 } from '@/features/issues/detail/timeline';
 import { useIssue } from '@/features/issues/hooks/use-issues';
+import { PROGRESS_COMPOSER_KINDS } from '@/features/issues/progress';
 import type { IssueTarget } from '@/features/issues/lib/links';
 import { TrashUndoToast, useMoveToTrash } from '@/features/trash';
 import { UnviewableDocument } from '@/features/unviewable-document';
@@ -39,8 +40,11 @@ function noticeOf(result: SaveResult): string | null {
 const LOAD_FAILED =
   '이슈를 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.';
 
-/** 입력칸 종류. 진행 기록 종류(진척 · 막힘 · 인계 · 종료)는 W13-03이 앞에 더한다 */
-const TIMELINE_KINDS = composerKinds(COMMENT_COMPOSER_KIND);
+/** 입력칸 종류: 진척(기본) · 막힘 · 인계 · 종료 · 댓글 */
+const TIMELINE_KINDS = composerKinds(
+  ...PROGRESS_COMPOSER_KINDS,
+  COMMENT_COMPOSER_KIND,
+);
 
 export interface IssueDetailPageProps {
   ws: string;
