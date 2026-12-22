@@ -2,6 +2,7 @@ import { DevDocAssigneeScope, type DevDocProperties } from '@polaris/schema';
 import { Plus, X } from 'lucide-react';
 import { type KeyboardEvent, type ReactNode, useState } from 'react';
 import { AssigneeEditor } from '@/features/dev-docs/assignees';
+import { LinkedIssues } from '@/features/dev-docs/properties/components/LinkedIssues';
 import {
   useDevDocAssignees,
   useDevDocProperties,
@@ -158,7 +159,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** D01 속성 탭 묶음: 시스템 속성(경로에서, 수정 불가) · 자유 속성(상태 · 태그) · 연결(담당) */
+/** D01 속성 탭 묶음: 시스템 속성(경로에서, 수정 불가) · 자유 속성(상태 · 태그) · 연결(담당 · 이슈) */
 function PanelBody({
   target,
   properties,
@@ -200,6 +201,9 @@ function PanelBody({
       <Group title="연결">
         <Row label="담당">
           <Assignees target={target} assignees={properties.assignees} />
+        </Row>
+        <Row label="이슈">
+          <LinkedIssues {...target} />
         </Row>
       </Group>
     </div>
