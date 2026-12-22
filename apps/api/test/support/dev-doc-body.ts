@@ -20,7 +20,7 @@ export function newDoc(
   });
 }
 
-export async function storedMarkdown(
+async function storedMarkdown(
   f: QaCaseFixture,
   documentId: string,
 ): Promise<string> {

@@ -61,12 +61,12 @@ export async function apiRequest<T>(
   );
 }
 
-/** 보여 줄 실패 문구: 서버가 준 문구, 아니면 fallback */
 /** 서버가 404로 답했다(없음 · 지움 · 다른 팀 · 휴지통) */
 export function isNotFound(cause: unknown): boolean {
   return cause instanceof ApiError && cause.status === HttpStatus.NotFound;
 }
 
+/** 보여 줄 실패 문구: 서버가 준 문구, 아니면 fallback */
 export const errorMessage = (cause: unknown, fallback: string): string =>
   cause instanceof ApiError ? cause.message : fallback;
 

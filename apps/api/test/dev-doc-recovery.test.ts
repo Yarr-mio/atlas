@@ -21,7 +21,6 @@ import {
   bodyBecomes,
   newDoc,
   STORE_TIMEOUT_MS,
-  storedMarkdown,
 } from './support/dev-doc-body.ts';
 import {
   callProject,
@@ -82,7 +81,6 @@ function failRewritesOnce() {
 }
 
 const DEV_DOCUMENT = 'dev_document';
-const STORED_MARK = '저장 확인';
 
 function moveToTrash(key: string, targetId: string) {
   return callProject(f, `${key}/trash`, f.member.cookie, {
@@ -93,35 +91,23 @@ function moveToTrash(key: string, targetId: string) {
 
 describe('이름 변경 복구(W11 결정 3)', () => {
   it(
-    '다시 시도할 때 남은 옛 이름을 휴지통에 있는 다른 문서가 가지고 있으면 그 이름의 링크는 고치지 않는다(#283 권함)',
+    '휴지통에 같은 파일명 문서가 있어도 보통 이름 바꾸기는 본문 링크 · 백링크를 새 이름으로 고친다(#295 리뷰)',
     async () => {
       const key = await freshProject(f, 'T');
-      const target = await newDoc(f, key, '에이 문서');
-      const oldName = target.fileName;
-      failRewritesOnce();
-      const renamed = await rename(key, target.id, '비 문서');
-      expect(renamed.linksRewritten).toBe(false);
-
-      const twin = await newDoc(f, key, '에이 문서');
-      expect(twin.fileName).toBe(oldName);
+      const trashed = await newDoc(f, key, '회의록');
+      expect((await moveToTrash(key, trashed.id)).status).toBe(CREATED);
+      const target = await newDoc(f, key, '회의록');
+      expect(target.fileName).toBe(trashed.fileName);
       const source = await newDoc(f, key, '출발');
       const body = source.documents.human!;
-      await appendBody(f, body, `\n[[${oldName}]]`);
-      expect((await moveToTrash(key, twin.id)).status).toBe(CREATED);
+      await appendBody(f, body, `\n[[${target.fileName}]]`);
+      expect(await bodyBecomes(f, body, `[[${target.fileName}]]`)).toBe(true);
 
-      const retried = await rename(key, target.id, '비 문서');
-      expect(retried.linksRewritten).toBe(true);
-      // 다시 시도가 링크를 고쳤다면 그 뒤에 저장된 본문에 함께 들어 있다
-      await appendBody(f, body, `\n${STORED_MARK}`);
-      expect(await bodyBecomes(f, body, STORED_MARK)).toBe(true);
-      const stored = await storedMarkdown(f, body);
-      expect(stored).toContain(`[[${oldName}]]`);
-      expect(stored).not.toContain(`[[${renamed.fileName}]]`);
-      const row = await tenant().devDoc.findUniqueOrThrow({
-        where: { id: target.id },
-        select: { pendingLinkNames: true },
-      });
-      expect(row.pendingLinkNames).toEqual([]);
+      const renamed = await rename(key, target.id, '바뀐 회의록');
+
+      expect(renamed.linksRewritten).toBe(true);
+      expect(await bodyBecomes(f, body, `[[${renamed.fileName}]]`)).toBe(true);
+      expect(await backlinkIds(f, key, target.id)).toEqual([source.id]);
     },
     STORE_TIMEOUT_MS * 3,
   );
