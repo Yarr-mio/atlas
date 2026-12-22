@@ -36,7 +36,11 @@ describe('팀 현황 한 줄 표시(E03)', () => {
     expect(staleNotice(issue({}), NOW)).toBeNull();
   });
 
-  it('멈춤에 점유 만료 · 인계 없음을 붙인다', () => {
+  it('점유한 적 없는 멈춘 이슈는 "멈춤"뿐이다', () => {
+    expect(staleNotice(issue({ stale: true, claim: null }), NOW)).toBe('멈춤');
+  });
+
+  it('점유가 끝났는데 인계 기록이 없으면 점유 만료 · 인계 없음을 붙인다', () => {
     const claim = {
       user: PERSON,
       viaGrantId: null,
@@ -49,6 +53,7 @@ describe('팀 현황 한 줄 표시(E03)', () => {
       staleNotice(
         issue({
           stale: true,
+          claim,
           lastUpdate: {
             kind: 'handoff',
             summary: '넘김',
@@ -58,7 +63,7 @@ describe('팀 현황 한 줄 표시(E03)', () => {
         }),
         NOW,
       ),
-    ).toBe('멈춤');
+    ).toBe('멈춤 · 점유 만료');
   });
 
   it('리뷰 중은 리뷰 색, 진행 중은 정보 색', () => {

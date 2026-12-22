@@ -122,7 +122,7 @@ afterEach(() => {
 describe('팀 현황(E03)', () => {
   useViewport({ width: 1280, height: 800 });
 
-  it('사람마다 진행 중 이슈 · 마지막 기록 · 멈춤 · PR을 보이고, 이슈를 누르면 상세로 간다', async () => {
+  it('사람마다 진행 중 이슈 · 마지막 기록 · 멈춤 · PR을 보이고, 이슈를 누르면 실제 상세 화면이 열린다', async () => {
     stubTeam(fakeTeam());
     const { screen, router } = await renderAt(`${PROJECT_PATH}/issues/team`);
     await expect
@@ -141,7 +141,9 @@ describe('팀 현황(E03)', () => {
 
     const junho = screen.getByRole('region', { name: '준호' });
     await expect.element(junho.getByText('채팅 API 재연결')).toBeVisible();
-    await expect.element(junho.getByText('멈춤 · 인계 없음')).toBeVisible();
+    await expect
+      .element(junho.getByText('멈춤', { exact: true }))
+      .toBeVisible();
     await expect
       .element(
         screen
@@ -161,5 +163,8 @@ describe('팀 현황(E03)', () => {
     await expect
       .poll(() => router.state.location.pathname)
       .toBe(`${PROJECT_PATH}/issues/ATLAS-19`);
+    await expect
+      .element(screen.getByRole('heading', { name: 'SSE 무효화', level: 1 }))
+      .toBeVisible();
   });
 });
