@@ -6,6 +6,11 @@ export interface IssuesParams {
   projectKey: string;
 }
 
+/** 이슈 하나(API 주소는 번호) */
+export interface IssueTarget extends IssuesParams {
+  number: number;
+}
+
 /** 보드(E01) `/w/:ws/p/:key/issues`. 새 이슈 창은 `?new=1` */
 export function issueBoardLink(params: IssuesParams, openNew = false) {
   return {
@@ -28,10 +33,15 @@ export function issueTeamLink(params: IssuesParams) {
   return { to: '/w/$ws/p/$projectKey/issues/team', params } satisfies LinkProps;
 }
 
-/** 이슈 하나 `/w/:ws/p/:key/issues/ATLAS-21` */
-export function issueLink(params: IssuesParams, issueKey: string) {
+/** 이슈 하나 `/w/:ws/p/:key/issues/ATLAS-21`. entry를 주면 그 타임라인 항목(댓글)으로 스크롤 */
+export function issueLink(
+  params: IssuesParams,
+  issueKey: string,
+  entry?: string,
+) {
   return {
     to: '/w/$ws/p/$projectKey/issues/$issueKey',
-    params: { ...params, issueKey },
+    params: { ws: params.ws, projectKey: params.projectKey, issueKey },
+    search: entry === undefined ? {} : { entry },
   } satisfies LinkProps;
 }

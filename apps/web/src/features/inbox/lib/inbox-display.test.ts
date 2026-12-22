@@ -98,6 +98,7 @@ describe('종 배지 · 탭', () => {
         issueKey: 'ATLAS-21',
         title: '채팅 API',
         summary: null,
+        entryId: null,
         deleted: false,
       },
     };
@@ -118,5 +119,16 @@ describe('종 배지 · 탭', () => {
       target: { ...assigned.target, deleted: true } as InboxItem['target'],
     };
     expect(inboxTitle(deleted)).toBe('삭제된 이슈 · 담당 지정');
+    const mention: InboxItem = {
+      ...assigned,
+      kind: 'mention',
+      target: {
+        ...assigned.target,
+        summary: '@지은 확인 부탁',
+        entryId: '0193b2b0-0000-7000-8000-000000000001',
+      } as InboxItem['target'],
+    };
+    expect(inboxTitle(mention)).toBe('ATLAS-21 채팅 API · 댓글');
+    expect(inboxExcerpt(mention)).toBe('"@지은 확인 부탁"');
   });
 });

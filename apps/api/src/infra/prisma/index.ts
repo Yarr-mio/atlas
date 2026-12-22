@@ -6,8 +6,8 @@ export {
   databaseNow,
   lockCommentThread,
   lockDevDoc,
-  lockIssue,
   lockDocument,
+  lockIssues,
   lockQaCase,
   lockUser,
 } from '@/infra/prisma/row-lock.ts';

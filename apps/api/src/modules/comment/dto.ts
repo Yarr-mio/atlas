@@ -4,6 +4,8 @@ import {
   CommentMessageParam,
   CommentThreadParam,
   CreateCommentThreadInput,
+  IssueEntryParam,
+  IssueParam,
   MoveCommentBlockInput,
   MoveCommentPinInput,
 } from '@polaris/schema';
@@ -20,3 +22,5 @@ export class CreateCommentThreadDto extends createZodDto(
 export class CommentBodyDto extends createZodDto(CommentBodyInput) {}
 export class MoveCommentPinDto extends createZodDto(MoveCommentPinInput) {}
 export class MoveCommentBlockDto extends createZodDto(MoveCommentBlockInput) {}
+export class IssueCommentParamDto extends createZodDto(IssueParam) {}
+export class IssueEntryParamDto extends createZodDto(IssueEntryParam) {}

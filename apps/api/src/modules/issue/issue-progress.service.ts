@@ -8,7 +8,7 @@ import {
   SseOp,
   type StatusUpdateList,
 } from '@polaris/schema';
-import { lockIssue, type TenantClient } from '@/infra/prisma/index.ts';
+import { lockIssues, type TenantClient } from '@/infra/prisma/index.ts';
 import { issueChanged, RealtimeBus } from '@/infra/realtime/index.ts';
 import { issueNotFound } from '@/modules/issue/issue-errors.ts';
 import { assertAssignees, lastRankIn } from '@/modules/issue/issue-fields.ts';
@@ -127,7 +127,7 @@ export class IssueProgressService {
   }
 
   private async write(tx: ProgressTx, w: WriteScope): Promise<Written> {
-    await lockIssue(tx, w.actor.workspaceId, w.issueId);
+    await lockIssues(tx, w.actor.workspaceId, [w.issueId]);
     const issue = await tx.issue.findFirst({
       where: { id: w.issueId, deletedAt: null },
       select: {

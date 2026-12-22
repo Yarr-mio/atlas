@@ -8,16 +8,29 @@ import { IssueQueryService } from '@/modules/issue/issue-query.service.ts';
 import { IssueScope } from '@/modules/issue/issue-scope.ts';
 import { IssueService } from '@/modules/issue/issue.service.ts';
 import { IssueTrashTarget } from '@/modules/issue/issue-trash-target.ts';
+import { IssueLinkController } from '@/modules/issue/issue-link.controller.ts';
+import { IssueLinkService } from '@/modules/issue/issue-link.service.ts';
+import { IssueTimelineController } from '@/modules/issue/issue-timeline.controller.ts';
+import {
+  IssueTimelineService,
+  IssueTimelineSources,
+} from '@/modules/issue/issue-timeline.ts';
 import { LabelController } from '@/modules/issue/label.controller.ts';
 import { LabelService } from '@/modules/issue/label.service.ts';
 import { ProjectModule } from '@/modules/project/project.module.ts';
 import { TrashModule } from '@/modules/trash/trash.module.ts';
 import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
 
-/** 이슈(W13): 이슈 · 라벨 API, 휴지통 대상, 진행 기록 · 점유 · 인계와 받은함 알림(W13-03) */
+/** 이슈(W13): 이슈 · 라벨 API, 휴지통 대상, 타임라인(원천은 댓글 · 진행 기록이 등록), 진행 기록 · 점유 · 인계 */
 @Module({
   imports: [AuthModule, WorkspaceModule, ProjectModule, TrashModule],
-  controllers: [IssueController, LabelController, IssueProgressController],
+  controllers: [
+    IssueController,
+    IssueTimelineController,
+    IssueLinkController,
+    LabelController,
+    IssueProgressController,
+  ],
   providers: [
     IssueScope,
     IssueService,
@@ -26,7 +39,15 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     IssueProgressService,
     LabelService,
     IssueTrashTarget,
+    IssueTimelineSources,
+    IssueTimelineService,
+    IssueLinkService,
   ],
-  exports: [IssueScope, IssueService, IssueProgressService],
+  exports: [
+    IssueScope,
+    IssueService,
+    IssueProgressService,
+    IssueTimelineSources,
+  ],
 })
 export class IssueModule {}

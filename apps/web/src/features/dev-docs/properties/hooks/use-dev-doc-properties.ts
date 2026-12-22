@@ -15,6 +15,14 @@ function propertiesKey({ ws, projectKey, devDocId }: DocTarget) {
   return [...wsKeys.devDocs(ws), projectKey, 'properties', devDocId] as const;
 }
 
+/** 이 문서를 이은 이슈. 이슈 쿼리 아래라 SSE issue(연결이 바뀌면 옴)가 무효화한다 */
+export function useLinkedIssues({ ws, projectKey, devDocId }: DocTarget) {
+  return useQuery({
+    queryKey: [...wsKeys.issues(ws), projectKey, 'dev-doc', devDocId] as const,
+    queryFn: () => propertiesApi.issues(ws, projectKey, devDocId),
+  });
+}
+
 export function useDevDocProperties(target: DocTarget) {
   return useQuery({
     queryKey: propertiesKey(target),

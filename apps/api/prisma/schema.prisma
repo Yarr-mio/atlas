@@ -1267,6 +1267,7 @@ enum IssueLinkExternalKind {
   github_pr
   github_branch
   url
+  github_issue
 
   @@map("issue_link_external_kind")
 }
@@ -1456,6 +1457,10 @@ model IssueLink {
   creator   User      @relation("IssueLinkCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
 
   @@unique([workspaceId, id])
+  /// 같은 이슈에 같은 대상을 두 번 잇지 않는다(대상 종류마다, W13-02)
+  @@unique([issueId, devDocId], map: "issue_link_issue_id_dev_doc_id_key", where: raw("dev_doc_id IS NOT NULL"))
+  @@unique([issueId, anchorId], map: "issue_link_issue_id_anchor_id_key", where: raw("anchor_id IS NOT NULL"))
+  @@unique([issueId, externalKind, url], map: "issue_link_issue_id_external_kind_url_key", where: raw("external_kind IS NOT NULL"))
   @@index([issueId])
   @@index([devDocId])
   @@index([anchorId])

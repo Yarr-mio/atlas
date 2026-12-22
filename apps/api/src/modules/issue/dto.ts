@@ -1,6 +1,9 @@
 import {
+  AddIssueLinkInput,
   CreateIssueInput,
+  DevDocIssuesParam,
   CreateLabelInput,
+  IssueLinkParam,
   IssueListQuery,
   IssueParam,
   LabelParam,
@@ -22,3 +25,6 @@ export class LabelParamDto extends createZodDto(LabelParam) {}
 export class CreateLabelDto extends createZodDto(CreateLabelInput) {}
 export class UpdateLabelDto extends createZodDto(UpdateLabelInput) {}
 export class PostStatusUpdateDto extends createZodDto(PostStatusUpdateInput) {}
+export class AddIssueLinkDto extends createZodDto(AddIssueLinkInput) {}
+export class IssueLinkParamDto extends createZodDto(IssueLinkParam) {}
+export class DevDocIssuesParamDto extends createZodDto(DevDocIssuesParam) {}

@@ -41,7 +41,12 @@ export const INBOX_ITEM_SELECT = {
     select: {
       bodyMd: true,
       thread: {
-        select: { id: true, targetLabel: true, document: DOCUMENT_SELECT },
+        select: {
+          id: true,
+          targetLabel: true,
+          document: DOCUMENT_SELECT,
+          issue: ISSUE_SELECT,
+        },
       },
     },
   },
@@ -76,14 +81,23 @@ interface InboxItemRow {
       id: string;
       targetLabel: string | null;
       document: DocumentRow | null;
+      issue: IssueRow | null;
     };
   } | null;
   issue: IssueRow | null;
   statusUpdate: { summary: string; issue: IssueRow } | null;
 }
 
-/** 이슈 담당 지정(issue) · 인계 받음(status_update)은 그 이슈로 간다(W13). 휴지통 이슈는 deleted */
-function issueTargetOf(issue: IssueRow, summary: string | null): InboxTarget {
+interface IssueTargetExtra {
+  summary: string | null;
+  entryId: string | null;
+}
+
+/** 이슈 담당 지정(issue) · 인계 받음(status_update) · 이슈 댓글 멘션은 그 이슈로 간다(W13). 휴지통 이슈는 deleted */
+function issueTargetOf(
+  issue: IssueRow,
+  { summary, entryId }: IssueTargetExtra,
+): InboxTarget {
   return {
     type: InboxTargetType.Issue,
     projectKey: issue.project.key,
@@ -91,6 +105,7 @@ function issueTargetOf(issue: IssueRow, summary: string | null): InboxTarget {
     issueKey: issueKey(issue.project.key, issue.number),
     title: issue.title,
     summary,
+    entryId,
     deleted: issue.deletedAt !== null,
   };
 }
@@ -134,11 +149,20 @@ function targetOf(row: InboxItemRow): InboxTarget {
       excerpt: commentPlainText(message.bodyMd),
     };
   }
+  if (message?.thread.issue) {
+    return issueTargetOf(message.thread.issue, {
+      summary: commentPlainText(message.bodyMd),
+      entryId: message.thread.id,
+    });
+  }
   if (row.issue) {
-    return issueTargetOf(row.issue, null);
+    return issueTargetOf(row.issue, { summary: null, entryId: null });
   }
   if (row.statusUpdate) {
-    return issueTargetOf(row.statusUpdate.issue, row.statusUpdate.summary);
+    return issueTargetOf(row.statusUpdate.issue, {
+      summary: row.statusUpdate.summary,
+      entryId: null,
+    });
   }
   throw new Error(`받은함 행 ${row.id}에 원천이 없다`);
 }

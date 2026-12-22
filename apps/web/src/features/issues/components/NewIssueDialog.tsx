@@ -25,10 +25,21 @@ export interface NewIssueDialogProps {
   onClose: () => void;
   /** 만든 이슈 키(`ATLAS-21`). 그 이슈로 간다 */
   onCreated: (issueKey: string) => void;
+  /** 하위 이슈 만들기(E04): 처음부터 고른 상위 이슈 번호 */
+  parentNumber?: number;
 }
 
-function useNewIssueForm({ ws, projectKey, onCreated }: NewIssueDialogProps) {
-  const [form, setForm] = useState<NewIssueForm>(EMPTY_ISSUE_FORM);
+function useNewIssueForm({
+  ws,
+  projectKey,
+  onCreated,
+  parentNumber,
+}: NewIssueDialogProps) {
+  const [form, setForm] = useState<NewIssueForm>(() =>
+    parentNumber === undefined
+      ? EMPTY_ISSUE_FORM
+      : { ...EMPTY_ISSUE_FORM, parentNumber: String(parentNumber) },
+  );
   const [message, setMessage] = useState<string>();
   const composingRef = useRef(false);
   const create = useCreateIssue(ws, projectKey);
