@@ -39,6 +39,9 @@ export function useCreateQaTcWorkbook(
         qaTcWorkbookKey(ws, projectId ?? '', qaCaseId),
         workbook,
       );
+      void client.invalidateQueries({
+        queryKey: [...qaTcWorkbookKey(ws, projectId ?? '', qaCaseId), 'count'],
+      });
     },
   });
 }

@@ -3,7 +3,7 @@ import { userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import { stubShellApi } from '@/shared/testing/fake-shell';
-import type { ApiCall } from '@/shared/testing/stub-api';
+import type { ApiCall, ApiReply } from '@/shared/testing/stub-api';
 import { OWNER_SHELL, renderAt } from '@/routes/testing/render-route';
 
 const collab = vi.hoisted(() => ({
@@ -77,6 +77,8 @@ const DEV_DOC = '00000000-0000-4000-8000-000000000003';
 
 let result: SearchResult;
 let failing: boolean;
+/** 검색 답은 이것이 끝난 뒤에 온다 */
+let held: Promise<void>;
 let calls: ApiCall[];
 
 beforeEach(() => {
@@ -84,12 +86,11 @@ beforeEach(() => {
   collab.denied = null;
   result = FOUND;
   failing = false;
+  held = Promise.resolve();
   const projects = readProjects(fakeProjects());
   calls = stubShellApi(OWNER_SHELL, (call) =>
     call.path.startsWith('/workspaces/polaris/search')
-      ? failing
-        ? { status: SERVER_ERROR, body: { code: 'internal' } }
-        : { body: result }
+      ? held.then(searchReply)
       : projects(call),
   );
 });
@@ -97,6 +98,23 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+function searchReply(): ApiReply {
+  return failing
+    ? { status: SERVER_ERROR, body: { code: 'internal' } }
+    : { body: result };
+}
+
+type Screen = Awaited<ReturnType<typeof renderAt>>['screen'];
+
+/** ⌘K는 상단 바가 떠야 듣는다. 그 전에 누른 키는 사라지므로 검색 버튼을 기다린 뒤 누른다 */
+async function openByShortcut(screen: Screen) {
+  await expect
+    .element(screen.getByRole('button', { name: 'Atlas에서 검색 (⌘ K)' }))
+    .toBeEnabled();
+  await userEvent.keyboard(SHORTCUT);
+  return screen.getByRole('dialog', { name: 'Atlas에서 검색' });
+}
 
 function searches() {
   return calls.filter((call) => call.path.includes('/search?'));
@@ -112,12 +130,7 @@ describe('⌘K 검색 (B02 ~ B04)', () => {
       ]),
     );
     const { screen } = await renderAt(START);
-    await expect
-      .element(screen.getByRole('button', { name: 'Atlas에서 검색 (⌘ K)' }))
-      .toBeEnabled();
-
-    await userEvent.keyboard(SHORTCUT);
-    const palette = screen.getByRole('dialog', { name: 'Atlas에서 검색' });
+    const palette = await openByShortcut(screen);
     await expect.element(palette.getByRole('combobox')).toHaveFocus();
     const recent = palette.getByRole('group', { name: '최근 연 문서' });
     await expect
@@ -159,28 +172,26 @@ describe('⌘K 검색 (B02 ~ B04)', () => {
 
     await userEvent.keyboard('{ArrowDown}{ArrowUp}{Enter}');
     await expect.element(palette).not.toBeInTheDocument();
-    expect(router.state.location.pathname).toBe(
-      '/w/polaris/p/ATLAS/planning/prd',
-    );
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe('/w/polaris/p/ATLAS/planning/prd');
     expect(router.state.location.search).toEqual({ anchor: FR });
   });
 
   it('다른 프로젝트 결과를 눌러도 그 프로젝트 문서로 간다', async () => {
     const { screen, router } = await renderAt(START);
-    await userEvent.keyboard(SHORTCUT);
-    const palette = screen.getByRole('dialog', { name: 'Atlas에서 검색' });
+    const palette = await openByShortcut(screen);
     await palette.getByRole('combobox').fill('소켓');
     await palette.getByRole('option', { name: /소켓 재연결 A/ }).click();
-    expect(router.state.location.pathname).toBe(
-      '/w/polaris/p/MIO/planning/prd',
-    );
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe('/w/polaris/p/MIO/planning/prd');
   });
 
   it('결과가 하나도 없으면 결과 없음 안내를 보인다', async () => {
     result = EMPTY;
     const { screen } = await renderAt(START);
-    await userEvent.keyboard(SHORTCUT);
-    const palette = screen.getByRole('dialog', { name: 'Atlas에서 검색' });
+    const palette = await openByShortcut(screen);
     await palette.getByRole('combobox').fill('결재선');
     await expect
       .element(palette.getByText('"결재선"와 일치하는 결과가 없습니다'))
@@ -190,18 +201,22 @@ describe('⌘K 검색 (B02 ~ B04)', () => {
 
   it('입력이 결과에 반영되기 전 Enter는 앞 결과를 열지 않는다', async () => {
     const { screen, router } = await renderAt(START);
-    await userEvent.keyboard(SHORTCUT);
-    const palette = screen.getByRole('dialog', { name: 'Atlas에서 검색' });
+    const palette = await openByShortcut(screen);
     const input = palette.getByRole('combobox');
     await input.fill('재연결');
     await expect
       .element(palette.getByRole('option', { name: /채팅 재연결/ }))
       .toBeVisible();
 
+    let answer = () => {};
+    held = new Promise((resolve) => {
+      answer = resolve;
+    });
     await input.fill('채팅');
     await userEvent.keyboard('{Enter}');
     expect(router.state.location.pathname).toBe(START);
     await expect.element(palette).toBeInTheDocument();
+    answer();
 
     await expect
       .poll(() => searches().at(-1)?.path)
@@ -227,8 +242,7 @@ describe('⌘K 검색 (B02 ~ B04)', () => {
       others: [],
     };
     const { screen, router } = await renderAt(START);
-    await userEvent.keyboard(SHORTCUT);
-    const palette = screen.getByRole('dialog', { name: 'Atlas에서 검색' });
+    const palette = await openByShortcut(screen);
     await palette.getByRole('combobox').fill('결제');
     const hit = palette.getByRole('option', { name: /결제 재시도 계획/ });
     await expect.element(hit).toBeVisible();
@@ -236,15 +250,14 @@ describe('⌘K 검색 (B02 ~ B04)', () => {
     expect(hit.element().textContent).toContain('개발 문서');
     await userEvent.keyboard('{Enter}');
     await expect.element(palette).not.toBeInTheDocument();
-    expect(router.state.location.pathname).toBe(
-      `/w/polaris/p/ATLAS/docs/${DEV_DOC}`,
-    );
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe(`/w/polaris/p/ATLAS/docs/${DEV_DOC}`);
   });
 
   it('검색이 실패하면 앞 결과를 비우고 오류 안내를 보이며, Enter는 막히지 않는다(W08 결정 7)', async () => {
     const { screen, router } = await renderAt(START);
-    await userEvent.keyboard(SHORTCUT);
-    const palette = screen.getByRole('dialog', { name: 'Atlas에서 검색' });
+    const palette = await openByShortcut(screen);
     const input = palette.getByRole('combobox');
     await input.fill('재연결');
     await expect
@@ -262,7 +275,9 @@ describe('⌘K 검색 (B02 ~ B04)', () => {
       .toHaveAttribute('aria-selected', 'true');
     await userEvent.keyboard('{Enter}');
     await expect.element(palette).not.toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/w/polaris/projects');
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe('/w/polaris/projects');
   });
 
   it('기획 문서를 열면 최근 연 문서에 남는다', async () => {

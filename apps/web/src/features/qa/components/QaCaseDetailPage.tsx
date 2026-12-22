@@ -1,7 +1,8 @@
 import type { QaCase } from '@polaris/schema';
 import { lazy, Suspense, useRef, type RefObject } from 'react';
-import { useQaCaseBySeq } from '@/features/qa/hooks/use-qa-case';
 import { QaCaseDetailLayout } from '@/features/qa/components/QaCaseDetailLayout';
+import { QaStatusField } from '@/features/qa/components/QaStatusField';
+import { useQaCaseBySeq } from '@/features/qa/hooks/use-qa-case';
 import {
   QA_DETAIL_TAB_DEFAULT,
   QA_DETAIL_TAB_LABEL,
@@ -9,25 +10,17 @@ import {
   type QaDetailPanel,
   type QaDetailTab,
 } from '@/features/qa/lib/detail-search';
-import {
-  assigneeNames,
-  buildLabel,
-  dueOnLabel,
-  QA_EMPTY_LABEL,
-  QA_STATUS_LABEL,
-  QA_STATUS_TONE,
-} from '@/features/qa/lib/labels';
+import { detailMetaLine } from '@/features/qa/lib/labels';
 import { useProject } from '@/features/project';
 import { UnviewableDocument } from '@/features/unviewable-document';
 import { ApiError, errorMessage, HttpStatus } from '@/shared/api-client';
-import { Badge, cx, Skeleton } from '@/ui';
+import { cx, Skeleton } from '@/ui';
 import { FOCUS_RING } from '@/ui/focus';
 
 const NOT_FOUND = 'QA 건을 찾을 수 없습니다';
 const LOAD_FAILED = 'QA 건을 불러오지 못했습니다.';
 const PENDING = '준비 중';
 const LOADING_LABEL = 'QA 건을 불러오는 중';
-const META_SEP = ' · ';
 const TC_LOADING = 'TC를 불러오는 중';
 
 /** 테스트 케이스 탭을 열 때 받는 TC 화면 */
@@ -71,25 +64,28 @@ function Notice({ children }: { children: string }) {
   );
 }
 
-function metaLine(item: QaCase): string {
-  return [
-    `대상 ${QA_EMPTY_LABEL}`,
-    `담당 ${assigneeNames(item.assignees)}`,
-    `지정 ${item.createdBy.name}`,
-    `빌드 ${buildLabel(item.build)}`,
-    `마감 ${dueOnLabel(item.dueOn)}`,
-  ].join(META_SEP);
-}
-
-function DetailHeader({ item }: { item: QaCase }) {
+function DetailHeader({
+  item,
+  ws,
+  projectKey,
+  projectId,
+}: {
+  item: QaCase;
+  ws: string;
+  projectKey: string;
+  projectId: string | undefined;
+}) {
   return (
     <header className="flex flex-wrap items-center gap-3 border-b border-border-subtle bg-surface px-8 py-5">
       <h1 className="min-w-0 text-h1 font-semibold text-text">
         {item.key} {item.name}
       </h1>
-      <Badge tone={QA_STATUS_TONE[item.status]} dot>
-        {QA_STATUS_LABEL[item.status]}
-      </Badge>
+      <QaStatusField
+        ws={ws}
+        projectKey={projectKey}
+        projectId={projectId}
+        item={item}
+      />
     </header>
   );
 }
@@ -135,7 +131,7 @@ function DetailTabs({
 function DetailMeta({ item }: { item: QaCase }) {
   return (
     <p className="px-8 pt-5 text-caption text-text-secondary">
-      {metaLine(item)}
+      {detailMetaLine(item)}
     </p>
   );
 }
@@ -165,7 +161,12 @@ function DetailBody({
   return (
     <QaCaseDetailLayout undoScope={undoScope}>
       <div className="flex min-h-full flex-col bg-surface-subtle">
-        <DetailHeader item={item} />
+        <DetailHeader
+          item={item}
+          ws={ws}
+          projectKey={projectKey}
+          projectId={projectId}
+        />
         <DetailTabs current={tab} onChange={onTabChange} />
         <DetailMeta item={item} />
         <section

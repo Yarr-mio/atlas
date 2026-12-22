@@ -16,6 +16,7 @@ import {
   checkMigrationOrder,
   MIGRATIONS_DIR,
 } from './repo-rules/migration-order.ts';
+import { checkMissingBase } from './repo-rules/missing-base.ts';
 import { checkRequiredTests } from './repo-rules/required-tests.ts';
 import type { Violation } from './repo-rules/types.ts';
 
@@ -29,10 +30,7 @@ function diffRules(): Violation[] {
   const base = mergeBase();
   const mainMigrations = mainDirNames(MIGRATIONS_DIR);
   if (base === null || mainMigrations === null) {
-    console.warn(
-      'check:repo: origin/main이 없어 변경 기준 규칙(fix 브랜치 테스트 · 마이그레이션 수정 · 마이그레이션 이름 순서)을 건너뛴다. git fetch origin main 뒤 다시 돌려라.',
-    );
-    return [];
+    return checkMissingBase(Boolean(process.env['CI']));
   }
   const changed = changedFiles(base);
   return [

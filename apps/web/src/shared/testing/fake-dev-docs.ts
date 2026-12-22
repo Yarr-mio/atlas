@@ -16,6 +16,7 @@ import {
   commonDevDocPath,
   devBranchSlug,
   devDocBaseFileName,
+  devDocDate,
   devDocPath,
   FIXED_DEV_DOC_KINDS,
   FIXED_DEV_DOC_NAME,
@@ -107,7 +108,8 @@ export function fakeBranch(
 
 const DEV_PATH =
   /^\/workspaces\/[^/]+\/projects\/[^/]+\/(repositories|dev-branches|dev-docs|dev-doc-filter)(?:\/([^/?]+))?(?:\/(properties|assignees)(?:\/([^/?]+))?)?$/;
-const TODAY = '2026-12-23';
+/** 앱이 새 문서에 붙이는 오늘 날짜와 같다 */
+const TODAY = devDocDate(new Date());
 const RESOURCE = {
   repositories: 'repositories',
   branches: 'dev-branches',

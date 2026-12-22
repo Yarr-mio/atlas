@@ -13,9 +13,10 @@ export const QA_CASE_SEQ_MAX = 2_147_483_647;
 export const QaCaseScale = z.enum(['full', 'light']);
 export type QaCaseScale = z.infer<typeof QaCaseScale>;
 
-/** 화면 문구 준비/1차 테스트/2차 테스트/확인 대기/완료 */
+/** 화면 문구 준비/진행 중/1차 테스트/2차 테스트/확인 대기/완료 */
 export const QaCaseStatus = z.enum([
   'preparing',
+  'in_progress',
   'first_test',
   'second_test',
   'awaiting_confirmation',

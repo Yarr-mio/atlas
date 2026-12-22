@@ -1,106 +1,25 @@
 import { defaultQaTcContent } from '@polaris/doc-model';
-import type { QaCase } from '@polaris/schema';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
-import { type FakeShell, stubShellApi } from '@/shared/testing/fake-shell';
+import { stubShellApi } from '@/shared/testing/fake-shell';
 import {
   type ApiCall,
   type ApiReply,
   HttpMethod,
 } from '@/shared/testing/stub-api';
+import {
+  LIST_PATH,
+  MEMBERS_PATH,
+  PROJECT_PATH,
+  qaCase,
+  SHELL,
+  stubQa,
+  TEAM,
+  TEAM_PATH,
+} from '@/routes/testing/qa-detail-stub';
 import { renderAt } from '@/routes/testing/render-route';
 import { useViewport } from '@/shared/testing/viewport';
-
-const PROJECT_PATH = '/w/polaris/p/ATLAS';
-const TEAM_PATH = '/workspaces/polaris';
-const MEMBERS_PATH = '/workspaces/polaris/members';
-const LIST_PATH = '/workspaces/polaris/projects/ATLAS/qa-cases';
-const SHELL: FakeShell = {
-  me: { name: '민석', email: 'minseok@example.com' },
-  workspaces: [{ slug: 'polaris', name: 'Polaris 팀', role: 'owner' }],
-};
-const TEAM = {
-  id: '0193a000-0000-7000-8000-0000000000aa',
-  slug: 'polaris',
-  name: 'Polaris 팀',
-  role: 'owner' as const,
-};
-
-function qaCase(
-  seq: number,
-  name: string,
-  extra: Partial<QaCase> = {},
-): QaCase {
-  return {
-    id: '0193f6b0-0000-7000-8000-000000000010',
-    seq,
-    key: `QA-${seq}`,
-    name,
-    scale: 'full',
-    status: 'first_test',
-    dueOn: '2026-12-10',
-    build: '1.4.0 (412)',
-    refs: ['feat/login'],
-    assignees: [
-      {
-        userId: '0193f6b0-0000-7000-8000-000000000001',
-        name: '하늘',
-      },
-    ],
-    createdBy: {
-      userId: '0193f6b0-0000-7000-8000-000000000001',
-      name: '하늘',
-    },
-    createdAt: '2026-12-10T00:00:00.000Z',
-    updatedAt: '2026-12-10T00:00:00.000Z',
-    ...extra,
-  };
-}
-
-interface DetailStub {
-  item?: QaCase;
-  items?: QaCase[];
-  detailStatus?: number;
-  detailDetail?: string;
-  delayDetail?: boolean;
-}
-
-function stubQa(stub: DetailStub = {}) {
-  const projects = readProjects(fakeProjects());
-  const item = stub.item ?? qaCase(3, '공고 저장 · 회원가입 흐름');
-  const items = stub.items ?? [item];
-  stubShellApi(SHELL, (call: ApiCall): ApiReply | Promise<ApiReply> => {
-    if (call.path === TEAM_PATH) {
-      return { body: TEAM };
-    }
-    if (call.path === MEMBERS_PATH) {
-      return { body: { items: [] } };
-    }
-    if (call.path === LIST_PATH) {
-      return { body: { items } };
-    }
-    if (call.path.endsWith('/tc-workbook')) {
-      return {
-        status: 404,
-        body: { detail: 'TC 통합 문서를 찾을 수 없습니다.' },
-      };
-    }
-    if (call.path.startsWith(`${LIST_PATH}/by-seq/`)) {
-      if (stub.delayDetail) {
-        return new Promise(() => undefined);
-      }
-      if (stub.detailStatus !== undefined) {
-        return {
-          status: stub.detailStatus,
-          body: { detail: stub.detailDetail ?? '상세 실패' },
-        };
-      }
-      return { body: item };
-    }
-    return projects(call);
-  });
-}
 
 function pathname(router: { state: { location: { pathname: string } } }) {
   return router.state.location.pathname;
@@ -118,7 +37,9 @@ describe('QA 건 상세', () => {
   useViewport({ width: 1280, height: 800 });
 
   it('행의 링크를 누르면 상세로 한 번만 이동한다', async () => {
-    stubQa({ items: [qaCase(3, '공고 저장 · 회원가입 흐름')] });
+    stubQa({
+      items: [qaCase(3, '공고 저장 · 회원가입 흐름', { status: 'preparing' })],
+    });
     const { screen, router } = await renderAt(`${PROJECT_PATH}/qa`);
     const link = screen.getByRole('link', {
       name: 'QA-3 공고 저장 · 회원가입 흐름',
@@ -136,11 +57,13 @@ describe('QA 건 상세', () => {
   });
 
   it('링크가 아닌 칸을 눌러도 상세로 간다', async () => {
-    stubQa({ items: [qaCase(3, '공고 저장 · 회원가입 흐름')] });
+    stubQa({
+      items: [qaCase(3, '공고 저장 · 회원가입 흐름', { status: 'preparing' })],
+    });
     const { screen, router } = await renderAt(`${PROJECT_PATH}/qa`);
-    await expect.element(screen.getByText('1차 테스트')).toBeVisible();
+    await expect.element(screen.getByText('준비')).toBeVisible();
     const before = router.history.length;
-    await screen.getByText('1차 테스트').click();
+    await screen.getByText('준비').click();
     await expect
       .element(
         screen.getByRole('heading', { name: 'QA-3 공고 저장 · 회원가입 흐름' }),
@@ -150,7 +73,9 @@ describe('QA 건 상세', () => {
   });
 
   it('키보드로 링크를 열 수 있다', async () => {
-    stubQa({ items: [qaCase(3, '공고 저장 · 회원가입 흐름')] });
+    stubQa({
+      items: [qaCase(3, '공고 저장 · 회원가입 흐름', { status: 'preparing' })],
+    });
     const { screen } = await renderAt(`${PROJECT_PATH}/qa`);
     const link = screen.getByRole('link', {
       name: 'QA-3 공고 저장 · 회원가입 흐름',
@@ -179,17 +104,32 @@ describe('QA 건 상세', () => {
         screen.getByRole('heading', { name: 'QA-3 공고 저장 · 회원가입 흐름' }),
       )
       .toBeVisible();
-    await expect.element(screen.getByText('1차 테스트')).toBeVisible();
-    await expect.element(screen.getByText(/대상 —/)).toBeVisible();
+    await expect
+      .element(screen.getByRole('button', { name: '진행 상태' }))
+      .toHaveTextContent('1차 테스트');
+    await expect.element(screen.getByText('대상')).not.toBeInTheDocument();
     await expect.element(screen.getByText(/담당 하늘/)).toBeVisible();
     await expect.element(screen.getByText(/지정 하늘/)).toBeVisible();
-    await expect.element(screen.getByText(/빌드 —/)).toBeVisible();
-    await expect.element(screen.getByText(/마감 —/)).toBeVisible();
+    await expect.element(screen.getByText(/빌드/)).not.toBeInTheDocument();
+    await expect.element(screen.getByText(/마감/)).not.toBeInTheDocument();
     await expect.element(screen.getByText(/규모/)).not.toBeInTheDocument();
     await expect.element(screen.getByText(/브랜치/)).not.toBeInTheDocument();
     await expect
       .element(screen.getByRole('navigation', { name: '경로' }))
       .toHaveTextContent('/QA/QA-3');
+  });
+
+  it('담당자와 지정자는 진행 상태를 바꾼다', async () => {
+    const { screen } = await renderAt(`${PROJECT_PATH}/qa/QA-3`);
+    await expect.element(screen.getByText('대상')).not.toBeInTheDocument();
+    await expect
+      .element(screen.getByText('feat/login'))
+      .not.toBeInTheDocument();
+    await screen.getByRole('button', { name: '진행 상태' }).click();
+    await screen.getByRole('menuitemradio', { name: '2차 테스트' }).click();
+    await expect
+      .element(screen.getByRole('button', { name: '진행 상태' }))
+      .toHaveTextContent('2차 테스트');
   });
 
   it('탭을 바꾸면 주소가 바뀌고 다른 탭 내용은 준비 중이다', async () => {
