@@ -97,7 +97,7 @@ export function QaTcEnvResults({
   }
   const open = columns.find((column) => column.id === openId);
   return (
-    <section className="flex flex-col gap-2 px-4 py-3">
+    <section className="flex flex-col gap-2 border-b border-border-subtle px-4 py-3">
       <h3 className="text-caption font-medium text-text-secondary">
         환경별 결과
       </h3>
