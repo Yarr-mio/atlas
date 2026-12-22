@@ -47,6 +47,11 @@ function limitExceeded(detail: string): AppError {
 }
 
 import { emptyRow } from './qa-tc-default-content.ts';
+import {
+  applyColumnType,
+  applyRowLinks,
+  typedColumn,
+} from './qa-tc-json-columns.ts';
 
 export { defaultQaTcContent } from './qa-tc-default-content.ts';
 
@@ -151,12 +156,7 @@ function addColumn(
     throw limitExceeded(`열은 시트당 ${QA_TC_COLUMN_LIMIT}개까지입니다.`);
   }
   const index = insertIndex(sheet.columns, operation.afterColumnId);
-  sheet.columns.splice(index, 0, {
-    id: operation.columnId,
-    label: operation.label ?? '',
-    title: operation.title ?? '',
-    ...(operation.kind ? { kind: operation.kind } : {}),
-  });
+  sheet.columns.splice(index, 0, typedColumn(operation));
 }
 
 function deleteColumn(
@@ -271,6 +271,19 @@ const handlers: Handlers = {
   [QaTcOperationType.set_column_title]: (content, operation) => {
     columnOf(sheetOf(content, operation.sheetId), operation.columnId).title =
       operation.title;
+  },
+  [QaTcOperationType.set_column_type]: (content, operation) => {
+    applyColumnType(
+      columnOf(sheetOf(content, operation.sheetId), operation.columnId),
+      operation.columnType,
+    );
+  },
+  [QaTcOperationType.set_column_options]: (content, operation) => {
+    columnOf(sheetOf(content, operation.sheetId), operation.columnId).options =
+      [...operation.options];
+  },
+  [QaTcOperationType.set_row_links]: (content, operation) => {
+    applyRowLinks(content, operation, rowOf, sheetOf);
   },
   [QaTcOperationType.add_sheet]: addSheet,
   [QaTcOperationType.delete_sheet]: deleteSheet,
