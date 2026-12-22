@@ -33,6 +33,27 @@ describe('CreateQaCaseInput', () => {
         .success,
     ).toBe(false);
   });
+
+  it('테스트 대상이 없어도 받고 중복은 거절한다', () => {
+    expect(
+      CreateQaCaseInput.parse({
+        name: '로그인 흐름',
+        assigneeIds: [ASSIGNEE],
+        targets: [],
+      }).targets,
+    ).toEqual([]);
+    const target = {
+      documentId: '0193f6b0-0000-7000-8000-0000000000d1',
+      itemKey: '0193f6b0-0000-7000-8000-0000000000d2',
+    };
+    expect(
+      CreateQaCaseInput.safeParse({
+        name: '로그인 흐름',
+        assigneeIds: [ASSIGNEE],
+        targets: [target, target],
+      }).success,
+    ).toBe(false);
+  });
 });
 
 describe('UpdateQaCaseInput', () => {
@@ -44,6 +65,10 @@ describe('UpdateQaCaseInput', () => {
 
   it('바꿀 값이 없으면 거절한다', () => {
     expect(UpdateQaCaseInput.safeParse({}).success).toBe(false);
+  });
+
+  it('테스트 대상을 빈 목록으로 바꿀 수 있다', () => {
+    expect(UpdateQaCaseInput.safeParse({ targets: [] }).success).toBe(true);
   });
 });
 

@@ -15,6 +15,7 @@ export const InboxKind = z.enum([
   'mention',
   'issue_assigned',
   'issue_handoff',
+  'qa_case_assigned',
 ]);
 export type InboxKind = z.infer<typeof InboxKind>;
 
@@ -28,6 +29,7 @@ export const INBOX_RESOLVES_ON_OPEN: Readonly<Record<InboxKind, boolean>> = {
   mention: true,
   issue_assigned: true,
   issue_handoff: true,
+  qa_case_assigned: true,
 };
 
 /** 팝오버 탭: 미해결 · 해결됨 */
@@ -54,6 +56,7 @@ export const InboxTargetType = {
   Version: 'version',
   Comment: 'comment',
   Issue: 'issue',
+  QaCase: 'qa_case',
 } as const;
 
 /** 항목을 누르면 가는 곳(알림 노트 2절): 승인 → 그 문서의 버전 목록(C13), 멘션 → 그 대화의 댓글 창 */
@@ -88,6 +91,14 @@ export const InboxTarget = z.discriminatedUnion('type', [
     entryId: z.uuid().nullable(),
     /** 이슈가 휴지통에 있으면 true(열면 볼 수 없음 안내) */
     deleted: z.boolean(),
+  }),
+  z.object({
+    type: z.literal(InboxTargetType.QaCase),
+    projectKey: z.string(),
+    qaCaseId: z.uuid(),
+    seq: z.number().int().positive(),
+    qaCaseKey: z.string(),
+    name: z.string(),
   }),
 ]);
 export type InboxTarget = z.infer<typeof InboxTarget>;
