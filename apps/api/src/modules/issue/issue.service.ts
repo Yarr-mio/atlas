@@ -11,6 +11,7 @@ import { notFoundError } from '@/common/errors/app-error.ts';
 import type { TenantClient } from '@/infra/prisma/index.ts';
 import { issueChanged, RealtimeBus } from '@/infra/realtime/index.ts';
 import { versionConflict } from '@/modules/issue/issue-errors.ts';
+import { inboxChanges, notifyAssigned } from '@/modules/issue/issue-inbox.ts';
 import {
   assertAssignees,
   assertLabels,
@@ -24,7 +25,12 @@ const PROJECT_NOT_FOUND = '프로젝트를 찾을 수 없습니다.';
 
 type IssueTx = Pick<
   TenantClient,
-  'project' | 'issue' | 'issueAssignee' | 'issueLabel'
+  | 'project'
+  | 'issue'
+  | 'issueAssignee'
+  | 'issueLabel'
+  | 'inboxItem'
+  | 'workspaceMember'
 >;
 
 interface Relations {
@@ -34,12 +40,19 @@ interface Relations {
   labelIds?: readonly string[];
 }
 
-/** 담당 · 라벨을 준 목록으로 바꾼다(준 칸만) */
+/** 담당 · 라벨을 준 목록으로 바꾼다(준 칸만). 새로 담당이 된 사람을 돌려준다 */
 async function replaceRelations(
   tx: IssueTx,
   { workspaceId, issueId, assigneeIds, labelIds }: Relations,
-): Promise<void> {
+): Promise<string[]> {
+  let added: string[] = [];
   if (assigneeIds !== undefined) {
+    const before = await tx.issueAssignee.findMany({
+      where: { issueId },
+      select: { userId: true },
+    });
+    const kept = new Set(before.map(({ userId }) => userId));
+    added = [...new Set(assigneeIds)].filter((id) => !kept.has(id));
     await tx.issueAssignee.deleteMany({ where: { issueId } });
     await tx.issueAssignee.createMany({
       data: [...new Set(assigneeIds)].map((userId) => ({
@@ -59,6 +72,21 @@ async function replaceRelations(
       })),
     });
   }
+  return added;
+}
+
+/** 새로 담당이 된 사람에게 issue_assigned(지정한 사람 자신은 빠진다) */
+async function writeRelations(
+  tx: IssueTx,
+  relations: Relations & { actorId: string },
+): Promise<string[]> {
+  const addedIds = await replaceRelations(tx, relations);
+  return notifyAssigned(tx, {
+    workspaceId: relations.workspaceId,
+    issueId: relations.issueId,
+    actorId: relations.actorId,
+    addedIds,
+  });
 }
 
 /**
@@ -95,7 +123,7 @@ export class IssueService {
             projectId: project.id,
             parentNumber: input.parentNumber,
           });
-    const number = await tenant.$transaction(async (tx) => {
+    const { number, recipients } = await tenant.$transaction(async (tx) => {
       const [numbered] = await tx.project.updateManyAndReturn({
         where: { id: project.id, deletedAt: null },
         data: { issueSeq: { increment: 1 } },
@@ -117,16 +145,17 @@ export class IssueService {
           createdBy: actor.userId,
         },
       });
-      await replaceRelations(tx, {
+      const notified = await writeRelations(tx, {
         workspaceId: actor.workspaceId,
+        actorId: actor.userId,
         issueId: created.id,
         assigneeIds: input.assigneeIds,
         labelIds: input.labelIds,
       });
-      return created.number;
+      return { number: created.number, recipients: notified };
     });
     const detail = await findIssueDetail(tenant, project.id, number);
-    this.publish(context, detail.id, SseOp.enum.created);
+    this.publish(context, detail.id, SseOp.enum.created, recipients);
     return detail;
   }
 
@@ -152,7 +181,7 @@ export class IssueService {
     const parentId = await this.checkUpdate(tenant, project.id, row.id, input);
     const statusChanged =
       input.status !== undefined && input.status !== row.status;
-    const updated = await tenant.$transaction(async (tx) => {
+    const recipients = await tenant.$transaction(async (tx) => {
       const { count } = await tx.issue.updateMany({
         where: { id: row.id, version: input.version, deletedAt: null },
         data: {
@@ -173,21 +202,21 @@ export class IssueService {
         },
       });
       if (count === 0) {
-        return false;
+        return null;
       }
-      await replaceRelations(tx, {
+      return writeRelations(tx, {
         workspaceId: actor.workspaceId,
+        actorId: actor.userId,
         issueId: row.id,
         assigneeIds: input.assigneeIds,
         labelIds: input.labelIds,
       });
-      return true;
     });
     const detail = await findIssueDetail(tenant, project.id, params.number);
-    if (!updated) {
+    if (recipients === null) {
       throw versionConflict(detail);
     }
-    this.publish(context, detail.id, SseOp.enum.updated);
+    this.publish(context, detail.id, SseOp.enum.updated, recipients);
     return detail;
   }
 
@@ -209,7 +238,17 @@ export class IssueService {
         });
   }
 
-  private publish({ actor, project }: IssueContext, id: string, op: SseOp) {
-    this.events.publish(actor.workspaceId, issueChanged(project.id, id, op));
+  /** 이슈 SSE + 받은함이 생긴 사람마다 inbox_item SSE(커밋 뒤) */
+  private publish(
+    { actor, project }: IssueContext,
+    id: string,
+    op: SseOp,
+    inboxRecipients: readonly string[] = [],
+  ) {
+    this.events.publish(
+      actor.workspaceId,
+      issueChanged(project.id, id, op),
+      ...inboxChanges(inboxRecipients),
+    );
   }
 }

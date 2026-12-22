@@ -6,6 +6,7 @@ export {
   databaseNow,
   lockCommentThread,
   lockDevDoc,
+  lockIssue,
   lockDocument,
   lockQaCase,
   lockUser,

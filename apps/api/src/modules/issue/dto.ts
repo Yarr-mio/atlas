@@ -5,6 +5,7 @@ import {
   IssueParam,
   LabelParam,
   MoveIssueInput,
+  PostStatusUpdateInput,
   ProjectParam,
   UpdateIssueInput,
   UpdateLabelInput,
@@ -20,3 +21,4 @@ export class MoveIssueDto extends createZodDto(MoveIssueInput) {}
 export class LabelParamDto extends createZodDto(LabelParam) {}
 export class CreateLabelDto extends createZodDto(CreateLabelInput) {}
 export class UpdateLabelDto extends createZodDto(UpdateLabelInput) {}
+export class PostStatusUpdateDto extends createZodDto(PostStatusUpdateInput) {}
