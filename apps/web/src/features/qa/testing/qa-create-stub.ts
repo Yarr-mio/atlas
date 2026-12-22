@@ -11,12 +11,20 @@ export const WS = 'polaris';
 export const KEY = 'ATLAS';
 export const TEAM_NAME = 'Polaris 팀';
 export const ASSIGNEE_ERROR = '담당자는 같은 팀 멤버여야 합니다.';
+export const BRANCH_ID = '0193f6b0-0000-7000-8000-0000000000c1';
 export const HANEUL: Member = {
   userId: '0193f6b0-0000-7000-8000-000000000001',
   name: '하늘',
   email: 'haneul@example.com',
   avatarUrl: null,
   role: 'member',
+};
+export const SEOYEON: Member = {
+  userId: '0193f6b0-0000-7000-8000-000000000002',
+  name: '서연',
+  email: 'seoyeon@example.com',
+  avatarUrl: null,
+  role: 'admin',
 };
 
 const TEAM = {
@@ -25,7 +33,24 @@ const TEAM = {
   name: TEAM_NAME,
   role: 'owner' as const,
 };
-const LIST_PATH = `/workspaces/${WS}/projects/${KEY}/qa-cases`;
+const PROJECT_PATH = `/workspaces/${WS}/projects/${KEY}`;
+const LIST_PATH = `${PROJECT_PATH}/qa-cases`;
+const TREE = {
+  common: [],
+  repositories: [],
+  branches: [
+    {
+      id: BRANCH_ID,
+      name: 'feat/login',
+      slug: 'feat-login',
+      status: 'active',
+      repository: null,
+      assignees: [{ userId: SEOYEON.userId, name: SEOYEON.name }],
+      createdAt: '2026-12-10T00:00:00.000Z',
+      docs: [],
+    },
+  ],
+};
 
 function atlasProject(): Project {
   const found = fakeProjects()
@@ -62,20 +87,50 @@ export interface CreateStub {
   delayCreate?: boolean;
 }
 
+function sourceReply(path: string): ApiReply | undefined {
+  if (path === `${PROJECT_PATH}/dev-docs/tree`) {
+    return { body: TREE };
+  }
+  if (path.startsWith(`${PROJECT_PATH}/link-targets`)) {
+    return { body: { items: [] } };
+  }
+  if (path.startsWith(`${PROJECT_PATH}/issues?`)) {
+    return { body: { items: [], nextCursor: null } };
+  }
+  if (path.includes('/issues/') && path.endsWith('/links')) {
+    return { body: { items: [] } };
+  }
+  if (path.includes('/dev-docs/') && path.endsWith('/issues')) {
+    return { body: { items: [] } };
+  }
+  if (path.endsWith('/tc-workbook')) {
+    return {
+      status: 404,
+      body: { detail: 'TC 통합 문서를 찾을 수 없습니다.' },
+    };
+  }
+  return undefined;
+}
+
 function getReply(path: string, project: Project, items: QaCase[]): ApiReply {
-  if (path === `/workspaces/${WS}/projects/${KEY}`) {
+  if (path === PROJECT_PATH) {
     return { body: project };
   }
   if (path === `/workspaces/${WS}`) {
     return { body: TEAM };
   }
   if (path === `/workspaces/${WS}/members`) {
-    return { body: { items: [HANEUL] } };
+    return { body: { items: [HANEUL, SEOYEON] } };
   }
   if (path === LIST_PATH) {
     return { body: { items } };
   }
-  return { status: 500, body: { detail: `없는 경로 ${path}` } };
+  return (
+    sourceReply(path) ?? {
+      status: 500,
+      body: { detail: `없는 경로 ${path}` },
+    }
+  );
 }
 
 function postReply(
