@@ -13,18 +13,27 @@ const JSON_TYPE = 'application/json';
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string | null;
+  /** 충돌(409) problem의 지금 값(있을 때만). 받는 쪽이 스키마로 읽는다 */
+  readonly current: unknown;
 
-  constructor(status: number, code: string | null, detail: string) {
+  constructor(
+    status: number,
+    code: string | null,
+    detail: string,
+    current?: unknown,
+  ) {
     super(detail);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.current = current;
   }
 }
 
 interface ProblemBody {
   code?: unknown;
   detail?: unknown;
+  current?: unknown;
 }
 
 async function toApiError(response: Response): Promise<ApiError> {
@@ -33,6 +42,7 @@ async function toApiError(response: Response): Promise<ApiError> {
     response.status,
     typeof body.code === 'string' ? body.code : null,
     typeof body.detail === 'string' ? body.detail : response.statusText,
+    body.current,
   );
 }
 

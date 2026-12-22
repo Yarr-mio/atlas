@@ -21,12 +21,12 @@ export function useLabels(ws: string, projectKey: string) {
   });
 }
 
-/** 새 이슈 창의 상위 이슈 후보: 상위가 없는 이슈만 */
+/** 상위 이슈 후보: 상위가 없는 이슈만(서버가 거른다) */
 export function useParentOptions(ws: string, projectKey: string) {
   return useQuery({
     queryKey: wsKeys.issueList(ws, projectKey, PARENT_OPTIONS),
     queryFn: () => issueApi.parentOptions(ws, projectKey),
-    select: (list) => list.items.filter((issue) => issue.parent === null),
+    select: (list) => list.items,
   });
 }
 

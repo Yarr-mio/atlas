@@ -206,6 +206,8 @@ export const IssueListQuery = PageQuery.extend({
   blocked: QueryFlag.optional(),
   stale: QueryFlag.optional(),
   parent: IssueNumber.optional(),
+  /** 상위가 없는 이슈만(상위 이슈 후보). 상위가 휴지통에 있는 하위 이슈도 뺀다(#307 리뷰) */
+  topLevel: QueryFlag.optional(),
   q: z.string().trim().min(1).max(ISSUE_TITLE_MAX).optional(),
   sort: IssueSort.default('updated'),
 });

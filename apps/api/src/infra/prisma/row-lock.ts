@@ -56,3 +56,16 @@ export async function lockDevDoc(
 ): Promise<void> {
   await tx.$queryRaw`SELECT id FROM dev_doc WHERE workspace_id = ${workspaceId}::uuid AND id = ${devDocId}::uuid FOR UPDATE`;
 }
+
+/**
+ * 트랜잭션이 끝날 때까지 이슈 행들을 잠근다(id 순서라 서로 기다리다 막히지 않는다). 상위 이슈를 고치는 쓰기가
+ * 관련 이슈를 함께 잠가, 동시에 고쳐도 하위의 하위가 생기지 않게 한다
+ */
+export async function lockIssues(
+  tx: Pick<Prisma.TransactionClient, '$queryRaw'>,
+  workspaceId: string,
+  issueIds: readonly string[],
+): Promise<void> {
+  const ids = [...new Set(issueIds)].sort();
+  await tx.$queryRaw`SELECT id FROM issue WHERE workspace_id = ${workspaceId}::uuid AND id = ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE`;
+}
