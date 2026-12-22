@@ -35,7 +35,7 @@ export function QaTcFixedCells({
       {!ctx.hideResult && (
         <td className={QA_TC_CELL}>
           <QaTcResultSelect
-            label={`${index + 1}행 결과`}
+            label={`${index + 1}행 상태`}
             value={row.result}
             readOnly={ctx.readOnly}
             location={location}
@@ -54,6 +54,7 @@ export function QaTcFixedCells({
           value={row.note}
           maxLength={QA_TC_NOTE_MAX}
           multiline
+          mention
           readOnly={ctx.readOnly}
           location={location}
           peers={ctx.peers}
@@ -114,6 +115,7 @@ export function QaTcDataCell({
         value={value}
         maxLength={QA_TC_CELL_MAX}
         multiline
+        mention
         readOnly={ctx.readOnly}
         location={location}
         peers={ctx.peers}

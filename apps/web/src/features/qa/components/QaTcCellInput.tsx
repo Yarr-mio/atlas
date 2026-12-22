@@ -1,34 +1,45 @@
 import {
+  lazy,
+  Suspense,
+  useId,
   useRef,
-  type RefObject,
+  type ClipboardEvent,
   type CompositionEvent,
-  type FocusEvent,
-  type ReactNode,
+  type KeyboardEvent,
 } from 'react';
 import { useQaTcAutoHeight } from '@/features/qa/hooks/use-qa-tc-auto-height';
 import {
   selectionClass,
   useQaTcCellKeys,
 } from '@/features/qa/hooks/qa-tc-grid-context';
-import { useQaTcInput } from '@/features/qa/hooks/use-qa-tc-input';
+import { useQaTcMentionContext } from '@/features/qa/hooks/qa-tc-mention-context';
+import { useQaTcMentionInput } from '@/features/qa/hooks/use-qa-tc-mention-input';
 import type { QaTcPoint } from '@/features/qa/lib/qa-tc-selection-range';
 import {
   peersAt,
   type QaTcLocation,
   type QaTcPeerSelection,
 } from '@/features/qa/hooks/use-qa-tc-selection';
+import { QaTcMentionTags } from '@/features/qa/components/QaTcMentionTags';
+import { CellFrame } from '@/features/qa/components/QaTcCellFrame';
+import {
+  copyMentionSelection,
+  pastedMentionValue,
+  selectionOf,
+} from '@/features/qa/lib/qa-tc-mention-input-clipboard';
 import { cx, Input, TextArea } from '@/ui';
 
-const RING: Record<string, string> = {
-  green: 'ring-presence-green',
-  violet: 'ring-presence-violet',
-  amber: 'ring-presence-amber',
-};
+const MentionList = lazy(async () => ({
+  default: (await import('@/features/qa/components/QaTcMentionList'))
+    .QaTcMentionList,
+}));
 
 const ESCAPE_KEY = 'Escape';
 
 const CELL_FIELD =
   '[&>div]:min-h-0 [&>div]:rounded-none [&>div]:border [&>div]:border-transparent [&>div]:bg-transparent [&>div]:px-2 [&>div]:py-1 [&>div]:focus-within:border-border-focus [&>div]:focus-within:shadow-focus [&_textarea]:text-body-sm [&_input]:text-body-sm';
+
+type Field = HTMLInputElement | HTMLTextAreaElement;
 
 export interface QaTcCellInputProps {
   label: string;
@@ -44,80 +55,146 @@ export interface QaTcCellInputProps {
   onLocate: (location: QaTcLocation | null) => void;
   onEscape?: () => void;
   point?: QaTcPoint;
+  /** 일반 열과 비고의 담당자 태그 */
+  mention?: boolean;
 }
 
-function PeerMarks({ peers }: { peers: readonly QaTcPeerSelection[] }) {
-  if (peers.length === 0) {
-    return null;
+function placeCaret(field: Field, caret: number | undefined) {
+  if (caret === undefined) {
+    return;
   }
-  return (
-    <span className="pointer-events-none absolute top-0 right-0 z-10 flex gap-1">
-      {peers.map((peer) => (
-        <span
-          key={peer.userId}
-          className={cx(
-            'rounded-sm bg-surface px-1 text-tiny text-text-secondary ring-1',
-            RING[peer.color],
-          )}
-        >
-          {peer.name}
-        </span>
-      ))}
-    </span>
-  );
+  requestAnimationFrame(() => field.setSelectionRange(caret, caret));
 }
 
-function escapeHandler(onEscape?: () => void) {
-  return (event: { key: string }) => {
-    if (event.key === ESCAPE_KEY) {
-      onEscape?.();
+function mentionClipboard(context: {
+  props: QaTcCellInputProps;
+  input: ReturnType<typeof useQaTcMentionInput>;
+  members: ReturnType<typeof useQaTcMentionContext>['members'];
+  mention: boolean;
+  editing: boolean;
+}) {
+  const { props, input, members, mention } = context;
+  const onCopy = (event: ClipboardEvent<Field>) => {
+    if (mention && context.editing) {
+      copyMentionSelection(event, event.currentTarget, input, members);
     }
+  };
+  return {
+    onCopy,
+    onCut: (event: ClipboardEvent<Field>) => {
+      if (!context.editing) {
+        return;
+      }
+      onCopy(event);
+      const range = selectionOf(event.currentTarget);
+      if (mention && !props.readOnly && range.start !== range.end) {
+        event.preventDefault();
+        input.replace(range, '');
+      }
+    },
+    onPaste: (event: ClipboardEvent<Field>) => {
+      if (!context.editing) {
+        return;
+      }
+      const pasted = pastedMentionValue(event, mention, members);
+      if (pasted === null || props.readOnly) {
+        return;
+      }
+      event.preventDefault();
+      input.replace(selectionOf(event.currentTarget), pasted);
+    },
   };
 }
 
-export function QaTcCellInput({
-  label,
-  value,
-  maxLength,
-  readOnly,
-  multiline = false,
-  placeholder,
-  autoFocus,
-  location,
-  peers,
-  onWrite,
-  onLocate,
-  onEscape,
-  point,
-}: QaTcCellInputProps) {
-  const input = useQaTcInput(value, onWrite, maxLength);
-  const here = peersAt(peers, location);
+function mentionKeyDown(
+  event: KeyboardEvent<Field>,
+  input: ReturnType<typeof useQaTcMentionInput>,
+  onEscape?: () => void,
+) {
+  const action = input.onKeyDown(event);
+  if (action) {
+    action();
+    return;
+  }
+  if (event.key === ESCAPE_KEY) {
+    onEscape?.();
+  }
+}
+
+function useCellMention(props: QaTcCellInputProps, anchor: string) {
+  const mention = props.mention === true;
+  const input = useQaTcMentionInput({
+    remote: props.value,
+    onWrite: props.onWrite,
+    maxLength: props.maxLength,
+    enabled: mention,
+  });
+  const { members } = useQaTcMentionContext();
   const keys = useQaTcCellKeys();
-  const marks = selectionClass(keys, point);
+  const editing = props.point === undefined || keys.isEditing(props.point);
+  const track = (field: Field) =>
+    input.trackQuery(field.value, field.selectionStart ?? field.value.length);
+
+  const clipboard = mentionClipboard({
+    props,
+    input,
+    members,
+    mention,
+    editing,
+  });
+
+  return {
+    input,
+    anchor,
+    showTags: mention && !editing && input.view.mentions.length > 0,
+    handlers: {
+      value: input.view.text,
+      maxLength: props.maxLength,
+      'data-qa-tc-mention-open': input.listOpen || undefined,
+      style: { anchorName: anchor },
+      className:
+        mention && !editing && input.view.mentions.length > 0
+          ? '[&_textarea]:text-transparent! [&_input]:text-transparent! [&_textarea]:caret-transparent [&_input]:caret-transparent'
+          : undefined,
+      onFocus: () => props.onLocate(props.location),
+      onBlur: () => {
+        input.blur();
+        props.onLocate(null);
+      },
+      onChange: (event: { currentTarget: Field }) => {
+        input.change(event.currentTarget.value);
+        track(event.currentTarget);
+      },
+      onKeyDown: (event: KeyboardEvent<Field>) =>
+        mentionKeyDown(event, input, props.onEscape),
+      onKeyUp: (event: KeyboardEvent<Field>) => track(event.currentTarget),
+      onClick: (event: { currentTarget: Field }) => track(event.currentTarget),
+      ...clipboard,
+      onCompositionStart: () => input.compositionStart(),
+      onCompositionEnd: (event: CompositionEvent<Field>) =>
+        input.compositionEnd(event.currentTarget.value),
+    },
+  };
+}
+
+export function QaTcCellInput(props: QaTcCellInputProps) {
+  const { label, readOnly, multiline = false, placeholder, autoFocus } = props;
+  const here = peersAt(props.peers, props.location);
+  const keys = useQaTcCellKeys();
+  const marks = selectionClass(keys, props.point);
   const frame = useRef<HTMLDivElement>(null);
-  useQaTcAutoHeight(frame, input.value, multiline);
+  const anchor = `--qa-tc-mention-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const cell = useCellMention(props, anchor);
+  useQaTcAutoHeight(frame, cell.input.view.text, multiline);
   const shared = {
     'aria-label': label,
-    value: input.value,
-    maxLength,
     readOnly,
     placeholder,
     autoFocus,
-    onFocus: () => onLocate(location),
-    onBlur: (event: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      input.onBlur(event.currentTarget.value);
-      onLocate(null);
-    },
-    onChange: (event: { currentTarget: { value: string } }) =>
-      input.onChange(event.currentTarget.value),
-    onKeyDown: escapeHandler(onEscape),
-    onCompositionStart: () => input.onCompositionStart(),
-    onCompositionEnd: (
-      event: CompositionEvent<HTMLInputElement | HTMLTextAreaElement>,
-    ) => input.onCompositionEnd(event.currentTarget.value),
+    ...cell.handlers,
   };
   return (
-    <CellFrame point={point} marks={marks} peers={here} frame={frame}>
+    <CellFrame point={props.point} marks={marks} peers={here} frame={frame}>
       {multiline ? (
         <TextArea
           {...shared}
@@ -125,43 +202,62 @@ export function QaTcCellInput({
           className={cx(
             CELL_FIELD,
             '[&>div]:py-2 [&_textarea]:field-sizing-content [&_textarea]:overflow-hidden [&_textarea]:whitespace-pre-wrap',
+            cell.showTags &&
+              'absolute inset-0 [&>div]:h-full [&_textarea]:h-full',
+            shared.className,
           )}
         />
       ) : (
-        <Input {...shared} className={CELL_FIELD} />
+        <Input
+          {...shared}
+          className={cx(
+            CELL_FIELD,
+            cell.showTags && 'absolute inset-0',
+            shared.className,
+          )}
+        />
       )}
+      {cell.showTags && (
+        <QaTcMentionTags view={cell.input.view} multiline={multiline} />
+      )}
+      <MentionPopup cell={cell} readOnly={readOnly} />
     </CellFrame>
   );
 }
 
-function CellFrame({
-  point,
-  marks,
-  peers,
-  children,
-  frame,
+function MentionPopup({
+  cell,
+  readOnly,
 }: {
-  point?: QaTcPoint;
-  marks: { selected: boolean; active: boolean };
-  peers: readonly QaTcPeerSelection[];
-  children: ReactNode;
-  frame: RefObject<HTMLDivElement | null>;
+  cell: ReturnType<typeof useCellMention>;
+  readOnly: boolean;
 }) {
+  const { input, anchor } = cell;
+  if (!input.query || readOnly || !propsMention(input)) {
+    return null;
+  }
   return (
-    <div
-      ref={frame}
-      className={cx(
-        'relative h-full',
-        marks.selected && 'bg-surface-selected',
-        marks.active && 'ring-1 ring-inset ring-border-focus',
-        peers[0] && cx('ring-2 ring-inset', RING[peers[0].color]),
-      )}
-      data-tc-row={point?.row}
-      data-tc-col={point?.col}
-      data-tc-selected={marks.selected || undefined}
-    >
-      {children}
-      <PeerMarks peers={peers} />
-    </div>
+    <Suspense fallback={null}>
+      <MentionList
+        query={input.query.query}
+        active={input.active}
+        anchor={anchor}
+        onPick={(member) => {
+          const caret = input.pick(member);
+          const field = document.activeElement;
+          if (
+            field instanceof HTMLTextAreaElement ||
+            field instanceof HTMLInputElement
+          ) {
+            placeCaret(field, caret);
+          }
+        }}
+        onDismiss={input.closeList}
+      />
+    </Suspense>
   );
+}
+
+function propsMention(input: { query: unknown }) {
+  return input.query !== null;
 }

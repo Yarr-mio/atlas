@@ -6,10 +6,14 @@ import {
   type RefObject,
 } from 'react';
 import {
-  copyRange,
   planPaste,
   type QaTcPastePlan,
 } from '@/features/qa/lib/qa-tc-clipboard';
+import { QA_TC_MENTION_CLIPBOARD } from '@/features/qa/lib/qa-tc-mention';
+import {
+  mentionCopy,
+  pasteMatrix,
+} from '@/features/qa/lib/qa-tc-mention-clipboard';
 import {
   handleEditingKey,
   handleFillKey,
@@ -34,6 +38,8 @@ import {
 } from '@/features/qa/lib/qa-tc-shortcuts';
 import type { UndoOrigin } from '@/shared/undo';
 import { managerOf } from '@/shared/undo/undo-steps';
+
+const MENTION_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Enter', 'Escape']);
 
 export interface LatestState extends QaTcKeyState {
   content: QaTcContent;
@@ -145,11 +151,53 @@ export function useQaTcGridEvents(options: EventOptions) {
   return gridEvents(options);
 }
 
+function mentionListHandles(event: KeyboardEvent): boolean {
+  return (
+    event.target instanceof Element &&
+    event.target.closest('[data-qa-tc-mention-open]') !== null &&
+    MENTION_KEYS.has(event.key)
+  );
+}
+
+function copySelection(event: ClipboardEvent, current: LatestState) {
+  if (clipboardPoint(event, current) && !current.editing && current.range) {
+    event.preventDefault();
+    const copied = mentionCopy(current.sheet, current.range);
+    event.clipboardData.setData('text/plain', copied.plain);
+    if (copied.hasMention) {
+      event.clipboardData.setData(QA_TC_MENTION_CLIPBOARD, copied.stored);
+    }
+  }
+}
+
+function pasteSelection(
+  event: ClipboardEvent,
+  current: LatestState,
+  apply: (plan: QaTcPastePlan) => void,
+) {
+  if (!clipboardPoint(event, current) || current.editing || !current.range) {
+    return;
+  }
+  if (current.readOnly) {
+    return;
+  }
+  event.preventDefault();
+  const pasted = pasteMatrix(
+    event.clipboardData.getData('text/plain'),
+    event.clipboardData.getData(QA_TC_MENTION_CLIPBOARD),
+  );
+  apply(
+    planPaste(current.sheet, current.range, pasted.text, () =>
+      crypto.randomUUID(),
+    ),
+  );
+}
+
 function gridEvents(options: EventOptions) {
   const { latest, keyActions, origin, apply } = options;
 
   const onKeyDownCapture = (event: KeyboardEvent) => {
-    if (isComposingKey(event)) {
+    if (isComposingKey(event) || mentionListHandles(event)) {
       return;
     }
     const undo = undoShortcut(event);
@@ -162,31 +210,10 @@ function gridEvents(options: EventOptions) {
     cellKey(event, latest.current, keyActions);
   };
 
-  const onCopy = (event: ClipboardEvent) => {
-    const current = latest.current;
-    if (clipboardPoint(event, current) && !current.editing && current.range) {
-      event.preventDefault();
-      event.clipboardData.setData(
-        'text/plain',
-        copyRange(current.sheet, current.range),
-      );
-    }
-  };
-
-  const onPaste = (event: ClipboardEvent) => {
-    const current = latest.current;
-    if (!clipboardPoint(event, current) || current.editing || !current.range) {
-      return;
-    }
-    if (current.readOnly) {
-      return;
-    }
-    event.preventDefault();
-    const text = event.clipboardData.getData('text/plain');
-    apply(
-      planPaste(current.sheet, current.range, text, () => crypto.randomUUID()),
-    );
-  };
+  const onCopy = (event: ClipboardEvent) =>
+    copySelection(event, latest.current);
+  const onPaste = (event: ClipboardEvent) =>
+    pasteSelection(event, latest.current, apply);
 
   const onMouseDown = (event: MouseEvent) => mouseDown(event, options);
 
