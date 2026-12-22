@@ -76,12 +76,13 @@ describe('디자인 캔버스 그리기 (W06-02 · CV-1)', () => {
     await page.getByRole('menuitemradio', { name: /^사각형/ }).click();
     const frameBox = flowNode(scope.element(), frame);
     const from = pointIn(frameBox, 0.2, 0.2);
+    /** 그린 뒤에는 새 요소를 보여 주려 화면이 옮겨지며 배율이 잠깐 바뀌므로 끌기 전에 읽는다 */
+    const zoom = zoomOf(scope.element());
     await dragOnCanvas(overlay, from, {
       x: from.x + DRAG.x,
       y: from.y + DRAG.y,
     });
 
-    const zoom = zoomOf(scope.element());
     await vi.waitFor(() => expect(newest(doc)?.type).toBe('rectangle'));
     const drawn = newest(doc)!;
     expect(drawn.parent).toBe(frame);
