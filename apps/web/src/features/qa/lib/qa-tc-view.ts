@@ -19,12 +19,25 @@ export const QA_TC_RESULT_EMPTY_LABEL = '할 일';
 
 export const QA_TC_RESULT_EMPTY = 'none';
 
+export const QA_TC_EMPTY_PANEL = '입력한 내용이 없습니다';
+
 export function rowNameLabel(name: string, index: number): string {
   return name.trim() === '' ? String(index + 1) : name;
 }
 
 export function columnHeadLabel(index: number, label: string): string {
   return qaTcColumnLabel(index, label);
+}
+
+/** 한 줄 열 제목, title이 있으면 title, 없으면 label 또는 A/B/C */
+export function columnTitleLabel(
+  index: number,
+  column: { title: string; label: string },
+): string {
+  if (column.title.trim() !== '') {
+    return column.title;
+  }
+  return columnHeadLabel(index, column.label);
 }
 
 export function nextSheetName(content: QaTcContent): string {
@@ -45,6 +58,7 @@ export function newQaTcSheetInput(name: string) {
       id: crypto.randomUUID(),
       label: '',
       title,
+      type: 'text' as const,
     })),
     rows: Array.from({ length: QA_TC_DEFAULT_ROW_COUNT }, () => ({
       id: crypto.randomUUID(),
