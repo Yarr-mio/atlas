@@ -72,11 +72,12 @@ describe('앱 틀', () => {
       .toBeVisible();
   });
 
-  it('QA 아래 아직 없는 하위 경로에 보류된 페이지 안내가 뜬다', async () => {
+  it('QA 버그 리포트 상세 주소에 준비 중 안내가 뜬다', async () => {
     const { screen } = await renderAt(`${PROJECT_PATH}/qa/bugs/BUG-12`);
     await expect
-      .element(screen.getByRole('heading', { name: '보류된 페이지' }))
+      .element(screen.getByRole('heading', { name: 'BUG-12' }))
       .toBeVisible();
+    await expect.element(screen.getByText('준비 중')).toBeVisible();
     await expect
       .element(
         screen
