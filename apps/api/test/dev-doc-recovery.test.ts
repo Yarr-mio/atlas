@@ -220,7 +220,7 @@ describe('이름 변경 복구(W11 결정 3)', () => {
   );
 });
 
-describe('이름 변경과 휴지통 · 알림(W12-fix4)', () => {
+describe('이름 변경 알림(W12-fix4)', () => {
   it('이름을 바꾸거나 다시 시도하면 링크를 고친 뒤에 dev_doc SSE를 보낸다', async () => {
     const key = await freshProject(f, 'N');
     const doc = await newDoc(f, key, '알릴 문서');
