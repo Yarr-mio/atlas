@@ -11,6 +11,7 @@ import {
   IssueTimelineEntryType,
   parseGitHubLink,
   PostStatusUpdateInput,
+  StatusUpdateLinkKind,
   type UpdateIssueInput,
 } from '@polaris/schema';
 import { HttpStatus } from '@/shared/api-client';
@@ -36,6 +37,8 @@ export interface FakeIssueDetail {
   me: IssuePerson;
   timeline: IssueTimelineEntry[];
   links: IssueLink[];
+  /** 이을 수 있는 개발 문서 id → 제목 */
+  docs: Record<string, string>;
   /** 받은 PATCH 본문 */
   patches: UpdateIssueInput[];
   /** 받은 댓글 글 */
@@ -58,6 +61,7 @@ export function fakeIssueDetail(
     me,
     timeline: [],
     links: [],
+    docs: {},
     patches: [],
     comments: [],
     updates: [],
@@ -173,7 +177,11 @@ function postUpdate(
     blockers: input.blockers ?? null,
     branch: input.branch ?? null,
     commitSha: input.commitSha ?? null,
-    links: input.links,
+    links: input.links.map((devDocId) => ({
+      kind: StatusUpdateLinkKind.DevDoc,
+      devDocId,
+      title: store.docs[devDocId] ?? null,
+    })),
     statusFrom: null,
     statusTo: null,
     actor: store.me,

@@ -1,5 +1,6 @@
 import type { Member } from '@polaris/schema';
 import { type FormEvent, useState } from 'react';
+import { DocPicker } from '@/features/issues/progress/components/DocPicker';
 import { usePostStatusUpdate } from '@/features/issues/progress/hooks/use-progress';
 import {
   canSubmitHandoff,
@@ -30,15 +31,17 @@ function assigneeOptions(members: readonly Member[]) {
 }
 
 function HandoffFields({
+  target,
   form,
   members,
   onChange,
 }: {
+  target: IssueTarget;
   form: HandoffForm;
   members: readonly Member[];
   onChange: (next: HandoffForm) => void;
 }) {
-  const field = (key: keyof HandoffForm) => ({
+  const field = (key: 'next' | 'caution' | 'commitSha') => ({
     value: form[key],
     onChange: (event: { currentTarget: { value: string } }) =>
       onChange({ ...form, [key]: event.currentTarget.value }),
@@ -49,7 +52,11 @@ function HandoffFields({
       <Input label="주의점" {...field('caution')} />
       <div className="grid grid-cols-2 gap-3">
         <Input label="마지막 커밋" help="선택" {...field('commitSha')} />
-        <Input label="관련 문서" help="선택" {...field('doc')} />
+        <DocPicker
+          target={target}
+          value={form.docIds}
+          onChange={(docIds) => onChange({ ...form, docIds })}
+        />
       </div>
       <Select
         label="담당 바꾸기"
@@ -97,6 +104,7 @@ export function HandoffDialog(props: HandoffDialogProps) {
     >
       <form id={FORM_ID} onSubmit={submit}>
         <HandoffFields
+          target={target}
           form={form}
           members={members?.items ?? []}
           onChange={setForm}

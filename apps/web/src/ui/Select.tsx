@@ -1,23 +1,19 @@
-import { Check, ChevronDown } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useId } from 'react';
 import type { KeyboardEvent } from 'react';
 import { cx } from '@/ui/cx';
-import { FOCUS_RING } from '@/ui/focus';
 import { moveMenuFocus } from '@/ui/menu-navigation';
+import { PickerTrigger } from '@/ui/PickerTrigger';
+import type { PickerSize } from '@/ui/PickerTrigger';
 import { Popover } from '@/ui/Popover';
 import type { PopoverTriggerProps } from '@/ui/Popover';
 
-export type SelectSize = 'md' | 'sm';
+export type SelectSize = PickerSize;
 
 export interface SelectOption<T extends string> {
   value: T;
   label: string;
 }
-
-const SIZE_CLASS: Record<SelectSize, { box: string; icon: string }> = {
-  md: { box: 'h-9 px-3 text-body', icon: 'size-4' },
-  sm: { box: 'h-7 pr-2 pl-2.5 text-body-sm', icon: 'size-3.5' },
-};
 
 const OPTION_SELECTOR = '[role="option"]';
 const SELECTED_OPTION_SELECTOR = '[role="option"][aria-selected="true"]';
@@ -67,34 +63,19 @@ function SelectTrigger<T extends string>({
   className,
 }: TriggerProps<T>) {
   return (
-    <button
-      type="button"
+    <PickerTrigger
       role="combobox"
+      size={size}
+      empty={!selected}
+      className={className}
       aria-labelledby={ariaLabel ? undefined : labelId}
       aria-label={ariaLabel}
       disabled={disabled}
       onKeyDown={openWithArrow}
       {...popover}
-      className={cx(
-        'inline-flex items-center gap-2.5 rounded-control border border-border bg-surface text-left text-text aria-expanded:border-border-focus aria-expanded:shadow-focus disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-disabled',
-        FOCUS_RING,
-        SIZE_CLASS[size].box,
-        className,
-      )}
     >
-      <span
-        className={cx(
-          'min-w-0 flex-1 truncate',
-          selected ? undefined : 'text-text-tertiary',
-        )}
-      >
-        {selected?.label ?? placeholder}
-      </span>
-      <ChevronDown
-        aria-hidden
-        className={cx('shrink-0 text-icon', SIZE_CLASS[size].icon)}
-      />
-    </button>
+      {selected?.label ?? placeholder}
+    </PickerTrigger>
   );
 }
 
