@@ -16,6 +16,7 @@ import {
   toDevBranch,
 } from '@/modules/dev-doc/dev-doc-view.ts';
 import { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
+import { linkBranchToIssues } from '@/modules/issue/issue-branch-link.ts';
 import { liveRepositories } from '@/modules/project/repository.service.ts';
 import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
 
@@ -25,7 +26,12 @@ const BRANCH_TAKEN = '이 레포에 같은 브랜치 폴더가 이미 있습니�
 
 export type BranchTx = Pick<
   TenantClient,
-  'projectRepository' | 'devBranch' | 'devBranchAssignee'
+  | 'project'
+  | 'projectRepository'
+  | 'devBranch'
+  | 'devBranchAssignee'
+  | 'issue'
+  | 'issueBranch'
 >;
 
 export interface BranchTarget {
@@ -51,7 +57,7 @@ export function branchTaken(): AppError {
 }
 
 /**
- * 브랜치 폴더(D-7 · D11): 구분 키는 (레포, 브랜치 slug). 만든 사람이 기본 담당.
+ * 브랜치 폴더(D-7 · D11): 구분 키는 (레포, 브랜치 slug). 만든 사람이 기본 담당. 이름에 이슈 키가 있으면 그 이슈에 잇는다(I-6).
  * 새 문서가 폴더 이름으로 오면 같은 서비스로 찾거나 만든다
  */
 @Injectable()
@@ -157,6 +163,17 @@ export class DevBranchService {
         branchId: created.id,
         userId: actor.userId,
       },
+    });
+    const project = await tx.project.findFirstOrThrow({
+      where: { id: projectId },
+      select: { key: true },
+    });
+    await linkBranchToIssues(tx, {
+      workspaceId: actor.workspaceId,
+      projectId,
+      projectKey: project.key,
+      branchId: created.id,
+      name: branch.name,
     });
     return tx.devBranch.findFirstOrThrow({
       where: { id: created.id },

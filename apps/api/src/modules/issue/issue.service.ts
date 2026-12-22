@@ -10,6 +10,7 @@ import {
 import { notFoundError } from '@/common/errors/app-error.ts';
 import type { TenantClient } from '@/infra/prisma/index.ts';
 import { issueChanged, RealtimeBus } from '@/infra/realtime/index.ts';
+import { linkIssueToBranches } from '@/modules/issue/issue-branch-link.ts';
 import { versionConflict } from '@/modules/issue/issue-errors.ts';
 import {
   assertAssignees,
@@ -122,6 +123,13 @@ export class IssueService {
         issueId: created.id,
         assigneeIds: input.assigneeIds,
         labelIds: input.labelIds,
+      });
+      await linkIssueToBranches(tx, {
+        workspaceId: actor.workspaceId,
+        projectId: project.id,
+        projectKey: project.key,
+        issueId: created.id,
+        number: created.number,
       });
       return created.number;
     });

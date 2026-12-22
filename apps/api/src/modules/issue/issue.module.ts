@@ -6,6 +6,8 @@ import { IssueQueryService } from '@/modules/issue/issue-query.service.ts';
 import { IssueScope } from '@/modules/issue/issue-scope.ts';
 import { IssueService } from '@/modules/issue/issue.service.ts';
 import { IssueTrashTarget } from '@/modules/issue/issue-trash-target.ts';
+import { IssueLinkController } from '@/modules/issue/issue-link.controller.ts';
+import { IssueLinkService } from '@/modules/issue/issue-link.service.ts';
 import { IssueTimelineController } from '@/modules/issue/issue-timeline.controller.ts';
 import {
   IssueTimelineService,
@@ -20,7 +22,12 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
 /** 이슈(W13): 이슈 · 라벨 API, 휴지통 대상, 타임라인(원천은 댓글 · 진행 기록 모듈이 등록) */
 @Module({
   imports: [AuthModule, WorkspaceModule, ProjectModule, TrashModule],
-  controllers: [IssueController, IssueTimelineController, LabelController],
+  controllers: [
+    IssueController,
+    IssueTimelineController,
+    IssueLinkController,
+    LabelController,
+  ],
   providers: [
     IssueScope,
     IssueService,
@@ -30,6 +37,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     IssueTrashTarget,
     IssueTimelineSources,
     IssueTimelineService,
+    IssueLinkService,
   ],
   exports: [IssueScope, IssueService, IssueTimelineSources],
 })
