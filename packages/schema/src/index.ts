@@ -10,6 +10,7 @@ export * from './flow.ts';
 export * from './history.ts';
 export * from './inbox.ts';
 export * from './issue.ts';
+export * from './issue-key.ts';
 export * from './issue-rules.ts';
 export * from './ia.ts';
 export * from './link.ts';

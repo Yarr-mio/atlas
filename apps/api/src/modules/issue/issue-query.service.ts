@@ -4,6 +4,8 @@ import {
   ISSUE_BOARD_HIDE_AFTER_MS,
   ISSUE_STALE_AFTER_MS,
   type IssueBoard,
+  type IssueBoardQuery,
+  type IssueFilterQuery,
   type IssueList,
   type IssueListQuery,
   IssueSort,
@@ -42,17 +44,40 @@ function since(ms: number, now: Date): Date {
   return new Date(now.getTime() - ms);
 }
 
-function listWhere(
-  query: IssueListQuery,
-  userId: string,
-  projectId: string,
-  now: Date,
+interface FilterScope {
+  userId: string;
+  projectId: string;
+  now: Date;
+}
+
+/** 브랜치 폴더 · 레포 필터: issue_branch로 이은 폴더(또는 그 폴더의 레포) 중 하나 */
+function branchWhere(query: IssueFilterQuery): Prisma.IssueWhereInput[] {
+  return [
+    ...(query.branch
+      ? [{ branches: { some: { devBranchId: { in: query.branch } } } }]
+      : []),
+    ...(query.repo
+      ? [
+          {
+            branches: {
+              some: { devBranch: { repositoryId: { in: query.repo } } },
+            },
+          },
+        ]
+      : []),
+  ];
+}
+
+/** 목록 · 보드가 같이 쓰는 필터(G06) */
+function filterWhere(
+  query: IssueFilterQuery,
+  { userId, projectId, now }: FilterScope,
 ): Prisma.IssueWhereInput {
   const staleSince = since(ISSUE_STALE_AFTER_MS, now);
-  const asNumber = Number(query.q);
   return {
     projectId,
     deletedAt: null,
+    AND: branchWhere(query),
     ...(query.status ? { status: { in: query.status } } : {}),
     ...(query.assignee
       ? {
@@ -68,22 +93,32 @@ function listWhere(
       ? { labels: { some: { labelId: { in: query.label } } } }
       : {}),
     ...(query.blocked === undefined ? {} : { blocked: query.blocked }),
+    ...(query.stale
+      ? {
+          status: IssueStatus.enum.in_progress,
+          statusChangedAt: { lt: staleSince },
+          statusUpdates: { none: { createdAt: { gte: staleSince } } },
+        }
+      : {}),
+  };
+}
+
+function listWhere(
+  query: IssueListQuery,
+  scope: FilterScope,
+): Prisma.IssueWhereInput {
+  const asNumber = Number(query.q);
+  return {
+    ...filterWhere(query, scope),
     ...(query.parent === undefined
       ? {}
-      : { parent: { number: query.parent, projectId } }),
+      : { parent: { number: query.parent, projectId: scope.projectId } }),
     ...(query.q
       ? {
           OR: [
             { title: { contains: query.q, mode: 'insensitive' as const } },
             ...(Number.isSafeInteger(asNumber) ? [{ number: asNumber }] : []),
           ],
-        }
-      : {}),
-    ...(query.stale
-      ? {
-          status: IssueStatus.enum.in_progress,
-          statusChangedAt: { lt: staleSince },
-          statusUpdates: { none: { createdAt: { gte: staleSince } } },
         }
       : {}),
   };
@@ -107,7 +142,7 @@ export class IssueQueryService {
     const now = new Date();
     const offset = offsetOf(query.cursor);
     const rows = await tenant.issue.findMany({
-      where: listWhere(query, userId, project.id, now),
+      where: listWhere(query, { userId, projectId: project.id, now }),
       include: ISSUE_SUMMARY_INCLUDE,
       orderBy: ORDER[query.sort],
       skip: offset,
@@ -121,14 +156,20 @@ export class IssueQueryService {
     };
   }
 
-  /** done · canceled는 상태가 바뀐 지 14일 지나면 뺀다(목록에서는 계속 보인다) */
-  async board(userId: string, params: ProjectParam): Promise<IssueBoard> {
+  /**
+   * 목록과 같은 필터를 건 보드. done · canceled는 상태가 바뀐 지 14일 지나면 뺀다(목록에서는 계속 보인다).
+   * 같은 rank(동시에 옮김)면 번호 순으로 늘 같은 순서
+   */
+  async board(
+    userId: string,
+    params: ProjectParam,
+    query: IssueBoardQuery = {},
+  ): Promise<IssueBoard> {
     const { project, tenant } = await this.scope.resolve(userId, params);
     const now = new Date();
     const rows = await tenant.issue.findMany({
       where: {
-        projectId: project.id,
-        deletedAt: null,
+        ...filterWhere(query, { userId, projectId: project.id, now }),
         NOT: {
           status: { in: CLOSED },
           statusChangedAt: { lt: since(ISSUE_BOARD_HIDE_AFTER_MS, now) },
