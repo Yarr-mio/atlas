@@ -43,6 +43,7 @@ export class PrismaInboxMailStore implements InboxMailStore {
         commentMessageId: true,
         issueId: true,
         statusUpdateId: true,
+        qaCaseId: true,
         emailAttempts: true,
         updatedAt: true,
         recipient: { select: { user: { select: { email: true } } } },
