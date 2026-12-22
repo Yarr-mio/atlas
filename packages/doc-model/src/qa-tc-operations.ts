@@ -15,6 +15,11 @@ import {
   deleteQaTcRows,
   moveQaTcRow,
 } from './qa-tc-env-commands.ts';
+import {
+  setQaTcColumnOptions,
+  setQaTcColumnType,
+  setQaTcRowLinks,
+} from './qa-tc-column-commands.ts';
 
 type OperationOf<T extends QaTcOperation['type']> = Extract<
   QaTcOperation,
@@ -78,6 +83,7 @@ const handlers: Handlers = {
         ...operation,
         id: operation.columnId,
         afterId: operation.afterColumnId,
+        type: operation.columnType,
       },
       origin,
     ),
@@ -103,6 +109,12 @@ const handlers: Handlers = {
       },
       origin,
     ),
+  [QaTcOperationType.set_column_type]: (doc, operation, origin) =>
+    setQaTcColumnType(doc, operation, origin),
+  [QaTcOperationType.set_column_options]: (doc, operation, origin) =>
+    setQaTcColumnOptions(doc, operation, origin),
+  [QaTcOperationType.set_row_links]: (doc, operation, origin) =>
+    setQaTcRowLinks(doc, operation, origin),
   [QaTcOperationType.set_column_title]: (doc, operation, origin) =>
     setQaTcNamedField(
       doc,

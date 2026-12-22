@@ -1,4 +1,10 @@
-import { QaTcColumnKind, type QaTcContent } from '@polaris/schema';
+import {
+  QaTcColumnKind,
+  QaTcColumnTypeName,
+  QaTcOption,
+  QaTcRowLinks,
+  type QaTcContent,
+} from '@polaris/schema';
 import * as Y from 'yjs';
 import {
   ensureSchemaVersion,
@@ -26,6 +32,9 @@ export const QaTcKey = {
   Result: 'result',
   Note: 'note',
   Kind: 'kind',
+  TypeName: 'columnType',
+  Options: 'options',
+  Links: 'links',
 } as const;
 
 export function isQaTcEnvColumn(item: ItemMap): boolean {
@@ -129,14 +138,7 @@ export function projectQaTc(doc: Y.Doc): QaTcContent {
     name: qaTcText(sheet.item, QaTcKey.Name),
     columns: orderQaTcColumns(
       qaTcChildren(doc, sheet.id, QaTcItemType.column),
-    ).map((column) => ({
-      id: column.id,
-      label: qaTcText(column.item, QaTcKey.Label),
-      title: qaTcText(column.item, QaTcKey.Title),
-      ...(isQaTcEnvColumn(column.item)
-        ? { kind: QaTcColumnKind.envResult }
-        : {}),
-    })),
+    ).map((column) => projectColumn(column)),
     rows: qaTcChildren(doc, sheet.id, QaTcItemType.row).map((row) => {
       const columns = new Set(
         qaTcChildren(doc, sheet.id, QaTcItemType.column).map(
@@ -157,6 +159,7 @@ export function projectQaTc(doc: Y.Doc): QaTcContent {
         }
       }
       const result = row.item.get(QaTcKey.Result);
+      const links = parseJson(qaTcText(row.item, QaTcKey.Links), QaTcRowLinks);
       return {
         id: row.id,
         name: qaTcText(row.item, QaTcKey.Name),
@@ -164,10 +167,44 @@ export function projectQaTc(doc: Y.Doc): QaTcContent {
           null) as QaTcContent['sheets'][number]['rows'][number]['result'],
         note: qaTcText(row.item, QaTcKey.Note),
         cells,
+        ...(links && links.length > 0 ? { links } : {}),
       };
     }),
   }));
   return { sheets };
+}
+
+function parseJson<T>(
+  text: string,
+  schema: { safeParse: (value: unknown) => { success: boolean; data?: T } },
+): T | undefined {
+  if (text === '') {
+    return undefined;
+  }
+  try {
+    const parsed = schema.safeParse(JSON.parse(text) as unknown);
+    return parsed.success ? parsed.data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function projectColumn(
+  column: QaTcEntry,
+): QaTcContent['sheets'][number]['columns'][number] {
+  const type = QaTcColumnTypeName.safeParse(column.item.get(QaTcKey.TypeName));
+  const options = parseJson(
+    qaTcText(column.item, QaTcKey.Options),
+    QaTcOption.array(),
+  );
+  return {
+    id: column.id,
+    label: qaTcText(column.item, QaTcKey.Label),
+    title: qaTcText(column.item, QaTcKey.Title),
+    ...(isQaTcEnvColumn(column.item) ? { kind: QaTcColumnKind.envResult } : {}),
+    ...(type.success ? { type: type.data } : {}),
+    ...(options && options.length > 0 ? { options } : {}),
+  };
 }
 
 export function initializeQaTcDoc(doc: Y.Doc, origin?: unknown): void {
