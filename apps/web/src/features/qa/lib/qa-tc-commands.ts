@@ -3,13 +3,14 @@ import {
   addQaTcRow,
   addQaTcSheet,
   deleteQaTcItem,
+  importQaTcSheets,
   QaTcCommandError,
   setQaTcCell,
   setQaTcNamedField,
   setQaTcRowField,
   type QaTcTargetKind,
 } from '@polaris/doc-model';
-import type { QaTcContent, QaTcResult } from '@polaris/schema';
+import type { QaTcContent, QaTcResult, QaTcSheet } from '@polaris/schema';
 import type * as Y from 'yjs';
 import type { QaTcPastePlan } from '@/features/qa/lib/qa-tc-clipboard';
 import { QaTcColumnKind } from '@/features/qa/lib/qa-tc-selection-range';
@@ -18,6 +19,10 @@ import { asUndoStep, type UndoOrigin } from '@/shared/undo';
 
 export interface QaTcActions {
   applyPlan: (sheetId: string, plan: QaTcPastePlan) => void;
+  importSheets: (
+    sheets: readonly QaTcSheet[],
+    defaultSheetId: string | null,
+  ) => { firstId: string | null; error: string | null };
   addSheet: (content: QaTcContent) => string | null;
   addRow: (sheetId: string) => void;
   addColumn: (sheetId: string) => void;
@@ -112,6 +117,32 @@ function applyPlan(
   run(() => (origin ? asUndoStep(origin, write) : write()), onError);
 }
 
+/** xlsx 시트를 실행 취소 한 단계로 추가 */
+function importSheets(
+  doc: Y.Doc,
+  input: { sheets: readonly QaTcSheet[]; defaultSheetId: string | null },
+  origin: UndoOrigin | undefined,
+): { firstId: string | null; error: string | null } {
+  let firstId: string | null = null;
+  let error: string | null = null;
+  const write = () => {
+    firstId = importQaTcSheets(doc, input, origin)[0] ?? null;
+  };
+  try {
+    if (origin) {
+      asUndoStep(origin, write);
+    } else {
+      write();
+    }
+  } catch (caught) {
+    if (!(caught instanceof QaTcCommandError)) {
+      throw caught;
+    }
+    error = caught.message;
+  }
+  return { firstId, error };
+}
+
 /** 화면 동작을 doc-model 명령으로 연결 */
 export function qaTcActions(
   doc: Y.Doc,
@@ -121,6 +152,8 @@ export function qaTcActions(
   return {
     applyPlan: (sheetId, plan) =>
       applyPlan(doc, { sheetId, plan }, origin, onError),
+    importSheets: (sheets, defaultSheetId) =>
+      importSheets(doc, { sheets, defaultSheetId }, origin),
     addSheet: (content) => {
       const input = newQaTcSheetInput(nextSheetName(content));
       let added = false;
