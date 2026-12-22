@@ -1,3 +1,4 @@
+import { DEV_DOC_TAG_MAX, DEV_DOC_TAGS_MAX } from '@polaris/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
 import { composeHangul } from '@/editors/markdown/testing/cdp-ime';
@@ -16,6 +17,8 @@ afterEach(() => {
 });
 
 const TAG_LABEL = '태그 추가';
+const TOO_LONG = '태그는 40자까지입니다';
+const TOO_MANY = '태그는 문서당 20개까지입니다';
 
 /** 첫 문서를 열고 태그 입력 칸을 연다 */
 async function openTagInput(tags: string[] = []) {
@@ -98,5 +101,34 @@ describe('속성 패널 태그 칸 (W12-fix4)', () => {
     await expect.poll(saved).toEqual(['web', 'erd']);
     await expect.element(removeButton(screen, 'erd')).toBeVisible();
     await expect.element(removeButton(screen, 'api')).not.toBeInTheDocument();
+  });
+
+  it('너무 긴 태그는 보내지 않고 이유를 보이며, 이어서 더한 태그는 남는다', async () => {
+    const { screen, input, calls } = await openTagInput(['api']);
+    const tooLong = 'a'.repeat(DEV_DOC_TAG_MAX + 1);
+    await userEvent.fill(input, tooLong);
+    await userEvent.keyboard('{Enter}');
+    await expect.element(input).toHaveAccessibleDescription(TOO_LONG);
+    await expect.element(input).toHaveValue(tooLong);
+
+    await userEvent.fill(input, 'good');
+    await expect.element(input).not.toHaveAccessibleDescription(TOO_LONG);
+    await userEvent.keyboard('{Enter}');
+    await expect.element(removeButton(screen, 'good')).toBeVisible();
+    expect(savedTags(calls)).toEqual([{ tags: ['api', 'good'] }]);
+  });
+
+  it('더할 수 없는 태그를 두고 다른 곳을 누르면 친 글과 이유가 남고, Esc로 닫는다', async () => {
+    const full = Array.from({ length: DEV_DOC_TAGS_MAX }, (_, i) => `t${i}`);
+    const { screen, input, calls } = await openTagInput(full);
+    await userEvent.type(input, 'erd');
+    await screen.getByRole('heading', { level: 1 }).click();
+    await expect.element(input).toHaveAccessibleDescription(TOO_MANY);
+    await expect.element(input).toHaveValue('erd');
+
+    await input.click();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(input).not.toBeInTheDocument();
+    expect(savedTags(calls)).toEqual([]);
   });
 });

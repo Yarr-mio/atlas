@@ -1,12 +1,5 @@
 import { DevDocAssigneeScope, type DevDocProperties } from '@polaris/schema';
-import { Plus, X } from 'lucide-react';
-import {
-  type FocusEvent,
-  type KeyboardEvent,
-  type ReactNode,
-  useRef,
-  useState,
-} from 'react';
+import type { ReactNode } from 'react';
 import { AssigneeEditor } from '@/features/dev-docs/assignees';
 import { LinkedIssues } from '@/features/dev-docs/properties/components/LinkedIssues';
 import {
@@ -14,16 +7,11 @@ import {
   useDevDocProperties,
   useUpdateDevDocProperties,
 } from '@/features/dev-docs/properties/hooks/use-dev-doc-properties';
-import {
-  addTag,
-  systemRows,
-} from '@/features/dev-docs/properties/lib/system-rows';
+import { systemRows } from '@/features/dev-docs/properties/lib/system-rows';
 import { StatusPicker } from '@/features/dev-docs/properties/components/StatusPicker';
-import { Avatar, IconButton, Input } from '@/ui';
+import { TagEditor } from '@/features/dev-docs/properties/components/TagEditor';
+import { Avatar } from '@/ui';
 
-const ENTER = 'Enter';
-const ESCAPE = 'Escape';
-const TAG_LABEL = '태그 추가';
 const FOLDER_NOTE = '브랜치 폴더 담당';
 const FOLDER_HINT = '사이드바 폴더 메뉴에서 바꿉니다';
 const GROUP_TITLE = 'text-caption font-medium text-text-tertiary';
@@ -39,95 +27,6 @@ export interface DevDocPropertiesPanelProps {
 }
 
 type Target = Omit<DevDocPropertiesPanelProps, 'children'>;
-
-function TagChip({ tag, onRemove }: { tag: string; onRemove: () => void }) {
-  return (
-    <span className="inline-flex h-6 items-center rounded-control bg-surface-muted pl-2 text-body-sm text-text">
-      {tag}
-      <IconButton
-        label={`태그 ${tag} 빼기`}
-        icon={<X aria-hidden />}
-        variant="ghost"
-        size="sm"
-        onClick={onRemove}
-      />
-    </span>
-  );
-}
-
-/** 태그 입력 칸. Enter · 포커스 잃음은 친 글을 태그로 더하고, Esc는 버린다 */
-function TagInput({
-  onAdd,
-  onClose,
-}: {
-  onAdd: (text: string) => void;
-  onClose: () => void;
-}) {
-  const [draft, setDraft] = useState('');
-  const cancelled = useRef(false);
-  const blur = (event: FocusEvent<HTMLInputElement>) => {
-    if (!cancelled.current) {
-      onAdd(event.currentTarget.value);
-    }
-    onClose();
-  };
-  const keyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === ESCAPE) {
-      cancelled.current = true;
-      onClose();
-      return;
-    }
-    if (event.key !== ENTER || event.nativeEvent.isComposing) {
-      return;
-    }
-    event.preventDefault();
-    onAdd(event.currentTarget.value);
-    setDraft('');
-  };
-  return (
-    <Input
-      autoFocus
-      aria-label={TAG_LABEL}
-      placeholder={TAG_LABEL}
-      value={draft}
-      className="w-28"
-      onChange={(event) => setDraft(event.currentTarget.value)}
-      onKeyDown={keyDown}
-      onBlur={blur}
-    />
-  );
-}
-
-/** 태그 칩 + `＋`(누르면 그 자리에 입력 칸) */
-function TagEditor({
-  tags,
-  onAdd,
-  onRemove,
-}: {
-  tags: readonly string[];
-  onAdd: (text: string) => void;
-  onRemove: (tag: string) => void;
-}) {
-  const [adding, setAdding] = useState(false);
-  return (
-    <div className="flex flex-wrap items-center gap-1">
-      {tags.map((tag) => (
-        <TagChip key={tag} tag={tag} onRemove={() => onRemove(tag)} />
-      ))}
-      {adding ? (
-        <TagInput onAdd={onAdd} onClose={() => setAdding(false)} />
-      ) : (
-        <IconButton
-          label={TAG_LABEL}
-          icon={<Plus aria-hidden />}
-          variant="ghost"
-          size="sm"
-          onClick={() => setAdding(true)}
-        />
-      )}
-    </div>
-  );
-}
 
 function Assignees({
   target,
@@ -190,7 +89,7 @@ function PanelBody({
   target: Target;
   properties: DevDocProperties;
 }) {
-  const { changeStatus, changeTags } = useUpdateDevDocProperties(target);
+  const { changeStatus, addTag, removeTag } = useUpdateDevDocProperties(target);
   return (
     <div className="flex flex-col gap-5 px-4 py-4">
       <Group title="시스템 속성">
@@ -214,10 +113,8 @@ function PanelBody({
         <Row label="태그">
           <TagEditor
             tags={properties.tags}
-            onAdd={(text) => changeTags((tags) => addTag(tags, text))}
-            onRemove={(tag) =>
-              changeTags((tags) => tags.filter((item) => item !== tag))
-            }
+            onAdd={addTag}
+            onRemove={removeTag}
           />
         </Row>
       </Group>
@@ -241,7 +138,13 @@ export function DevDocPropertiesPanel({
   const { data: properties } = useDevDocProperties(target);
   return (
     <>
-      {properties && <PanelBody target={target} properties={properties} />}
+      {properties && (
+        <PanelBody
+          key={target.devDocId}
+          target={target}
+          properties={properties}
+        />
+      )}
       {children}
     </>
   );

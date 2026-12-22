@@ -4,6 +4,7 @@ import type {
 } from '@polaris/schema';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { propertiesApi } from '@/features/dev-docs/properties/api/api';
+import { addTag, tagProblem } from '@/features/dev-docs/properties/lib/tags';
 import { wsKeys } from '@/shared/query/keys';
 import { useInvalidate } from '@/shared/query/query-client';
 import { serialMutation } from '@/shared/query/serial-mutation';
@@ -68,9 +69,9 @@ export function useUpdateDevDocProperties(target: DocTarget) {
       invalidate(wsKeys.devDocTree(target.ws, target.projectKey));
     },
   });
-  const changeTags = (edit: (tags: readonly string[]) => string[]) => {
-    const tags = client.getQueryData<DevDocProperties>(queryKey)?.tags ?? [];
-    const next = edit(tags);
+  const latestTags = () =>
+    client.getQueryData<DevDocProperties>(queryKey)?.tags ?? [];
+  const saveTags = (tags: readonly string[], next: string[]) => {
     if (next.length !== tags.length) {
       save.mutate({ tags: next });
     }
@@ -78,7 +79,22 @@ export function useUpdateDevDocProperties(target: DocTarget) {
   return {
     changeStatus: (status: DevDocProperties['status']) =>
       save.mutate({ status }),
-    changeTags,
+    /** 서버가 거절할 태그는 보내지 않고 이유를 돌려준다(통째로 저장해 이어서 더한 태그까지 거절된다) */
+    addTag: (text: string): string | null => {
+      const tags = latestTags();
+      const problem = tagProblem(tags, text);
+      if (problem === null) {
+        saveTags(tags, addTag(tags, text));
+      }
+      return problem;
+    },
+    removeTag: (tag: string) => {
+      const tags = latestTags();
+      saveTags(
+        tags,
+        tags.filter((item) => item !== tag),
+      );
+    },
   };
 }
 
