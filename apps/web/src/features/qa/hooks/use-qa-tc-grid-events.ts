@@ -1,0 +1,204 @@
+import type { QaTcContent } from '@polaris/schema';
+import {
+  type ClipboardEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type RefObject,
+} from 'react';
+import {
+  copyRange,
+  planPaste,
+  type QaTcPastePlan,
+} from '@/features/qa/lib/qa-tc-clipboard';
+import {
+  handleEditingKey,
+  handleFillKey,
+  handleSelectionKey,
+  cellElementOf,
+  listboxOpen,
+  pointOf,
+  samePoint,
+  type QaTcKeyActions,
+  type QaTcKeyState,
+} from '@/features/qa/lib/qa-tc-key-actions';
+import {
+  singleRange,
+  type QaTcPoint,
+  type QaTcRange,
+} from '@/features/qa/lib/qa-tc-selection-range';
+import {
+  isComposingKey,
+  QaTcUndoAction,
+  undoShortcut,
+  type QaTcUndoAction as UndoKind,
+} from '@/features/qa/lib/qa-tc-shortcuts';
+import type { UndoOrigin } from '@/shared/undo';
+import { managerOf } from '@/shared/undo/undo-steps';
+
+export interface LatestState extends QaTcKeyState {
+  content: QaTcContent;
+}
+
+interface EventOptions {
+  latest: RefObject<LatestState>;
+  keyActions: QaTcKeyActions;
+  origin: UndoOrigin;
+  apply: (plan: QaTcPastePlan) => void;
+  setEditing: (point: QaTcPoint | null) => void;
+  setRange: (update: (previous: QaTcRange | null) => QaTcRange | null) => void;
+}
+
+function runUndo(action: UndoKind, readOnly: boolean, origin: UndoOrigin) {
+  const manager = readOnly ? undefined : managerOf(origin);
+  if (action === QaTcUndoAction.Undo) {
+    manager?.undo();
+  } else {
+    manager?.redo();
+  }
+}
+
+function gridPoint(
+  event: KeyboardEvent,
+  state: QaTcKeyState,
+): QaTcPoint | null {
+  if (event.target !== event.currentTarget || !state.range) {
+    return null;
+  }
+  return state.range.focus;
+}
+
+function clipboardPoint(event: ClipboardEvent, state: LatestState) {
+  return (
+    pointOf(event.target) ??
+    (event.target === event.currentTarget ? (state.range?.focus ?? null) : null)
+  );
+}
+
+function focusClickedCell(event: MouseEvent) {
+  if (
+    event.target instanceof Element &&
+    event.target.closest('input, textarea, button, [role="combobox"]')
+  ) {
+    return;
+  }
+  cellElementOf(event.target)
+    ?.querySelector<HTMLElement>('input, textarea, button')
+    ?.focus({ preventScroll: true });
+}
+
+function cellKey(
+  event: KeyboardEvent,
+  state: QaTcKeyState,
+  keyActions: QaTcKeyActions,
+) {
+  const point = pointOf(event.target) ?? gridPoint(event, state);
+  if (!point || listboxOpen(event.target)) {
+    return;
+  }
+  if (handleFillKey(event, state, keyActions)) {
+    return;
+  }
+  if (event.metaKey || event.ctrlKey) {
+    return;
+  }
+  if (samePoint(state.editing, point)) {
+    handleEditingKey(event, point, keyActions);
+  } else {
+    handleSelectionKey(event, point, state, keyActions);
+  }
+}
+
+function doubleClick(event: MouseEvent, options: EventOptions) {
+  const point = pointOf(event.target);
+  if (point && !options.latest.current.readOnly) {
+    options.setEditing(point);
+  }
+}
+
+function mouseDown(event: MouseEvent, options: EventOptions) {
+  focusClickedCell(event);
+  const point = pointOf(event.target);
+  if (!point) {
+    return;
+  }
+  if (event.shiftKey) {
+    event.preventDefault();
+  }
+  if (!samePoint(options.latest.current.editing, point)) {
+    options.setEditing(null);
+  }
+  options.setRange((previous) =>
+    event.shiftKey && previous
+      ? { anchor: previous.anchor, focus: point }
+      : singleRange(point),
+  );
+}
+
+function focusCell(event: { target: EventTarget }, options: EventOptions) {
+  const point = pointOf(event.target);
+  if (point && !options.latest.current.range) {
+    options.setRange(() => singleRange(point));
+  }
+}
+
+export function useQaTcGridEvents(options: EventOptions) {
+  return gridEvents(options);
+}
+
+function gridEvents(options: EventOptions) {
+  const { latest, keyActions, origin, apply } = options;
+
+  const onKeyDownCapture = (event: KeyboardEvent) => {
+    if (isComposingKey(event)) {
+      return;
+    }
+    const undo = undoShortcut(event);
+    if (undo) {
+      event.preventDefault();
+      event.stopPropagation();
+      runUndo(undo, latest.current.readOnly, origin);
+      return;
+    }
+    cellKey(event, latest.current, keyActions);
+  };
+
+  const onCopy = (event: ClipboardEvent) => {
+    const current = latest.current;
+    if (clipboardPoint(event, current) && !current.editing && current.range) {
+      event.preventDefault();
+      event.clipboardData.setData(
+        'text/plain',
+        copyRange(current.sheet, current.range),
+      );
+    }
+  };
+
+  const onPaste = (event: ClipboardEvent) => {
+    const current = latest.current;
+    if (!clipboardPoint(event, current) || current.editing || !current.range) {
+      return;
+    }
+    if (current.readOnly) {
+      return;
+    }
+    event.preventDefault();
+    const text = event.clipboardData.getData('text/plain');
+    apply(
+      planPaste(current.sheet, current.range, text, () => crypto.randomUUID()),
+    );
+  };
+
+  const onMouseDown = (event: MouseEvent) => mouseDown(event, options);
+
+  const onDoubleClick = (event: MouseEvent) => doubleClick(event, options);
+  const onFocus = (event: { target: EventTarget }) => focusCell(event, options);
+
+  return {
+    onKeyDownCapture,
+    onCopy,
+    onPaste,
+    onMouseDown,
+    onDoubleClick,
+    onFocus,
+  };
+}
