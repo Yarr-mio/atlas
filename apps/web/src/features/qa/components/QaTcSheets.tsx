@@ -49,16 +49,18 @@ export function QaTcSheets(props: QaTcSheetsProps) {
         />
       ))}
       {!readOnly && (
-        <Button
-          variant="ghost"
-          size="sm"
-          leadingIcon={<Plus aria-hidden />}
-          onClick={props.onAdd}
-        >
-          시트 추가
-        </Button>
+        <div className="ml-3 flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            leadingIcon={<Plus aria-hidden />}
+            onClick={props.onAdd}
+          >
+            시트 추가
+          </Button>
+          {props.upload}
+        </div>
       )}
-      {!readOnly && props.upload}
     </div>
   );
 }

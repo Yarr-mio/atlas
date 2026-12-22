@@ -28,6 +28,7 @@ export function QaTcXlsxUpload(props: QaTcXlsxUploadProps) {
       limitProblem={xlsx.limitProblem}
       pending={!props.loaded}
       onApply={xlsx.apply}
+      variant="secondary"
     />
   );
 }
