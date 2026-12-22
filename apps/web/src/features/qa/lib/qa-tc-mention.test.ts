@@ -104,6 +104,9 @@ describe('TC 결과 표기 인식', () => {
     ['in_progress', 'in_progress'],
     ['할 일', null],
     ['진행 전', null],
+    ['N/A', null],
+    ['na', null],
+    ['Block', 'in_progress'],
     ['', null],
     ['   ', null],
   ])('%s 표기를 저장 값으로 읽는다', (text, expected) => {
