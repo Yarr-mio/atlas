@@ -53,6 +53,7 @@ export function IssueBoardPage({
           {columns.map((column) => (
             <BoardColumnView
               key={column.status}
+              params={target}
               column={column}
               now={now}
               drag={handlers}

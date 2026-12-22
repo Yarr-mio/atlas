@@ -6,6 +6,7 @@ import {
   IssueCard,
 } from '@/features/issues/board/components/IssueCard';
 import type { BoardColumn } from '@/features/issues/board/lib/board-move';
+import type { IssuesParams } from '@/features/issues/lib/links';
 import {
   BOARD_DRAG_TYPE,
   dropIndex,
@@ -23,6 +24,7 @@ export interface BoardDragHandlers {
 }
 
 export interface BoardColumnViewProps {
+  params: IssuesParams;
   column: BoardColumn;
   now: Date;
   drag: BoardDragHandlers;
@@ -75,6 +77,7 @@ function startDrag(
 
 /** 보드 열(E01): 머리(상태 점 · 이름 · 개수 · ＋) + 카드. 카드를 끌어 놓을 수 있다 */
 export function BoardColumnView({
+  params,
   column,
   now,
   drag,
@@ -120,6 +123,7 @@ export function BoardColumnView({
         {items.map((issue) => (
           <IssueCard
             key={issue.id}
+            params={params}
             issue={issue}
             now={now}
             dragging={drag.draggingId === issue.id}

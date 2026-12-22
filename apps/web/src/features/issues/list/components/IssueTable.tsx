@@ -1,4 +1,6 @@
 import type { IssueSummary } from '@polaris/schema';
+import { Link } from '@tanstack/react-router';
+import { issueLink, type IssuesParams } from '@/features/issues/lib/links';
 import {
   CLAIM_KIND,
   claimView,
@@ -7,7 +9,8 @@ import {
   NO_VALUE,
 } from '@/features/issues/lib/summary';
 import { ISSUE_STATUS_TONE } from '@/features/issues/lib/status';
-import { Avatar, Badge } from '@/ui';
+import { Avatar, Badge, cx } from '@/ui';
+import { FOCUS_RING } from '@/ui/focus';
 
 const HEAD_CLASS =
   'px-3 py-2.5 text-left text-caption font-medium text-text-tertiary';
@@ -67,9 +70,12 @@ function ClaimCell({ issue, now }: { issue: IssueSummary; now: Date }) {
 
 /** E02 흰 카드 표: 키 · 제목 · 상태 · 담당 · 점유 · 최근 기록 */
 export function IssueTable({
+  params,
   issues,
   now,
 }: {
+  /** 제목을 누르면 이슈 상세(#310)로 간다 */
+  params: IssuesParams;
   issues: readonly IssueSummary[];
   now: Date;
 }) {
@@ -97,7 +103,12 @@ export function IssueTable({
                 {issue.key}
               </td>
               <td className={`${CELL_CLASS} font-medium text-text`}>
-                {issue.title}
+                <Link
+                  {...issueLink(params, issue.key)}
+                  className={cx(FOCUS_RING, 'rounded-control hover:underline')}
+                >
+                  {issue.title}
+                </Link>
               </td>
               <td className={CELL_CLASS}>
                 <StatusCell issue={issue} />

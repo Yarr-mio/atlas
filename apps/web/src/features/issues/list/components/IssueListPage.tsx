@@ -47,7 +47,11 @@ export function IssueListPage({
         {list.isSuccess && issues.length === 0 ? (
           <IssuesEmpty filter={filter} />
         ) : (
-          <IssueTable issues={issues} now={new Date()} />
+          <IssueTable
+            params={{ ws, projectKey }}
+            issues={issues}
+            now={new Date()}
+          />
         )}
         {list.hasNextPage && (
           <Button

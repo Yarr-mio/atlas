@@ -4,7 +4,7 @@ import {
   boardColumns,
   moveOnBoard,
 } from '@/features/issues/board/lib/board-move';
-import { fakeIssue } from '@/features/issues/testing/fake-issues';
+import { fakeIssue } from '@/shared/testing/fake-issue-board';
 
 const A = fakeIssue(1, 'todo');
 const B = fakeIssue(2, 'todo');

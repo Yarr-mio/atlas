@@ -4,7 +4,7 @@ import {
   type FakeIssues,
   MINSEOK,
   replyIssues,
-} from '@/features/issues/testing/fake-issues';
+} from '@/shared/testing/fake-issue-board';
 import {
   LIST_PATH,
   renderIssues,

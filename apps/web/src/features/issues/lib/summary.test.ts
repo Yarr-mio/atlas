@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { claimView, issueNote } from '@/features/issues/lib/summary';
-import { fakeIssue, MINSEOK } from '@/features/issues/testing/fake-issues';
+import { fakeIssue, MINSEOK } from '@/shared/testing/fake-issue-board';
 
 const NOW = new Date('2026-12-22T03:12:00.000Z');
 

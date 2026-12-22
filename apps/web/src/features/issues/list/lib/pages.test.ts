@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pagedIssues } from '@/features/issues/list/lib/pages';
-import { fakeIssue } from '@/features/issues/testing/fake-issues';
+import { fakeIssue } from '@/shared/testing/fake-issue-board';
 
 describe('목록 쪽 합치기(E02)', () => {
   it('다음 쪽에 같은 이슈가 또 오면 처음 것 하나만 둔다', () => {

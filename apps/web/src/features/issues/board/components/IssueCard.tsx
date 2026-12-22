@@ -1,9 +1,12 @@
+import { Link } from '@tanstack/react-router';
 import { MoreHorizontal } from 'lucide-react';
 import type { DragEvent } from 'react';
 import { IssueStatus, type IssueSummary } from '@polaris/schema';
 import { IssueBadges } from '@/features/issues/components/IssueBadges';
+import { issueLink, type IssuesParams } from '@/features/issues/lib/links';
 import { issueNote, NO_ASSIGNEE } from '@/features/issues/lib/summary';
 import { Avatar, cx, IconButton, Menu, MenuItem } from '@/ui';
+import { FOCUS_RING } from '@/ui/focus';
 
 /** 카드 DOM에 붙이는 이슈 id(놓을 자리를 셀 때 읽는다) */
 export const CARD_ID_ATTRIBUTE = 'data-issue-id';
@@ -59,6 +62,8 @@ function CardFooter({ issue, now }: { issue: IssueSummary; now: Date }) {
 }
 
 export interface IssueCardProps {
+  /** 제목을 누르면 이슈 상세(#310 `issues/ATLAS-21`)로 간다 */
+  params: IssuesParams;
   issue: IssueSummary;
   now: Date;
   dragging: boolean;
@@ -69,6 +74,7 @@ export interface IssueCardProps {
 
 /** Issue/Card(E01): 키 · 제목 · 예외 배지 · 담당 아바타 · 담당 이름 · 최근 기록. 끌어서 옮긴다 */
 export function IssueCard({
+  params,
   issue,
   now,
   dragging,
@@ -94,7 +100,16 @@ export function IssueCard({
         </span>
         <CardMenu issue={issue} onMoveTo={onMoveTo} />
       </div>
-      <p className="text-body font-medium text-text">{issue.title}</p>
+      <Link
+        {...issueLink(params, issue.key)}
+        draggable={false}
+        className={cx(
+          FOCUS_RING,
+          'rounded-control text-body font-medium text-text hover:underline',
+        )}
+      >
+        {issue.title}
+      </Link>
       <div className="flex flex-wrap items-center gap-1">
         <IssueBadges issue={issue} now={now} />
         {issue.assignees.slice(0, MAX_AVATARS).map(({ userId, name }) => (
