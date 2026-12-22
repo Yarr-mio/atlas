@@ -1,9 +1,10 @@
 import { showsRepositorySplit } from '@polaris/schema';
-import { ListFilter } from 'lucide-react';
+import { Funnel } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useDevDocTree } from '@/features/dev-docs';
 import { IssueStatus } from '@polaris/schema';
 import { useLabels } from '@/features/issues/hooks/use-issues';
+import { AssigneeChoices } from '@/features/issues/filters/components/AssigneeChoices';
 import {
   DEFAULT_ISSUE_FILTER,
   filterConditionCount,
@@ -121,6 +122,13 @@ function FilterOptions(props: OptionsProps) {
   const { filter, set } = props;
   return (
     <div className="flex w-68 flex-col">
+      <Section title="담당">
+        <AssigneeChoices
+          ws={props.ws}
+          value={filter.assignees}
+          onChange={(assignees) => set({ assignees })}
+        />
+      </Section>
       <Section title="상태">
         <ChipChoices
           options={IssueStatus.options.map((status) => ({
@@ -160,7 +168,7 @@ function FilterOptions(props: OptionsProps) {
         <Button
           size="sm"
           variant="ghost"
-          onClick={() => set({ ...DEFAULT_ISSUE_FILTER, mine: filter.mine })}
+          onClick={() => set(DEFAULT_ISSUE_FILTER)}
         >
           필터 초기화
         </Button>
@@ -176,7 +184,7 @@ export interface IssueFilterButtonProps {
   onChange: (next: IssueFilter) => void;
 }
 
-/** G06 `필터` 버튼 → 팝오버 하나: 상태 · 라벨 · 브랜치 칩, 표시(blocked만 · 멈춤만) · 레포 체크, 조건 수 · 초기화 */
+/** G06 `필터` 버튼 → 팝오버 하나: 담당 체크, 상태 · 라벨 · 브랜치 칩, 표시(blocked만 · 멈춤만) · 레포 체크, 조건 수 · 초기화 */
 export function IssueFilterButton({
   onChange,
   ...rest
@@ -195,13 +203,13 @@ export function IssueFilterButton({
           {...trigger}
           className={cx(
             FOCUS_RING,
-            'inline-flex h-8 items-center gap-1.5 rounded-control border px-3 text-body-sm font-medium [&_svg]:size-4',
+            'inline-flex h-7 items-center gap-1 rounded-control border px-2.5 text-body-sm font-medium [&_svg]:size-4',
             count > 0
               ? 'border-border-accent bg-accent-subtle text-text-accent'
               : 'border-border bg-surface text-text hover:bg-surface-hover',
           )}
         >
-          <ListFilter aria-hidden />
+          <Funnel aria-hidden />
           필터{count > 0 && ` ${count}`}
         </button>
       )}

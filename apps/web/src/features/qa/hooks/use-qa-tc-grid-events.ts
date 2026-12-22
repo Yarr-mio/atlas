@@ -33,11 +33,11 @@ import {
 } from '@/features/qa/lib/qa-tc-selection-range';
 import {
   isClearKey,
-  isComposingKey,
   QaTcUndoAction,
   undoShortcut,
   type QaTcUndoAction as UndoKind,
 } from '@/features/qa/lib/qa-tc-shortcuts';
+import { isComposingKey } from '@/shared/composing-key';
 import type { UndoOrigin } from '@/shared/undo';
 import { managerOf } from '@/shared/undo/undo-steps';
 

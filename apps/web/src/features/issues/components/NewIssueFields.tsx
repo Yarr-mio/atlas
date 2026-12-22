@@ -4,12 +4,19 @@ import {
   ISSUE_TITLE_MAX,
   IssuePriority,
   IssueStatus,
-  type IssueSummary,
-  type Label,
-  type Member,
 } from '@polaris/schema';
-import { NONE, type NewIssueForm } from '@/features/issues/lib/new-issue-form';
-import { AssigneeField } from '@/features/qa';
+import {
+  NewIssueAssignees,
+  NewIssueLabels,
+} from '@/features/issues/components/NewIssuePickers';
+import {
+  NewIssueLinkButtons,
+  NewIssuePicked,
+} from '@/features/issues/components/NewIssueLinks';
+import type { Dispatch, SetStateAction } from 'react';
+import type { IssuesParams } from '@/features/issues/lib/links';
+import type { NewIssueForm } from '@/features/issues/lib/new-issue-form';
+import { Checkbox } from '@/ui/Choice';
 import { Input, Select, type SelectOption, TextArea } from '@/ui';
 
 const STATUS_OPTIONS: SelectOption<IssueStatus>[] = IssueStatus.options.map(
@@ -20,76 +27,52 @@ const PRIORITY_OPTIONS: SelectOption<IssuePriority>[] =
     value: priority,
     label: ISSUE_PRIORITY_LABEL[priority],
   }));
-const NO_LABEL = '라벨 없음';
-const NO_PARENT = '상위 이슈 없음';
 
-export interface NewIssueFieldsProps {
+/** 새 이슈 창의 칸 하나가 받는 것 */
+export interface NewIssueFieldProps {
+  target: IssuesParams;
   form: NewIssueForm;
-  members: readonly Member[];
-  labels: readonly Label[];
-  parents: readonly IssueSummary[];
-  onChange: (next: NewIssueForm) => void;
+  onChange: Dispatch<SetStateAction<NewIssueForm>>;
 }
 
-function labelOptions(labels: readonly Label[]): SelectOption<string>[] {
-  return [
-    { value: NONE, label: NO_LABEL },
-    ...labels.map(({ id, name }) => ({ value: id, label: name })),
-  ];
+export interface NewIssueFieldsProps extends NewIssueFieldProps {
+  /** 계속 만들기: 만든 뒤 창을 비우고 그대로 둔다 */
+  keepOpen: boolean;
+  onKeepOpenChange: (keepOpen: boolean) => void;
 }
 
-function parentOptions(parents: readonly IssueSummary[]) {
-  return [
-    { value: NONE, label: NO_PARENT },
-    ...parents.map(({ number, key, title }) => ({
-      value: String(number),
-      label: `${key} ${title}`,
-    })),
-  ] satisfies SelectOption<string>[];
-}
-
-/** 상태 · 우선순위 · 라벨 · 상위 이슈 줄(H01) */
-function IssueSelects({
-  form,
-  labels,
-  parents,
-  onChange,
-}: Omit<NewIssueFieldsProps, 'members'>) {
+/** 상태 · 담당 · 라벨 · 우선순위 한 줄(H01) */
+function PropertyRow(props: NewIssueFieldProps) {
+  const { form, onChange } = props;
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       <Select
         label="상태"
         value={form.status}
         options={STATUS_OPTIONS}
         onChange={(status) => onChange({ ...form, status })}
       />
+      <NewIssueAssignees {...props} />
+      <NewIssueLabels {...props} />
       <Select
         label="우선순위"
         value={form.priority}
         options={PRIORITY_OPTIONS}
         onChange={(priority) => onChange({ ...form, priority })}
       />
-      <Select
-        label="라벨"
-        value={form.labelId}
-        options={labelOptions(labels)}
-        onChange={(labelId) => onChange({ ...form, labelId })}
-      />
-      <Select
-        label="상위 이슈"
-        value={form.parentNumber}
-        options={parentOptions(parents)}
-        onChange={(parentNumber) => onChange({ ...form, parentNumber })}
-      />
     </div>
   );
 }
 
-/** 새 이슈 창 칸: 제목 · 설명(Markdown) · 담당 · 상태 · 우선순위 · 라벨 · 상위 이슈 */
-export function NewIssueFields(props: NewIssueFieldsProps) {
-  const { form, members, onChange } = props;
+/** 새 이슈 창 칸(H01): 제목 · 설명(Markdown) · 속성 한 줄 · 계속 만들기와 연결 버튼 */
+export function NewIssueFields({
+  keepOpen,
+  onKeepOpenChange,
+  ...field
+}: NewIssueFieldsProps) {
+  const { form, onChange } = field;
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <Input
         label="제목"
         value={form.title}
@@ -107,12 +90,18 @@ export function NewIssueFields(props: NewIssueFieldsProps) {
           onChange({ ...form, bodyMd: event.currentTarget.value })
         }
       />
-      <AssigneeField
-        members={members}
-        value={form.assigneeIds}
-        onChange={(assigneeIds) => onChange({ ...form, assigneeIds })}
-      />
-      <IssueSelects {...props} />
+      <PropertyRow {...field} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Checkbox
+          className="-ml-2"
+          checked={keepOpen}
+          onChange={(event) => onKeepOpenChange(event.currentTarget.checked)}
+        >
+          계속 만들기
+        </Checkbox>
+        <NewIssueLinkButtons {...field} />
+      </div>
+      <NewIssuePicked {...field} />
     </div>
   );
 }
