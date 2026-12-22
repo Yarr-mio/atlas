@@ -19,6 +19,8 @@ import {
   newDevDocRoute,
   planningRoute,
   projectSettingsRoute,
+  qaBugDetailRoute,
+  qaBugsRoute,
   qaDetailRoute,
   qaHoldRoute,
   qaIndexRoute,
@@ -49,7 +51,13 @@ export const routeTree = rootRoute.addChildren([
           newDevDocRoute,
           devDocRoute,
         ]),
-        qaRoute.addChildren([qaIndexRoute, qaDetailRoute, qaHoldRoute]),
+        qaRoute.addChildren([
+          qaIndexRoute,
+          qaBugsRoute,
+          qaBugDetailRoute,
+          qaDetailRoute,
+          qaHoldRoute,
+        ]),
         issuesRoute.addChildren([
           issueBoardRoute,
           issueListRoute,
