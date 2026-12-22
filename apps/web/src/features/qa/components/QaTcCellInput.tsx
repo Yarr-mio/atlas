@@ -3,6 +3,7 @@ import {
   Suspense,
   useId,
   useRef,
+  useState,
   type ClipboardEvent,
   type CompositionEvent,
   type KeyboardEvent,
@@ -39,6 +40,9 @@ const ESCAPE_KEY = 'Escape';
 const CELL_FIELD =
   '[&>div]:min-h-0 [&>div]:rounded-none [&>div]:border [&>div]:border-transparent [&>div]:bg-transparent [&>div]:px-2 [&>div]:py-1 [&>div]:focus-within:border-border-focus [&>div]:focus-within:shadow-focus [&_textarea]:text-body-sm [&_input]:text-body-sm';
 
+const PANEL_FIELD =
+  '[&>div]:min-h-6 [&>div]:rounded-none [&>div]:border-transparent [&>div]:bg-transparent [&>div]:px-0 [&>div]:py-0 [&>div]:shadow-none [&>div]:focus-within:border-transparent [&>div]:focus-within:shadow-focus [&_textarea]:min-h-6 [&_textarea]:text-body [&_input]:text-body [&_textarea]:field-sizing-content [&_textarea]:overflow-hidden [&_textarea]:whitespace-pre-wrap';
+
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
 export interface QaTcCellInputProps {
@@ -57,6 +61,8 @@ export interface QaTcCellInputProps {
   point?: QaTcPoint;
   /** 일반 열과 비고의 담당자 태그 */
   mention?: boolean;
+  /** 패널 입력, 포커스일 때만 편집 표시 */
+  panel?: boolean;
 }
 
 function placeCaret(field: Field, caret: number | undefined) {
@@ -121,6 +127,17 @@ function mentionKeyDown(
   }
 }
 
+function cellEditing(
+  props: QaTcCellInputProps,
+  keys: ReturnType<typeof useQaTcCellKeys>,
+  panelFocus: boolean,
+) {
+  if (props.panel) {
+    return panelFocus;
+  }
+  return props.point === undefined || keys.isEditing(props.point);
+}
+
 function useCellMention(props: QaTcCellInputProps, anchor: string) {
   const mention = props.mention === true;
   const input = useQaTcMentionInput({
@@ -131,7 +148,8 @@ function useCellMention(props: QaTcCellInputProps, anchor: string) {
   });
   const { members } = useQaTcMentionContext();
   const keys = useQaTcCellKeys();
-  const editing = props.point === undefined || keys.isEditing(props.point);
+  const [panelFocus, setPanelFocus] = useState(false);
+  const editing = cellEditing(props, keys, panelFocus);
   const track = (field: Field) =>
     input.trackQuery(field.value, field.selectionStart ?? field.value.length);
 
@@ -156,8 +174,12 @@ function useCellMention(props: QaTcCellInputProps, anchor: string) {
         mention && !editing && input.view.mentions.length > 0
           ? '[&_textarea]:text-transparent! [&_input]:text-transparent! [&_textarea]:caret-transparent [&_input]:caret-transparent'
           : undefined,
-      onFocus: () => props.onLocate(props.location),
+      onFocus: () => {
+        setPanelFocus(props.panel === true);
+        props.onLocate(props.location);
+      },
       onBlur: () => {
+        setPanelFocus(false);
         input.blur();
         props.onLocate(null);
       },
@@ -185,7 +207,8 @@ export function QaTcCellInput(props: QaTcCellInputProps) {
   const frame = useRef<HTMLDivElement>(null);
   const anchor = `--qa-tc-mention-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const cell = useCellMention(props, anchor);
-  useQaTcAutoHeight(frame, cell.input.view.text, multiline);
+  useQaTcAutoHeight(frame, cell.input.view.text, multiline && !props.panel);
+  const fieldClass = props.panel ? PANEL_FIELD : CELL_FIELD;
   const shared = {
     'aria-label': label,
     readOnly,
@@ -200,8 +223,9 @@ export function QaTcCellInput(props: QaTcCellInputProps) {
           {...shared}
           rows={1}
           className={cx(
-            CELL_FIELD,
-            '[&>div]:py-2 [&_textarea]:field-sizing-content [&_textarea]:overflow-hidden [&_textarea]:whitespace-pre-wrap',
+            fieldClass,
+            !props.panel &&
+              '[&>div]:py-2 [&_textarea]:field-sizing-content [&_textarea]:overflow-hidden [&_textarea]:whitespace-pre-wrap',
             cell.showTags &&
               'absolute inset-0 [&>div]:h-full [&_textarea]:h-full',
             shared.className,
@@ -211,7 +235,7 @@ export function QaTcCellInput(props: QaTcCellInputProps) {
         <Input
           {...shared}
           className={cx(
-            CELL_FIELD,
+            fieldClass,
             cell.showTags && 'absolute inset-0',
             shared.className,
           )}

@@ -22,7 +22,6 @@ import type { QaTcActions } from '@/features/qa/lib/qa-tc-commands';
 import { Button, cx, IconButton } from '@/ui';
 import { QaTcEnvAdd } from '@/features/qa/components/QaTcEnvColumns';
 import { hidesQaTcResult } from '@/features/qa/lib/qa-tc-selection-range';
-import { useQaTcRowDrag } from '@/features/qa/hooks/use-qa-tc-row-drag';
 
 export interface QaTcGridProps {
   sheet: QaTcSheet;
@@ -34,13 +33,15 @@ export interface QaTcGridProps {
   actions: QaTcActions;
   onLocate: (location: QaTcLocation | null) => void;
   onDelete: (kind: QaTcDeleteKind, itemId: string) => void;
+  openRowId: string | null;
+  onOpenRow: (rowId: string) => void;
 }
 
 function QaTcHead({ sheet, ctx }: { sheet: QaTcSheet; ctx: QaTcGridContext }) {
   return (
     <thead>
       <tr>
-        <th className={cx(QA_TC_HEAD, 'w-32')} rowSpan={2}>
+        <th className={cx(QA_TC_HEAD, 'w-44')} rowSpan={2}>
           행 이름
         </th>
         {sheet.columns.map((column, index) => (
@@ -105,11 +106,9 @@ export function QaTcGrid({
   actions,
   onLocate,
   onDelete,
+  openRowId,
+  onOpenRow,
 }: QaTcGridProps) {
-  const drag = useQaTcRowDrag(
-    sheet.rows.map((row) => row.id),
-    (rowId, after) => actions.moveRow(sheet.id, rowId, after),
-  );
   const ctx: QaTcGridContext = {
     sheetId: sheet.id,
     readOnly,
@@ -118,13 +117,9 @@ export function QaTcGrid({
     onLocate,
     onDelete: (kind, itemId) => onDelete(kind, itemId),
     onNotice,
-    rowCount: sheet.rows.length,
     hideResult: hidesQaTcResult(sheet),
-    onMoveRow: (rowId, afterRowId) =>
-      actions.moveRow(sheet.id, rowId, afterRowId),
-    onDragStart: drag.start,
-    rowIds: sheet.rows.map((row) => row.id),
-    draggingId: drag.draggingId,
+    openRowId,
+    onOpenRow,
   };
   return (
     <QaTcGridBody

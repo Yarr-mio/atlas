@@ -15,6 +15,7 @@ export function useRightPanelSlot(): HTMLElement | null {
 
 export interface RightPanelProps {
   title: string;
+  heading?: ReactNode;
   onClose: () => void;
   children: ReactNode;
 }
@@ -23,18 +24,29 @@ export interface RightPanelProps {
  * 편집기가 그리는 동안 문서 화면의 오른쪽 패널이 열린다(POL-9). 닫으려면 그리지 않는다.
  * 내용은 편집기 쪽 React 트리에 남아 편집기 상태를 그대로 따라간다
  */
-export function RightPanel({ title, onClose, children }: RightPanelProps) {
+export function RightPanel({
+  title,
+  heading,
+  onClose,
+  children,
+}: RightPanelProps) {
   const slot = useRightPanelSlot();
   const titleId = useId();
   if (!slot) {
     return null;
   }
   return createPortal(
-    <aside aria-labelledby={titleId} className="flex h-full flex-col">
+    <aside
+      aria-labelledby={heading ? undefined : titleId}
+      aria-label={heading ? title : undefined}
+      className="flex h-full flex-col"
+    >
       <header className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-4 py-3">
-        <h2 id={titleId} className="flex-1 truncate text-h3 font-semibold">
-          {title}
-        </h2>
+        {heading ?? (
+          <h2 id={titleId} className="flex-1 truncate text-h3 font-semibold">
+            {title}
+          </h2>
+        )}
         <IconButton
           label="패널 닫기"
           icon={<X aria-hidden />}
