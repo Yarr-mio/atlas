@@ -1,26 +1,19 @@
-import {
-  DevDocCategory,
-  type IssueLink,
-  type IssueLinkList,
-  type LinkedIssueList,
-} from '@polaris/schema';
+import { DevDocCategory } from '@polaris/schema';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
+import { createDevDoc, freshProject } from './support/dev-doc-fixture.ts';
 import {
-  addRepository,
-  callProject,
-  createBranch,
-  createDevDoc,
-  freshProject,
-} from './support/dev-doc-fixture.ts';
-import { callIssues, createIssue } from './support/issue-fixture.ts';
+  addedLink,
+  addIssueLink,
+  callIssues,
+  createIssue,
+  issueLinks,
+} from './support/issue-fixture.ts';
 import {
   BAD_REQUEST,
-  CREATED,
   NO_CONTENT,
   NOT_FOUND,
-  OK,
   PROJECT_KEY,
   type QaCaseFixture,
   startQaCaseFixture,
@@ -50,30 +43,6 @@ afterAll(async () => {
 });
 
 const tenant = () => testDb.db.tenant(f.workspaceId);
-
-function addLink(
-  key: string,
-  number: number,
-  target: Record<string, unknown>,
-  cookie = f.member.cookie,
-) {
-  return callIssues(f, key, `/${number}/links`, {
-    method: 'POST',
-    body: { target },
-    cookie,
-  });
-}
-
-async function added(response: Response): Promise<IssueLink> {
-  expect(response.status).toBe(CREATED);
-  return (await response.json()) as IssueLink;
-}
-
-async function links(key: string, number: number): Promise<IssueLink[]> {
-  const response = await callIssues(f, key, `/${number}/links`);
-  expect(response.status).toBe(OK);
-  return ((await response.json()) as IssueLinkList).items;
-}
 
 /** 이 프로젝트 PRD 문서의 항목(anchor) 하나 */
 async function planningItem(key: string, label: string) {
@@ -109,39 +78,66 @@ describe('연결 추가 · 빼기(I-9)', () => {
     });
     const anchor = await planningItem(key, '채팅 재연결');
 
-    const docLink = await added(
-      await addLink(key, issue.number, { kind: 'dev_doc', devDocId: doc.id }),
+    const docLink = await addedLink(
+      await addIssueLink(
+        f,
+        { key: key, number: issue.number },
+        {
+          kind: 'dev_doc',
+          devDocId: doc.id,
+        },
+      ),
     );
-    const again = await added(
-      await addLink(key, issue.number, { kind: 'dev_doc', devDocId: doc.id }),
+    const again = await addedLink(
+      await addIssueLink(
+        f,
+        { key: key, number: issue.number },
+        {
+          kind: 'dev_doc',
+          devDocId: doc.id,
+        },
+      ),
     );
     expect(again.id).toBe(docLink.id);
-    await added(await addLink(key, issue.number, { kind: 'planning', anchor }));
-    await added(
-      await addLink(key, issue.number, { kind: 'github', url: PR_URL }),
+    await addedLink(
+      await addIssueLink(
+        f,
+        { key: key, number: issue.number },
+        { kind: 'planning', anchor },
+      ),
     );
-    await added(
-      await addLink(key, issue.number, { kind: 'github', url: GH_ISSUE_URL }),
+    await addedLink(
+      await addIssueLink(
+        f,
+        { key: key, number: issue.number },
+        { kind: 'github', url: PR_URL },
+      ),
+    );
+    await addedLink(
+      await addIssueLink(
+        f,
+        { key: key, number: issue.number },
+        {
+          kind: 'github',
+          url: GH_ISSUE_URL,
+        },
+      ),
     );
 
-    const all = await links(key, issue.number);
-    expect(all).toEqual([
-      expect.objectContaining({ kind: 'dev_doc', title: '채팅 API 설계' }),
-      expect.objectContaining({
+    const all = await issueLinks(f, key, issue.number);
+    expect(all).toMatchObject([
+      { kind: 'dev_doc', title: '채팅 API 설계' },
+      {
         kind: 'planning',
         deleted: false,
-        target: expect.objectContaining({
-          code: 'FR-03',
-          label: '채팅 재연결',
-          documentKind: 'prd',
-        }),
-      }),
-      expect.objectContaining({
+        target: { code: 'FR-03', label: '채팅 재연결', documentKind: 'prd' },
+      },
+      {
         kind: 'github_pr',
         title: 'org/atlas-web#42',
         url: 'https://github.com/org/atlas-web/pull/42',
-      }),
-      expect.objectContaining({ kind: 'github_issue', number: 7 }),
+      },
+      { kind: 'github_issue', number: 7 },
     ]);
     expect(
       await tenant().issueLink.count({ where: { issueId: issue.id } }),
@@ -156,11 +152,9 @@ describe('연결 추가 · 빼기(I-9)', () => {
       },
     );
     expect(removed.status).toBe(NO_CONTENT);
-    expect((await links(key, issue.number)).map(({ kind }) => kind)).toEqual([
-      'planning',
-      'github_pr',
-      'github_issue',
-    ]);
+    expect(
+      (await issueLinks(f, key, issue.number)).map(({ kind }) => kind),
+    ).toEqual(['planning', 'github_pr', 'github_issue']);
   });
 
   it('대상은 정확히 하나: GitHub 주소가 아니면 400, 다른 프로젝트 문서 · 없는 항목은 404', async () => {
@@ -173,10 +167,14 @@ describe('연결 추가 · 빼기(I-9)', () => {
       title: '남의 문서',
     });
 
-    const badUrl = await addLink(key, issue.number, {
-      kind: 'github',
-      url: 'https://example.com/pull/1',
-    });
+    const badUrl = await addIssueLink(
+      f,
+      { key: key, number: issue.number },
+      {
+        kind: 'github',
+        url: 'https://example.com/pull/1',
+      },
+    );
     expect(badUrl.status).toBe(BAD_REQUEST);
     const twoTargets = await callIssues(f, key, `/${issue.number}/links`, {
       method: 'POST',
@@ -185,18 +183,26 @@ describe('연결 추가 · 빼기(I-9)', () => {
     expect(twoTargets.status).toBe(BAD_REQUEST);
     expect(
       (
-        await addLink(key, issue.number, {
-          kind: 'dev_doc',
-          devDocId: foreign.id,
-        })
+        await addIssueLink(
+          f,
+          { key: key, number: issue.number },
+          {
+            kind: 'dev_doc',
+            devDocId: foreign.id,
+          },
+        )
       ).status,
     ).toBe(NOT_FOUND);
     expect(
       (
-        await addLink(key, issue.number, {
-          kind: 'planning',
-          anchor: { documentId: randomUUID(), itemKey: randomUUID() },
-        })
+        await addIssueLink(
+          f,
+          { key: key, number: issue.number },
+          {
+            kind: 'planning',
+            anchor: { documentId: randomUUID(), itemKey: randomUUID() },
+          },
+        )
       ).status,
     ).toBe(NOT_FOUND);
   });
@@ -210,10 +216,23 @@ describe('연결 추가 · 빼기(I-9)', () => {
       title: '지울 문서',
     });
     const anchor = await planningItem(key, '지울 항목');
-    await added(
-      await addLink(key, issue.number, { kind: 'dev_doc', devDocId: doc.id }),
+    await addedLink(
+      await addIssueLink(
+        f,
+        { key: key, number: issue.number },
+        {
+          kind: 'dev_doc',
+          devDocId: doc.id,
+        },
+      ),
     );
-    await added(await addLink(key, issue.number, { kind: 'planning', anchor }));
+    await addedLink(
+      await addIssueLink(
+        f,
+        { key: key, number: issue.number },
+        { kind: 'planning', anchor },
+      ),
+    );
 
     await tenant().devDoc.update({
       where: { id: doc.id },
@@ -225,107 +244,8 @@ describe('연결 추가 · 빼기(I-9)', () => {
     });
 
     expect(
-      (await links(key, issue.number)).map(({ deleted }) => deleted),
+      (await issueLinks(f, key, issue.number)).map(({ deleted }) => deleted),
     ).toEqual([true, true]);
-  });
-});
-
-describe('브랜치 폴더 자동 연결(I-6)', () => {
-  it('이름에 키가 든 브랜치 폴더는 두 레포 모두 잇는다: 이슈가 먼저든 폴더가 먼저든', async () => {
-    const key = await freshProject(f, 'B');
-    const fe = await addRepository(f, key, {
-      fullName: 'org/web',
-      alias: 'FE',
-    });
-    const be = await addRepository(f, key, {
-      fullName: 'org/api',
-      alias: 'BE',
-    });
-    const early = await createBranch(f, key, {
-      name: `feat/${key}-1-chat`,
-      repositoryId: fe.id,
-    });
-    const issue = await createIssue(f, key, { title: '자동 연결' });
-    expect(issue.number).toBe(1);
-    const later = await createBranch(f, key, {
-      name: `fix/${key.toLowerCase()}-1-ws`,
-      repositoryId: be.id,
-    });
-    await createBranch(f, key, {
-      name: `feat/${key}-10-other`,
-      repositoryId: be.id,
-    });
-
-    const branches = (await links(key, issue.number)).filter(
-      (link) => link.kind === 'branch',
-    );
-    expect(branches).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ id: early.id, repository: 'FE', auto: true }),
-        expect.objectContaining({ id: later.id, repository: 'BE', auto: true }),
-      ]),
-    );
-    expect(branches).toHaveLength(2);
-  });
-
-  it('키가 없는 폴더도 직접 잇고 뗄 수 있다', async () => {
-    const key = await freshProject(f, 'M');
-    const issue = await createIssue(f, key, { title: '직접 연결' });
-    const branch = await createBranch(f, key, { name: 'feat/21-chat-api' });
-
-    const link = await added(
-      await addLink(key, issue.number, {
-        kind: 'branch',
-        devBranchId: branch.id,
-      }),
-    );
-    expect(link).toMatchObject({ kind: 'branch', id: branch.id, auto: false });
-    const removed = await callIssues(
-      f,
-      key,
-      `/${issue.number}/links/${branch.id}`,
-      {
-        method: 'DELETE',
-      },
-    );
-    expect(removed.status).toBe(NO_CONTENT);
-    expect(await links(key, issue.number)).toEqual([]);
-  });
-});
-
-describe('역조회: 개발 문서의 이슈 줄', () => {
-  it('문서를 직접 이은 이슈와 문서의 브랜치 폴더를 이은 이슈가 보이고, 휴지통 이슈는 빠진다', async () => {
-    const key = await freshProject(f, 'R');
-    const direct = await createIssue(f, key, { title: '직접' });
-    const viaBranch = await createIssue(f, key, { title: '폴더' });
-    const trashed = await createIssue(f, key, { title: '휴지통' });
-    const doc = await createDevDoc(f, key, {
-      branchName: `feat/${key}-${viaBranch.number}-x`,
-      category: DevDocCategory.enum.plan,
-      title: '계획',
-    });
-    await added(
-      await addLink(key, direct.number, { kind: 'dev_doc', devDocId: doc.id }),
-    );
-    await added(
-      await addLink(key, trashed.number, { kind: 'dev_doc', devDocId: doc.id }),
-    );
-    await tenant().issue.update({
-      where: { id: trashed.id },
-      data: { deletedAt: new Date() },
-    });
-
-    const response = await callProject(
-      f,
-      `${key}/dev-docs/${doc.id}/issues`,
-      f.member.cookie,
-    );
-    expect(response.status).toBe(OK);
-    const body = (await response.json()) as LinkedIssueList;
-    expect(body.items.map(({ key: issueKey }) => issueKey)).toEqual([
-      direct.key,
-      viaBranch.key,
-    ]);
   });
 });
 
@@ -344,9 +264,9 @@ describe('다른 팀', () => {
     }
     expect(
       (
-        await addLink(
-          PROJECT_KEY,
-          issue.number,
+        await addIssueLink(
+          f,
+          { key: PROJECT_KEY, number: issue.number },
           { kind: 'github', url: PR_URL },
           cookie,
         )

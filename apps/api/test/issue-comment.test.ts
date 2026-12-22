@@ -83,15 +83,15 @@ describe('이슈 댓글(타임라인)', () => {
       f.teammate.cookie,
     );
 
-    expect(await timeline(key, issue.number)).toEqual([
-      expect.objectContaining({
+    expect(await timeline(key, issue.number)).toMatchObject([
+      {
         type: 'comment',
         id: first.id,
         body: '첫 댓글',
-        author: expect.objectContaining({ userId: f.member.id }),
+        author: { userId: f.member.id },
         editedAt: null,
-      }),
-      expect.objectContaining({ id: second.id, body: '두 번째' }),
+      },
+      { id: second.id, body: '두 번째' },
     ]);
 
     const edited = await callIssues(
@@ -101,10 +101,9 @@ describe('이슈 댓글(타임라인)', () => {
       { method: 'PATCH', body: { body: '고친 댓글' } },
     );
     expect(edited.status).toBe(OK);
-    expect(await edited.json()).toMatchObject({
-      body: '고친 댓글',
-      editedAt: expect.any(String),
-    });
+    const editedEntry = (await edited.json()) as IssueCommentEntry;
+    expect(editedEntry.body).toBe('고친 댓글');
+    expect(editedEntry.editedAt).not.toBeNull();
 
     const removed = await callIssues(
       f,
@@ -163,11 +162,11 @@ describe('이슈 댓글 멘션 → 받은함', () => {
       ({ target }) =>
         target.type === InboxTargetType.Issue && target.issueKey === issue.key,
     );
-    expect(items).toEqual([
-      expect.objectContaining({
+    expect(items).toMatchObject([
+      {
         kind: 'mention',
-        actor: expect.objectContaining({ id: f.member.id }),
-        target: expect.objectContaining({
+        actor: { id: f.member.id },
+        target: {
           type: InboxTargetType.Issue,
           projectKey: key,
           issueNumber: issue.number,
@@ -175,8 +174,8 @@ describe('이슈 댓글 멘션 → 받은함', () => {
           summary: `@${teammate.name} 확인 부탁`,
           entryId: entry.id,
           deleted: false,
-        }),
-      }),
+        },
+      },
     ]);
 
     const removed = await callIssues(
