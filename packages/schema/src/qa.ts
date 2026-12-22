@@ -1,10 +1,12 @@
 import { z } from 'zod';
+import { LinkTarget, LinkTargetRef } from './link-target.ts';
 import { ProjectParam } from './project.ts';
 
 export const QA_CASE_NAME_MAX = 120;
 export const QA_CASE_BUILD_MAX = 80;
 export const QA_CASE_REF_MAX = 80;
 export const QA_CASE_REFS_MAX = 20;
+export const QA_CASE_TARGETS_MAX = 20;
 export const QA_CASE_ASSIGNEES_MAX = 50;
 /** PostgreSQL INTEGER 상한이며 이보다 큰 번호는 400으로 거절함 */
 export const QA_CASE_SEQ_MAX = 2_147_483_647;
@@ -38,6 +40,16 @@ const AssigneeIds = z
 
 const Refs = z.array(QaCaseRef).max(QA_CASE_REFS_MAX);
 
+const Targets = z
+  .array(LinkTargetRef)
+  .max(QA_CASE_TARGETS_MAX)
+  .refine(
+    (items) =>
+      new Set(items.map((item) => `${item.documentId}:${item.itemKey}`))
+        .size === items.length,
+    { message: '테스트 대상이 중복되었습니다.' },
+  );
+
 export const QaCaseParam = ProjectParam.extend({
   qaCaseId: z.uuid(),
 });
@@ -66,6 +78,7 @@ export const CreateQaCaseInput = z.object({
   dueOn: z.iso.date().nullable().optional(),
   build: QaCaseBuild.nullable().optional(),
   refs: Refs.optional(),
+  targets: Targets.optional(),
 });
 export type CreateQaCaseInput = z.infer<typeof CreateQaCaseInput>;
 
@@ -78,6 +91,7 @@ export const UpdateQaCaseInput = z
     dueOn: z.iso.date().nullable().optional(),
     build: QaCaseBuild.nullable().optional(),
     refs: Refs.optional(),
+    targets: Targets.optional(),
   })
   .refine(
     (v) =>
@@ -87,7 +101,8 @@ export const UpdateQaCaseInput = z
       v.status !== undefined ||
       v.dueOn !== undefined ||
       v.build !== undefined ||
-      v.refs !== undefined,
+      v.refs !== undefined ||
+      v.targets !== undefined,
     { message: '바꿀 값이 하나는 있어야 한다' },
   );
 export type UpdateQaCaseInput = z.infer<typeof UpdateQaCaseInput>;
@@ -108,6 +123,7 @@ export const QaCase = z.object({
   dueOn: z.iso.date().nullable(),
   build: z.string().nullable(),
   refs: z.array(z.string()),
+  targets: z.array(LinkTarget),
   assignees: z.array(QaCasePerson),
   createdBy: QaCasePerson,
   createdAt: z.iso.datetime(),

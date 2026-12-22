@@ -10,7 +10,12 @@ import {
   type QaDetailPanel,
   type QaDetailTab,
 } from '@/features/qa/lib/detail-search';
-import { detailMetaLine } from '@/features/qa/lib/labels';
+import { targetLabel } from '@/features/qa/lib/create-refs';
+import {
+  detailMetaLine,
+  QA_EMPTY_LABEL,
+  targetNames,
+} from '@/features/qa/lib/labels';
 import { useProject } from '@/features/project';
 import { UnviewableDocument } from '@/features/unviewable-document';
 import { ApiError, errorMessage, HttpStatus } from '@/shared/api-client';
@@ -129,8 +134,16 @@ function DetailTabs({
 }
 
 function DetailMeta({ item }: { item: QaCase }) {
+  const targets = targetNames(item.targets.map(targetLabel));
   return (
     <p className="px-8 pt-5 text-caption text-text-secondary">
+      대상{' '}
+      {targets === '' ? (
+        QA_EMPTY_LABEL
+      ) : (
+        <span className="text-text-accent">{targets}</span>
+      )}
+      {' · '}
       {detailMetaLine(item)}
     </p>
   );

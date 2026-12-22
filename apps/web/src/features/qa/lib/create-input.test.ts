@@ -22,6 +22,7 @@ describe('createQaCaseBody', () => {
       name: '로그인 흐름',
       assigneeIds: [ASSIGNEE],
       scale: 'full',
+      targets: [],
     });
     expect(
       createQaCaseBody({
@@ -40,7 +41,30 @@ describe('createQaCaseBody', () => {
       build: '1.0',
     });
     expect(createQaCaseBody(BASE)).not.toHaveProperty('target');
-    expect(createQaCaseBody(BASE)).not.toHaveProperty('targets');
+  });
+
+  it('고른 테스트 대상은 documentId와 itemKey만 보낸다', () => {
+    expect(
+      createQaCaseBody({
+        ...BASE,
+        targets: [
+          {
+            documentId: '0193f6b0-0000-7000-8000-0000000000d1',
+            itemKey: '0193f6b0-0000-7000-8000-0000000000d2',
+            documentKind: 'prd',
+            kind: 'requirement',
+            label: '로그인',
+            code: 'FR-01',
+            deleted: false,
+          },
+        ],
+      }).targets,
+    ).toEqual([
+      {
+        documentId: '0193f6b0-0000-7000-8000-0000000000d1',
+        itemKey: '0193f6b0-0000-7000-8000-0000000000d2',
+      },
+    ]);
   });
 });
 

@@ -4,6 +4,7 @@ import {
   ASSIGNEE_ERROR,
   HANEUL,
   KEY,
+  LOGIN_TARGET,
   SEOYEON,
   stubCreate,
   TEAM_NAME,
@@ -31,6 +32,14 @@ async function pickHaneul(
 ) {
   await screen.getByRole('button', { name: '담당자 추가' }).click();
   await screen.getByRole('option', { name: '하늘 Member' }).click();
+  await userEvent.keyboard('{Escape}');
+}
+
+async function pickLoginTarget(
+  screen: Awaited<ReturnType<typeof renderQaList>>['screen'],
+) {
+  await screen.getByRole('button', { name: '테스트 대상 추가' }).click();
+  await screen.getByRole('option', { name: 'FR-01 · 로그인' }).click();
   await userEvent.keyboard('{Escape}');
 }
 
@@ -90,7 +99,34 @@ describe('L02 새 QA 건', () => {
       name: '로그인 흐름',
       assigneeIds: [HANEUL.userId],
       scale: 'full',
+      targets: [],
     });
+  });
+
+  it('고른 테스트 대상은 생성 요청 targets에 넣는다', async () => {
+    const { calls } = stubCreate();
+    const { screen } = await openPage();
+    await openDialog(screen);
+    await screen.getByLabelText('이름').fill('로그인 흐름');
+    await pickLoginTarget(screen);
+    await pickHaneul(screen);
+    await screen.getByRole('button', { name: '만들기' }).click();
+    await expect
+      .element(screen.getByRole('dialog', { name: '새 QA 건' }))
+      .not.toBeInTheDocument();
+    expect(calls.find((call) => call.method === HttpMethod.Post)?.body).toEqual(
+      {
+        name: '로그인 흐름',
+        assigneeIds: [HANEUL.userId],
+        scale: 'full',
+        targets: [
+          {
+            documentId: LOGIN_TARGET.documentId,
+            itemKey: LOGIN_TARGET.itemKey,
+          },
+        ],
+      },
+    );
   });
 
   it('고른 브랜치는 refs로 보내고 개발 담당을 넣는다', async () => {
@@ -115,6 +151,7 @@ describe('L02 새 QA 건', () => {
         name: '로그인 흐름',
         assigneeIds: [SEOYEON.userId, HANEUL.userId],
         scale: 'full',
+        targets: [],
         refs: ['feat/login'],
       },
     );

@@ -16,6 +16,7 @@ const ITEM: QaCase = {
   dueOn: null,
   build: null,
   refs: [],
+  targets: [],
   assignees: [{ userId: SEOYEON, name: '서연' }],
   createdBy: { userId: HANEUL, name: '하늘' },
   createdAt: '2026-12-10T00:00:00.000Z',

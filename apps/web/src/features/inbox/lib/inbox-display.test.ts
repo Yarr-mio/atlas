@@ -131,4 +131,21 @@ describe('종 배지 · 탭', () => {
     expect(inboxTitle(mention)).toBe('ATLAS-21 채팅 API · 댓글');
     expect(inboxExcerpt(mention)).toBe('"@지은 확인 부탁"');
   });
+
+  it('QA 담당: 번호 · 이름 · 담당 지정', () => {
+    const assigned: InboxItem = {
+      ...ITEM,
+      kind: 'qa_case_assigned',
+      target: {
+        type: 'qa_case',
+        projectKey: 'ATLAS',
+        qaCaseId: '0193f6b0-0000-7000-8000-000000000010',
+        seq: 3,
+        qaCaseKey: 'QA-3',
+        name: '로그인 흐름',
+      },
+    };
+    expect(inboxTitle(assigned)).toBe('QA-3 로그인 흐름 · 담당 지정');
+    expect(inboxExcerpt(assigned)).toBeNull();
+  });
 });
