@@ -12,7 +12,9 @@ import { describe, expect, inject, it } from 'vitest';
 import { type Locator, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { DevDocBody } from '@/features/dev-docs/components/DevDocBody';
+import { DevDocVariantToggle } from '@/features/dev-docs/components/DevDocVariantToggle';
 import { DevDocVersion } from '@/features/dev-docs/components/DevDocVersion';
+import { useBodyVariant } from '@/features/dev-docs/hooks/use-body-variant';
 import { createQueryClient } from '@/shared/query/query-client';
 
 const HUMAN_ID = '0193a000-0000-7000-8000-000000000101';
@@ -38,13 +40,24 @@ function head(agent: string | null): DevDocHead {
   };
 }
 
+/** 문서 화면처럼 머리의 버전 탭(D1)과 본문을 함께 그린다 */
+function BodyWithTabs({ docHead }: { docHead: DevDocHead }) {
+  const body = useBodyVariant(docHead, {});
+  return (
+    <>
+      {!body.single && (
+        <DevDocVariantToggle value={body.variant} onChange={body.pick} />
+      )}
+      <DevDocBody ws="polaris" projectKey="ATLAS" head={docHead} body={body} />
+    </>
+  );
+}
+
 /** 본문은 위키링크(트리 · 이동)를 쓰므로 라우터 · 쿼리 안에서 그린다 */
 function renderBody(docHead: DevDocHead) {
   const router = createRouter({
     routeTree: createRootRoute({
-      component: () => (
-        <DevDocBody ws="polaris" projectKey="ATLAS" head={docHead} />
-      ),
+      component: () => <BodyWithTabs docHead={docHead} />,
     }),
     history: createMemoryHistory(),
   });
@@ -63,13 +76,13 @@ function shown(editor: Locator): string {
 describe('개발 문서 본문(D-9)', () => {
   it('기본은 사람용이고, AI용이 없으면 AI용 탭에 안내만 보인다', async () => {
     const screen = await renderBody(head(null));
-    const human = screen.getByRole('button', { name: '사람용' });
-    await expect.element(human).toHaveAttribute('aria-pressed', 'true');
+    const human = screen.getByRole('tab', { name: '사람용' });
+    await expect.element(human).toHaveAttribute('aria-selected', 'true');
     await expect
       .element(screen.getByLabelText('불러오는 중'))
       .toBeInTheDocument();
 
-    await screen.getByRole('button', { name: 'AI용' }).click();
+    await screen.getByRole('tab', { name: 'AI용' }).click();
     await expect
       .element(screen.getByText('AI용 문서가 아직 없습니다.', { exact: false }))
       .toBeVisible();
@@ -86,10 +99,10 @@ describe('개발 문서 본문(D-9)', () => {
       .element(screen.getByLabelText('불러오는 중'))
       .toBeInTheDocument();
     await expect
-      .element(screen.getByRole('button', { name: '사람용' }))
+      .element(screen.getByRole('tab', { name: '사람용' }))
       .not.toBeInTheDocument();
     await expect
-      .element(screen.getByRole('button', { name: 'AI용' }))
+      .element(screen.getByRole('tab', { name: 'AI용' }))
       .not.toBeInTheDocument();
   });
 

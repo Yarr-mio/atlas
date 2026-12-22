@@ -23,3 +23,4 @@ export {
   type DevDocSearch,
   parseDevDocSearch,
 } from '@/features/dev-docs/lib/doc-search';
+export { DevDocsLayout } from '@/features/dev-docs/manage';

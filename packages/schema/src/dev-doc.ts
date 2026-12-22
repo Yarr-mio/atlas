@@ -186,3 +186,12 @@ export const DevDocHead = z.object({
   createdAt: z.iso.datetime(),
 });
 export type DevDocHead = z.infer<typeof DevDocHead>;
+
+/**
+ * 이름 바꾸기 응답(D-5 · W11 결정 3): 바뀐 문서 머리 + 다른 문서의 링크를 모두 고쳤는지.
+ * false면 같은 이름으로 다시 보내 남은 링크를 고친다. 서버가 아직 싣지 않으면 없다(W13-fix1)
+ */
+export const RenameDevDocResult = DevDocHead.extend({
+  linksRewritten: z.boolean().optional(),
+});
+export type RenameDevDocResult = z.infer<typeof RenameDevDocResult>;

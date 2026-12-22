@@ -10,7 +10,10 @@ import {
   useDevDocHead,
   useRepositories,
 } from '@/features/dev-docs/hooks/use-dev-docs';
-import { DevDocExportMenu } from '@/features/dev-docs/export';
+import { DevDocVariantToggle } from '@/features/dev-docs/components/DevDocVariantToggle';
+import { useBodyVariant } from '@/features/dev-docs/hooks/use-body-variant';
+import { devDocCrumbs } from '@/features/dev-docs/lib/path';
+import { useTopBarCrumbs } from '@/features/app-shell';
 import type { DevDocSearch } from '@/features/dev-docs/lib/doc-search';
 import {
   CommentsSlotProvider,
@@ -75,7 +78,7 @@ interface DevDocArticleProps extends DevDocScreenProps {
   split: boolean;
 }
 
-/** 머리 + 본문 + 오른쪽 패널 */
+/** 머리 + 본문 + 오른쪽 패널. 상단 바 경로에 레포 · 브랜치 폴더 · 카테고리를 더한다(D2) */
 function DevDocArticle({
   ws,
   projectKey,
@@ -84,39 +87,28 @@ function DevDocArticle({
   head,
   split,
 }: DevDocArticleProps) {
+  useTopBarCrumbs(devDocCrumbs(head, split));
+  const body = useBodyVariant(head, search ?? {});
+  const fixed = isFixedDevDocKind(head.kind);
+  const target = { ws, projectKey, devDocId };
   return (
     <article className="flex min-h-full flex-col bg-surface">
       <DevDocHeader
         head={head}
-        split={split}
-        actions={
-          isFixedDevDocKind(head.kind) ? null : (
-            <DevDocExportMenu
-              ws={ws}
-              projectKey={projectKey}
-              devDocId={devDocId}
-              documents={head.documents}
-            />
+        target={target}
+        tabs={
+          fixed || body.single ? null : (
+            <DevDocVariantToggle value={body.variant} onChange={body.pick} />
           )
         }
       />
       <div className="flex min-h-0 flex-1 max-lg:flex-col">
-        {isFixedDevDocKind(head.kind) ? (
+        {fixed ? (
           <FixedDocBody head={head} />
         ) : (
-          <DevDocBody
-            ws={ws}
-            projectKey={projectKey}
-            head={head}
-            search={search}
-          />
+          <DevDocBody {...target} head={head} search={search} body={body} />
         )}
-        <DevDocSidePanel
-          ws={ws}
-          projectKey={projectKey}
-          devDocId={devDocId}
-          head={head}
-        />
+        <DevDocSidePanel {...target} head={head} />
       </div>
     </article>
   );

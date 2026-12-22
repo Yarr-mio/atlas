@@ -12,6 +12,7 @@ import {
 import {
   DevDocPage,
   DevDocsHome,
+  DevDocsLayout,
   NewDevDocDialog,
   parseDevDocSearch,
 } from '@/features/dev-docs';
@@ -98,11 +99,17 @@ export const planningRoute = createRoute({
   component: PlanningBody,
 });
 
+function DevDocsLayoutRoute() {
+  const { ws, projectKey } = devDocsRoute.useParams();
+  return <DevDocsLayout ws={ws} projectKey={projectKey} />;
+}
+
 /** 개발 문서 영역(D04). 문서 주소는 docs/:devDocId(IA-4) */
 export const devDocsRoute = createRoute({
   getParentRoute: () => projectRoute,
   path: 'docs',
   staticData: { area: 'dev', crumb: AREA_TITLE.dev },
+  component: DevDocsLayoutRoute,
 });
 
 function DevDocsIndexRoute() {

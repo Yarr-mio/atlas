@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useState } from 'react';
 /** 오른쪽 패널 탭 id(등록표 `DEV_DOC_PANEL_TABS`의 id) */
 export const DevDocPanelTabId = {
   Properties: 'properties',
+  Backlinks: 'backlinks',
   Comments: 'comments',
   History: 'history',
 } as const;

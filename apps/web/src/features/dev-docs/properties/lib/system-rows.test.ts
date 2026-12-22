@@ -24,8 +24,9 @@ const BASE: DevDocProperties = {
 };
 
 describe('시스템 속성 줄', () => {
-  it('브랜치 폴더 문서는 레포 · 브랜치 · 카테고리 · 날짜', () => {
-    expect(systemRows(BASE)).toEqual([
+  it('맨 앞에 프로젝트, 브랜치 폴더 문서는 레포 · 브랜치 · 카테고리 · 날짜', () => {
+    expect(systemRows(BASE, 'ATLAS')).toEqual([
+      { label: '프로젝트', value: 'ATLAS' },
       { label: '레포', value: '레포 없음' },
       { label: '브랜치', value: 'feat/12-saved' },
       { label: '카테고리', value: 'Work-log' },
@@ -33,16 +34,22 @@ describe('시스템 속성 줄', () => {
     ]);
   });
 
-  it('공통 고정 문서는 종류만', () => {
+  it('공통 고정 문서는 프로젝트 · 종류', () => {
     expect(
-      systemRows({
-        ...BASE,
-        kind: 'erd',
-        branch: null,
-        category: null,
-        date: null,
-      }),
-    ).toEqual([{ label: '종류', value: 'ERD' }]);
+      systemRows(
+        {
+          ...BASE,
+          kind: 'erd',
+          branch: null,
+          category: null,
+          date: null,
+        },
+        'ATLAS',
+      ),
+    ).toEqual([
+      { label: '프로젝트', value: 'ATLAS' },
+      { label: '종류', value: 'ERD' },
+    ]);
   });
 });
 

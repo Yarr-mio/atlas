@@ -7,7 +7,11 @@ import {
   type WikilinkSource,
 } from '@/editors/markdown';
 import { TextDocumentComments } from '@/features/comments';
-import { ConnectionNotices } from '@/features/document-presence';
+import { TopBarPresence } from '@/features/app-shell';
+import {
+  ConnectionNotices,
+  PresenceAvatars,
+} from '@/features/document-presence';
 import { useHeadingReveal } from '@/features/dev-docs/hooks/use-heading-reveal';
 import {
   BODY_VARIANT_LABEL,
@@ -108,7 +112,7 @@ export function DevDocVersion({
   onHeadingMissing,
   comments,
 }: DevDocVersionProps) {
-  const { doc, connection, remoteHold } = useCollabDocument(
+  const { doc, connection, remoteHold, presence } = useCollabDocument(
     documentId,
     collabUrl,
   );
@@ -124,6 +128,9 @@ export function DevDocVersion({
   });
   return (
     <div ref={scope} className="flex flex-col gap-4">
+      <TopBarPresence>
+        <PresenceAvatars others={presence.others} />
+      </TopBarPresence>
       <ConnectionNotices connection={connection} />
       {!editing && <EditButton onEdit={() => setEditing(true)} />}
       {connection.loaded ? (

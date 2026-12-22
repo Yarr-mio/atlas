@@ -7,13 +7,13 @@ import { useBreadcrumb } from '@/features/app-shell/hooks/use-breadcrumb';
 import { useSwitcherLabel } from '@/features/app-shell/hooks/use-switcher-label';
 import { Button } from '@/ui';
 
-function Breadcrumb() {
-  const crumbs = useBreadcrumb();
+function Breadcrumb({ extra }: { extra: readonly string[] }) {
+  const crumbs = [...useBreadcrumb(), ...extra];
   return (
     <nav aria-label="경로" className="min-w-0 flex-1 truncate">
       <ol className="flex items-center gap-2 text-body-sm text-text-tertiary">
-        {crumbs.map((crumb) => (
-          <li key={crumb} className="flex items-center gap-2">
+        {crumbs.map((crumb, index) => (
+          <li key={`${index}-${crumb}`} className="flex items-center gap-2">
             <span aria-hidden>/</span>
             {crumb}
           </li>
@@ -53,10 +53,17 @@ export interface TopBarProps {
   presenceSlotRef: (element: HTMLElement | null) => void;
   /** 상단 바 검색 입구(⌘K, IA-6) */
   search?: ReactNode;
+  /** 문서 화면이 경로 끝에 더한 칸(useTopBarCrumbs) */
+  pageCrumbs?: readonly string[];
 }
 
 /** Atlas/TopBar. 팀이 없으면 프로젝트 전환이 없다 */
-export function TopBar({ scope, presenceSlotRef, search }: TopBarProps) {
+export function TopBar({
+  scope,
+  presenceSlotRef,
+  search,
+  pageCrumbs = [],
+}: TopBarProps) {
   const label = useSwitcherLabel(scope.project);
   return (
     <header className="flex h-13 shrink-0 items-center gap-3 border-b border-border-subtle bg-surface px-4">
@@ -68,7 +75,7 @@ export function TopBar({ scope, presenceSlotRef, search }: TopBarProps) {
           label={label}
         />
       )}
-      <Breadcrumb />
+      <Breadcrumb extra={pageCrumbs} />
       <TopBarActions
         ws={scope.ws}
         presenceSlotRef={presenceSlotRef}

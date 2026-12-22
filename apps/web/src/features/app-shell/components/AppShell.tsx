@@ -9,7 +9,10 @@ import { useShellScope } from '@/features/app-shell/lib/shell-scope';
 import { Sidebar } from '@/features/app-shell/components/Sidebar';
 import { SidebarCollapsed } from '@/features/app-shell/components/SidebarCollapsed';
 import { TopBar } from '@/features/app-shell/components/TopBar';
-import { PresenceSlotProvider } from '@/features/app-shell/components/top-bar-slot';
+import {
+  PageCrumbsProvider,
+  PresenceSlotProvider,
+} from '@/features/app-shell/components/top-bar-slot';
 import { useSidebarArea } from '@/features/app-shell/hooks/use-sidebar-area';
 import { useWorkspaceEvents } from '@/shared/realtime/use-workspace-events';
 
@@ -36,6 +39,7 @@ export function AppShell({ search }: AppShellProps) {
   const area = useSidebarArea();
   const [collapsed, setCollapsed] = useState(false);
   const [presenceSlot, setPresenceSlot] = useState<HTMLElement | null>(null);
+  const [pageCrumbs, setPageCrumbs] = useState<readonly string[]>([]);
 
   return (
     <div data-app-shell className="flex h-screen">
@@ -57,12 +61,15 @@ export function AppShell({ search }: AppShellProps) {
           scope={scope}
           presenceSlotRef={setPresenceSlot}
           search={search}
+          pageCrumbs={pageCrumbs}
         />
         <main className="relative min-h-0 flex-1 overflow-auto">
           <ForgetProjectProvider value={forget}>
             <HideRouteScopeProvider value={hide}>
               <PresenceSlotProvider value={presenceSlot}>
-                <Outlet />
+                <PageCrumbsProvider value={setPageCrumbs}>
+                  <Outlet />
+                </PageCrumbsProvider>
               </PresenceSlotProvider>
             </HideRouteScopeProvider>
           </ForgetProjectProvider>

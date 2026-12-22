@@ -4,7 +4,7 @@ import {
   PLANNING_KIND_LABEL,
 } from '@/features/app-shell/lib/areas';
 
-/** 상단 바 경로에 라우트 crumb와 기획 문서 종류/QA 번호 추가이며 개발 문서 경로 레포/브랜치/카테고리는 웨이브 11 */
+/** 상단 바 경로: 라우트 crumb + 기획 문서 종류 · QA 번호. 개발 문서 레포/브랜치/카테고리는 문서 화면이 useTopBarCrumbs로 더한다 */
 export function useBreadcrumb(): string[] {
   const crumbs = useMatches({
     select: (matches) =>

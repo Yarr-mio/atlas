@@ -9,7 +9,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { DevDocLinkSections } from '@/features/dev-docs/links';
+import { DevDocBacklinks, DevDocLinkSections } from '@/features/dev-docs/links';
 import { createQueryClient } from '@/shared/query/query-client';
 import { type ApiCall, HttpMethod, stubApi } from '@/shared/testing/stub-api';
 
@@ -65,7 +65,14 @@ function renderSections() {
   const router = createRouter({
     routeTree: createRootRoute({
       component: () => (
-        <DevDocLinkSections ws="polaris" projectKey="ATLAS" devDocId={DOC_ID} />
+        <>
+          <DevDocLinkSections
+            ws="polaris"
+            projectKey="ATLAS"
+            devDocId={DOC_ID}
+          />
+          <DevDocBacklinks ws="polaris" projectKey="ATLAS" devDocId={DOC_ID} />
+        </>
       ),
     }),
     history: createMemoryHistory(),

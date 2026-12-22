@@ -1,2 +1,5 @@
-export { DevDocExportMenu } from '@/features/dev-docs/export/components/DevDocExportMenu';
-export type { DevDocExportMenuProps } from '@/features/dev-docs/export/components/DevDocExportMenu';
+export {
+  type ExportTarget,
+  useMarkdownExport,
+} from '@/features/dev-docs/export/hooks/use-markdown-export';
+export { exportItemLabel } from '@/features/dev-docs/export/lib/labels';

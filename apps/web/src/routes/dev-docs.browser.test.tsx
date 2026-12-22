@@ -40,6 +40,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** 상단 바 경로 칸(D2): 앞의 `/`를 뺀 글 */
+function topBarCrumbs(screen: { container: HTMLElement }): string[] {
+  const nav = screen.container.ownerDocument.querySelector(
+    'nav[aria-label="경로"]',
+  );
+  return [...(nav?.querySelectorAll('li') ?? [])].map((item) =>
+    (item.textContent ?? '').replace(/^\//, '').trim(),
+  );
+}
+
 describe('개발 문서 트리', () => {
   useViewport({ width: 1280, height: 800 });
 
@@ -93,10 +103,8 @@ describe('개발 문서 트리', () => {
       .element(nav.getByRole('link', { name: '2026-12-22-채팅-api-분석' }))
       .toBeVisible();
     await expect
-      .element(screen.getByLabelText('문서 경로'))
-      .toHaveTextContent(
-        'BE / feat-21-chat-api / Design / 2026-12-22-채팅-api-분석',
-      );
+      .poll(() => topBarCrumbs(screen))
+      .toEqual(['개발 문서', 'BE', 'feat-21-chat-api', 'Design']);
     expect(router.state.location.pathname).toMatch(
       new RegExp(`^${DOCS_PATH}/[0-9a-f-]{36}$`),
     );
@@ -162,8 +170,8 @@ describe('개발 문서 트리', () => {
       { title: '주간 회의록' },
     );
     await expect
-      .element(screen.getByLabelText('문서 경로'))
-      .toHaveTextContent('공통 / 2026-12-22-주간-회의록');
+      .poll(() => topBarCrumbs(screen))
+      .toEqual(['개발 문서', '공통 문서']);
     await expect.element(screen.getByLabelText('레포')).not.toBeInTheDocument();
 
     await common.getByRole('link', { name: 'API 명세' }).click();
@@ -174,8 +182,8 @@ describe('개발 문서 트리', () => {
       .element(screen.getByText('이 편집기는 준비 중입니다'))
       .toBeVisible();
     await expect
-      .element(screen.getByLabelText('문서 경로'))
-      .toHaveTextContent('공통 / API 명세');
+      .poll(() => topBarCrumbs(screen))
+      .toEqual(['개발 문서', '공통 문서']);
     await expect
       .element(screen.getByRole('tabpanel', { name: '속성' }))
       .toBeVisible();

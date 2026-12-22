@@ -179,7 +179,7 @@ describe('Markdown 내보내기(D-11)', () => {
     const doc = devDocs.branches[0]?.docs[0];
     const { screen } = await renderAt(`${DOCS_PATH}/${doc?.id ?? ''}`);
 
-    await screen.getByRole('button', { name: 'Markdown 내보내기' }).click();
+    await screen.getByRole('button', { name: '문서 메뉴' }).click();
     await screen.getByRole('menuitem', { name: 'AI용 .md 내려받기' }).click();
     await vi.waitFor(() =>
       expect(

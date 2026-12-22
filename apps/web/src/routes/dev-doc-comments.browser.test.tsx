@@ -258,7 +258,7 @@ describe('개발 문서 댓글 (W11-07 I01)', () => {
     await expect.poll(() => inbox.resolved).toBe(true);
   });
 
-  it('고정 문서는 본문 자리만 바뀌고 오른쪽 패널은 `속성`만 있다(댓글은 W11-2)', async () => {
+  it('고정 문서는 본문 자리만 바뀌고 오른쪽 패널에 `댓글` 탭이 없다(댓글은 W11-2)', async () => {
     docs.common = fakeCommonDocs();
     const { screen } = await renderAt(
       `${DOCS_PATH}/${docs.common[0]?.id ?? ''}`,
@@ -274,22 +274,47 @@ describe('개발 문서 댓글 (W11-07 I01)', () => {
       .not.toBeInTheDocument();
   });
 
-  it('패널 탭은 속성 · 댓글 · 이력이고, 백링크 · PR 절은 속성 탭 안에 남는다(W11-05 · W11-06)', async () => {
+  it('패널 탭은 속성 · 백링크 · 댓글 · 이력이고, PR 절은 속성 탭, 백링크는 백링크 탭에 있다(D4)', async () => {
     const { screen } = await openDoc();
     const tabs = screen
       .getByRole('tablist', { name: '문서 패널' })
       .getByRole('tab');
     expect(tabs.elements().map((tab) => tab.textContent)).toEqual([
       '속성',
+      '백링크',
       '댓글',
       '이력',
     ]);
     const properties = screen.getByRole('tabpanel', { name: '속성' });
     await expect
-      .element(properties.getByRole('heading', { name: '백링크' }))
-      .toBeVisible();
-    await expect
       .element(properties.getByRole('heading', { name: 'PR · 이슈' }))
       .toBeVisible();
+    await expect
+      .element(properties.getByRole('heading', { name: '백링크' }))
+      .not.toBeInTheDocument();
+    await screen.getByRole('tab', { name: '백링크' }).click();
+    await expect
+      .element(
+        screen
+          .getByRole('tabpanel', { name: '백링크' })
+          .getByRole('heading', { name: '백링크' }),
+      )
+      .toBeVisible();
+  });
+
+  it('댓글을 쓰다 다른 탭을 골랐다 돌아와도 입력이 남는다(W11 결정 8)', async () => {
+    const { screen, body } = await openDoc();
+    await screen.getByRole('tab', { name: '댓글' }).click();
+    const panel = screen.getByRole('region', { name: '댓글' });
+    await selectTarget(body);
+    const input = panel.getByRole('textbox', { name: '댓글 입력' });
+    await input.fill('쓰던 댓글');
+
+    await screen.getByRole('tab', { name: '속성' }).click();
+    await expect
+      .element(screen.getByRole('tabpanel', { name: '속성' }))
+      .toBeVisible();
+    await screen.getByRole('tab', { name: '댓글' }).click();
+    await expect.element(input).toHaveValue('쓰던 댓글');
   });
 });
