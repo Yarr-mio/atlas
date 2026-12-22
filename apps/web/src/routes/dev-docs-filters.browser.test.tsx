@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import {
   fakeBranch,
   fakeDoc,
@@ -133,6 +134,25 @@ describe('개발 문서 트리 필터(D04 · D8)', () => {
     await expect.element(areaNav(screen).getByText('feat/mine')).toBeVisible();
   });
 
+  it('팝오버 체크박스는 키보드(Tab · Space)로 고른다', async () => {
+    stubDevDocs(twoFolders());
+    const { screen } = await renderAt(DOCS_PATH);
+    const filters = await openFilters(screen, '상태');
+    const done = filters.getByRole('checkbox', { name: '완료' });
+    (
+      filters
+        .getByRole('checkbox', { name: '진행 중' })
+        .element() as HTMLElement
+    ).focus();
+    await userEvent.keyboard('{Tab}');
+    await expect.element(done).toHaveFocus();
+    await userEvent.keyboard(' ');
+    await expect.element(done).toBeChecked();
+    await expect
+      .element(areaNav(screen).getByText('2026-12-20-계획'))
+      .not.toBeInTheDocument();
+  });
+
   it('보관 폴더는 "보관된 폴더 보기"를 켤 때만 보인다', async () => {
     const store = twoFolders();
     store.branches.push(fakeBranch('old/done', { archived: true }));
@@ -158,19 +178,21 @@ describe('속성 패널(D01)', () => {
     const panel = screen.getByRole('tabpanel', { name: '속성' });
     await expect.element(panel.getByText('feat/mine')).toBeVisible();
 
-    await panel.getByRole('combobox', { name: '상태' }).click();
-    await screen.getByRole('option', { name: '진행 중' }).click();
+    const group = (name: string) => panel.getByRole('region', { name });
+    await expect.element(group('시스템 속성')).toBeVisible();
     await expect
-      .element(panel.getByRole('combobox', { name: '상태' }))
-      .toHaveTextContent('진행 중');
+      .element(group('연결').getByText('브랜치 폴더 담당'))
+      .toBeVisible();
+    await group('자유 속성').getByRole('button', { name: /^상태/ }).click();
+    await screen.getByRole('menuitemradio', { name: '진행 중' }).click();
+    await expect
+      .element(panel.getByRole('button', { name: '상태 진행 중' }))
+      .toBeVisible();
     expect(
       calls.find(
         (call) =>
           call.method === HttpMethod.Patch && call.path.endsWith('/properties'),
       )?.body,
     ).toEqual({ status: 'in_progress' });
-    await expect
-      .element(panel.getByText('브랜치 폴더 담당입니다', { exact: false }))
-      .toBeVisible();
   });
 });

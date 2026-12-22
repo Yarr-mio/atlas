@@ -7,16 +7,22 @@ import {
 import { ChevronDown } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
 import { toggled } from '@/features/dev-docs/filters/lib/filter';
-import { DEV_DOC_STATUS_LABEL } from '@/features/dev-docs/lib/status';
-import { Badge, type BadgeTone, cx, Popover } from '@/ui';
+import {
+  DEV_DOC_STATUS_LABEL,
+  DEV_DOC_STATUS_TONE,
+} from '@/features/dev-docs/lib/status';
+import { Badge, cx, Popover } from '@/ui';
+import { Checkbox, Radio } from '@/ui/Choice';
 import type { PopoverTriggerProps } from '@/ui/Popover';
 import { FOCUS_RING } from '@/ui/focus';
 
 const POPOVER_LABEL = '트리 필터';
 const SECTION_CLASS =
   'px-2 pt-2 pb-1 text-caption font-medium text-text-tertiary';
-const OPTION_CLASS =
-  'flex h-8 cursor-pointer items-center gap-2 rounded-control px-2 text-body-sm text-text hover:bg-surface-hover';
+/** 팝오버는 누른 칩이 아니라 칩 줄 왼쪽 아래에 연다(D04) */
+const ROW_ANCHOR = '[anchor-name:--dev-doc-filter-row]';
+const POPOVER_AT_ROW =
+  '[position-anchor:--dev-doc-filter-row] [position-area:block-end_span-inline-end]';
 const CHIP_CLASS = cx(
   FOCUS_RING,
   'inline-flex h-6 items-center gap-0.5 rounded-full border px-2 text-caption [&_svg]:size-3',
@@ -25,13 +31,6 @@ const CHIP_ACTIVE =
   'border-border-accent bg-accent-subtle font-medium text-text-accent';
 const CHIP_IDLE =
   'border-border-subtle text-text-secondary hover:bg-surface-hover';
-
-/** D04 상태 칩 색(todo neutral · in-progress info · done success) */
-const STATUS_TONE: Readonly<Record<DevDocStatus, BadgeTone>> = {
-  todo: 'neutral',
-  in_progress: 'info',
-  done: 'success',
-};
 
 function Chip({
   trigger,
@@ -54,23 +53,6 @@ function Chip({
   );
 }
 
-function Check({
-  checked,
-  onChange,
-  children,
-}: {
-  checked: boolean;
-  onChange: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <label className={OPTION_CLASS}>
-      <input type="checkbox" checked={checked} onChange={onChange} />
-      {children}
-    </label>
-  );
-}
-
 function ScopeOptions({
   mine,
   onChange,
@@ -86,15 +68,14 @@ function ScopeOptions({
         { value: true, label: '내 담당' },
         { value: false, label: '전체' },
       ].map(({ value, label }) => (
-        <label key={label} className={OPTION_CLASS}>
-          <input
-            type="radio"
-            name={name}
-            checked={mine === value}
-            onChange={() => onChange(value)}
-          />
+        <Radio
+          key={label}
+          name={name}
+          checked={mine === value}
+          onChange={() => onChange(value)}
+        >
           {label}
-        </label>
+        </Radio>
       ))}
     </fieldset>
   );
@@ -113,22 +94,22 @@ function FilterOptions({ filter, set, repositories }: FilterOptionsProps) {
       <fieldset>
         <legend className={SECTION_CLASS}>문서 상태</legend>
         {DevDocStatus.options.map((status) => (
-          <Check
+          <Checkbox
             key={status}
             checked={filter.statuses.includes(status)}
             onChange={() => set({ statuses: toggled(filter.statuses, status) })}
           >
-            <Badge tone={STATUS_TONE[status]} dot>
+            <Badge tone={DEV_DOC_STATUS_TONE[status]} dot>
               {DEV_DOC_STATUS_LABEL[status]}
             </Badge>
-          </Check>
+          </Checkbox>
         ))}
       </fieldset>
       {showsRepositorySplit(repositories.length) && (
         <fieldset>
           <legend className={SECTION_CLASS}>레포</legend>
           {repositories.map(({ id, alias, fullName }) => (
-            <Check
+            <Checkbox
               key={id}
               checked={filter.repositoryIds.includes(id)}
               onChange={() =>
@@ -136,18 +117,18 @@ function FilterOptions({ filter, set, repositories }: FilterOptionsProps) {
               }
             >
               {`${alias} · ${fullName}`}
-            </Check>
+            </Checkbox>
           ))}
         </fieldset>
       )}
       <fieldset className="mt-1 border-t border-border-subtle">
         <legend className={SECTION_CLASS}>브랜치 폴더</legend>
-        <Check
+        <Checkbox
           checked={filter.showArchived}
           onChange={() => set({ showArchived: !filter.showArchived })}
         >
           보관된 폴더 보기
-        </Check>
+        </Checkbox>
       </fieldset>
     </div>
   );
@@ -175,11 +156,12 @@ export function DevDocFilterBar({
     <Popover
       role="dialog"
       label={POPOVER_LABEL}
+      className={POPOVER_AT_ROW}
       trigger={(trigger) => (
         <div
           role="group"
           aria-label={POPOVER_LABEL}
-          className="flex flex-wrap gap-1.5 px-1 pb-2"
+          className={cx('flex flex-wrap gap-1.5 px-1 pb-2', ROW_ANCHOR)}
         >
           <Chip trigger={trigger} active={filter.mine}>
             {filter.mine ? '내 담당' : '전체'}
