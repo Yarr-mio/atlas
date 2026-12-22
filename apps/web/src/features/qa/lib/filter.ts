@@ -1,14 +1,10 @@
-import {
-  type QaCase,
-  type QaCaseStatus,
-  QaCaseStatus as Status,
-} from '@polaris/schema';
+import { type QaCase, QaCaseStatus as Status } from '@polaris/schema';
 
-/** 목록 상태 필터. `in_progress`는 완료를 뺀 네 상태 */
+/** 목록 상태 필터. `all`만 묶음이고 나머지는 QA 건 상태와 같다 */
 export const QA_STATUS_FILTER = {
-  inProgress: 'in_progress',
-  all: 'all',
   preparing: Status.enum.preparing,
+  inProgress: Status.enum.in_progress,
+  all: 'all',
   firstTest: Status.enum.first_test,
   secondTest: Status.enum.second_test,
   awaitingConfirmation: Status.enum.awaiting_confirmation,
@@ -23,19 +19,9 @@ export const QA_ASSIGNEE_FILTER_ALL = 'all';
 /** `all`이거나 팀원 userId */
 export type QaAssigneeFilter = string;
 
-const IN_PROGRESS: ReadonlySet<QaCaseStatus> = new Set([
-  Status.enum.preparing,
-  Status.enum.first_test,
-  Status.enum.second_test,
-  Status.enum.awaiting_confirmation,
-]);
-
 export function matchesStatus(item: QaCase, filter: QaStatusFilter): boolean {
   if (filter === QA_STATUS_FILTER.all) {
     return true;
-  }
-  if (filter === QA_STATUS_FILTER.inProgress) {
-    return IN_PROGRESS.has(item.status);
   }
   return item.status === filter;
 }
