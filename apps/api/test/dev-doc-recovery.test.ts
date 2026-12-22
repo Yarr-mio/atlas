@@ -1,4 +1,5 @@
 import {
+  type DevDocHead,
   type DevDocProperties,
   type RenameDevDocResult,
   SseEntity,
@@ -74,6 +75,16 @@ async function rename(
   return (await response.json()) as RenameDevDocResult;
 }
 
+async function readHead(key: string, devDocId: string): Promise<DevDocHead> {
+  const response = await callProject(
+    f,
+    `${key}/dev-docs/${devDocId}`,
+    f.member.cookie,
+  );
+  expect(response.status).toBe(OK);
+  return (await response.json()) as DevDocHead;
+}
+
 function failRewritesOnce() {
   return vi
     .spyOn(auth.app.get(DevDocLinkRenameService), 'rewrite')
@@ -124,6 +135,7 @@ describe('이름 변경 복구(W11 결정 3)', () => {
 
       const failed = await rename(key, target.id, '새 이름');
       expect(failed).toMatchObject({ title: '새 이름', linksRewritten: false });
+      expect((await readHead(key, target.id)).linksPending).toBe(true);
       const row = await tenant().devDoc.findUniqueOrThrow({
         where: { id: target.id },
         select: { pendingLinkNames: true },
@@ -135,6 +147,7 @@ describe('이름 변경 복구(W11 결정 3)', () => {
         fileName: failed.fileName,
         linksRewritten: true,
       });
+      expect((await readHead(key, target.id)).linksPending).toBe(false);
       expect(await bodyBecomes(f, body, `[[${failed.fileName}]]`)).toBe(true);
       const cleared = await tenant().devDoc.findUniqueOrThrow({
         where: { id: target.id },
@@ -205,6 +218,33 @@ describe('이름 변경 복구(W11 결정 3)', () => {
     },
     STORE_TIMEOUT_MS * 2,
   );
+});
+
+describe('이름 변경과 휴지통 · 알림(W12-fix4)', () => {
+  it('이름을 바꾸거나 다시 시도하면 링크를 고친 뒤에 dev_doc SSE를 보낸다', async () => {
+    const key = await freshProject(f, 'N');
+    const doc = await newDoc(f, key, '알릴 문서');
+    const pendingAtPublish: Promise<boolean>[] = [];
+    const bus = auth.app.get(RealtimeBus);
+    const original = bus.publish.bind(bus);
+    vi.spyOn(bus, 'publish').mockImplementation((workspaceId, ...changes) => {
+      if (changes.some(({ id }) => id === doc.id)) {
+        pendingAtPublish.push(
+          readHead(key, doc.id).then(({ linksPending }) => linksPending),
+        );
+      }
+      original(workspaceId, ...changes);
+    });
+
+    await rename(key, doc.id, '바뀐 문서');
+    expect(await Promise.all(pendingAtPublish)).toEqual([false]);
+
+    failRewritesOnce();
+    await rename(key, doc.id, '또 바뀐 문서');
+    expect(await Promise.all(pendingAtPublish)).toEqual([false, true]);
+    await rename(key, doc.id, '또 바뀐 문서');
+    expect(await Promise.all(pendingAtPublish)).toEqual([false, true, false]);
+  });
 });
 
 describe('깨진 속성 · 링크 실시간(W11 결정 2)', () => {

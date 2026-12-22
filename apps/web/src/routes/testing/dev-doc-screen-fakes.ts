@@ -25,6 +25,8 @@ export const fake = {
   docs: { repositories: [], common: [], branches: [] } as FakeDevDocs,
   /** 이름 바꾸기 응답의 linksRewritten 차례(앞에서부터 하나씩, 없으면 true) */
   linkResults: [] as boolean[],
+  /** 문서 머리의 linksPending. 이름 바꾸기 응답이 바꾼다 */
+  linksPending: false,
   /** 문서 머리 응답을 이 상태로(남이 휴지통으로 옮김 404 · 서버 오류 500). null이면 정상 */
   headStatus: null as number | null,
   /** 되살리기 응답 상태 */
@@ -51,6 +53,7 @@ export function oneDoc(repositories: number): FakeDevDocs {
 export function resetDevDocScreen(): void {
   fake.docs = oneDoc(1);
   fake.linkResults = [];
+  fake.linksPending = false;
   fake.headStatus = null;
   fake.restoreStatus = HttpStatus.NoContent;
 }
@@ -84,10 +87,13 @@ function replyRename(call: ApiCall) {
     ...call,
     method: HttpMethod.Get,
   })?.body;
+  const linksRewritten = fake.linkResults.shift() ?? true;
+  fake.linksPending = !linksRewritten;
   return {
     body: {
       ...(typeof head === 'object' ? head : {}),
-      linksRewritten: fake.linkResults.shift() ?? true,
+      linksPending: fake.linksPending,
+      linksRewritten,
     },
   };
 }
@@ -102,18 +108,27 @@ function replyTrash(call: ApiCall) {
   return restores ? { status: fake.restoreStatus, body: {} } : undefined;
 }
 
-/** 문서 머리를 headStatus로 답한다 */
+/** 문서 머리를 headStatus · linksPending으로 답한다 */
 function replyHead(call: ApiCall) {
   const doc = firstDoc();
-  const status = fake.headStatus;
   const readsHead =
-    status !== null &&
     call.method === HttpMethod.Get &&
     doc !== undefined &&
     call.path.endsWith(`/dev-docs/${doc.id}`);
-  return readsHead && status !== null
-    ? { status, body: { code: 'request.not_found' } }
-    : undefined;
+  if (!readsHead) {
+    return undefined;
+  }
+  if (fake.headStatus !== null) {
+    return {
+      status: fake.headStatus,
+      body: { code: 'request.not_found' },
+    };
+  }
+  const reply = replyDevDocs(fake.docs, call);
+  const head = reply?.body;
+  return typeof head === 'object'
+    ? { ...reply, body: { ...head, linksPending: fake.linksPending } }
+    : reply;
 }
 
 /** 셸 · 문서 머리 · 이름 바꾸기 · 휴지통 · 개발 문서 · 프로젝트 가짜 API. 부른 요청 목록을 돌려준다 */
