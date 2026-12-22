@@ -16,6 +16,7 @@ import { CurrentSession, SessionGuard } from '@/modules/auth/session.guard.ts';
 import type { ActiveSession } from '@/modules/auth/session.service.ts';
 import {
   CreateIssueDto,
+  IssueBoardQueryDto,
   IssueListQueryDto,
   IssueParamDto,
   IssueProjectParamDto,
@@ -57,8 +58,9 @@ export class IssueController {
   board(
     @CurrentSession() session: ActiveSession,
     @Param() params: IssueProjectParamDto,
+    @Query() query: IssueBoardQueryDto,
   ): Promise<IssueBoard> {
-    return this.queries.board(session.userId, params);
+    return this.queries.board(session.userId, params, query);
   }
 
   @Post()

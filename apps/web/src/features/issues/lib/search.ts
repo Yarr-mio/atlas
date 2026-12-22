@@ -1,16 +1,21 @@
-import { ISSUE_ASSIGNEE_ME } from '@polaris/schema';
+import {
+  type IssueSearch,
+  parseIssueSearch,
+} from '@/features/issues/filters/lib/issue-filter';
 
 const NEW_FLAG = '1';
 const NEW_TRUE = 'true';
 const NEW_NUMBER = 1;
 
-export interface IssueBoardSearch {
+interface NewFlag {
   new?: typeof NEW_FLAG;
 }
 
-export interface IssueListSearch {
-  assignee?: typeof ISSUE_ASSIGNEE_ME;
-}
+/** 보드 주소: 필터(G06) + `?new=1`이면 새 이슈 창(H01). 보드에는 정렬이 없다 */
+export type IssueBoardSearch = Omit<IssueSearch, 'sort'> & NewFlag;
+
+/** 목록 주소: 필터 + 정렬 + `?new=1`. `?assignee=me`면 내 이슈 */
+export type IssueListSearch = IssueSearch & NewFlag;
 
 /** 이슈 상세 `?entry=<타임라인 항목 id>`: 그 항목(멘션된 댓글 등)으로 스크롤해 강조한다 */
 export interface IssueDetailSearch {
@@ -26,20 +31,26 @@ function isNewFlag(value: unknown): boolean {
   );
 }
 
-/** 보드 `?new=1`이면 새 이슈 창(H01)을 연다 */
-export function parseIssueBoardSearch(
-  search: Record<string, unknown>,
-): IssueBoardSearch {
+function newFlagOf(search: Record<string, unknown>): NewFlag {
   return isNewFlag(search['new']) ? { new: NEW_FLAG } : {};
 }
 
-/** 목록 `?assignee=me`면 내 이슈 */
+export function parseIssueBoardSearch(
+  search: Record<string, unknown>,
+): IssueBoardSearch {
+  const { sort: _sort, ...filter } = parseIssueSearch(search);
+  return { ...filter, ...newFlagOf(search) };
+}
+
 export function parseIssueListSearch(
   search: Record<string, unknown>,
 ): IssueListSearch {
-  return search['assignee'] === ISSUE_ASSIGNEE_ME
-    ? { assignee: ISSUE_ASSIGNEE_ME }
-    : {};
+  return { ...parseIssueSearch(search), ...newFlagOf(search) };
+}
+
+/** 새 이슈 창을 여는 검색 값(지금 필터는 둔다) */
+export function withNewIssue<T extends object>(search: T): T & NewFlag {
+  return { ...search, new: NEW_FLAG };
 }
 
 export function parseIssueDetailSearch(

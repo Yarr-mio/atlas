@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { issueKey, parseIssueKey } from './issue.ts';
+import { IssueParam } from './issue.ts';
+import { ISSUE_NUMBER_MAX, issueKey, parseIssueKey } from './issue-key.ts';
 import {
   ISSUE_BOARD_HIDE_AFTER_MS,
   ISSUE_STALE_AFTER_MS,
@@ -107,5 +108,19 @@ describe('이슈 키', () => {
     ]) {
       expect(parseIssueKey(key)).toBeNull();
     }
+  });
+});
+
+describe('이슈 번호 상한(#301 · #307 리뷰 권함)', () => {
+  it('Postgres int를 넘는 번호는 키 · 주소에서 거부한다', () => {
+    expect(parseIssueKey(`ATLAS-${ISSUE_NUMBER_MAX}`)?.number).toBe(
+      ISSUE_NUMBER_MAX,
+    );
+    expect(parseIssueKey('ATLAS-3000000000')).toBeNull();
+    const param = { ws: 'polaris', projectKey: 'ATLAS' };
+    expect(
+      IssueParam.safeParse({ ...param, number: '3000000000' }).success,
+    ).toBe(false);
+    expect(IssueParam.safeParse({ ...param, number: '21' }).success).toBe(true);
   });
 });

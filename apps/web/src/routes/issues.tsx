@@ -1,15 +1,21 @@
 import { parseIssueKey } from '@polaris/schema';
 import { createRoute, useNavigate } from '@tanstack/react-router';
 import {
+  filterOf,
+  IssueBoardPage,
+  issueBoardSearchLink,
   IssueDetailPage,
-  IssuePlaceholderPage,
+  IssueListPage,
+  issueListSearchLink,
   IssueTeamPage,
-  issueBoardLink,
   issueLink,
+  issueSearchOf,
   NewIssueDialog,
   parseIssueBoardSearch,
   parseIssueDetailSearch,
   parseIssueListSearch,
+  sortOf,
+  withNewIssue,
 } from '@/features/issues';
 import { UnviewableDocument } from '@/features/unviewable-document';
 import { projectRoute } from '@/routes/project';
@@ -28,24 +34,33 @@ export const issuesRoute = createRoute({
 
 function IssueBoardRoute() {
   const { ws, projectKey } = issueBoardRoute.useParams();
-  const { new: openNew } = issueBoardRoute.useSearch();
+  const { new: openNew, ...search } = issueBoardRoute.useSearch();
   const navigate = useNavigate();
   const params = { ws, projectKey };
   return (
     <>
-      <IssuePlaceholderPage title={BOARD_TITLE} />
+      <IssueBoardPage
+        {...params}
+        filter={filterOf(search)}
+        onFilterChange={(next) =>
+          void navigate(issueBoardSearchLink(params, issueSearchOf(next)))
+        }
+        onNewIssue={() =>
+          void navigate(issueBoardSearchLink(params, withNewIssue(search)))
+        }
+      />
       <NewIssueDialog
         ws={ws}
         projectKey={projectKey}
         open={openNew !== undefined}
-        onClose={() => void navigate(issueBoardLink(params))}
+        onClose={() => void navigate(issueBoardSearchLink(params, search))}
         onCreated={(key) => void navigate(issueLink(params, key))}
       />
     </>
   );
 }
 
-/** 보드(E01). `?new=1`이면 새 이슈 창(H01) */
+/** 보드(E01): 필터는 주소 검색 값. `?new=1`이면 새 이슈 창(H01) */
 export const issueBoardRoute = createRoute({
   getParentRoute: () => issuesRoute,
   path: '/',
@@ -55,15 +70,42 @@ export const issueBoardRoute = createRoute({
 });
 
 function IssueListRoute() {
-  const { assignee } = issueListRoute.useSearch();
+  const { ws, projectKey } = issueListRoute.useParams();
+  const { new: openNew, ...search } = issueListRoute.useSearch();
+  const navigate = useNavigate();
+  const params = { ws, projectKey };
+  const [filter, sort] = [filterOf(search), sortOf(search)];
   return (
-    <IssuePlaceholderPage
-      title={assignee === undefined ? LIST_TITLE : MY_ISSUES_TITLE}
-    />
+    <>
+      <IssueListPage
+        {...params}
+        title={filter.mine ? MY_ISSUES_TITLE : LIST_TITLE}
+        filter={filter}
+        sort={sort}
+        onFilterChange={(next) =>
+          void navigate(issueListSearchLink(params, issueSearchOf(next, sort)))
+        }
+        onSortChange={(next) =>
+          void navigate(
+            issueListSearchLink(params, issueSearchOf(filter, next)),
+          )
+        }
+        onNewIssue={() =>
+          void navigate(issueListSearchLink(params, withNewIssue(search)))
+        }
+      />
+      <NewIssueDialog
+        ws={ws}
+        projectKey={projectKey}
+        open={openNew !== undefined}
+        onClose={() => void navigate(issueListSearchLink(params, search))}
+        onCreated={(key) => void navigate(issueLink(params, key))}
+      />
+    </>
   );
 }
 
-/** 목록. `?assignee=me`면 내 이슈 */
+/** 목록(E02): 필터 · 정렬은 주소 검색 값. `?assignee=me`면 내 이슈, `?new=1`이면 새 이슈 창 */
 export const issueListRoute = createRoute({
   getParentRoute: () => issuesRoute,
   path: 'list',
