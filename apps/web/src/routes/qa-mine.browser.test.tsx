@@ -34,6 +34,7 @@ function qaCase(name: string, assigneeId: string): QaCase {
     dueOn: null,
     build: null,
     refs: [],
+    targets: [],
     assignees: [{ userId: assigneeId, name: '담당' }],
     createdBy: { userId: assigneeId, name: '담당' },
     createdAt: '2026-12-10T00:00:00.000Z',

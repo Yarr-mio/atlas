@@ -1,4 +1,4 @@
-import type { Member, Project, QaCase } from '@polaris/schema';
+import type { LinkTarget, Member, Project, QaCase } from '@polaris/schema';
 import { fakeProjects } from '@/shared/testing/fake-projects';
 import {
   HttpMethod,
@@ -12,6 +12,15 @@ export const KEY = 'ATLAS';
 export const TEAM_NAME = 'Polaris 팀';
 export const ASSIGNEE_ERROR = '담당자는 같은 팀 멤버여야 합니다.';
 export const BRANCH_ID = '0193f6b0-0000-7000-8000-0000000000c1';
+export const LOGIN_TARGET: LinkTarget = {
+  documentId: '0193f6b0-0000-7000-8000-0000000000d1',
+  itemKey: '0193f6b0-0000-7000-8000-0000000000d2',
+  documentKind: 'prd',
+  kind: 'requirement',
+  label: '로그인',
+  code: 'FR-01',
+  deleted: false,
+};
 export const HANEUL: Member = {
   userId: '0193f6b0-0000-7000-8000-000000000001',
   name: '하늘',
@@ -73,6 +82,7 @@ function createdCase(name: string, refs: string[] = []): QaCase {
     dueOn: null,
     build: null,
     refs,
+    targets: [],
     assignees: [{ userId: HANEUL.userId, name: HANEUL.name }],
     createdBy: { userId: HANEUL.userId, name: HANEUL.name },
     createdAt: '2026-12-21T00:00:00.000Z',
@@ -92,7 +102,7 @@ function sourceReply(path: string): ApiReply | undefined {
     return { body: TREE };
   }
   if (path.startsWith(`${PROJECT_PATH}/link-targets`)) {
-    return { body: { items: [] } };
+    return { body: { items: [LOGIN_TARGET] } };
   }
   if (path.startsWith(`${PROJECT_PATH}/issues?`)) {
     return { body: { items: [], nextCursor: null } };

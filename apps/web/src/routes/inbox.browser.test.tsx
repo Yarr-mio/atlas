@@ -136,6 +136,31 @@ describe('상단 바 종 · 받은함 팝오버 (C17)', () => {
       .not.toBeInTheDocument();
   });
 
+  it('QA 담당 항목을 누르면 그 QA 건 상세로 간다', async () => {
+    const id = crypto.randomUUID();
+    stubInbox([
+      item(id, {
+        kind: 'qa_case_assigned',
+        target: {
+          type: 'qa_case',
+          projectKey: 'ATLAS',
+          qaCaseId: '0193f6b0-0000-7000-8000-000000000010',
+          seq: 3,
+          qaCaseKey: 'QA-3',
+          name: '로그인 흐름',
+        },
+      }),
+    ]);
+    const { screen, router } = await renderAt(START);
+    await screen.getByRole('button', { name: BELL }).click();
+    await screen
+      .getByRole('button', { name: /QA-3 로그인 흐름 · 담당 지정/ })
+      .click();
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe('/w/polaris/p/ATLAS/qa/QA-3'),
+    );
+  });
+
   it('항목을 누르면 해결되고 그 문서의 버전 목록으로 간다', async () => {
     const id = crypto.randomUUID();
     const calls = stubInbox([item(id)]);
