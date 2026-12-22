@@ -1,5 +1,6 @@
 import {
   commentPlainText,
+  issueKey,
   type InboxItem,
   type InboxTarget,
   InboxTargetType,
@@ -13,6 +14,15 @@ const DOCUMENT_SELECT = {
     id: true,
     type: true,
     devDocId: true,
+    project: { select: { key: true } },
+  },
+} as const;
+
+const ISSUE_SELECT = {
+  select: {
+    number: true,
+    title: true,
+    deletedAt: true,
     project: { select: { key: true } },
   },
 } as const;
@@ -35,12 +45,21 @@ export const INBOX_ITEM_SELECT = {
       },
     },
   },
+  issue: ISSUE_SELECT,
+  statusUpdate: { select: { summary: true, issue: ISSUE_SELECT } },
 } as const;
 
 interface DocumentRow {
   id: string;
   type: string;
   devDocId: string | null;
+  project: { key: string };
+}
+
+interface IssueRow {
+  number: number;
+  title: string;
+  deletedAt: Date | null;
   project: { key: string };
 }
 
@@ -59,6 +78,21 @@ interface InboxItemRow {
       document: DocumentRow | null;
     };
   } | null;
+  issue: IssueRow | null;
+  statusUpdate: { summary: string; issue: IssueRow } | null;
+}
+
+/** 이슈 담당 지정(issue) · 인계 받음(status_update)은 그 이슈로 간다(W13). 휴지통 이슈는 deleted */
+function issueTargetOf(issue: IssueRow, summary: string | null): InboxTarget {
+  return {
+    type: InboxTargetType.Issue,
+    projectKey: issue.project.key,
+    issueNumber: issue.number,
+    issueKey: issueKey(issue.project.key, issue.number),
+    title: issue.title,
+    summary,
+    deleted: issue.deletedAt !== null,
+  };
 }
 
 /** 버전 승인은 기획 문서에만 있다 */
@@ -99,6 +133,12 @@ function targetOf(row: InboxItemRow): InboxTarget {
       targetLabel: message.thread.targetLabel,
       excerpt: commentPlainText(message.bodyMd),
     };
+  }
+  if (row.issue) {
+    return issueTargetOf(row.issue, null);
+  }
+  if (row.statusUpdate) {
+    return issueTargetOf(row.statusUpdate.issue, row.statusUpdate.summary);
   }
   throw new Error(`받은함 행 ${row.id}에 원천이 없다`);
 }
