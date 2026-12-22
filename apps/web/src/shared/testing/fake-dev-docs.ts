@@ -51,6 +51,9 @@ export function fakeRepository(
   };
 }
 
+/** 가짜 문서마다 있는 본문 [사람용, AI용](트리 응답에는 없고 문서 머리 documents가 쓴다) */
+const docVersions = new Map<string, [boolean, boolean]>();
+
 export function fakeDoc(
   category: DevDocCategory,
   fileName: string,
@@ -60,14 +63,14 @@ export function fakeDoc(
     status?: DevDocStatus | null;
   } = {},
 ): DevDocTreeDoc {
+  const id = crypto.randomUUID();
+  docVersions.set(id, [versions.hasHuman ?? true, versions.hasAgent ?? false]);
   return {
-    id: crypto.randomUUID(),
+    id,
     title: fileName,
     fileName,
     category,
     status: versions.status ?? null,
-    hasHuman: versions.hasHuman ?? true,
-    hasAgent: versions.hasAgent ?? false,
   };
 }
 
@@ -151,6 +154,12 @@ function addBranch(store: FakeDevDocs, body: CreateDevBranchInput) {
   return branch;
 }
 
+function fakeDocuments(docId: string): DevDocHead['documents'] {
+  const [human, agent] = docVersions.get(docId) ?? [true, false];
+  const id = (has: boolean) => (has ? crypto.randomUUID() : null);
+  return { human: id(human), agent: id(agent), structured: null };
+}
+
 function head(branch: DevDocTreeBranch, doc: DevDocTreeDoc): DevDocHead {
   return {
     id: doc.id,
@@ -171,11 +180,7 @@ function head(branch: DevDocTreeBranch, doc: DevDocTreeDoc): DevDocHead {
       status: branch.status,
     },
     repository: branch.repository,
-    documents: {
-      human: doc.hasHuman ? crypto.randomUUID() : null,
-      agent: doc.hasAgent ? crypto.randomUUID() : null,
-      structured: null,
-    },
+    documents: fakeDocuments(doc.id),
     createdAt: CREATED_AT,
   };
 }

@@ -109,7 +109,7 @@ export const DevBranch = z.object({
 });
 export type DevBranch = z.infer<typeof DevBranch>;
 
-/** 트리의 문서 한 줄. 사람용 · AI용 버전 유무(●/○, D-8) */
+/** 트리의 문서 한 줄(사람용 · AI용 유무 표시는 없앴다, 2026-12-22 사용자 결정) */
 export const DevDocTreeDoc = z.object({
   id: z.uuid(),
   title: z.string(),
@@ -117,8 +117,6 @@ export const DevDocTreeDoc = z.object({
   category: DevDocCategory,
   /** 자유 속성 status(D-3). 트리 상태 필터가 쓴다 */
   status: DevDocStatus.nullable(),
-  hasHuman: z.boolean(),
-  hasAgent: z.boolean(),
 });
 export type DevDocTreeDoc = z.infer<typeof DevDocTreeDoc>;
 

@@ -4,7 +4,7 @@ import type { WikilinkSource } from '@/editors/markdown/wikilinks';
 import { renderCollabMarkdown } from '@/editors/markdown/testing/collab-markdown-page';
 
 const TARGET = '2026-12-22-대상-분석';
-const TARGET_PATH = 'feat/21-chat-api/Design';
+const TARGET_PATH = 'feat-21-chat-api / Design';
 const SELF = '2026-12-22-대상-계획';
 const CREATED = '2026-12-23-새-계획';
 /** userEvent.keyboard에서 `[[`는 `[` 한 글자다 */
@@ -102,6 +102,10 @@ describe('위키링크(D-5 · I02)', () => {
 
     await expect.poll(() => a.shown()).toBe('[[대상기');
     expect(source.create).not.toHaveBeenCalled();
+
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => a.shown()).toContain(']]');
   });
 
   it('조합이 막 시작된 순간(글자가 바뀌기 전)의 Enter도 후보를 고르지 않는다', async () => {

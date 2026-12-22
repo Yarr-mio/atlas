@@ -1,6 +1,7 @@
 import {
   DEV_DOC_CATEGORY_LABEL,
   DevBranchStatus,
+  type DevDocCategory,
   type DevDocTreeDoc,
 } from '@polaris/schema';
 import { Link } from '@tanstack/react-router';
@@ -13,6 +14,7 @@ import type {
   TreeBranch,
   TreeRepositoryGroup,
 } from '@/features/dev-docs/lib/tree';
+import type { TreeExpansion } from '@/features/dev-docs/lib/tree-expansion';
 import {
   TREE_DOC_CLASS as DOC_CLASS,
   TREE_HEAD_CLASS as HEAD_CLASS,
@@ -23,13 +25,6 @@ import { Avatar, Badge, cx } from '@/ui';
 import { FOCUS_RING } from '@/ui/focus';
 
 const MAX_AVATARS = 2;
-const HAS_VERSION = '●';
-const NO_VERSION = '○';
-
-function versionMark(has: boolean): string {
-  return has ? HAS_VERSION : NO_VERSION;
-}
-
 function DocRow({
   params,
   doc,
@@ -41,22 +36,64 @@ function DocRow({
     <Link {...devDocLink(params, doc.id)} className={cx(DOC_CLASS, INDENT.doc)}>
       <FileText aria-hidden />
       <span className="min-w-0 flex-1 truncate">{doc.fileName}</span>
-      <span
-        aria-hidden
-        title="사람용 · AI용"
-        className="text-caption text-text-tertiary"
-      >
-        {versionMark(doc.hasHuman)}
-        {versionMark(doc.hasAgent)}
-      </span>
     </Link>
   );
 }
 
-/** 폴더 접기 상태와 바꾸기. 열린 문서가 든 폴더는 접혀 있어도 펼쳐 보인다 */
-export interface FolderExpansion {
-  isExpanded: (branchId: string) => boolean;
-  toggle: (branchId: string) => void;
+/** 폴더 · 카테고리 접기 상태와 바꾸기. 열린 문서의 자리는 접혀 있어도 펼쳐 보인다 */
+export interface FolderExpansion extends TreeExpansion {
+  toggleFolder: (branchId: string) => void;
+  toggleCategory: (branchId: string, category: DevDocCategory) => void;
+}
+
+/** 폴더 `⋯`: 마우스를 올리거나 키보드 포커스가 있을 때 · 메뉴가 열려 있을 때만, 터치 화면은 늘 보인다 */
+const MENU_REVEAL =
+  'opacity-0 group-hover/folder:opacity-100 group-focus-within/folder:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100';
+
+function Chevron({ expanded }: { expanded: boolean }) {
+  return (
+    <ChevronRight
+      aria-hidden
+      className={cx('transition-transform', expanded && 'rotate-90')}
+    />
+  );
+}
+
+function CategoryRows({
+  params,
+  branchId,
+  category,
+  docs,
+  expansion,
+}: {
+  params: DevDocsParams;
+  branchId: string;
+  category: DevDocCategory;
+  docs: readonly DevDocTreeDoc[];
+  expansion: FolderExpansion;
+}) {
+  const expanded = expansion.isCategoryExpanded(branchId, category);
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => expansion.toggleCategory(branchId, category)}
+        className={cx(
+          FOCUS_RING,
+          HEAD_CLASS,
+          INDENT.category,
+          'w-full rounded-control pr-3 text-left hover:bg-surface-hover',
+        )}
+      >
+        <Chevron expanded={expanded} />
+        <span className="flex-1">{DEV_DOC_CATEGORY_LABEL[category]}</span>
+        <span aria-label={`문서 ${docs.length}개`}>{docs.length}</span>
+      </button>
+      {expanded &&
+        docs.map((doc) => <DocRow key={doc.id} params={params} doc={doc} />)}
+    </div>
+  );
 }
 
 interface BranchRowsProps {
@@ -68,23 +105,20 @@ interface BranchRowsProps {
 /** 폴더 줄(▸ 브랜치 이름 · 보관 · 담당 · 메뉴) → 카테고리(문서 수) → 문서 */
 function BranchRows({ params, item, expansion }: BranchRowsProps) {
   const { branch, categories } = item;
-  const expanded = expansion.isExpanded(branch.id);
+  const expanded = expansion.isFolderExpanded(branch.id);
   return (
     <li>
-      <div className={cx(ROW_CLASS, INDENT.folder, 'pr-1')}>
+      <div className={cx(ROW_CLASS, INDENT.folder, 'group/folder pr-1')}>
         <button
           type="button"
           aria-expanded={expanded}
-          onClick={() => expansion.toggle(branch.id)}
+          onClick={() => expansion.toggleFolder(branch.id)}
           className={cx(
             FOCUS_RING,
             'flex min-w-0 flex-1 items-center gap-1.5 rounded-control text-left',
           )}
         >
-          <ChevronRight
-            aria-hidden
-            className={cx('transition-transform', expanded && 'rotate-90')}
-          />
+          <Chevron expanded={expanded} />
           <span className="min-w-0 flex-1 truncate">{branch.name}</span>
         </button>
         {branch.status === DevBranchStatus.enum.archived && (
@@ -95,23 +129,24 @@ function BranchRows({ params, item, expansion }: BranchRowsProps) {
             <Avatar key={userId} name={name} size={20} title={name} />
           ))}
         </span>
-        <BranchFolderMenu
-          ws={params.ws}
-          projectKey={params.projectKey}
-          branch={branch}
-        />
+        <span className={MENU_REVEAL}>
+          <BranchFolderMenu
+            ws={params.ws}
+            projectKey={params.projectKey}
+            branch={branch}
+          />
+        </span>
       </div>
       {expanded &&
         categories.map(({ category, docs }) => (
-          <div key={category}>
-            <p className={cx(HEAD_CLASS, INDENT.category, 'pr-3')}>
-              <span className="flex-1">{DEV_DOC_CATEGORY_LABEL[category]}</span>
-              <span aria-label={`문서 ${docs.length}개`}>{docs.length}</span>
-            </p>
-            {docs.map((doc) => (
-              <DocRow key={doc.id} params={params} doc={doc} />
-            ))}
-          </div>
+          <CategoryRows
+            key={category}
+            params={params}
+            branchId={branch.id}
+            category={category}
+            docs={docs}
+            expansion={expansion}
+          />
         ))}
     </li>
   );
