@@ -9,7 +9,10 @@ import {
   QA_TC_SHEET_LIMIT,
   QA_TC_TITLE_MAX,
   QaTcContent,
+  QaTcColumnTypeName,
+  QaTcOption,
   QaTcResult,
+  QaTcRowLinks,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import {
@@ -54,17 +57,52 @@ function validItem(id: string, item: ItemMap): boolean {
     return false;
   }
   if (type === QaTcItemType.column) {
-    return (
-      textLimit(item, QaTcKey.Label, QA_TC_LABEL_MAX) &&
-      textLimit(item, QaTcKey.Title, QA_TC_TITLE_MAX)
-    );
+    return validColumn(item);
   }
+  return validRow(item);
+}
+
+function validColumn(item: ItemMap): boolean {
+  return (
+    textLimit(item, QaTcKey.Label, QA_TC_LABEL_MAX) &&
+    textLimit(item, QaTcKey.Title, QA_TC_TITLE_MAX) &&
+    validColumnMeta(item)
+  );
+}
+
+function validRow(item: ItemMap): boolean {
   const result = item.get(QaTcKey.Result) ?? null;
   return (
     textLimit(item, QaTcKey.Name, QA_TC_NAME_MAX) &&
     textLimit(item, QaTcKey.Note, QA_TC_NOTE_MAX) &&
-    (result === null || QaTcResult.safeParse(result).success)
+    (result === null || QaTcResult.safeParse(result).success) &&
+    validLinks(item)
   );
+}
+
+function parseStored(text: unknown): unknown {
+  if (typeof text !== 'string' || text === '') {
+    return undefined;
+  }
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+function validColumnMeta(item: ItemMap): boolean {
+  const type = item.get(QaTcKey.TypeName);
+  if (type !== undefined && !QaTcColumnTypeName.safeParse(type).success) {
+    return false;
+  }
+  const options = parseStored(item.get(QaTcKey.Options));
+  return options === undefined || QaTcOption.array().safeParse(options).success;
+}
+
+function validLinks(item: ItemMap): boolean {
+  const links = parseStored(item.get(QaTcKey.Links));
+  return links === undefined || QaTcRowLinks.safeParse(links).success;
 }
 
 function validCells(item: ItemMap): boolean {

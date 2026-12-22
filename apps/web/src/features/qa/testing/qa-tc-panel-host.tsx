@@ -27,6 +27,7 @@ export function QaTcPanelHost({
         <RightPanelSlotProvider value={slot}>
           <QaTcEditor
             ws="atlas"
+            projectKey="atlas"
             qaCaseId={qaCaseId}
             readOnly={readOnly}
             collabUrl={collabUrl}

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  PatchQaTcWorkbookInput,
   QA_TC_CELL_MAX,
   QA_TC_OPERATION_LIMIT,
   QaTcContent,
   qaTcColumnLabel,
 } from './qa-tc.ts';
+import { PatchQaTcWorkbookInput } from './qa-tc-operation.ts';
 
 const ID = '0193f6b0-0000-7000-8000-000000000001';
 

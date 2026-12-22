@@ -1,9 +1,12 @@
 import { useEffect, type KeyboardEvent } from 'react';
 import type { QaTcContent } from '@polaris/schema';
+import { QaTcBugReportButton } from '@/features/qa/components/QaTcBugReportButton';
 import {
   QaTcDetailFields,
   QaTcPanelName,
 } from '@/features/qa/components/QaTcDetailFields';
+import { QaTcOutcomeBadge } from '@/features/qa/components/QaTcOutcomeBadge';
+import { QaTcRowLinks } from '@/features/qa/components/QaTcRowLinks';
 import type {
   QaTcLocation,
   QaTcPeerSelection,
@@ -14,6 +17,7 @@ import {
   QA_TC_DELETED_NOTICE,
   qaTcPanelTitle,
 } from '@/features/qa/lib/qa-tc-detail';
+import { qaTcRowNeedsBugReport } from '@/features/qa/lib/qa-tc-row-result';
 import { RightPanel } from '@/shared/right-panel';
 
 const ESCAPE = 'Escape';
@@ -43,6 +47,8 @@ export function QaTcDetailPanel({
   actions,
   onLocate,
   onClose,
+  ws,
+  projectKey,
 }: {
   content: QaTcContent;
   sheetId: string;
@@ -52,6 +58,8 @@ export function QaTcDetailPanel({
   actions: QaTcActions;
   onLocate: (location: QaTcLocation | null) => void;
   onClose: () => void;
+  ws?: string;
+  projectKey?: string;
 }) {
   const live = liveQaTcRow(content, sheetId, rowId);
   const close = () => {
@@ -85,6 +93,8 @@ export function QaTcDetailPanel({
       onLocate={onLocate}
       onEscape={onEscape}
       onClose={close}
+      ws={ws}
+      projectKey={projectKey}
     />
   );
 }
@@ -97,6 +107,8 @@ function PanelView({
   onLocate,
   onEscape,
   onClose,
+  ws,
+  projectKey,
 }: {
   live: ReturnType<typeof liveQaTcRow>;
   readOnly: boolean;
@@ -105,6 +117,8 @@ function PanelView({
   onLocate: (location: QaTcLocation | null) => void;
   onEscape: (event: KeyboardEvent<HTMLDivElement>) => void;
   onClose: () => void;
+  ws?: string;
+  projectKey?: string;
 }) {
   return (
     <RightPanel
@@ -127,6 +141,8 @@ function PanelView({
           actions={actions}
           onLocate={onLocate}
           onEscape={onClose}
+          ws={ws}
+          projectKey={projectKey}
         />
       </div>
     </RightPanel>
@@ -140,6 +156,8 @@ function PanelBody({
   actions,
   onLocate,
   onEscape,
+  ws,
+  projectKey,
 }: {
   live: ReturnType<typeof liveQaTcRow>;
   readOnly: boolean;
@@ -147,6 +165,8 @@ function PanelBody({
   actions: QaTcActions;
   onLocate: (location: QaTcLocation | null) => void;
   onEscape: () => void;
+  ws?: string;
+  projectKey?: string;
 }) {
   if (!live) {
     return (
@@ -156,15 +176,33 @@ function PanelBody({
     );
   }
   return (
-    <QaTcDetailFields
-      sheet={live.sheet}
-      row={live.row}
-      readOnly={readOnly}
-      peers={peers}
-      actions={actions}
-      onLocate={onLocate}
-      onEscape={onEscape}
-    />
+    <>
+      <QaTcDetailFields
+        sheet={live.sheet}
+        row={live.row}
+        readOnly={readOnly}
+        peers={peers}
+        actions={actions}
+        onLocate={onLocate}
+        onEscape={onEscape}
+      />
+      {ws && projectKey && (
+        <QaTcRowLinks
+          ws={ws}
+          projectKey={projectKey}
+          links={live.row.links ?? []}
+          readOnly={readOnly}
+          onChange={(links) =>
+            actions.setRowLinks(live.sheet.id, live.row.id, links)
+          }
+        />
+      )}
+      {ws &&
+        projectKey &&
+        qaTcRowNeedsBugReport(live.row, live.sheet.columns) && (
+          <QaTcBugReportButton ws={ws} projectKey={projectKey} />
+        )}
+    </>
   );
 }
 
@@ -187,15 +225,18 @@ function panelHeading({
     return undefined;
   }
   return (
-    <QaTcPanelName
-      sheet={live.sheet}
-      row={live.row}
-      index={live.index}
-      readOnly={readOnly}
-      peers={peers}
-      actions={actions}
-      onLocate={onLocate}
-      onEscape={onEscape}
-    />
+    <div className="flex min-w-0 flex-1 items-center gap-2">
+      <QaTcPanelName
+        sheet={live.sheet}
+        row={live.row}
+        index={live.index}
+        readOnly={readOnly}
+        peers={peers}
+        actions={actions}
+        onLocate={onLocate}
+        onEscape={onEscape}
+      />
+      <QaTcOutcomeBadge row={live.row} columns={live.sheet.columns} />
+    </div>
   );
 }

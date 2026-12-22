@@ -1,6 +1,6 @@
-import { projectQaTc } from '@polaris/doc-model';
+import { projectQaTc, upgradeQaTcDoc } from '@polaris/doc-model';
 import { qaTcCollabName } from '@polaris/schema';
-import { useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useDocUndo } from '@/shared/undo';
 import { QaTcBoard } from '@/features/qa/components/QaTcBoard';
 import type { QaTcXlsxPending } from '@/features/qa/hooks/use-qa-tc-xlsx';
@@ -9,6 +9,7 @@ import { useCollabDocument, useDocSelector } from '@/shared/collab';
 
 export interface QaTcEditorProps {
   ws?: string;
+  projectKey?: string;
   qaCaseId: string;
   readOnly: boolean;
   collabUrl?: string;
@@ -63,22 +64,14 @@ export function QaTcEditor(props: QaTcEditorProps) {
   const localScope = useRef<HTMLDivElement>(null);
   const origin = useDocUndo(collab.doc, undoScope ?? localScope);
   const panel = usePanelState(props);
-  if (!collab.connection.loaded && content.sheets.length === 0) {
-    return (
-      <p className="py-10 text-center text-body-sm text-text-tertiary">
-        TC를 불러오는 중
-      </p>
-    );
-  }
-  if (collab.connection.denied !== null && content.sheets.length === 0) {
-    return (
-      <p
-        role="alert"
-        className="py-10 text-center text-body-sm text-text-danger"
-      >
-        TC 문서에 연결할 수 없습니다. 접근 권한을 확인해 주세요.
-      </p>
-    );
+  useEffect(() => {
+    if (!readOnly && collab.connection.loaded) {
+      upgradeQaTcDoc(collab.doc, origin);
+    }
+  }, [collab.connection.loaded, collab.doc, origin, readOnly]);
+  const blocked = editorFallback(collab.connection, content.sheets.length);
+  if (blocked) {
+    return blocked;
   }
   return (
     <div ref={undoScope ? undefined : localScope}>
@@ -98,8 +91,34 @@ export function QaTcEditor(props: QaTcEditorProps) {
           panelRow={panel.row}
           onOpenPanel={panel.open}
           onClosePanel={panel.close}
+          ws={ws}
+          projectKey={props.projectKey}
         />
       </QaTcMentionProvider>
     </div>
   );
+}
+
+function editorFallback(
+  connection: { loaded: boolean; denied: unknown },
+  sheetCount: number,
+) {
+  if (!connection.loaded && sheetCount === 0) {
+    return (
+      <p className="py-10 text-center text-body-sm text-text-tertiary">
+        TC를 불러오는 중
+      </p>
+    );
+  }
+  if (connection.denied !== null && sheetCount === 0) {
+    return (
+      <p
+        role="alert"
+        className="py-10 text-center text-body-sm text-text-danger"
+      >
+        TC 문서에 연결할 수 없습니다. 접근 권한을 확인해 주세요.
+      </p>
+    );
+  }
+  return null;
 }

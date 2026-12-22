@@ -1,5 +1,4 @@
 import {
-  QA_TC_CELL_MAX,
   QA_TC_NOTE_MAX,
   QaTcColumnKind,
   qaTcEnvColumnName,
@@ -7,8 +6,8 @@ import {
   type QaTcRow,
 } from '@polaris/schema';
 import { QaTcCellInput } from '@/features/qa/components/QaTcCellInput';
-import { QaTcEnvCell } from '@/features/qa/components/QaTcEnvCell';
 import type { QaTcGridContext } from '@/features/qa/components/QaTcGridParts';
+import { QaTcTypedCell } from '@/features/qa/components/QaTcTypedCell';
 import { QA_TC_CELL } from '@/features/qa/components/qa-tc-grid-style';
 import { QaTcResultSelect } from '@/features/qa/components/QaTcResultSelect';
 import type { QaTcLocation } from '@/features/qa/hooks/use-qa-tc-selection';
@@ -90,40 +89,21 @@ export function QaTcDataCell({
   };
   const point = { row: index, col: columnIndex + 1 };
   const value = row.cells[column.id] ?? '';
-  if (column.kind === QaTcColumnKind.envResult) {
-    return (
-      <td className={QA_TC_CELL}>
-        <QaTcEnvCell
-          label={`${index + 1}행 ${qaTcEnvColumnName(column)} 결과`}
-          value={value}
-          readOnly={ctx.readOnly}
-          location={location}
-          peers={ctx.peers}
-          onLocate={ctx.onLocate}
-          onChange={(next) =>
-            ctx.actions.setCell(ctx.sheetId, row.id, column.id, next)
-          }
-          point={point}
-        />
-      </td>
-    );
-  }
   return (
     <td className={QA_TC_CELL}>
-      <QaTcCellInput
-        label={label}
+      <QaTcTypedCell
+        column={column}
         value={value}
-        maxLength={QA_TC_CELL_MAX}
-        multiline
-        mention
+        label={
+          column.kind === QaTcColumnKind.envResult
+            ? `${index + 1}행 ${qaTcEnvColumnName(column)} 결과`
+            : label
+        }
         readOnly={ctx.readOnly}
         location={location}
-        peers={ctx.peers}
-        onLocate={ctx.onLocate}
-        onWrite={(next) =>
-          ctx.actions.setCell(ctx.sheetId, row.id, column.id, next)
-        }
+        ctx={ctx}
         point={point}
+        rowId={row.id}
       />
     </td>
   );

@@ -16,6 +16,7 @@ import {
   setQaTcCell,
   setQaTcRowField,
 } from './qa-tc-commands.ts';
+import { setQaTcRowLinks } from './qa-tc-column-commands.ts';
 import { projectQaTc } from './qa-tc-structure.ts';
 import { checkQaTcDoc } from './qa-tc-validation.ts';
 import { qaTcDocFromContent } from './qa-tc-import.ts';
@@ -130,6 +131,13 @@ function writeSheet(doc: Y.Doc, sheet: QaTcSheetValue, origin?: unknown): void {
       setQaTcRowField(
         doc,
         { ...target, field: 'note', value: row.note },
+        origin,
+      );
+    }
+    if (row.links && row.links.length > 0) {
+      setQaTcRowLinks(
+        doc,
+        { sheetId: sheet.id, rowId: row.id, links: row.links },
         origin,
       );
     }

@@ -174,9 +174,10 @@ function useCellMention(props: QaTcCellInputProps, anchor: string) {
         mention && !editing && input.view.mentions.length > 0
           ? '[&_textarea]:text-transparent! [&_input]:text-transparent! [&_textarea]:caret-transparent [&_input]:caret-transparent'
           : undefined,
-      onFocus: () => {
+      onFocus: (event: { currentTarget: Field }) => {
         setPanelFocus(props.panel === true);
         props.onLocate(props.location);
+        track(event.currentTarget);
       },
       onBlur: () => {
         setPanelFocus(false);

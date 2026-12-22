@@ -1,9 +1,10 @@
-import { QA_TC_NAME_MAX, type QaTcRow } from '@polaris/schema';
+import { QA_TC_NAME_MAX, type QaTcColumn, type QaTcRow } from '@polaris/schema';
 import { Trash2 } from 'lucide-react';
 import { QaTcCellInput } from '@/features/qa/components/QaTcCellInput';
 import type { QaTcGridContext } from '@/features/qa/components/QaTcGridParts';
 import { QA_TC_CELL } from '@/features/qa/components/qa-tc-grid-style';
 import { QaTcOpenButton } from '@/features/qa/components/QaTcOpenButton';
+import { QaTcOutcomeBadge } from '@/features/qa/components/QaTcOutcomeBadge';
 import { useQaTcCellKeys } from '@/features/qa/hooks/qa-tc-grid-context';
 import { rangeBounds } from '@/features/qa/lib/qa-tc-selection-range';
 import { qaTcOpenLabel } from '@/features/qa/lib/qa-tc-detail';
@@ -24,10 +25,12 @@ function rowSelected(
 export function QaTcRowName({
   row,
   index,
+  columns,
   ctx,
 }: {
   row: QaTcRow;
   index: number;
+  columns: readonly QaTcColumn[];
   ctx: QaTcGridContext;
 }) {
   const keys = useQaTcCellKeys();
@@ -61,6 +64,7 @@ export function QaTcRowName({
             point={{ row: index, col: 0 }}
           />
         </div>
+        <QaTcOutcomeBadge row={row} columns={columns} />
         {!ctx.readOnly && (
           <IconButton
             label={`${index + 1}행 삭제`}

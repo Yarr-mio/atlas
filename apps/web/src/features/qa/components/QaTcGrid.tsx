@@ -9,7 +9,6 @@ import type { UndoOrigin } from '@/shared/undo';
 import {
   QA_TC_HEAD,
   QaTcColumnHead,
-  QaTcColumnTitle,
   QaTcRowView,
   type QaTcGridContext,
 } from '@/features/qa/components/QaTcGridParts';
@@ -41,9 +40,7 @@ function QaTcHead({ sheet, ctx }: { sheet: QaTcSheet; ctx: QaTcGridContext }) {
   return (
     <thead>
       <tr>
-        <th className={cx(QA_TC_HEAD, 'w-44')} rowSpan={2}>
-          행 이름
-        </th>
+        <th className={cx(QA_TC_HEAD, 'w-44')}>행 이름</th>
         {sheet.columns.map((column, index) => (
           <QaTcColumnHead
             key={column.id}
@@ -53,7 +50,7 @@ function QaTcHead({ sheet, ctx }: { sheet: QaTcSheet; ctx: QaTcGridContext }) {
           />
         ))}
         {!ctx.readOnly && (
-          <th className={cx(QA_TC_HEAD, 'w-36')} rowSpan={2}>
+          <th className={cx(QA_TC_HEAD, 'w-36')}>
             <QaTcEnvAdd
               sheetId={sheet.id}
               columns={sheet.columns}
@@ -63,15 +60,11 @@ function QaTcHead({ sheet, ctx }: { sheet: QaTcSheet; ctx: QaTcGridContext }) {
           </th>
         )}
         {!ctx.hideResult && (
-          <th className={cx(QA_TC_HEAD, 'w-44 min-w-44')} rowSpan={2}>
-            상태
-          </th>
+          <th className={cx(QA_TC_HEAD, 'w-44 min-w-44')}>상태</th>
         )}
-        <th className={cx(QA_TC_HEAD, 'min-w-44')} rowSpan={2}>
-          비고
-        </th>
+        <th className={cx(QA_TC_HEAD, 'min-w-44')}>비고</th>
         {!ctx.readOnly && (
-          <th className={cx(QA_TC_HEAD, 'w-10')} rowSpan={2}>
+          <th className={cx(QA_TC_HEAD, 'w-10')}>
             <IconButton
               label="열 추가"
               variant="ghost"
@@ -81,16 +74,6 @@ function QaTcHead({ sheet, ctx }: { sheet: QaTcSheet; ctx: QaTcGridContext }) {
             />
           </th>
         )}
-      </tr>
-      <tr>
-        {sheet.columns.map((column, index) => (
-          <QaTcColumnTitle
-            key={column.id}
-            column={column}
-            index={index}
-            ctx={ctx}
-          />
-        ))}
       </tr>
     </thead>
   );
