@@ -1,9 +1,14 @@
+import { defaultQaTcContent } from '@polaris/doc-model';
 import type { QaCase } from '@polaris/schema';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import { type FakeShell, stubShellApi } from '@/shared/testing/fake-shell';
-import { type ApiCall, type ApiReply } from '@/shared/testing/stub-api';
+import {
+  type ApiCall,
+  type ApiReply,
+  HttpMethod,
+} from '@/shared/testing/stub-api';
 import { renderAt } from '@/routes/testing/render-route';
 import { useViewport } from '@/shared/testing/viewport';
 
@@ -74,6 +79,12 @@ function stubQa(stub: DetailStub = {}) {
     }
     if (call.path === LIST_PATH) {
       return { body: { items } };
+    }
+    if (call.path.endsWith('/tc-workbook')) {
+      return {
+        status: 404,
+        body: { detail: 'TC 통합 문서를 찾을 수 없습니다.' },
+      };
     }
     if (call.path.startsWith(`${LIST_PATH}/by-seq/`)) {
       if (stub.delayDetail) {
@@ -179,14 +190,14 @@ describe('QA 건 상세', () => {
       .toHaveTextContent('/QA/QA-3');
   });
 
-  it('탭을 바꾸면 주소가 바뀌고 내용은 준비 중이다', async () => {
+  it('탭을 바꾸면 주소가 바뀌고 다른 탭 내용은 준비 중이다', async () => {
     const { screen, router } = await renderAt(`${PROJECT_PATH}/qa/QA-3`);
     await expect
       .element(screen.getByRole('tab', { name: '테스트 케이스' }))
       .toHaveAttribute('aria-selected', 'true');
     await expect
-      .element(screen.getByRole('tabpanel', { name: '테스트 케이스' }))
-      .toHaveTextContent('준비 중');
+      .element(screen.getByRole('button', { name: 'TC 생성' }))
+      .toBeVisible();
 
     await screen.getByRole('tab', { name: '파일' }).click();
     expect(router.state.location.search).toEqual({ tab: 'files' });
@@ -199,6 +210,52 @@ describe('QA 건 상세', () => {
 
     await screen.getByRole('tab', { name: '테스트 케이스' }).click();
     expect(router.state.location.search).toEqual({});
+  });
+
+  it('TC 생성 버튼을 누르면 모의 생성 응답 뒤 TC 편집 화면으로 넘어간다', async () => {
+    const projects = readProjects(fakeProjects());
+    const item = qaCase(3, '공고 저장 · 회원가입 흐름');
+    let created = false;
+    const workbook = {
+      qaCaseId: item.id,
+      version: 1,
+      content: defaultQaTcContent(),
+      collabName: `qa-tc:${item.id}`,
+      createdBy: null,
+      createdAt: '2026-12-10T00:00:00.000Z',
+      updatedBy: item.createdBy,
+      updatedAt: '2026-12-10T00:00:00.000Z',
+      updatedActorKind: 'user',
+      updatedViaGrantId: null,
+    };
+    const calls = stubShellApi(SHELL, (call: ApiCall): ApiReply => {
+      if (call.path === TEAM_PATH) return { body: TEAM };
+      if (call.path === MEMBERS_PATH) return { body: { items: [] } };
+      if (call.path === LIST_PATH) return { body: { items: [item] } };
+      if (call.path.endsWith('/tc-workbook')) {
+        if (call.method === HttpMethod.Post) {
+          created = true;
+          return { body: workbook };
+        }
+        if (created) return { body: workbook };
+        return {
+          status: 404,
+          body: { detail: 'TC 통합 문서를 찾을 수 없습니다.' },
+        };
+      }
+      if (call.path.startsWith(`${LIST_PATH}/by-seq/`)) return { body: item };
+      return projects(call);
+    });
+    const { screen } = await renderAt(`${PROJECT_PATH}/qa/QA-3`);
+    await screen.getByRole('button', { name: 'TC 생성' }).click();
+    await expect.element(screen.getByText('TC를 불러오는 중')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'TC 생성' }).query()).toBeNull();
+    expect(
+      calls.filter(
+        (call) =>
+          call.method === HttpMethod.Post && call.path.endsWith('/tc-workbook'),
+      ),
+    ).toHaveLength(1);
   });
 
   it('모르는 탭 값은 테스트 케이스로 연다', async () => {
