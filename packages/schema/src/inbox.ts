@@ -82,8 +82,10 @@ export const InboxTarget = z.discriminatedUnion('type', [
     /** `ATLAS-21` */
     issueKey: z.string(),
     title: z.string(),
-    /** 인계면 진행 기록 요약, 담당 지정이면 null */
+    /** 인계면 진행 기록 요약, 이슈 댓글 멘션이면 댓글 글(멘션 표기는 `@이름`), 담당 지정이면 null */
     summary: z.string().nullable(),
+    /** 열면 스크롤할 타임라인 항목(`?entry=`). 이슈 댓글 멘션이면 그 대화 id(W13-02), 없으면 null */
+    entryId: z.uuid().nullable(),
     /** 이슈가 휴지통에 있으면 true(열면 볼 수 없음 안내) */
     deleted: z.boolean(),
   }),

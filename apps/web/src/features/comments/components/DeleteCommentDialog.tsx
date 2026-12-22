@@ -8,6 +8,8 @@ export interface DeleteCommentDialogProps {
   /** 원댓글이면 답글까지 지운다 */
   root: boolean;
   busy: boolean;
+  /** 창 제목을 바꿀 때(답글이 없는 이슈 댓글) */
+  title?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -17,6 +19,7 @@ export function DeleteCommentDialog({
   open,
   root,
   busy,
+  title,
   onConfirm,
   onCancel,
 }: DeleteCommentDialogProps) {
@@ -25,7 +28,7 @@ export function DeleteCommentDialog({
       open={open}
       onClose={onCancel}
       size="small"
-      title={root ? ROOT_TITLE : REPLY_TITLE}
+      title={title ?? (root ? ROOT_TITLE : REPLY_TITLE)}
       footer={
         <>
           <Button variant="secondary" onClick={onCancel}>

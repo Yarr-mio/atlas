@@ -8,16 +8,29 @@ import { IssueService } from '@/modules/issue/issue.service.ts';
 import { IssueTeamController } from '@/modules/issue/issue-team.controller.ts';
 import { IssueTeamService } from '@/modules/issue/issue-team.service.ts';
 import { IssueTrashTarget } from '@/modules/issue/issue-trash-target.ts';
+import { IssueLinkController } from '@/modules/issue/issue-link.controller.ts';
+import { IssueLinkService } from '@/modules/issue/issue-link.service.ts';
+import { IssueTimelineController } from '@/modules/issue/issue-timeline.controller.ts';
+import {
+  IssueTimelineService,
+  IssueTimelineSources,
+} from '@/modules/issue/issue-timeline.ts';
 import { LabelController } from '@/modules/issue/label.controller.ts';
 import { LabelService } from '@/modules/issue/label.service.ts';
 import { ProjectModule } from '@/modules/project/project.module.ts';
 import { TrashModule } from '@/modules/trash/trash.module.ts';
 import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
 
-/** 이슈 기반(W13-01): 이슈 · 라벨 API, 휴지통 대상. 진행 기록 · 점유 · 받은함은 W13-03 */
+/** 이슈(W13): 이슈 · 라벨 API, 휴지통 대상, 타임라인(원천은 댓글 · 진행 기록 모듈이 등록) */
 @Module({
   imports: [AuthModule, WorkspaceModule, ProjectModule, TrashModule],
-  controllers: [IssueTeamController, IssueController, LabelController],
+  controllers: [
+    IssueTeamController,
+    IssueController,
+    IssueTimelineController,
+    IssueLinkController,
+    LabelController,
+  ],
   providers: [
     IssueScope,
     IssueService,
@@ -25,8 +38,11 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     IssueMoveService,
     LabelService,
     IssueTrashTarget,
+    IssueTimelineSources,
+    IssueTimelineService,
+    IssueLinkService,
     IssueTeamService,
   ],
-  exports: [IssueScope, IssueService, IssueTeamService],
+  exports: [IssueScope, IssueService, IssueTimelineSources, IssueTeamService],
 })
 export class IssueModule {}

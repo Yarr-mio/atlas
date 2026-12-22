@@ -1,0 +1,210 @@
+import {
+  type AddIssueLinkInput,
+  ErrorCode,
+  type IssueDetail,
+  type IssueLink,
+  IssueLinkTargetKind,
+  type IssuePerson,
+  type Label,
+  type IssueTimelineEntry,
+  IssueTimelineEntryType,
+  parseGitHubLink,
+  type UpdateIssueInput,
+} from '@polaris/schema';
+import { HttpStatus } from '@/shared/api-client';
+import {
+  type ApiCall,
+  type ApiReply,
+  HttpMethod,
+} from '@/shared/testing/stub-api';
+
+const DETAIL_PATH =
+  /^\/workspaces\/[^/]+\/projects\/[^/]+\/issues\/(\d+)(?:\/(timeline|comments|links)(?:\/([^/?]+))?)?(?:\?.*)?$/;
+const CREATED = 201;
+const CONFLICT = 409;
+const Resource = {
+  Timeline: 'timeline',
+  Comments: 'comments',
+  Links: 'links',
+} as const;
+
+/** 이슈 상세 API(고치기 · 타임라인 · 댓글 · 연결)를 메모리에서 흉내 낸다 */
+export interface FakeIssueDetail {
+  me: IssuePerson;
+  timeline: IssueTimelineEntry[];
+  links: IssueLink[];
+  /** 받은 PATCH 본문 */
+  patches: UpdateIssueInput[];
+  /** 받은 댓글 글 */
+  comments: string[];
+  /** 다음 PATCH들을 차례로 409로 막고 이 값을 이슈에 먼저 적용해 지금 값으로 준다(다른 사람이 먼저 바꿈) */
+  conflicts: Partial<IssueDetail>[];
+  /** 담당 id → 사람(PATCH assigneeIds를 담당으로 바꿀 때) */
+  people: IssuePerson[];
+  /** 프로젝트 라벨(PATCH labelIds를 라벨로 바꿀 때) */
+  labels: Label[];
+}
+
+export function fakeIssueDetail(
+  me: IssuePerson,
+  labels: Label[],
+): FakeIssueDetail {
+  return {
+    me,
+    timeline: [],
+    links: [],
+    patches: [],
+    comments: [],
+    conflicts: [],
+    people: [me],
+    labels,
+  };
+}
+
+/** PATCH의 id 목록 칸을 상세의 담당 · 라벨로 바꾼다 */
+function applyPatch(
+  store: FakeIssueDetail,
+  issue: IssueDetail,
+  { version: _version, assigneeIds, labelIds, ...fields }: UpdateIssueInput,
+) {
+  Object.assign(issue, fields, { version: issue.version + 1 });
+  if (assigneeIds) {
+    issue.assignees = assigneeIds.map(
+      (userId) =>
+        store.people.find((person) => person.userId === userId) ?? {
+          userId,
+          name: userId,
+        },
+    );
+  }
+  if (labelIds) {
+    issue.labels = store.labels.filter(({ id }) => labelIds.includes(id));
+  }
+}
+
+const notFound: ApiReply = {
+  status: HttpStatus.NotFound,
+  body: { code: 'request.not_found' },
+};
+
+function conflict(current: IssueDetail): ApiReply {
+  return {
+    status: CONFLICT,
+    body: {
+      code: ErrorCode.IssueVersionConflict,
+      detail: '다른 사람이 먼저 이슈를 바꿨습니다.',
+      current,
+    },
+  };
+}
+
+/** PATCH: version이 맞으면 칸을 바꾸고 version을 올린다 */
+function patchIssue(
+  store: FakeIssueDetail,
+  issue: IssueDetail,
+  input: UpdateIssueInput,
+): ApiReply {
+  store.patches.push(input);
+  const other = store.conflicts.shift();
+  if (other) {
+    Object.assign(issue, other, { version: issue.version + 1 });
+    return conflict(issue);
+  }
+  if (input.version !== issue.version) {
+    return conflict(issue);
+  }
+  applyPatch(store, issue, input);
+  return { body: issue };
+}
+
+function replyComments(
+  store: FakeIssueDetail,
+  call: ApiCall,
+  entryId: string | undefined,
+): ApiReply {
+  const body = (call.body as { body?: string } | undefined)?.body ?? '';
+  if (call.method === HttpMethod.Post) {
+    store.comments.push(body);
+    const entry: IssueTimelineEntry = {
+      type: IssueTimelineEntryType.Comment,
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+      author: store.me,
+      body,
+      editedAt: null,
+    };
+    store.timeline.push(entry);
+    return { status: CREATED, body: entry };
+  }
+  const found = store.timeline.find(({ id }) => id === entryId);
+  if (!found) {
+    return notFound;
+  }
+  if (call.method === HttpMethod.Delete) {
+    store.timeline = store.timeline.filter((entry) => entry !== found);
+    return { status: HttpStatus.NoContent };
+  }
+  Object.assign(found, { body, editedAt: new Date().toISOString() });
+  return { body: found };
+}
+
+/** 연결: GitHub URL만 실제로 읽고(나머지 종류는 테스트가 store.links에 넣는다) 떼기는 id로 */
+function replyLinks(
+  store: FakeIssueDetail,
+  call: ApiCall,
+  linkId: string | undefined,
+): ApiReply {
+  if (call.method === HttpMethod.Delete) {
+    store.links = store.links.filter(({ id }) => id !== linkId);
+    return { status: HttpStatus.NoContent };
+  }
+  if (call.method !== HttpMethod.Post) {
+    return { body: { items: store.links } };
+  }
+  const { target } = call.body as AddIssueLinkInput;
+  const parsed =
+    target.kind === IssueLinkTargetKind.GitHub
+      ? parseGitHubLink(target.url)
+      : null;
+  if (!parsed) {
+    return notFound;
+  }
+  const link: IssueLink = {
+    kind: parsed.kind,
+    id: crypto.randomUUID(),
+    deleted: false,
+    url: parsed.url,
+    title: `${parsed.owner}/${parsed.name}#${parsed.number}`,
+    number: parsed.number,
+  };
+  store.links.push(link);
+  return { status: CREATED, body: link };
+}
+
+/** 이슈 하나의 PATCH · 타임라인 · 댓글 · 연결에 답한다. 그 밖은 undefined */
+export function replyIssueDetail(
+  issues: readonly IssueDetail[],
+  store: FakeIssueDetail,
+  call: ApiCall,
+): ApiReply | undefined {
+  const [, number, resource, id] = DETAIL_PATH.exec(call.path) ?? [];
+  const issue = issues.find((item) => item.number === Number(number));
+  if (
+    number === undefined ||
+    (resource === undefined && call.method !== HttpMethod.Patch)
+  ) {
+    return undefined;
+  }
+  if (!issue) {
+    return notFound;
+  }
+  if (resource === undefined) {
+    return patchIssue(store, issue, call.body as UpdateIssueInput);
+  }
+  if (resource === Resource.Timeline) {
+    return { body: { items: store.timeline } };
+  }
+  return resource === Resource.Comments
+    ? replyComments(store, call, id)
+    : replyLinks(store, call, id);
+}

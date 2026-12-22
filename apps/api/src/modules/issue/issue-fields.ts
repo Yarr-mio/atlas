@@ -1,6 +1,6 @@
 import type { IssueStatus } from '@polaris/schema';
 import { rankBetween } from '@polaris/doc-model';
-import type { TenantClient } from '@/infra/prisma/index.ts';
+import { lockIssues, type TenantClient } from '@/infra/prisma/index.ts';
 import {
   assigneeNotMember,
   labelInvalid,
@@ -45,36 +45,48 @@ export async function assertLabels(
 }
 
 export interface ParentTarget {
+  workspaceId: string;
   projectId: string;
   parentNumber: number;
   /** 고치는 이슈(만들 때는 없음) */
   issueId?: string;
 }
 
+type ParentTx = Pick<TenantClient, 'issue' | '$queryRaw'>;
+
 /**
- * 상위 이슈 번호 → id. 하위 이슈는 1단계까지라 상위에 상위가 있으면 거부하고,
- * 하위를 가진 이슈는 하위가 될 수 없다. 자기 자신 · 휴지통 · 다른 프로젝트도 거부
+ * 상위 이슈 번호 → id(트랜잭션 안에서). 하위 이슈는 1단계까지라 상위에 상위가 있으면 거부하고,
+ * 하위를 가진 이슈는 하위가 될 수 없다. 자기 자신 · 휴지통 · 다른 프로젝트도 거부.
+ * 상위 후보와 고치는 이슈를 잠근 뒤 다시 읽어, 두 이슈의 상위를 동시에 고쳐도 2단계가 되지 않는다(#307 리뷰)
  */
 export async function resolveParent(
-  tenant: FieldsClient,
-  { projectId, parentNumber, issueId }: ParentTarget,
+  tx: ParentTx,
+  { workspaceId, projectId, parentNumber, issueId }: ParentTarget,
 ): Promise<string> {
-  const parent = await tenant.issue.findFirst({
+  const target = await tx.issue.findFirst({
     where: { projectId, number: parentNumber, deletedAt: null },
-    select: { id: true, parentId: true },
+    select: { id: true },
   });
-  if (!parent || parent.parentId !== null || parent.id === issueId) {
+  if (!target || target.id === issueId) {
+    throw parentInvalid();
+  }
+  await lockIssues(tx, workspaceId, [target.id, ...(issueId ? [issueId] : [])]);
+  const parent = await tx.issue.findFirst({
+    where: { id: target.id, deletedAt: null },
+    select: { parentId: true },
+  });
+  if (!parent || parent.parentId !== null) {
     throw parentInvalid();
   }
   if (issueId !== undefined) {
-    const children = await tenant.issue.count({
+    const children = await tx.issue.count({
       where: { parentId: issueId, deletedAt: null },
     });
     if (children > 0) {
       throw parentInvalid();
     }
   }
-  return parent.id;
+  return target.id;
 }
 
 /** 열 맨 아래 rank(그 열의 마지막 다음). 옮기는 이슈 자신은 뺀다 */

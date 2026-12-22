@@ -12,6 +12,11 @@ export interface IssueListSearch {
   assignee?: typeof ISSUE_ASSIGNEE_ME;
 }
 
+/** 이슈 상세 `?entry=<타임라인 항목 id>`: 그 항목(멘션된 댓글 등)으로 스크롤해 강조한다 */
+export interface IssueDetailSearch {
+  entry?: string;
+}
+
 function isNewFlag(value: unknown): boolean {
   return (
     value === true ||
@@ -35,4 +40,11 @@ export function parseIssueListSearch(
   return search['assignee'] === ISSUE_ASSIGNEE_ME
     ? { assignee: ISSUE_ASSIGNEE_ME }
     : {};
+}
+
+export function parseIssueDetailSearch(
+  search: Record<string, unknown>,
+): IssueDetailSearch {
+  const entry = search['entry'];
+  return typeof entry === 'string' && entry !== '' ? { entry } : {};
 }
