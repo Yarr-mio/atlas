@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
 import { QaTcEditor } from '@/features/qa/components/QaTcEditor';
 import { QaTcEmptyUpload } from '@/features/qa/components/QaTcEmptyUpload';
 import type { QaTcXlsxPending } from '@/features/qa/hooks/use-qa-tc-xlsx';
@@ -17,6 +17,11 @@ export interface QaTcTabProps {
   collabUrl?: string;
   /** 테스트에서 읽기 전용 지정 */
   readOnly?: boolean;
+  panelSheet?: string;
+  panelRow?: string;
+  undoScope?: RefObject<HTMLDivElement | null>;
+  onOpenPanel?: (sheetId: string, rowId: string) => void;
+  onClosePanel?: () => void;
 }
 
 function isMissing(error: unknown): boolean {
@@ -30,6 +35,11 @@ export function QaTcTab({
   qaCaseId,
   collabUrl,
   readOnly,
+  panelSheet,
+  panelRow,
+  undoScope,
+  onOpenPanel,
+  onClosePanel,
 }: QaTcTabProps) {
   const canEdit = useCanEditQa(ws);
   const editable = readOnly === undefined ? canEdit : !readOnly;
@@ -39,6 +49,43 @@ export function QaTcTab({
     null,
   );
 
+  const blocked = tabFallback({
+    workbook,
+    create,
+    editable,
+    onImport: setPendingImport,
+  });
+  if (blocked) {
+    return blocked;
+  }
+  return (
+    <QaTcEditor
+      ws={ws}
+      qaCaseId={qaCaseId}
+      readOnly={!editable}
+      collabUrl={collabUrl}
+      pendingImport={pendingImport}
+      onPendingImportDone={() => setPendingImport(null)}
+      panelSheet={panelSheet}
+      panelRow={panelRow}
+      undoScope={undoScope}
+      onOpenPanel={onOpenPanel}
+      onClosePanel={onClosePanel}
+    />
+  );
+}
+
+function tabFallback({
+  workbook,
+  create,
+  editable,
+  onImport,
+}: {
+  workbook: ReturnType<typeof useQaTcWorkbook>;
+  create: ReturnType<typeof useCreateQaTcWorkbook>;
+  editable: boolean;
+  onImport: (pending: QaTcXlsxPending) => void;
+}) {
   if (workbook.isPending) {
     return (
       <p className="py-10 text-center text-body-sm text-text-tertiary">
@@ -58,7 +105,7 @@ export function QaTcTab({
         }
         onCreate={() => create.mutate()}
         create={() => create.mutateAsync()}
-        onImport={setPendingImport}
+        onImport={onImport}
       />
     );
   }
@@ -72,14 +119,5 @@ export function QaTcTab({
       </p>
     );
   }
-  return (
-    <QaTcEditor
-      ws={ws}
-      qaCaseId={qaCaseId}
-      readOnly={!editable}
-      collabUrl={collabUrl}
-      pendingImport={pendingImport}
-      onPendingImportDone={() => setPendingImport(null)}
-    />
-  );
+  return null;
 }

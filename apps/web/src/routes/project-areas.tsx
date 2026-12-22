@@ -31,9 +31,10 @@ import {
   parseQaCaseKey,
   parseQaDetailSearch,
   parseQaListSearch,
+  qaDetailPanel,
+  qaDetailSearch,
   qaDetailTab,
   QA_CASE_KEY_KIND,
-  QA_DETAIL_TAB_DEFAULT,
   QA_LIST_NEW,
   QaCaseDetailPage,
   QaCaseKeyInvalid,
@@ -197,26 +198,21 @@ function QaListRoute() {
   const { ws, projectKey } = qaIndexRoute.useParams();
   const { new: createOpen } = qaIndexRoute.useSearch();
   const navigate = useNavigate();
+  const go = (search: ReturnType<typeof parseQaListSearch>) => {
+    void navigate({
+      to: '/w/$ws/p/$projectKey/qa',
+      params: { ws, projectKey },
+      search,
+    });
+  };
   return (
     <QaListPage
       ws={ws}
       projectKey={projectKey}
       teamName={useTeamName(ws)}
       createOpen={createOpen === QA_LIST_NEW}
-      onCreateOpen={() => {
-        void navigate({
-          to: '/w/$ws/p/$projectKey/qa',
-          params: { ws, projectKey },
-          search: { new: QA_LIST_NEW },
-        });
-      }}
-      onCreateClose={() => {
-        void navigate({
-          to: '/w/$ws/p/$projectKey/qa',
-          params: { ws, projectKey },
-          search: {},
-        });
-      }}
+      onCreateOpen={() => go({ new: QA_LIST_NEW })}
+      onCreateClose={() => go({})}
     />
   );
 }
@@ -232,9 +228,17 @@ export const qaIndexRoute = createRoute({
 
 function QaDetailRoute() {
   const { ws, projectKey, qaKey } = qaDetailRoute.useParams();
-  const tab = qaDetailTab(qaDetailRoute.useSearch());
+  const search = qaDetailRoute.useSearch();
+  const tab = qaDetailTab(search);
   const navigate = useNavigate();
   const parsed = parseQaCaseKey(qaKey);
+  const go = (next: ReturnType<typeof qaDetailSearch>) => {
+    void navigate({
+      to: '/w/$ws/p/$projectKey/qa/$qaKey',
+      params: { ws, projectKey, qaKey },
+      search: next,
+    });
+  };
   if (parsed.kind === QA_CASE_KEY_KIND.other) {
     return <OnHoldNotice />;
   }
@@ -247,13 +251,9 @@ function QaDetailRoute() {
       projectKey={projectKey}
       seq={parsed.seq}
       tab={tab}
-      onTabChange={(next) => {
-        void navigate({
-          to: '/w/$ws/p/$projectKey/qa/$qaKey',
-          params: { ws, projectKey, qaKey },
-          search: next === QA_DETAIL_TAB_DEFAULT ? {} : { tab: next },
-        });
-      }}
+      panel={qaDetailPanel(search)}
+      onTabChange={(next) => go(qaDetailSearch({ tab: next }))}
+      onPanelChange={(next) => go(qaDetailSearch({ tab, panel: next }))}
     />
   );
 }
