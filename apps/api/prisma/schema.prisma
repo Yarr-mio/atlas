@@ -1099,22 +1099,24 @@ model DevBranchAssignee {
 
 /// 개발 문서(트리의 파일 하나, D-2 · D-14). branch_id NULL = 공통 문서, category는 브랜치 폴더 문서만(CHECK, 마이그레이션 SQL)
 model DevDoc {
-  id          String          @id @default(uuid(7)) @db.Uuid
-  workspaceId String          @map("workspace_id") @db.Uuid
-  projectId   String          @map("project_id") @db.Uuid
-  branchId    String?         @map("branch_id") @db.Uuid
-  kind        DevDocKind      @default(markdown)
-  category    DevDocCategory?
-  date        DateTime?       @db.Date
-  slug        String
-  fileName    String          @map("file_name")
-  title       String
+  id               String          @id @default(uuid(7)) @db.Uuid
+  workspaceId      String          @map("workspace_id") @db.Uuid
+  projectId        String          @map("project_id") @db.Uuid
+  branchId         String?         @map("branch_id") @db.Uuid
+  kind             DevDocKind      @default(markdown)
+  category         DevDocCategory?
+  date             DateTime?       @db.Date
+  slug             String
+  fileName         String          @map("file_name")
+  title            String
   /// 자유 속성(D-3). 시스템 속성은 경로에서 나온다
-  properties  Json            @default("{}")
-  createdBy   String?         @map("created_by") @db.Uuid
-  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz
-  deletedAt   DateTime?       @map("deleted_at") @db.Timestamptz
+  properties       Json            @default("{}")
+  /// 이름을 바꿨지만 링크 본문을 아직 새 이름으로 못 고친 옛 파일명들(D-5 복구). 링크를 다 고치면 비운다
+  pendingLinkNames String[]        @default([]) @map("pending_link_names")
+  createdBy        String?         @map("created_by") @db.Uuid
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt        DateTime?       @map("deleted_at") @db.Timestamptz
 
   workspace     Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   project       Project              @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
