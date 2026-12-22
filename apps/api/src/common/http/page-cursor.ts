@@ -11,17 +11,21 @@ export function encodePageCursor(id: string): string {
   return Buffer.from(id).toString(CURSOR_ENCODING);
 }
 
+export function invalidCursor(): AppError {
+  return new AppError(
+    ErrorCode.RequestInvalid,
+    HttpStatus.BAD_REQUEST,
+    '페이지 커서가 올바르지 않습니다.',
+    { errors: [{ path: 'cursor', message: 'invalid cursor' }] },
+  );
+}
+
 export function decodePageCursor(cursor: string): string {
   const id = CursorId.safeParse(
     Buffer.from(cursor, CURSOR_ENCODING).toString('utf8'),
   );
   if (!id.success) {
-    throw new AppError(
-      ErrorCode.RequestInvalid,
-      HttpStatus.BAD_REQUEST,
-      '페이지 커서가 올바르지 않습니다.',
-      { errors: [{ path: 'cursor', message: 'invalid cursor' }] },
-    );
+    throw invalidCursor();
   }
   return id.data;
 }

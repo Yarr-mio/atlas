@@ -11,6 +11,8 @@ export {
   lockQaCase,
   lockUser,
 } from '@/infra/prisma/row-lock.ts';
+export { lastStatusUpdates } from '@/infra/prisma/last-status-update.ts';
+export type { LastStatusUpdateRow } from '@/infra/prisma/last-status-update.ts';
 export type { AnchorSearchRow } from '@/infra/prisma/anchor-search.ts';
 export type { DevDocSearchRow } from '@/infra/prisma/dev-doc-search.ts';
 export { PrismaModule } from '@/infra/prisma/prisma.module.ts';

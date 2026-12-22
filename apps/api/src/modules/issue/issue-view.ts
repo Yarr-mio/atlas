@@ -13,7 +13,7 @@ import {
 const PERSON = { select: { id: true, name: true } } as const;
 const MEMBER_PERSON = { select: { user: PERSON } } as const;
 
-/** 요약 한 줄이 읽는 칸 */
+/** 요약 한 줄이 읽는 칸. 마지막 기록은 withLastUpdates가 붙인다 */
 export const ISSUE_SUMMARY_INCLUDE = {
   project: { select: { key: true } },
   parent: { select: { number: true, title: true, deletedAt: true } },
@@ -26,11 +26,6 @@ export const ISSUE_SUMMARY_INCLUDE = {
   },
   claim: {
     select: { viaGrantId: true, expiresAt: true, member: MEMBER_PERSON },
-  },
-  statusUpdates: {
-    take: 1,
-    orderBy: { createdAt: 'desc' as const },
-    select: { kind: true, summary: true, createdAt: true, actor: PERSON },
   },
 } as const;
 
@@ -71,12 +66,13 @@ export interface IssueSummaryRow {
     expiresAt: Date;
     member: { user: Person };
   } | null;
-  statusUpdates: {
+  lastUpdate: {
     kind: StatusUpdateKind;
     summary: string;
     createdAt: Date;
+    viaGrantId: string | null;
     actor: Person | null;
-  }[];
+  } | null;
 }
 
 export interface IssueDetailRow extends IssueSummaryRow {
@@ -96,7 +92,7 @@ function laterOf(a: Date, b: Date | undefined): Date {
 
 export function toIssueSummary(row: IssueSummaryRow, now: Date): IssueSummary {
   const projectKey = row.project.key;
-  const [last] = row.statusUpdates;
+  const last = row.lastUpdate;
   return {
     id: row.id,
     number: row.number,
