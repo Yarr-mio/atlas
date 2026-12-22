@@ -44,12 +44,13 @@ export interface FakeIssues {
 }
 
 export function fakeIssues(): FakeIssues {
+  const labels: Label[] = [];
   return {
     issues: [],
     created: [],
-    labels: [],
+    labels,
     members: [],
-    detail: fakeIssueDetail(ME),
+    detail: fakeIssueDetail(ME, labels),
   };
 }
 

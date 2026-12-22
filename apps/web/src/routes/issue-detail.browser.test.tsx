@@ -1,75 +1,23 @@
-import { type InboxItem, InboxTargetType, mentionToken } from '@polaris/schema';
+import { InboxTargetType, mentionToken } from '@polaris/schema';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { HttpStatus } from '@/shared/api-client';
-import {
-  FAKE_ISSUE_ME,
-  type FakeIssues,
-  fakeIssues,
-  replyIssues,
-  seedIssue,
-} from '@/shared/testing/fake-issues';
-import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
-import { stubShellApi } from '@/shared/testing/fake-shell';
-import type { ApiCall } from '@/shared/testing/stub-api';
+import { FAKE_ISSUE_ME, type FakeIssues } from '@/shared/testing/fake-issues';
 import { useViewport } from '@/shared/testing/viewport';
 import { topBarCrumbs } from '@/routes/testing/dev-doc-screen-fakes';
-import { OWNER_SHELL, renderAt } from '@/routes/testing/render-route';
+import {
+  type IssueDetailServer,
+  ISSUE_PATH,
+  JIEUN,
+  stubIssueDetail,
+} from '@/routes/testing/issue-detail-fakes';
+import { renderAt } from '@/routes/testing/render-route';
 
-const ISSUE_PATH = '/w/polaris/p/ATLAS/issues/ATLAS-1';
-const TEAM_PATH = '/workspaces/polaris';
-const INBOX = '/workspaces/polaris/inbox';
-const ISSUE_API = '/workspaces/polaris/projects/ATLAS/issues/1';
-const JIEUN = {
-  id: '0193a000-0000-7000-8000-0000000000e2',
-  name: '지은',
-  email: 'jieun@example.com',
-};
-const TEAM = {
-  id: '0193a000-0000-7000-8000-0000000000aa',
-  slug: 'polaris',
-  name: 'Polaris 팀',
-  role: 'owner' as const,
-};
-const SHELL = {
-  ...OWNER_SHELL,
-  me: { ...OWNER_SHELL.me, id: FAKE_ISSUE_ME.userId },
-};
-const SERVER_ERROR = 500;
-
+let server: IssueDetailServer;
 let store: FakeIssues;
-let inboxItems: InboxItem[];
-let failDetail: boolean;
-
-function replyInbox(call: ApiCall) {
-  if (call.path === `${INBOX}/count`) {
-    return { body: { open: inboxItems.length } };
-  }
-  if (call.path.startsWith(`${INBOX}?`)) {
-    return { body: { items: inboxItems, nextCursor: null } };
-  }
-  if (call.path.startsWith(INBOX) && call.path.endsWith('/resolve')) {
-    return { status: HttpStatus.NoContent };
-  }
-  return undefined;
-}
 
 beforeEach(() => {
-  store = fakeIssues();
-  store.members = [JIEUN];
-  inboxItems = [];
-  failDetail = false;
-  seedIssue(store, 'ATLAS', { title: '채팅 API 재연결', bodyMd: '처음 설명' });
-  const projects = readProjects(fakeProjects());
-  stubShellApi(SHELL, (call: ApiCall) => {
-    if (call.path === TEAM_PATH) {
-      return { body: TEAM };
-    }
-    if (failDetail && call.path === ISSUE_API) {
-      return { status: SERVER_ERROR, body: { code: 'server.internal' } };
-    }
-    return replyInbox(call) ?? replyIssues(store, call) ?? projects(call);
-  });
+  server = stubIssueDetail();
+  store = server.store;
 });
 
 afterEach(() => {
@@ -107,7 +55,7 @@ describe('이슈 상세(E04)', () => {
     await screen.getByRole('button', { name: '고치기' }).click();
     const body = screen.getByRole('textbox', { name: '설명' });
     await body.fill('내가 쓴 설명');
-    store.detail.conflictNext = { bodyMd: '다른 사람이 쓴 설명' };
+    store.detail.conflicts.push({ bodyMd: '다른 사람이 쓴 설명' });
     await screen.getByRole('button', { name: '저장' }).click();
 
     const alert = screen.getByRole('alert');
@@ -194,25 +142,23 @@ describe('이슈 상세(E04)', () => {
     await expect.element(timeline.getByText('@지은')).toBeVisible();
 
     const entryId = store.detail.timeline[0]?.id ?? '';
-    inboxItems = [
-      {
-        id: crypto.randomUUID(),
-        kind: 'mention',
-        actor: { id: FAKE_ISSUE_ME.userId, name: '민석' },
-        target: {
-          type: InboxTargetType.Issue,
-          projectKey: 'ATLAS',
-          issueNumber: 1,
-          issueKey: 'ATLAS-1',
-          title: '채팅 API 재연결',
-          summary: '@지은 확인 부탁',
-          entryId,
-          deleted: false,
-        },
-        createdAt: new Date().toISOString(),
-        resolvedAt: null,
+    server.inbox.push({
+      id: crypto.randomUUID(),
+      kind: 'mention',
+      actor: { id: FAKE_ISSUE_ME.userId, name: '민석' },
+      target: {
+        type: InboxTargetType.Issue,
+        projectKey: 'ATLAS',
+        issueNumber: 1,
+        issueKey: 'ATLAS-1',
+        title: '채팅 API 재연결',
+        summary: '@지은 확인 부탁',
+        entryId,
+        deleted: false,
       },
-    ];
+      createdAt: new Date().toISOString(),
+      resolvedAt: null,
+    });
     await router.navigate({
       to: '/w/$ws/p/$projectKey/issues',
       params: { ws: 'polaris', projectKey: 'ATLAS' },
@@ -260,12 +206,12 @@ describe('이슈 상세(E04)', () => {
       .element(missing.screen.getByText('이 문서를 볼 수 없습니다'))
       .toBeVisible();
 
-    failDetail = true;
+    server.failDetail = true;
     const { screen } = await renderAt(ISSUE_PATH);
     await expect
       .element(screen.getByText(/이슈를 불러오지 못했습니다/))
       .toBeVisible();
-    failDetail = false;
+    server.failDetail = false;
     await screen.getByRole('button', { name: '다시 시도' }).click();
     await expect
       .element(screen.getByRole('heading', { name: '채팅 API 재연결' }))

@@ -1,10 +1,16 @@
 import { type IssueDetail, TrashKind } from '@polaris/schema';
+import { useState } from 'react';
 import { useTopBarCrumbs } from '@/features/app-shell';
 import { IssueBodyField } from '@/features/issues/detail/components/IssueBodyField';
 import { IssueHeader } from '@/features/issues/detail/components/IssueHeader';
 import { IssueSidePanel } from '@/features/issues/detail/components/IssueSidePanel';
 import { useIssueSave } from '@/features/issues/detail/hooks/use-issue-save';
 import { useTextField } from '@/features/issues/detail/hooks/use-text-field';
+import type { FieldPatch } from '@/features/issues/detail/lib/field-patch';
+import {
+  type SaveResult,
+  SaveResultKind,
+} from '@/features/issues/detail/lib/save-result';
 import {
   COMMENT_COMPOSER_KIND,
   composerKinds,
@@ -18,6 +24,17 @@ import { isNotFound } from '@/shared/api-client';
 import { wsKeys } from '@/shared/query/keys';
 import { useInvalidate } from '@/shared/query/query-client';
 import { Button } from '@/ui';
+
+const CHANGED_FIRST =
+  '다른 사람이 먼저 바꿔서 저장하지 않았습니다. 지금 값을 보여 줍니다.';
+
+/** 속성 저장 결과 → 패널 알림(됐으면 null) */
+function noticeOf(result: SaveResult): string | null {
+  if (result.kind === SaveResultKind.Conflict) {
+    return CHANGED_FIRST;
+  }
+  return result.kind === SaveResultKind.Failed ? result.message : null;
+}
 
 const LOAD_FAILED =
   '이슈를 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.';
@@ -55,7 +72,12 @@ function LoadFailed({ busy, onRetry }: { busy: boolean; onRetry: () => void }) {
 /** 이슈 본문 열(머리 · 설명 · 타임라인)과 오른쪽 패널 */
 function IssueView({ target, issue, entry, onTrash }: IssueViewProps) {
   useTopBarCrumbs([issue.key]);
-  const { save, busy } = useIssueSave(target);
+  const { save, saveField, busy } = useIssueSave(target);
+  const [notice, setNotice] = useState<string | null>(null);
+  const saveProperty = (change: FieldPatch) => {
+    setNotice(null);
+    void saveField(change, issue).then((result) => setNotice(noticeOf(result)));
+  };
   const title = useTextField({ field: 'title', issue, save });
   const body = useTextField({ field: 'bodyMd', issue, save });
   return (
@@ -78,7 +100,8 @@ function IssueView({ target, issue, entry, onTrash }: IssueViewProps) {
       <IssueSidePanel
         target={target}
         issue={issue}
-        onSave={(patch) => void save(patch, issue.version, true)}
+        onSave={saveProperty}
+        notice={notice}
       />
     </div>
   );

@@ -1,6 +1,6 @@
 import type { IssueDetail } from '@polaris/schema';
-import { useState } from 'react';
-import type { IssuePatch } from '@/features/issues/detail/hooks/use-issue-save';
+import { useRef, useState } from 'react';
+import type { IssuePatch } from '@/features/issues/detail/lib/field-patch';
 import {
   type SaveResult,
   SaveResultKind,
@@ -23,6 +23,8 @@ export function useTextField({ field, issue, save }: TextFieldOptions) {
   const [draft, setDraft] = useState<string | null>(null);
   const [conflict, setConflict] = useState<IssueDetail | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  /** 보내는 중(Enter 뒤 응답 전 blur가 옛 version으로 한 번 더 보내지 않게) */
+  const sending = useRef(false);
 
   const finish = (result: SaveResult) => {
     if (result.kind === SaveResultKind.Saved) {
@@ -39,7 +41,7 @@ export function useTextField({ field, issue, save }: TextFieldOptions) {
   };
 
   const submit = async (version: number) => {
-    if (draft === null) {
+    if (draft === null || sending.current) {
       return;
     }
     if (draft === issue[field] && conflict === null) {
@@ -47,7 +49,12 @@ export function useTextField({ field, issue, save }: TextFieldOptions) {
       return;
     }
     setMessage(null);
-    finish(await save({ [field]: draft }, version));
+    sending.current = true;
+    try {
+      finish(await save({ [field]: draft }, version));
+    } finally {
+      sending.current = false;
+    }
   };
 
   return {

@@ -15,7 +15,12 @@ import {
   ParentRow,
 } from '@/features/issues/detail/components/IssueTreeRows';
 import { StatusPicker } from '@/features/issues/detail/components/StatusPicker';
-import type { IssuePatch } from '@/features/issues/detail/hooks/use-issue-save';
+import {
+  assigneeChange,
+  type FieldPatch,
+  fixedPatch,
+  labelChange,
+} from '@/features/issues/detail/lib/field-patch';
 import { useIssueTree } from '@/features/issues/detail/hooks/use-issue-tree';
 import { useNewLabel } from '@/features/issues/detail/hooks/use-new-label';
 import { linksOf } from '@/features/issues/detail/lib/issue-display';
@@ -66,8 +71,8 @@ export interface IssuePropertiesProps {
   target: IssueTarget;
   issue: IssueDetail;
   links: readonly IssueLink[];
-  /** 속성 한 칸 저장(충돌이면 지금 값 위에 한 번 더) */
-  onSave: (patch: IssuePatch) => void;
+  /** 속성 한 칸 저장(충돌이면 지금 값으로 다시 만들어 한 번 더) */
+  onSave: (change: FieldPatch) => void;
 }
 
 /** 상태(G07) · 담당 · 라벨 · 우선순위: 이슈 칸을 바로 고친다 */
@@ -78,8 +83,6 @@ function FieldRows({
 }: Omit<IssuePropertiesProps, 'links'>) {
   const { data: labels } = useLabels(target.ws, target.projectKey);
   const newLabel = useNewLabel(target);
-  const labelIds = issue.labels.map(({ id }) => id);
-  const assigneeIds = issue.assignees.map(({ userId }) => userId);
   return (
     <>
       <Row label="상태">
@@ -87,9 +90,9 @@ function FieldRows({
           status={issue.status}
           blocked={issue.blocked}
           blockedReason={issue.blockedReason}
-          onStatus={(status) => onSave({ status })}
+          onStatus={(status) => onSave(fixedPatch({ status }))}
           onBlocked={(blocked, blockedReason) =>
-            onSave({ blocked, blockedReason })
+            onSave(fixedPatch({ blocked, blockedReason }))
           }
         />
       </Row>
@@ -97,10 +100,8 @@ function FieldRows({
         <AssigneeEditor
           ws={target.ws}
           people={issue.assignees}
-          onAdd={(userId) => onSave({ assigneeIds: [...assigneeIds, userId] })}
-          onRemove={(userId) =>
-            onSave({ assigneeIds: assigneeIds.filter((id) => id !== userId) })
-          }
+          onAdd={(userId) => onSave(assigneeChange(userId, true))}
+          onRemove={(userId) => onSave(assigneeChange(userId, false))}
         />
       </Row>
       <Row label="라벨">
@@ -108,10 +109,10 @@ function FieldRows({
           labels={labels?.items ?? []}
           selected={issue.labels}
           busy={newLabel.isPending}
-          onChange={(ids) => onSave({ labelIds: ids })}
+          onToggle={(labelId, add) => onSave(labelChange(labelId, add))}
           onCreate={async (name, color) => {
             const label = await newLabel.mutateAsync({ name, color });
-            onSave({ labelIds: [...labelIds, label.id] });
+            onSave(labelChange(label.id, true));
           }}
         />
       </Row>
@@ -123,7 +124,7 @@ function FieldRows({
           className="w-fit"
           value={issue.priority}
           options={PRIORITY_OPTIONS}
-          onChange={(priority) => onSave({ priority })}
+          onChange={(priority) => onSave(fixedPatch({ priority }))}
         />
       </Row>
     </>
@@ -146,7 +147,7 @@ function RelationRows({ target, issue, links, onSave }: IssuePropertiesProps) {
         <ParentRow
           issue={issue}
           candidates={tree.parents}
-          onChange={(parentNumber) => onSave({ parentNumber })}
+          onChange={(parentNumber) => onSave(fixedPatch({ parentNumber }))}
         />
       </Row>
       <Row label="하위 이슈">

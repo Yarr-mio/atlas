@@ -5,6 +5,7 @@ import {
   type IssueLink,
   IssueLinkTargetKind,
   type IssuePerson,
+  type Label,
   type IssueTimelineEntry,
   IssueTimelineEntryType,
   parseGitHubLink,
@@ -36,19 +37,49 @@ export interface FakeIssueDetail {
   patches: UpdateIssueInput[];
   /** 받은 댓글 글 */
   comments: string[];
-  /** 다음 PATCH 하나를 409로 막고 이 값을 지금 값으로 준다(다른 사람이 먼저 바꿈) */
-  conflictNext: Partial<IssueDetail> | null;
+  /** 다음 PATCH들을 차례로 409로 막고 이 값을 이슈에 먼저 적용해 지금 값으로 준다(다른 사람이 먼저 바꿈) */
+  conflicts: Partial<IssueDetail>[];
+  /** 담당 id → 사람(PATCH assigneeIds를 담당으로 바꿀 때) */
+  people: IssuePerson[];
+  /** 프로젝트 라벨(PATCH labelIds를 라벨로 바꿀 때) */
+  labels: Label[];
 }
 
-export function fakeIssueDetail(me: IssuePerson): FakeIssueDetail {
+export function fakeIssueDetail(
+  me: IssuePerson,
+  labels: Label[],
+): FakeIssueDetail {
   return {
     me,
     timeline: [],
     links: [],
     patches: [],
     comments: [],
-    conflictNext: null,
+    conflicts: [],
+    people: [me],
+    labels,
   };
+}
+
+/** PATCH의 id 목록 칸을 상세의 담당 · 라벨로 바꾼다 */
+function applyPatch(
+  store: FakeIssueDetail,
+  issue: IssueDetail,
+  { version: _version, assigneeIds, labelIds, ...fields }: UpdateIssueInput,
+) {
+  Object.assign(issue, fields, { version: issue.version + 1 });
+  if (assigneeIds) {
+    issue.assignees = assigneeIds.map(
+      (userId) =>
+        store.people.find((person) => person.userId === userId) ?? {
+          userId,
+          name: userId,
+        },
+    );
+  }
+  if (labelIds) {
+    issue.labels = store.labels.filter(({ id }) => labelIds.includes(id));
+  }
 }
 
 const notFound: ApiReply = {
@@ -74,16 +105,15 @@ function patchIssue(
   input: UpdateIssueInput,
 ): ApiReply {
   store.patches.push(input);
-  if (store.conflictNext) {
-    Object.assign(issue, store.conflictNext, { version: issue.version + 1 });
-    store.conflictNext = null;
+  const other = store.conflicts.shift();
+  if (other) {
+    Object.assign(issue, other, { version: issue.version + 1 });
     return conflict(issue);
   }
   if (input.version !== issue.version) {
     return conflict(issue);
   }
-  const { version: _version, ...fields } = input;
-  Object.assign(issue, fields, { version: issue.version + 1 });
+  applyPatch(store, issue, input);
   return { body: issue };
 }
 

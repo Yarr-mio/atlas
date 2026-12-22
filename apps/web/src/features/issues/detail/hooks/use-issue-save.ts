@@ -1,7 +1,11 @@
-import type { IssueDetail, UpdateIssueInput } from '@polaris/schema';
+import type { IssueDetail } from '@polaris/schema';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { detailApi } from '@/features/issues/detail/api/detail-api';
+import type {
+  FieldPatch,
+  IssuePatch,
+} from '@/features/issues/detail/lib/field-patch';
 import {
   failedSave,
   type SaveResult,
@@ -10,11 +14,12 @@ import {
 import type { IssueTarget } from '@/features/issues/lib/links';
 import { wsKeys } from '@/shared/query/keys';
 
-export type IssuePatch = Omit<UpdateIssueInput, 'version'>;
+export type { IssuePatch };
 
 /**
  * 이슈 고치기(S-8 version). 저장되거나 충돌이면 상세 캐시를 서버 값으로 바꾸고, 목록 · 보드는 다시 읽게 한다.
- * 제목 · 본문은 충돌을 화면이 고르게 하고(retry 없음), 속성 한 칸은 retry로 지금 값 위에 한 번 더 보낸다
+ * 제목 · 본문(save)은 충돌을 화면이 고르게 하고, 속성 한 칸(saveField)은 충돌이면 지금 값으로 패치를 다시 만들어
+ * 한 번 더 보낸다. 두 번째도 충돌이면 보내지 않고 결과(지금 값)를 돌려준다
  */
 export function useIssueSave(target: IssueTarget) {
   const client = useQueryClient();
@@ -50,12 +55,24 @@ export function useIssueSave(target: IssueTarget) {
   );
 
   const save = useCallback(
-    async (patch: IssuePatch, version: number, retry = false) => {
+    async (patch: IssuePatch, version: number) => {
       setBusy(true);
       try {
-        const first = await send(patch, version);
-        return retry && first.kind === SaveResultKind.Conflict
-          ? await send(patch, first.current.version)
+        return await send(patch, version);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [send],
+  );
+
+  const saveField = useCallback(
+    async (build: FieldPatch, issue: IssueDetail) => {
+      setBusy(true);
+      try {
+        const first = await send(build(issue), issue.version);
+        return first.kind === SaveResultKind.Conflict
+          ? await send(build(first.current), first.current.version)
           : first;
       } finally {
         setBusy(false);
@@ -64,5 +81,5 @@ export function useIssueSave(target: IssueTarget) {
     [send],
   );
 
-  return { save, busy };
+  return { save, saveField, busy };
 }

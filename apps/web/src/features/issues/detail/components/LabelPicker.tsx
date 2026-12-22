@@ -22,7 +22,8 @@ export interface LabelPickerProps {
   labels: readonly Label[];
   selected: readonly Label[];
   busy: boolean;
-  onChange: (labelIds: string[]) => void;
+  /** 라벨 하나 붙이기(true) · 떼기(false) */
+  onToggle: (labelId: string, add: boolean) => void;
   /** 새 라벨을 만들고 이 이슈에 붙인다 */
   onCreate: (name: string, color: Color) => Promise<void>;
 }
@@ -72,14 +73,10 @@ export function LabelPicker({
   labels,
   selected,
   busy,
-  onChange,
+  onToggle,
   onCreate,
 }: LabelPickerProps) {
   const ids = new Set(selected.map(({ id }) => id));
-  const toggle = (id: string) =>
-    onChange(
-      ids.has(id) ? [...ids].filter((item) => item !== id) : [...ids, id],
-    );
   return (
     <div className="flex flex-wrap items-center gap-1">
       {selected.length === 0 && (
@@ -109,7 +106,7 @@ export function LabelPicker({
             <Checkbox
               key={label.id}
               checked={ids.has(label.id)}
-              onChange={() => toggle(label.id)}
+              onChange={() => onToggle(label.id, !ids.has(label.id))}
             >
               <Badge tone={label.color}>{label.name}</Badge>
             </Checkbox>
