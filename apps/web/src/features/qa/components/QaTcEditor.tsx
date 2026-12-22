@@ -9,6 +9,8 @@ import {
 import { QaTcGrid } from '@/features/qa/components/QaTcGrid';
 import { QaTcSheets } from '@/features/qa/components/QaTcSheets';
 import { QaTcStatus } from '@/features/qa/components/QaTcStatus';
+import { QaTcXlsxUpload } from '@/features/qa/components/QaTcXlsxUpload';
+import type { QaTcXlsxPending } from '@/features/qa/hooks/use-qa-tc-xlsx';
 import { useQaTcSelection } from '@/features/qa/hooks/use-qa-tc-selection';
 import { qaTcActions } from '@/features/qa/lib/qa-tc-commands';
 import { PresenceAvatars } from '@/features/document-presence';
@@ -18,6 +20,9 @@ export interface QaTcEditorProps {
   qaCaseId: string;
   readOnly: boolean;
   collabUrl?: string;
+  /** 빈 상태에서 고른 xlsx 가져오기 */
+  pendingImport?: QaTcXlsxPending | null;
+  onPendingImportDone?: () => void;
 }
 
 function QaTcToolbar({
@@ -31,6 +36,7 @@ function QaTcToolbar({
   onSelect,
   onDelete,
   onLocate,
+  upload,
 }: {
   content: QaTcContent;
   activeId: string;
@@ -42,10 +48,12 @@ function QaTcToolbar({
   onSelect: (sheetId: string) => void;
   onDelete: (sheetId: string) => void;
   onLocate: Parameters<typeof QaTcSheets>[0]['onLocate'];
+  upload: Parameters<typeof QaTcSheets>[0]['upload'];
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <QaTcSheets
+        upload={upload}
         content={content}
         activeId={activeId}
         readOnly={readOnly}
@@ -82,6 +90,9 @@ interface QaTcBoardProps {
   presence: Parameters<typeof PresenceAvatars>[0]['others'];
   awareness: Parameters<typeof useQaTcSelection>[0];
   origin: UndoOrigin;
+  loaded: boolean;
+  pendingImport: QaTcXlsxPending | null;
+  onPendingImportDone: () => void;
 }
 
 function LimitNotice({ message }: { message: string | null }) {
@@ -140,45 +151,6 @@ function BoardGrid({
   );
 }
 
-function BoardToolbar({
-  content,
-  sheetId,
-  readOnly,
-  peers,
-  actions,
-  presence,
-  connection,
-  onSelect,
-  onDelete,
-  onLocate,
-}: {
-  content: QaTcContent;
-  sheetId: string;
-  readOnly: boolean;
-  peers: Parameters<typeof QaTcToolbar>[0]['peers'];
-  actions: ReturnType<typeof qaTcActions>;
-  presence: QaTcBoardProps['presence'];
-  connection: QaTcBoardProps['connection'];
-  onSelect: (sheetId: string) => void;
-  onDelete: (target: DeleteTarget) => void;
-  onLocate: Parameters<typeof QaTcToolbar>[0]['onLocate'];
-}) {
-  return (
-    <QaTcToolbar
-      content={content}
-      activeId={sheetId}
-      readOnly={readOnly}
-      peers={peers}
-      actions={actions}
-      presence={presence}
-      connection={connection}
-      onSelect={onSelect}
-      onDelete={(sheetId) => onDelete({ kind: 'sheet', itemId: sheetId })}
-      onLocate={onLocate}
-    />
-  );
-}
-
 function useBoardDeletion() {
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
   const confirm = (
@@ -193,15 +165,10 @@ function useBoardDeletion() {
   return { deleting, setDeleting, confirm };
 }
 
-function QaTcBoard({
-  content,
-  doc,
-  readOnly,
-  connection,
-  presence,
-  awareness,
-  origin,
-}: QaTcBoardProps) {
+function QaTcBoard(props: QaTcBoardProps) {
+  const { content, doc, readOnly, connection, presence, awareness, origin } =
+    props;
+  const { loaded, pendingImport, onPendingImportDone } = props;
   const [activeId, setActiveId] = useState(content.sheets[0]?.id ?? '');
   const deletion = useBoardDeletion();
   const { deleting, setDeleting } = deletion;
@@ -214,33 +181,32 @@ function QaTcBoard({
   const sheet =
     content.sheets.find((item) => item.id === activeId) ?? content.sheets[0];
   const confirmDelete = () => deletion.confirm(actions, sheet);
+  const upload = (
+    <QaTcXlsxUpload
+      {...{ doc, content, actions, loaded, readOnly }}
+      pending={pendingImport}
+      onPendingDone={onPendingImportDone}
+      onImported={setActiveId}
+      onNotice={setLimitMessage}
+    />
+  );
 
   if (!sheet) {
     return null;
   }
   return (
     <div className="flex flex-col gap-3">
-      <BoardToolbar
-        content={content}
-        sheetId={sheet.id}
-        readOnly={readOnly}
-        peers={peers}
-        actions={actions}
-        presence={presence}
-        connection={connection}
+      <QaTcToolbar
+        {...{ upload, content, readOnly, peers, actions, presence, connection }}
+        activeId={sheet.id}
         onSelect={setActiveId}
-        onDelete={setDeleting}
+        onDelete={(sheetId) => setDeleting({ kind: 'sheet', itemId: sheetId })}
         onLocate={publish}
       />
       <LimitNotice message={limitMessage} />
       <BoardGrid
-        sheet={sheet}
-        content={content}
-        origin={origin}
+        {...{ sheet, content, origin, readOnly, peers, actions }}
         onNotice={setLimitMessage}
-        readOnly={readOnly}
-        peers={peers}
-        actions={actions}
         onLocate={publish}
         onDelete={(kind, itemId) => setDeleting({ kind, itemId })}
       />
@@ -254,7 +220,13 @@ function QaTcBoard({
 }
 
 /** TC 협업 문서 연결과 시트 화면 */
-export function QaTcEditor({ qaCaseId, readOnly, collabUrl }: QaTcEditorProps) {
+export function QaTcEditor({
+  qaCaseId,
+  readOnly,
+  collabUrl,
+  pendingImport = null,
+  onPendingImportDone = () => undefined,
+}: QaTcEditorProps) {
   const collab = useCollabDocument(qaTcCollabName(qaCaseId), collabUrl);
   const content = useDocSelector(collab.doc, projectQaTc);
   const scope = useRef<HTMLDivElement>(null);
@@ -286,6 +258,9 @@ export function QaTcEditor({ qaCaseId, readOnly, collabUrl }: QaTcEditorProps) {
         connection={collab.connection}
         presence={collab.presence.others}
         awareness={collab.awareness}
+        loaded={collab.connection.loaded}
+        pendingImport={pendingImport}
+        onPendingImportDone={onPendingImportDone}
       />
     </div>
   );

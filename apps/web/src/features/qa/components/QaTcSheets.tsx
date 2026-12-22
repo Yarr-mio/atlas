@@ -7,6 +7,7 @@ import type {
   QaTcPeerSelection,
 } from '@/features/qa/hooks/use-qa-tc-selection';
 import { Button } from '@/ui';
+import type { ReactNode } from 'react';
 
 export interface QaTcSheetsProps {
   content: QaTcContent;
@@ -18,6 +19,7 @@ export interface QaTcSheetsProps {
   onRename: (sheetId: string, name: string) => void;
   onDelete: (sheetId: string) => void;
   onLocate: (location: QaTcLocation | null) => void;
+  upload?: ReactNode;
 }
 
 export function QaTcSheets(props: QaTcSheetsProps) {
@@ -56,6 +58,7 @@ export function QaTcSheets(props: QaTcSheetsProps) {
           시트 추가
         </Button>
       )}
+      {!readOnly && props.upload}
     </div>
   );
 }
