@@ -2,6 +2,7 @@ import {
   QA_TC_CONTENT_MAX_BYTES,
   QA_TC_ROW_LIMIT,
   QaTcContent,
+  qaTcEnvResultValue,
   type QaTcContent as QaTcContentValue,
   type QaTcResult,
   type QaTcSheet,
@@ -66,6 +67,11 @@ export function parseResultText(text: string): {
   return { ok: false, value: null };
 }
 
+function envCellText(value: string): string {
+  const parsed = qaTcEnvResultValue(value);
+  return parsed === undefined ? value : resultText(parsed);
+}
+
 export function cellText(
   sheet: QaTcSheet,
   columns: readonly QaTcGridColumn[],
@@ -76,14 +82,15 @@ export function cellText(
   if (!row || !column) {
     return '';
   }
-  if (column.kind === Kind.name) {
-    return row.name;
-  }
-  if (column.kind === Kind.result) {
-    return resultText(row.result);
-  }
-  if (column.kind === Kind.note) {
-    return row.note;
+  const fixed: Partial<Record<QaTcGridColumn['kind'], string>> = {
+    [Kind.name]: row.name,
+    [Kind.result]: resultText(row.result),
+    [Kind.envResult]: envCellText(row.cells[column.columnId ?? ''] ?? ''),
+    [Kind.note]: row.note,
+  };
+  const text = fixed[column.kind];
+  if (text !== undefined) {
+    return text;
   }
   return row.cells[column.columnId ?? ''] ?? '';
 }
@@ -153,6 +160,15 @@ function writeFor(
   value: string,
   plan: QaTcPastePlan,
 ) {
+  if (column.kind === Kind.envResult) {
+    const parsed = qaTcEnvResultValue(value);
+    if (parsed === undefined) {
+      plan.skippedResults += 1;
+    } else {
+      plan.writes.push({ rowId, column, value: parsed ?? '' });
+    }
+    return;
+  }
   if (column.kind !== Kind.result) {
     plan.writes.push({ rowId, column, value });
     return;

@@ -1,15 +1,13 @@
 import {
-  QA_TC_CELL_MAX,
   QA_TC_LABEL_MAX,
   QA_TC_NAME_MAX,
-  QA_TC_NOTE_MAX,
   QA_TC_TITLE_MAX,
   type QaTcColumn,
   type QaTcRow,
 } from '@polaris/schema';
 import { Trash2 } from 'lucide-react';
+import type { PointerEvent } from 'react';
 import { QaTcCellInput } from '@/features/qa/components/QaTcCellInput';
-import { QaTcResultSelect } from '@/features/qa/components/QaTcResultSelect';
 import type {
   QaTcLocation,
   QaTcPeerSelection,
@@ -17,14 +15,24 @@ import type {
 import type { QaTcActions } from '@/features/qa/lib/qa-tc-commands';
 import { columnHeadLabel, rowNameLabel } from '@/features/qa/lib/qa-tc-view';
 import { cx, IconButton } from '@/ui';
-
-const RESULT_OFFSET = 1;
-const NOTE_OFFSET = 2;
-
-export const QA_TC_CELL =
-  'border-r border-b border-border-subtle bg-surface p-0 align-top';
-export const QA_TC_HEAD =
-  'border-r border-b border-border-subtle bg-surface-subtle p-0 text-caption font-medium text-text-secondary';
+import { QaTcColumnKind } from '@polaris/schema';
+import {
+  QaTcColumnMenu,
+  QaTcEnvColumnTitle,
+} from '@/features/qa/components/QaTcEnvColumns';
+import { QaTcRowMove } from '@/features/qa/components/QaTcRowMove';
+export {
+  QA_TC_CELL,
+  QA_TC_HEAD,
+} from '@/features/qa/components/qa-tc-grid-style';
+import {
+  QA_TC_CELL,
+  QA_TC_HEAD,
+} from '@/features/qa/components/qa-tc-grid-style';
+import {
+  QaTcDataCell,
+  QaTcFixedCells,
+} from '@/features/qa/components/QaTcRowCells';
 
 export interface QaTcGridContext {
   sheetId: string;
@@ -33,6 +41,13 @@ export interface QaTcGridContext {
   actions: QaTcActions;
   onLocate: (location: QaTcLocation | null) => void;
   onDelete: (kind: 'row' | 'column', itemId: string) => void;
+  onNotice: (message: string | null) => void;
+  rowCount: number;
+  hideResult: boolean;
+  onMoveRow: (rowId: string, afterRowId: string | null) => void;
+  onDragStart: (rowId: string, event: PointerEvent<HTMLElement>) => void;
+  rowIds: readonly string[];
+  draggingId: string | null;
 }
 
 function DeleteButton({
@@ -87,11 +102,21 @@ export function QaTcColumnHead({
               }
             />
           </div>
-          {!ctx.readOnly && (
-            <DeleteButton
-              label={`${head} 열 삭제`}
-              onClick={() => ctx.onDelete('column', column.id)}
-            />
+          {!ctx.readOnly && column.kind === QaTcColumnKind.envResult && (
+            <QaTcColumnMenu column={column} ctx={ctx} onNotice={ctx.onNotice} />
+          )}
+          {!ctx.readOnly && column.kind !== QaTcColumnKind.envResult && (
+            <>
+              <QaTcColumnMenu
+                column={column}
+                ctx={ctx}
+                onNotice={ctx.onNotice}
+              />
+              <DeleteButton
+                label={`${head} 열 삭제`}
+                onClick={() => ctx.onDelete('column', column.id)}
+              />
+            </>
           )}
         </div>
       </th>
@@ -108,6 +133,13 @@ export function QaTcColumnTitle({
   index: number;
   ctx: QaTcGridContext;
 }) {
+  if (column.kind === QaTcColumnKind.envResult) {
+    return (
+      <th className={QA_TC_HEAD}>
+        <QaTcEnvColumnTitle column={column} ctx={ctx} peers={ctx.peers} />
+      </th>
+    );
+  }
   return (
     <th className={QA_TC_HEAD}>
       <QaTcCellInput
@@ -136,8 +168,17 @@ function RowName({
   ctx: QaTcGridContext;
 }) {
   return (
-    <th scope="row" className={cx(QA_TC_CELL, 'font-normal')}>
+    <th
+      scope="row"
+      className={cx(
+        QA_TC_CELL,
+        'font-normal',
+        ctx.draggingId === row.id && 'bg-surface-selected',
+      )}
+      data-tc-row-id={row.id}
+    >
       <div className="flex items-center">
+        <QaTcRowMove rowId={row.id} index={index} ctx={ctx} />
         <div className="min-w-0 flex-1">
           <QaTcCellInput
             label={`${index + 1}행 이름`}
@@ -165,55 +206,6 @@ function RowName({
   );
 }
 
-function FixedCells({
-  row,
-  index,
-  ctx,
-  location,
-  columns,
-}: {
-  row: QaTcRow;
-  index: number;
-  ctx: QaTcGridContext;
-  location: QaTcLocation;
-  columns: readonly QaTcColumn[];
-}) {
-  return (
-    <>
-      <td className={QA_TC_CELL}>
-        <QaTcResultSelect
-          label={`${index + 1}행 결과`}
-          value={row.result}
-          readOnly={ctx.readOnly}
-          location={location}
-          peers={ctx.peers}
-          onLocate={ctx.onLocate}
-          onChange={(result) =>
-            ctx.actions.setResult(ctx.sheetId, row.id, result)
-          }
-          point={{ row: index, col: columns.length + RESULT_OFFSET }}
-        />
-      </td>
-      <td className={QA_TC_CELL}>
-        <QaTcCellInput
-          label={`${index + 1}행 비고`}
-          value={row.note}
-          maxLength={QA_TC_NOTE_MAX}
-          multiline
-          readOnly={ctx.readOnly}
-          location={location}
-          peers={ctx.peers}
-          onLocate={ctx.onLocate}
-          onWrite={(value) =>
-            ctx.actions.setRowField(ctx.sheetId, row.id, 'note', value)
-          }
-          point={{ row: index, col: columns.length + NOTE_OFFSET }}
-        />
-      </td>
-    </>
-  );
-}
-
 export function QaTcRowView({
   row,
   index,
@@ -227,31 +219,23 @@ export function QaTcRowView({
 }) {
   const rowLocation = { sheetId: ctx.sheetId, rowId: row.id, columnId: null };
   return (
-    <tr>
+    <tr
+      data-tc-row-id={row.id}
+      className={ctx.draggingId === row.id ? 'opacity-60' : undefined}
+    >
       <RowName row={row} index={index} ctx={ctx} />
       {columns.map((column, columnIndex) => (
-        <td key={column.id} className={QA_TC_CELL}>
-          <QaTcCellInput
-            label={`${index + 1}행 ${column.title || columnHeadLabel(columnIndex, column.label)}`}
-            value={row.cells[column.id] ?? ''}
-            maxLength={QA_TC_CELL_MAX}
-            multiline
-            readOnly={ctx.readOnly}
-            location={{
-              sheetId: ctx.sheetId,
-              rowId: row.id,
-              columnId: column.id,
-            }}
-            peers={ctx.peers}
-            onLocate={ctx.onLocate}
-            onWrite={(value) =>
-              ctx.actions.setCell(ctx.sheetId, row.id, column.id, value)
-            }
-            point={{ row: index, col: columnIndex + 1 }}
-          />
-        </td>
+        <QaTcDataCell
+          key={column.id}
+          row={row}
+          index={index}
+          column={column}
+          columnIndex={columnIndex}
+          ctx={ctx}
+        />
       ))}
-      <FixedCells
+      {!ctx.readOnly && <td className={QA_TC_CELL} aria-hidden />}
+      <QaTcFixedCells
         row={row}
         index={index}
         ctx={ctx}
