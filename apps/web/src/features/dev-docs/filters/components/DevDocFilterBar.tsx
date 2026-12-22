@@ -1,81 +1,155 @@
 import {
-  DevDocStatus,
   type DevDocFilter,
+  DevDocStatus,
   type ProjectRepository,
   showsRepositorySplit,
 } from '@polaris/schema';
-import { useId } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { type ReactNode, useId } from 'react';
+import { toggled } from '@/features/dev-docs/filters/lib/filter';
 import { DEV_DOC_STATUS_LABEL } from '@/features/dev-docs/lib/status';
-import { cx, Select } from '@/ui';
+import { Badge, type BadgeTone, cx, Popover } from '@/ui';
+import type { PopoverTriggerProps } from '@/ui/Popover';
 import { FOCUS_RING } from '@/ui/focus';
 
-/** Select 값은 문자열이라 "전체"를 따로 둔다 */
-const ALL = 'all';
-type AllOr<T extends string> = T | typeof ALL;
-
-const SCOPE_CLASS = cx(
+const POPOVER_LABEL = '트리 필터';
+const SECTION_CLASS =
+  'px-2 pt-2 pb-1 text-caption font-medium text-text-tertiary';
+const OPTION_CLASS =
+  'flex h-8 cursor-pointer items-center gap-2 rounded-control px-2 text-body-sm text-text hover:bg-surface-hover';
+const CHIP_CLASS = cx(
   FOCUS_RING,
-  'h-7 flex-1 rounded-control px-2 text-body-sm text-text-secondary aria-pressed:bg-surface-selected aria-pressed:font-medium aria-pressed:text-text-accent [&:not([aria-pressed=true])]:hover:bg-surface-hover',
+  'inline-flex h-6 items-center gap-0.5 rounded-full border px-2 text-caption [&_svg]:size-3',
 );
+const CHIP_ACTIVE =
+  'border-border-accent bg-accent-subtle font-medium text-text-accent';
+const CHIP_IDLE =
+  'border-border-subtle text-text-secondary hover:bg-surface-hover';
 
-const STATUS_OPTIONS = [
-  { value: ALL, label: '모든 상태' },
-  ...DevDocStatus.options.map((status) => ({
-    value: status,
-    label: DEV_DOC_STATUS_LABEL[status],
-  })),
-] as const;
+/** D04 상태 칩 색(todo neutral · in-progress info · done success) */
+const STATUS_TONE: Readonly<Record<DevDocStatus, BadgeTone>> = {
+  todo: 'neutral',
+  in_progress: 'info',
+  done: 'success',
+};
 
-function ScopeToggle({
+function Chip({
+  trigger,
+  active,
+  children,
+}: {
+  trigger: PopoverTriggerProps;
+  active: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      {...trigger}
+      className={cx(CHIP_CLASS, active ? CHIP_ACTIVE : CHIP_IDLE)}
+    >
+      {children}
+      <ChevronDown aria-hidden />
+    </button>
+  );
+}
+
+function Check({
+  checked,
+  onChange,
+  children,
+}: {
+  checked: boolean;
+  onChange: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <label className={OPTION_CLASS}>
+      <input type="checkbox" checked={checked} onChange={onChange} />
+      {children}
+    </label>
+  );
+}
+
+function ScopeOptions({
   mine,
   onChange,
 }: {
   mine: boolean;
   onChange: (mine: boolean) => void;
 }) {
+  const name = useId();
   return (
-    <div role="group" aria-label="담당 범위" className="flex gap-1">
-      <button
-        type="button"
-        aria-pressed={mine}
-        className={SCOPE_CLASS}
-        onClick={() => onChange(true)}
-      >
-        내 담당
-      </button>
-      <button
-        type="button"
-        aria-pressed={!mine}
-        className={SCOPE_CLASS}
-        onClick={() => onChange(false)}
-      >
-        전체
-      </button>
-    </div>
+    <fieldset>
+      <legend className={SECTION_CLASS}>담당</legend>
+      {[
+        { value: true, label: '내 담당' },
+        { value: false, label: '전체' },
+      ].map(({ value, label }) => (
+        <label key={label} className={OPTION_CLASS}>
+          <input
+            type="radio"
+            name={name}
+            checked={mine === value}
+            onChange={() => onChange(value)}
+          />
+          {label}
+        </label>
+      ))}
+    </fieldset>
   );
 }
 
-function ArchivedToggle({
-  checked,
-  onChange,
-}: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  const id = useId();
+interface FilterOptionsProps {
+  filter: DevDocFilter;
+  set: (patch: Partial<DevDocFilter>) => void;
+  repositories: readonly ProjectRepository[];
+}
+
+function FilterOptions({ filter, set, repositories }: FilterOptionsProps) {
   return (
-    <label
-      htmlFor={id}
-      className="flex items-center gap-2 px-1 text-body-sm text-text-secondary"
-    >
-      <input
-        id={id}
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.currentTarget.checked)}
-      />
-      보관된 폴더 보기
-    </label>
+    <div className="flex w-56 flex-col">
+      <ScopeOptions mine={filter.mine} onChange={(mine) => set({ mine })} />
+      <fieldset>
+        <legend className={SECTION_CLASS}>문서 상태</legend>
+        {DevDocStatus.options.map((status) => (
+          <Check
+            key={status}
+            checked={filter.statuses.includes(status)}
+            onChange={() => set({ statuses: toggled(filter.statuses, status) })}
+          >
+            <Badge tone={STATUS_TONE[status]} dot>
+              {DEV_DOC_STATUS_LABEL[status]}
+            </Badge>
+          </Check>
+        ))}
+      </fieldset>
+      {showsRepositorySplit(repositories.length) && (
+        <fieldset>
+          <legend className={SECTION_CLASS}>레포</legend>
+          {repositories.map(({ id, alias, fullName }) => (
+            <Check
+              key={id}
+              checked={filter.repositoryIds.includes(id)}
+              onChange={() =>
+                set({ repositoryIds: toggled(filter.repositoryIds, id) })
+              }
+            >
+              {`${alias} · ${fullName}`}
+            </Check>
+          ))}
+        </fieldset>
+      )}
+      <fieldset className="mt-1 border-t border-border-subtle">
+        <legend className={SECTION_CLASS}>브랜치 폴더</legend>
+        <Check
+          checked={filter.showArchived}
+          onChange={() => set({ showArchived: !filter.showArchived })}
+        >
+          보관된 폴더 보기
+        </Check>
+      </fieldset>
+    </div>
   );
 }
 
@@ -85,7 +159,10 @@ export interface DevDocFilterBarProps {
   repositories: readonly ProjectRepository[];
 }
 
-/** D04 트리 필터: 내 담당 / 전체 · 상태 · 레포(2개 이상일 때만) · 보관된 폴더 보기 */
+/**
+ * D04 트리 필터: `내 담당 ▾` · `상태 ▾` · `레포 ▾`(2개 이상일 때만) 칩. 어느 칩을 눌러도 한 팝오버에 모든 필터가 열린다.
+ * 담당은 라디오, 상태 · 레포는 여러 개 체크(고르지 않으면 전체), 보관된 폴더 보기. 적용 중인 칩은 파란 테두리
+ */
 export function DevDocFilterBar({
   filter,
   onChange,
@@ -93,50 +170,32 @@ export function DevDocFilterBar({
 }: DevDocFilterBarProps) {
   const set = (patch: Partial<DevDocFilter>) =>
     onChange({ ...filter, ...patch });
-  const repositoryValue = repositories.some(
-    ({ id }) => id === filter.repositoryId,
-  )
-    ? (filter.repositoryId ?? ALL)
-    : ALL;
+  const split = showsRepositorySplit(repositories.length);
   return (
-    <div
-      role="group"
-      aria-label="트리 필터"
-      className="flex flex-col gap-1.5 px-1 pb-2"
+    <Popover
+      role="dialog"
+      label={POPOVER_LABEL}
+      trigger={(trigger) => (
+        <div
+          role="group"
+          aria-label={POPOVER_LABEL}
+          className="flex flex-wrap gap-1.5 px-1 pb-2"
+        >
+          <Chip trigger={trigger} active={filter.mine}>
+            {filter.mine ? '내 담당' : '전체'}
+          </Chip>
+          <Chip trigger={trigger} active={filter.statuses.length > 0}>
+            상태
+          </Chip>
+          {split && (
+            <Chip trigger={trigger} active={filter.repositoryIds.length > 0}>
+              레포
+            </Chip>
+          )}
+        </div>
+      )}
     >
-      <ScopeToggle mine={filter.mine} onChange={(mine) => set({ mine })} />
-      <div className="flex gap-1">
-        <Select<AllOr<DevDocStatus>>
-          label="상태"
-          hideLabel
-          size="sm"
-          value={filter.status ?? ALL}
-          options={STATUS_OPTIONS}
-          onChange={(value) => set({ status: value === ALL ? null : value })}
-        />
-        {showsRepositorySplit(repositories.length) && (
-          <Select<string>
-            label="레포"
-            hideLabel
-            size="sm"
-            value={repositoryValue}
-            options={[
-              { value: ALL, label: '모든 레포' },
-              ...repositories.map(({ id, alias }) => ({
-                value: id,
-                label: alias,
-              })),
-            ]}
-            onChange={(value) =>
-              set({ repositoryId: value === ALL ? null : value })
-            }
-          />
-        )}
-      </div>
-      <ArchivedToggle
-        checked={filter.showArchived}
-        onChange={(showArchived) => set({ showArchived })}
-      />
-    </div>
+      <FilterOptions filter={filter} set={set} repositories={repositories} />
+    </Popover>
   );
 }

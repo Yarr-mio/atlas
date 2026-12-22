@@ -1,0 +1,137 @@
+import { HocuspocusProvider } from '@hocuspocus/provider';
+import {
+  defaultQaTcContent,
+  projectQaTc,
+  qaTcDocFromContent,
+} from '@polaris/doc-model';
+import { qaTcCollabName } from '@polaris/schema';
+import { StrictMode } from 'react';
+import { describe, expect, inject, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import { QaTcEditor } from '@/features/qa/components/QaTcEditor';
+
+function seed(qaCaseId: string) {
+  const doc = qaTcDocFromContent(defaultQaTcContent());
+  const provider = new HocuspocusProvider({
+    url: inject('collabUrl'),
+    name: qaTcCollabName(qaCaseId),
+    document: doc,
+  });
+  return { doc, provider };
+}
+
+async function renderEditors(qaCaseId: string, readOnly = false, two = false) {
+  return render(
+    <StrictMode>
+      <div data-testid="client-a">
+        <QaTcEditor
+          qaCaseId={qaCaseId}
+          readOnly={readOnly}
+          collabUrl={inject('collabUrl')}
+        />
+      </div>
+      {two && (
+        <div data-testid="client-b">
+          <QaTcEditor
+            qaCaseId={qaCaseId}
+            readOnly={false}
+            collabUrl={inject('collabUrl')}
+          />
+        </div>
+      )}
+    </StrictMode>,
+  );
+}
+
+describe('TC 결과 라벨과 접속 색', () => {
+  it('편집 칸의 결과 값은 배경색이 있는 라벨로 보이고 목록은 글자로 보인다', async () => {
+    const id = crypto.randomUUID();
+    const server = seed(id);
+    const screen = await renderEditors(id);
+    const select = screen.getByRole('combobox', { name: '1행 결과' });
+    await expect.element(select).toBeVisible();
+    expect(getComputedStyle(select.element()).borderTopColor).toBe(
+      'rgba(0, 0, 0, 0)',
+    );
+    expect(select.element().querySelector('svg')).not.toBeNull();
+    const badge = () =>
+      select
+        .element()
+        .parentElement!.parentElement!.querySelector('span[aria-hidden]')!;
+    const choices = [
+      ['성공', 'pass', 'bg-status-success-bg'],
+      ['실패', 'fail', 'bg-status-danger-bg'],
+      ['진행 중', 'in_progress', 'bg-status-warning-bg'],
+    ] as const;
+    await expect.poll(() => badge().textContent).toBe('진행 전');
+    expect(badge().querySelector('span')!.className).toContain(
+      'bg-status-neutral-bg',
+    );
+    for (const [label, stored, tone] of choices) {
+      await select.click();
+      await screen.getByRole('option', { name: label }).click();
+      await expect
+        .poll(() => projectQaTc(server.doc).sheets[0]!.rows[0]!.result)
+        .toBe(stored);
+      await expect.poll(() => badge().textContent).toBe(label);
+      expect(badge().querySelector('span')!.className).toContain(tone);
+    }
+    await select.click();
+    const option = screen.getByRole('option', { name: '실패' });
+    await expect.element(option).toBeVisible();
+    expect(getComputedStyle(select.element()).borderTopColor).toBe(
+      'rgba(0, 0, 0, 0)',
+    );
+    expect(option.element().querySelector('.bg-status-danger-bg')).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    server.provider.destroy();
+  });
+
+  it('읽기 전용 결과 값은 배경색이 있는 진행 전 라벨로 보인다', async () => {
+    const id = crypto.randomUUID();
+    const server = seed(id);
+    const screen = await renderEditors(id, true);
+    const label = screen.getByText('진행 전').first();
+    await expect.element(label).toBeVisible();
+    expect(label.element().className).toContain('bg-status-neutral-bg');
+    expect(
+      screen.getByRole('combobox', { name: '1행 결과' }).query(),
+    ).toBeNull();
+    server.provider.destroy();
+  });
+
+  it('결과 칸의 작성 위치 테두리는 다른 접속자의 접속 색을 따른다', async () => {
+    const id = crypto.randomUUID();
+    const server = seed(id);
+    const screen = await renderEditors(id, false, true);
+    const other = screen
+      .getByTestId('client-b')
+      .getByRole('combobox', { name: '1행 결과' });
+    await expect.element(other).toBeVisible();
+    await other.click();
+    const viewer = screen.getByTestId('client-a');
+    const avatar = viewer.getByLabelText('함께 보는 팀원 1');
+    await expect.element(avatar).toBeVisible();
+    const marks = viewer.getByRole('table').getByText(/팀원/);
+    await expect.element(marks.first()).toBeVisible();
+    const avatarColor = getComputedStyle(
+      avatar.element().querySelector('[role="img"]')!,
+    ).getPropertyValue('--tw-ring-color');
+    for (const mark of marks.all()) {
+      expect(
+        getComputedStyle(mark.element()).getPropertyValue('--tw-ring-color'),
+      ).toBe(avatarColor);
+    }
+    const resultCell = viewer
+      .getByRole('combobox', { name: '1행 결과' })
+      .element()
+      .closest('.ring-inset');
+    expect(resultCell).not.toBeNull();
+    expect(
+      getComputedStyle(resultCell!).getPropertyValue('--tw-ring-color'),
+    ).toBe(avatarColor);
+    await userEvent.keyboard('{Escape}');
+    server.provider.destroy();
+  });
+});

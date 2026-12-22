@@ -31,6 +31,13 @@ describe('CI 설정', () => {
     expect(ci.indexOf('pnpm check:bundle')).toBeGreaterThan(build);
   });
 
+  it('check:repo를 도는 check 잡은 origin/main 이름을 읽도록 전체 기록을 받는다', () => {
+    const ci = readRepoFile('.github/workflows/ci.yml');
+    const checkJob = ci.slice(ci.indexOf('\n  check:'), ci.indexOf('\n  e2e:'));
+    expect(checkJob).toContain('fetch-depth: 0');
+    expect(checkJob).toContain('pnpm check:repo');
+  });
+
   it('스파이크 폴더는 prettier 검사에서 뺀다', () => {
     const ignored = readRepoFile('.prettierignore').split('\n');
     expect(ignored).toContain('spikes/');

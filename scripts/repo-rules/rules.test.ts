@@ -4,6 +4,7 @@ import { checkAppliedMigrations } from './applied-migrations.ts';
 import { checkEnvFiles } from './env-files.ts';
 import { checkFixBranchTest } from './fix-branch-test.ts';
 import { checkGlobalDb, GLOBAL_DB_ALLOWLIST } from './global-db.ts';
+import { checkMigrationOrder, toTimestamp } from './migration-order.ts';
 import { checkRequiredTests } from './required-tests.ts';
 
 describe('checkAgentsLength', () => {
@@ -74,6 +75,56 @@ describe('checkAppliedMigrations', () => {
       { status: 'D', path: dir },
     ]);
     expect(result[0]?.files).toHaveLength(2);
+  });
+});
+
+describe('checkMigrationOrder', () => {
+  const main = ['20261222180000_doc_markdown', '20261223020000_comment_range'];
+  const before = new Date('2026-12-22T00:00:00Z');
+
+  it('main 마지막보다 뒤 시각이면 통과', () => {
+    expect(
+      checkMigrationOrder(main, [...main, '20261223020100_qa_link'], before),
+    ).toEqual([]);
+  });
+  it('새 마이그레이션이 없으면 통과(브랜치가 main보다 뒤처져도)', () => {
+    expect(checkMigrationOrder(main, main.slice(0, 1), before)).toEqual([]);
+  });
+  it('main 마지막보다 이른 시각이면 바꿀 이름을 알려 준다', () => {
+    const [violation] = checkMigrationOrder(
+      main,
+      [...main, '20261222190000_qa_link'],
+      before,
+    );
+    expect(violation?.rule).toBe('migration-order');
+    expect(violation?.message).toContain('20261222190000_qa_link');
+    expect(violation?.message).toContain('20261223020000_comment_range');
+    expect(violation?.files).toEqual([
+      'git mv apps/api/prisma/migrations/20261222190000_qa_link apps/api/prisma/migrations/20261223020100_qa_link',
+    ]);
+  });
+  it('main 마지막과 같은 시각이면 실패', () => {
+    const [violation] = checkMigrationOrder(
+      main,
+      [...main, '20261223020000_qa_link'],
+      before,
+    );
+    expect(violation?.files).toEqual([
+      'git mv apps/api/prisma/migrations/20261223020000_qa_link apps/api/prisma/migrations/20261223020100_qa_link',
+    ]);
+  });
+  it('새 마이그레이션 여러 개는 원래 순서를 지킨 채 지금 시각부터 1분 간격으로 옮긴다', () => {
+    const now = new Date('2026-12-24T09:30:15Z');
+    const result = checkMigrationOrder(
+      main,
+      [...main, '20261222190000_a', '20261223030000_b'],
+      now,
+    );
+    expect(toTimestamp(now)).toBe('20261224093015');
+    expect(result[0]?.files).toEqual([
+      'git mv apps/api/prisma/migrations/20261222190000_a apps/api/prisma/migrations/20261224093015_a',
+      'git mv apps/api/prisma/migrations/20261223030000_b apps/api/prisma/migrations/20261224093115_b',
+    ]);
   });
 });
 

@@ -203,6 +203,7 @@ model User {
   qaTcWorkbooksUpdated       QaTcWorkbook[]        @relation("QaTcWorkbookUpdatedBy")
   qaTcWorkbooksCreated       QaTcWorkbook[]        @relation("QaTcWorkbookCreatedBy")
   qaTcChanges                QaTcChange[]          @relation("QaTcChangeActor")
+  qaTcRejectedChanges        QaTcRejectedChange[]  @relation("QaTcRejectedChangeActor")
   qaTcLocksHeld              QaTcLock[]            @relation("QaTcLockHolder")
   inboxActed                 InboxItem[]           @relation("InboxActor")
   commentThreads             CommentThread[]       @relation("CommentThreadCreatedBy")
@@ -759,11 +760,12 @@ model QaTcWorkbook {
   createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
-  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  qaCase    QaCase       @relation(fields: [workspaceId, qaCaseId], references: [workspaceId, id], onDelete: Cascade)
-  editor    User         @relation("QaTcWorkbookUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict)
-  creator   User?        @relation("QaTcWorkbookCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
-  changes   QaTcChange[]
+  workspace       Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  qaCase          QaCase               @relation(fields: [workspaceId, qaCaseId], references: [workspaceId, id], onDelete: Cascade)
+  editor          User                 @relation("QaTcWorkbookUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict)
+  creator         User?                @relation("QaTcWorkbookCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  changes         QaTcChange[]
+  rejectedChanges QaTcRejectedChange[]
 
   @@unique([workspaceId, id])
   @@unique([workspaceId, qaCaseId])
@@ -828,6 +830,10 @@ model QaTcRejectedChange {
   state       Bytes
   rejectedAt  DateTime      @default(now()) @map("rejected_at") @db.Timestamptz
 
+  workbook QaTcWorkbook             @relation(fields: [workspaceId, workbookId], references: [workspaceId, id], onDelete: Cascade, onUpdate: Cascade)
+  actor    User?                    @relation("QaTcRejectedChangeActor", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  items    QaTcRejectedChangeItem[]
+
   @@unique([workspaceId, id])
   @@unique([workspaceId, qaCaseId, fingerprint])
   @@index([workspaceId, qaCaseId, rejectedAt])
@@ -851,7 +857,9 @@ model QaTcRejectedChangeItem {
   afterValue       Json?   @map("after_value")
   fingerprint      String
 
-  @@unique([workspaceId, qaCaseId, fingerprint])
+  rejectedChange QaTcRejectedChange @relation(fields: [workspaceId, rejectedChangeId], references: [workspaceId, id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([workspaceId, qaCaseId, fingerprint], map: "qa_tc_rejected_change_item_workspace_id_qa_case_id_fingerpri_ke")
   @@index([workspaceId, rejectedChangeId])
   @@map("qa_tc_rejected_change_item")
 }
