@@ -1,4 +1,4 @@
-import type { QaTcContent } from '@polaris/schema';
+import { QaTcColumnKind, type QaTcContent } from '@polaris/schema';
 import * as Y from 'yjs';
 import {
   ensureSchemaVersion,
@@ -25,7 +25,20 @@ export const QaTcKey = {
   Title: 'title',
   Result: 'result',
   Note: 'note',
+  Kind: 'kind',
 } as const;
+
+export function isQaTcEnvColumn(item: ItemMap): boolean {
+  return item.get(QaTcKey.Kind) === QaTcColumnKind.envResult;
+}
+
+/** 일반 열 뒤에 환경별 결과 열을 모은 순서 */
+export function orderQaTcColumns(columns: readonly QaTcEntry[]): QaTcEntry[] {
+  return [
+    ...columns.filter((column) => !isQaTcEnvColumn(column.item)),
+    ...columns.filter((column) => isQaTcEnvColumn(column.item)),
+  ];
+}
 
 export const qaTcCellKey = (columnId: string): string =>
   `${QA_TC_CELL_PREFIX}${columnId}`;
@@ -114,10 +127,15 @@ export function projectQaTc(doc: Y.Doc): QaTcContent {
   const sheets = qaTcEntries(doc, QaTcItemType.sheet).map((sheet) => ({
     id: sheet.id,
     name: qaTcText(sheet.item, QaTcKey.Name),
-    columns: qaTcChildren(doc, sheet.id, QaTcItemType.column).map((column) => ({
+    columns: orderQaTcColumns(
+      qaTcChildren(doc, sheet.id, QaTcItemType.column),
+    ).map((column) => ({
       id: column.id,
       label: qaTcText(column.item, QaTcKey.Label),
       title: qaTcText(column.item, QaTcKey.Title),
+      ...(isQaTcEnvColumn(column.item)
+        ? { kind: QaTcColumnKind.envResult }
+        : {}),
     })),
     rows: qaTcChildren(doc, sheet.id, QaTcItemType.row).map((row) => {
       const columns = new Set(

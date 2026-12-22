@@ -2,22 +2,24 @@ import {
   addQaTcColumn,
   addQaTcRow,
   addQaTcSheet,
-  deleteQaTcItem,
   importQaTcSheets,
   QaTcCommandError,
   setQaTcCell,
   setQaTcNamedField,
   setQaTcRowField,
-  type QaTcTargetKind,
 } from '@polaris/doc-model';
 import type { QaTcContent, QaTcResult, QaTcSheet } from '@polaris/schema';
 import type * as Y from 'yjs';
+import {
+  qaTcEnvActions,
+  type QaTcEnvActions,
+} from '@/features/qa/lib/qa-tc-env-actions';
 import type { QaTcPastePlan } from '@/features/qa/lib/qa-tc-clipboard';
 import { QaTcColumnKind } from '@/features/qa/lib/qa-tc-selection-range';
 import { newQaTcSheetInput, nextSheetName } from '@/features/qa/lib/qa-tc-view';
 import { asUndoStep, type UndoOrigin } from '@/shared/undo';
 
-export interface QaTcActions {
+export interface QaTcActions extends QaTcEnvActions {
   applyPlan: (sheetId: string, plan: QaTcPastePlan) => void;
   importSheets: (
     sheets: readonly QaTcSheet[],
@@ -26,11 +28,6 @@ export interface QaTcActions {
   addSheet: (content: QaTcContent) => string | null;
   addRow: (sheetId: string) => void;
   addColumn: (sheetId: string) => void;
-  remove: (
-    sheetId: string,
-    itemId: string,
-    type: keyof typeof QaTcTargetKind,
-  ) => void;
   setCell: (
     sheetId: string,
     rowId: string,
@@ -76,7 +73,11 @@ function writePlanValue(
   origin: UndoOrigin | undefined,
 ) {
   const { rowId, column, value } = write;
-  if (column.kind === QaTcColumnKind.cell && column.columnId) {
+  if (
+    (column.kind === QaTcColumnKind.cell ||
+      column.kind === QaTcColumnKind.envResult) &&
+    column.columnId
+  ) {
     setQaTcCell(
       doc,
       { sheetId, rowId, columnId: column.columnId, value: String(value ?? '') },
@@ -85,7 +86,10 @@ function writePlanValue(
     return;
   }
   const field =
-    column.kind === QaTcColumnKind.cell ? QaTcColumnKind.note : column.kind;
+    column.kind === QaTcColumnKind.cell ||
+    column.kind === QaTcColumnKind.envResult
+      ? QaTcColumnKind.note
+      : column.kind;
   setQaTcRowField(
     doc,
     {
@@ -173,11 +177,7 @@ export function qaTcActions(
         () => addQaTcColumn(doc, { sheetId, id: crypto.randomUUID() }, origin),
         onError,
       ),
-    remove: (sheetId, itemId, type) =>
-      run(
-        () => deleteQaTcItem(doc, { sheetId, itemId, type }, origin),
-        onError,
-      ),
+    ...qaTcEnvActions(doc, onError, origin),
     setCell: (sheetId, rowId, columnId, value) =>
       setQaTcCell(doc, { sheetId, rowId, columnId, value }, origin),
     setRowField: (sheetId, rowId, field, value) =>

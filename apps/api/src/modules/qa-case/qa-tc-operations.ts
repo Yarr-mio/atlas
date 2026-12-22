@@ -1,20 +1,18 @@
-import { randomUUID } from 'node:crypto';
 import { HttpStatus } from '@nestjs/common';
 import {
   ErrorCode,
   QA_TC_COLUMN_LIMIT,
   QA_TC_CONTENT_MAX_BYTES,
-  QA_TC_DEFAULT_COLUMN_TITLES,
-  QA_TC_DEFAULT_ROW_COUNT,
-  QA_TC_DEFAULT_SHEET_NAME,
   QA_TC_ROW_LIMIT,
   QA_TC_SHEET_LIMIT,
   QaTcContent,
+  QaTcColumnKind,
   QaTcOperationType,
   type QaTcOperation,
   type QaTcRow,
   type QaTcSheet,
 } from '@polaris/schema';
+import { renumberContentRows } from './qa-tc-content-numbering.ts';
 import { AppError } from '@/common/errors/app-error.ts';
 
 type OperationOf<T extends QaTcOperation['type']> = Extract<
@@ -48,27 +46,9 @@ function limitExceeded(detail: string): AppError {
   );
 }
 
-function emptyRow(id: string = randomUUID()): QaTcRow {
-  return { id, name: '', result: null, note: '', cells: {} };
-}
+import { emptyRow } from './qa-tc-default-content.ts';
 
-/** 새 TC 통합 문서 기본 내용 */
-export function defaultQaTcContent(): QaTcContent {
-  return {
-    sheets: [
-      {
-        id: randomUUID(),
-        name: QA_TC_DEFAULT_SHEET_NAME,
-        columns: QA_TC_DEFAULT_COLUMN_TITLES.map((title) => ({
-          id: randomUUID(),
-          label: '',
-          title,
-        })),
-        rows: Array.from({ length: QA_TC_DEFAULT_ROW_COUNT }, () => emptyRow()),
-      },
-    ],
-  };
-}
+export { defaultQaTcContent } from './qa-tc-default-content.ts';
 
 function sheetOf(content: QaTcContent, sheetId: string): QaTcSheet {
   const sheet = content.sheets.find((item) => item.id === sheetId);
@@ -175,6 +155,7 @@ function addColumn(
     id: operation.columnId,
     label: operation.label ?? '',
     title: operation.title ?? '',
+    ...(operation.kind ? { kind: operation.kind } : {}),
   });
 }
 
@@ -258,7 +239,24 @@ const handlers: Handlers = {
   [QaTcOperationType.delete_row]: (content, operation) => {
     const sheet = sheetOf(content, operation.sheetId);
     rowOf(sheet, operation.rowId);
+    const before = sheet.rows.map((row) => ({ id: row.id, name: row.name }));
     sheet.rows = sheet.rows.filter((row) => row.id !== operation.rowId);
+    renumberContentRows(sheet, before);
+  },
+  [QaTcOperationType.move_row]: (content, operation) => {
+    const sheet = sheetOf(content, operation.sheetId);
+    const row = rowOf(sheet, operation.rowId);
+    const before = sheet.rows.map((item) => ({ id: item.id, name: item.name }));
+    const remaining = sheet.rows.filter((item) => item.id !== row.id);
+    const index = insertIndex(remaining, operation.afterRowId);
+    remaining.splice(index, 0, row);
+    sheet.rows = remaining;
+    renumberContentRows(sheet, before);
+  },
+  [QaTcOperationType.convert_column]: (content, operation) => {
+    const sheet = sheetOf(content, operation.sheetId);
+    const column = columnOf(sheet, operation.columnId);
+    column.kind = QaTcColumnKind.envResult;
   },
   [QaTcOperationType.rename_row]: (content, operation) => {
     rowOf(sheetOf(content, operation.sheetId), operation.rowId).name =

@@ -2,6 +2,7 @@ import {
   QA_TC_COLUMN_LIMIT,
   QA_TC_ROW_LIMIT,
   QA_TC_SHEET_LIMIT,
+  QaTcColumnKind,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { keyAfter, keyBetween } from './item-order.ts';
@@ -16,6 +17,8 @@ import {
   type QaTcEntry,
 } from './qa-tc-structure.ts';
 import { ItemKey, itemsOf } from './structure.ts';
+
+export { restoreQaTcItem } from './qa-tc-restore.ts';
 
 export class QaTcCommandError extends Error {
   readonly reason: 'invalid' | 'limit';
@@ -78,7 +81,12 @@ function childItem(doc: Y.Doc, sheetId: string, id: string, type: string) {
 export interface QaTcSheetInput {
   sheetId: string;
   name: string;
-  columns: readonly { id: string; label: string; title: string }[];
+  columns: readonly {
+    id: string;
+    label: string;
+    title: string;
+    kind?: 'env_result';
+  }[];
   rows: readonly { id: string; name: string }[];
   afterSheetId?: string | null;
 }
@@ -131,13 +139,16 @@ export function addQaTcSheet(
 
 function columnFields(
   sheetId: string,
-  column: { label: string; title: string },
+  column: { label: string; title: string; kind?: string },
 ) {
   return {
     [QaTcKey.Type]: QaTcItemType.column,
     [QaTcKey.Sheet]: sheetId,
     [QaTcKey.Label]: column.label,
     [QaTcKey.Title]: column.title,
+    ...(column.kind === QaTcColumnKind.envResult
+      ? { [QaTcKey.Kind]: column.kind }
+      : {}),
   };
 }
 
@@ -183,7 +194,7 @@ export function addQaTcRow(
 
 export function addQaTcColumn(
   doc: Y.Doc,
-  input: QaTcChildInput & { label?: string; title?: string },
+  input: QaTcChildInput & { label?: string; title?: string; kind?: string },
   origin?: unknown,
 ): void {
   sheetItem(doc, input.sheetId);
@@ -201,6 +212,7 @@ export function addQaTcColumn(
         columnFields(input.sheetId, {
           label: input.label ?? '',
           title: input.title ?? '',
+          ...(input.kind === undefined ? {} : { kind: input.kind }),
         }),
         pos,
       ),
@@ -292,21 +304,4 @@ export function deleteQaTcItem(
     fail('마지막 시트는 삭제할 수 없습니다.');
   }
   doc.transact(() => item.set(ItemKey.Deleted, true), origin);
-}
-
-export function restoreQaTcItem(
-  doc: Y.Doc,
-  itemId: string,
-  origin?: unknown,
-): boolean {
-  const item = itemsOf(doc).get(itemId);
-  if (!item || item.get(ItemKey.Deleted) !== true) {
-    return false;
-  }
-  const type = item.get(QaTcKey.Type);
-  if (!Object.values(QaTcItemType).includes(type as never)) {
-    return false;
-  }
-  doc.transact(() => item.delete(ItemKey.Deleted), origin);
-  return true;
 }

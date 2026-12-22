@@ -1,4 +1,8 @@
-import { QA_TC_ROW_LIMIT, type QaTcSheet } from '@polaris/schema';
+import {
+  QA_TC_ROW_LIMIT,
+  qaTcEnvResultValue,
+  type QaTcSheet,
+} from '@polaris/schema';
 import {
   cellText,
   emptyPastePlan,
@@ -28,7 +32,10 @@ function hasValue(
   col: number,
 ): boolean {
   const text = cellText(sheet, columns, { row, col });
-  if (columns[col]?.kind === QaTcColumnKind.result) {
+  if (
+    columns[col]?.kind === QaTcColumnKind.result ||
+    columns[col]?.kind === QaTcColumnKind.envResult
+  ) {
     return text !== '' && text !== QA_TC_RESULT_EMPTY_LABEL;
   }
   return text !== '';
@@ -151,6 +158,10 @@ function writeBlock(input: {
 function storedValue(column: QaTcGridColumn, value: string): string | null {
   if (column.kind === QaTcColumnKind.result) {
     return parseResultText(value).value;
+  }
+  if (column.kind === QaTcColumnKind.envResult) {
+    const parsed = qaTcEnvResultValue(value);
+    return parsed === undefined ? value : (parsed ?? '');
   }
   return value;
 }

@@ -7,6 +7,7 @@ import {
   QA_TC_ROW_LIMIT,
   QA_TC_SHEET_LIMIT,
   QA_TC_TITLE_MAX,
+  qaTcEnvResultValue,
   type QaTcRow,
   type QaTcSheet,
 } from '@polaris/schema';
@@ -27,9 +28,16 @@ export const QA_TC_XLSX_EMPTY = '가져올 내용이 없습니다.';
 export const QA_TC_XLSX_LIMIT =
   '가져올 내용이 상한을 넘어 적용하지 않았습니다.';
 
+export interface QaTcXlsxEnvCandidate {
+  columnId: string;
+  suggested: boolean;
+  convertible: boolean;
+}
+
 export interface QaTcXlsxPreviewSheet {
   sheet: QaTcSheet;
   notices: string[];
+  candidates: QaTcXlsxEnvCandidate[];
 }
 
 export interface QaTcXlsxConversion {
@@ -111,7 +119,19 @@ function convertSheet(
       .map(({ column, id }) => ({ id, label: '', title: column.title })),
     rows: table.slice(headerRows).map((line) => buildRow(line, columns, newId)),
   };
-  return { sheet, notices: mapping.notices };
+  const candidates = sheet.columns.map((column) => {
+    const values = sheet.rows.map((row) => row.cells[column.id] ?? '');
+    const convertible = values.every(
+      (value) => qaTcEnvResultValue(value) !== undefined,
+    );
+    const filled = values.some((value) => value.trim() !== '');
+    return {
+      columnId: column.id,
+      convertible,
+      suggested: convertible && filled,
+    };
+  });
+  return { sheet, notices: mapping.notices, candidates };
 }
 
 /** 엑셀 시트들을 TC 새 시트로 변환하고 상한 검사 */

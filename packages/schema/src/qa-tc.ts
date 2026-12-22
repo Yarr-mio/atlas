@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import { QaCaseParam } from './qa.ts';
 import { PageQuery, pageOf } from './pagination.ts';
+import { QaTcColumnKind } from './qa-tc-env.ts';
+import { QA_TC_LOCK_TOKEN_MAX } from './qa-tc-lock.ts';
 
+export * from './qa-tc-env.ts';
 /** QA TC 통합 문서 상한 */
 export const QA_TC_SHEET_LIMIT = 10;
 export const QA_TC_COLUMN_LIMIT = 30;
@@ -17,10 +20,6 @@ export const QA_TC_CONTENT_MAX_BYTES = 1_500_000;
 /** 변경 요청 본문 나누기 기준, 서버 본문 한도 100kb 이하 */
 export const QA_TC_REQUEST_MAX_BYTES = 90_000;
 
-export const QA_TC_LOCK_HEARTBEAT_MS = 10_000;
-export const QA_TC_LOCK_TTL_MS = 90_000;
-
-const QA_TC_LOCK_TOKEN_MAX = 200;
 const ALPHABET_SIZE = 26;
 const UPPERCASE_A = 65;
 
@@ -46,6 +45,7 @@ export const QaTcColumn = z.object({
   id: Id,
   label: Label,
   title: Title,
+  kind: z.literal(QaTcColumnKind.envResult).optional(),
 });
 export type QaTcColumn = z.infer<typeof QaTcColumn>;
 
@@ -85,6 +85,8 @@ export const QaTcOperationType = {
   rename_row: 'rename_row',
   add_column: 'add_column',
   delete_column: 'delete_column',
+  convert_column: 'convert_column',
+  move_row: 'move_row',
   set_column_label: 'set_column_label',
   set_column_title: 'set_column_title',
   add_sheet: 'add_sheet',
@@ -137,6 +139,18 @@ export const QaTcOperation = z.discriminatedUnion('type', [
     label: Label.optional(),
     title: Title.optional(),
     afterColumnId: Id.nullable().optional(),
+    kind: z.literal(QaTcColumnKind.envResult).optional(),
+  }),
+  z.object({
+    type: z.literal(QaTcOperationType.convert_column),
+    ...sheetRef,
+    columnId: Id,
+  }),
+  z.object({
+    type: z.literal(QaTcOperationType.move_row),
+    ...sheetRef,
+    rowId: Id,
+    afterRowId: Id.nullable(),
   }),
   z.object({
     type: z.literal(QaTcOperationType.delete_column),
@@ -160,7 +174,14 @@ export const QaTcOperation = z.discriminatedUnion('type', [
     sheetId: Id,
     name: Name,
     columns: z
-      .array(z.object({ id: Id, label: Label, title: Title }))
+      .array(
+        z.object({
+          id: Id,
+          label: Label,
+          title: Title,
+          kind: z.literal(QaTcColumnKind.envResult).optional(),
+        }),
+      )
       .max(QA_TC_COLUMN_LIMIT),
     rows: z.array(z.object({ id: Id, name: Name })).max(QA_TC_ROW_LIMIT),
     afterSheetId: Id.nullable().optional(),
@@ -206,7 +227,14 @@ export const QaTcAgentOperation = z.discriminatedUnion('type', [
     sheetId: Id,
     name: Name,
     columns: z
-      .array(z.object({ id: Id, label: Label, title: Title }))
+      .array(
+        z.object({
+          id: Id,
+          label: Label,
+          title: Title,
+          kind: z.literal(QaTcColumnKind.envResult).optional(),
+        }),
+      )
       .max(QA_TC_COLUMN_LIMIT),
     rows: z.array(z.object({ id: Id, name: Name })).max(QA_TC_ROW_LIMIT),
     afterSheetId: Id.nullable().optional(),
@@ -225,30 +253,6 @@ export const QaTcVersion = z.object({
   version: z.int().min(1),
 });
 export type QaTcVersion = z.infer<typeof QaTcVersion>;
-
-export const AcquireQaTcLockInput = z.object({
-  takeover: z.boolean().optional(),
-});
-export type AcquireQaTcLockInput = z.infer<typeof AcquireQaTcLockInput>;
-
-export const QaTcLockTokenInput = z.object({
-  lockToken: z.string().min(1).max(QA_TC_LOCK_TOKEN_MAX),
-});
-export type QaTcLockTokenInput = z.infer<typeof QaTcLockTokenInput>;
-
-export const QaTcLockHolder = z.object({
-  userId: z.uuid(),
-  name: z.string(),
-  expiresAt: z.iso.datetime(),
-});
-export type QaTcLockHolder = z.infer<typeof QaTcLockHolder>;
-
-export const QaTcLockGrant = z.object({
-  lockToken: z.string(),
-  expiresAt: z.iso.datetime(),
-  heartbeatIntervalMs: z.int(),
-});
-export type QaTcLockGrant = z.infer<typeof QaTcLockGrant>;
 
 export const QA_TC_COLLAB_PREFIX = 'qa-tc:';
 
