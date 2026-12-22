@@ -187,8 +187,8 @@ export class IssueProgressService {
   }
 
   /**
-   * 상태(바뀌면 새 열 맨 아래) · 막힘을 바꾼다. version은 제목 · 설명 · 속성 고치기만 올려, 기록을 남겨도 고치던
-   * 사람이 충돌을 만나지 않는다. 바꿀 칸이 없는 기록(인계)도 최근 바뀐 순에 오르게 updatedAt은 늘 쓴다
+   * 상태(바뀌면 새 열 맨 아래) · 막힘을 바꾼다. version은 올리지 않아(담당이 바뀌는 인계만 handOver가 올린다), 기록을
+   * 남겨도 고치던 사람이 충돌을 만나지 않는다. 바꿀 칸이 없는 기록(인계)도 최근 바뀐 순에 오르게 updatedAt은 늘 쓴다
    */
   private async applyIssue(
     tx: ProgressTx,
@@ -211,7 +211,10 @@ export class IssueProgressService {
     });
   }
 
-  /** 인계에서 담당을 바꾸면 담당을 그 목록으로 바꾸고 받은 사람에게 issue_handoff */
+  /**
+   * 인계에서 담당을 바꾸면 담당을 그 목록으로 바꾸고 받은 사람에게 issue_handoff. 담당은 속성이라 실제로 바뀌면
+   * version을 올려, 인계 전에 읽은 담당 목록으로 저장하는 사람이 인계받은 사람을 모르고 빼지 못하게 한다
+   */
   private async handOver(
     tx: ProgressTx,
     { actor, issueId, input }: WriteScope,
@@ -221,6 +224,20 @@ export class IssueProgressService {
       return [];
     }
     const receiverIds = [...new Set(input.assigneeIds)];
+    const before = await tx.issueAssignee.findMany({
+      where: { issueId },
+      select: { userId: true },
+    });
+    const kept = new Set(before.map(({ userId }) => userId));
+    if (
+      kept.size !== receiverIds.length ||
+      receiverIds.some((id) => !kept.has(id))
+    ) {
+      await tx.issue.update({
+        where: { id: issueId },
+        data: { version: { increment: 1 } },
+      });
+    }
     await tx.issueAssignee.deleteMany({ where: { issueId } });
     await tx.issueAssignee.createMany({
       data: receiverIds.map((userId) => ({

@@ -1,4 +1,8 @@
-import { ErrorCode, type PostStatusUpdateResult } from '@polaris/schema';
+import {
+  ErrorCode,
+  type IssueDetail,
+  type PostStatusUpdateResult,
+} from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
 import { freshProject, problemOf } from './support/dev-doc-fixture.ts';
@@ -8,8 +12,8 @@ import {
   createIssue,
   readIssue,
 } from './support/issue-fixture.ts';
+import { untilLockWaited } from './support/lock-wait.ts';
 import {
-  BAD_REQUEST,
   CREATED,
   OK,
   type QaCaseFixture,
@@ -22,8 +26,6 @@ import {
 import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
 const CONFLICT = 409;
-/** PATCH가 이슈를 읽고 행 잠금을 기다리게 될 때까지 */
-const PATCH_WAIT_MS = 300;
 
 let testDb: TestDatabase;
 let auth: AuthApp;
@@ -56,32 +58,38 @@ async function post(
 }
 
 describe('기록과 version(W12-fix1)', () => {
-  it('기록 · 인계 · 옮기기는 version을 올리지 않고 updatedAt만 바꿔, 기록 전에 읽은 version으로 고칠 수 있다', async () => {
+  it('기록과 담당이 그대로인 인계는 version을 올리지 않고 updatedAt만 바꾼다', async () => {
     const key = await freshProject(f, 'V');
-    const issue = await createIssue(f, key, { title: '함께 고치기' });
-    let { updatedAt } = issue;
-    const expectTouched = async () => {
-      const now = await readIssue(f, key, issue.number);
-      expect(now.version).toBe(issue.version);
-      expect(now.updatedAt > updatedAt).toBe(true);
-      updatedAt = now.updatedAt;
-    };
+    const { number, version, updatedAt } = await createIssue(f, key, {
+      title: '함께 고치기',
+      assigneeIds: [f.teammate.id],
+    });
+    const seen = [updatedAt];
     for (const body of [
       { kind: 'start', summary: '시작' },
       { kind: 'progress', summary: '진척' },
       { kind: 'blocked', summary: '대기' },
+      { kind: 'handoff', next: '이어서' },
       { kind: 'handoff', next: '이어서', assigneeIds: [f.teammate.id] },
       { kind: 'done', summary: '완료' },
     ]) {
-      await post(key, issue.number, body);
-      await expectTouched();
+      const { issue } = await post(key, number, body);
+      expect(issue.version).toBe(version);
+      seen.push(issue.updatedAt);
     }
+    expect(seen).toEqual([...new Set(seen)].sort());
+  });
+
+  it('옮기기 전에 읽은 version으로 고칠 수 있고, 고친 뒤에는 옛 version이 409다', async () => {
+    const key = await freshProject(f, 'M');
+    const issue = await createIssue(f, key, { title: '옮기고 고치기' });
     const moved = await callIssues(f, key, `/${issue.number}/move`, {
       method: 'POST',
       body: { status: 'in_review' },
     });
-    expect(moved.status).toBeLessThan(BAD_REQUEST);
-    await expectTouched();
+    const now = (await moved.json()) as IssueDetail;
+    expect(now.version).toBe(issue.version);
+    expect(now.updatedAt > issue.updatedAt).toBe(true);
 
     const patch = (body: Record<string, unknown>) =>
       callIssues(f, key, `/${issue.number}`, { method: 'PATCH', body });
@@ -98,6 +106,31 @@ describe('기록과 version(W12-fix1)', () => {
     );
   });
 
+  it('담당이 바뀌는 인계는 version을 올려, 인계 전에 읽은 담당 목록으로 인계받은 사람을 빼지 못한다', async () => {
+    const key = await freshProject(f, 'H');
+    const issue = await createIssue(f, key, {
+      title: '넘기는 일',
+      assigneeIds: [f.member.id],
+    });
+    const { issue: handed } = await post(key, issue.number, {
+      kind: 'handoff',
+      next: '이어서',
+      assigneeIds: [f.teammate.id],
+    });
+    expect(handed.version).toBe(issue.version + 1);
+
+    const stale = await callIssues(f, key, `/${issue.number}`, {
+      method: 'PATCH',
+      body: { version: issue.version, assigneeIds: [f.member.id] },
+    });
+    expect(await problemOf(stale, CONFLICT)).toMatchObject({
+      code: ErrorCode.IssueVersionConflict,
+      current: { version: handed.version },
+    });
+    const { assignees } = await readIssue(f, key, issue.number);
+    expect(assignees.map(({ userId }) => userId)).toEqual([f.teammate.id]);
+  });
+
   it('속성에서 상태를 저장하는 사이 카드가 옮겨져도 옮겨진 뒤의 상태를 보고 새 열 맨 아래에 놓는다', async () => {
     const key = await freshProject(f, 'W');
     const issue = await createIssue(f, key, { title: '옮겨지는 카드' });
@@ -111,7 +144,7 @@ describe('기록과 version(W12-fix1)', () => {
         method: 'PATCH',
         body: { version: issue.version, status: 'todo' },
       });
-      await new Promise((resolve) => setTimeout(resolve, PATCH_WAIT_MS));
+      await untilLockWaited(testDb);
       return { saving: patch };
     });
     expect((await saving).status).toBe(OK);

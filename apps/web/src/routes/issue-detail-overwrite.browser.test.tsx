@@ -5,6 +5,7 @@ import type { FakeIssues } from '@/shared/testing/fake-issues';
 import { useViewport } from '@/shared/testing/viewport';
 import {
   ISSUE_PATH,
+  JIEUN,
   stubIssueDetail,
 } from '@/routes/testing/issue-detail-fakes';
 import { renderAt } from '@/routes/testing/render-route';
@@ -139,6 +140,23 @@ describe('둘이 함께 고치기(W12-fix1)', () => {
       bodyMd: '내가 쓴 설명',
       priority: 'urgent',
     });
+  });
+
+  it('설명을 고치는 동안 남이 담당을 바꿔 인계해도(version 오름) 묻지 않고 저장하며, 새 담당이 남는다', async () => {
+    const { screen } = await renderAt(ISSUE_PATH);
+    const body = await editBody(screen);
+    await body.fill('내가 쓴 설명');
+    const assignees = [{ userId: JIEUN.id, name: JIEUN.name }];
+    Object.assign(server(), { assignees, version: server().version + 1 });
+    events.changed('issue', server().id);
+    await expect
+      .element(screen.getByRole('button', { name: '지은 담당에서 빼기' }))
+      .toBeVisible();
+    await saveBody(screen);
+
+    await expect.element(body).not.toBeInTheDocument();
+    await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
+    expect(server()).toMatchObject({ bodyMd: '내가 쓴 설명', assignees });
   });
 
   it('설명을 고치는 동안 남이 진척을 남겨도(version 그대로) 한 번에 저장된다', async () => {
