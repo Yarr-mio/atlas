@@ -38,7 +38,12 @@ export const INVALIDATION: Record<SseEntity, Invalidation> = {
     wsKeys.search(ws),
     ...versionsOf(docId, ws),
   ],
-  trash: (_event, ws) => [wsKeys.trash(ws)],
+  /** 개발 문서는 휴지통 옮기기 · 되살리기 · 완전 삭제로 트리 · 머리가 바뀐다(W13-fix1) */
+  trash: (_event, ws) => [
+    wsKeys.trash(ws),
+    wsKeys.devDocs(ws),
+    wsKeys.search(ws),
+  ],
   document_version: ({ docId }, ws) => versionsOf(docId, ws),
   version_approval: ({ docId }, ws) => versionsOf(docId, ws),
   planning_approver: (_event, ws) => [
