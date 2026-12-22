@@ -62,8 +62,8 @@ function QaTcHead({ sheet, ctx }: { sheet: QaTcSheet; ctx: QaTcGridContext }) {
           </th>
         )}
         {!ctx.hideResult && (
-          <th className={cx(QA_TC_HEAD, 'w-36')} rowSpan={2}>
-            결과
+          <th className={cx(QA_TC_HEAD, 'w-44 min-w-44')} rowSpan={2}>
+            상태
           </th>
         )}
         <th className={cx(QA_TC_HEAD, 'min-w-44')} rowSpan={2}>
