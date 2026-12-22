@@ -85,12 +85,14 @@ describe('개발 문서 트리 모양', () => {
     expect(names(devDocTreeView(tree, { showArchived: true }))).toContain(
       'old',
     );
-    const onlyBe = devDocTreeView(tree, { repositoryId: BE.id });
+    const onlyBe = devDocTreeView(tree, { repositoryIds: [BE.id] });
     expect(onlyBe.groups.map(({ repository }) => repository?.alias)).toEqual([
       'BE',
     ]);
+    const both = devDocTreeView(tree, { repositoryIds: [BE.id, FE.id] });
+    expect(names(both)).toEqual(['feat/fe', 'feat/be']);
     expect(
-      names(devDocTreeView(tree, { repositoryId: crypto.randomUUID() })),
+      names(devDocTreeView(tree, { repositoryIds: [crypto.randomUUID()] })),
     ).toEqual(['feat/fe', 'feat/be']);
   });
 });

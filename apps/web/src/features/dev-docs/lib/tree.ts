@@ -45,12 +45,24 @@ function treeBranch(branch: DevDocTreeBranch): TreeBranch {
   return { branch, categories: categoriesOf(branch.docs) };
 }
 
+function groupOf(
+  repository: ProjectRepository,
+  branches: readonly TreeBranch[],
+): TreeRepositoryGroup {
+  return {
+    repository,
+    branches: branches.filter(
+      ({ branch }) => branch.repository?.id === repository.id,
+    ),
+  };
+}
+
 /** 필터(D-8) 중 트리 모양이 정하는 것 */
 export interface TreeViewOptions {
   /** 보관된 폴더 보기(기본 꺼짐) */
   showArchived?: boolean;
-  /** 이 레포 묶음만. 레포 구분이 보일 때(2개 이상)만 쓰고, 없는 레포면 무시한다 */
-  repositoryId?: string | null;
+  /** 이 레포 묶음들만(비어 있으면 전체). 레포 구분이 보일 때(2개 이상)만 쓰고, 없는 레포는 무시한다 */
+  repositoryIds?: readonly string[];
 }
 
 /**
@@ -59,7 +71,7 @@ export interface TreeViewOptions {
  */
 export function devDocTreeView(
   tree: DevDocTree,
-  { showArchived = false, repositoryId = null }: TreeViewOptions = {},
+  { showArchived = false, repositoryIds = [] }: TreeViewOptions = {},
 ): DevDocTreeView {
   const branches = tree.branches
     .filter(
@@ -70,26 +82,18 @@ export function devDocTreeView(
   if (!split) {
     return { split, groups: [{ repository: null, branches }] };
   }
-  const chosen = tree.repositories.find(({ id }) => id === repositoryId);
-  if (chosen) {
+  const chosen = tree.repositories.filter(({ id }) =>
+    repositoryIds.includes(id),
+  );
+  if (chosen.length > 0) {
     return {
       split,
-      groups: [
-        {
-          repository: chosen,
-          branches: branches.filter(
-            ({ branch }) => branch.repository?.id === chosen.id,
-          ),
-        },
-      ],
+      groups: chosen.map((repository) => groupOf(repository, branches)),
     };
   }
-  const groups: TreeRepositoryGroup[] = tree.repositories.map((repository) => ({
-    repository,
-    branches: branches.filter(
-      ({ branch }) => branch.repository?.id === repository.id,
-    ),
-  }));
+  const groups: TreeRepositoryGroup[] = tree.repositories.map((repository) =>
+    groupOf(repository, branches),
+  );
   const known = new Set(tree.repositories.map(({ id }) => id));
   const orphans = branches.filter(
     ({ branch }) => !branch.repository || !known.has(branch.repository.id),

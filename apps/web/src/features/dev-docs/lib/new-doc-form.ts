@@ -1,5 +1,8 @@
 import {
+  COMMON_DEV_DOC_FOLDER,
+  type CreateCommonDevDocInput,
   type CreateDevDocInput,
+  DEV_DOC_CATEGORY_LABEL,
   DevBranchName,
   DevBranchStatus,
   type DevDocCategory,
@@ -7,125 +10,168 @@ import {
   type DevDocTree,
   type DevDocTreeBranch,
   devBranchSlug,
+  devDocBaseFileName,
+  devDocDate,
   showsRepositorySplit,
 } from '@polaris/schema';
+import { NO_REPOSITORY_LABEL } from '@/features/dev-docs/lib/path';
 
-/** 레포 고르기의 "레포 없음" 값 */
-export const NO_REPOSITORY = 'none';
+/** 위치 칸의 특별한 값: 공통 문서 · 새 브랜치 폴더(그 밖의 값은 폴더 id) */
+export const NewDocLocation = {
+  Common: 'common',
+  NewBranch: 'new-branch',
+} as const;
+
+const PATH_SEPARATOR = '/';
+const LOCATION_SEPARATOR = ' · ';
+const DEFAULT_CATEGORY: DevDocCategory = 'design';
+const COMMON_LOCATION_LABEL = '공통 문서';
+const NEW_BRANCH_LABEL = '새 브랜치 폴더…';
 
 export interface NewDevDocForm {
-  /** 레포가 2개 이상일 때만 쓴다. 레포 id 또는 NO_REPOSITORY */
+  /** NewDocLocation 값 또는 폴더 id */
+  location: string;
+  /** 새 폴더의 레포. 레포가 2개 이상이면 직접 고른다(처음엔 비어 있음) */
   repositoryId: string;
-  /** 고른 레포에 폴더가 있으면 그중 하나 */
-  branchId: string;
-  /** 고른 레포에 폴더가 없으면 이름을 적어 새로 만든다 */
+  /** 새 폴더의 브랜치 이름 */
   branchName: string;
   category: DevDocCategory;
   title: string;
 }
 
-export function initialNewDevDocForm(tree: DevDocTree): NewDevDocForm {
-  const repositoryId = tree.repositories[0]?.id ?? NO_REPOSITORY;
-  const form: NewDevDocForm = {
-    repositoryId,
-    branchId: '',
-    branchName: '',
-    category: 'design',
-    title: '',
-  };
-  return { ...form, branchId: branchesFor(tree, form)[0]?.id ?? '' };
+export interface LocationOption {
+  value: string;
+  label: string;
 }
 
-function inRepository(
-  branch: DevDocTreeBranch,
-  repositoryId: string,
-  known: ReadonlySet<string>,
-): boolean {
-  const id = branch.repository?.id;
-  if (repositoryId === NO_REPOSITORY) {
-    return id === undefined || !known.has(id);
-  }
-  return id === repositoryId;
-}
-
-/** 고를 수 있는 폴더: 보관이 아닌 것. 레포가 2개 이상이면 고른 레포의 폴더만 */
-export function branchesFor(
-  tree: DevDocTree,
-  form: Pick<NewDevDocForm, 'repositoryId'>,
-): DevDocTreeBranch[] {
-  const active = tree.branches.filter(
+/** 고를 수 있는 폴더: 보관이 아닌 것 */
+function activeBranches(tree: DevDocTree): DevDocTreeBranch[] {
+  return tree.branches.filter(
     ({ status }) => status === DevBranchStatus.enum.active,
   );
-  if (!showsRepositorySplit(tree.repositories.length)) {
-    return active;
-  }
-  const known = new Set(tree.repositories.map(({ id }) => id));
-  return active.filter((branch) =>
-    inRepository(branch, form.repositoryId, known),
-  );
 }
 
-/** 레포를 바꾸면 그 레포의 첫 폴더를 고른다 */
-export function withRepository(
+function chosenBranch(
   tree: DevDocTree,
   form: NewDevDocForm,
-  repositoryId: string,
+): DevDocTreeBranch | undefined {
+  return activeBranches(tree).find(({ id }) => id === form.location);
+}
+
+/** 처음 값: 공통 문서로 열었으면 공통, 아니면 첫 폴더(없으면 새 폴더) */
+export function initialNewDevDocForm(
+  tree: DevDocTree,
+  common = false,
 ): NewDevDocForm {
-  const next = { ...form, repositoryId };
-  return { ...next, branchId: branchesFor(tree, next)[0]?.id ?? '' };
-}
-
-/** 미리보기용 폴더 slug와 레포 별칭 */
-export function previewLocation(
-  tree: DevDocTree,
-  form: NewDevDocForm,
-): { branchSlug: string; repositoryAlias: string | null } {
-  const split = showsRepositorySplit(tree.repositories.length);
-  const repositoryAlias = split
-    ? (tree.repositories.find(({ id }) => id === form.repositoryId)?.alias ??
-      null)
-    : null;
-  const branch = branchesFor(tree, form).find(({ id }) => id === form.branchId);
+  const firstBranch = activeBranches(tree)[0]?.id;
   return {
-    repositoryAlias,
-    branchSlug: branch?.slug ?? devBranchSlug(form.branchName.trim()),
+    location: common
+      ? NewDocLocation.Common
+      : (firstBranch ?? NewDocLocation.NewBranch),
+    repositoryId: '',
+    branchName: '',
+    category: DEFAULT_CATEGORY,
+    title: '',
   };
 }
 
+/** 위치 칸(D03): 공통 문서 → 폴더(레포 2개 이상이면 `별칭 · 브랜치`) → 새 브랜치 폴더 */
+export function locationOptions(tree: DevDocTree): LocationOption[] {
+  const split = showsRepositorySplit(tree.repositories.length);
+  return [
+    { value: NewDocLocation.Common, label: COMMON_LOCATION_LABEL },
+    ...activeBranches(tree).map(({ id, name, repository }) => ({
+      value: id,
+      label: split
+        ? [repository?.alias ?? NO_REPOSITORY_LABEL, name].join(
+            LOCATION_SEPARATOR,
+          )
+        : name,
+    })),
+    { value: NewDocLocation.NewBranch, label: NEW_BRANCH_LABEL },
+  ];
+}
+
+export function isCommonLocation(form: NewDevDocForm): boolean {
+  return form.location === NewDocLocation.Common;
+}
+
+export function isNewBranchLocation(form: NewDevDocForm): boolean {
+  return form.location === NewDocLocation.NewBranch;
+}
+
+/** 레포 별칭(2개 이상일 때만)과 폴더 slug */
+function branchPathOf(tree: DevDocTree, form: NewDevDocForm): string[] {
+  const split = showsRepositorySplit(tree.repositories.length);
+  const branch = chosenBranch(tree, form);
+  const repositoryId = branch ? branch.repository?.id : form.repositoryId;
+  const alias = tree.repositories.find(({ id }) => id === repositoryId)?.alias;
+  const slug = branch?.slug ?? devBranchSlug(form.branchName.trim());
+  return split ? [alias ?? NO_REPOSITORY_LABEL, slug] : [slug];
+}
+
+/**
+ * 파일명 미리보기(D03): 서버가 실제로 만들 이름(소문자 slug, 확장자 없음 — 트리 · 머리와 같다).
+ * 공통 문서는 `공통/YYYY-MM-DD-<slug>`, 폴더 문서는 `[별칭/]<폴더>/<카테고리>/YYYY-MM-DD-<slug>`.
+ * 같은 이름이 있으면 서버가 `-2`를 붙인다
+ */
+export function newDocPathPreview(
+  tree: DevDocTree,
+  form: NewDevDocForm,
+  now: Date,
+): string {
+  const fileName = devDocBaseFileName(devDocDate(now), form.title);
+  const segments = isCommonLocation(form)
+    ? [COMMON_DEV_DOC_FOLDER, fileName]
+    : [
+        ...branchPathOf(tree, form),
+        DEV_DOC_CATEGORY_LABEL[form.category],
+        fileName,
+      ];
+  return segments.join(PATH_SEPARATOR);
+}
+
+export type NewDocRequest =
+  | { common: true; input: CreateCommonDevDocInput }
+  | { common: false; input: CreateDevDocInput };
+
+/** 새 폴더 요청의 레포: 2개 이상이면 고른 레포가 있어야 하고, 1개 이하면 서버가 정한다(D-7) */
 function newBranchRepository(
   tree: DevDocTree,
   form: NewDevDocForm,
-): Pick<CreateDevDocInput, 'repositoryId'> {
+): Pick<CreateDevDocInput, 'repositoryId'> | null {
   if (!showsRepositorySplit(tree.repositories.length)) {
     return {};
   }
-  return {
-    repositoryId:
-      form.repositoryId === NO_REPOSITORY ? null : form.repositoryId,
-  };
+  return tree.repositories.some(({ id }) => id === form.repositoryId)
+    ? { repositoryId: form.repositoryId }
+    : null;
 }
 
-/** 보낼 본문. 빈 제목 · 잘못된 브랜치 이름이면 null */
-export function newDevDocBody(
+/** 보낼 요청. 빈 제목 · 잘못된 브랜치 이름 · 고르지 않은 레포면 null */
+export function newDocRequest(
   tree: DevDocTree,
   form: NewDevDocForm,
-): CreateDevDocInput | null {
+): NewDocRequest | null {
   const title = DevDocTitle.safeParse(form.title);
   if (!title.success) {
     return null;
   }
+  if (isCommonLocation(form)) {
+    return { common: true, input: { title: title.data } };
+  }
   const base = { category: form.category, title: title.data };
-  const branch = branchesFor(tree, form).find(({ id }) => id === form.branchId);
+  const branch = chosenBranch(tree, form);
   if (branch) {
-    return { ...base, branchId: branch.id };
+    return { common: false, input: { ...base, branchId: branch.id } };
   }
   const branchName = DevBranchName.safeParse(form.branchName);
-  if (!branchName.success) {
+  const repository = newBranchRepository(tree, form);
+  if (!branchName.success || repository === null) {
     return null;
   }
   return {
-    ...base,
-    branchName: branchName.data,
-    ...newBranchRepository(tree, form),
+    common: false,
+    input: { ...base, branchName: branchName.data, ...repository },
   };
 }

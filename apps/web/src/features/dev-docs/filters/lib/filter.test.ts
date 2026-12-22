@@ -50,10 +50,23 @@ describe('트리 필터', () => {
   });
 
   it('상태는 맞는 문서만 남기고 빈 폴더는 숨긴다', () => {
-    const filter = { ...DEFAULT_DEV_DOC_FILTER, status: 'done' as const };
+    const filter = { ...DEFAULT_DEV_DOC_FILTER, statuses: ['done' as const] };
     const result = filterDevDocTree(tree(), { filter, meId: ME.userId });
     expect(names(result)).toEqual(['feat/mine']);
     expect(result.branches[0]?.docs.map(({ fileName }) => fileName)).toEqual([
+      'b',
+    ]);
+  });
+
+  it('상태를 여러 개 고르면 그중 하나에 맞는 문서를 남긴다', () => {
+    const filter = {
+      ...DEFAULT_DEV_DOC_FILTER,
+      statuses: ['todo' as const, 'done' as const],
+    };
+    const result = filterDevDocTree(tree(), { filter, meId: ME.userId });
+    expect(names(result)).toEqual(['feat/mine', 'feat/other']);
+    expect(result.branches[0]?.docs.map(({ fileName }) => fileName)).toEqual([
+      'a',
       'b',
     ]);
   });
@@ -69,7 +82,7 @@ describe('트리 필터', () => {
     expect(commonDocVisible(doc, { filter: mine, meId: OTHER.userId })).toBe(
       false,
     );
-    const done = { ...DEFAULT_DEV_DOC_FILTER, status: 'done' as const };
+    const done = { ...DEFAULT_DEV_DOC_FILTER, statuses: ['done' as const] };
     expect(commonDocVisible(doc, { filter: done, meId: null })).toBe(true);
     expect(
       commonDocVisible(

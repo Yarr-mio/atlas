@@ -1,10 +1,7 @@
 import {
   COMMON_DEV_DOC_FOLDER,
   DEV_DOC_CATEGORY_LABEL,
-  type DevDocCategory,
   type DevDocHead,
-  devDocBaseFileName,
-  devDocDate,
 } from '@polaris/schema';
 
 export const NO_REPOSITORY_LABEL = '레포 없음';
@@ -29,30 +26,4 @@ export function devDocPathSegments(
     return location;
   }
   return [head.repository?.alias ?? NO_REPOSITORY_LABEL, ...location];
-}
-
-export interface FileNamePreviewInput {
-  repositoryAlias: string | null;
-  branchSlug: string;
-  category: DevDocCategory;
-  title: string;
-  now: Date;
-}
-
-/** 새 문서 창의 파일명 미리보기. 같은 이름이 있으면 서버가 `-2` · `-3`을 붙인다 */
-export function fileNamePreview({
-  repositoryAlias,
-  branchSlug,
-  category,
-  title,
-  now,
-}: FileNamePreviewInput): string {
-  const segments = [
-    branchSlug,
-    DEV_DOC_CATEGORY_LABEL[category],
-    devDocBaseFileName(devDocDate(now), title),
-  ];
-  return (
-    repositoryAlias === null ? segments : [repositoryAlias, ...segments]
-  ).join(' / ');
 }

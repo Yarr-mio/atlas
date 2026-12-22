@@ -1,9 +1,11 @@
 import {
   DEV_BRANCH_NAME_MAX,
   DevBranchName,
+  devBranchSlug,
   type ProjectRepository,
   showsRepositorySplit,
 } from '@polaris/schema';
+import { FolderGit2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useCreateDevBranch } from '@/features/dev-docs/hooks/use-dev-docs';
 import { errorMessage } from '@/shared/api-client';
@@ -11,6 +13,8 @@ import { Button, Dialog, Input, Select } from '@/ui';
 
 const FORM_ID = 'create-dev-branch';
 const CREATE_FAILED = '브랜치 폴더를 만들지 못했습니다.';
+const PICK_REPOSITORY = '레포를 고르세요';
+const PREVIEW_SEPARATOR = ' / ';
 
 export interface CreateBranchDialogProps {
   ws: string;
@@ -20,7 +24,7 @@ export interface CreateBranchDialogProps {
   onClose: () => void;
 }
 
-/** 레포 줄: 2개 이상이면 고르기(필수), 1개면 그 레포로 정해짐, 0개면 없음(D-7) */
+/** 레포 줄: 2개 이상이면 미리 고르지 않고 직접 고르기(필수, 결정 6), 1개면 그 레포로 정해짐, 0개면 없음(D-7) */
 function RepositoryField({
   repositories,
   value,
@@ -35,6 +39,7 @@ function RepositoryField({
     return (
       <Select
         label="레포"
+        placeholder={PICK_REPOSITORY}
         value={value}
         options={repositories.map(({ id, alias, fullName }) => ({
           value: id,
@@ -52,6 +57,29 @@ function RepositoryField({
     );
   }
   return null;
+}
+
+/** D11 폴더 미리보기 `BE / feat-24-saved-api`(별칭은 레포 2개 이상이고 골랐을 때만) */
+function FolderPreview({
+  alias,
+  name,
+}: {
+  alias: string | undefined;
+  name: string;
+}) {
+  const slug = devBranchSlug(name.trim());
+  return (
+    <div className="flex flex-col gap-1 rounded-control bg-surface-muted px-3 py-2.5">
+      <span className="text-caption text-text-tertiary">폴더 미리보기</span>
+      <p
+        aria-label="폴더 미리보기"
+        className="flex items-center gap-1.5 font-mono text-body-sm break-all text-text [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-icon"
+      >
+        <FolderGit2 aria-hidden />
+        {(alias ? [alias, slug] : [slug]).join(PREVIEW_SEPARATOR)}
+      </p>
+    </div>
+  );
 }
 
 interface BranchFormProps {
@@ -85,11 +113,19 @@ function BranchForm({
         onChange={onPick}
       />
       <Input
-        label="브랜치 이름"
+        label="브랜치 이름 (git 브랜치와 같게)"
         placeholder="feat/21-chat-api"
         value={name}
         maxLength={DEV_BRANCH_NAME_MAX}
         onChange={(event) => onName(event.currentTarget.value)}
+      />
+      <FolderPreview
+        alias={
+          showsRepositorySplit(repositories.length)
+            ? repositories.find(({ id }) => id === repositoryId)?.alias
+            : undefined
+        }
+        name={name}
       />
       {message && (
         <p role="alert" className="text-body-sm text-text-danger">
@@ -119,6 +155,19 @@ function CreateFooter({
   );
 }
 
+/** 보낼 레포: 2개 이상이면 고른 레포(아직 안 골랐으면 null), 1개 이하면 서버가 정한다(D-7) */
+function repositoryInput(
+  repositories: readonly ProjectRepository[],
+  picked: string,
+): { repositoryId?: string } | null {
+  if (!showsRepositorySplit(repositories.length)) {
+    return {};
+  }
+  return repositories.some(({ id }) => id === picked)
+    ? { repositoryId: picked }
+    : null;
+}
+
 /** D11 새 브랜치 폴더. 만든 사람이 기본 담당이다 */
 export function CreateBranchDialog({
   ws,
@@ -132,22 +181,19 @@ export function CreateBranchDialog({
   const [message, setMessage] = useState<string>();
   const create = useCreateDevBranch(ws, projectKey);
   const parsed = DevBranchName.safeParse(name);
-  const repositoryId = repositories.some(({ id }) => id === picked)
-    ? picked
-    : (repositories[0]?.id ?? '');
+  const repository = repositoryInput(repositories, picked);
+  const ready = parsed.success && repository !== null;
   const close = () => {
     setName('');
+    setPicked('');
     setMessage(undefined);
     onClose();
   };
   const submit = () => {
-    if (!parsed.success || create.isPending) {
+    if (!parsed.success || repository === null || create.isPending) {
       return;
     }
     setMessage(undefined);
-    const repository = showsRepositorySplit(repositories.length)
-      ? { repositoryId }
-      : {};
     create.mutate(
       { name: parsed.data, ...repository },
       {
@@ -162,15 +208,12 @@ export function CreateBranchDialog({
       onClose={close}
       title="새 브랜치 폴더"
       footer={
-        <CreateFooter
-          onCancel={close}
-          disabled={!parsed.success || create.isPending}
-        />
+        <CreateFooter onCancel={close} disabled={!ready || create.isPending} />
       }
     >
       <BranchForm
         repositories={repositories}
-        repositoryId={repositoryId}
+        repositoryId={picked}
         name={name}
         message={message}
         onPick={setPicked}

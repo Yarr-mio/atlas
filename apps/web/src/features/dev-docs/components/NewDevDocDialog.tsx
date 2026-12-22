@@ -1,105 +1,93 @@
 import {
   DEV_BRANCH_NAME_MAX,
-  DEV_DOC_CATEGORIES,
-  DEV_DOC_CATEGORY_LABEL,
   DEV_DOC_TITLE_MAX,
-  type DevDocCategory,
+  type DevDocHead,
   type DevDocTree,
   showsRepositorySplit,
 } from '@polaris/schema';
+import { FileText } from 'lucide-react';
 import { type FormEvent, type KeyboardEvent, useState } from 'react';
+import { useCreateCommonDoc } from '@/features/dev-docs/common';
+import { CategoryTabs } from '@/features/dev-docs/components/CategoryTabs';
 import {
   useCreateDevDoc,
   useDevDocTree,
 } from '@/features/dev-docs/hooks/use-dev-docs';
 import {
-  branchesFor,
   initialNewDevDocForm,
+  isCommonLocation,
+  isNewBranchLocation,
+  locationOptions,
   type NewDevDocForm,
-  newDevDocBody,
-  NO_REPOSITORY,
-  previewLocation,
-  withRepository,
+  type NewDocRequest,
+  newDocPathPreview,
+  newDocRequest,
 } from '@/features/dev-docs/lib/new-doc-form';
-import {
-  fileNamePreview,
-  NO_REPOSITORY_LABEL,
-} from '@/features/dev-docs/lib/path';
 import { errorMessage } from '@/shared/api-client';
-import { Button, Dialog, Input, Select, type SelectOption } from '@/ui';
+import { Button, Dialog, Input, Select } from '@/ui';
 
 const FORM_ID = 'create-dev-doc';
 const ENTER = 'Enter';
 const CREATE_FAILED = '문서를 만들지 못했습니다.';
-
-const CATEGORY_OPTIONS: SelectOption<DevDocCategory>[] = DEV_DOC_CATEGORIES.map(
-  (category) => ({ value: category, label: DEV_DOC_CATEGORY_LABEL[category] }),
-);
+const PICK_REPOSITORY = '레포를 고르세요';
 
 export interface NewDevDocDialogProps {
   ws: string;
   projectKey: string;
   open: boolean;
+  /** 공통 문서 머리의 `＋`로 열면 위치가 공통 문서로 정해져 있다 */
+  common?: boolean;
   onClose: () => void;
   onCreated: (devDocId: string) => void;
 }
 
-function repositoryOptions(tree: DevDocTree): SelectOption<string>[] {
-  return [
-    ...tree.repositories.map(({ id, alias, fullName }) => ({
-      value: id,
-      label: `${alias} · ${fullName}`,
-    })),
-    { value: NO_REPOSITORY, label: NO_REPOSITORY_LABEL },
-  ];
-}
-
-function LocationFields({
-  tree,
-  form,
-  onChange,
-}: {
+interface FieldsProps {
   tree: DevDocTree;
   form: NewDevDocForm;
   onChange: (next: NewDevDocForm) => void;
-}) {
-  const branches = branchesFor(tree, form);
+}
+
+/** 위치가 "새 브랜치 폴더"일 때: 레포(2개 이상이면 직접 고름, 결정 6) · 브랜치 이름 */
+function NewBranchFields({ tree, form, onChange }: FieldsProps) {
   return (
     <>
       {showsRepositorySplit(tree.repositories.length) && (
         <Select
           label="레포"
+          placeholder={PICK_REPOSITORY}
           value={form.repositoryId}
-          options={repositoryOptions(tree)}
-          onChange={(id) => onChange(withRepository(tree, form, id))}
+          options={tree.repositories.map(({ id, alias, fullName }) => ({
+            value: id,
+            label: `${alias} · ${fullName}`,
+          }))}
+          onChange={(repositoryId) => onChange({ ...form, repositoryId })}
         />
       )}
-      {branches.length > 0 ? (
-        <Select
-          label="브랜치 폴더"
-          value={form.branchId}
-          options={branches.map(({ id, name }) => ({ value: id, label: name }))}
-          onChange={(branchId) => onChange({ ...form, branchId })}
-        />
-      ) : (
-        <Input
-          label="브랜치 이름"
-          help="이 이름으로 브랜치 폴더를 새로 만듭니다."
-          placeholder="feat/21-chat-api"
-          value={form.branchName}
-          maxLength={DEV_BRANCH_NAME_MAX}
-          onChange={(event) =>
-            onChange({ ...form, branchName: event.currentTarget.value })
-          }
-        />
-      )}
-      <Select
-        label="카테고리"
-        value={form.category}
-        options={CATEGORY_OPTIONS}
-        onChange={(category) => onChange({ ...form, category })}
+      <Input
+        label="브랜치 이름 (git 브랜치와 같게)"
+        placeholder="feat/21-chat-api"
+        value={form.branchName}
+        maxLength={DEV_BRANCH_NAME_MAX}
+        onChange={(event) =>
+          onChange({ ...form, branchName: event.currentTarget.value })
+        }
       />
     </>
+  );
+}
+
+function PathPreview({ tree, form }: Omit<FieldsProps, 'onChange'>) {
+  return (
+    <div className="flex flex-col gap-1 rounded-control bg-surface-muted px-3 py-2.5">
+      <span className="text-caption text-text-tertiary">파일명 미리보기</span>
+      <p
+        aria-label="파일명 미리보기"
+        className="flex items-center gap-1.5 font-mono text-body-sm break-all text-text [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-icon"
+      >
+        <FileText aria-hidden />
+        {newDocPathPreview(tree, form, new Date())}
+      </p>
+    </div>
   );
 }
 
@@ -129,13 +117,8 @@ function NewDevDocFields({
   message,
   onChange,
   onSubmit,
-}: {
-  tree: DevDocTree;
-  form: NewDevDocForm;
-  message: string | undefined;
-  onChange: (next: NewDevDocForm) => void;
-  onSubmit: () => void;
-}) {
+}: FieldsProps & { message: string | undefined; onSubmit: () => void }) {
+  const common = isCommonLocation(form);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     onSubmit();
@@ -147,7 +130,21 @@ function NewDevDocFields({
       onKeyDown={blockComposingEnter}
       className="flex flex-col gap-3"
     >
-      <LocationFields tree={tree} form={form} onChange={onChange} />
+      <Select
+        label="위치 (공통 문서 또는 브랜치 폴더)"
+        value={form.location}
+        options={locationOptions(tree)}
+        onChange={(location) => onChange({ ...form, location })}
+      />
+      {isNewBranchLocation(form) && (
+        <NewBranchFields tree={tree} form={form} onChange={onChange} />
+      )}
+      {!common && (
+        <CategoryTabs
+          value={form.category}
+          onChange={(category) => onChange({ ...form, category })}
+        />
+      )}
       <Input
         label="제목"
         value={form.title}
@@ -156,18 +153,8 @@ function NewDevDocFields({
           onChange({ ...form, title: event.currentTarget.value })
         }
       />
-      <p
-        aria-label="파일명 미리보기"
-        className="text-caption text-text-tertiary"
-      >
-        {fileNamePreview({
-          ...previewLocation(tree, form),
-          category: form.category,
-          title: form.title,
-          now: new Date(),
-        })}
-      </p>
-      <PlanningLinkSlot />
+      <PathPreview tree={tree} form={form} />
+      {!common && <PlanningLinkSlot />}
       {message && (
         <p role="alert" className="text-body-sm text-text-danger">
           {message}
@@ -177,30 +164,47 @@ function NewDevDocFields({
   );
 }
 
-/** D03 새 문서: 위치 · 제목 → 파일명 미리보기 → 만들기. 경로는 서버가 정한다(D-2) */
+/** 공통 자유 문서 · 폴더 문서 만들기를 한 요청으로 */
+function useCreateNewDoc(ws: string, projectKey: string) {
+  const createDoc = useCreateDevDoc(ws, projectKey);
+  const createCommon = useCreateCommonDoc(ws, projectKey);
+  return {
+    pending: createDoc.isPending || createCommon.isPending,
+    create: (request: NewDocRequest): Promise<DevDocHead> =>
+      request.common
+        ? createCommon.mutateAsync(request.input)
+        : createDoc.mutateAsync(request.input),
+  };
+}
+
+/**
+ * D03 새 문서: 위치 한 칸(공통 문서 · 브랜치 폴더 · 새 브랜치 폴더) → 카테고리(폴더 문서만) · 제목 →
+ * 파일명 미리보기 → 만들기. 경로는 서버가 정한다(D-2)
+ */
 export function NewDevDocDialog({
   ws,
   projectKey,
   open,
+  common = false,
   onClose,
   onCreated,
 }: NewDevDocDialogProps) {
   const { data: tree } = useDevDocTree(ws, projectKey);
-  const create = useCreateDevDoc(ws, projectKey);
+  const { create, pending } = useCreateNewDoc(ws, projectKey);
   const [message, setMessage] = useState<string>();
   const [draft, setDraft] = useState<NewDevDocForm>();
-  const form = draft ?? (tree && initialNewDevDocForm(tree));
-  const body = tree && form ? newDevDocBody(tree, form) : null;
+  const form = draft ?? (tree && initialNewDevDocForm(tree, common));
+  const request = tree && form ? newDocRequest(tree, form) : null;
 
   const submit = () => {
-    if (!body || create.isPending) {
+    if (!request || pending) {
       return;
     }
     setMessage(undefined);
-    create.mutate(body, {
-      onSuccess: (head) => onCreated(head.id),
-      onError: (cause) => setMessage(errorMessage(cause, CREATE_FAILED)),
-    });
+    create(request).then(
+      (head) => onCreated(head.id),
+      (cause: unknown) => setMessage(errorMessage(cause, CREATE_FAILED)),
+    );
   };
 
   return (
@@ -213,11 +217,7 @@ export function NewDevDocDialog({
           <Button variant="secondary" onClick={onClose}>
             취소
           </Button>
-          <Button
-            type="submit"
-            form={FORM_ID}
-            disabled={!body || create.isPending}
-          >
+          <Button type="submit" form={FORM_ID} disabled={!request || pending}>
             만들기
           </Button>
         </>
