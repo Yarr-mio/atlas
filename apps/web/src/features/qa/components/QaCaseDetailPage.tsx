@@ -10,16 +10,17 @@ import {
   type QaDetailTab,
 } from '@/features/qa/lib/detail-search';
 import {
-  assigneeLabel,
+  assigneeNames,
+  buildLabel,
   dueOnLabel,
-  QA_SCALE_LABEL,
+  QA_EMPTY_LABEL,
   QA_STATUS_LABEL,
   QA_STATUS_TONE,
 } from '@/features/qa/lib/labels';
 import { useProject } from '@/features/project';
 import { UnviewableDocument } from '@/features/unviewable-document';
 import { ApiError, errorMessage, HttpStatus } from '@/shared/api-client';
-import { Avatar, Badge, cx, Skeleton } from '@/ui';
+import { Badge, cx, Skeleton } from '@/ui';
 import { FOCUS_RING } from '@/ui/focus';
 
 const NOT_FOUND = 'QA 건을 찾을 수 없습니다';
@@ -70,37 +71,25 @@ function Notice({ children }: { children: string }) {
   );
 }
 
-function metaParts(item: QaCase): string[] {
-  const parts = [
-    `규모 ${QA_SCALE_LABEL[item.scale]}`,
-    item.assignees.length > 0 ? `담당 ${assigneeLabel(item.assignees)}` : '',
-    item.dueOn === null ? '' : `마감 ${dueOnLabel(item.dueOn)}`,
-    item.refs.length > 0 ? `브랜치 ${item.refs.join(', ')}` : '',
-    item.build === null || item.build === '' ? '' : `빌드 ${item.build}`,
-  ];
-  return parts.filter((part) => part !== '');
+function metaLine(item: QaCase): string {
+  return [
+    `대상 ${QA_EMPTY_LABEL}`,
+    `담당 ${assigneeNames(item.assignees)}`,
+    `지정 ${item.createdBy.name}`,
+    `빌드 ${buildLabel(item.build)}`,
+    `마감 ${dueOnLabel(item.dueOn)}`,
+  ].join(META_SEP);
 }
 
 function DetailHeader({ item }: { item: QaCase }) {
-  const meta = metaParts(item);
   return (
-    <header className="flex flex-col gap-3 border-b border-border-subtle bg-surface px-8 py-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="min-w-0 text-h1 font-semibold text-text">
-          {item.key} {item.name}
-        </h1>
-        <Badge tone={QA_STATUS_TONE[item.status]} dot>
-          {QA_STATUS_LABEL[item.status]}
-        </Badge>
-      </div>
-      {meta.length > 0 && (
-        <p className="flex flex-wrap items-center gap-2 text-caption text-text-secondary">
-          {item.assignees[0] && (
-            <Avatar aria-hidden name={item.assignees[0].name} size={20} />
-          )}
-          {meta.join(META_SEP)}
-        </p>
-      )}
+    <header className="flex flex-wrap items-center gap-3 border-b border-border-subtle bg-surface px-8 py-5">
+      <h1 className="min-w-0 text-h1 font-semibold text-text">
+        {item.key} {item.name}
+      </h1>
+      <Badge tone={QA_STATUS_TONE[item.status]} dot>
+        {QA_STATUS_LABEL[item.status]}
+      </Badge>
     </header>
   );
 }
@@ -143,6 +132,14 @@ function DetailTabs({
   );
 }
 
+function DetailMeta({ item }: { item: QaCase }) {
+  return (
+    <p className="px-8 pt-5 text-caption text-text-secondary">
+      {metaLine(item)}
+    </p>
+  );
+}
+
 function DetailBody({
   item,
   tab,
@@ -170,6 +167,7 @@ function DetailBody({
       <div className="flex min-h-full flex-col bg-surface-subtle">
         <DetailHeader item={item} />
         <DetailTabs current={tab} onChange={onTabChange} />
+        <DetailMeta item={item} />
         <section
           role="tabpanel"
           aria-label={QA_DETAIL_TAB_LABEL[tab]}

@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { ClipboardCheck, Plus } from 'lucide-react';
+import { AlertTriangle, ClipboardCheck, Plus } from 'lucide-react';
 import { useCanCreateQa } from '@/features/qa/hooks/use-can-create-qa';
 import { QA_LIST_NEW } from '@/features/qa/lib/search';
 import { cx } from '@/ui';
@@ -13,7 +13,7 @@ export interface QaSidebarProps {
   projectKey: string;
 }
 
-/** 사이드바 QA 영역: QA 건 목록과 새 QA 건 */
+/** 사이드바 QA 영역이며 QA 건, 버그 리포트, 새 QA 건 */
 export function QaSidebar({ ws, projectKey }: QaSidebarProps) {
   const canCreate = useCanCreateQa(ws);
   return (
@@ -25,6 +25,14 @@ export function QaSidebar({ ws, projectKey }: QaSidebarProps) {
       >
         <ClipboardCheck aria-hidden />
         <span className="min-w-0 flex-1 truncate">QA 건</span>
+      </Link>
+      <Link
+        to="/w/$ws/p/$projectKey/qa/bugs"
+        params={{ ws, projectKey }}
+        className={cx(NAV_ITEM_CLASS, FOCUS_RING)}
+      >
+        <AlertTriangle aria-hidden />
+        <span className="min-w-0 flex-1 truncate">버그 리포트</span>
       </Link>
       {canCreate && (
         <Link

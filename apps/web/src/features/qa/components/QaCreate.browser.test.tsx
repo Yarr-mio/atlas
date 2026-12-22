@@ -44,6 +44,10 @@ describe('L02 새 QA 건', () => {
     stubCreate();
     const { screen } = await openPage();
     await openDialog(screen);
+    await expect.element(screen.getByLabelText('테스트 대상')).toBeVisible();
+    await expect
+      .element(screen.getByLabelText('개발 문서 · 브랜치'))
+      .toBeVisible();
     await expect
       .element(screen.getByRole('button', { name: '만들기' }))
       .toBeDisabled();
@@ -77,7 +81,7 @@ describe('L02 새 QA 건', () => {
     const { screen } = await openPage();
     await openDialog(screen);
     await screen.getByLabelText('이름').fill('로그인 흐름');
-    await screen.getByLabelText('브랜치').fill('  feat/login  ');
+    await screen.getByLabelText('개발 문서 · 브랜치').fill('  feat/login  ');
     await pickHaneul(screen);
     await screen.getByRole('button', { name: '만들기' }).click();
     await expect

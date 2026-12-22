@@ -180,11 +180,13 @@ describe('QA 건 상세', () => {
       )
       .toBeVisible();
     await expect.element(screen.getByText('1차 테스트')).toBeVisible();
-    await expect.element(screen.getByText(/규모 전체/)).toBeVisible();
+    await expect.element(screen.getByText(/대상 —/)).toBeVisible();
     await expect.element(screen.getByText(/담당 하늘/)).toBeVisible();
-    await expect.element(screen.getByText(/마감/)).not.toBeInTheDocument();
+    await expect.element(screen.getByText(/지정 하늘/)).toBeVisible();
+    await expect.element(screen.getByText(/빌드 —/)).toBeVisible();
+    await expect.element(screen.getByText(/마감 —/)).toBeVisible();
+    await expect.element(screen.getByText(/규모/)).not.toBeInTheDocument();
     await expect.element(screen.getByText(/브랜치/)).not.toBeInTheDocument();
-    await expect.element(screen.getByText(/빌드/)).not.toBeInTheDocument();
     await expect
       .element(screen.getByRole('navigation', { name: '경로' }))
       .toHaveTextContent('/QA/QA-3');
@@ -199,13 +201,26 @@ describe('QA 건 상세', () => {
       .element(screen.getByRole('button', { name: 'TC 생성' }))
       .toBeVisible();
 
-    await screen.getByRole('tab', { name: '파일' }).click();
-    expect(router.state.location.search).toEqual({ tab: 'files' });
+    await expect
+      .element(screen.getByRole('tab', { name: '시나리오' }))
+      .not.toBeInTheDocument();
     await expect
       .element(screen.getByRole('tab', { name: '파일' }))
+      .not.toBeInTheDocument();
+
+    await screen.getByRole('tab', { name: '버그 리포트' }).click();
+    expect(router.state.location.search).toEqual({ tab: 'bugs' });
+    await expect
+      .element(screen.getByRole('tab', { name: '버그 리포트' }))
       .toHaveAttribute('aria-selected', 'true');
     await expect
-      .element(screen.getByRole('tabpanel', { name: '파일' }))
+      .element(screen.getByRole('tabpanel', { name: '버그 리포트' }))
+      .toHaveTextContent('준비 중');
+
+    await screen.getByRole('tab', { name: '진행 · 확인' }).click();
+    expect(router.state.location.search).toEqual({ tab: 'progress' });
+    await expect
+      .element(screen.getByRole('tabpanel', { name: '진행 · 확인' }))
       .toHaveTextContent('준비 중');
 
     await screen.getByRole('tab', { name: '테스트 케이스' }).click();
@@ -298,17 +313,5 @@ describe('QA 건 상세', () => {
     await expect
       .element(failed.screen.getByRole('alert'))
       .toHaveTextContent('상세를 읽지 못했습니다.');
-  });
-
-  it('버그 리포트 주소는 보류 화면을 유지한다', async () => {
-    const bugs = await renderAt(`${PROJECT_PATH}/qa/bugs`);
-    await expect
-      .element(bugs.screen.getByRole('heading', { name: '보류된 페이지' }))
-      .toBeVisible();
-    await bugs.screen.unmount();
-    const report = await renderAt(`${PROJECT_PATH}/qa/bugs/BUG-12`);
-    await expect
-      .element(report.screen.getByRole('heading', { name: '보류된 페이지' }))
-      .toBeVisible();
   });
 });

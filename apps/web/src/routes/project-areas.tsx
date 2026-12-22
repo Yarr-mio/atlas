@@ -39,6 +39,7 @@ import {
   QaCaseDetailPage,
   QaCaseKeyInvalid,
   QaListPage,
+  QaPendingPage,
 } from '@/features/qa';
 import { useRememberRecentDocument } from '@/features/search';
 import { TrashPage } from '@/features/trash';
@@ -197,26 +198,21 @@ function QaListRoute() {
   const { ws, projectKey } = qaIndexRoute.useParams();
   const { new: createOpen } = qaIndexRoute.useSearch();
   const navigate = useNavigate();
+  const go = (search: ReturnType<typeof parseQaListSearch>) => {
+    void navigate({
+      to: '/w/$ws/p/$projectKey/qa',
+      params: { ws, projectKey },
+      search,
+    });
+  };
   return (
     <QaListPage
       ws={ws}
       projectKey={projectKey}
       teamName={useTeamName(ws)}
       createOpen={createOpen === QA_LIST_NEW}
-      onCreateOpen={() => {
-        void navigate({
-          to: '/w/$ws/p/$projectKey/qa',
-          params: { ws, projectKey },
-          search: { new: QA_LIST_NEW },
-        });
-      }}
-      onCreateClose={() => {
-        void navigate({
-          to: '/w/$ws/p/$projectKey/qa',
-          params: { ws, projectKey },
-          search: {},
-        });
-      }}
+      onCreateOpen={() => go({ new: QA_LIST_NEW })}
+      onCreateClose={() => go({})}
     />
   );
 }
@@ -234,9 +230,15 @@ function QaDetailRoute() {
   const { ws, projectKey, qaKey } = qaDetailRoute.useParams();
   const search = qaDetailRoute.useSearch();
   const tab = qaDetailTab(search);
-  const panel = qaDetailPanel(search);
   const navigate = useNavigate();
   const parsed = parseQaCaseKey(qaKey);
+  const go = (next: ReturnType<typeof qaDetailSearch>) => {
+    void navigate({
+      to: '/w/$ws/p/$projectKey/qa/$qaKey',
+      params: { ws, projectKey, qaKey },
+      search: next,
+    });
+  };
   if (parsed.kind === QA_CASE_KEY_KIND.other) {
     return <OnHoldNotice />;
   }
@@ -249,21 +251,9 @@ function QaDetailRoute() {
       projectKey={projectKey}
       seq={parsed.seq}
       tab={tab}
-      panel={panel}
-      onTabChange={(next) => {
-        void navigate({
-          to: '/w/$ws/p/$projectKey/qa/$qaKey',
-          params: { ws, projectKey, qaKey },
-          search: qaDetailSearch({ tab: next }),
-        });
-      }}
-      onPanelChange={(next) => {
-        void navigate({
-          to: '/w/$ws/p/$projectKey/qa/$qaKey',
-          params: { ws, projectKey, qaKey },
-          search: qaDetailSearch({ tab, panel: next }),
-        });
-      }}
+      panel={qaDetailPanel(search)}
+      onTabChange={(next) => go(qaDetailSearch({ tab: next }))}
+      onPanelChange={(next) => go(qaDetailSearch({ tab, panel: next }))}
     />
   );
 }
@@ -276,7 +266,31 @@ export const qaDetailRoute = createRoute({
   component: QaDetailRoute,
 });
 
-/** 버그 리포트 등 아직 없는 QA 하위 화면 */
+function QaBugsRoute() {
+  return <QaPendingPage title="버그 리포트" />;
+}
+
+/** L06 버그 리포트 목록 자리 */
+export const qaBugsRoute = createRoute({
+  getParentRoute: () => qaRoute,
+  path: 'bugs',
+  staticData: { crumb: '버그 리포트' },
+  component: QaBugsRoute,
+});
+
+function QaBugDetailRoute() {
+  const { bugKey } = qaBugDetailRoute.useParams();
+  return <QaPendingPage title={bugKey} crumbs={['버그 리포트', bugKey]} />;
+}
+
+/** L07 버그 리포트 상세 자리 */
+export const qaBugDetailRoute = createRoute({
+  getParentRoute: () => qaRoute,
+  path: 'bugs/$bugKey',
+  component: QaBugDetailRoute,
+});
+
+/** 아직 없는 QA 하위 화면 */
 export const qaHoldRoute = createRoute({
   getParentRoute: () => qaRoute,
   path: '$',

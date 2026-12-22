@@ -1,16 +1,8 @@
-export const QA_DETAIL_TABS = [
-  'cases',
-  'scenarios',
-  'files',
-  'bugs',
-  'progress',
-] as const;
+export const QA_DETAIL_TABS = ['cases', 'bugs', 'progress'] as const;
 export type QaDetailTab = (typeof QA_DETAIL_TABS)[number];
 
 export const QA_DETAIL_TAB_LABEL: Record<QaDetailTab, string> = {
   cases: '테스트 케이스',
-  scenarios: '시나리오',
-  files: '파일',
   bugs: '버그 리포트',
   progress: '진행 · 확인',
 };

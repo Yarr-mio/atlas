@@ -56,6 +56,13 @@ describe('QA 목록 주소', () => {
 
   it('사이드바 새 QA 건과 ?new=1은 만들기 모달을 연다', async () => {
     const { screen, router } = await renderAt(`${PROJECT_PATH}/qa`);
+    await expect
+      .element(
+        screen
+          .getByRole('navigation', { name: '영역 목록' })
+          .getByRole('link', { name: '버그 리포트' }),
+      )
+      .toBeVisible();
     await screen
       .getByRole('navigation', { name: '영역 목록' })
       .getByRole('link', { name: '새 QA 건' })
