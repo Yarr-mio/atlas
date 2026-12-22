@@ -1,7 +1,6 @@
 import {
   commonDevDocPath,
   DEV_DOC_CATEGORIES,
-  DevDocFreeProperties,
   FIXED_DEV_DOC_KINDS,
   isFixedDevDocKind,
   type DevBranch,
@@ -16,6 +15,7 @@ import {
   devDocPath,
   repositoryFullName,
 } from '@polaris/schema';
+import { readFreeProperties } from '@/modules/dev-doc/dev-doc-free-properties.ts';
 
 const ISO_DATE_LENGTH = 10;
 
@@ -141,7 +141,7 @@ export function toTreeDocs(rows: readonly TreeDocRow[]): DevDocTreeDoc[] {
               title: row.title,
               fileName: row.fileName,
               category: row.category,
-              status: DevDocFreeProperties.parse(row.properties ?? {}).status,
+              status: readFreeProperties(row.id, row.properties).status,
               hasHuman: documentOf(row.documents, 'human') !== null,
               hasAgent: documentOf(row.documents, 'agent') !== null,
             },
@@ -184,7 +184,7 @@ function toCommonDoc(row: CommonDocRow): DevDocCommonDoc {
     assigneeIds: row.assignees.map(({ userId }) => userId),
     status: isFixedDevDocKind(row.kind)
       ? null
-      : DevDocFreeProperties.parse(row.properties ?? {}).status,
+      : readFreeProperties(row.id, row.properties).status,
   };
 }
 
