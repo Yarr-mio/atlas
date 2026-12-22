@@ -8,11 +8,16 @@ import {
   type IssueFilterQuery,
   type IssueList,
   type IssueListQuery,
-  IssueSort,
   IssueStatus,
   type ProjectParam,
 } from '@polaris/schema';
 import type { Prisma } from '@/infra/prisma/index.ts';
+import {
+  afterIssueCursor,
+  encodeIssueCursor,
+  ISSUE_ORDER,
+} from '@/modules/issue/issue-cursor.ts';
+import { withLastUpdates } from '@/modules/issue/issue-read.ts';
 import { IssueScope } from '@/modules/issue/issue-scope.ts';
 import {
   ISSUE_SUMMARY_INCLUDE,
@@ -23,22 +28,6 @@ const CLOSED: IssueStatus[] = [
   IssueStatus.enum.done,
   IssueStatus.enum.canceled,
 ];
-const DECIMAL = 10;
-
-const ORDER: Readonly<
-  Record<IssueSort, Prisma.IssueOrderByWithRelationInput[]>
-> = {
-  updated: [{ updatedAt: 'desc' }, { number: 'desc' }],
-  created: [{ createdAt: 'desc' }, { number: 'desc' }],
-  priority: [{ priority: 'asc' }, { number: 'desc' }],
-  number: [{ number: 'desc' }],
-};
-
-/** 커서는 서버만 읽는 건너뛸 개수(R-3) */
-function offsetOf(cursor: string | undefined): number {
-  const offset = cursor === undefined ? 0 : Number.parseInt(cursor, DECIMAL);
-  return Number.isSafeInteger(offset) && offset > 0 ? offset : 0;
-}
 
 function since(ms: number, now: Date): Date {
   return new Date(now.getTime() - ms);
@@ -142,19 +131,27 @@ export class IssueQueryService {
   ): Promise<IssueList> {
     const { project, tenant } = await this.scope.resolve(userId, params);
     const now = new Date();
-    const offset = offsetOf(query.cursor);
     const rows = await tenant.issue.findMany({
-      where: listWhere(query, { userId, projectId: project.id, now }),
+      where: {
+        AND: [
+          listWhere(query, { userId, projectId: project.id, now }),
+          query.cursor === undefined
+            ? {}
+            : afterIssueCursor(query.sort, query.cursor),
+        ],
+      },
       include: ISSUE_SUMMARY_INCLUDE,
-      orderBy: ORDER[query.sort],
-      skip: offset,
+      orderBy: ISSUE_ORDER[query.sort],
       take: query.limit + 1,
     });
-    const page = rows.slice(0, query.limit);
+    const page = await withLastUpdates(tenant, rows.slice(0, query.limit));
+    const last = page.at(-1);
     return {
       items: page.map((row) => toIssueSummary(row, now)),
       nextCursor:
-        rows.length > query.limit ? String(offset + query.limit) : null,
+        rows.length > query.limit && last
+          ? encodeIssueCursor(query.sort, last)
+          : null,
     };
   }
 
@@ -180,7 +177,9 @@ export class IssueQueryService {
       include: ISSUE_SUMMARY_INCLUDE,
       orderBy: [{ rank: 'asc' }, { number: 'asc' }],
     });
-    const summaries = rows.map((row) => toIssueSummary(row, now));
+    const summaries = (await withLastUpdates(tenant, rows)).map((row) =>
+      toIssueSummary(row, now),
+    );
     return {
       columns: IssueStatus.options.map((status) => ({
         status,

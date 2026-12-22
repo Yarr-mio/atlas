@@ -125,7 +125,7 @@ function move(store: FakeIssues, number: number, input: MoveIssueInput) {
   if (!issue) {
     return { status: CONFLICT, body: { code: 'issue.version_conflict' } };
   }
-  const moved = { ...issue, status: input.status, version: issue.version + 1 };
+  const moved = { ...issue, status: input.status };
   const rest = store.issues.filter((item) => item.id !== issue.id);
   const before = rest.findIndex(({ number: n }) => n === input.beforeNumber);
   const after = rest.findIndex(({ number: n }) => n === input.afterNumber);
