@@ -1,3 +1,4 @@
+import { selectedCompletion } from '@codemirror/autocomplete';
 import { describe, expect, it, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import type { WikilinkSource } from '@/editors/markdown/wikilinks';
@@ -36,6 +37,14 @@ async function typeAtEnd(client: Client, keys: string) {
   await userEvent.keyboard(keys);
 }
 
+/** 마지막 글자까지 반영한 후보가 떠 Enter를 받을 수 있을 때까지 기다린다. 앞 글자의 후보가 남아 있는 동안은 Enter가 줄바꿈이 된다 */
+async function completionReady(client: Client, label: string) {
+  await expect
+    .poll(() => selectedCompletion(client.view().state)?.label)
+    .toBe(label);
+  await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+}
+
 describe('위키링크(D-5 · I02)', () => {
   it('`[[` 자동완성: "문서 연결" 머리 · 경로가 보이고 지금 문서는 없으며, 고르면 [[파일명]] 링크가 된다', async () => {
     const source = fakeSource();
@@ -48,10 +57,9 @@ describe('위키링크(D-5 · I02)', () => {
       [...listbox.element().querySelectorAll('[role="option"]')].map(
         (row) => row.textContent,
       );
-    expect(rows()).toEqual([
-      `${TARGET}${TARGET_PATH}`,
-      '새 문서 "대상" 만들기',
-    ]);
+    await expect
+      .poll(rows)
+      .toEqual([`${TARGET}${TARGET_PATH}`, '새 문서 "대상" 만들기']);
     const option = listbox.getByText(TARGET);
     await option.click();
     await expect.poll(() => a.shown()).toBe(`본문 [[${TARGET}]]`);
@@ -88,7 +96,7 @@ describe('위키링크(D-5 · I02)', () => {
     await expect
       .element(page.getByRole('option', { name: '새 문서 "대상ㄱ" 만들기' }))
       .toBeVisible();
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    await completionReady(a, '대상ㄱ');
     a.view().contentDOM.dispatchEvent(
       new KeyboardEvent('keydown', {
         key: ENTER,
@@ -103,7 +111,7 @@ describe('위키링크(D-5 · I02)', () => {
     await expect.poll(() => a.shown()).toBe('[[대상기');
     expect(source.create).not.toHaveBeenCalled();
 
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    await completionReady(a, '대상기');
     await userEvent.keyboard('{Enter}');
     await expect.poll(() => a.shown()).toContain(']]');
   });
@@ -112,8 +120,10 @@ describe('위키링크(D-5 · I02)', () => {
     const source = fakeSource();
     const { a } = await renderCollabMarkdown('', source);
     await typeAtEnd(a, `${OPEN_LINK}대상`);
-    await expect.element(page.getByRole('listbox')).toBeVisible();
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    await expect
+      .element(page.getByRole('option', { name: '새 문서 "대상" 만들기' }))
+      .toBeVisible();
+    await completionReady(a, TARGET);
 
     const content = a.view().contentDOM;
     content.dispatchEvent(
