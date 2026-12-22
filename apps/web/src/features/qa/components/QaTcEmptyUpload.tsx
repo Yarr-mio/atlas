@@ -50,23 +50,22 @@ export function QaTcEmptyUpload(props: QaTcEmptyUploadProps) {
           빈 표를 만들어 테스트 케이스를 작성하세요
         </p>
         {props.editable && (
-          <Button
-            size="sm"
-            className="mt-2"
-            leadingIcon={<Plus aria-hidden />}
-            disabled={props.pending}
-            onClick={props.onCreate}
-          >
-            TC 생성
-          </Button>
-        )}
-        {props.editable && (
-          <QaTcXlsxImport
-            variant="secondary"
-            limitProblem={emptyLimitProblem}
-            pending={props.pending}
-            onApply={upload}
-          />
+          <div className="mt-2 flex items-center gap-2">
+            <Button
+              size="sm"
+              leadingIcon={<Plus aria-hidden />}
+              disabled={props.pending}
+              onClick={props.onCreate}
+            >
+              TC 생성
+            </Button>
+            <QaTcXlsxImport
+              variant="secondary"
+              limitProblem={emptyLimitProblem}
+              pending={props.pending}
+              onApply={upload}
+            />
+          </div>
         )}
         {props.error && (
           <p role="alert" className="text-body-sm text-text-danger">

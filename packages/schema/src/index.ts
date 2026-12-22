@@ -24,6 +24,7 @@ export * from './planning-approver.ts';
 export * from './project.ts';
 export * from './qa.ts';
 export * from './qa-tc.ts';
+export * from './qa-tc-lock.ts';
 export * from './qa-tc-rejected.ts';
 export * from './repository.ts';
 export * from './screen-spec.ts';

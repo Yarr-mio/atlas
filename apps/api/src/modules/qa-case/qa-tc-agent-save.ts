@@ -29,6 +29,7 @@ import {
 import type { QaTcLiveDocuments } from '@/modules/qa-case/qa-tc-live.ts';
 import { replayedVersion } from '@/modules/qa-case/qa-tc-request-actor.ts';
 import { cloneQaTcDoc } from '@/modules/qa-case/qa-tc-state.ts';
+import { agentEnvResultProblem } from '@/modules/qa-case/qa-tc-agent-env.ts';
 import type { QaTcStoreService } from '@/modules/qa-case/qa-tc-store.service.ts';
 
 export interface AgentSaveServices {
@@ -104,6 +105,14 @@ export function prepareAgentUpdate(
       );
     }
     throw error;
+  }
+  const envProblem = agentEnvResultProblem(copy, operations);
+  if (envProblem) {
+    throw new AppError(
+      ErrorCode.RequestInvalid,
+      HttpStatus.BAD_REQUEST,
+      envProblem,
+    );
   }
   const check = checkQaTcDoc(copy);
   if (!check.ok) {

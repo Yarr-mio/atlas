@@ -53,9 +53,25 @@ export interface QaTcResultSelectProps {
   onChange: (value: QaTcResult | null) => void;
   onLocate: (location: QaTcLocation | null) => void;
   point?: QaTcPoint;
+  /** 환경 결과 칸의 알 수 없는 원문 */
+  unknownText?: string;
 }
 
-function ResultLabel({ value }: { value: QaTcResult | null }) {
+function ResultLabel({
+  value,
+  unknownText,
+}: {
+  value: QaTcResult | null;
+  unknownText?: string;
+}) {
+  if (unknownText !== undefined) {
+    return (
+      <span className="flex min-w-0 items-center gap-1" title={unknownText}>
+        <span className="truncate text-body-sm text-text">{unknownText}</span>
+        <Badge tone="warning">확인 필요</Badge>
+      </span>
+    );
+  }
   return <Badge tone={resultTone(value)}>{resultLabel(value)}</Badge>;
 }
 
@@ -105,14 +121,16 @@ function ResultControl({
   value,
   readOnly,
   onChange,
+  unknownText,
 }: {
   label: string;
   value: QaTcResult | null;
   readOnly: boolean;
   onChange: (value: QaTcResult | null) => void;
+  unknownText?: string;
 }) {
   if (readOnly) {
-    return <ResultLabel value={value} />;
+    return <ResultLabel value={value} unknownText={unknownText} />;
   }
   return (
     <div className="relative min-w-0 flex-1">
@@ -131,7 +149,7 @@ function ResultControl({
         aria-hidden
         className="pointer-events-none absolute inset-y-0 left-2 flex items-center"
       >
-        <ResultLabel value={value} />
+        <ResultLabel value={value} unknownText={unknownText} />
       </span>
     </div>
   );
@@ -146,6 +164,7 @@ export function QaTcResultSelect({
   onChange,
   onLocate,
   point,
+  unknownText,
 }: QaTcResultSelectProps) {
   const here = peersAt(peers, location);
   const keys = useQaTcCellKeys();
@@ -176,6 +195,7 @@ export function QaTcResultSelect({
         label={label}
         value={value}
         readOnly={readOnly}
+        unknownText={unknownText}
         onChange={(next) => {
           onLocate(location);
           onChange(next);

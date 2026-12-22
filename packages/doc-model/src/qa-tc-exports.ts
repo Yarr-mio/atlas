@@ -7,3 +7,6 @@ export * from './qa-tc-xlsx-import.ts';
 export * from './qa-tc-history.ts';
 export * from './qa-tc-rejected-snapshot.ts';
 export * from './qa-tc-operations.ts';
+export * from './qa-tc-env-commands.ts';
+export * from './qa-tc-numbering.ts';
+export * from './qa-tc-restore.ts';

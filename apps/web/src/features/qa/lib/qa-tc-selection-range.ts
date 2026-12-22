@@ -1,4 +1,7 @@
-import type { QaTcSheet } from '@polaris/schema';
+import {
+  QaTcColumnKind as QaTcStoredColumnKind,
+  type QaTcSheet,
+} from '@polaris/schema';
 
 export interface QaTcPoint {
   row: number;
@@ -14,6 +17,7 @@ export const QaTcColumnKind = {
   name: 'name',
   cell: 'cell',
   result: 'result',
+  envResult: 'env_result',
   note: 'note',
 } as const;
 
@@ -25,14 +29,28 @@ export interface QaTcGridColumn {
   columnId: string | null;
 }
 
+/** 환경별 결과 열이 있고 기존 결과가 모두 비었으면 기존 결과 열 숨김 */
+export function hidesQaTcResult(sheet: QaTcSheet): boolean {
+  return (
+    sheet.columns.some(
+      (column) => column.kind === QaTcStoredColumnKind.envResult,
+    ) && sheet.rows.every((row) => row.result === null)
+  );
+}
+
 export function gridColumns(sheet: QaTcSheet): QaTcGridColumn[] {
   return [
     { kind: QaTcColumnKind.name, columnId: null },
     ...sheet.columns.map((column) => ({
-      kind: QaTcColumnKind.cell,
+      kind:
+        column.kind === QaTcStoredColumnKind.envResult
+          ? QaTcColumnKind.envResult
+          : QaTcColumnKind.cell,
       columnId: column.id,
     })),
-    { kind: QaTcColumnKind.result, columnId: null },
+    ...(hidesQaTcResult(sheet)
+      ? []
+      : [{ kind: QaTcColumnKind.result, columnId: null }]),
     { kind: QaTcColumnKind.note, columnId: null },
   ];
 }

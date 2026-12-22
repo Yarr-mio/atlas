@@ -7,6 +7,7 @@ export const QaTcXlsxColumnKind = {
   result: 'result',
   note: 'note',
   name: 'name',
+  envResult: 'env_result',
 } as const;
 
 export type QaTcXlsxColumnKind =
@@ -28,6 +29,8 @@ const FIXED_TITLE: Record<string, QaTcXlsxColumnKind> = {
   비고: QaTcXlsxColumnKind.note,
   '행 이름': QaTcXlsxColumnKind.name,
   'tc id': QaTcXlsxColumnKind.name,
+  아이디: QaTcXlsxColumnKind.name,
+  id: QaTcXlsxColumnKind.name,
 };
 
 const HEADER_SEARCH_ROWS = 10;
@@ -110,10 +113,10 @@ function fixedKind(title: string): QaTcXlsxColumnKind {
     : QaTcXlsxColumnKind.cell;
 }
 
-const TC_ID_TITLE = 'tc id';
+const ID_TITLES = new Set(['tc id', 'id', '아이디']);
 
 function isTcId(title: string): boolean {
-  return titleKey(title) === TC_ID_TITLE;
+  return ID_TITLES.has(titleKey(title));
 }
 
 /** TC ID 머리글 위의 제목 행을 뺀 표, TC ID가 없으면 원래 표 */
