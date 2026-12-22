@@ -6,7 +6,7 @@ import {
 } from '@polaris/schema';
 import { Plus } from 'lucide-react';
 import { type KeyboardEvent, useState } from 'react';
-import { isComposingKey } from '@/features/qa';
+import { isComposingKey } from '@/shared/composing-key';
 import { Checkbox } from '@/ui/Choice';
 import { Badge, Button, Input, Popover, Select } from '@/ui';
 

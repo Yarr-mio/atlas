@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from 'react';
+import { isComposingKey } from '@/shared/composing-key';
 import { undoActionOf } from '@/shared/undo';
 
 export const QaTcUndoAction = {
@@ -24,8 +25,6 @@ const CODE = {
   redo: 'KeyY',
 } as const;
 
-const IME_KEY_CODE = 229;
-
 type KeyEvent = Pick<
   KeyboardEvent,
   'key' | 'code' | 'keyCode' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'
@@ -33,10 +32,6 @@ type KeyEvent = Pick<
   nativeEvent: Pick<globalThis.KeyboardEvent, 'isComposing'> &
     Parameters<typeof undoActionOf>[0];
 };
-
-export function isComposingKey(event: KeyEvent): boolean {
-  return event.nativeEvent.isComposing || event.keyCode === IME_KEY_CODE;
-}
 
 export function hasModifier(event: KeyEvent): boolean {
   return (event.metaKey || event.ctrlKey) && !event.altKey;

@@ -28,6 +28,5 @@ export type {
   QaDetailSearch,
   QaDetailTab,
 } from '@/features/qa/lib/detail-search';
-export { isComposingKey } from '@/features/qa/lib/qa-tc-shortcuts';
 export { parseQaListSearch, QA_LIST_NEW } from '@/features/qa/lib/search';
 export type { QaListSearch } from '@/features/qa/lib/search';
