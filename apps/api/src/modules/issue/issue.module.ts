@@ -5,6 +5,8 @@ import { IssueMoveService } from '@/modules/issue/issue-move.service.ts';
 import { IssueQueryService } from '@/modules/issue/issue-query.service.ts';
 import { IssueScope } from '@/modules/issue/issue-scope.ts';
 import { IssueService } from '@/modules/issue/issue.service.ts';
+import { IssueTeamController } from '@/modules/issue/issue-team.controller.ts';
+import { IssueTeamService } from '@/modules/issue/issue-team.service.ts';
 import { IssueTrashTarget } from '@/modules/issue/issue-trash-target.ts';
 import { IssueLinkController } from '@/modules/issue/issue-link.controller.ts';
 import { IssueLinkService } from '@/modules/issue/issue-link.service.ts';
@@ -23,6 +25,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
 @Module({
   imports: [AuthModule, WorkspaceModule, ProjectModule, TrashModule],
   controllers: [
+    IssueTeamController,
     IssueController,
     IssueTimelineController,
     IssueLinkController,
@@ -38,7 +41,8 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     IssueTimelineSources,
     IssueTimelineService,
     IssueLinkService,
+    IssueTeamService,
   ],
-  exports: [IssueScope, IssueService, IssueTimelineSources],
+  exports: [IssueScope, IssueService, IssueTimelineSources, IssueTeamService],
 })
 export class IssueModule {}
