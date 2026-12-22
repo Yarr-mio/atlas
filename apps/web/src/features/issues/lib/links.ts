@@ -4,6 +4,7 @@ import type {
   IssueBoardSearch,
   IssueListSearch,
 } from '@/features/issues/lib/search';
+import type { IssueTeamSearch } from '@/features/issues/team/lib/team-search';
 
 export interface IssuesParams {
   ws: string;
@@ -33,8 +34,16 @@ export function issueListLink(params: IssuesParams, mine = false) {
   } satisfies LinkProps;
 }
 
-export function issueTeamLink(params: IssuesParams) {
-  return { to: '/w/$ws/p/$projectKey/issues/team', params } satisfies LinkProps;
+/** 팀 현황(E03). 담당 · 정렬은 검색 값 */
+export function issueTeamLink(
+  params: IssuesParams,
+  search: IssueTeamSearch = {},
+) {
+  return {
+    to: '/w/$ws/p/$projectKey/issues/team',
+    params,
+    search,
+  } satisfies LinkProps;
 }
 
 /** 이슈 하나 `/w/:ws/p/:key/issues/ATLAS-21`. entry를 주면 그 타임라인 항목(댓글)으로 스크롤 */

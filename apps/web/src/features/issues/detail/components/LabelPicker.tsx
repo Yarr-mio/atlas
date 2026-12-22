@@ -26,12 +26,15 @@ export interface LabelPickerProps {
   onToggle: (labelId: string, add: boolean) => void;
   /** 새 라벨을 만들고 이 이슈에 붙인다 */
   onCreate: (name: string, color: Color) => Promise<void>;
+  /** 새 라벨을 만들지 못한 이유 */
+  createError?: string;
 }
 
 function NewLabelForm({
   busy,
   onCreate,
-}: Pick<LabelPickerProps, 'busy' | 'onCreate'>) {
+  createError,
+}: Pick<LabelPickerProps, 'busy' | 'onCreate' | 'createError'>) {
   const [name, setName] = useState('');
   const [color, setColor] = useState<Color>(LabelColor.enum.neutral);
   const trimmed = name.trim();
@@ -42,6 +45,7 @@ function NewLabelForm({
         placeholder={NEW_NAME}
         value={name}
         maxLength={LABEL_NAME_MAX}
+        error={createError}
         onChange={(event) => setName(event.currentTarget.value)}
       />
       <div className="flex items-center gap-2">
@@ -59,7 +63,12 @@ function NewLabelForm({
           size="sm"
           className="ml-auto"
           disabled={busy || trimmed === ''}
-          onClick={() => void onCreate(trimmed, color).then(() => setName(''))}
+          onClick={() =>
+            void onCreate(trimmed, color).then(
+              () => setName(''),
+              () => undefined,
+            )
+          }
         >
           만들기
         </Button>
@@ -68,15 +77,35 @@ function NewLabelForm({
   );
 }
 
-/** 라벨 줄: 붙은 라벨(색은 Badge 토큰) + 고르기(켜고 끄기) · 새로 만들기 */
-export function LabelPicker({
+/** 라벨 고르기 팝오버 안: 켜고 끄기 + 새로 만들기. 이슈 상세와 새 이슈 창이 같이 쓴다 */
+export function LabelOptions({
   labels,
   selected,
-  busy,
   onToggle,
-  onCreate,
+  ...create
 }: LabelPickerProps) {
   const ids = new Set(selected.map(({ id }) => id));
+  return (
+    <div className="flex w-60 flex-col p-1">
+      <div className="flex max-h-48 flex-col overflow-y-auto">
+        {labels.map((label) => (
+          <Checkbox
+            key={label.id}
+            checked={ids.has(label.id)}
+            onChange={() => onToggle(label.id, !ids.has(label.id))}
+          >
+            <Badge tone={label.color}>{label.name}</Badge>
+          </Checkbox>
+        ))}
+      </div>
+      <NewLabelForm {...create} />
+    </div>
+  );
+}
+
+/** 라벨 줄: 붙은 라벨(색은 Badge 토큰) + 고르기(켜고 끄기) · 새로 만들기 */
+export function LabelPicker(props: LabelPickerProps) {
+  const { selected } = props;
   return (
     <div className="flex flex-wrap items-center gap-1">
       {selected.length === 0 && (
@@ -101,18 +130,7 @@ export function LabelPicker({
           </button>
         )}
       >
-        <div className="flex w-60 flex-col p-1">
-          {labels.map((label) => (
-            <Checkbox
-              key={label.id}
-              checked={ids.has(label.id)}
-              onChange={() => onToggle(label.id, !ids.has(label.id))}
-            >
-              <Badge tone={label.color}>{label.name}</Badge>
-            </Checkbox>
-          ))}
-          <NewLabelForm busy={busy} onCreate={onCreate} />
-        </div>
+        <LabelOptions {...props} />
       </Popover>
     </div>
   );

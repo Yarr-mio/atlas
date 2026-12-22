@@ -6,9 +6,10 @@ import {
 } from '@polaris/schema';
 import { type KeyboardEvent, useState } from 'react';
 import { useDevDocTree } from '@/features/dev-docs';
+import { useDevDocOptions } from '@/features/issues/detail/hooks/use-dev-doc-options';
 import { usePlanningCandidates } from '@/features/issues/detail/hooks/use-planning-candidates';
 import { planningText } from '@/features/issues/detail/lib/issue-display';
-import type { IssueTarget } from '@/features/issues/lib/links';
+import type { IssuesParams } from '@/features/issues/lib/links';
 import { Input, Select, type SelectOption } from '@/ui';
 
 const ENTER = 'Enter';
@@ -27,8 +28,9 @@ const KIND_OPTIONS: SelectOption<AdderKind>[] = [
 ];
 
 interface PickerProps {
-  target: IssueTarget;
-  onAdd: (link: IssueLinkTargetInput) => void;
+  target: IssuesParams;
+  /** label: 고른 대상의 이름(아직 잇지 않은 것을 보여 줄 때) */
+  onAdd: (link: IssueLinkTargetInput, label: string) => void;
 }
 
 /** 개발 문서 · 브랜치 폴더 고르기(개발 문서 트리에서) */
@@ -38,16 +40,14 @@ function TreePicker({
   onAdd,
 }: PickerProps & { kind: AdderKind }) {
   const { data: tree } = useDevDocTree(target.ws, target.projectKey);
+  const docs = useDevDocOptions(target);
   const isBranch = kind === IssueLinkTargetKind.Branch;
   const options: SelectOption<string>[] = isBranch
     ? (tree?.branches ?? []).map(({ id, name, repository }) => ({
         value: id,
         label: repository ? `${repository.alias} · ${name}` : name,
       }))
-    : [
-        ...(tree?.common ?? []),
-        ...(tree?.branches ?? []).flatMap(({ docs }) => docs),
-      ].map(({ id, title }) => ({ value: id, label: title }));
+    : docs;
   const label = isBranch ? '이을 브랜치 폴더' : '이을 개발 문서';
   return (
     <Select
@@ -62,6 +62,7 @@ function TreePicker({
           isBranch
             ? { kind: IssueLinkTargetKind.Branch, devBranchId: id }
             : { kind: IssueLinkTargetKind.DevDoc, devDocId: id },
+          options.find(({ value }) => value === id)?.label ?? id,
         )
       }
     />
@@ -69,7 +70,7 @@ function TreePicker({
 }
 
 /** 기획 항목 찾기(link-target 후보): 이름 · 코드로 찾아 고른다 */
-function PlanningPicker({ target, onAdd }: PickerProps) {
+export function PlanningPicker({ target, onAdd }: PickerProps) {
   const [q, setQ] = useState('');
   const { data } = usePlanningCandidates(target, q);
   return (
@@ -90,13 +91,16 @@ function PlanningPicker({ target, onAdd }: PickerProps) {
               type="button"
               className="w-full truncate rounded-sm px-2 py-1 text-left text-body-sm hover:bg-surface-hover"
               onClick={() =>
-                onAdd({
-                  kind: IssueLinkTargetKind.Planning,
-                  anchor: {
-                    documentId: item.documentId,
-                    itemKey: item.itemKey,
+                onAdd(
+                  {
+                    kind: IssueLinkTargetKind.Planning,
+                    anchor: {
+                      documentId: item.documentId,
+                      itemKey: item.itemKey,
+                    },
                   },
-                })
+                  planningText(item),
+                )
               }
             >
               {planningText(item)}
@@ -121,7 +125,7 @@ function GitHubPicker({ onAdd }: Pick<PickerProps, 'onAdd'>) {
       setInvalid(true);
       return;
     }
-    onAdd({ kind: IssueLinkTargetKind.GitHub, url });
+    onAdd({ kind: IssueLinkTargetKind.GitHub, url }, url);
     setUrl('');
     setInvalid(false);
   };

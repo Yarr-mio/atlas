@@ -19,7 +19,12 @@ const SERVER_ERROR = 500;
 /** 경로 칸 · 검색 값(가짜 서버가 읽는 것) */
 const PART = { board: 'board', labels: 'labels', move: 'move' } as const;
 const LIST_SEPARATOR = ',';
-const QUERY = { me: 'me', on: 'true', byNumber: 'number' } as const;
+const QUERY = {
+  me: 'me',
+  none: 'none',
+  on: 'true',
+  byNumber: 'number',
+} as const;
 const ISSUES_PATH =
   /^\/workspaces\/[^/]+\/projects\/[^/]+\/(issues|labels)(?:\/(board|\d+))?(?:\/(move))?(?:\?(.*))?$/;
 
@@ -28,6 +33,8 @@ export const MINSEOK = {
   name: '민석',
 };
 export const JIEUN = { userId: crypto.randomUUID(), name: '지은' };
+const MEMBERS_PATH = /^\/workspaces\/[^/]+\/members$/;
+const ME_PATH = '/me';
 
 /** 가짜 이슈 하나. 번호가 키(ATLAS-n) */
 export function fakeIssue(
@@ -68,12 +75,54 @@ export interface FakeIssues {
   pageSize?: number;
 }
 
-function boardOf(store: FakeIssues): IssueBoard {
+function boardOf(store: FakeIssues, query: URLSearchParams): IssueBoard {
   return {
     columns: IssueStatus.options.map((status) => ({
       status,
-      issues: store.issues.filter((issue) => issue.status === status),
+      issues: store.issues.filter(
+        (issue) => issue.status === status && matches(issue, query),
+      ),
     })),
+  };
+}
+
+/** 고른 담당 중 하나라도 맞으면(me는 민석, none은 담당 없음) */
+function matchesAssignee(
+  { assignees }: IssueSummary,
+  chosen: readonly string[],
+): boolean {
+  if (chosen.length === 0) {
+    return true;
+  }
+  if (assignees.length === 0) {
+    return chosen.includes(QUERY.none);
+  }
+  return assignees.some(
+    ({ userId }) =>
+      chosen.includes(userId) ||
+      (userId === MINSEOK.userId && chosen.includes(QUERY.me)),
+  );
+}
+
+/** 나(민석) · 팀원(민석 · 지은)에 답한다. 다른 호출은 undefined */
+export function replyIssuePeople(call: ApiCall): ApiReply | undefined {
+  const email = 'member@example.com';
+  if (call.path === ME_PATH) {
+    const { userId: id, name } = MINSEOK;
+    return { body: { id, name, email, avatarUrl: null } };
+  }
+  if (!MEMBERS_PATH.test(call.path)) {
+    return undefined;
+  }
+  return {
+    body: {
+      items: [MINSEOK, JIEUN].map((person) => ({
+        ...person,
+        email,
+        avatarUrl: null,
+        role: 'member',
+      })),
+    },
   };
 }
 
@@ -82,13 +131,11 @@ function matches(issue: IssueSummary, query: URLSearchParams): boolean {
     (query.get(key) ?? '').split(LIST_SEPARATOR).filter(Boolean);
   const statuses = listOf('status');
   const labels = listOf('label');
-  const mine = query.get('assignee') === QUERY.me;
   return (
     (statuses.length === 0 || statuses.includes(issue.status)) &&
     (labels.length === 0 ||
       issue.labels.some(({ id }) => labels.includes(id))) &&
-    (!mine ||
-      issue.assignees.some(({ userId }) => userId === MINSEOK.userId)) &&
+    matchesAssignee(issue, listOf('assignee')) &&
     (query.get('blocked') !== QUERY.on || issue.blocked) &&
     (query.get('stale') !== QUERY.on || issue.stale)
   );
@@ -149,7 +196,7 @@ export function replyIssues(
     return { body: { items: store.labels } };
   }
   if (sub === PART.board) {
-    return { body: boardOf(store) };
+    return { body: boardOf(store, query) };
   }
   if (action === PART.move && call.method === HttpMethod.Post) {
     return move(store, Number(sub), call.body as MoveIssueInput);

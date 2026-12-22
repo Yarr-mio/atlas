@@ -1,6 +1,12 @@
+import type { LinkTarget } from '@polaris/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { fakeCommonDocs, replyDevDocs } from '@/shared/testing/fake-dev-docs';
-import { fakeIssues, replyIssues } from '@/shared/testing/fake-issues';
+import {
+  fakeIssues,
+  replyIssues,
+  seedIssue,
+} from '@/shared/testing/fake-issues';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import { stubShellApi } from '@/shared/testing/fake-shell';
 import type { ApiCall } from '@/shared/testing/stub-api';
@@ -10,6 +16,17 @@ import { OWNER_SHELL, renderAt } from '@/routes/testing/render-route';
 const PROJECT_PATH = '/w/polaris/p/ATLAS';
 const DOCS_PATH = `${PROJECT_PATH}/docs`;
 const TEAM_PATH = '/workspaces/polaris';
+const LINK_TARGETS = '/link-targets';
+const REQUIREMENT: LinkTarget = {
+  documentId: '0193a000-0000-7000-8000-0000000000b1',
+  itemKey: '0193a000-0000-7000-8000-0000000000b2',
+  documentKind: 'prd',
+  kind: 'requirement',
+  label: '재연결 안내',
+  code: 'FR-1',
+  deleted: false,
+};
+const REQUIREMENT_TEXT = 'PRD FR-1 · 재연결 안내';
 const TEAM = {
   id: '0193a000-0000-7000-8000-0000000000aa',
   slug: 'polaris',
@@ -19,17 +36,21 @@ const TEAM = {
 
 function stubIssues() {
   const issues = fakeIssues();
-  const devDocs = { common: fakeCommonDocs(), repositories: [], branches: [] };
+  const common = fakeCommonDocs();
+  const devDocs = { common, repositories: [], branches: [] };
   const projects = readProjects(fakeProjects());
   stubShellApi(OWNER_SHELL, (call: ApiCall) => {
     if (call.path === TEAM_PATH) {
       return { body: TEAM };
     }
+    if (call.path.endsWith(LINK_TARGETS)) {
+      return { body: { items: issues.detail.planning } };
+    }
     return (
       replyIssues(issues, call) ?? replyDevDocs(devDocs, call) ?? projects(call)
     );
   });
-  return issues;
+  return Object.assign(issues, { common });
 }
 
 type Screen = Awaited<ReturnType<typeof renderAt>>['screen'];
@@ -107,6 +128,132 @@ describe('상단 바 이슈 메뉴(L11 · QA-6)', () => {
         parentNumber: null,
       }),
     ]);
+  });
+
+  it('보드 열의 ＋는 그 열의 상태가 골라진 새 이슈 창을 연다. 열 목록 이름은 다섯 열이 같은 모양이다', async () => {
+    const issues = stubIssues();
+    seedIssue(issues, 'ATLAS', { title: '첫 이슈' });
+    const { screen, router } = await renderAt(`${PROJECT_PATH}/issues`);
+    for (const status of ['backlog', 'todo', 'in_progress', 'in_review']) {
+      await expect
+        .element(screen.getByRole('list', { name: `${status} 카드` }))
+        .toBeInTheDocument();
+    }
+    await expect
+      .element(screen.getByRole('list', { name: 'done 카드' }))
+      .toBeInTheDocument();
+
+    await screen.getByRole('button', { name: 'in_review에 새 이슈' }).click();
+    const dialog = screen.getByRole('dialog', { name: '새 이슈' });
+    await expect
+      .element(dialog.getByRole('combobox', { name: '상태' }))
+      .toHaveTextContent('in_review');
+    await dialog.getByRole('button', { name: '취소' }).click();
+    expect(router.state.location.search).toEqual({});
+  });
+
+  it('라벨을 창 안에서 새로 만들어 붙이고, 계속 만들기면 창을 비우고 그대로 둔다', async () => {
+    const issues = stubIssues();
+    const { screen, router } = await renderAt(
+      `${PROJECT_PATH}/issues?new=in_progress`,
+    );
+    const dialog = screen.getByRole('dialog', { name: '새 이슈' });
+    const title = dialog.getByRole('textbox', { name: '제목' });
+    await title.fill('첫 번째');
+    await dialog.getByRole('button', { name: '라벨: 없음' }).click();
+    const labels = screen.getByRole('dialog', { name: '라벨', exact: true });
+    await labels.getByRole('textbox', { name: '새 라벨 이름' }).fill('api');
+    await labels.getByRole('button', { name: '만들기' }).click();
+    await expect
+      .element(labels.getByRole('checkbox', { name: 'api' }))
+      .toBeChecked();
+    await userEvent.keyboard('{Escape}');
+    await expect
+      .element(dialog.getByRole('button', { name: '라벨: api' }))
+      .toBeVisible();
+
+    await dialog.getByRole('checkbox', { name: '계속 만들기' }).click();
+    await dialog.getByRole('button', { name: '만들기', exact: true }).click();
+    await expect
+      .element(dialog.getByText('ATLAS-1 이슈를 만들었습니다.'))
+      .toBeVisible();
+    await expect.element(title).toHaveValue('');
+    await expect.element(title).toHaveFocus();
+    await expect
+      .element(dialog.getByRole('button', { name: '라벨: 없음' }))
+      .toBeVisible();
+    await title.fill('두 번째');
+    await userEvent.keyboard('{Enter}');
+    await expect
+      .element(dialog.getByText('ATLAS-2 이슈를 만들었습니다.'))
+      .toBeVisible();
+    expect(router.state.location.pathname).toBe(`${PROJECT_PATH}/issues`);
+    expect(issues.created).toEqual([
+      expect.objectContaining({
+        title: '첫 번째',
+        status: 'in_progress',
+        labelIds: [issues.labels[0]?.id],
+      }),
+      expect.objectContaining({
+        title: '두 번째',
+        status: 'in_progress',
+        labelIds: [],
+      }),
+    ]);
+  });
+
+  it('기획 항목을 이어 만들면 이은 채로 그 이슈로 간다', async () => {
+    const issues = stubIssues();
+    issues.detail.planning.push(REQUIREMENT);
+    const { screen, router } = await renderAt(`${PROJECT_PATH}/issues?new=1`);
+    const dialog = screen.getByRole('dialog', { name: '새 이슈' });
+    await dialog.getByRole('textbox', { name: '제목' }).fill('기획 연결');
+    await dialog.getByRole('button', { name: '기획 연결' }).click();
+    await screen
+      .getByRole('list', { name: '기획 후보' })
+      .getByRole('button', { name: REQUIREMENT_TEXT })
+      .click();
+    await expect
+      .element(dialog.getByRole('list', { name: '고른 연결' }))
+      .toHaveTextContent(`기획${REQUIREMENT_TEXT}`);
+    await dialog.getByRole('button', { name: '만들기', exact: true }).click();
+
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe(`${PROJECT_PATH}/issues/ATLAS-1`);
+    expect(issues.detail.links).toMatchObject([{ target: REQUIREMENT }]);
+  });
+
+  it('문서를 이어 만들고, 잇기가 실패하면 알린 뒤 만든 이슈로 간다', async () => {
+    const issues = stubIssues();
+    const [good, bad] = issues.common;
+    issues.detail.docs[good!.id] = good!.title;
+    const { screen, router } = await renderAt(`${PROJECT_PATH}/issues?new=1`);
+    const dialog = screen.getByRole('dialog', { name: '새 이슈' });
+    await dialog.getByRole('textbox', { name: '제목' }).fill('연결');
+    for (const doc of [good!, bad!]) {
+      await dialog.getByRole('button', { name: '문서 연결' }).click();
+      await screen
+        .getByRole('list', { name: '개발 문서 후보' })
+        .getByRole('button', { name: doc.title, exact: true })
+        .click();
+    }
+    await expect
+      .element(dialog.getByRole('button', { name: `${bad!.title} 빼기` }))
+      .toBeVisible();
+    await dialog.getByRole('button', { name: '만들기', exact: true }).click();
+
+    await expect
+      .element(screen.getByRole('alert'))
+      .toHaveTextContent(
+        `ATLAS-1 이슈는 만들었지만 잇지 못한 것이 있습니다: ${bad!.title}. 이슈의 연결 탭에서 다시 이을 수 있습니다.`,
+      );
+    expect(issues.detail.links.map((link) => link.kind)).toEqual(['dev_doc']);
+    expect(issues.created).toHaveLength(1);
+    await screen.getByRole('button', { name: '만든 이슈로 가기' }).click();
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe(`${PROJECT_PATH}/issues/ATLAS-1`);
   });
 
   it.each(['atlas-1', 'OTHER-1', 'ATLAS-9'])(
