@@ -186,7 +186,10 @@ export class IssueProgressService {
     }
   }
 
-  /** 상태(바뀌면 새 열 맨 아래) · 막힘을 바꾸고 version을 올린다 */
+  /**
+   * 상태(바뀌면 새 열 맨 아래) · 막힘을 바꾼다. version은 제목 · 설명 · 속성 고치기만 올려, 기록을 남겨도 고치던
+   * 사람이 충돌을 만나지 않는다. 바꿀 칸이 없는 기록(인계)도 최근 바뀐 순에 오르게 updatedAt은 늘 쓴다
+   */
   private async applyIssue(
     tx: ProgressTx,
     { projectId, issueId, input }: WriteScope,
@@ -196,7 +199,7 @@ export class IssueProgressService {
       where: { id: issueId },
       data: {
         ...blockedAfter(input.kind, input.summary),
-        version: { increment: 1 },
+        updatedAt: new Date(),
         ...(status.from === status.to
           ? {}
           : {
