@@ -3,6 +3,7 @@ import { createRoute, useNavigate } from '@tanstack/react-router';
 import {
   IssueDetailPage,
   IssuePlaceholderPage,
+  IssueTeamPage,
   issueBoardLink,
   issueLink,
   NewIssueDialog,
@@ -70,11 +71,17 @@ export const issueListRoute = createRoute({
   component: IssueListRoute,
 });
 
+function IssueTeamRoute() {
+  const { ws, projectKey } = issueTeamRoute.useParams();
+  return <IssueTeamPage ws={ws} projectKey={projectKey} />;
+}
+
+/** 팀 현황(E03) */
 export const issueTeamRoute = createRoute({
   getParentRoute: () => issuesRoute,
   path: 'team',
   staticData: { crumb: TEAM_TITLE },
-  component: () => <IssuePlaceholderPage title={TEAM_TITLE} />,
+  component: IssueTeamRoute,
 });
 
 function IssueDetailRoute() {
