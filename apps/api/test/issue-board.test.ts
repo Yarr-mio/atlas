@@ -24,6 +24,7 @@ import {
 import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
 const SAME_RANK = 'a0';
+const CONCURRENT_ROUNDS = 5;
 
 let testDb: TestDatabase;
 let auth: AuthApp;
@@ -75,8 +76,39 @@ describe('보드 rank 겹침(#307 리뷰 권함)', () => {
   });
 });
 
+describe('동시 옮기기(#309 리뷰 권함)', () => {
+  it('rank가 겹친 열에서 두 사람이 동시에 옮겨도 어느 순서로 처리하든 같은 결과다', async () => {
+    for (let round = 0; round < CONCURRENT_ROUNDS; round += 1) {
+      const key = await freshProject(f, 'C');
+      const cards = [];
+      for (const title of ['하나', '둘', '셋', '넷']) {
+        cards.push(await createIssue(f, key, { title }));
+      }
+      const [one, two, three, four] = cards;
+      await testDb.db.tenant(f.workspaceId).issue.updateMany({
+        where: { id: { in: cards.map(({ id }) => id) } },
+        data: { rank: SAME_RANK },
+      });
+      const responses = await Promise.all([
+        move(key, one!.number, {
+          status: 'todo',
+          afterNumber: three!.number,
+          beforeNumber: four!.number,
+        }),
+        move(key, four!.number, {
+          status: 'todo',
+          afterNumber: null,
+          beforeNumber: two!.number,
+        }),
+      ]);
+      expect(responses.map(({ status }) => status)).toEqual([OK, OK]);
+      expect(await boardColumn(f, key, 'todo')).toEqual([4, 2, 3, 1]);
+    }
+  });
+});
+
 describe('브랜치 · 레포 필터(G06)', () => {
-  it('목록 · 보드 모두 브랜치 폴더 · 레포로 거른다', async () => {
+  it('목록 · 보드 모두 브랜치 폴더 · 레포로 거르고, 상위 없음(topLevel, #310)과 함께 걸린다', async () => {
     const key = await freshProject(f, 'B');
     const fe = await addRepository(f, key, {
       fullName: 'org/atlas-web',
@@ -115,6 +147,17 @@ describe('브랜치 · 레포 필터(G06)', () => {
     ).columns;
     expect(
       columns.flatMap(({ issues }) => issues.map(({ number }) => number)),
+    ).toEqual([1]);
+    const child = await createIssue(f, key, {
+      title: 'ui 하위',
+      parentNumber: ui.number,
+    });
+    await linkBranch(child.id, feBranch.id);
+    expect(
+      await listNumbers(f, key, `?branch=${feBranch.id}&sort=number`),
+    ).toEqual([4, 1]);
+    expect(
+      await listNumbers(f, key, `?branch=${feBranch.id}&topLevel=true`),
     ).toEqual([1]);
   });
 });

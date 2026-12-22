@@ -7,7 +7,7 @@ import {
   MoveIssueInput,
   SseOp,
 } from '@polaris/schema';
-import type { TenantClient } from '@/infra/prisma/index.ts';
+import { lockIssues, type TenantClient } from '@/infra/prisma/index.ts';
 import { issueChanged, RealtimeBus } from '@/infra/realtime/index.ts';
 import { findIssueDetail, findIssueRow } from '@/modules/issue/issue-read.ts';
 import { IssueScope } from '@/modules/issue/issue-scope.ts';
@@ -47,7 +47,8 @@ function columnCards(
  * 겹친 카드 사이에도 끼워 넣을 수 있게 된다(#307 리뷰 권함)
  */
 async function withoutTies(
-  tenant: TenantClient,
+  tx: Pick<TenantClient, 'issue'>,
+  column: Column,
   cards: ColumnCard[],
 ): Promise<ColumnCard[]> {
   const tied = cards.some(
@@ -61,14 +62,12 @@ async function withoutTies(
     previous = rankBetween(previous, null);
     return { ...card, rank: previous };
   });
-  await tenant.$transaction(async (tx) => {
-    for (const card of ranked) {
-      await tx.issue.update({
-        where: { id: card.id },
-        data: { rank: card.rank },
-      });
-    }
-  });
+  for (const card of ranked) {
+    await tx.issue.updateMany({
+      where: { id: card.id, status: column.status },
+      data: { rank: card.rank },
+    });
+  }
   return ranked;
 }
 
@@ -82,13 +81,13 @@ function slotOf(cards: readonly ColumnCard[], input: MoveIssueInput): number {
   return before >= 0 ? before : cards.length;
 }
 
-/** 놓을 자리의 위 · 아래 카드 사이 rank */
+/** 놓을 자리의 위 · 아래 카드 사이 rank(열은 이미 잠겨 있다) */
 async function rankFor(
-  tenant: TenantClient,
+  tx: Pick<TenantClient, 'issue'>,
   column: Column,
   input: MoveIssueInput,
 ): Promise<string> {
-  const cards = await withoutTies(tenant, await columnCards(tenant, column));
+  const cards = await withoutTies(tx, column, await columnCards(tx, column));
   const at = slotOf(cards, MoveIssueInput.parse(input));
   return rankBetween(cards[at - 1]?.rank ?? null, cards[at]?.rank ?? null);
 }
@@ -123,15 +122,30 @@ export class IssueMoveService {
       status: input.status,
       issueId: row.id,
     };
-    const rank = await rankFor(tenant, column, input);
-    await tenant.issue.update({
-      where: { id: row.id },
-      data: {
-        status: input.status,
-        rank,
-        version: { increment: 1 },
-        ...(input.status === row.status ? {} : { statusChangedAt: new Date() }),
-      },
+    /**
+     * 열 읽기 → (겹치면) 다시 매기기 → 옮긴 카드 쓰기를 한 트랜잭션으로, 옮기는 카드와 그 열 카드를 잠근 채로 한다.
+     * 같은 열로 동시에 옮기면 차례로 처리돼 서로의 rank를 덮지 않는다(#309 리뷰 권함).
+     * lockIssues는 id 순으로 잡아 상위 바꾸기(#310) 등 다른 잠금과 교착이 나지 않는다
+     */
+    await tenant.$transaction(async (tx) => {
+      const ids = (await columnCards(tx, column)).map(({ id }) => id);
+      await lockIssues(tx, actor.workspaceId, [row.id, ...ids]);
+      const current = await tx.issue.findUniqueOrThrow({
+        where: { id: row.id },
+        select: { status: true },
+      });
+      const rank = await rankFor(tx, column, input);
+      await tx.issue.update({
+        where: { id: row.id },
+        data: {
+          status: input.status,
+          rank,
+          version: { increment: 1 },
+          ...(input.status === current.status
+            ? {}
+            : { statusChangedAt: new Date() }),
+        },
+      });
     });
     this.events.publish(
       actor.workspaceId,
