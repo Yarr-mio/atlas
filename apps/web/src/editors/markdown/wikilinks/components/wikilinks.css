@@ -10,3 +10,121 @@
   text-decoration: underline dashed;
   cursor: text;
 }
+
+/*
+ * [[ 자동완성(I02): 머리 "문서 연결" → 문서(아이콘 · 이름 · 경로) → 구분선 → ＋ 새 문서 "…" 만들기.
+ * CodeMirror 기본 상자(검정 테두리 · 파랑 선택 · 고정폭)를 토큰으로 덮는다
+ */
+.markdown-editor .cm-editor .cm-tooltip.cm-wikilink-completion {
+  width: 360px;
+  padding: 4px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+}
+
+.markdown-editor .cm-editor .cm-tooltip.cm-wikilink-completion > ul {
+  font-family: var(--font-sans);
+  min-width: 0;
+  max-width: none;
+  max-height: 18rem;
+}
+
+.markdown-editor .cm-editor .cm-tooltip.cm-wikilink-completion > ul > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-body-sm);
+  line-height: var(--text-body-sm--line-height);
+  color: var(--color-text);
+}
+
+.markdown-editor
+  .cm-editor
+  .cm-tooltip.cm-wikilink-completion
+  > ul
+  > li[aria-selected] {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.markdown-editor
+  .cm-editor
+  .cm-tooltip.cm-wikilink-completion
+  > ul
+  > completion-section {
+  padding: 6px 8px 4px;
+  border: 0;
+  opacity: 1;
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+  font-weight: 500;
+  color: var(--color-text-tertiary);
+}
+
+.markdown-editor
+  .cm-editor
+  .cm-tooltip.cm-wikilink-completion
+  > ul
+  > completion-section.cm-wikilink-separator {
+  height: 1px;
+  margin: 4px 0;
+  padding: 0;
+  background: var(--color-border-subtle);
+}
+
+.markdown-editor .cm-wikilink-completion .cm-completionLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.markdown-editor .cm-wikilink-completion .cm-completionMatchedText {
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.markdown-editor .cm-editor .cm-wikilink-completion .cm-completionDetail {
+  margin-left: auto;
+  font-style: normal;
+  font-size: var(--text-caption);
+  color: var(--color-text-tertiary);
+}
+
+.markdown-editor .cm-wikilink-completion .cm-completionIcon {
+  width: 16px;
+  padding: 0;
+  opacity: 1;
+}
+
+.markdown-editor .cm-wikilink-completion .cm-completionIcon-wikilink-doc::after,
+.markdown-editor
+  .cm-wikilink-completion
+  .cm-completionIcon-wikilink-create::after {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: var(--color-icon);
+  mask: var(--wikilink-icon) center / contain no-repeat;
+}
+
+.markdown-editor .cm-wikilink-completion .cm-completionIcon-wikilink-doc {
+  --wikilink-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'/%3E%3Cpath d='M14 2v4a2 2 0 0 0 2 2h4'/%3E%3Cpath d='M16 13H8M16 17H8M10 9H8'/%3E%3C/svg%3E");
+}
+
+.markdown-editor .cm-wikilink-completion .cm-completionIcon-wikilink-create {
+  --wikilink-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 12h14M12 5v14'/%3E%3C/svg%3E");
+}
+
+.markdown-editor
+  .cm-wikilink-completion
+  .cm-completionIcon-wikilink-create
+  + .cm-completionLabel {
+  color: var(--color-text-accent);
+}

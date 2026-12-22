@@ -26,8 +26,12 @@ function linkDecorations(
   view: EditorView,
   box: WikilinkSourceBox,
 ): DecorationSet {
-  const names = new Set(box.current?.names ?? []);
-  const known = box.current !== null;
+  const source = box.current;
+  const names = new Set(source?.targets.map((target) => target.name));
+  if (source?.current) {
+    names.add(source.current);
+  }
+  const known = source !== null;
   const decorations: Range<Decoration>[] = [];
   for (const link of parseWikilinks(view.state.doc.toString())) {
     const broken = known && !names.has(link.target);

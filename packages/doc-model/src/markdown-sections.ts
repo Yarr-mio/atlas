@@ -3,9 +3,9 @@ import {
   type SectionChange,
   SectionChangeKind,
 } from '@polaris/schema';
+import { codeFenceTracker } from './markdown-fence.ts';
 
 const H2_PATTERN = /^##[ \t]+(.+?)[ \t]*#*[ \t]*$/;
-const FENCE_PATTERN = /^[ \t]{0,3}(`{3,}|~{3,})/;
 const LINE_BREAK = /\r?\n/;
 
 /** H2 하나에서 다음 H2 앞까지. heading이 false면 첫 H2 앞부분이다 */
@@ -17,19 +17,8 @@ export interface MarkdownSection {
 
 /** 코드 블록을 지나며 줄마다 H2 제목(아니면 undefined)을 알려 준다 */
 function h2Scanner(): (line: string) => string | undefined {
-  let fence: string | null = null;
-  return (line) => {
-    const marker = FENCE_PATTERN.exec(line)?.[1];
-    if (marker !== undefined) {
-      if (fence === null) {
-        fence = marker;
-      } else if (marker[0] === fence[0] && marker.length >= fence.length) {
-        fence = null;
-      }
-      return undefined;
-    }
-    return fence === null ? H2_PATTERN.exec(line)?.[1] : undefined;
-  };
+  const inCode = codeFenceTracker();
+  return (line) => (inCode(line) ? undefined : H2_PATTERN.exec(line)?.[1]);
 }
 
 /** 코드 블록 밖 H2로 나눈 절(L2 바뀐 절 단위). 비어 있는 머리말은 넣지 않는다 */

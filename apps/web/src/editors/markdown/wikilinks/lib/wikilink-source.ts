@@ -1,7 +1,17 @@
+/** 위키링크로 가리킬 수 있는 문서 하나 */
+export interface WikilinkTarget {
+  /** 링크에 쓰는 이름(파일명 · 고정 문서 이름) */
+  name: string;
+  /** 자동완성에 보이는 위치(예: `feat/21-chat-api/Design`, `공통`) */
+  path: string;
+}
+
 /** 편집기 밖(문서 화면)이 주는 위키링크 대상 · 동작(D-5) */
 export interface WikilinkSource {
-  /** `[[` 자동완성 후보이자 링크가 살아 있는지 판정하는 이름들(파일명 · 고정 문서 이름) */
-  names: readonly string[];
+  /** `[[` 자동완성 후보이자 링크가 살아 있는지 판정하는 대상들 */
+  targets: readonly WikilinkTarget[];
+  /** 지금 문서의 이름. 자동완성 후보에서 뺀다(자기 링크는 살아 있는 링크로 본다) */
+  current: string | null;
   /** 링크를 눌렀을 때. 대상이 있는 링크만 부른다 */
   open: (target: string, heading: string | null) => void;
   /** 없는 이름을 골랐을 때 새 문서를 만들고 그 파일명을 돌려준다(열지 않는다) */

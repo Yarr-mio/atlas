@@ -7,6 +7,12 @@
   color: var(--color-text);
 }
 
+/* CodeMirror 기본 테마는 .cm-scroller를 고정폭 글꼴로 둔다. 본문은 본문 글꼴, 코드만 고정폭(D3) */
+.markdown-editor .cm-editor .cm-scroller {
+  font-family: var(--font-sans);
+  line-height: var(--text-body-lg--line-height);
+}
+
 .markdown-editor .cm-editor.cm-focused {
   outline: none;
 }
@@ -64,6 +70,7 @@
   background: var(--color-surface-subtle);
 }
 
+/* 표 원문은 고정폭으로 두어 `|` 열이 어긋나 보이지 않게 한다(가장 작은 안) */
 .markdown-editor .cm-md-table {
   font-family: var(--font-mono);
   font-size: var(--text-code);
