@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  devDocPathSegments,
-  fileNamePreview,
-} from '@/features/dev-docs/lib/path';
+import { devDocPathSegments } from '@/features/dev-docs/lib/path';
 
 const HEAD = {
   branch: {
@@ -39,19 +36,5 @@ describe('문서 경로 칸', () => {
       'Plan',
       '2026-11-24-계획',
     ]);
-  });
-});
-
-describe('파일명 미리보기', () => {
-  it('서울 날짜 · 제목 slug로 만든다', () => {
-    expect(
-      fileNamePreview({
-        repositoryAlias: 'FE',
-        branchSlug: 'feat-12-saved-list',
-        category: 'work_log',
-        title: '세션 저장 구현',
-        now: new Date('2026-11-25T03:00:00Z'),
-      }),
-    ).toBe('FE / feat-12-saved-list / Work-log / 2026-11-25-세션-저장-구현');
   });
 });

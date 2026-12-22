@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  DEFAULT_DEV_DOC_FILTER,
-  DevDocFilter,
+  type DevDocFilter,
   type ProjectParam,
+  readDevDocFilter,
 } from '@polaris/schema';
 import { RealtimeBus, userPreferenceChanged } from '@/infra/realtime/index.ts';
 import { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
@@ -12,7 +12,7 @@ function filterKey(projectId: string): string {
   return `dev_docs.filter:${projectId}`;
 }
 
-/** 사이드바 트리 필터 기억(D-8): 사용자 · 프로젝트별. 없거나 모양이 맞지 않으면 기본값 */
+/** 사이드바 트리 필터 기억(D-8): 사용자 · 프로젝트별. 옛 한 개짜리 설정도 읽고, 없거나 모양이 맞지 않으면 기본값 */
 @Injectable()
 export class DevDocFilterService {
   private readonly scope: DevDocScope;
@@ -32,8 +32,7 @@ export class DevDocFilterService {
       where: { userId_key: { userId, key: filterKey(project.id) } },
       select: { value: true },
     });
-    const saved = DevDocFilter.safeParse(row?.value);
-    return saved.success ? saved.data : DEFAULT_DEV_DOC_FILTER;
+    return readDevDocFilter(row?.value);
   }
 
   async put(
