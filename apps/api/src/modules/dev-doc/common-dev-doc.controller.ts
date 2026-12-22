@@ -7,7 +7,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import type { DevDocHead } from '@polaris/schema';
+import type { DevDocHead, RenameDevDocResult } from '@polaris/schema';
 import { CurrentSession, SessionGuard } from '@/modules/auth/session.guard.ts';
 import type { ActiveSession } from '@/modules/auth/session.service.ts';
 import { CommonDevDocService } from '@/modules/dev-doc/common-dev-doc.service.ts';
@@ -48,7 +48,7 @@ export class CommonDevDocController {
     @CurrentSession() session: ActiveSession,
     @Param() params: DevDocParamDto,
     @Body() body: RenameDevDocDto,
-  ): Promise<DevDocHead> {
+  ): Promise<RenameDevDocResult> {
     return this.renames.rename(session.userId, params, body);
   }
 }
