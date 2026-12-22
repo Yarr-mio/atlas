@@ -32,7 +32,7 @@ export function useParentOptions(ws: string, projectKey: string) {
   });
 }
 
-interface NewIssue {
+export interface NewIssue {
   input: CreateIssueInput;
   /** 만든 뒤 이을 것 */
   links: readonly PendingLink[];

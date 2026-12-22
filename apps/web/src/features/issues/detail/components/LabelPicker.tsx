@@ -5,10 +5,12 @@ import {
   type LabelColor as Color,
 } from '@polaris/schema';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { type KeyboardEvent, useState } from 'react';
+import { isComposingKey } from '@/features/qa';
 import { Checkbox } from '@/ui/Choice';
 import { Badge, Button, Input, Popover, Select } from '@/ui';
 
+const ENTER = 'Enter';
 const LABEL = '라벨';
 const NEW_NAME = '새 라벨 이름';
 const COLOR = '라벨 색';
@@ -38,6 +40,21 @@ function NewLabelForm({
   const [name, setName] = useState('');
   const [color, setColor] = useState<Color>(LabelColor.enum.neutral);
   const trimmed = name.trim();
+  const blocked = busy || trimmed === '';
+  const create = () =>
+    void onCreate(trimmed, color).then(
+      () => setName(''),
+      () => undefined,
+    );
+  const createOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== ENTER || isComposingKey(event)) {
+      return;
+    }
+    event.preventDefault();
+    if (!blocked) {
+      create();
+    }
+  };
   return (
     <div className="flex flex-col gap-1.5 border-t border-border-subtle p-1 pt-2">
       <Input
@@ -47,6 +64,7 @@ function NewLabelForm({
         maxLength={LABEL_NAME_MAX}
         error={createError}
         onChange={(event) => setName(event.currentTarget.value)}
+        onKeyDown={createOnEnter}
       />
       <div className="flex items-center gap-2">
         <Select
@@ -62,13 +80,8 @@ function NewLabelForm({
         <Button
           size="sm"
           className="ml-auto"
-          disabled={busy || trimmed === ''}
-          onClick={() =>
-            void onCreate(trimmed, color).then(
-              () => setName(''),
-              () => undefined,
-            )
-          }
+          disabled={blocked}
+          onClick={create}
         >
           만들기
         </Button>

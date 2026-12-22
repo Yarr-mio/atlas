@@ -1,25 +1,18 @@
 import { IssueLinkTargetKind } from '@polaris/schema';
 import { FileText, Link2, Plus, X } from 'lucide-react';
-import { type KeyboardEvent, type ReactNode, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { NewIssueFieldProps } from '@/features/issues/components/NewIssueFields';
 import { PlanningPicker } from '@/features/issues/detail/components/LinkAdder';
 import { useDevDocOptions } from '@/features/issues/detail/hooks/use-dev-doc-options';
 import { useParentOptions } from '@/features/issues/hooks/use-issues';
+import { keepForm } from '@/features/issues/lib/keep-form';
 import { withLink, withoutLink } from '@/features/issues/lib/new-issue-form';
 import { Button, IconButton, Input, Popover, type SelectOption } from '@/ui';
 
-const ENTER = 'Enter';
 const DOC = '문서 연결';
 const PARENT = '상위 이슈';
 const PLANNING = '기획 연결';
 const NO_RESULT = '고를 것이 없습니다.';
-
-/** 팝오버 안 찾기 칸의 Enter가 새 이슈 창을 보내지 않게 한다 */
-function keepForm(event: KeyboardEvent<HTMLDivElement>) {
-  if (event.key === ENTER && event.target instanceof HTMLInputElement) {
-    event.preventDefault();
-  }
-}
 
 /** `＋ 상위 이슈` 같은 글자 버튼 → 고르기 팝오버 */
 function PickButton({

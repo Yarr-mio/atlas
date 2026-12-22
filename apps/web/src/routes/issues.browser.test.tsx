@@ -1,22 +1,12 @@
 import type { LinkTarget } from '@polaris/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { fakeCommonDocs, replyDevDocs } from '@/shared/testing/fake-dev-docs';
-import {
-  fakeIssues,
-  replyIssues,
-  seedIssue,
-} from '@/shared/testing/fake-issues';
-import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
-import { stubShellApi } from '@/shared/testing/fake-shell';
-import type { ApiCall } from '@/shared/testing/stub-api';
+import { seedIssue } from '@/shared/testing/fake-issues';
 import { useViewport } from '@/shared/testing/viewport';
-import { OWNER_SHELL, renderAt } from '@/routes/testing/render-route';
+import { renderAt } from '@/routes/testing/render-route';
+import { PROJECT_PATH, stubIssues } from '@/routes/testing/stub-issues';
 
-const PROJECT_PATH = '/w/polaris/p/ATLAS';
 const DOCS_PATH = `${PROJECT_PATH}/docs`;
-const TEAM_PATH = '/workspaces/polaris';
-const LINK_TARGETS = '/link-targets';
 const REQUIREMENT: LinkTarget = {
   documentId: '0193a000-0000-7000-8000-0000000000b1',
   itemKey: '0193a000-0000-7000-8000-0000000000b2',
@@ -27,32 +17,6 @@ const REQUIREMENT: LinkTarget = {
   deleted: false,
 };
 const REQUIREMENT_TEXT = 'PRD FR-1 · 재연결 안내';
-const TEAM = {
-  id: '0193a000-0000-7000-8000-0000000000aa',
-  slug: 'polaris',
-  name: 'Polaris 팀',
-  role: 'owner' as const,
-};
-
-function stubIssues() {
-  const issues = fakeIssues();
-  const common = fakeCommonDocs();
-  const devDocs = { common, repositories: [], branches: [] };
-  const projects = readProjects(fakeProjects());
-  stubShellApi(OWNER_SHELL, (call: ApiCall) => {
-    if (call.path === TEAM_PATH) {
-      return { body: TEAM };
-    }
-    if (call.path.endsWith(LINK_TARGETS)) {
-      return { body: { items: issues.detail.planning } };
-    }
-    return (
-      replyIssues(issues, call) ?? replyDevDocs(devDocs, call) ?? projects(call)
-    );
-  });
-  return Object.assign(issues, { common });
-}
-
 type Screen = Awaited<ReturnType<typeof renderAt>>['screen'];
 
 async function openIssuesMenu(screen: Screen, item: string) {

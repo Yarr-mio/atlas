@@ -3,6 +3,7 @@ import type { NewIssueFieldProps } from '@/features/issues/components/NewIssueFi
 import { LabelOptions } from '@/features/issues/detail/components/LabelPicker';
 import { useNewLabel } from '@/features/issues/detail/hooks/use-new-label';
 import { useLabels } from '@/features/issues/hooks/use-issues';
+import { keepForm } from '@/features/issues/lib/keep-form';
 import { pickedSummary } from '@/features/issues/lib/new-issue-form';
 import { AssigneePopover } from '@/features/qa';
 import { useMembers } from '@/features/workspace-settings';
@@ -89,6 +90,7 @@ export function NewIssueLabels({ target, form, onChange }: NewIssueFieldProps) {
       <Popover
         role="dialog"
         label={LABELS}
+        onKeyDown={keepForm}
         trigger={pickerTrigger(
           LABELS,
           selected.map(({ name }) => name),

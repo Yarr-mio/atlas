@@ -102,20 +102,21 @@ export function NewIssueDialog({
       parentNumber: parentNumber ?? null,
     },
     onCreated,
+    onClose,
   });
-  useKeepDialogOnPopoverEsc(open);
+  useKeepDialogOnPopoverEsc(open && !state.hidden);
   if (state.partial) {
     return <LinkFailedDialog created={state.partial} onGo={onCreated} />;
   }
   return (
     <Dialog
-      open={open}
-      onClose={onClose}
+      open={open && !state.hidden}
+      onClose={state.close}
       title={TITLE}
       size="medium"
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={state.close}>
             취소
           </Button>
           <Button type="submit" form={FORM_ID} disabled={state.blocked}>
