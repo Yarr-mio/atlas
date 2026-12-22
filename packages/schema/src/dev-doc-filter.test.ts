@@ -15,8 +15,23 @@ describe('트리 필터 설정 읽기(D-8)', () => {
       repositoryIds: [REPO, OTHER_REPO],
       showArchived: true,
       collapsedBranchIds: [REPO],
+      collapsedCategories: [{ branchId: REPO, category: 'plan' }],
     };
     expect(readDevDocFilter(saved)).toEqual(saved);
+  });
+
+  it('카테고리 접기가 생기기 전(W13-fix3)에 저장한 설정도 그대로 읽는다', () => {
+    const before = {
+      mine: false,
+      statuses: ['done'],
+      repositoryIds: [],
+      showArchived: false,
+      collapsedBranchIds: [OTHER_REPO],
+    };
+    expect(readDevDocFilter(before)).toEqual({
+      ...before,
+      collapsedCategories: [],
+    });
   });
 
   it('옛 한 개짜리 설정(status · repositoryId)은 하나짜리 목록으로 읽는다', () => {
@@ -33,6 +48,7 @@ describe('트리 필터 설정 읽기(D-8)', () => {
       repositoryIds: [REPO],
       showArchived: false,
       collapsedBranchIds: [],
+      collapsedCategories: [],
     });
     expect(
       readDevDocFilter({

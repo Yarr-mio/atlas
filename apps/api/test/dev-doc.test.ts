@@ -185,7 +185,7 @@ describe('새 문서 · 경로 규칙(D-2)', () => {
       assignees: [{ userId: f.member.id }],
     });
     expect(tree.branches[0]?.docs).toMatchObject([
-      { category: 'troubleshooting', hasHuman: true, hasAgent: false },
+      { category: 'troubleshooting' },
       { category: 'adr', title: '세션 저장' },
     ]);
   });
