@@ -163,6 +163,8 @@ enum InboxKind {
   version_approved
   version_approval_revoked
   mention
+  issue_assigned
+  issue_handoff
 
   @@map("inbox_kind")
 }
@@ -214,6 +216,9 @@ model User {
   devDocsCreated             DevDoc[]              @relation("DevDocCreatedBy")
   preferences                UserPreference[]
   devDocExternalLinksCreated DevDocExternalLink[]  @relation("DevDocExternalLinkCreatedBy")
+  issuesCreated              Issue[]               @relation("IssueCreatedBy")
+  statusUpdates              StatusUpdate[]        @relation("StatusUpdateActor")
+  issueLinksCreated          IssueLink[]           @relation("IssueLinkCreatedBy")
 
   @@map("user")
 }
@@ -321,6 +326,14 @@ model Workspace {
   devDocAssignees     DevDocAssignee[]
   devDocLinks         DevDocLink[]
   devDocExternalLinks DevDocExternalLink[]
+  issues              Issue[]
+  issueAssignees      IssueAssignee[]
+  labels              Label[]
+  issueLabels         IssueLabel[]
+  statusUpdates       StatusUpdate[]
+  issueClaims         IssueClaim[]
+  issueBranches       IssueBranch[]
+  issueLinks          IssueLink[]
 
   @@map("workspace")
 }
@@ -342,6 +355,8 @@ model WorkspaceMember {
   mentions             Mention[]
   devBranchAssignments DevBranchAssignee[]
   devDocAssignments    DevDocAssignee[]
+  issueAssignments     IssueAssignee[]
+  issueClaims          IssueClaim[]
 
   @@id([workspaceId, userId])
   @@index([userId])
@@ -397,6 +412,8 @@ model Project {
   repositories      ProjectRepository[]
   devBranches       DevBranch[]
   devDocs           DevDoc[]
+  issues            Issue[]
+  labels            Label[]
 
   @@unique([workspaceId, id])
   @@unique([workspaceId, key], where: raw("deleted_at IS NULL"))
@@ -626,11 +643,12 @@ model Anchor {
   deleted     Boolean    @default(false)
   updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz
 
-  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  document  Document        @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
-  outgoing  Link[]          @relation("LinkSource")
-  incoming  Link[]          @relation("LinkTarget")
-  comments  CommentThread[]
+  workspace  Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  document   Document        @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
+  outgoing   Link[]          @relation("LinkSource")
+  incoming   Link[]          @relation("LinkTarget")
+  comments   CommentThread[]
+  issueLinks IssueLink[]
 
   @@unique([workspaceId, id])
   @@unique([documentId, itemKey])
@@ -931,6 +949,10 @@ model InboxItem {
   viaGrantId        String?   @map("via_grant_id") @db.Uuid
   versionApprovalId String?   @map("version_approval_id") @db.Uuid
   commentMessageId  String?   @map("comment_message_id") @db.Uuid
+  /// 이슈 담당 지정(issue_assigned)의 원천(W13)
+  issueId           String?   @map("issue_id") @db.Uuid
+  /// 인계 받음(issue_handoff)의 원천 진행 기록(W13)
+  statusUpdateId    String?   @map("status_update_id") @db.Uuid
   resolvedAt        DateTime? @map("resolved_at") @db.Timestamptz
   /// 메일 발송 대상(W10-02 예약 발송이 읽는다)
   emailRequired     Boolean   @default(false) @map("email_required")
@@ -945,10 +967,14 @@ model InboxItem {
   actor           User?            @relation("InboxActor", fields: [actorId], references: [id], onDelete: Restrict)
   versionApproval VersionApproval? @relation(fields: [workspaceId, versionApprovalId], references: [workspaceId, id], onDelete: Cascade)
   commentMessage  CommentMessage?  @relation(fields: [workspaceId, commentMessageId], references: [workspaceId, id], onDelete: Cascade)
+  issue           Issue?           @relation(fields: [workspaceId, issueId], references: [workspaceId, id], onDelete: Cascade)
+  statusUpdate    StatusUpdate?    @relation(fields: [workspaceId, statusUpdateId], references: [workspaceId, id], onDelete: Cascade)
 
   @@unique([workspaceId, id])
   @@unique([recipientId, kind, versionApprovalId])
   @@unique([recipientId, kind, commentMessageId])
+  @@unique([recipientId, kind, issueId])
+  @@unique([recipientId, kind, statusUpdateId])
   @@index([recipientId, resolvedAt, createdAt(sort: Desc)])
   @@index([emailRequired, emailSentAt], map: "inbox_item_email_pending_idx", where: raw("email_required AND email_sent_at IS NULL"))
   @@map("inbox_item")
@@ -960,6 +986,8 @@ model CommentThread {
   id          String              @id @default(uuid(7)) @db.Uuid
   workspaceId String              @map("workspace_id") @db.Uuid
   documentId  String?             @map("document_id") @db.Uuid
+  /// 이슈 대화(W13). document_id · issue_id 중 정확히 하나(CHECK, ERD E-3)
+  issueId     String?             @map("issue_id") @db.Uuid
   anchorId    String?             @map("anchor_id") @db.Uuid
   relPosition Bytes?              @map("rel_position")
   /// 개발 문서 글 범위 대화(W11-07)의 끝 Yjs 상대 위치. 있으면 rel_position이 시작(CHECK)
@@ -979,6 +1007,7 @@ model CommentThread {
 
   workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   document  Document?        @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
+  issue     Issue?           @relation(fields: [workspaceId, issueId], references: [workspaceId, id], onDelete: Cascade)
   anchor    Anchor?          @relation(fields: [workspaceId, anchorId], references: [workspaceId, id], onDelete: Cascade)
   creator   User             @relation("CommentThreadCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
   resolver  User?            @relation("CommentThreadResolvedBy", fields: [resolvedBy], references: [id], onDelete: Restrict)
@@ -986,6 +1015,7 @@ model CommentThread {
 
   @@unique([workspaceId, id])
   @@index([documentId])
+  @@index([issueId])
   @@map("comment_thread")
 }
 
@@ -1076,6 +1106,7 @@ model DevBranch {
   creator    User                @relation("DevBranchCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
   assignees  DevBranchAssignee[]
   docs       DevDoc[]
+  issues     IssueBranch[]
 
   @@unique([workspaceId, id])
   @@unique([projectId, repositoryId, slug])
@@ -1125,6 +1156,7 @@ model DevDoc {
   documents     Document[]
   assignees     DevDocAssignee[]
   externalLinks DevDocExternalLink[]
+  issueLinks    IssueLink[]
 
   @@unique([workspaceId, id])
   @@unique([projectId, fileName], where: raw("deleted_at IS NULL"))
@@ -1193,4 +1225,239 @@ model DevDocExternalLink {
   @@unique([workspaceId, id])
   @@unique([devDocId, url])
   @@map("dev_doc_external_link")
+}
+
+// ── 이슈(W13, 개발 현황 설계 "예상 테이블" · ERD D) ──
+
+/// 이슈 상태(I-3). 고정 6단계, blocked는 별도 칸
+enum IssueStatus {
+  backlog
+  todo
+  in_progress
+  in_review
+  done
+  canceled
+
+  @@map("issue_status")
+}
+
+enum IssuePriority {
+  urgent
+  high
+  medium
+  low
+
+  @@map("issue_priority")
+}
+
+/// 진행 기록 종류(I-2)
+enum StatusUpdateKind {
+  start
+  progress
+  blocked
+  handoff
+  done
+  system
+
+  @@map("status_update_kind")
+}
+
+/// 이슈 링크의 외부 대상(E-3)
+enum IssueLinkExternalKind {
+  github_pr
+  github_branch
+  url
+
+  @@map("issue_link_external_kind")
+}
+
+/// 라벨 색 = 디자인 시스템 Badge 색 이름
+enum LabelColor {
+  neutral
+  info
+  review
+  success
+  warning
+  danger
+
+  @@map("label_color")
+}
+
+/// 이슈(S-8: RDB 원본, Markdown 본문, version 낙관적 잠금). 번호는 프로젝트 순번(I-6, project.issue_seq)
+model Issue {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  workspaceId     String        @map("workspace_id") @db.Uuid
+  projectId       String        @map("project_id") @db.Uuid
+  number          Int
+  title           String
+  bodyMd          String        @default("") @map("body_md")
+  status          IssueStatus   @default(todo)
+  blocked         Boolean       @default(false)
+  blockedReason   String?       @map("blocked_reason")
+  priority        IssuePriority @default(medium)
+  /// 하위 이슈는 1단계까지(서비스가 막는다). 상위가 휴지통에 있으면 연결만 끊긴 것처럼 보인다
+  parentId        String?       @map("parent_id") @db.Uuid
+  /// 보드 열 안 순서(문자열 순위 값). 옮긴 카드 하나만 바꾼다. 바이트 순으로 비교해야 해서 마이그레이션에서 COLLATE "C"
+  rank            String
+  version         Int           @default(1)
+  /// 상태가 마지막으로 바뀐 때(보드 숨김 · 멈춤 판정)
+  statusChangedAt DateTime      @default(now()) @map("status_changed_at") @db.Timestamptz
+  createdBy       String        @map("created_by") @db.Uuid
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt       DateTime?     @map("deleted_at") @db.Timestamptz
+
+  workspace      Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project        Project         @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+  parent         Issue?          @relation("IssueTree", fields: [workspaceId, parentId], references: [workspaceId, id], onDelete: NoAction)
+  children       Issue[]         @relation("IssueTree")
+  creator        User            @relation("IssueCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  assignees      IssueAssignee[]
+  labels         IssueLabel[]
+  statusUpdates  StatusUpdate[]
+  claim          IssueClaim?
+  branches       IssueBranch[]
+  links          IssueLink[]
+  commentThreads CommentThread[]
+  inboxItems     InboxItem[]
+
+  @@unique([workspaceId, id])
+  @@unique([projectId, number])
+  @@index([projectId, status, rank])
+  @@index([workspaceId, parentId])
+  @@map("issue")
+}
+
+/// 이슈 담당(여러 명, 팀원만)
+model IssueAssignee {
+  workspaceId String @map("workspace_id") @db.Uuid
+  issueId     String @map("issue_id") @db.Uuid
+  userId      String @map("user_id") @db.Uuid
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  issue     Issue           @relation(fields: [workspaceId, issueId], references: [workspaceId, id], onDelete: Cascade)
+  member    WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@id([issueId, userId])
+  @@index([workspaceId, userId])
+  @@map("issue_assignee")
+}
+
+/// 프로젝트 라벨
+model Label {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  workspaceId String     @map("workspace_id") @db.Uuid
+  projectId   String     @map("project_id") @db.Uuid
+  name        String
+  color       LabelColor @default(neutral)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz
+
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project      @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+  issues    IssueLabel[]
+
+  @@unique([workspaceId, id])
+  @@unique([projectId, name])
+  @@map("label")
+}
+
+model IssueLabel {
+  workspaceId String @map("workspace_id") @db.Uuid
+  issueId     String @map("issue_id") @db.Uuid
+  labelId     String @map("label_id") @db.Uuid
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  issue     Issue     @relation(fields: [workspaceId, issueId], references: [workspaceId, id], onDelete: Cascade)
+  label     Label     @relation(fields: [workspaceId, labelId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@id([issueId, labelId])
+  @@index([workspaceId, labelId])
+  @@map("issue_label")
+}
+
+/// 진행 기록(I-2, 추가 전용). 에이전트가 쓴 것이면 그 토큰(agent_grant는 W14라 외래키 없음)
+model StatusUpdate {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  workspaceId String           @map("workspace_id") @db.Uuid
+  issueId     String           @map("issue_id") @db.Uuid
+  actorUserId String?          @map("actor_user_id") @db.Uuid
+  viaGrantId  String?          @map("via_grant_id") @db.Uuid
+  kind        StatusUpdateKind
+  summary     String
+  next        String?
+  blockers    String?
+  branch      String?
+  commitSha   String?          @map("commit_sha")
+  links       Json             @default("[]")
+  statusFrom  IssueStatus?     @map("status_from")
+  statusTo    IssueStatus?     @map("status_to")
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  workspace  Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  issue      Issue       @relation(fields: [workspaceId, issueId], references: [workspaceId, id], onDelete: Cascade)
+  actor      User?       @relation("StatusUpdateActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+  inboxItems InboxItem[]
+
+  @@unique([workspaceId, id])
+  @@index([issueId, createdAt(sort: Desc)])
+  @@map("status_update")
+}
+
+/// 작업 점유(I-2): 만료 있는 표시, 잠금 아님. 인계 · 완료 기록이 지운다
+model IssueClaim {
+  workspaceId String   @map("workspace_id") @db.Uuid
+  issueId     String   @id @map("issue_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  viaGrantId  String?  @map("via_grant_id") @db.Uuid
+  branch      String?
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  issue     Issue           @relation(fields: [workspaceId, issueId], references: [workspaceId, id], onDelete: Cascade)
+  member    WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@unique([workspaceId, issueId])
+  @@index([workspaceId, userId])
+  @@map("issue_claim")
+}
+
+/// 이슈 ↔ 브랜치 폴더(I-6, 다대다)
+model IssueBranch {
+  workspaceId String @map("workspace_id") @db.Uuid
+  issueId     String @map("issue_id") @db.Uuid
+  devBranchId String @map("dev_branch_id") @db.Uuid
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  issue     Issue     @relation(fields: [workspaceId, issueId], references: [workspaceId, id], onDelete: Cascade)
+  devBranch DevBranch @relation(fields: [workspaceId, devBranchId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@id([issueId, devBranchId])
+  @@index([workspaceId, devBranchId])
+  @@map("issue_branch")
+}
+
+/// 이슈 링크(I-9). 대상은 개발 문서 · anchor · 외부(종류 + URL) 중 정확히 하나(CHECK, ERD E-3)
+model IssueLink {
+  id           String                 @id @default(uuid(7)) @db.Uuid
+  workspaceId  String                 @map("workspace_id") @db.Uuid
+  issueId      String                 @map("issue_id") @db.Uuid
+  devDocId     String?                @map("dev_doc_id") @db.Uuid
+  anchorId     String?                @map("anchor_id") @db.Uuid
+  externalKind IssueLinkExternalKind? @map("external_kind")
+  url          String?
+  createdBy    String                 @map("created_by") @db.Uuid
+  createdAt    DateTime               @default(now()) @map("created_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  issue     Issue     @relation(fields: [workspaceId, issueId], references: [workspaceId, id], onDelete: Cascade)
+  devDoc    DevDoc?   @relation(fields: [workspaceId, devDocId], references: [workspaceId, id], onDelete: Cascade)
+  anchor    Anchor?   @relation(fields: [workspaceId, anchorId], references: [workspaceId, id], onDelete: Cascade)
+  creator   User      @relation("IssueLinkCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@index([issueId])
+  @@index([devDocId])
+  @@index([anchorId])
+  @@map("issue_link")
 }

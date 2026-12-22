@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { SseEvent } from '@polaris/schema';
+import { vi } from 'vitest';
 import type { WorkspaceRole } from '@/infra/prisma/index.ts';
 import { RealtimeBus } from '@/infra/realtime/index.ts';
 import { SessionService } from '@/modules/auth/session.service.ts';
@@ -18,8 +19,8 @@ const KEY = 'TRASH';
 export const TEST_KIND = 'issue';
 
 /**
- * 테스트 전용 대상: 이슈(W13)가 아직 휴지통에 등록되지 않아 기획 문서 행을 이슈 자리에 쓴다.
- * 개발 문서는 실제 대상(DevDocTrashTarget)이 등록돼 있다
+ * 테스트 전용 대상: 기획 문서 행을 휴지통 틀 시험에 쓴다. 이슈 · 개발 문서는 실제 대상이 등록돼 있어
+ * 이 앱에서만 `issue` 종류를 찾으면 이 대상을 돌려준다(실제 이슈 휴지통은 issue.test.ts가 본다)
  */
 const testTarget: TrashTarget = {
   kind: TEST_KIND,
@@ -152,7 +153,11 @@ export class TrashFixture {
   }
 
   private async seed(): Promise<void> {
-    this.auth.app.get(TrashTargets).register(testTarget);
+    const targets = this.auth.app.get(TrashTargets);
+    const registered = targets.find.bind(targets);
+    vi.spyOn(targets, 'find').mockImplementation((kind) =>
+      kind === TEST_KIND ? testTarget : registered(kind),
+    );
     this.ws = `team-${randomUUID().slice(0, 8)}`;
     const workspace = await this.testDb.db.global.workspace.create({
       data: { slug: this.ws, name: 'Polaris 팀' },

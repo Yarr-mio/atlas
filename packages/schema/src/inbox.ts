@@ -7,12 +7,14 @@ import { WorkspaceSlugParam } from './workspace.ts';
 
 /**
  * 받은함 항목 종류(알림 노트 1절). 원천 테이블이 생기는 웨이브가 값을 더한다:
- * plan_change · schedule_impact(W12) · issue_assigned · issue_handoff(W13)
+ * plan_change · schedule_impact(W12). issue_assigned(원천 issue) · issue_handoff(원천 status_update)는 W13
  */
 export const InboxKind = z.enum([
   'version_approved',
   'version_approval_revoked',
   'mention',
+  'issue_assigned',
+  'issue_handoff',
 ]);
 export type InboxKind = z.infer<typeof InboxKind>;
 
@@ -24,6 +26,8 @@ export const INBOX_RESOLVES_ON_OPEN: Readonly<Record<InboxKind, boolean>> = {
   version_approved: true,
   version_approval_revoked: true,
   mention: true,
+  issue_assigned: true,
+  issue_handoff: true,
 };
 
 /** 팝오버 탭: 미해결 · 해결됨 */
@@ -49,6 +53,7 @@ const InboxDocument = {
 export const InboxTargetType = {
   Version: 'version',
   Comment: 'comment',
+  Issue: 'issue',
 } as const;
 
 /** 항목을 누르면 가는 곳(알림 노트 2절): 승인 → 그 문서의 버전 목록(C13), 멘션 → 그 대화의 댓글 창 */
@@ -69,6 +74,18 @@ export const InboxTarget = z.discriminatedUnion('type', [
     targetLabel: z.string().nullable(),
     /** 멘션한 댓글 글(멘션 표기는 `@이름`) */
     excerpt: z.string(),
+  }),
+  z.object({
+    type: z.literal(InboxTargetType.Issue),
+    projectKey: z.string(),
+    issueNumber: z.number().int().positive(),
+    /** `ATLAS-21` */
+    issueKey: z.string(),
+    title: z.string(),
+    /** 인계면 진행 기록 요약, 담당 지정이면 null */
+    summary: z.string().nullable(),
+    /** 이슈가 휴지통에 있으면 true(열면 볼 수 없음 안내) */
+    deleted: z.boolean(),
   }),
 ]);
 export type InboxTarget = z.infer<typeof InboxTarget>;

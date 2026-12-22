@@ -41,6 +41,8 @@ export class PrismaInboxMailStore implements InboxMailStore {
         kind: true,
         versionApprovalId: true,
         commentMessageId: true,
+        issueId: true,
+        statusUpdateId: true,
         emailAttempts: true,
         updatedAt: true,
         recipient: { select: { user: { select: { email: true } } } },

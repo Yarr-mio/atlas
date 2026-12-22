@@ -5,7 +5,7 @@ import type { TenantClient } from '@/infra/prisma/index.ts';
 /** 대상 구현이 휴지통 트랜잭션 안에서 쓰는 테이블. 대상 종류가 늘면 그 테이블을 더한다 */
 export type TrashClient = Pick<
   TenantClient,
-  'document' | 'documentContent' | 'trashItem' | 'auditLog' | 'devDoc'
+  'document' | 'documentContent' | 'trashItem' | 'auditLog' | 'devDoc' | 'issue'
 >;
 
 export interface TrashTargetRef {
