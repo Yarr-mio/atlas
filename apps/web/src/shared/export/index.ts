@@ -33,6 +33,7 @@ export {
   useCanvasCaptureState,
   useProvideCanvasCapture,
 } from '@/shared/export/hooks/canvas-capture-context';
+export { useCanvasPng } from '@/shared/export/hooks/use-canvas-png';
 export {
   ExportNotice,
   type ExportStatus,

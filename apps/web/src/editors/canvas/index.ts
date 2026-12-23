@@ -65,6 +65,19 @@ export {
   PANEL_SECTION,
   PANEL_SECTION_TITLE,
 } from '@/editors/canvas/lib/panel-section';
+export { CanvasInlineInput } from '@/editors/canvas/components/CanvasInlineInput';
+export { LinkPickButton } from '@/editors/canvas/components/LinkPickButton';
+export {
+  type LinkHints,
+  type LinkPicking,
+  useLinkPicking,
+} from '@/editors/canvas/hooks/use-link-picking';
+export {
+  type EdgeHandles,
+  edgeHandles,
+} from '@/editors/canvas/lib/edge-handles';
+export { useFocusedSelection } from '@/editors/canvas/hooks/use-focused-selection';
+export { useFollowFocus } from '@/editors/canvas/hooks/use-follow-focus';
 export { useCanvasFocus } from '@/editors/canvas/hooks/use-canvas-focus';
 export {
   type NodePlacement,

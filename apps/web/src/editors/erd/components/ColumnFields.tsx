@@ -1,6 +1,6 @@
 import { deleteFixedItem, moveFixedItem } from '@polaris/doc-model';
 import { ArrowDown, ArrowUp, Ellipsis, Trash2 } from 'lucide-react';
-import { DraftField } from '@/editors/erd/components/DraftField';
+import { DraftField } from '@/shared/draft';
 import { useErdEditor } from '@/editors/erd/hooks/erd-editor-context';
 import { MoveStep, stepAfter } from '@/editors/erd/lib/column-order';
 import { type ColumnPatch, editColumn } from '@/editors/erd/lib/edit-column';

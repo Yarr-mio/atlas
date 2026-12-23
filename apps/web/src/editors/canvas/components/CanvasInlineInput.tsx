@@ -1,9 +1,9 @@
 import { useRef } from 'react';
-import { useFocusWhenShown } from '@/editors/canvas';
-import { useDraft } from '@/editors/erd/hooks/use-draft';
+import { useFocusWhenShown } from '@/editors/canvas/hooks/use-focus-when-shown';
+import { useDraft } from '@/shared/draft';
 import { cx } from '@/ui';
 
-export interface InlineInputProps {
+export interface CanvasInlineInputProps {
   label: string;
   value: string;
   commit: (text: string) => string | null;
@@ -11,12 +11,12 @@ export interface InlineInputProps {
 }
 
 /** 캔버스 카드 안에서 바로 고치는 칸. 열리면 글 전체를 골라 둔다 */
-export function InlineInput({
+export function CanvasInlineInput({
   label,
   value,
   commit,
   onDone,
-}: InlineInputProps) {
+}: CanvasInlineInputProps) {
   const { error, field } = useDraft({ value, commit, onDone });
   const input = useRef<HTMLInputElement>(null);
   useFocusWhenShown(input);

@@ -1,7 +1,10 @@
-import { type DraftInput, useDraft } from '@/editors/erd/hooks/use-draft';
+import { type DraftInput, useDraft } from '@/shared/draft/use-draft';
 import { Input } from '@/ui';
 
-export interface DraftFieldProps extends Omit<DraftInput, 'onDone'> {
+export interface DraftFieldProps extends Omit<
+  DraftInput,
+  'onDone' | 'multiline'
+> {
   label: string;
   /** 이름을 위에 보이지 않고 접근성 이름으로만 둔다(컬럼 표) */
   compact?: boolean;

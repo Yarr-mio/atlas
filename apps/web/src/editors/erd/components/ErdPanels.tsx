@@ -1,22 +1,7 @@
-import { useEffect, useRef } from 'react';
-import { useCanvasFocus } from '@/editors/canvas';
+import { useFollowFocus } from '@/editors/canvas';
 import { TablePanel } from '@/editors/erd/components/TablePanel';
 import { useErdEditor } from '@/editors/erd/hooks/erd-editor-context';
 import { RelationPanel } from '@/editors/erd/relations/components/RelationPanel';
-
-/** 문서를 연 채 다른 `[[ERD#이름]]`을 누르면 그 테이블로 화면을 옮긴다. 처음 연 테이블은 캔버스가 맞춘다 */
-function useFollowFocus(tableId: string | null): void {
-  const focus = useCanvasFocus();
-  const shown = useRef(tableId);
-  useEffect(() => {
-    if (shown.current !== tableId) {
-      shown.current = tableId;
-      if (tableId !== null) {
-        focus(tableId);
-      }
-    }
-  }, [tableId, focus]);
-}
 
 export interface ErdPanelsProps {
   selectedId: string | null;
