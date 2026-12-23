@@ -42,6 +42,8 @@ const TEST_TIMEOUT_MS = 60_000;
 const FAKE_KEY = ['sk', 'live', 'a1b2c3d4e5'].join('_');
 const FAKE_PASSWORD = 'hunter42';
 const FAKE_URL = `postgres://atlas:${FAKE_PASSWORD}@db.internal:5432/atlas`;
+/** 저장할 때 NUL이 빠지면 온전한 키가 된다 */
+const SPLIT_KEY = [...FAKE_KEY].join('\0');
 const FAKE_SITE = `https://atlas:${FAKE_PASSWORD}@atlas.app`;
 const VARIABLE = 'PORT';
 const KEPT = '금요일에 배포한다.';
@@ -89,7 +91,7 @@ async function storedText(documentId: string): Promise<string> {
   const states = [content, ...versions].map(({ state }) =>
     Buffer.from(state).toString(),
   );
-  return states.join() + JSON.stringify(rest);
+  return states.join().replaceAll('\0', '') + JSON.stringify(rest);
 }
 
 /** 문서를 채우고 저장될 때까지 기다린 뒤, 남은 것 전부와 다시 연 문서를 돌려준다 */
@@ -129,8 +131,11 @@ describe('협업 연결로 바로 들어온 비밀 값(AC-CM-07)', () => {
         (live) => {
           const prod = idOf(addEnvironment(live, { name: 'prod' }));
           const variable = idOf(addEnvVar(live, { name: 'DATABASE_URL' }));
+          const split = idOf(addEnvVar(live, { name: 'SPLIT' }));
           write(live, prod, { deployMethod: `배포 ${FAKE_KEY}` });
           write(live, variable, { example: FAKE_URL, description: FAKE_KEY });
+          write(live, split, { example: SPLIT_KEY, description: SPLIT_KEY });
+          markdownTextOf(live).insert(0, ` ${SPLIT_KEY}`);
         },
       );
       for (const secret of [FAKE_KEY, FAKE_PASSWORD]) {
@@ -142,8 +147,9 @@ describe('협업 연결로 바로 들어온 비밀 값(AC-CM-07)', () => {
       const { environments, envVars } = selectEnvironment(doc);
       expect(environments[0]?.deployMethod).toBe(`배포 ${MARK}`);
       expect(envVars[0]).toMatchObject({ example: '', description: MARK });
+      expect(envVars[1]).toMatchObject({ example: '', description: MARK });
       expect(selectMarkdown(doc)).toBe(
-        `${KEPT} ${MARK} postgres://atlas:${MARK}@db.internal:5432/atlas`,
+        `${KEPT} ${MARK} postgres://atlas:${MARK}@db.internal:5432/atlas ${MARK}`,
       );
     },
     TEST_TIMEOUT_MS,
