@@ -3,7 +3,7 @@ import type {
   OAuthConsentContext,
   OAuthConsentDecisionInput,
 } from '@polaris/schema';
-import { useState } from 'react';
+import { useConsentState } from '@/features/oauth-consent/hooks/use-consent-state';
 import { AGENT_SCOPES } from '@/shared/agent-scopes';
 import { Badge, Button, Select } from '@/ui';
 
@@ -14,11 +14,6 @@ export interface OAuthConsentViewProps {
   onDecision: (input: OAuthConsentDecisionInput) => void;
   onSwitchAccount: () => void;
 }
-
-const toggleItem = <T,>(list: readonly T[], item: T): T[] =>
-  list.includes(item)
-    ? list.filter((entry) => entry !== item)
-    : [...list, item];
 
 function ConsentHeader({ client }: Pick<OAuthConsentContext, 'client'>) {
   return (
@@ -86,7 +81,9 @@ function ConsentProjects(props: {
 }) {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="text-body-sm font-medium text-text">프로젝트 범위</legend>
+      <legend className="text-body-sm font-medium text-text">
+        프로젝트 범위
+      </legend>
       <label className="flex items-center gap-2 text-body-sm text-text">
         <input
           type="checkbox"
@@ -125,7 +122,9 @@ function ConsentScopes({
 }) {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="text-body-sm font-medium text-text">허용할 권한</legend>
+      <legend className="text-body-sm font-medium text-text">
+        허용할 권한
+      </legend>
       <div className="flex flex-col gap-1.5">
         {AGENT_SCOPES.map((meta) => (
           <label
@@ -196,6 +195,29 @@ function ConsentScopeForm(props: {
   );
 }
 
+function ConsentActions({
+  busy,
+  canApprove,
+  onDeny,
+  onApprove,
+}: {
+  busy?: boolean;
+  canApprove: boolean;
+  onDeny: () => void;
+  onApprove: () => void;
+}) {
+  return (
+    <div className="flex justify-end gap-2 pt-1">
+      <Button variant="secondary" disabled={busy} onClick={onDeny}>
+        거부
+      </Button>
+      <Button disabled={!canApprove} onClick={onApprove}>
+        허용
+      </Button>
+    </div>
+  );
+}
+
 /** J03 OAuth 2.1 동의 화면: 앱 정보 · 계정 전환 · 팀/프로젝트 · 6종 권한 · 거부/허용 */
 export function OAuthConsentView({
   context,
@@ -204,55 +226,48 @@ export function OAuthConsentView({
   onDecision,
   onSwitchAccount,
 }: OAuthConsentViewProps) {
-  const [wsSlug, setWsSlug] = useState(context.workspaces[0]?.slug ?? '');
-  const [allProjects, setAllProjects] = useState(true);
-  const [projectIds, setProjectIds] = useState<string[]>([]);
-  const [scopes, setScopes] = useState<AgentScope[]>(() =>
-    context.requestedScopes.length > 0 ? context.requestedScopes : ['read'],
-  );
-  const canApprove =
-    !busy && wsSlug !== '' && scopes.length > 0 && (allProjects || projectIds.length > 0);
-  const base = {
-    clientId: context.client.clientId,
-    redirectUri: context.redirectUri,
-    state: context.state,
-    codeChallenge: context.codeChallenge,
-    resource: context.resource,
-  };
+  const s = useConsentState(context, busy);
   return (
     <main className="flex min-h-screen items-center justify-center bg-surface-subtle p-4">
       <section className="flex w-full max-w-110 flex-col gap-5 rounded-card border border-border bg-surface p-7 shadow-card">
         <ConsentHeader client={context.client} />
-        <ConsentAccountRow user={context.user} busy={busy} onSwitchAccount={onSwitchAccount} />
+        <ConsentAccountRow
+          user={context.user}
+          busy={busy}
+          onSwitchAccount={onSwitchAccount}
+        />
         <ConsentScopeForm
           context={context}
-          wsSlug={wsSlug}
-          allProjects={allProjects}
-          projectIds={projectIds}
-          scopes={scopes}
-          onWsChange={(next) => { setWsSlug(next); setAllProjects(true); setProjectIds([]); }}
-          onToggleAll={(checked) => { setAllProjects(checked); if (checked) setProjectIds([]); }}
-          onToggleProject={(id) => setProjectIds((prev) => toggleItem(prev, id))}
-          onToggleScope={(scope) => setScopes((prev) => toggleItem(prev, scope))}
+          wsSlug={s.wsSlug}
+          allProjects={s.allProjects}
+          projectIds={s.projectIds}
+          scopes={s.scopes}
+          onWsChange={s.changeWs}
+          onToggleAll={s.toggleAll}
+          onToggleProject={s.toggleProject}
+          onToggleScope={s.toggleScope}
         />
         {errorMessage && (
           <p role="alert" className="text-body-sm text-text-danger">
             {errorMessage}
           </p>
         )}
-        <div className="flex justify-end gap-2 pt-1">
-          <Button variant="secondary" disabled={busy} onClick={() => onDecision({ ...base, decision: 'deny', projectIds: [] })}>
-            거부
-          </Button>
-          <Button
-            disabled={!canApprove}
-            onClick={() =>
-              onDecision({ ...base, decision: 'approve', workspaceSlug: wsSlug, projectIds: allProjects ? [] : projectIds, scopes })
-            }
-          >
-            허용
-          </Button>
-        </div>
+        <ConsentActions
+          busy={busy}
+          canApprove={s.canApprove}
+          onDeny={() =>
+            onDecision({ ...s.base, decision: 'deny', projectIds: [] })
+          }
+          onApprove={() =>
+            onDecision({
+              ...s.base,
+              decision: 'approve',
+              workspaceSlug: s.wsSlug,
+              projectIds: s.allProjects ? [] : s.projectIds,
+              scopes: s.scopes,
+            })
+          }
+        />
       </section>
     </main>
   );

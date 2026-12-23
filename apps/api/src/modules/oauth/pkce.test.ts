@@ -8,7 +8,7 @@ import {
   verifyPkceS256,
 } from '@/modules/oauth/pkce.ts';
 
-const VERIFIER = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
+const VERIFIER = 'test-pkce-verifier-'.repeat(3);
 const CHALLENGE = createHash('sha256').update(VERIFIER).digest('base64url');
 
 describe('verifyPkceS256', () => {

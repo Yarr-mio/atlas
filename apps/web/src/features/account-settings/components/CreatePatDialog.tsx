@@ -42,7 +42,9 @@ function ProjectPicker(props: {
 }) {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="text-body-sm font-medium text-text">프로젝트 범위</legend>
+      <legend className="text-body-sm font-medium text-text">
+        프로젝트 범위
+      </legend>
       <label className="flex items-center gap-2 text-body-sm text-text">
         <input
           type="checkbox"
@@ -144,28 +146,105 @@ function useCreatePatState(props: CreatePatDialogProps) {
   };
 }
 
+function PatNameField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor="pat-name" className="text-body-sm font-medium text-text">
+        토큰 이름
+      </label>
+      <Input
+        id="pat-name"
+        placeholder="예: 로컬 Claude Code"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  );
+}
+
+function CreatePatFields({
+  props,
+  state: s,
+}: {
+  props: CreatePatDialogProps;
+  state: ReturnType<typeof useCreatePatState>;
+}) {
+  const wsOptions = props.workspaces.map((ws) => ({
+    value: ws.slug,
+    label: ws.name,
+  }));
+  return (
+    <div className="flex flex-col gap-4">
+      <PatNameField value={s.name} onChange={s.setName} />
+      <Select
+        label="팀"
+        value={props.selectedWs}
+        options={wsOptions}
+        onChange={(ws) => {
+          props.onWsChange(ws);
+          s.setAllProjects(true);
+          s.setProjectIds([]);
+        }}
+      />
+      <ProjectPicker
+        projects={props.projects}
+        allProjects={s.allProjects}
+        projectIds={s.projectIds}
+        onToggleAll={(c) => {
+          s.setAllProjects(c);
+          if (c) s.setProjectIds([]);
+        }}
+        onToggleProject={(id) =>
+          s.setProjectIds((prev) => toggleItem(prev, id))
+        }
+      />
+      <ScopePicker
+        scopes={s.scopes}
+        onToggle={(scope) => s.setScopes((prev) => toggleItem(prev, scope))}
+      />
+      <Select
+        label="만료 기간"
+        value={s.expiresInDays}
+        options={EXPIRY_OPTIONS}
+        onChange={s.setExpiresInDays}
+      />
+      {props.errorMessage && (
+        <p role="alert" className="text-body-sm text-text-danger">
+          {props.errorMessage}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function CreatePatForm(props: CreatePatDialogProps) {
   const s = useCreatePatState(props);
-  const wsOptions = props.workspaces.map((ws) => ({ value: ws.slug, label: ws.name }));
   const footer = (
     <>
-      <Button variant="secondary" onClick={props.onClose} disabled={props.busy}>취소</Button>
-      <Button disabled={!s.canSubmit} onClick={s.submit}>발급</Button>
+      <Button variant="secondary" onClick={props.onClose} disabled={props.busy}>
+        취소
+      </Button>
+      <Button disabled={!s.canSubmit} onClick={s.submit}>
+        발급
+      </Button>
     </>
   );
   return (
-    <Dialog open={props.open} onClose={props.onClose} title="토큰 만들기" description="개인 토큰은 선택한 팀과 권한 범위 안에서만 동작합니다." size="medium" footer={footer}>
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="pat-name" className="text-body-sm font-medium text-text">토큰 이름</label>
-          <Input id="pat-name" placeholder="예: 로컬 Claude Code" value={s.name} onChange={(e) => s.setName(e.target.value)} />
-        </div>
-        <Select label="팀" value={props.selectedWs} options={wsOptions} onChange={(ws) => { props.onWsChange(ws); s.setAllProjects(true); s.setProjectIds([]); }} />
-        <ProjectPicker projects={props.projects} allProjects={s.allProjects} projectIds={s.projectIds} onToggleAll={(c) => { s.setAllProjects(c); if (c) s.setProjectIds([]); }} onToggleProject={(id) => s.setProjectIds((prev) => toggleItem(prev, id))} />
-        <ScopePicker scopes={s.scopes} onToggle={(scope) => s.setScopes((prev) => toggleItem(prev, scope))} />
-        <Select label="만료 기간" value={s.expiresInDays} options={EXPIRY_OPTIONS} onChange={s.setExpiresInDays} />
-        {props.errorMessage && <p role="alert" className="text-body-sm text-text-danger">{props.errorMessage}</p>}
-      </div>
+    <Dialog
+      open={props.open}
+      onClose={props.onClose}
+      title="토큰 만들기"
+      description="개인 토큰은 선택한 팀과 권한 범위 안에서만 동작합니다."
+      size="medium"
+      footer={footer}
+    >
+      <CreatePatFields props={props} state={s} />
     </Dialog>
   );
 }

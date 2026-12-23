@@ -170,11 +170,7 @@ describe('F01 연결된 앱 · F02 PAT · H02/H03 모달', () => {
   it('연결된 앱 목록과 연결 해제를 렌더링한다', async () => {
     const onRevoke = vi.fn();
     const screen = await render(
-      <ConnectedAppsView
-        grants={[oauthGrant]}
-        now={now}
-        onRevoke={onRevoke}
-      />,
+      <ConnectedAppsView grants={[oauthGrant]} now={now} onRevoke={onRevoke} />,
     );
     await expect.element(screen.getByText('Claude Code')).toBeVisible();
     await expect.element(screen.getByText('Polaris · 전체')).toBeVisible();
@@ -234,7 +230,9 @@ describe('F01 연결된 앱 · F02 PAT · H02/H03 모달', () => {
         onClose={vi.fn()}
       />,
     );
-    await expect.element(issuedScreen.getByText('pat_secret_once')).toBeVisible();
+    await expect
+      .element(issuedScreen.getByText('pat_secret_once'))
+      .toBeVisible();
     await expect
       .element(issuedScreen.getByText(/다시 표시되지 않습니다/))
       .toBeVisible();

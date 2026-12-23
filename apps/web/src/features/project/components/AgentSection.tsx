@@ -36,8 +36,7 @@ const POLICY_OPTIONS: readonly PolicyOption[] = [
 ];
 
 const AGENT_POLICY_LABEL = '기획 문서 AI 반영 정책';
-const RECOVERY_CAPTION =
-  '바로 반영된 변경은 문서 이력에서 되돌릴 수 있습니다.';
+const RECOVERY_CAPTION = '바로 반영된 변경은 문서 이력에서 되돌릴 수 있습니다.';
 
 function PolicySegment({
   currentPolicy,

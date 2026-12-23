@@ -46,7 +46,11 @@ describe('F08 AgentSection 4단 세그먼트', () => {
       .element(screen.getByRole('radio', { name: '모두 바로 반영' }))
       .toBeVisible();
     await expect
-      .element(screen.getByText('바로 반영된 변경은 문서 이력에서 되돌릴 수 있습니다.'))
+      .element(
+        screen.getByText(
+          '바로 반영된 변경은 문서 이력에서 되돌릴 수 있습니다.',
+        ),
+      )
       .toBeVisible();
 
     await screen.getByRole('radio', { name: '생성만 제안' }).click();

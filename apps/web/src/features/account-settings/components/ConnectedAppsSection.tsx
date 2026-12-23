@@ -25,7 +25,9 @@ export function ConnectedAppsSection() {
         grants={oauthGrants}
         now={new Date()}
         busy={action.busy}
-        onRevoke={(id) => void action.run(() => accountApi.revokeAgentGrant(id))}
+        onRevoke={(id) =>
+          void action.run(() => accountApi.revokeAgentGrant(id))
+        }
       />
       {action.message && (
         <p role="alert" className="text-body-sm text-text-danger">

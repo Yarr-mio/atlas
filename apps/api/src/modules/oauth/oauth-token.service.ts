@@ -166,7 +166,10 @@ export class OAuthTokenService {
 
   private consumeCode(
     workspaceId: string,
-    input: AuthCodeExchangeInput & { accessToken: string; refreshToken: string },
+    input: AuthCodeExchangeInput & {
+      accessToken: string;
+      refreshToken: string;
+    },
   ): Promise<string[]> {
     const now = new Date();
     const codeHash = sha256Hex(input.code);
@@ -233,7 +236,9 @@ export class OAuthTokenService {
 
     const result = await this.db
       .tenant(workspaceId)
-      .$transaction((tx) => this.rotateInTx(tx, workspaceId, refreshHash, clientId));
+      .$transaction((tx) =>
+        this.rotateInTx(tx, workspaceId, refreshHash, clientId),
+      );
     this.broadcastRevocations(workspaceId, result.revokedIds);
     if (result.reused) {
       throw new OAuthProtocolError(

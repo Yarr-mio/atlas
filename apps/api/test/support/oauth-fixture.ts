@@ -9,7 +9,7 @@ import { APP_ORIGIN, type AuthApp } from './auth-app.ts';
 import type { TeamFixture } from './mcp-fixture.ts';
 
 export const OAUTH_REDIRECT_URI = 'http://127.0.0.1:49152/callback';
-export const OAUTH_VERIFIER = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
+export const OAUTH_VERIFIER = 'test-pkce-verifier-'.repeat(3);
 export const OAUTH_CHALLENGE = createHash('sha256')
   .update(OAUTH_VERIFIER)
   .digest('base64url');
@@ -17,6 +17,16 @@ export const OAUTH_RESOURCE = `${APP_ORIGIN}${MCP_PATH}`;
 
 const OK = 200;
 const CREATED = 201;
+
+export const authorizeQs = (clientId: string, extra?: Record<string, string>) =>
+  new URLSearchParams({
+    response_type: 'code',
+    client_id: clientId,
+    redirect_uri: OAUTH_REDIRECT_URI,
+    code_challenge: OAUTH_CHALLENGE,
+    code_challenge_method: 'S256',
+    ...extra,
+  }).toString();
 
 export function postOAuthJson(
   auth: AuthApp,

@@ -23,6 +23,7 @@ import {
 } from './support/mcp-fixture.ts';
 import {
   approveAuthCode,
+  authorizeQs,
   OAUTH_CHALLENGE,
   OAUTH_REDIRECT_URI,
   OAUTH_RESOURCE,
@@ -49,16 +50,6 @@ let teamA: TeamFixture;
 let teamB: TeamFixture;
 let member: UserFixture;
 
-const authorizeQs = (clientId: string, extra?: Record<string, string>) =>
-  new URLSearchParams({
-    response_type: 'code',
-    client_id: clientId,
-    redirect_uri: OAUTH_REDIRECT_URI,
-    code_challenge: OAUTH_CHALLENGE,
-    code_challenge_method: 'S256',
-    ...extra,
-  }).toString();
-
 beforeAll(async () => {
   testDb = await startTestDatabase();
   auth = await startAuthApp(testDb.databaseUrl);
@@ -80,7 +71,9 @@ afterAll(async () => {
 
 describe('RFC 8414 · DCR · authorize 검증', () => {
   it('oauth-authorization-server 메타데이터를 반환한다', async () => {
-    const res = await fetch(`${auth.baseUrl}${OAUTH_AUTH_SERVER_METADATA_PATH}`);
+    const res = await fetch(
+      `${auth.baseUrl}${OAUTH_AUTH_SERVER_METADATA_PATH}`,
+    );
     expect(res.status).toBe(OK);
     expect(await res.json()).toMatchObject({
       issuer: APP_ORIGIN,
@@ -213,7 +206,10 @@ describe('OAuth 2.1 전체 흐름 · 로테이션 · 재사용 탐지 · 폐기'
 
   it('consent-context · deny · switch-account를 처리한다', async () => {
     const clientId = await registerDcrClient(auth, 'Consent Check');
-    const qs = authorizeQs(clientId, { scope: 'read qa:write', state: 'ctx-1' });
+    const qs = authorizeQs(clientId, {
+      scope: 'read qa:write',
+      state: 'ctx-1',
+    });
     const ctxRes = await fetch(`${auth.baseUrl}/oauth/consent-context?${qs}`, {
       headers: { cookie: member.cookie },
     });
@@ -284,8 +280,11 @@ describe('OAuth 2.1 전체 흐름 · 로테이션 · 재사용 탐지 · 폐기'
     expect(myList.items.some((i) => i.workspace.id === teamB.id)).toBe(true);
 
     expect(
-      (await postOAuthJson(auth, OAUTH_REVOKE_PATH, { token: issued.access_token }))
-        .status,
+      (
+        await postOAuthJson(auth, OAUTH_REVOKE_PATH, {
+          token: issued.access_token,
+        })
+      ).status,
     ).toBe(OK);
     expect(
       (

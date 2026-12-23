@@ -36,7 +36,10 @@ export interface ValidatedAuthorizeRequest {
   resource: string;
 }
 
-function queryString(query: Record<string, unknown>, key: string): string | null {
+function queryString(
+  query: Record<string, unknown>,
+  key: string,
+): string | null {
   const value = query[key];
   return typeof value === 'string' && value.trim().length > 0
     ? value.trim()
