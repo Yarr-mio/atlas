@@ -21,6 +21,7 @@ export {
   moveItem,
   updateItem,
 } from './commands.ts';
+export { textWithoutNul } from './nul-text.ts';
 export { checkDocument, type ContentCheck, toDocumentJson } from './json.ts';
 export {
   acknowledgeLink,
