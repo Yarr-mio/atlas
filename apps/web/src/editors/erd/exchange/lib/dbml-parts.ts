@@ -140,7 +140,8 @@ export function splitRef(tokens: readonly Token[]): RefLine | null {
   return { left, operator: first?.value ?? '', right: tokens.slice(at + 1) };
 }
 
-const DELETE = 'delete';
+/** 관계 설정 중 가져오는 것 */
+export const DELETE = 'delete';
 
 /** `delete: set null`. 없으면 null, 모르는 값이면 undefined */
 export function onDeleteOf(

@@ -24,9 +24,11 @@ Table saved_posting {
   Note: '''저장한 공고'''
 }
 Table posting { id uuid [pk] }
-Ref saved: posting.id < saved_posting.posting_id [delete: set null, update: cascade]
+Ref saved: posting.id < saved_posting.posting_id [delete: set null]
 `);
-    expect(issues).toEqual([]);
+    expect(lines(issues)).toEqual([
+      [19, false, '관계 이름은 가져오지 않습니다'],
+    ]);
     expect(source.partial).toBe(false);
     const [user, saved] = source.tables;
     expect(user).toMatchObject({ name: 'user', comment: '회원' });
@@ -186,5 +188,35 @@ Ref: a.(x, y) > b.(x, y)`);
     expect(ends(`${tables}Table b { id int [pk, ref: - a.id] }`)).toMatchObject(
       expected,
     );
+  });
+
+  it('관계 · 인덱스에서 가져오지 않는 설정과 겹친 관계를 줄 번호와 함께 알린다', () => {
+    const { source, issues } = parseDbml(`Table a { id int [pk] }
+Table b {
+  a_id int [ref: > a.id]
+  c_id int
+  indexes {
+    (a_id, c_id) [pk, name: 'pk_b']
+  }
+}
+Ref: b.a_id > a.id [delete: cascade]
+Ref: b.c_id > a.id [delete: cascade, update: cascade, color: #fff]
+Ref many {
+  b.c_id > a.id
+}`);
+    expect(source.partial).toBe(false);
+    expect(source.relations.map(({ onDelete }) => onDelete)).toEqual([
+      null,
+      'cascade',
+    ]);
+    const again = '같은 두 컬럼의 관계가 또 있어 앞의 것만 가져옵니다';
+    expect(lines(issues)).toEqual([
+      [6, false, '인덱스 설정 name은(는) 가져오지 않습니다'],
+      [9, false, `${again}: a.id · b.a_id`],
+      [10, false, '관계 설정 update은(는) 가져오지 않습니다'],
+      [10, false, '관계 설정 color은(는) 가져오지 않습니다'],
+      [11, false, '관계 이름은 가져오지 않습니다'],
+      [12, false, `${again}: a.id · b.c_id`],
+    ]);
   });
 });

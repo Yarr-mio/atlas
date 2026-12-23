@@ -32,10 +32,14 @@ function relationName({ relation }: RelationField): string {
     : '';
 }
 
-/** `onDelete: SetNull`. 적지 않았으면 null */
-function onDeleteOf({ relation }: RelationField): ErdOnDelete | null {
-  const rule = argsOf(relation).get(ON_DELETE)?.[0]?.value ?? '';
-  return ErdOnDelete.safeParse(toTableName(rule)).data ?? null;
+/** `onDelete: SetNull`. 적지 않았으면 null, 모르는 값이면 undefined */
+function onDeleteOf({
+  relation,
+}: RelationField): ErdOnDelete | null | undefined {
+  const rule = argsOf(relation).get(ON_DELETE);
+  return rule
+    ? ErdOnDelete.safeParse(toTableName(rule[0]?.value ?? '')).data
+    : null;
 }
 
 const sameFields = (a: readonly string[], b: readonly string[]) =>
@@ -45,7 +49,13 @@ const sameFields = (a: readonly string[], b: readonly string[]) =>
 function owned(
   field: RelationField,
   uniqueSets: PrismaModel['uniqueSets'],
+  log: IssueLog,
 ): DraftRelation[] {
+  const onDelete = onDeleteOf(field);
+  if (onDelete === undefined) {
+    log.unread(field.line);
+    return [];
+  }
   const fields = fieldList(field.relation, FIELDS);
   const references = fieldList(field.relation, REFERENCES);
   const single = uniqueSets.some((set) => sameFields(set, fields));
@@ -54,7 +64,7 @@ function owned(
     from: { table: field.target, column: references[index] ?? '' },
     to: { table: field.model, column },
     cardinality: single ? 'one_to_one' : 'one_to_many',
-    onDelete: onDeleteOf(field),
+    onDelete,
   }));
 }
 
@@ -123,7 +133,7 @@ export function prismaRelations(
   const implicit = new ImplicitRelations(byName, log);
   return models.flatMap(({ relations, uniqueSets }) =>
     relations.flatMap((field) =>
-      ownsKey(field) ? owned(field, uniqueSets) : implicit.read(field),
+      ownsKey(field) ? owned(field, uniqueSets, log) : implicit.read(field),
     ),
   );
 }

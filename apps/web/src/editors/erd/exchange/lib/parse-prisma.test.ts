@@ -151,4 +151,48 @@ type Address { street String }`);
       source.tables[0]?.columns.map(({ defaultValue }) => defaultValue),
     ).toEqual(['0', "'a'"]);
   });
+
+  it('속성에서 가져오지 않는 인자와 관계 필드의 주석 · 속성을 줄 번호와 함께 알린다', () => {
+    const { source, issues } = parsePrisma(`model a {
+  id Int @id(map: "a_pk")
+  bs b[]
+}
+model b {
+  aId Int @default(0, map: "df")
+  no Int
+  /// 주인
+  a a @relation(fields: [aId], references: [id], onUpdate: Cascade, map: "fk") @ignore
+  @@id([aId, no(sort: Desc)], map: "b_pk")
+}`);
+    expect(source.partial).toBe(false);
+    expect(source.tables[1]?.columns.map(({ pk }) => pk)).toEqual([true, true]);
+    expect(source.relations).toHaveLength(1);
+    expect(issues.map(({ line, message }) => [line, message])).toEqual([
+      [2, '@id의 map 은(는) 가져오지 않습니다'],
+      [6, '@default의 map 은(는) 가져오지 않습니다'],
+      [9, '관계 필드의 주석은 가져오지 않습니다'],
+      [9, '@relation의 onUpdate 은(는) 가져오지 않습니다'],
+      [9, '@relation의 map 은(는) 가져오지 않습니다'],
+      [9, '@ignore 은(는) 가져오지 않습니다'],
+      [10, '@@id의 map 은(는) 가져오지 않습니다'],
+      [10, '@@id의 sort 은(는) 가져오지 않습니다'],
+    ]);
+  });
+
+  it('모르는 onDelete와 없는 필드의 @@id는 못 읽은 것으로 친다', () => {
+    const { source, issues } = parsePrisma(`model a {
+  id Int @id
+  bs b[]
+}
+model b {
+  aId Int
+  a a @relation(fields: [aId], references: [id], onDelete: Explode)
+  @@id([aId, ghost])
+}`);
+    expect(source.partial).toBe(true);
+    expect(issues.map(({ line, unread }) => [line, unread])).toEqual([
+      [7, true],
+      [8, true],
+    ]);
+  });
 });

@@ -9,6 +9,7 @@ import {
   type Attribute,
   attributesOf,
   fieldList,
+  ignoredArgs,
   textArg,
 } from '@/editors/erd/exchange/lib/prisma-attributes';
 import { toTableName } from '@/editors/erd/exchange/lib/names';
@@ -34,6 +35,7 @@ const Attr = {
 const FIELDS = 'fields';
 const NAME = 'name';
 const VALUE = 'value';
+const RELATION_COMMENT_SKIPPED = '관계 필드의 주석은 가져오지 않습니다';
 const OPTIONAL = '?';
 const UNSUPPORTED = 'Unsupported';
 const NATIVE_PREFIX = 'db.';
@@ -190,6 +192,10 @@ export class PrismaModelReader {
         list: field.list,
         relation: attributeOf(field, Attr.Relation),
       });
+      if (comment !== '') {
+        this.log.skipped(tokens, RELATION_COMMENT_SKIPPED);
+      }
+      this.noteSkipped(field);
     } else {
       this.readColumn(field, comment);
     }
@@ -203,15 +209,27 @@ export class PrismaModelReader {
     } else if (attribute.name === Attr.ModelMap) {
       this.name = textArg(attribute, NAME) ?? this.name;
     } else if (attribute.name === Attr.ModelId) {
-      this.uniqueSets.push(names);
-      for (const column of this.columns) {
-        column.pk ||= names.includes(column.key);
-      }
+      this.readId(tokens, names);
     } else if (attribute.name === Attr.ModelUnique) {
       this.readUnique(tokens, names);
     } else {
       const message = `@${attribute.name} 은(는) 가져오지 않습니다`;
       this.log.skipped(tokens, message);
+      return;
+    }
+    if (attribute) {
+      this.noteArgs(tokens, attribute);
+    }
+  }
+
+  private readId(tokens: readonly Token[], names: string[]): void {
+    this.uniqueSets.push(names);
+    const columns = this.columns.filter(({ key }) => names.includes(key));
+    if (columns.length === 0 || columns.length !== names.length) {
+      this.log.unread(tokens);
+    }
+    for (const column of columns) {
+      column.pk = true;
     }
   }
 
@@ -254,10 +272,20 @@ export class PrismaModelReader {
 
   private noteSkipped({ head, attributes }: Field): void {
     const known: readonly string[] = Object.values(Attr);
-    for (const { name } of attributes) {
-      if (!known.includes(name) && !name.startsWith(NATIVE_PREFIX)) {
+    for (const attribute of attributes) {
+      const { name } = attribute;
+      if (known.includes(name)) {
+        this.noteArgs(head, attribute);
+      } else if (!name.startsWith(NATIVE_PREFIX)) {
         this.log.skipped(head, `@${name} 은(는) 가져오지 않습니다`);
       }
+    }
+  }
+
+  private noteArgs(head: readonly Token[], attribute: Attribute): void {
+    for (const arg of ignoredArgs(attribute)) {
+      const message = `@${attribute.name}의 ${arg} 은(는) 가져오지 않습니다`;
+      this.log.skipped(head, message);
     }
   }
 

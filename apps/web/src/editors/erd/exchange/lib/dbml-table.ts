@@ -35,6 +35,7 @@ const Word = {
   Ref: 'ref',
 } as const;
 
+const INDEX_KEYS: readonly string[] = [Word.Pk, Word.PrimaryKey, Word.Unique];
 const INDEX_SKIPPED = '인덱스는 가져오지 않습니다';
 
 /** 컬럼 줄의 관계 설정을 읽는 함수. line은 그 줄 전체, own은 그 컬럼 */
@@ -162,6 +163,19 @@ export class DbmlTableReader {
       columns[0].unique = true;
     } else {
       this.log.skipped(head, INDEX_SKIPPED);
+      return;
+    }
+    this.noteIndexSettings(head, settings);
+  }
+
+  private noteIndexSettings(
+    head: readonly Token[],
+    settings: readonly Setting[],
+  ): void {
+    for (const { name } of settings) {
+      if (!INDEX_KEYS.includes(name)) {
+        this.log.skipped(head, `인덱스 설정 ${name}은(는) 가져오지 않습니다`);
+      }
     }
   }
 

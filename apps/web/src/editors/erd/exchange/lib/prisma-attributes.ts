@@ -97,6 +97,31 @@ export function textArg(
   return argOf(attribute, key)[0]?.value ?? null;
 }
 
+/** 속성마다 읽는 인자. 이름 없는 인자는 늘 읽는다 */
+const READ_ARGS: ReadonlyMap<string, readonly string[]> = new Map([
+  ['relation', ['name', 'fields', 'references', 'onDelete']],
+  ['default', ['value']],
+  ['map', ['name']],
+  ['@map', ['name']],
+  ['@id', ['fields']],
+  ['@unique', ['fields']],
+]);
+
+/** 읽지 않고 버리는 인자 이름: `onUpdate` · `map` · `[a(sort: Desc)]`의 `sort` */
+export function ignoredArgs(attribute: Attribute): string[] {
+  const read = READ_ARGS.get(attribute.name) ?? [];
+  const args = argsOf(attribute);
+  const options = [...args.values()]
+    .filter((value) => isMark(value[0], Mark.OpenList))
+    .flatMap((value) => splitBy(value.slice(1, -1), Mark.Comma))
+    .filter((part) => isMark(part[1], Mark.OpenGroup))
+    .map(([, , option]) => option?.value ?? '');
+  const names = [...args.keys()].filter(
+    (name) => name !== UNNAMED && !read.includes(name),
+  );
+  return [...new Set([...names, ...options])];
+}
+
 /** `[a, b(sort: Desc)]`의 이름들 */
 export function fieldList(
   attribute: Attribute | undefined,

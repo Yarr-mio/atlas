@@ -154,6 +154,8 @@ class DraftReader {
         return [];
       }
       if (pairs.has(pair)) {
+        const message = `같은 두 컬럼의 관계가 또 있어 앞의 것만 가져옵니다: ${from.path} · ${to.path}`;
+        this.report(line, message, false);
         return [];
       }
       pairs.add(pair);

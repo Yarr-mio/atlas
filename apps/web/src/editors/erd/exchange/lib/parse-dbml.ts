@@ -1,5 +1,6 @@
 import { DbmlTableReader } from '@/editors/erd/exchange/lib/dbml-table';
 import {
+  DELETE,
   inlineRef,
   onDeleteOf,
   refRelations,
@@ -46,6 +47,8 @@ function relationsIn(tokens: readonly Token[], own: RefSide | undefined) {
   const left = refSide(ref.left);
   return left && right && refRelations({ left, operator, right });
 }
+
+const REF_NAME_SKIPPED = '관계 이름은 가져오지 않습니다';
 
 type Reader = (statement: Statement) => void;
 
@@ -105,13 +108,17 @@ class DbmlReader {
 
   /** `Ref 이름: a.b > c.d [delete: cascade]` 또는 `Ref { … }` */
   private ref({ head, body }: Statement): void {
+    const colon = head.findIndex((token) => isMark(token, Mark.Colon));
+    const named = body ? head.length > 1 : colon > 1;
+    if (named) {
+      this.log.skipped(head, REF_NAME_SKIPPED);
+    }
     if (body) {
       for (const line of body) {
         this.addRef(line.head, line.head);
       }
       return;
     }
-    const colon = head.findIndex((token) => isMark(token, Mark.Colon));
     this.addRef(head, colon === -1 ? [] : head.slice(colon + 1));
   }
 
@@ -127,6 +134,11 @@ class DbmlReader {
     if (!found || onDelete === undefined) {
       this.log.unread(line);
       return;
+    }
+    for (const { name } of settings) {
+      if (name !== DELETE) {
+        this.log.skipped(line, `관계 설정 ${name}은(는) 가져오지 않습니다`);
+      }
     }
     const at = line[0]?.line ?? 1;
     this.relations.push(

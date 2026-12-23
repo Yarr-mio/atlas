@@ -4,7 +4,7 @@ import {
   selectCanvasNodes,
   selectErd,
 } from '@polaris/doc-model';
-import { type RefObject, useMemo } from 'react';
+import { type RefObject, useMemo, useState } from 'react';
 import type * as Y from 'yjs';
 import type { CanvasView } from '@/editors/canvas';
 import {
@@ -24,7 +24,10 @@ export interface SchemaImportInput {
   viewRef: RefObject<CanvasView | null>;
 }
 
-/** 미리보기에 보일 변경과 반영. 창을 연 사이 팀원이 문서를 고치면 변경도 다시 계산한다 */
+/**
+ * 미리보기에 보일 변경과 반영. 창을 연 사이 팀원이 문서를 고치면 변경도 다시 계산한다.
+ * 그 사이 생기거나 바뀐 것은 파일에 없어도 지우지 않는다
+ */
 export function useSchemaImport({
   doc,
   undoOrigin,
@@ -32,9 +35,10 @@ export function useSchemaImport({
   viewRef,
 }: SchemaImportInput) {
   const erd = useDocSelector(doc, selectErd);
+  const [opened] = useState(erd);
   const plan = useMemo(
-    () => planErdImport(erd, schema.source),
-    [erd, schema.source],
+    () => planErdImport(erd, schema.source, opened),
+    [erd, schema.source, opened],
   );
   const apply = () => {
     const sizes = new Map(tableSizesAfter(erd, plan));

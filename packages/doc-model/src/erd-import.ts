@@ -2,7 +2,8 @@ import type * as Y from 'yjs';
 import { generateNKeysBetween } from 'fractional-indexing';
 import { type CanvasRect, setCanvasRect } from './canvas.ts';
 import { appendItems, deleteItem, updateItem } from './commands.ts';
-import { ErdImportChangeKind, type ErdImportPlan } from './erd-import-plan.ts';
+import { ErdImportChangeKind } from './erd-import-changes.ts';
+import type { ErdImportPlan } from './erd-import-plan.ts';
 import { selectItems } from './selectors.ts';
 import { itemsOf, ItemKey } from './structure.ts';
 

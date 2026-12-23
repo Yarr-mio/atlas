@@ -1,8 +1,15 @@
-import { selectCanvasNodes, selectErd } from '@polaris/doc-model';
+import {
+  addErdColumn,
+  addErdTable,
+  selectCanvasNodes,
+  selectErd,
+  updateErdColumn,
+} from '@polaris/doc-model';
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import * as Y from 'yjs';
 import { renderErd } from '@/editors/erd/testing/erd-editor-fixture';
-import { newErdDoc, seedErd } from '@/editors/erd/testing/erd-seed';
+import { idOf, newErdDoc, seedErd } from '@/editors/erd/testing/erd-seed';
 import { UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
 
@@ -170,5 +177,68 @@ describe('ERD 가져오기 · 내보내기', () => {
       'user',
       'team',
     ]);
+  });
+
+  it('바뀔 것이 300개를 넘어도 지울 항목을 맨 앞에 모두 보인다', async () => {
+    const { screen, pick } = await renderSeeded();
+    const many = Array.from(
+      { length: 60 },
+      (_, index) =>
+        `Table t${index} { ${['a', 'b', 'c', 'd', 'e'].map((name) => `${name} int`).join('\n')} }`,
+    ).join('\n');
+    await pick(file('many.dbml', many));
+    const dialog = screen.getByRole('dialog');
+    await expect.element(dialog.getByText('삭제 5')).toBeVisible();
+    await expect
+      .element(
+        dialog.getByText(/파일에 없는 테이블 · 컬럼 · 관계선은 지웁니다/),
+      )
+      .toBeVisible();
+    const rows = dialog
+      .getByRole('list', { name: '바뀔 항목' })
+      .getByRole('listitem');
+    const texts = rows.elements().map((row) => row.textContent);
+    expect(texts.slice(0, 6)).toEqual([
+      '삭제테이블user',
+      '삭제테이블posting',
+      '삭제테이블saved_posting',
+      '삭제관계선user.id → saved_posting.user_id',
+      '삭제관계선posting.id → saved_posting.posting_id',
+      '추가테이블t0',
+    ]);
+    expect(texts.at(-1)).toBe('그 밖에 60개를 더 추가하거나 바꿉니다');
+  });
+
+  it('미리보기를 연 뒤 팀원이 만들거나 고친 것은 알리고 두 화면에서 남긴다', async () => {
+    const { doc, screen, pick, tables, columns } = await renderSeeded();
+    const peer = newErdDoc();
+    const send = () => {
+      Y.applyUpdate(peer, Y.encodeStateAsUpdate(doc));
+      Y.applyUpdate(doc, Y.encodeStateAsUpdate(peer));
+    };
+    send();
+    await pick(file('atlas.dbml', DBML));
+    const dialog = screen.getByRole('dialog');
+    await expect.element(dialog.getByText('삭제 4')).toBeVisible();
+
+    const mine = idOf(addErdTable(peer, { name: 'draft' }, { x: 0, y: 900 }));
+    idOf(addErdColumn(peer, { parent: mine, name: 'id' }));
+    idOf(addErdColumn(peer, { parent: tables.user, name: 'nick' }));
+    idOf(updateErdColumn(peer, columns.postingId, { comment: '공고' }));
+    send();
+    await expect
+      .element(dialog.getByRole('status'))
+      .toHaveTextContent(
+        '창을 연 뒤 팀원이 만들거나 고친 항목은 파일에 없어도 지우지 않습니다: user.nick, posting, draft',
+      );
+    await expect.element(dialog.getByText('삭제 3')).toBeVisible();
+
+    await dialog.getByRole('button', { name: '반영' }).click();
+    send();
+    for (const each of [doc, peer]) {
+      const names = selectErd(each).tables.map(({ name }) => name);
+      expect(names).toEqual(['user', 'posting', 'draft', 'team']);
+    }
+    expect(selectErd(peer).tables[0]?.columns.at(-1)?.name).toBe('nick');
   });
 });
