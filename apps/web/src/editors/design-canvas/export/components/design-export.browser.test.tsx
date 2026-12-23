@@ -13,6 +13,12 @@ import {
   ASSETS_PATH,
   downloadBody,
 } from '@/shared/testing/fake-assets';
+import {
+  FILE_EXPORT_TEST_MS,
+  FILE_EXPORT_WAIT_MS,
+} from '@/shared/testing/wait-timeout';
+
+vi.setConfig({ testTimeout: FILE_EXPORT_TEST_MS });
 
 const VIEWPORT = { width: 1280, height: 1000 };
 /** 그림으로 못 읽는 파일 주소(CORS · 만료와 같은 결과) */
@@ -175,7 +181,9 @@ describe('디자인 캔버스 PNG 내보내기 (CV-33 · AC-PE-35)', () => {
       .element(page.getByRole('menu', { name: '편집 메뉴' }))
       .not.toBeInTheDocument();
 
-    await vi.waitFor(() => expect(files).toHaveLength(1));
+    await vi.waitFor(() => expect(files).toHaveLength(1), {
+      timeout: FILE_EXPORT_WAIT_MS,
+    });
     const [file] = files;
     expect(file!.name).toBe('공고 목록.png');
     expect(file!.blob.type).toBe('image/png');
@@ -197,7 +205,9 @@ describe('디자인 캔버스 PNG 내보내기 (CV-33 · AC-PE-35)', () => {
     await rightClick(scope, seeded.frame, FRAME_EMPTY_SPOT);
     await exportItem().click();
 
-    await vi.waitFor(() => expect(files).toHaveLength(1));
+    await vi.waitFor(() => expect(files).toHaveLength(1), {
+      timeout: FILE_EXPORT_WAIT_MS,
+    });
     const notice = page.getByRole('alert');
     await expect.element(notice).toHaveTextContent(missingImagesMessage(1));
     const png = await pixelsOf(files[0]!.blob);

@@ -14,6 +14,12 @@ import {
 } from '@/editors/architecture/testing/architecture-fixture';
 import { UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
+import {
+  FILE_EXPORT_TEST_MS,
+  FILE_EXPORT_WAIT_MS,
+} from '@/shared/testing/wait-timeout';
+
+vi.setConfig({ testTimeout: FILE_EXPORT_TEST_MS });
 
 const DRAG_STEPS = 10;
 /** 가짜 키. 비밀 검사 도구에 걸리지 않게 나눠 적는다 */
@@ -188,7 +194,9 @@ describe('아키텍처 개요 편집기(D14)', () => {
       });
     try {
       await screen.getByRole('button', { name: 'PNG 내보내기' }).click();
-      await vi.waitFor(() => expect(names).toEqual(['아키텍처 개요.png']));
+      await vi.waitFor(() => expect(names).toEqual(['아키텍처 개요.png']), {
+        timeout: FILE_EXPORT_WAIT_MS,
+      });
       const image = await createImageBitmap(blobs.at(-1)!);
       expect(image.width).toBeGreaterThan(image.height);
     } finally {

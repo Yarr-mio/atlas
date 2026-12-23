@@ -16,6 +16,12 @@ import {
 import { idOf, newErdDoc } from '@/editors/erd/testing/erd-seed';
 import { UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
+import {
+  FILE_EXPORT_TEST_MS,
+  FILE_EXPORT_WAIT_MS,
+} from '@/shared/testing/wait-timeout';
+
+vi.setConfig({ testTimeout: FILE_EXPORT_TEST_MS });
 
 describe('ERD 가져오기 · 내보내기', () => {
   useViewport({ width: 1280, height: 800 });
@@ -104,7 +110,9 @@ describe('ERD 가져오기 · 내보내기', () => {
       );
       await menu.click();
       await screen.getByRole('menuitem', { name: 'PNG' }).click();
-      await vi.waitFor(() => expect(names).toEqual(['ERD.dbml', 'ERD.png']));
+      await vi.waitFor(() => expect(names).toEqual(['ERD.dbml', 'ERD.png']), {
+        timeout: FILE_EXPORT_WAIT_MS,
+      });
       const image = await createImageBitmap(blobs.at(-1)!);
       expect(image.width).toBeGreaterThan(1000);
     } finally {

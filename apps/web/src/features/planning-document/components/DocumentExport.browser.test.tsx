@@ -26,6 +26,12 @@ import {
   downloadBody,
 } from '@/shared/testing/fake-assets';
 import { useViewport } from '@/shared/testing/viewport';
+import {
+  FILE_EXPORT_TEST_MS,
+  FILE_EXPORT_WAIT_MS,
+} from '@/shared/testing/wait-timeout';
+
+vi.setConfig({ testTimeout: FILE_EXPORT_TEST_MS });
 
 const VIEWPORT = { width: 1280, height: 900 };
 const MORE = '문서 더보기';
@@ -103,7 +109,7 @@ async function exportAs(item: string) {
 
 async function nextDownload(files: Download[], count: number) {
   await vi.waitFor(() => expect(files).toHaveLength(count), {
-    timeout: 20_000,
+    timeout: FILE_EXPORT_WAIT_MS,
   });
   const file = files[count - 1]!;
   return { name: file.name, blob: await file.blob };
