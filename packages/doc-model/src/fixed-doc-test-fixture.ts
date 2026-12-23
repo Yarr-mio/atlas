@@ -1,6 +1,8 @@
 import type { DocumentContent, FixedDevDocKind } from '@polaris/schema';
+import { createHash } from 'node:crypto';
 import * as Y from 'yjs';
 import type { FixedDocEdit } from './fixed-doc-commands.ts';
+import { projectFixedDoc } from './fixed-doc-projection.ts';
 import { checkDocument } from './json.ts';
 import { ensureSchemaVersion, itemsOf } from './structure.ts';
 
@@ -47,3 +49,10 @@ export function contentOf(doc: Y.Doc, kind: FixedDevDocKind): DocumentContent {
   }
   return check.content;
 }
+
+export const digest = (content: string) =>
+  createHash('sha256').update(content).digest('hex');
+
+/** 서버처럼 투영한 anchor */
+export const projected = (content: DocumentContent, kind: FixedDevDocKind) =>
+  projectFixedDoc(content, kind, digest);

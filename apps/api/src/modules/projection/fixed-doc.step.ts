@@ -34,7 +34,7 @@ export class FixedDocStep implements DocumentStoreStep {
     if (!fixedKind) {
       return;
     }
-    const namesChanged = await syncFixedDocAnchors(tx, input, fixedKind);
+    const namesChanged = await syncFixedDocAnchors(tx, input);
     const stored = await tx.documentContent.findUniqueOrThrow({
       where: { documentId },
       select: {

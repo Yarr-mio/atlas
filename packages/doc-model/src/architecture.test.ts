@@ -8,11 +8,7 @@ import {
 import { selectArchitecture } from './architecture-view.ts';
 import { setCanvasRect } from './canvas.ts';
 import { deleteFixedItem } from './fixed-doc-commands.ts';
-import {
-  diffFixedDoc,
-  fixedDocDuplicates,
-  projectFixedDoc,
-} from './fixed-doc-projection.ts';
+import { diffFixedDoc, fixedDocDuplicates } from './fixed-doc-projection.ts';
 import {
   contentOf,
   idOf,
@@ -20,6 +16,7 @@ import {
   newDoc,
   ORIGIN,
   peerOf,
+  projected,
   undoOf,
 } from './fixed-doc-test-fixture.ts';
 import { markdownTextOf } from './markdown.ts';
@@ -84,10 +81,10 @@ describe('아키텍처 개요 투영 · 이력', () => {
   it('노드만 anchor고, 화살표는 출발 노드의 칸이다', () => {
     const { doc, api, db, arrow } = setup();
     const before = content(doc);
-    const [apiBefore, dbBefore] = projectFixedDoc(before, 'architecture');
+    const [apiBefore, dbBefore] = projected(before, 'architecture');
     updateArchitectureArrow(doc, arrow, { label: 'TCP' });
     setCanvasRect(doc, db, { x: 900 });
-    const [apiAfter, dbAfter] = projectFixedDoc(content(doc), 'architecture');
+    const [apiAfter, dbAfter] = projected(content(doc), 'architecture');
 
     expect([apiAfter?.itemKey, dbAfter?.itemKey]).toEqual([api, db]);
     expect(apiAfter?.kind).toBe('arch_node');

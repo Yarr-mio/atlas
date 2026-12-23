@@ -23,8 +23,22 @@ function target(extra: Partial<PlanChangeTarget> = {}): PlanChangeTarget {
     restoreReason: null,
     approved: false,
     items: [
-      { itemKey: 'a', code: 'FR-01', label: '저장', kind: 'requirement' },
-      { itemKey: 'b', code: null, label: '', kind: 'screen' },
+      {
+        itemKey: 'a',
+        code: 'FR-01',
+        label: '저장',
+        kind: 'requirement',
+        contracts: [
+          {
+            documentId: 'api',
+            devDocId: 'api-doc',
+            itemKey: 'saves',
+            kind: 'endpoint',
+            label: 'POST /saves',
+          },
+        ],
+      },
+      { itemKey: 'b', code: null, label: '', kind: 'screen', contracts: [] },
     ],
     response: {
       acknowledgedAt: null,
@@ -48,7 +62,7 @@ describe('기획 변경 메일 (CD-22)', () => {
       '태그한 사람: 민석',
       '무엇을 바꿨나: 중복 저장을 막음',
       '왜 바꿨나: 문의가 많음',
-      '- 요구사항 FR-01 저장',
+      '- 요구사항 FR-01 저장 · POST /saves',
       '- 화면 이름 없음',
       URL,
     ]) {
@@ -107,7 +121,7 @@ describe('일정 영향 메일 (CD-24)', () => {
       '응답한 사람: 하늘',
       '버전: v1.1.0',
       '메모: 이틀 더 걸림',
-      '- 요구사항 FR-01 저장',
+      '- 요구사항 FR-01 저장 · POST /saves',
       URL,
     ]) {
       expect(text.split('\n')).toContain(line);

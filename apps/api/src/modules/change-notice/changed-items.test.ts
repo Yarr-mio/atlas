@@ -71,8 +71,8 @@ describe('바뀐 FR · 화면 (CD-20)', () => {
     });
     expect(result).toEqual({
       items: [
-        { itemKey: a, devDocIds: [devDoc] },
-        { itemKey: b, devDocIds: [] },
+        { itemKey: a, devDocIds: [devDoc], itemRefs: [] },
+        { itemKey: b, devDocIds: [], itemRefs: [] },
       ],
       policyKeys: [],
       policyTargets: [],
@@ -114,7 +114,7 @@ describe('바뀐 FR · 화면 (CD-20)', () => {
       unlinkItems(doc, { source: fr, ...devDocTarget(unlinked) });
       linkItems(doc, { source: fr, ...devDocTarget(linked) });
     });
-    expect(items).toEqual([{ itemKey: fr, devDocIds: [linked] }]);
+    expect(items).toEqual([{ itemKey: fr, devDocIds: [linked], itemRefs: [] }]);
   });
 
   it('지운 FR과, 복원으로 문서에서 아예 사라진 FR도 연결과 함께 온다', () => {
@@ -124,7 +124,7 @@ describe('바뀐 FR · 화면 (CD-20)', () => {
     const devDoc = randomUUID();
     linkItems(doc, { source: fr, ...devDocTarget(devDoc) });
     const newer = stateContent(Y.encodeStateAsUpdate(doc), 'prd');
-    const expected = [{ itemKey: fr, devDocIds: [devDoc] }];
+    const expected = [{ itemKey: fr, devDocIds: [devDoc], itemRefs: [] }];
     expect(
       changedItems({ before: newer, after: older, documentType: 'prd' }).items,
     ).toEqual(expected);
@@ -158,7 +158,9 @@ describe('바뀐 화면 (CD-20)', () => {
       updateScreenNode(doc, button, { name: '담기 버튼' });
       addScreenDescription(doc, button, { title: '담기', body: '' });
     });
-    expect(items).toEqual([{ itemKey: list, devDocIds: [devDoc] }]);
+    expect(items).toEqual([
+      { itemKey: list, devDocIds: [devDoc], itemRefs: [] },
+    ]);
   });
 
   it('요소를 지워도 화면이 바뀐 것이고, 배치만 바꾸면 아니다', () => {
@@ -166,7 +168,7 @@ describe('바뀐 화면 (CD-20)', () => {
     expect(
       changesAfter(doc, 'screens', () => deleteScreenNodes(doc, [button]))
         .items,
-    ).toEqual([{ itemKey: list, devDocIds: [] }]);
+    ).toEqual([{ itemKey: list, devDocIds: [], itemRefs: [] }]);
     expect(
       changesAfter(doc, 'screens', () =>
         setScreenNodeRect(doc, detail, { ...FRAME, x: 900 }),

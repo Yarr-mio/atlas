@@ -59,7 +59,6 @@ describe('화면 개발 절 (C05-1 · CD-4) · 스토리보드 개발 줄 (C06)'
     const { screen } = await openCanvas(ids.detail);
     const section = devSection(screen.locator);
     await expect.element(section.getByText('담당 0 · 문서 0')).toBeVisible();
-    expect(section.getByRole('button', { name: /API/ }).query()).toBeNull();
 
     await assignTo(section, '담당', MEMBER.name);
     await section.getByRole('button', { name: '개발 문서 연결' }).click();

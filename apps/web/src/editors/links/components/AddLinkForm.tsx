@@ -1,9 +1,9 @@
-import type { LinkTargetRef } from '@polaris/schema';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { CandidateList } from '@/editors/links/components/CandidateList';
 import type { LinkProject } from '@/editors/links/hooks/link-scope';
 import { useCandidates } from '@/editors/links/hooks/use-candidates';
+import type { PickedTarget } from '@/editors/links/hooks/use-link-writes';
 import {
   DEV_DOC_KIND,
   KIND_CHOICE_LABEL,
@@ -18,7 +18,7 @@ export interface AddLinkFormProps {
   choices: readonly KindChoice[];
   /** 후보에서 뺄 대상(targetKey): 자기 자신 · 이미 연결한 것 */
   hidden: ReadonlySet<string>;
-  onPick: (target: LinkTargetRef) => void;
+  onPick: (target: PickedTarget) => void;
   onCancel: () => void;
   className?: string;
 }
@@ -38,7 +38,7 @@ export function AddLinkForm({
   const candidates = useCandidates(project, {
     kind,
     q,
-    withDevDocs: choices.includes(DEV_DOC_KIND),
+    choices,
     hidden,
   });
   return (

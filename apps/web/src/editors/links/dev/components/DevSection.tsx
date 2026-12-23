@@ -4,6 +4,7 @@ import {
   LinkPicker,
   type Picking,
 } from '@/editors/links/components/LinkPicker';
+import { ContractName } from '@/editors/links/dev/components/ContractName';
 import { DevDocName } from '@/editors/links/dev/components/DevDocName';
 import { OwnerField } from '@/editors/links/dev/components/OwnerField';
 import { NO_DEV_DOCS_LABEL } from '@/editors/links/dev/components/StatusChips';
@@ -13,11 +14,19 @@ import {
   useDevLinks,
 } from '@/editors/links/dev/hooks/dev-links-context';
 import {
+  contractKey,
+  type ContractRowView,
+} from '@/editors/links/dev/lib/contract-rows';
+import {
   devDocKey,
   type DevDocRowView,
 } from '@/editors/links/dev/lib/dev-doc-rows';
+import type { LinkScope } from '@/editors/links/hooks/link-scope';
 import { useLinkWrites } from '@/editors/links/hooks/use-link-writes';
-import { DEV_DOC_KIND } from '@/editors/links/lib/link-labels';
+import {
+  CONTRACT_CHOICES,
+  DEV_DOC_KIND,
+} from '@/editors/links/lib/link-labels';
 import type { UndoOrigin } from '@/shared/undo';
 
 const TITLE = '개발';
@@ -30,9 +39,13 @@ export interface DevSectionProps {
   itemKey: string;
 }
 
-/** 머리 요약(C05-1) "담당 1 · 문서 2" */
-function summaryOf({ assignee, docs }: DevItemView): string {
-  return `담당 ${assignee ? 1 : 0} · 문서 ${docs.length}`;
+/** 머리 요약(C05-1) "담당 1 · 문서 2 · API · 테이블 2". 이은 API · 테이블이 없으면 뺀다 */
+function summaryOf({ assignee, docs, contracts }: DevItemView): string {
+  return [
+    `담당 ${assignee ? 1 : 0}`,
+    `문서 ${docs.length}`,
+    ...(contracts.length === 0 ? [] : [`API · 테이블 ${contracts.length}`]),
+  ].join(' · ');
 }
 
 function DevDocList({
@@ -61,15 +74,41 @@ function DevDocList({
   );
 }
 
+function ContractList({
+  scope,
+  rows,
+  onUnlink,
+}: {
+  scope: LinkScope;
+  rows: readonly ContractRowView[];
+  onUnlink?: (link: ContractRowView['link']) => void;
+}) {
+  return rows.length === 0 ? null : (
+    <ul aria-label="연결된 API · 테이블" className="flex flex-col gap-3">
+      {rows.map((row) => (
+        <li key={contractKey(row)} className="flex items-start gap-3">
+          <ContractName
+            scope={scope}
+            row={row}
+            onUnlink={onUnlink && (() => onUnlink(row.link))}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function SectionBody({
   doc,
   undoOrigin,
   itemKey,
   dev: { scope, itemOf },
 }: DevSectionProps & { dev: DevLinksValue }) {
-  const [picking, setPicking] = useState<Picking>(null);
+  const [pickingDoc, setPickingDoc] = useState<Picking>(null);
+  const [pickingContract, setPickingContract] = useState<Picking>(null);
   const writes = useLinkWrites(doc, undoOrigin, itemKey);
   const item = itemOf(itemKey);
+  const onUnlink = scope.readOnly ? undefined : writes.unlink;
   return (
     <section
       aria-label={TITLE}
@@ -82,26 +121,35 @@ function SectionBody({
         </span>
       </h3>
       <OwnerField scope={scope} item={item} label="담당" labelClass="w-16" />
-      <DevDocList
-        docs={item.docs}
-        onUnlink={scope.readOnly ? undefined : writes.unlink}
-      />
+      <DevDocList docs={item.docs} onUnlink={onUnlink} />
+      <ContractList scope={scope} rows={item.contracts} onUnlink={onUnlink} />
       {!scope.readOnly && (
-        <LinkPicker
-          project={scope}
-          picking={picking}
-          onPicking={setPicking}
-          addTitle="개발 문서 연결"
-          choices={DEV_DOC_ONLY}
-          hidden={new Set(item.docs.map(devDocKey))}
-          onPick={writes.link}
-        />
+        <>
+          <LinkPicker
+            project={scope}
+            picking={pickingDoc}
+            onPicking={setPickingDoc}
+            addTitle="개발 문서 연결"
+            choices={DEV_DOC_ONLY}
+            hidden={new Set(item.docs.map(devDocKey))}
+            onPick={writes.link}
+          />
+          <LinkPicker
+            project={scope}
+            picking={pickingContract}
+            onPicking={setPickingContract}
+            addTitle="API · 테이블 연결"
+            choices={CONTRACT_CHOICES}
+            hidden={new Set(item.contracts.map(contractKey))}
+            onPick={writes.link}
+          />
+        </>
       )}
     </section>
   );
 }
 
-/** 프레임 패널 맨 위 `개발` 절(C05-1 · CD-4): 개발 담당 · 이은 개발 문서 · `＋ 개발 문서 연결`. DevLinksProvider 밖이면 없다 */
+/** 프레임 패널 맨 위 `개발` 절(C05-1 · CD-4): 개발 담당 · 이은 개발 문서 · API · 테이블(CD-8), `＋ 개발 문서 연결` · `＋ API · 테이블 연결`. DevLinksProvider 밖이면 없다 */
 export function DevSection(props: DevSectionProps) {
   const dev = useDevLinks();
   return dev && <SectionBody {...props} dev={dev} />;
