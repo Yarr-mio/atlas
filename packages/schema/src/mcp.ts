@@ -230,7 +230,7 @@ export const OAuthConsentDecisionInput = z
   })
   .refine(
     (input) =>
-      input.decision === 'deny' ||
+      input.decision === OAuthConsentDecision.enum.deny ||
       (input.workspaceSlug !== undefined && input.scopes !== undefined),
     {
       message: '허용 시 팀과 권한을 하나 이상 선택해야 합니다.',
