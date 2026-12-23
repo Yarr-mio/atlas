@@ -4,8 +4,19 @@ import { parseDbml } from '@/editors/erd/exchange/lib/parse-dbml';
 import { parsePrisma } from '@/editors/erd/exchange/lib/parse-prisma';
 import { SCHEMA_FILE_MAX_BYTES } from '@/editors/erd/exchange/lib/schema-file';
 
-/** 길이의 제곱으로 느려지면 몇 분이 걸린다. 느린 CI에서도 넉넉한 시간 */
+/** 길이의 제곱으로 느려지면 1분을 넘는다. 느린 CI에서도 넉넉한 CPU 시간 */
 const LIMIT_MS = 5000;
+/** 다른 테스트에 CPU를 빼앗겨 기다리는 시간까지 넉넉히 둔다. 판정은 LIMIT_MS로 한다 */
+const WAIT_MS = 60_000;
+const MICROS_PER_MS = 1000;
+
+/** work가 쓴 CPU 시간(ms). 벽시계로 재면 함께 도는 테스트의 부하까지 센다 */
+function cpuMs(work: () => void): number {
+  const before = process.threadCpuUsage();
+  work();
+  const { user, system } = process.threadCpuUsage(before);
+  return (user + system) / MICROS_PER_MS;
+}
 
 const fill = (part: string) =>
   part.repeat(Math.floor(SCHEMA_FILE_MAX_BYTES / part.length));
@@ -23,14 +34,15 @@ const HOSTILE = {
   속성: `model A { x Int ${fill('@a(')} }`,
 };
 
-describe('큰 파일 · 깊은 중첩', () => {
+describe('큰 파일 · 깊은 중첩', { timeout: WAIT_MS }, () => {
   it.each(Object.entries(HOSTILE))(
     '%s로 가득 찬 파일도 멈추지 않는다',
     (_name, text) => {
-      const start = performance.now();
-      expect(parseDbml(text).source.partial).toBe(true);
-      parsePrisma(text);
-      expect(performance.now() - start).toBeLessThan(LIMIT_MS);
+      const spent = cpuMs(() => {
+        expect(parseDbml(text).source.partial).toBe(true);
+        parsePrisma(text);
+      });
+      expect(spent).toBeLessThan(LIMIT_MS);
     },
   );
 
@@ -38,10 +50,11 @@ describe('큰 파일 · 깊은 중첩', () => {
     const table = (index: number) =>
       `Table t${index} {\n  id uuid [pk]\n  parent_id uuid [ref: > t0.id]\n}\n`;
     const text = Array.from({ length: 5000 }, (_, i) => table(i)).join('');
-    const start = performance.now();
-    const { source } = parseDbml(text);
-    const plan = planErdImport({ tables: [], relations: [] }, source);
-    expect(performance.now() - start).toBeLessThan(LIMIT_MS);
-    expect(plan.changes).toHaveLength(5000 * 4);
+    const spent = cpuMs(() => {
+      const { source } = parseDbml(text);
+      const plan = planErdImport({ tables: [], relations: [] }, source);
+      expect(plan.changes).toHaveLength(5000 * 4);
+    });
+    expect(spent).toBeLessThan(LIMIT_MS);
   });
 });
