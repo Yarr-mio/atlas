@@ -66,6 +66,36 @@ export const INBOX_KIND_DISPLAY: Readonly<Record<InboxKind, KindDisplay>> = {
     action: '담당 지정',
     link: 'QA 건 열기',
   },
+  [InboxKind.enum.qa_bug_assigned]: {
+    label: '버그 담당',
+    tone: 'info',
+    action: '담당 지정',
+    link: '버그 리포트 열기',
+  },
+  [InboxKind.enum.qa_bug_needs_repro]: {
+    label: '재현 필요',
+    tone: 'info',
+    action: '재현 필요',
+    link: '버그 리포트 열기',
+  },
+  [InboxKind.enum.qa_bug_reverify]: {
+    label: '재검증',
+    tone: 'info',
+    action: '재검증 요청',
+    link: '버그 리포트 열기',
+  },
+  [InboxKind.enum.qa_bug_reopened]: {
+    label: '재오픈',
+    tone: 'info',
+    action: '재검증 실패',
+    link: '버그 리포트 열기',
+  },
+  [InboxKind.enum.qa_bug_needs_assign]: {
+    label: '할당 필요',
+    tone: 'info',
+    action: '할당 필요',
+    link: '버그 리포트 열기',
+  },
 };
 
 /** 무엇: `PRD v1.1.0 승인` · `FR-01 · 공고 저장 · PRD 댓글`(멘션은 대상 이름이 있으면 앞에, W10 결정 3+) */
@@ -84,6 +114,9 @@ export function inboxTitle(item: InboxItem): string {
   }
   if (target.type === InboxTargetType.QaCase) {
     return `${target.qaCaseKey} ${target.name} · ${action}`;
+  }
+  if (target.type === InboxTargetType.QaBug) {
+    return `${target.bugKey} ${target.title} · ${action}`;
   }
   const planning = PlanningKind.safeParse(target.documentKind);
   const kind = planning.success
