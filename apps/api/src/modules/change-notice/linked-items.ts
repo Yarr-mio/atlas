@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { containingScreen } from '@polaris/doc-model';
 import {
   AnchorKind,
@@ -8,7 +9,9 @@ import {
 } from '@polaris/schema';
 import type { StoreTx } from '@/modules/document/document-store-steps.ts';
 import type { ChangedItems } from '@/modules/change-notice/changed-items.ts';
-import { stateContent } from '@/modules/version/state-content.ts';
+import { readableContent } from '@/modules/version/state-content.ts';
+
+const logger = new Logger('LinkedItems');
 
 /** 태그 · 복원한 기획 문서 */
 export interface NoticeDocument {
@@ -75,7 +78,7 @@ async function liveAnchors(
 
 type AnchorRow = Awaited<ReturnType<typeof liveAnchors>>[number];
 
-/** 화면 안의 요소 · 설명에 이은 정책은 그 화면에 이은 것이다. 저장된 화면 설계에서 화면을 찾는다 */
+/** 화면 안의 요소 · 설명에 이은 정책은 그 화면에 이은 것이다. 저장된 화면 설계에서 화면을 찾고, 읽을 수 없는 문서는 뺀다 */
 async function screensOf(
   tx: StoreTx,
   elements: readonly AnchorRow[],
@@ -89,9 +92,15 @@ async function screensOf(
   });
   const keys = byDocument(refs);
   return contents.flatMap(({ documentId, state }) => {
-    const { items } = stateContent(state, PlanningKind.enum.screens);
+    const content = readableContent(state, PlanningKind.enum.screens);
+    if (!content) {
+      logger.warn(
+        `화면 설계 ${documentId}를 읽을 수 없어 이어진 화면을 뺍니다`,
+      );
+      return [];
+    }
     return (keys.get(documentId) ?? []).flatMap((itemKey) => {
-      const screen = containingScreen(items, itemKey);
+      const screen = containingScreen(content.items, itemKey);
       return screen === null ? [] : [{ documentId, itemKey: screen }];
     });
   });
