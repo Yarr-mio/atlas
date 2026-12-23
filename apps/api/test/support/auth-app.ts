@@ -116,7 +116,10 @@ export async function startAuthApp(
   const moduleRef = await (
     realMailer ? builder : builder.overrideProvider(MAILER).useValue(mailer)
   ).compile();
-  const app = moduleRef.createNestApplication({ logger: false });
+  const app = moduleRef.createNestApplication({
+    logger: false,
+    forceCloseConnections: true,
+  });
   await app.listen(0);
   return {
     app,

@@ -26,11 +26,18 @@ export function unsavedDocuments(store: DocumentStoreService) {
     }
   }
 
+  /** 다시 시도하는 사이 끝난 다른 저장을 옛 내용으로 덮지 않게 저장 잠금 안에서 저장한다 */
   async function saveBeforeUnload(document: Document): Promise<void> {
-    const target = unsaved.get(document.name);
-    if (target) {
-      await save(target, document);
+    if (!unsaved.has(document.name)) {
+      return;
     }
+    await document.saveMutex.runExclusive(async () => {
+      // 잠금을 기다리는 사이 다른 저장이 끝났으면 남은 것이 없다
+      const target = unsaved.get(document.name);
+      if (target) {
+        await save(target, document);
+      }
+    });
   }
 
   return { save, saveBeforeUnload };
