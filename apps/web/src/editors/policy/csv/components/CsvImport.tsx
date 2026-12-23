@@ -3,7 +3,7 @@ import type * as Y from 'yjs';
 import { CSV_ACCEPT } from '@/editors/policy/csv/lib/csv-config';
 import { CsvImportDialog } from '@/editors/policy/csv/components/CsvImportDialog';
 import { useCsvFile } from '@/editors/policy/csv/hooks/use-csv-file';
-import type { TablePlacement } from '@/editors/policy/hooks/use-table-placement';
+import type { NodePlacement } from '@/editors/canvas';
 import type { UndoOrigin } from '@/shared/undo';
 import { FilePicker } from '@/ui';
 
@@ -13,7 +13,7 @@ export interface CsvImportProps {
   /** 도구 모음 · 빈 문서 카드의 `CSV 가져오기`가 누르는 파일 칸 */
   inputRef: RefObject<HTMLInputElement | null>;
   /** 새 표로 가져올 때 자리 · 화면 이동 */
-  placement: TablePlacement;
+  placement: NodePlacement;
 }
 
 /** `CSV 가져오기`(POL-10)의 숨은 파일 칸 · 크기 안내 · 미리보기 창 */

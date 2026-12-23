@@ -66,6 +66,11 @@ export {
   PANEL_SECTION_TITLE,
 } from '@/editors/canvas/lib/panel-section';
 export { useCanvasFocus } from '@/editors/canvas/hooks/use-canvas-focus';
+export {
+  type NodePlacement,
+  useNodePlacement,
+} from '@/editors/canvas/hooks/use-node-placement';
+export { NODE_GAP } from '@/editors/canvas/lib/node-spot';
 export { useCanvasFitPending } from '@/editors/canvas/hooks/use-canvas-fit-pending';
 export { useCanvasSize } from '@/editors/canvas/hooks/use-canvas-size';
 export { centerIfHidden } from '@/editors/canvas/lib/selection-reveal';
