@@ -45,6 +45,8 @@ export interface FakePlanChanges {
   responses: VersionNotice[];
   /** null이 아니면 응답 요청을 이 문구로 실패시킨다 */
   failure: string | null;
+  /** 참이면 받은함 목록 읽기를 실패시킨다 */
+  listFails: boolean;
 }
 
 export function fakePlanChanges(): FakePlanChanges {
@@ -56,7 +58,13 @@ export function fakePlanChanges(): FakePlanChanges {
       body: { label, ...NOTES },
     });
   }
-  return { versions, items: [], responses: [], failure: null };
+  return {
+    versions,
+    items: [],
+    responses: [],
+    failure: null,
+    listFails: false,
+  };
 }
 
 export const versionIdOf = (server: FakePlanChanges, label: string) =>
@@ -135,6 +143,9 @@ function replyInbox(
     return { body: { open: open.length } };
   }
   if (call.path.startsWith(`${INBOX}?`)) {
+    if (server.listFails) {
+      return { status: SERVER_ERROR };
+    }
     const listed = call.path.includes('tab=resolved')
       ? items.filter((item) => !open.includes(item))
       : open;

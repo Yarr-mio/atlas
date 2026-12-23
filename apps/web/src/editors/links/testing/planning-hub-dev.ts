@@ -31,6 +31,7 @@ import {
   HttpMethod,
 } from '@/shared/testing/stub-api';
 
+const SERVER_ERROR = 500;
 const DEV_LINKS = /\/dev-links\?documentId=(.+)$/;
 const ASSIGNEE = /\/dev-links\/[^/]+\/items\/([^/]+)\/assignee$/;
 const PLANNING_LINKS = /\/dev-docs\/([^/]+)\/planning-links$/;
@@ -49,6 +50,8 @@ export const devHub = {
   deleted: new Map<string, string>(),
   /** 담당 지정 · 기획 연결 쓰기를 거절할 problem. null이면 받아들인다 */
   rejection: null as ApiReply | null,
+  /** 참이면 팀원 목록 · 기획 역연결 읽기를 실패시킨다 */
+  readsFail: false,
 };
 
 export interface DevHubDocs {
@@ -80,6 +83,7 @@ export function resetDevHub(): DevHubDocs {
   devHub.assignees = new Map();
   devHub.deleted = new Map();
   devHub.rejection = null;
+  devHub.readsFail = false;
   assignHold = null;
   planningHold = null;
   devHub.docs = {
@@ -248,7 +252,9 @@ async function replyPlanningLinks(
   call: ApiCall,
 ): Promise<ApiReply> {
   if (call.method === HttpMethod.Get) {
-    return { body: { items: planningLinksOf(devDocId) } };
+    return devHub.readsFail
+      ? { status: SERVER_ERROR }
+      : { body: { items: planningLinksOf(devDocId) } };
   }
   const rejection = await rejectionOf(planningHold);
   if (rejection) {
@@ -264,6 +270,9 @@ async function replyPlanningLinks(
 }
 
 function replyMembers(): ApiReply {
+  if (devHub.readsFail) {
+    return { status: SERVER_ERROR };
+  }
   return {
     body: {
       items: MEMBERS_FAKE.map(({ userId, name }, index) => ({

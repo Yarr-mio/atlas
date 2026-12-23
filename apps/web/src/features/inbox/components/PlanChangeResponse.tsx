@@ -1,6 +1,6 @@
-import { useCallback, useState } from 'react';
 import { QuickAnswers } from '@/features/inbox/components/QuickAnswers';
 import { ScheduleImpactForm } from '@/features/inbox/components/ScheduleImpactForm';
+import type { NoteDrafts } from '@/features/inbox/hooks/use-note-drafts';
 import { useRespondChangeNotice } from '@/features/inbox/hooks/use-respond-change-notice';
 import type { PlanChangeItem } from '@/features/inbox/lib/plan-change';
 import { Button } from '@/ui';
@@ -15,18 +15,19 @@ const NOTE_PREFIX = '메모 · ';
 export function PlanChangeResponse({
   ws,
   item,
+  drafts,
 }: {
   ws: string;
   item: PlanChangeItem;
+  drafts: NoteDrafts;
 }) {
-  const [writing, setWriting] = useState(false);
-  const closeForm = useCallback(() => setWriting(false), []);
-  const { busy, message, respond } = useRespondChangeNotice(
-    ws,
-    item,
-    closeForm,
-  );
+  const { busy, message, respond } = useRespondChangeNotice(ws, item);
   const { scheduleImpactNote } = item.target.response;
+  const { text, open: writing } = drafts.draftOf(item.id) ?? {
+    text: scheduleImpactNote ?? '',
+    open: false,
+  };
+  const discard = () => drafts.discard(item.id);
   return (
     <div className="flex flex-col gap-2 pt-1">
       {scheduleImpactNote !== null && !writing && (
@@ -47,17 +48,18 @@ export function PlanChangeResponse({
           size="sm"
           aria-expanded={writing}
           disabled={busy}
-          onClick={() => setWriting(!writing)}
+          onClick={() => drafts.keep(item.id, { text, open: !writing })}
         >
           {IMPACT}
         </Button>
       </div>
       {writing && (
         <ScheduleImpactForm
-          initial={scheduleImpactNote ?? ''}
+          note={text}
           busy={busy}
-          onSubmit={(note) => respond({ scheduleImpactNote: note })}
-          onCancel={closeForm}
+          onChange={(note) => drafts.keep(item.id, { text: note, open: true })}
+          onSubmit={(note) => respond({ scheduleImpactNote: note }, discard)}
+          onCancel={discard}
         />
       )}
       {message && (

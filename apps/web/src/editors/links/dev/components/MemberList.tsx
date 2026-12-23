@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { useTeamMembers } from '@/editors/links/dev/hooks/use-team-members';
 import type { DevLinkAssignee } from '@/editors/links/dev/lib/dev-link-assignee';
 import { ROLE_LABEL } from '@/shared/role-label';
-import { Avatar, cx, Input, MenuSeparator } from '@/ui';
+import { Avatar, cx, Input, LoadFailed, MenuSeparator } from '@/ui';
 
 const SEARCH_LABEL = '팀원 찾기';
+const FAILED = '팀원을 불러오지 못했습니다.';
 const OPTION_CLASS =
   'flex w-full items-center gap-2 rounded-sm px-2 text-left text-body-sm outline-none hover:bg-surface-hover focus-visible:bg-surface-hover';
 
@@ -49,7 +50,7 @@ export interface MemberListProps {
 
 /** 개발 담당 고르기 내용(C01-1): 팀원 찾기 · 팀원 목록(지금 담당에 체크) · `담당 해제` */
 export function MemberList({ ws, assigneeId, onPick }: MemberListProps) {
-  const { data } = useTeamMembers(ws);
+  const { data, isLoadingError, refetch } = useTeamMembers(ws);
   const [q, setQ] = useState('');
   const members = (data?.items ?? []).filter(({ name }) =>
     name.toLowerCase().includes(q.trim().toLowerCase()),
@@ -64,9 +65,19 @@ export function MemberList({ ws, assigneeId, onPick }: MemberListProps) {
         onChange={(event) => setQ(event.currentTarget.value)}
         autoFocus
       />
-      <p className="px-2 pt-1 text-caption text-text-tertiary">
-        팀원 · {members.length}
-      </p>
+      {isLoadingError ? (
+        <LoadFailed
+          message={FAILED}
+          onRetry={() => void refetch()}
+          className="p-2"
+        />
+      ) : (
+        data && (
+          <p className="px-2 pt-1 text-caption text-text-tertiary">
+            팀원 · {members.length}
+          </p>
+        )
+      )}
       <div className="max-h-60 overflow-auto">
         {members.map((member) => (
           <MemberOption

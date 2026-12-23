@@ -8,23 +8,22 @@ import { useAction } from '@/shared/use-action';
 
 const FAILED = '응답을 보내지 못했습니다. 다시 시도해 주세요.';
 
-/** 기획 변경에 답한다(CD-23). 성공하면 받은함과 그 문서의 확인 n/m을 다시 읽고 onDone을 부른다 */
-export function useRespondChangeNotice(
-  ws: string,
-  item: PlanChangeItem,
-  onDone: () => void,
-) {
+/** 기획 변경에 답한다(CD-23). 성공하면 받은함과 그 문서의 확인 n/m을 다시 읽는다 */
+export function useRespondChangeNotice(ws: string, item: PlanChangeItem) {
   const invalidate = useInvalidate();
   const { documentId } = item.target;
   const done = useCallback(() => {
     invalidate(wsKeys.inbox(ws));
     invalidate(wsKeys.versions(ws, documentId));
-    onDone();
-  }, [invalidate, ws, documentId, onDone]);
+  }, [invalidate, ws, documentId]);
   const action = useAction(done, FAILED);
-  const respond = (input: Omit<RespondChangeNoticeInput, 'acknowledged'>) =>
-    void action.run(() =>
-      inboxApi.respond(ws, item.id, { acknowledged: true, ...input }),
-    );
+  const respond = (
+    input: Omit<RespondChangeNoticeInput, 'acknowledged'>,
+    onSent?: () => void,
+  ) =>
+    void action.run(async () => {
+      await inboxApi.respond(ws, item.id, { acknowledged: true, ...input });
+      onSent?.();
+    });
   return { busy: action.busy, message: action.message, respond };
 }
