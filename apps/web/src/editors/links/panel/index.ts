@@ -12,3 +12,5 @@ export { DevCardLine } from '@/editors/links/dev/components/DevCardLine';
 export { DevCellSummary } from '@/editors/links/dev/components/DevCellSummary';
 export { DevLinksProvider } from '@/editors/links/dev/components/DevLinksProvider';
 export { DevSection } from '@/editors/links/dev/components/DevSection';
+export { OwnerPicker } from '@/editors/links/dev/components/OwnerPicker';
+export type { OwnerPickerProps } from '@/editors/links/dev/components/OwnerPicker';

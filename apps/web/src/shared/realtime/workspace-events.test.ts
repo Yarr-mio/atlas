@@ -76,6 +76,7 @@ const EXPECTED: Record<SseEntity, QueryKey[]> = {
     ['ws', WS, 'members'],
     ['ws', WS, 'detail'],
     ['me', 'workspaces'],
+    ['ws', WS, 'projects'],
   ],
   invite: [
     ['ws', WS, 'invites'],
@@ -138,6 +139,7 @@ describe('SSE 이벤트 → 쿼리 무효화', () => {
       ['ws', WS, 'members'],
       ['ws', WS, 'detail'],
       ['me', 'workspaces'],
+      ['ws', WS, 'projects'],
     ]);
   });
 

@@ -36,6 +36,7 @@ const PLANNING_DOCUMENTS = {
   items: PlanningKind.options.map((kind) => ({
     id: crypto.randomUUID(),
     kind,
+    owner: null,
   })),
 };
 

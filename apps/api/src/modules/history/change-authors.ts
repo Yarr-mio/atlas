@@ -14,6 +14,10 @@ export class ChangeAuthors {
     this.pending.set(documentId, authors);
   }
 
+  has(documentId: string): boolean {
+    return this.pending.has(documentId);
+  }
+
   take(documentId: string): string[] {
     const authors = [...(this.pending.get(documentId) ?? [])];
     this.pending.delete(documentId);
