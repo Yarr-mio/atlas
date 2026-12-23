@@ -21,7 +21,9 @@ export function PlanChangeResponse({
   item: PlanChangeItem;
   drafts: NoteDrafts;
 }) {
-  const { busy, message, respond } = useRespondChangeNotice(ws, item);
+  const { busy, message, respond } = useRespondChangeNotice(ws, item, (sent) =>
+    drafts.discardSent(item.id, sent.scheduleImpactNote),
+  );
   const { scheduleImpactNote } = item.target.response;
   const { text, open: writing } = drafts.draftOf(item.id) ?? {
     text: scheduleImpactNote ?? '',
@@ -32,8 +34,7 @@ export function PlanChangeResponse({
     <div className="flex flex-col gap-2 pt-1">
       {scheduleImpactNote !== null && !writing && (
         <p className="text-caption whitespace-pre-wrap text-text-secondary">
-          {NOTE_PREFIX}
-          {scheduleImpactNote}
+          {`${NOTE_PREFIX}${scheduleImpactNote}`}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-1.5">
@@ -58,7 +59,7 @@ export function PlanChangeResponse({
           note={text}
           busy={busy}
           onChange={(note) => drafts.keep(item.id, { text: note, open: true })}
-          onSubmit={(note) => respond({ scheduleImpactNote: note }, discard)}
+          onSubmit={(note) => respond({ scheduleImpactNote: note })}
           onCancel={discard}
         />
       )}

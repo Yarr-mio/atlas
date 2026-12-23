@@ -22,6 +22,15 @@ beforeEach(() => {
   calls = stubPlanChanges(server);
 });
 
+/** 응답 요청에 답하지 않는다. 돌려준 함수를 부르면 답한다 */
+function holdResponses(): () => void {
+  let release = () => undefined as void;
+  server.held = new Promise((resolve) => {
+    release = resolve;
+  });
+  return release;
+}
+
 /** 받은함을 열고 일정 영향 메모를 쓰던 중 */
 async function writeNote() {
   const { screen, router } = await renderAt(START);
@@ -89,5 +98,47 @@ describe('쓰던 일정 영향 메모 (CD-23)', () => {
       { acknowledged: true },
       { acknowledged: true, scheduleImpactNote: NOTE },
     ]);
+  });
+
+  it('보내는 동안 더 쓴 글은 성공해도 해결됨 탭에 남는다', async () => {
+    const release = holdResponses();
+    const { inbox, note } = await writeNote();
+    await inbox.getByRole('button', { name: '보내기' }).click();
+    await note.fill(`${NOTE} 더 씀`);
+    release();
+    await expect
+      .element(inbox.getByText('처리할 요청이 없습니다.'))
+      .toBeVisible();
+    await inbox.getByRole('tab', { name: '해결됨' }).click();
+    await expect.element(note).toHaveValue(`${NOTE} 더 씀`);
+    expect(answersIn(calls)).toEqual([
+      { acknowledged: true, scheduleImpactNote: NOTE },
+    ]);
+  });
+
+  it('보내는 동안 탭을 옮겨도 보내는 중이 유지되고, 실패하면 돌아왔을 때 이유가 보인다', async () => {
+    const release = holdResponses();
+    server.failure = '잠시 뒤 다시 시도해 주세요';
+    const { inbox, note } = await writeNote();
+    const send = inbox.getByRole('button', { name: '보내기' });
+    await send.click();
+    await inbox.getByRole('tab', { name: '해결됨' }).click();
+    await expect.element(note).not.toBeInTheDocument();
+    await inbox.getByRole('tab', { name: '미해결 1' }).click();
+    await expect.element(send).toBeDisabled();
+    await inbox.getByRole('tab', { name: '해결됨' }).click();
+    await expect.element(note).not.toBeInTheDocument();
+    release();
+    await inbox.getByRole('tab', { name: '미해결 1' }).click();
+    await expect
+      .element(inbox.getByRole('alert'))
+      .toHaveTextContent('잠시 뒤 다시 시도해 주세요');
+    await expect.element(note).toHaveValue(NOTE);
+
+    server.failure = null;
+    await send.click();
+    await expect
+      .element(inbox.getByText('처리할 요청이 없습니다.'))
+      .toBeVisible();
   });
 });
