@@ -4,6 +4,7 @@ import {
   type CreateProjectInput,
   ErrorCode,
   PlanningKind,
+  PlanningWritePolicy,
   type PlanningDocument,
   type Project,
   SseEntity,
@@ -25,11 +26,13 @@ import { WorkspaceAccess } from '@/modules/workspace/workspace-access.service.ts
 const PLANNING_ORDER: readonly PlanningKind[] = PlanningKind.options;
 
 function toProject(row: ProjectRow): Project {
+  const settings = readProjectSettings(row.settings);
   return {
     id: row.id,
     key: row.key,
     name: row.name,
-    agentDirectEdit: readProjectSettings(row.settings).agentDirectEdit,
+    agentDirectEdit: settings.agentDirectEdit,
+    agentPlanningWritePolicy: settings.agentPlanningWritePolicy,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -137,13 +140,20 @@ export class ProjectService {
     const row = await this.tenant(actor).$transaction(async (tx) => {
       const current = await findLive(tx, key);
       const settings = readProjectSettings(current.settings);
+      const nextPolicy =
+        input.agentPlanningWritePolicy ??
+        (input.agentDirectEdit !== undefined
+          ? input.agentDirectEdit
+            ? PlanningWritePolicy.enum.direct_all
+            : PlanningWritePolicy.enum.propose_edits
+          : settings.agentPlanningWritePolicy);
       const [updated] = await tx.project.updateManyAndReturn({
         where: { id: current.id, deletedAt: null },
         data: {
           name: input.name,
           settings: {
-            ...settings,
-            agentDirectEdit: input.agentDirectEdit ?? settings.agentDirectEdit,
+            agentPlanningWritePolicy: nextPolicy,
+            agentDirectEdit: nextPolicy === PlanningWritePolicy.enum.direct_all,
           },
         },
       });

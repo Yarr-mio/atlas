@@ -19,6 +19,7 @@ export * from './ia.ts';
 export * from './link.ts';
 export * from './link-target.ts';
 export * from './link-review.ts';
+export * from './mcp.ts';
 export * from './pagination.ts';
 export * from './planning-content.ts';
 export * from './policy.ts';

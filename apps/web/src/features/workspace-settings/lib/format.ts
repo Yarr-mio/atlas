@@ -31,6 +31,8 @@ const AUDIT_ACTION_LABEL: Readonly<Record<AuditAction, string>> = {
   [AuditAction.InviteLinkCreate]: '초대 링크 만들기',
   [AuditAction.InviteLinkRevoke]: '초대 링크 끄기',
   [AuditAction.AgentGuideUpdate]: '에이전트 지침 변경',
+  [AuditAction.AgentGrantCreate]: '에이전트 토큰 발급',
+  [AuditAction.AgentGrantRevoke]: '에이전트 토큰 폐기',
   [AuditAction.TrashMove]: '휴지통으로 이동',
   [AuditAction.TrashRestore]: '휴지통에서 복원',
   [AuditAction.TrashPurge]: '영구 삭제',

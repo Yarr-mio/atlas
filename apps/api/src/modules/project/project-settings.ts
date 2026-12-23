@@ -1,12 +1,43 @@
+import { type AgentScope, PlanningWritePolicy } from '@polaris/schema';
 import { z } from 'zod';
 
-/** project.settings(jsonb)에 두는 값. 없는 칸은 기본값으로 읽는다 */
-const ProjectSettings = z.object({
-  agentDirectEdit: z.boolean().catch(false),
+/** project.settings(jsonb)에 두는 원본 값. 없는 칸은 기본값으로 읽는다 */
+const RawProjectSettings = z.object({
+  agentDirectEdit: z.boolean().catch(false).optional(),
+  agentPlanningWritePolicy: PlanningWritePolicy.optional().catch(undefined),
 });
-export type ProjectSettings = z.infer<typeof ProjectSettings>;
+
+export interface ProjectSettings {
+  agentPlanningWritePolicy: PlanningWritePolicy;
+  agentDirectEdit: boolean;
+}
 
 export function readProjectSettings(value: unknown): ProjectSettings {
   const object = typeof value === 'object' && value !== null ? value : {};
-  return ProjectSettings.parse(object);
+  const parsed = RawProjectSettings.safeParse(object);
+  const raw = parsed.success ? parsed.data : {};
+  const agentPlanningWritePolicy: PlanningWritePolicy =
+    raw.agentPlanningWritePolicy ??
+    (raw.agentDirectEdit === true
+      ? PlanningWritePolicy.enum.direct_all
+      : PlanningWritePolicy.enum.propose_edits);
+  return {
+    agentPlanningWritePolicy,
+    agentDirectEdit:
+      agentPlanningWritePolicy === PlanningWritePolicy.enum.direct_all,
+  };
+}
+
+/**
+ * 교집합 우선순위: 더 엄격한 쪽이 이긴다.
+ * 토큰에 `write` 스코프가 없으면 프로젝트 설정과 무관하게 항상 `propose_all`.
+ */
+export function effectivePlanningWritePolicy(
+  projectPolicy: PlanningWritePolicy,
+  scopes: ReadonlySet<AgentScope>,
+): PlanningWritePolicy {
+  if (!scopes.has('write')) {
+    return PlanningWritePolicy.enum.propose_all;
+  }
+  return projectPolicy;
 }

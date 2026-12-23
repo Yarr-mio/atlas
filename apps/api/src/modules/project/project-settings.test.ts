@@ -1,21 +1,82 @@
 import { describe, expect, it } from 'vitest';
-import { readProjectSettings } from '@/modules/project/project-settings.ts';
+import {
+  effectivePlanningWritePolicy,
+  readProjectSettings,
+} from '@/modules/project/project-settings.ts';
 
 describe('readProjectSettings', () => {
-  it('빈 설정은 에이전트 직접 수정 꺼짐', () => {
-    expect(readProjectSettings({})).toEqual({ agentDirectEdit: false });
+  it('빈 설정은 propose_edits · agentDirectEdit false', () => {
+    expect(readProjectSettings({})).toEqual({
+      agentPlanningWritePolicy: 'propose_edits',
+      agentDirectEdit: false,
+    });
   });
 
-  it('저장된 값을 읽는다', () => {
+  it('기존 agentDirectEdit 값을 3단 정책으로 매핑한다', () => {
     expect(readProjectSettings({ agentDirectEdit: true })).toEqual({
+      agentPlanningWritePolicy: 'direct_all',
+      agentDirectEdit: true,
+    });
+    expect(readProjectSettings({ agentDirectEdit: false })).toEqual({
+      agentPlanningWritePolicy: 'propose_edits',
+      agentDirectEdit: false,
+    });
+  });
+
+  it('agentPlanningWritePolicy가 있으면 우선한다', () => {
+    expect(
+      readProjectSettings({
+        agentDirectEdit: true,
+        agentPlanningWritePolicy: 'propose_all',
+      }),
+    ).toEqual({
+      agentPlanningWritePolicy: 'propose_all',
+      agentDirectEdit: false,
+    });
+    expect(
+      readProjectSettings({ agentPlanningWritePolicy: 'direct_all' }),
+    ).toEqual({
+      agentPlanningWritePolicy: 'direct_all',
       agentDirectEdit: true,
     });
   });
 
   it('형식이 다른 값은 기본값으로 읽는다', () => {
-    expect(readProjectSettings({ agentDirectEdit: 'yes' })).toEqual({
+    expect(
+      readProjectSettings({
+        agentDirectEdit: 'yes',
+        agentPlanningWritePolicy: 'invalid',
+      }),
+    ).toEqual({
+      agentPlanningWritePolicy: 'propose_edits',
       agentDirectEdit: false,
     });
-    expect(readProjectSettings(null)).toEqual({ agentDirectEdit: false });
+    expect(readProjectSettings(null)).toEqual({
+      agentPlanningWritePolicy: 'propose_edits',
+      agentDirectEdit: false,
+    });
+  });
+});
+
+describe('effectivePlanningWritePolicy', () => {
+  it('write 스코프가 없으면 항상 propose_all로 잠긴다', () => {
+    expect(
+      effectivePlanningWritePolicy('direct_all', new Set(['read', 'propose'])),
+    ).toBe('propose_all');
+    expect(
+      effectivePlanningWritePolicy('propose_edits', new Set(['read'])),
+    ).toBe('propose_all');
+  });
+
+  it('write 스코프가 있으면 프로젝트 정책을 따른다', () => {
+    expect(
+      effectivePlanningWritePolicy('direct_all', new Set(['read', 'write'])),
+    ).toBe('direct_all');
+    expect(
+      effectivePlanningWritePolicy('propose_edits', new Set(['read', 'write'])),
+    ).toBe('propose_edits');
+    expect(
+      effectivePlanningWritePolicy('propose_all', new Set(['read', 'write'])),
+    ).toBe('propose_all');
   });
 });

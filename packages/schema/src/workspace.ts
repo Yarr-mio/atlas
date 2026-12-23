@@ -181,6 +181,8 @@ export const AuditAction = {
   InviteLinkCreate: 'invite_link.create',
   InviteLinkRevoke: 'invite_link.revoke',
   AgentGuideUpdate: 'workspace.agent_guide_update',
+  AgentGrantCreate: 'agent_grant.create',
+  AgentGrantRevoke: 'agent_grant.revoke',
   TrashMove: 'trash.move',
   TrashRestore: 'trash.restore',
   TrashPurge: 'trash.purge',

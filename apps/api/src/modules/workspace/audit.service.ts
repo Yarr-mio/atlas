@@ -18,6 +18,7 @@ export const AuditTarget = {
   PlanningApprover: 'planning_approver',
   Version: 'version',
   Repository: 'repository',
+  AgentGrant: 'agent_grant',
 } as const;
 
 export interface AuditRecord {

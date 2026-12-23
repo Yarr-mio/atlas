@@ -58,6 +58,11 @@ export const ErrorCode = {
   InboxResolveByResponse: 'inbox.resolve_by_response',
   CommentNotPin: 'comment.not_pin',
   CommentNotBlock: 'comment.not_block',
+  AgentTokenInvalid: 'agent.token_invalid',
+  AgentTokenExpired: 'agent.token_expired',
+  AgentTokenRevoked: 'agent.token_revoked',
+  AgentScopeInsufficient: 'agent.scope_insufficient',
+  AgentRateLimited: 'agent.rate_limited',
   TenantWorkspaceMismatch: 'tenant.workspace_mismatch',
   ServerInternal: 'server.internal',
 } as const;

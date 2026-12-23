@@ -11,6 +11,7 @@ import { PrismaModule } from '@/infra/prisma/index.ts';
 import { RealtimeModule } from '@/infra/realtime/index.ts';
 import { StorageModule } from '@/infra/storage/index.ts';
 import { AssetModule } from '@/modules/asset/asset.module.ts';
+import { AgentGrantModule } from '@/modules/agent-grant/agent-grant.module.ts';
 import { AccountModule } from '@/modules/account/account.module.ts';
 import { AuthModule } from '@/modules/auth/auth.module.ts';
 import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
@@ -26,6 +27,7 @@ import { DevDocModule } from '@/modules/dev-doc/dev-doc.module.ts';
 import { InboxMailModule } from '@/modules/inbox-mail/inbox-mail.module.ts';
 import { InboxModule } from '@/modules/inbox/inbox.module.ts';
 import { CommentModule } from '@/modules/comment/comment.module.ts';
+import { McpModule } from '@/mcp/mcp.module.ts';
 
 @Module({
   imports: [
@@ -53,6 +55,8 @@ import { CommentModule } from '@/modules/comment/comment.module.ts';
     InboxModule,
     CommentModule,
     InboxMailModule,
+    AgentGrantModule,
+    McpModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ProblemFilter },
