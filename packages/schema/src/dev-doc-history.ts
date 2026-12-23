@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { DevDocPerson, DocumentVariant } from './dev-doc.ts';
-import { SectionChange } from './history.ts';
+import { ItemChange, SectionChange } from './history.ts';
 
 /** Markdown 본문 버전(D-9): 사람용 · AI용. 구조화(고정 문서)는 Markdown이 아니다 */
 export const MarkdownVariant = DocumentVariant.exclude(['structured']);
@@ -12,12 +12,13 @@ export const DevDocHistoryActor = DevDocPerson.extend({
 });
 export type DevDocHistoryActor = z.infer<typeof DevDocHistoryActor>;
 
-/** 이력 탭의 저장 묶음 하나(D-12 · D02): 누가 · 언제 · 어느 본문의 어느 절 */
+/** 이력 탭의 저장 묶음 하나(D-12 · D02): 누가 · 언제 · 어느 본문의 어느 절. 고정 문서는 바뀐 항목(CM-6) */
 export const DevDocHistoryEntry = z.object({
   id: z.uuid(),
   at: z.iso.datetime(),
-  variant: MarkdownVariant,
+  variant: DocumentVariant,
   actors: z.array(DevDocHistoryActor),
+  items: z.array(ItemChange),
   sections: z.array(SectionChange),
 });
 export type DevDocHistoryEntry = z.infer<typeof DevDocHistoryEntry>;
@@ -25,7 +26,7 @@ export type DevDocHistoryEntry = z.infer<typeof DevDocHistoryEntry>;
 /** 이력 탭이 한 번에 받는 최근 저장 묶음 수 */
 export const DEV_DOC_HISTORY_LIMIT = 100;
 
-/** 사람용 · AI용 두 본문의 저장 묶음, 최근 것부터 */
+/** 그 문서의 모든 본문의 저장 묶음, 최근 것부터 */
 export const DevDocHistory = z.object({
   items: z.array(DevDocHistoryEntry),
 });

@@ -182,6 +182,8 @@ export const DevDocHead = z.object({
     structured: z.uuid().nullable(),
   }),
   createdAt: z.iso.datetime(),
+  /** 이름을 바꾼 뒤 옛 이름으로 남은 링크가 있을 수 있으면 true(같은 이름으로 다시 바꾸면 고친다, D-5) */
+  linksPending: z.boolean(),
 });
 export type DevDocHead = z.infer<typeof DevDocHead>;
 

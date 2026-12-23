@@ -7,7 +7,10 @@ import {
   type ViewUpdate,
 } from '@codemirror/view';
 import { parseWikilinks } from '@polaris/doc-model';
-import type { WikilinkSourceBox } from '@/editors/markdown/wikilinks/lib/wikilink-source';
+import {
+  isBrokenWikilink,
+  type WikilinkSourceBox,
+} from '@/editors/markdown/wikilinks/lib/wikilink-source';
 
 export const WikilinkClass = {
   Link: 'cm-md-wikilink',
@@ -27,14 +30,9 @@ function linkDecorations(
   box: WikilinkSourceBox,
 ): DecorationSet {
   const source = box.current;
-  const names = new Set(source?.targets.map((target) => target.name));
-  if (source?.current) {
-    names.add(source.current);
-  }
-  const known = source !== null;
   const decorations: Range<Decoration>[] = [];
   for (const link of parseWikilinks(view.state.doc.toString())) {
-    const broken = known && !names.has(link.target);
+    const broken = source !== null && isBrokenWikilink(source, link);
     decorations.push(
       Decoration.mark({
         class: broken
@@ -51,7 +49,7 @@ function linkDecorations(
   return Decoration.set(decorations);
 }
 
-/** `[[…]]`에 링크 모양을 입히고, 대상 이름에 없으면 "끊긴 링크"로 보인다(D-5) */
+/** `[[…]]`에 링크 모양을 입히고, 대상 문서나 고정 문서의 항목이 없으면 "끊긴 링크"로 보인다(D-5) */
 export function wikilinkDecorations(box: WikilinkSourceBox) {
   return ViewPlugin.fromClass(
     class {

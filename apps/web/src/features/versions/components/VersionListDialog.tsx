@@ -1,10 +1,12 @@
 import { type VersionStatus, versionName } from '@polaris/schema';
 import { CompareNowAction } from '@/features/versions/components/CompareNowAction';
+import { RequestedCompare } from '@/features/versions/components/RequestedCompare';
 import { VersionRows } from '@/features/versions/components/VersionRows';
 import {
   canTagNewVersion,
   versionSummaryText,
 } from '@/features/versions/lib/version-display';
+import type { VersionViewRequest } from '@/features/versions/lib/version-view-request';
 import { Button, Dialog } from '@/ui';
 
 const NO_VERSION = '버전 없음';
@@ -13,6 +15,8 @@ export interface VersionListDialogProps {
   documentId: string;
   documentName: string;
   status: VersionStatus;
+  /** 받은함에서 왔으면 함께 보일 비교 · 알림 응답 */
+  request: VersionViewRequest | undefined;
   onClose: () => void;
   onNewVersion: () => void;
 }
@@ -25,6 +29,7 @@ export function VersionListDialog({
   documentId,
   documentName,
   status,
+  request,
   onClose,
   onNewVersion,
 }: VersionListDialogProps) {
@@ -53,7 +58,12 @@ export function VersionListDialog({
             새 버전
           </Button>
         </div>
-        {status.tagged && <VersionRows documentId={documentId} />}
+        {status.tagged && (
+          <VersionRows documentId={documentId} request={request} />
+        )}
+        {request && (
+          <RequestedCompare documentId={documentId} request={request} />
+        )}
       </div>
     </Dialog>
   );

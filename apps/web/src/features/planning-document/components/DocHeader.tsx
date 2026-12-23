@@ -60,8 +60,8 @@ function MoreMenu({
 
 /**
  * 기획 문서 머리(DS-8 · Atlas/DocHeader). 1줄: 문서 아이콘 타일 · 종류 이름 · `⋯` · Primary `새 버전`(CD-12).
- * 2줄: 버전 표시(CD-11, 태그가 없으면 줄을 숨김). 버전 상태를 받기 전에는 2줄을 숨기고 `새 버전` · `버전`을 꺼 둔다.
- * 승인 배지는 W09-05, 담당은 W12에서 붙인다
+ * 2줄: 버전 표시(CD-11, 태그가 없으면 숨김) · 기획 담당(CD-2, 태그가 없어도 보임). 둘 다 없으면 줄을 숨긴다.
+ * 버전 상태를 받기 전에는 `새 버전` · `버전`을 꺼 둔다
  */
 export function DocHeader({
   kind,
@@ -69,6 +69,7 @@ export function DocHeader({
   onNewVersion,
   onOpenVersions,
   onExport,
+  owner,
   children,
 }: {
   kind: PlanningKind;
@@ -79,16 +80,19 @@ export function DocHeader({
   onOpenVersions?: () => void;
   /** 지금 문서를 그 형식 파일로 내려받는다(PRD-14). 없으면 내보내기가 꺼져 있다 */
   onExport?: ((format: ExportFormat) => void) | undefined;
+  /** 2줄의 기획 담당 알약 */
+  owner?: ReactNode;
   /** 머리 아래 줄(예: 화면 설계 보기 탭, C-3) */
   children?: ReactNode;
 }) {
   const versionText = version ? versionLabelText(version) : null;
+  const hasMeta = versionText !== null || owner !== undefined;
   return (
     <header className="shrink-0 border-b border-border-subtle bg-surface px-6">
       <div
         className={cx(
           'flex items-center gap-3 pt-5',
-          versionText === null ? 'pb-5' : 'pb-2',
+          hasMeta ? 'pb-3' : 'pb-5',
         )}
       >
         <span className="flex size-8 shrink-0 items-center justify-center rounded-control bg-accent-subtle-hover text-icon-accent [&_svg]:size-4.5">
@@ -109,12 +113,15 @@ export function DocHeader({
           새 버전
         </Button>
       </div>
-      {versionText !== null && (
-        <div className="pb-4">
-          <DocVersionLine
-            text={versionText}
-            approved={version?.currentApproved ?? false}
-          />
+      {hasMeta && (
+        <div className="flex min-h-7.5 items-center gap-6 pb-5 box-content">
+          {versionText !== null && (
+            <DocVersionLine
+              text={versionText}
+              approved={version?.currentApproved ?? false}
+            />
+          )}
+          {owner}
         </div>
       )}
       {children}

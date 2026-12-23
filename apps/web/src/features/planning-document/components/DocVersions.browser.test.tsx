@@ -173,6 +173,7 @@ describe('버전 태그 흐름 (C13 · C13-1 · W09-02)', () => {
       noteEditedBy: null,
       noteEditedAt: null,
       approval: null,
+      notices: [],
     });
     server.changing = true;
     const screen = await renderHarness();

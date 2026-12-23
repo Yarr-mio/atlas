@@ -16,7 +16,8 @@ export interface HandoffForm {
   next: string;
   caution: string;
   commitSha: string;
-  doc: string;
+  /** 관련 문서(개발 문서 id) */
+  docIds: string[];
   /** 담당 바꾸기. 비면 바꾸지 않음 */
   assigneeId: string;
 }
@@ -25,7 +26,7 @@ export const EMPTY_HANDOFF: HandoffForm = {
   next: '',
   caution: '',
   commitSha: '',
-  doc: '',
+  docIds: [],
   assigneeId: '',
 };
 
@@ -39,13 +40,12 @@ export function canSubmitHandoff(form: HandoffForm): boolean {
 }
 
 export function handoffInput(form: HandoffForm) {
-  const doc = orNull(form.doc);
   return {
     kind: PostableStatusKind.enum.handoff,
     next: form.next.trim(),
     blockers: orNull(form.caution),
     commitSha: orNull(form.commitSha),
-    links: doc === null ? [] : [doc],
+    links: form.docIds,
     ...(form.assigneeId === '' ? {} : { assigneeIds: [form.assigneeId] }),
   };
 }

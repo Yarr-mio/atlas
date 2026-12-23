@@ -121,6 +121,7 @@ function tag(server: FakeVersions, body: unknown): ApiReply {
     noteEditedBy: null,
     noteEditedAt: null,
     approval: null,
+    notices: [],
   });
   server.changing = false;
   return { status: CREATED, body: statusOf(server) };

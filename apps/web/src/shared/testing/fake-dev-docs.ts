@@ -35,6 +35,7 @@ import {
 } from '@/shared/testing/stub-api';
 
 const CREATED_AT = '2026-12-20T00:00:00.000Z';
+const NEW_HEAD = { createdAt: CREATED_AT, linksPending: false };
 
 export function fakeRepository(
   alias: string,
@@ -129,7 +130,7 @@ export interface FakeDevDocs {
   common: DevDocCommonDoc[];
   repositories: ProjectRepository[];
   branches: DevDocTreeBranch[];
-  /** 저장한 트리 필터(없으면 기본값). PUT으로 바뀐다 */
+  /** 저장한 트리 필터(없으면 기본값). PATCH로 바뀐다 */
   filter?: DevDocFilter;
   /** 문서별 태그(status는 트리 문서 행에 둔다) */
   tags?: Record<string, string[]>;
@@ -183,7 +184,7 @@ function head(branch: DevDocTreeBranch, doc: DevDocTreeDoc): DevDocHead {
     },
     repository: branch.repository,
     documents: fakeDocuments(doc.id),
-    createdAt: CREATED_AT,
+    ...NEW_HEAD,
   };
 }
 
@@ -217,7 +218,7 @@ function commonHead(doc: DevDocCommonDoc): DevDocHead {
       agent: null,
       structured: fixed ? body : null,
     },
-    createdAt: CREATED_AT,
+    ...NEW_HEAD,
   };
 }
 

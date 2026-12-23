@@ -23,15 +23,17 @@ export {
 } from './commands.ts';
 export { checkDocument, type ContentCheck, toDocumentJson } from './json.ts';
 export {
-  acknowledgeLink,
   addLink,
   type AddLinkInput,
+  isLinkable,
   isSamePair,
   linkItems,
   removeLink,
+  type LinkItemsInput,
   type TraceLinkInput,
   unlinkItems,
 } from './link-commands.ts';
+export { devDocIdOf, devDocTarget } from './dev-doc-links.ts';
 export {
   ANCHOR_KIND_OF,
   AnchorField,
@@ -41,6 +43,7 @@ export {
   type LinkProjection,
   projectDocument,
 } from './projection.ts';
+export { containingScreen } from './screens-projection.ts';
 export * from './version-exports.ts';
 export {
   type LinkView,
@@ -291,3 +294,4 @@ export * from './screens-spec-exports.ts';
 export * from './qa-tc-exports.ts';
 export * from './dev-doc-exports.ts';
 export { keyBetween as rankBetween } from './item-order.ts';
+export * from './fixed-doc-exports.ts';

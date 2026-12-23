@@ -56,9 +56,11 @@ const CODE_BLOCK_PARENTS = new Set(['FencedCode', 'CodeBlock']);
 
 const hidden = Decoration.replace({});
 
+/** 읽기 화면은 커서가 없는 것으로 본다(표시 글자를 다시 보여 주지 않는다) */
 function touchesSelection(state: EditorState, from: number, to: number) {
-  return state.selection.ranges.some(
-    (range) => range.from <= to && range.to >= from,
+  return (
+    !state.readOnly &&
+    state.selection.ranges.some((range) => range.from <= to && range.to >= from)
   );
 }
 

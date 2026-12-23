@@ -12,6 +12,7 @@ import {
   IssueTimelineEntryType,
   parseGitHubLink,
   PostStatusUpdateInput,
+  StatusUpdateLinkKind,
   type UpdateIssueInput,
 } from '@polaris/schema';
 import { HttpStatus } from '@/shared/api-client';
@@ -180,7 +181,11 @@ function postUpdate(
     blockers: input.blockers ?? null,
     branch: input.branch ?? null,
     commitSha: input.commitSha ?? null,
-    links: input.links,
+    links: input.links.map((devDocId) => ({
+      kind: StatusUpdateLinkKind.DevDoc,
+      devDocId,
+      title: store.docs[devDocId] ?? null,
+    })),
     statusFrom: null,
     statusTo: null,
     actor: store.me,

@@ -12,6 +12,7 @@ const SYSTEM_ACTOR = '시스템';
 /** 진행 기록 한 줄(E04): 종류 배지 · 누가 · via 에이전트 · 언제, 요약(인계면 세부까지) */
 export function StatusUpdateEntry({
   entry,
+  issue,
   focused,
 }: EntryViewProps<IssueStatusUpdateEntry>) {
   return (
@@ -23,7 +24,7 @@ export function StatusUpdateEntry({
       createdAt={entry.createdAt}
       focused={focused}
     >
-      <StatusUpdateContent update={entry} />
+      <StatusUpdateContent target={issue} update={entry} />
     </TimelineItem>
   );
 }

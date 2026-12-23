@@ -76,6 +76,7 @@ const EXPECTED: Record<SseEntity, QueryKey[]> = {
     ['ws', WS, 'members'],
     ['ws', WS, 'detail'],
     ['me', 'workspaces'],
+    ['ws', WS, 'projects'],
   ],
   invite: [
     ['ws', WS, 'invites'],
@@ -95,6 +96,7 @@ const EXPECTED: Record<SseEntity, QueryKey[]> = {
   trash: [
     ['ws', WS, 'trash'],
     ['ws', WS, 'dev-docs'],
+    ['ws', WS, 'dev-status'],
     ['ws', WS, 'search'],
     ['ws', WS, 'issues'],
   ],
@@ -111,7 +113,10 @@ const EXPECTED: Record<SseEntity, QueryKey[]> = {
     ['ws', WS, 'repositories'],
     ['ws', WS, 'dev-docs'],
   ],
-  dev_doc: [['ws', WS, 'dev-docs']],
+  dev_doc: [
+    ['ws', WS, 'dev-docs'],
+    ['ws', WS, 'dev-status'],
+  ],
   dev_doc_history: [['ws', WS, 'dev-doc-history']],
 };
 
@@ -134,6 +139,7 @@ describe('SSE 이벤트 → 쿼리 무효화', () => {
       ['ws', WS, 'members'],
       ['ws', WS, 'detail'],
       ['me', 'workspaces'],
+      ['ws', WS, 'projects'],
     ]);
   });
 

@@ -119,6 +119,76 @@ export const DEFAULT_DEV_DOC_FILTER: DevDocFilter = {
   collapsedCategories: [],
 };
 
+/** 목록 칸에서 더하거나 뺄 값. 준 칸만 본다 */
+const DevDocFilterItems = z.object({
+  statuses: z.array(DevDocStatus).optional(),
+  repositoryIds: z.array(z.uuid()).optional(),
+  collapsedBranchIds: z.array(z.uuid()).optional(),
+  collapsedCategories: z.array(CollapsedDevDocCategory).optional(),
+});
+
+/**
+ * 트리 보기 설정에서 바뀐 것만. 목록은 통째로 바꾸지 않고 값 하나씩 더하고 뺀다.
+ * 그래서 두 탭이 서로 다른 폴더를 접어도 한쪽이 덮이지 않는다
+ */
+export const UpdateDevDocFilterInput = z
+  .object({
+    mine: z.boolean().optional(),
+    showArchived: z.boolean().optional(),
+    add: DevDocFilterItems.optional(),
+    remove: DevDocFilterItems.optional(),
+  })
+  .refine((change) => Object.values(change).some((v) => v !== undefined), {
+    message: '바꿀 칸이 하나는 있어야 한다',
+  });
+export type UpdateDevDocFilterInput = z.infer<typeof UpdateDevDocFilterInput>;
+
+function edited<T>(
+  list: readonly T[],
+  add: readonly T[] = [],
+  remove: readonly T[] = [],
+  keyOf: (item: T) => string = String,
+): T[] {
+  const removed = new Set(remove.map(keyOf));
+  const byKey = new Map([...list, ...add].map((item) => [keyOf(item), item]));
+  return [...byKey].flatMap(([key, item]) => (removed.has(key) ? [] : [item]));
+}
+
+export function collapsedCategoryKey({
+  branchId,
+  category,
+}: CollapsedDevDocCategory): string {
+  return `${branchId}/${category}`;
+}
+
+/** 설정에 바뀐 것만 반영한 새 설정. 서버 저장과 화면 미리 반영이 같이 쓴다 */
+export function applyDevDocFilterChange(
+  filter: DevDocFilter,
+  { add = {}, remove = {}, ...change }: UpdateDevDocFilterInput,
+): DevDocFilter {
+  return {
+    mine: change.mine ?? filter.mine,
+    showArchived: change.showArchived ?? filter.showArchived,
+    statuses: edited(filter.statuses, add.statuses, remove.statuses),
+    repositoryIds: edited(
+      filter.repositoryIds,
+      add.repositoryIds,
+      remove.repositoryIds,
+    ),
+    collapsedBranchIds: edited(
+      filter.collapsedBranchIds,
+      add.collapsedBranchIds,
+      remove.collapsedBranchIds,
+    ),
+    collapsedCategories: edited(
+      filter.collapsedCategories,
+      add.collapsedCategories,
+      remove.collapsedCategories,
+      collapsedCategoryKey,
+    ),
+  };
+}
+
 /** W11-03에 저장된 한 개짜리 필터(상태 · 레포 하나씩) */
 const LegacyDevDocFilter = z.object({
   mine: z.boolean(),

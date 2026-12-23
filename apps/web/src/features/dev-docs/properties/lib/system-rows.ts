@@ -51,9 +51,3 @@ export function systemRows(
     ...date,
   ];
 }
-
-/** 태그 하나 더하기. 빈 값 · 이미 있는 태그는 그대로 */
-export function addTag(tags: readonly string[], input: string): string[] {
-  const tag = input.trim();
-  return tag === '' || tags.includes(tag) ? [...tags] : [...tags, tag];
-}

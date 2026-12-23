@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpStatus } from '@/shared/api-client';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import { stubShellApi } from '@/shared/testing/fake-shell';
-import { type ApiCall, HttpMethod } from '@/shared/testing/stub-api';
+import {
+  type ApiCall,
+  type ApiReply,
+  HttpMethod,
+} from '@/shared/testing/stub-api';
 import { OWNER_SHELL, renderAt } from '@/routes/testing/render-route';
 
 /** 문서 화면으로 옮겨 가도 서버 없이 연결 중으로 남게 한다 */
@@ -22,6 +26,7 @@ const INBOX = '/workspaces/polaris/inbox';
 const RESOLVE_PATH = /^\/workspaces\/polaris\/inbox\/([^/]+)\/resolve$/;
 const BELL = /^나에게 온 요청/;
 const DOC = '00000000-0000-4000-8000-000000000001';
+const DEV_DOC = '00000000-0000-4000-8000-000000000003';
 const HANEUL = { id: '00000000-0000-4000-8000-000000000002', name: '하늘' };
 
 function versionTarget() {
@@ -51,7 +56,10 @@ function item(id: string, overrides: Partial<InboxItem> = {}): InboxItem {
 }
 
 /** 받은함 API를 메모리에서 흉내 낸다. 해결하면 해결됨 탭으로 옮긴다 */
-function stubInbox(items: InboxItem[]) {
+function stubInbox(
+  items: InboxItem[],
+  reply: (call: ApiCall) => ApiReply | undefined = () => undefined,
+) {
   const projects = readProjects(fakeProjects());
   return stubShellApi(OWNER_SHELL, (call: ApiCall) => {
     const open = items.filter(({ resolvedAt }) => resolvedAt === null);
@@ -77,7 +85,7 @@ function stubInbox(items: InboxItem[]) {
       }
       return { status: HttpStatus.NoContent };
     }
-    return projects(call);
+    return reply(call) ?? projects(call);
   });
 }
 
@@ -187,4 +195,54 @@ describe('상단 바 종 · 받은함 팝오버 (C17)', () => {
       .element(screen.getByTestId('inbox-badge'))
       .not.toBeInTheDocument();
   });
+
+  it.each([
+    ['기획 문서', 'prd', null, '/planning/prd'],
+    ['개발 문서', 'dev_doc', DEV_DOC, `/docs/${DEV_DOC}`],
+  ] as const)(
+    '휴지통에 있는 %s의 멘션은 "삭제된 문서"로 보이고, 열면 볼 수 없음 안내 뒤 해결된다',
+    async (_, documentKind, devDocId, path) => {
+      const id = crypto.randomUUID();
+      const calls = stubInbox(
+        [
+          item(id, {
+            kind: 'mention',
+            target: {
+              type: 'comment',
+              projectKey: 'ATLAS',
+              documentId: DOC,
+              documentKind,
+              devDocId,
+              threadId: crypto.randomUUID(),
+              targetLabel: null,
+              excerpt: '@민석 확인',
+              deleted: true,
+            },
+          }),
+        ],
+        (call) =>
+          call.path.endsWith('/planning-documents')
+            ? { body: { items: [] } }
+            : call.path.endsWith(`/dev-docs/${DEV_DOC}`)
+              ? {
+                  status: HttpStatus.NotFound,
+                  body: { code: 'request.not_found' },
+                }
+              : undefined,
+      );
+      const { screen, router } = await renderAt(START);
+      await screen.getByRole('button', { name: BELL }).click();
+      await screen.getByRole('button', { name: /삭제된 문서 · 댓글/ }).click();
+
+      await expect
+        .element(
+          screen.getByRole('heading', { name: '이 문서를 볼 수 없습니다' }),
+        )
+        .toBeVisible();
+      expect(router.state.location.pathname).toBe(`/w/polaris/p/ATLAS${path}`);
+      expect(calls).toContainEqual(
+        expect.objectContaining({ path: `${INBOX}/${id}/resolve` }),
+      );
+    },
+  );
 });

@@ -1,6 +1,10 @@
 import type { InboxKind } from '@polaris/schema';
 import type { TenantClient } from '@/infra/prisma/index.ts';
-import { INBOX_SOURCE, inboxSourceData } from '@/modules/inbox/inbox-source.ts';
+import {
+  INBOX_SENDS_MAIL,
+  INBOX_SOURCE,
+  inboxSourceData,
+} from '@/modules/inbox/inbox-source.ts';
 
 /** 받은함 행을 쓰는 트랜잭션 클라이언트 */
 export type InboxTx = Pick<TenantClient, 'inboxItem' | 'workspaceMember'>;
@@ -24,6 +28,9 @@ export interface InboxNotice {
   candidateIds: readonly string[];
   repeat?: InboxRepeat;
 }
+
+/** 되돌린 행은 메일을 보내는 kind면 다시 보낸다 */
+const UNSENT_MAIL = { emailSentAt: null, emailError: null, emailAttempts: 0 };
 
 /** 후보에서 겹침과 한 사람 본인을 뺀다 */
 export function inboxRecipients(
@@ -58,6 +65,7 @@ export async function deliverInbox(
       recipientId,
       kind: notice.kind,
       actorId: notice.actorId,
+      emailRequired: INBOX_SENDS_MAIL[notice.kind],
       ...source,
     })),
     skipDuplicates: true,
@@ -74,7 +82,12 @@ export async function deliverInbox(
       kind: notice.kind,
       [INBOX_SOURCE[notice.kind]]: notice.sourceId,
     },
-    data: { resolvedAt: null, createdAt: new Date(), actorId: notice.actorId },
+    data: {
+      resolvedAt: null,
+      createdAt: new Date(),
+      actorId: notice.actorId,
+      ...UNSENT_MAIL,
+    },
     select: { recipientId: true },
   });
   return [...delivered, ...reopened.map(({ recipientId }) => recipientId)];

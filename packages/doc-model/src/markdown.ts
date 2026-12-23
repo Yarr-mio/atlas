@@ -52,6 +52,11 @@ export function markdownH2Titles(markdown: string): string[] {
   return headingLines(markdown, H2_PATTERN).map((heading) => heading.title);
 }
 
+/** 코드 블록 밖의 모든 제목(아무 수준) */
+export function markdownHeadingTitles(markdown: string): string[] {
+  return headingLines(markdown, HEADING_PATTERN).map(({ title }) => title);
+}
+
 /** `[[문서#제목]]`의 제목(아무 수준)이 시작하는 위치. 없으면 null */
 export function markdownHeadingOffset(
   markdown: string,

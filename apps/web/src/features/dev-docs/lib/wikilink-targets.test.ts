@@ -24,7 +24,7 @@ describe('위키링크 대상 · 경로(I02)', () => {
       repositories: [],
       branches: [fakeBranch('feat/21-chat-api', { docs: [plan] })],
     };
-    const { targets, ids } = wikilinkTargets(tree);
+    const { targets, ids } = wikilinkTargets(tree, undefined);
     expect(targets).toEqual([
       { name: 'ERD', path: '공통 문서' },
       { name: '2026-12-22-계획', path: 'feat-21-chat-api / Plan' },
@@ -52,10 +52,20 @@ describe('위키링크 대상 · 경로(I02)', () => {
         }),
       ],
     };
-    const paths = wikilinkTargets(tree).targets.slice(0, 2);
+    const paths = wikilinkTargets(tree, undefined).targets.slice(0, 2);
     expect(paths).toEqual([
       { name: 'fe-설계', path: 'FE / feat-x / Design' },
       { name: 'be-설계', path: 'BE / feat-x / Design' },
     ]);
+  });
+
+  it('고정 문서에만 `#` 뒤에 쓸 수 있는 이름을 붙이고, 못 불러왔으면 붙이지 않는다', () => {
+    const names = { docs: [{ fileName: 'API 명세', names: ['POST /saves'] }] };
+    const itemsOf = (loaded: typeof names | undefined) =>
+      wikilinkTargets(undefined, loaded).targets.flatMap(({ name, items }) =>
+        items ? [[name, [...items]]] : [],
+      );
+    expect(itemsOf(names)).toEqual([['API 명세', ['POST /saves']]]);
+    expect(itemsOf(undefined)).toEqual([]);
   });
 });

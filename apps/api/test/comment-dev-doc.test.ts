@@ -46,7 +46,43 @@ describe('개발 문서 댓글 (W11-07 I01)', () => {
         threadId: thread.id,
         targetLabel: 'erd-design · 현재 상태',
         excerpt: '@하늘 표 확인',
+        deleted: false,
       },
+    });
+  });
+
+  it('문서가 휴지통에 있으면 멘션 항목은 deleted로 남고(200) 열면 해결된다. 다른 팀 항목은 그대로다', async () => {
+    const ours = await c.devDocTeam();
+    const planning = await c.team();
+    const other = await c.devDocTeam();
+    for (const { writer, haneul } of [ours, planning, other]) {
+      await c.create(writer, `${mentionToken('하늘', haneul.userId)} 확인`);
+    }
+    for (const { writer } of [ours, planning]) {
+      const { workspaceId, documentId } = writer.target;
+      await c.fx.testDb.db.tenant(workspaceId).document.update({
+        where: { id: documentId },
+        data: { deletedAt: new Date() },
+      });
+    }
+
+    for (const { haneul } of [ours, planning]) {
+      const { items } = await c.inbox.list(haneul);
+      expect(items).toHaveLength(1);
+      expect(items[0]?.target).toMatchObject({
+        type: 'comment',
+        documentId: haneul.target.documentId,
+        deleted: true,
+      });
+      const resolved = await c.inbox.resolve(haneul, items[0]!.id);
+      expect(resolved.status).toBe(NO_CONTENT);
+      expect((await c.inbox.list(haneul)).items).toEqual([]);
+    }
+    const theirs = (await c.inbox.list(other.haneul)).items;
+    expect(theirs).toHaveLength(1);
+    expect(theirs[0]?.target).toMatchObject({
+      documentId: other.writer.target.documentId,
+      deleted: false,
     });
   });
 

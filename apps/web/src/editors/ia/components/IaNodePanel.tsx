@@ -14,12 +14,12 @@ import { useIaEditor } from '@/editors/ia/hooks/ia-editor-context';
 import { IA_KIND_LABEL, IA_KIND_OPTIONS } from '@/editors/ia/lib/ia-kinds';
 import { IaNodeLinks } from '@/editors/ia/components/IaNodeLinks';
 import {
-  ItemLinks,
   LinkSourceSummary,
   ScreenSlot,
   useFollow,
   useScreenSlot,
 } from '@/editors/links';
+import { ItemLinks } from '@/editors/links/panel';
 import { Button, Input, Select, type SelectOption } from '@/ui';
 
 const SECTION_TITLE = 'text-body-sm font-medium text-text';

@@ -1,11 +1,14 @@
 import {
   type CreateVersionTagInput,
+  NoticeRecipients,
+  type NoticeRecipientsQuery,
   type RestoreVersionInput,
   type RevokeVersionApprovalInput,
   type UpdateVersionNoteInput,
   VersionCompare,
   type VersionCompareQuery,
   VersionList,
+  VersionNoticeList,
   VersionStatus,
 } from '@polaris/schema';
 import { apiRequest, NoContent } from '@/shared/api-client';
@@ -24,7 +27,10 @@ function documentPath({ ws, projectKey, documentId }: DocumentRef) {
   return `/workspaces/${encodeURIComponent(ws)}/projects/${encodeURIComponent(projectKey)}/documents/${encodeURIComponent(documentId)}`;
 }
 
-/** 기획 문서 버전: 상태(CD-11 · CD-12) · 목록 · 비교(CD-28) · 태그 달기(CD-15) · 복원(CD-16) · 변경 노트 수정(CD-26) · 승인(CD-32 · CD-33) */
+/**
+ * 기획 문서 버전: 상태(CD-11 · CD-12) · 목록 · 비교(CD-28) · 태그 달기(CD-15) · 복원(CD-16) · 변경 노트 수정(CD-26) · 승인(CD-32 · CD-33) ·
+ * 알림 받을 사람(CD-25) · 알림 응답(CD-24)
+ */
 export const versionApi = {
   status: (ref: DocumentRef) =>
     apiRequest(`${documentPath(ref)}/version-status`, VersionStatus),
@@ -35,6 +41,13 @@ export const versionApi = {
       `${documentPath(ref)}/version-compare?${new URLSearchParams(query).toString()}`,
       VersionCompare,
     ),
+  noticeRecipients: (ref: DocumentRef, query: NoticeRecipientsQuery) =>
+    apiRequest(
+      `${documentPath(ref)}/notice-recipients?${new URLSearchParams(query).toString()}`,
+      NoticeRecipients,
+    ),
+  notices: (ref: DocumentRef, versionId: string) =>
+    apiRequest(`${versionPath(ref, versionId)}/notices`, VersionNoticeList),
   tag: (ref: DocumentRef, input: CreateVersionTagInput) =>
     apiRequest(`${documentPath(ref)}/versions`, VersionStatus, {
       method: 'POST',

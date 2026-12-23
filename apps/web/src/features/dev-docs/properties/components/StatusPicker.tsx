@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import {
   DEV_DOC_STATUS_LABEL,
   DEV_DOC_STATUS_TONE,
-} from '@/features/dev-docs/lib/status';
+} from '@/shared/dev-doc-status';
 import { Badge, cx, Menu, MenuItem } from '@/ui';
 import { FOCUS_RING } from '@/ui/focus';
 

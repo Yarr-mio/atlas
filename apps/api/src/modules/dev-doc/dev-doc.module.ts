@@ -17,6 +17,9 @@ import { DevBranchService } from '@/modules/dev-doc/dev-branch.service.ts';
 import { DevDocController } from '@/modules/dev-doc/dev-doc.controller.ts';
 import { DevDocLinkController } from '@/modules/dev-doc/dev-doc-link.controller.ts';
 import { DevDocLinkRenameService } from '@/modules/dev-doc/dev-doc-link-rename.service.ts';
+import { FixedDocReadService } from '@/modules/dev-doc/fixed-doc-read.service.ts';
+import { WikilinkNamesController } from '@/modules/dev-doc/wikilink-names.controller.ts';
+import { WikilinkNamesService } from '@/modules/dev-doc/wikilink-names.service.ts';
 import { DevDocLinkService } from '@/modules/dev-doc/dev-doc-link.service.ts';
 import { DocumentModule } from '@/modules/document/document.module.ts';
 import { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
@@ -47,6 +50,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     DevDocExportController,
     DevDocHistoryController,
     DevDocLinkController,
+    WikilinkNamesController,
   ],
   providers: [
     DevDocScope,
@@ -64,7 +68,15 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     DevDocLinkRenameService,
     DevDocPendingLinks,
     DevDocTrashTarget,
+    FixedDocReadService,
+    WikilinkNamesService,
   ],
-  exports: [DevBranchService, DevDocService, DevDocLinkRenameService],
+  exports: [
+    DevDocScope,
+    DevBranchService,
+    DevDocService,
+    DevDocLinkRenameService,
+    FixedDocReadService,
+  ],
 })
 export class DevDocModule {}

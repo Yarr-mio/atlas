@@ -44,7 +44,11 @@ export async function resolveTargetIds(
   if (rows.length !== targets.length) {
     throw targetInvalid();
   }
-  const byKey = new Map(rows.map((row) => [targetKey(row), row.id]));
+  const byKey = new Map(
+    rows.flatMap(({ id, documentId, itemKey }) =>
+      documentId === null ? [] : [[targetKey({ documentId, itemKey }), id]],
+    ),
+  );
   return targets.map((item) => {
     const id = byKey.get(targetKey(item));
     if (id === undefined) {

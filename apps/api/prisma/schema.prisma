@@ -51,6 +51,15 @@ enum AnchorKind {
   section
   screen_element
   description_pin
+  dev_doc
+  endpoint
+  api_schema
+  error_code
+  erd_table
+  erd_column
+  arch_node
+  environment
+  env_var
 
   @@map("anchor_kind")
 }
@@ -133,6 +142,13 @@ enum DocumentVariant {
   @@map("document_variant")
 }
 
+/// 자동으로 만드는 렌더 형식(저장 S-11)
+enum RenderFormat {
+  ai_md
+
+  @@map("render_format")
+}
+
 enum InviteKind {
   email
   link
@@ -175,8 +191,18 @@ enum InboxKind {
   issue_assigned
   issue_handoff
   qa_case_assigned
+  plan_change
+  schedule_impact
 
   @@map("inbox_kind")
+}
+
+/// 기획 변경 알림을 보내는 일(CD-20)
+enum ChangeNoticeEvent {
+  tag
+  restore
+
+  @@map("change_notice_event")
 }
 
 /// 댓글 대화 상태(CM-4)
@@ -207,6 +233,7 @@ model User {
   documentsCreated           Document[]            @relation("DocumentCreatedBy")
   versionsCreated            DocumentVersion[]     @relation("VersionCreatedBy")
   versionNotesEdited         DocumentVersion[]     @relation("VersionNoteEditedBy")
+  changeNotices              ChangeNotice[]
   versionApprovals           VersionApproval[]     @relation("VersionApprovedBy")
   approvalsRevoked           VersionApproval[]     @relation("VersionApprovalRevokedBy")
   documentChanges            DocumentChangeActor[]
@@ -314,12 +341,14 @@ model Workspace {
   auditLogs           AuditLog[]
   trashItems          TrashItem[]
   anchors             Anchor[]
+  anchorAssignees     AnchorAssignee[]
   links               Link[]
   documentChanges     DocumentChange[]
   changeActors        DocumentChangeActor[]
   documentVersions    DocumentVersion[]
   planningApprovers   ProjectPlanningApprover[]
   versionApprovals    VersionApproval[]
+  changeNotices       ChangeNotice[]
   qaCases             QaCase[]
   qaCaseAssignees     QaCaseAssignee[]
   qaCaseTargets       QaCaseTarget[]
@@ -362,6 +391,7 @@ model WorkspaceMember {
   workspace            Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   user                 User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
   planningApproverOf   ProjectPlanningApprover[]
+  anchorAssignments    AnchorAssignee[]
   qaAssignments        QaCaseAssignee[]
   inboxItems           InboxItem[]
   mentions             Mention[]
@@ -369,6 +399,7 @@ model WorkspaceMember {
   devDocAssignments    DevDocAssignee[]
   issueAssignments     IssueAssignee[]
   issueClaims          IssueClaim[]
+  ownedDocuments       Document[]
   agentGrants          AgentGrant[]
 
   @@id([workspaceId, userId])
@@ -443,6 +474,8 @@ model Document {
   parentId         String?          @map("parent_id") @db.Uuid
   sortKey          String?          @map("sort_key")
   createdBy        String?          @map("created_by") @db.Uuid
+  /// 기획 담당(CD-1 · CD-2). 기획 문서만. 담당이 팀에서 빠지면 비고, SET NULL의 칸 지정은 마이그레이션 SQL에 있다
+  ownerId          String?          @map("owner_id") @db.Uuid
   createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt        DateTime?        @map("deleted_at") @db.Timestamptz
@@ -459,18 +492,21 @@ model Document {
   versions       DocumentVersion[] @relation("DocumentVersions")
   children       Document[]        @relation("DocumentTree")
   creator        User?             @relation("DocumentCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  owner          WorkspaceMember?  @relation(fields: [workspaceId, ownerId], references: [workspaceId, userId], onDelete: SetNull)
   content        DocumentContent?
   anchors        Anchor[]
   changes        DocumentChange[]
   assets         DocumentAsset[]
   commentThreads CommentThread[]
   devDocLinks    DevDocLink[]
+  render         DocumentRender?
   devDoc         DevDoc?           @relation(fields: [workspaceId, devDocId], references: [workspaceId, id], onDelete: Cascade)
 
   @@unique([workspaceId, id])
   @@unique([devDocId, variant])
   @@index([workspaceId, projectId, type], where: raw("deleted_at IS NULL"))
   @@index([workspaceId, parentId])
+  @@index([workspaceId, ownerId])
   @@map("document")
 }
 
@@ -530,6 +566,23 @@ model DocumentContent {
   @@map("document_content")
 }
 
+/// 공통 고정 문서의 AI용 Markdown(CM-3 · S-11). 저장 트랜잭션이 다시 쓰고, 화면에는 보이지 않는다
+model DocumentRender {
+  documentId      String       @id @map("document_id") @db.Uuid
+  workspaceId     String       @map("workspace_id") @db.Uuid
+  format          RenderFormat @default(ai_md)
+  content         String
+  /// 절 목차 FixedDocOutlineEntry[]. 태그 · 레포 · 테이블 이름으로 일부만 읽을 때 쓴다
+  outline         Json
+  /// 이 렌더를 만든 저장의 시각(document_content.updated_at)
+  sourceUpdatedAt DateTime     @map("source_updated_at") @db.Timestamptz
+
+  document Document @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@unique([workspaceId, documentId])
+  @@map("document_render")
+}
+
 /// 기획 문서 버전 태그(저장 L3 · ERD). 시각에 다는 태그 하나. 행은 지우거나 번호 · 내용을 바꾸지 않는다(CD-26)
 model DocumentVersion {
   id            String    @id @default(uuid(7)) @db.Uuid
@@ -546,12 +599,14 @@ model DocumentVersion {
   noteEditedBy  String?   @map("note_edited_by") @db.Uuid
   noteEditedAt  DateTime? @map("note_edited_at") @db.Timestamptz
 
-  workspace  Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  document   Document          @relation("DocumentVersions", fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
-  creator    User              @relation("VersionCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
-  noteEditor User?             @relation("VersionNoteEditedBy", fields: [noteEditedBy], references: [id], onDelete: Restrict)
-  currentOf  Document[]        @relation("CurrentVersion")
-  approvals  VersionApproval[]
+  workspace   Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  document    Document          @relation("DocumentVersions", fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
+  creator     User              @relation("VersionCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  noteEditor  User?             @relation("VersionNoteEditedBy", fields: [noteEditedBy], references: [id], onDelete: Restrict)
+  currentOf   Document[]        @relation("CurrentVersion")
+  approvals   VersionApproval[]
+  notices     ChangeNotice[]    @relation("NoticeVersion")
+  noticesFrom ChangeNotice[]    @relation("NoticeFromVersion")
 
   @@unique([workspaceId, id])
   @@unique([documentId, label])
@@ -595,6 +650,35 @@ model VersionApproval {
   @@unique([versionId], where: raw("revoked_at IS NULL"))
   @@index([versionId, approvedAt])
   @@map("version_approval")
+}
+
+/// 기획 변경 알림 한 통: 버전 하나의 태그 · 복원 → 받는 사람 하나(CD-20). 응답(확인함 · 반영함 · 일정 영향)의 원본
+model ChangeNotice {
+  id                 String            @id @default(uuid(7)) @db.Uuid
+  workspaceId        String            @map("workspace_id") @db.Uuid
+  versionId          String            @map("version_id") @db.Uuid
+  /// 견준 앞 버전. 없으면 NULL
+  fromVersionId      String?           @map("from_version_id") @db.Uuid
+  event              ChangeNoticeEvent
+  recipientId        String            @map("recipient_id") @db.Uuid
+  /// 받는 사람과 이어진 바뀐 FR · 화면
+  anchorIds          String[]          @map("anchor_ids") @db.Uuid
+  restoreReason      String?           @map("restore_reason")
+  sentAt             DateTime          @default(now()) @map("sent_at") @db.Timestamptz
+  acknowledgedAt     DateTime?         @map("acknowledged_at") @db.Timestamptz
+  appliedAt          DateTime?         @map("applied_at") @db.Timestamptz
+  scheduleImpactNote String?           @map("schedule_impact_note")
+
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  version     DocumentVersion  @relation("NoticeVersion", fields: [workspaceId, versionId], references: [workspaceId, id], onDelete: Cascade)
+  /// 마이그레이션에서 ON DELETE SET NULL (from_version_id)로 고쳐 쓴다
+  fromVersion DocumentVersion? @relation("NoticeFromVersion", fields: [workspaceId, fromVersionId], references: [workspaceId, id], onDelete: SetNull)
+  recipient   User             @relation(fields: [recipientId], references: [id], onDelete: Restrict)
+  inboxItems  InboxItem[]
+
+  @@unique([workspaceId, id])
+  @@index([versionId, sentAt])
+  @@map("change_notice")
 }
 
 model AuditLog {
@@ -641,23 +725,31 @@ model TrashItem {
   @@map("trash_item")
 }
 
-/// Y.Doc 항목의 투영본(저장 S-3, ERD E-8). 지우지 않고 deleted로 표시한다
+/// 연결 대상 하나. 지우지 않고 deleted로 표시한다(저장 S-3, ERD E-8). 기획 문서 항목(document_id, Y.Doc의 투영본)이거나
+/// 개발 문서 자체(dev_doc_id, RDB에서 만든다)다. 정확히 하나(CHECK)
 model Anchor {
-  id          String     @id @default(uuid(7)) @db.Uuid
-  workspaceId String     @map("workspace_id") @db.Uuid
-  documentId  String     @map("document_id") @db.Uuid
-  itemKey     String     @map("item_key") @db.Uuid
-  kind        AnchorKind
-  label       String     @default("")
-  code        String?
-  contentHash String     @map("content_hash")
+  id           String     @id @default(uuid(7)) @db.Uuid
+  workspaceId  String     @map("workspace_id") @db.Uuid
+  documentId   String?    @map("document_id") @db.Uuid
+  /// 개발 문서 자체(kind dev_doc, 문서마다 하나). item_key도 개발 문서 id다
+  devDocId     String?    @map("dev_doc_id") @db.Uuid
+  itemKey      String     @map("item_key") @db.Uuid
+  kind         AnchorKind
+  label        String     @default("")
+  code         String?
+  /// 개발 문서 anchor는 없다(내용이 바뀌어도 "재검토 필요"가 뜨지 않음). CHECK
+  contentHash  String?    @map("content_hash")
   /// "바뀜" 배지 판정 표시(TR-7 ②): 정책 행의 CSV 덮어쓰기 표시. content_hash와 달리 덮어쓸 때만 바뀐다
-  reviewMark  String?    @map("review_mark")
-  deleted     Boolean    @default(false)
-  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+  reviewMark   String?    @map("review_mark")
+  deleted      Boolean    @default(false)
+  /// 고정 문서 항목만(CM-4): 이름이 바뀐 뒤 아직 `[[문서#옛 이름]]` 링크를 고치지 못한 옛 이름들
+  pendingNames String[]   @default([]) @map("pending_names")
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz
 
-  workspace  Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  document   Document        @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
+  workspace     Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  document      Document?       @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
+  devDoc        DevDoc?         @relation(fields: [workspaceId, devDocId], references: [workspaceId, id], onDelete: Cascade)
+  assignee      AnchorAssignee?
   outgoing      Link[]          @relation("LinkSource")
   incoming      Link[]          @relation("LinkTarget")
   comments      CommentThread[]
@@ -666,9 +758,25 @@ model Anchor {
 
   @@unique([workspaceId, id])
   @@unique([documentId, itemKey])
+  @@unique([devDocId])
   @@index([label(ops: raw("gin_trgm_ops"))], type: Gin)
   @@index([code(ops: raw("gin_trgm_ops"))], type: Gin)
   @@map("anchor")
+}
+
+/// FR · 화면(최상위 프레임)의 개발 담당 1명(CD-3 · CD-4). 팀에서 빠지면 지워진다. Y.Doc 밖이라 ⌘Z · 버전 복원의 대상이 아니다
+model AnchorAssignee {
+  anchorId    String @id @map("anchor_id") @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  userId      String @map("user_id") @db.Uuid
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  anchor    Anchor          @relation(fields: [workspaceId, anchorId], references: [workspaceId, id], onDelete: Cascade)
+  member    WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@unique([workspaceId, anchorId])
+  @@index([workspaceId, userId])
+  @@map("anchor_assignee")
 }
 
 /// 문서 간 링크(ADR-003). origin=document면 출발 문서 Y.Doc의 투영본, link_key는 Y.Doc 링크 id
@@ -679,6 +787,8 @@ model Link {
   targetAnchorId   String?    @map("target_anchor_id") @db.Uuid
   /// 대상이 사라져도 끊긴 링크를 이름으로 보여 준다(E-7)
   targetLabel      String     @default("") @map("target_label")
+  /// 대상이 개발 문서인 링크의 개발 문서 id 사본. 외래키가 없어 영구 삭제 뒤에도 어느 문서였는지 남는다
+  targetDevDocId   String?    @map("target_dev_doc_id") @db.Uuid
   kind             LinkKind
   origin           LinkOrigin
   linkKey          String     @map("link_key") @db.Uuid
@@ -989,6 +1099,8 @@ model InboxItem {
   statusUpdateId    String?   @map("status_update_id") @db.Uuid
   /// QA 건 담당 지정(qa_case_assigned)의 원천
   qaCaseId          String?   @map("qa_case_id") @db.Uuid
+  /// 기획 변경 알림(plan_change) · 일정 영향(schedule_impact)의 원천(W12)
+  changeNoticeId    String?   @map("change_notice_id") @db.Uuid
   resolvedAt        DateTime? @map("resolved_at") @db.Timestamptz
   /// 메일 발송 대상(W10-02 예약 발송이 읽는다)
   emailRequired     Boolean   @default(false) @map("email_required")
@@ -1006,6 +1118,7 @@ model InboxItem {
   issue           Issue?           @relation(fields: [workspaceId, issueId], references: [workspaceId, id], onDelete: Cascade)
   statusUpdate    StatusUpdate?    @relation(fields: [workspaceId, statusUpdateId], references: [workspaceId, id], onDelete: Cascade)
   qaCase          QaCase?          @relation(fields: [workspaceId, qaCaseId], references: [workspaceId, id], onDelete: Cascade)
+  changeNotice    ChangeNotice?    @relation(fields: [workspaceId, changeNoticeId], references: [workspaceId, id], onDelete: Cascade)
 
   @@unique([workspaceId, id])
   @@unique([recipientId, kind, versionApprovalId])
@@ -1013,6 +1126,7 @@ model InboxItem {
   @@unique([recipientId, kind, issueId])
   @@unique([recipientId, kind, statusUpdateId])
   @@unique([recipientId, kind, qaCaseId])
+  @@unique([recipientId, kind, changeNoticeId])
   @@index([recipientId, resolvedAt, createdAt(sort: Desc)])
   @@index([emailRequired, emailSentAt], map: "inbox_item_email_pending_idx", where: raw("email_required AND email_sent_at IS NULL"))
   @@map("inbox_item")
@@ -1195,6 +1309,7 @@ model DevDoc {
   assignees     DevDocAssignee[]
   externalLinks DevDocExternalLink[]
   issueLinks    IssueLink[]
+  anchors       Anchor[]
 
   @@unique([workspaceId, id])
   @@unique([projectId, fileName], where: raw("deleted_at IS NULL"))

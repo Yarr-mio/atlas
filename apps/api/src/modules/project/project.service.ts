@@ -111,6 +111,7 @@ export class ProjectService {
               projectId: project.id,
               type,
               createdBy: userId,
+              ownerId: userId,
             })),
           });
           await ensureFixedDevDocs(tx, {
@@ -198,9 +199,18 @@ export class ProjectService {
         deletedAt: null,
         type: { in: [...PLANNING_ORDER] },
       },
+      select: {
+        id: true,
+        type: true,
+        owner: { select: { user: { select: { id: true, name: true } } } },
+      },
     });
     return rows
-      .map((row) => ({ id: row.id, kind: PlanningKind.parse(row.type) }))
+      .map(({ id, type, owner }) => ({
+        id,
+        kind: PlanningKind.parse(type),
+        owner: owner?.user ?? null,
+      }))
       .sort(
         (a, b) =>
           PLANNING_ORDER.indexOf(a.kind) - PLANNING_ORDER.indexOf(b.kind),

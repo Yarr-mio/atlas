@@ -1,3 +1,4 @@
+import { DEFAULT_DEV_DOC_FILTER } from '@polaris/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import {
@@ -64,7 +65,7 @@ describe('개발 문서 트리 필터(D04 · D8)', () => {
     expect(
       calls.some(
         (call) =>
-          call.method === HttpMethod.Put &&
+          call.method === HttpMethod.Patch &&
           call.path.endsWith('/dev-doc-filter'),
       ),
     ).toBe(true);
@@ -151,6 +152,37 @@ describe('개발 문서 트리 필터(D04 · D8)', () => {
     await expect
       .element(areaNav(screen).getByText('2026-12-20-계획'))
       .not.toBeInTheDocument();
+  });
+
+  it('다른 탭에서 바꾼 필터 · 접은 폴더를 덮지 않고, 저장한 뒤 화면에도 보인다', async () => {
+    const store = twoFolders();
+    stubDevDocs(store);
+    const { screen } = await renderAt(DOCS_PATH);
+    const folder = (name: string) =>
+      areaNav(screen).getByRole('button', { name, exact: true });
+    await expect
+      .element(folder('feat/mine'))
+      .toHaveAttribute('aria-expanded', 'true');
+    const [mine, other] = store.branches.map(({ id }) => id);
+    store.filter = {
+      ...DEFAULT_DEV_DOC_FILTER,
+      statuses: ['todo'],
+      collapsedBranchIds: [other ?? ''],
+    };
+
+    await folder('feat/mine').click();
+    await expect
+      .poll(() => store.filter?.collapsedBranchIds)
+      .toEqual([other, mine]);
+    expect(store.filter.statuses).toEqual(['todo']);
+    await expect
+      .element(folder('feat/other'))
+      .toHaveAttribute('aria-expanded', 'false');
+
+    const filters = await openFilters(screen, '상태');
+    await filters.getByRole('checkbox', { name: '완료' }).click();
+    await expect.poll(() => store.filter?.statuses).toEqual(['todo', 'done']);
+    expect(store.filter.collapsedBranchIds).toEqual([other, mine]);
   });
 
   it('보관 폴더는 "보관된 폴더 보기"를 켤 때만 보인다', async () => {

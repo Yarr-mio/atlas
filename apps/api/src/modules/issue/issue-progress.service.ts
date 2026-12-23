@@ -23,6 +23,10 @@ import {
 import { findIssueDetail, findIssueRow } from '@/modules/issue/issue-read.ts';
 import { type IssueContext, IssueScope } from '@/modules/issue/issue-scope.ts';
 import {
+  assertLinkDocs,
+  readLinkTitles,
+} from '@/modules/issue/status-update-links.ts';
+import {
   STATUS_UPDATE_SELECT,
   toStatusUpdateItem,
 } from '@/modules/issue/status-update-view.ts';
@@ -89,6 +93,7 @@ export class IssueProgressService {
     const { actor, project, tenant } = context;
     const issue = await findIssueRow(tenant, project.id, params.number);
     await assertAssignees(tenant, input.assigneeIds ?? []);
+    await assertLinkDocs(tenant, project.id, input.links);
     const written = await tenant.$transaction((tx) =>
       this.write(tx, {
         actor,
@@ -108,7 +113,10 @@ export class IssueProgressService {
       select: STATUS_UPDATE_SELECT,
     });
     return {
-      update: toStatusUpdateItem(update),
+      update: toStatusUpdateItem(
+        update,
+        await readLinkTitles(tenant, [update]),
+      ),
       issue: await findIssueDetail(tenant, project.id, params.number),
       otherClaim: written.otherClaim,
     };

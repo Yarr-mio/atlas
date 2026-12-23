@@ -10,3 +10,7 @@ export {
   useProject,
   useProjects,
 } from '@/features/project/hooks/use-projects';
+export {
+  type PlanningOwnerState,
+  usePlanningOwner,
+} from '@/features/project/hooks/use-planning-owner';

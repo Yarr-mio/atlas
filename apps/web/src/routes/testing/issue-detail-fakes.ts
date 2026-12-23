@@ -1,5 +1,6 @@
 import type { InboxItem } from '@polaris/schema';
 import { HttpStatus } from '@/shared/api-client';
+import { type FakeDevDocs, replyDevDocs } from '@/shared/testing/fake-dev-docs';
 import {
   FAKE_ISSUE_ME,
   type FakeIssues,
@@ -43,6 +44,8 @@ const SHELL = {
 export interface IssueDetailServer {
   store: FakeIssues;
   inbox: InboxItem[];
+  /** 개발 문서 트리(관련 문서 고르기 · 설명의 위키링크) */
+  docs: FakeDevDocs;
   /** true면 이슈 상세 GET이 500 */
   failDetail: boolean;
 }
@@ -68,7 +71,12 @@ export function stubIssueDetail(): IssueDetailServer {
     { userId: HANEUL.id, name: HANEUL.name },
   );
   seedIssue(store, 'ATLAS', { title: '채팅 API 재연결', bodyMd: '처음 설명' });
-  const server: IssueDetailServer = { store, inbox: [], failDetail: false };
+  const server: IssueDetailServer = {
+    store,
+    inbox: [],
+    docs: { repositories: [], common: [], branches: [] },
+    failDetail: false,
+  };
   const projects = readProjects(fakeProjects());
   stubShellApi(SHELL, (call: ApiCall) => {
     if (call.path === TEAM_PATH) {
@@ -78,7 +86,10 @@ export function stubIssueDetail(): IssueDetailServer {
       return { status: SERVER_ERROR, body: { code: 'server.internal' } };
     }
     return (
-      replyInbox(server, call) ?? replyIssues(store, call) ?? projects(call)
+      replyInbox(server, call) ??
+      replyIssues(store, call) ??
+      replyDevDocs(server.docs, call) ??
+      projects(call)
     );
   });
   return server;

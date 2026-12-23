@@ -19,6 +19,7 @@ export type {
 } from '@/ui/IconButton';
 export { Input, TextArea } from '@/ui/Input';
 export type { InputProps, InputSize, TextAreaProps } from '@/ui/Input';
+export { LoadFailed } from '@/ui/LoadFailed';
 export { Menu, MenuItem, MenuSeparator } from '@/ui/Menu';
 export type { MenuItemProps, MenuItemTone, MenuProps } from '@/ui/Menu';
 export { Popover } from '@/ui/Popover';

@@ -1,11 +1,13 @@
 import { ROLES } from '@polaris/policy';
 import {
   AnchorKind,
+  ChangeNoticeEvent,
   DevBranchStatus,
   DevDocCategory,
   DevDocExternalLinkKind,
   DevDocKind,
   DocumentVariant,
+  FixedDocItemKind,
   InboxKind,
   IssuePriority,
   IssueStatus,
@@ -20,6 +22,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
   AnchorKind as AnchorKindEnum,
+  ChangeNoticeEvent as ChangeNoticeEventEnum,
   DevBranchStatus as DevBranchStatusEnum,
   DevDocCategory as DevDocCategoryEnum,
   DevDocExternalLinkKind as DevDocExternalLinkKindEnum,
@@ -67,7 +70,10 @@ describe('Prisma enum ↔ 공유 상수 (ERD E-6)', () => {
   });
 
   it('AnchorKind · LinkKind · LinkOrigin = schema', () => {
-    expect(Object.values(AnchorKindEnum)).toEqual(AnchorKind.options);
+    expect(Object.values(AnchorKindEnum)).toEqual([
+      ...AnchorKind.options,
+      ...FixedDocItemKind.options,
+    ]);
     expect(Object.values(LinkKindEnum)).toEqual(LinkKind.options);
     expect(Object.values(LinkOriginEnum)).toEqual(LinkOrigin.options);
   });
@@ -80,5 +86,8 @@ describe('Prisma enum ↔ 공유 상수 (ERD E-6)', () => {
     );
     expect(Object.values(LabelColorEnum)).toEqual(LabelColor.options);
     expect(Object.values(InboxKindEnum)).toEqual(InboxKind.options);
+    expect(Object.values(ChangeNoticeEventEnum)).toEqual(
+      ChangeNoticeEvent.options,
+    );
   });
 });

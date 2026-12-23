@@ -7,6 +7,7 @@ import {
   PlanningKind,
   versionName,
 } from '@polaris/schema';
+import { planChangeTitle } from '@/features/inbox/lib/plan-change';
 import { relativeTimeLabel } from '@/shared/time';
 
 /** 개발 문서 본문의 멘션(W11-07) 제목 앞말 */
@@ -15,10 +16,13 @@ const DEV_DOC_LABEL = '개발 문서';
 /** 휴지통에 간 이슈의 항목 제목(알림 노트 2절). 열면 볼 수 없음 안내 */
 const DELETED_ISSUE_LABEL = '삭제된 이슈';
 
+/** 휴지통에 간 문서의 멘션 제목. 이슈와 같은 방식 */
+const DELETED_DOCUMENT_LABEL = '삭제된 문서';
+
 /** 한 사람이 없는 일(시스템)의 이름 */
 const SYSTEM_ACTOR = '시스템';
 
-export type InboxTone = 'success' | 'neutral' | 'info';
+export type InboxTone = 'success' | 'neutral' | 'info' | 'warning';
 
 interface KindDisplay {
   label: string;
@@ -66,11 +70,26 @@ export const INBOX_KIND_DISPLAY: Readonly<Record<InboxKind, KindDisplay>> = {
     action: '담당 지정',
     link: 'QA 건 열기',
   },
+  [InboxKind.enum.plan_change]: {
+    label: '기획 변경',
+    tone: 'warning',
+    action: '변경',
+    link: '변경 보기',
+  },
+  [InboxKind.enum.schedule_impact]: {
+    label: '일정 영향',
+    tone: 'warning',
+    action: '일정 영향',
+    link: '응답 보기',
+  },
 };
 
 /** 무엇: `PRD v1.1.0 승인` · `FR-01 · 공고 저장 · PRD 댓글`(멘션은 대상 이름이 있으면 앞에, W10 결정 3+) */
 export function inboxTitle(item: InboxItem): string {
   const { target } = item;
+  if (target.type === InboxTargetType.PlanChange) {
+    return planChangeTitle(target);
+  }
   const action = INBOX_KIND_DISPLAY[item.kind].action;
   if (target.type === InboxTargetType.Version) {
     const kind = PLANNING_KIND_LABEL[target.documentKind];
@@ -85,6 +104,9 @@ export function inboxTitle(item: InboxItem): string {
   if (target.type === InboxTargetType.QaCase) {
     return `${target.qaCaseKey} ${target.name} · ${action}`;
   }
+  if (target.deleted) {
+    return `${DELETED_DOCUMENT_LABEL} · ${action}`;
+  }
   const planning = PlanningKind.safeParse(target.documentKind);
   const kind = planning.success
     ? PLANNING_KIND_LABEL[planning.data]
@@ -93,11 +115,20 @@ export function inboxTitle(item: InboxItem): string {
   return target.targetLabel ? `${target.targetLabel} · ${title}` : title;
 }
 
-/** 멘션한 댓글 글 · 인계 요약(따옴표). 버전 · 담당 지정 항목은 없다 */
+/** 멘션한 댓글 글 · 인계 요약 · 일정 영향 메모(따옴표), 승인 취소 이유(W10 결정 7). 승인 · 담당 지정 항목은 없다 */
 export function inboxExcerpt(item: InboxItem): string | null {
   const { target } = item;
+  if (target.type === InboxTargetType.Version) {
+    return target.revokeReason === undefined
+      ? null
+      : `이유: ${target.revokeReason}`;
+  }
   if (target.type === InboxTargetType.Comment) {
     return `"${target.excerpt}"`;
+  }
+  if (target.type === InboxTargetType.PlanChange) {
+    const note = target.response.scheduleImpactNote;
+    return note === null ? null : `"${note}"`;
   }
   return target.type === InboxTargetType.Issue && target.summary !== null
     ? `"${target.summary}"`
@@ -107,16 +138,6 @@ export function inboxExcerpt(item: InboxItem): string | null {
 /** 누가 · 언제: `하늘 · 방금` */
 export function inboxMeta(item: InboxItem, now: Date): string {
   return `${item.actor?.name ?? SYSTEM_ACTOR} · ${relativeTimeLabel(item.createdAt, now)}`;
-}
-
-/** 종 배지 숫자. 0이면 배지 없음(null), 큰 수는 줄인다 */
-export const INBOX_BADGE_MAX = 99;
-
-export function inboxBadgeText(open: number): string | null {
-  if (open <= 0) {
-    return null;
-  }
-  return open > INBOX_BADGE_MAX ? `${INBOX_BADGE_MAX}+` : String(open);
 }
 
 /** 탭 문구: `미해결 n` · `해결됨` */

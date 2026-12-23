@@ -3,6 +3,7 @@ import { PRD_SECTIONS, type PrdTableKey } from '@polaris/schema';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type * as Y from 'yjs';
+import type { FollowRequest } from '@/editors/links';
 import { DeleteRowDialog } from '@/editors/prd/components/DeleteRowDialog';
 import {
   ADD_ROW_LABEL,
@@ -44,8 +45,8 @@ export interface PrdTableProps {
   table: PrdTableKey;
   /** 요구사항 표만: 고른 행 · 행을 고를 때(`연결` · 요구사항 추가, PRD-11 · PRD+1) */
   selectedId?: string | null;
-  /** 연결 따라가기로 고른 행: 화면에 보이게 스크롤한다(TR-2) */
-  revealedId?: string | null;
+  /** 연결 따라가기 요청: 그 행을 화면에 보이게 스크롤한다(TR-2) */
+  reveal?: FollowRequest;
   onSelect?: (rowId: string) => void;
 }
 
@@ -55,7 +56,7 @@ export function PrdTable({
   undoOrigin,
   table,
   selectedId = null,
-  revealedId = null,
+  reveal,
   onSelect,
 }: PrdTableProps) {
   const rows = useDocSelector(doc, SELECT_TABLE[table]);
@@ -92,7 +93,7 @@ export function PrdTable({
                   number={index + 1}
                   focusFirst={row.id === added}
                   selected={row.id === selectedId}
-                  revealed={row.id === revealedId}
+                  reveal={row.id === reveal?.itemId ? reveal : undefined}
                   onLink={onSelect && (() => onSelect(row.id))}
                   onDelete={() => setDeleting(row.id)}
                 />
