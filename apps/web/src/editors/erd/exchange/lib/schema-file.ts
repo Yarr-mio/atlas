@@ -1,6 +1,7 @@
 import type { ErdImportFile } from '@/editors/erd/exchange/lib/import-draft';
 import { parseDbml } from '@/editors/erd/exchange/lib/parse-dbml';
 import { parsePrisma } from '@/editors/erd/exchange/lib/parse-prisma';
+import { NUL } from '@/editors/erd/exchange/lib/tokens';
 
 /** 스키마 파일 하나 최대 크기 1MB. 고를 때 막는다 */
 export const SCHEMA_FILE_MAX_BYTES = 1_048_576;
@@ -8,6 +9,8 @@ export const SCHEMA_TOO_LARGE_MESSAGE =
   '스키마 파일은 1MB까지 가져올 수 있습니다.';
 export const UNKNOWN_SCHEMA_MESSAGE =
   'DBML(.dbml)이나 Prisma schema(.prisma) 파일을 골라 주세요.';
+export const NOT_UTF8_MESSAGE =
+  'UTF-8로 저장한 파일만 가져올 수 있습니다. 파일의 인코딩을 UTF-8로 바꿔 저장한 뒤 다시 골라 주세요.';
 
 const PARSERS = [
   { extension: '.dbml', parse: parseDbml },
@@ -31,9 +34,23 @@ export function schemaFileProblem(file: File): string | null {
 const parserOf = ({ name }: File) =>
   PARSERS.find(({ extension }) => name.toLowerCase().endsWith(extension));
 
+/** UTF-8 글. 다른 인코딩(UTF-16 · CP949)이면 글자가 깨지므로 null */
+async function utf8Text(file: File): Promise<string | null> {
+  try {
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    const text = decoder.decode(await file.arrayBuffer());
+    // BOM 없는 UTF-16의 영문은 UTF-8로도 읽히지만 글자 사이마다 NUL이 낀다
+    return text[0] === NUL || text[1] === NUL ? null : text;
+  } catch {
+    return null;
+  }
+}
+
+/** schemaFileProblem을 통과한 파일을 읽는다. UTF-8이 아니면 null */
 export async function readSchemaFile(file: File): Promise<PickedSchema | null> {
   const parser = parserOf(file);
-  return parser
-    ? { fileName: file.name, ...parser.parse(await file.text()) }
+  const text = await utf8Text(file);
+  return parser && text !== null
+    ? { fileName: file.name, ...parser.parse(text) }
     : null;
 }

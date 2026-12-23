@@ -134,11 +134,11 @@ describe('ERD 가져오기 · 내보내기', () => {
   it('먼저 고른 파일이 늦게 읽혀도 나중에 고른 파일의 미리보기를 덮지 않는다', async () => {
     const { screen } = await renderSeeded();
     const slow = file('slow.dbml', DBML);
-    let finish: (text: string) => void = () => undefined;
-    const reading = new Promise<string>((resolve) => {
+    let finish: (bytes: ArrayBuffer) => void = () => undefined;
+    const reading = new Promise<ArrayBuffer>((resolve) => {
       finish = resolve;
     });
-    slow.text = () => reading;
+    slow.arrayBuffer = () => reading;
     const input = screen.getByLabelText('DBML · Prisma 파일').element();
     const choose = (picked: File) => {
       Object.defineProperty(input, 'files', {
@@ -150,7 +150,7 @@ describe('ERD 가져오기 · 내보내기', () => {
     choose(slow);
     choose(file('fast.dbml', DBML));
     await expect.element(screen.getByText(/^fast\.dbml/)).toBeVisible();
-    finish(DBML);
+    finish(new TextEncoder().encode(DBML).buffer);
     await reading;
     // 늦게 온 파일이 덮는다면 그려질 시간
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -240,5 +240,28 @@ describe('ERD 가져오기 · 내보내기', () => {
       expect(names).toEqual(['user', 'posting', 'draft', 'team']);
     }
     expect(selectErd(peer).tables[0]?.columns.at(-1)?.name).toBe('nick');
+  });
+
+  it('UTF-8이 아닌 파일은 인코딩을 바꾸라고 알리고 열지 않는다', async () => {
+    const { screen, pick } = await renderSeeded();
+    const utf16 = Uint8Array.from(DBML, (char) => char.charCodeAt(0)).reduce<
+      number[]
+    >((bytes, byte) => [...bytes, byte, 0], []);
+    const cp949 = [...new TextEncoder().encode('// '), 0xc8, 0xb8, 0xbf, 0xf8];
+    for (const bytes of [[0xff, 0xfe, ...utf16], utf16, cp949]) {
+      await pick(new File([new Uint8Array(bytes)], 'atlas.dbml'));
+      await expect
+        .element(screen.getByText(/인코딩을 UTF-8로 바꿔 저장한 뒤/))
+        .toBeVisible();
+      await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+      await pick(file('atlas.dbml', DBML));
+      await screen
+        .getByRole('dialog')
+        .getByRole('button', { name: '취소' })
+        .click();
+      await expect
+        .element(screen.getByText(/인코딩을 UTF-8로/))
+        .not.toBeInTheDocument();
+    }
   });
 });

@@ -27,7 +27,7 @@ export interface Token {
 }
 
 export interface Tokens {
-  /** 줄바꿈을 \n으로 맞춘 원문. Token의 start · end가 가리킨다 */
+  /** 줄바꿈을 \n으로 맞추고 NUL을 뺀 원문. Token의 start · end가 가리킨다 */
   readonly text: string;
   readonly tokens: readonly Token[];
   readonly issues: readonly ImportIssue[];
@@ -133,12 +133,26 @@ function ruleAt(text: string, at: number, rules: readonly Rule[]): Step {
   return { end: at + symbol.length, kind: SYMBOL.kind, value: symbol };
 }
 
+/** DB가 받지 않는 글자. 문서에 들어가면 그 뒤로 저장되지 않는다 */
+export const NUL = '\0';
+const NUL_REMOVED = '쓸 수 없는 글자(NUL)를 빼고 읽었습니다';
+
+const nulIssues = (text: string): ImportIssue[] =>
+  text
+    .split('\n')
+    .flatMap((each, index) =>
+      each.includes(NUL)
+        ? [{ line: index + 1, message: NUL_REMOVED, unread: false }]
+        : [],
+    );
+
 /** DBML · Prisma schema를 낱말로 나눈다. 한 번만 앞으로 훑어 큰 파일도 길이에 비례해 끝난다 */
 export function tokenize(source: string, docComments: boolean): Tokens {
-  const text = source.replace(/\r\n?/g, '\n');
+  const raw = source.replace(/\r\n?/g, '\n');
+  const text = raw.replaceAll(NUL, '');
   const rules = docComments ? [DOC, ...RULES] : RULES;
   const tokens: Token[] = [];
-  const issues: ImportIssue[] = [];
+  const issues = nulIssues(raw);
   let line = 1;
   let at = 0;
   while (at < text.length) {

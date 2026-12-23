@@ -219,4 +219,23 @@ Ref many {
       [12, false, `${again}: a.id · b.c_id`],
     ]);
   });
+
+  it('이름 · 주석 · 기본값의 NUL을 빼고 줄 번호와 함께 알린다', () => {
+    const { source, issues } = parseDbml(
+      "Table us\0er [note: '회\0원'] {\n  id int\n  at text [default: 'a\0b', note: '''c\0\nd\0''']\n}",
+    );
+    expect(JSON.stringify(source)).not.toContain('\\u0000');
+    expect(source.partial).toBe(false);
+    expect(source.tables[0]).toMatchObject({ name: 'user', comment: '회원' });
+    expect(source.tables[0]?.columns[1]).toMatchObject({
+      defaultValue: "'ab'",
+      comment: 'c\nd',
+    });
+    const message = '쓸 수 없는 글자(NUL)를 빼고 읽었습니다';
+    expect(lines(issues)).toEqual([
+      [1, false, message],
+      [3, false, message],
+      [4, false, message],
+    ]);
+  });
 });

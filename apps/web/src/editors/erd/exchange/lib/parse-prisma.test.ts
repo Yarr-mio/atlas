@@ -195,4 +195,17 @@ model b {
       [8, true],
     ]);
   });
+
+  it('이름 · 주석 · 기본값의 NUL을 뺀다', () => {
+    const { source, issues } = parsePrisma(
+      '/// 회\0원\nmodel us\0er {\n  a String @default("x\0") @map("b\0") /// 별\0명\n}',
+    );
+    expect(JSON.stringify(source)).not.toContain('\\u0000');
+    expect(source.tables[0]).toMatchObject({
+      name: 'user',
+      comment: '회원',
+      columns: [{ name: 'b', defaultValue: "'x'", comment: '별명' }],
+    });
+    expect(issues.map(({ line }) => line)).toEqual([1, 2, 3]);
+  });
 });
