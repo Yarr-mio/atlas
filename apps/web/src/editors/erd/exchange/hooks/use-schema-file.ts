@@ -1,6 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
 import {
-  NOT_UTF8_MESSAGE,
   type PickedSchema,
   readSchemaFile,
   schemaFileProblem,
@@ -23,8 +22,8 @@ export function useSchemaFile() {
     if (problem === null) {
       const read = await readSchemaFile(file);
       if (mine === turn.current) {
-        setSchema(read);
-        setMessage(read ? undefined : NOT_UTF8_MESSAGE);
+        setSchema(read.schema);
+        setMessage(read.problem);
       }
     }
   }, []);

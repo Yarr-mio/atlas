@@ -3,12 +3,11 @@ import {
   finishDraft,
 } from '@/editors/erd/exchange/lib/import-draft';
 import { IssueLog } from '@/editors/erd/exchange/lib/issue-log';
+import { docsOf, withoutDocs } from '@/editors/erd/exchange/lib/prisma-field';
 import {
-  docsOf,
   type PrismaModel,
   PrismaModelReader,
   type PrismaNames,
-  withoutDocs,
 } from '@/editors/erd/exchange/lib/prisma-model';
 import { prismaRelations } from '@/editors/erd/exchange/lib/prisma-relations';
 import {
@@ -35,12 +34,18 @@ interface PrismaBlock {
   readonly docs: readonly string[];
 }
 
-function blocksOf(statements: readonly Statement[]): PrismaBlock[] {
+function blocksOf(
+  statements: readonly Statement[],
+  log: IssueLog,
+): PrismaBlock[] {
   const blocks: PrismaBlock[] = [];
   let docs: string[] = [];
   for (const { head, body } of statements) {
+    log.tick();
     const tokens = withoutDocs(head);
-    docs = [...docs, ...docsOf(head)];
+    for (const doc of docsOf(head)) {
+      docs.push(doc);
+    }
     if (tokens.length > 0) {
       const [keyword, name] = tokens.map(({ value }) => value);
       const statement = { head: tokens, body };
@@ -88,7 +93,7 @@ export function parsePrisma(source: string): ErdImportFile {
   const { text, tokens, issues } = tokenize(source, true);
   const tree = toStatements(tokens);
   const log = new IssueLog(text);
-  const models = modelsOf(blocksOf(tree.statements), log);
+  const models = modelsOf(blocksOf(tree.statements, log), log);
   const relations = prismaRelations(models, log);
   return finishDraft({
     tables: models.map(({ table }) => table),

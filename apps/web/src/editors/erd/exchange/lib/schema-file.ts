@@ -1,4 +1,5 @@
 import type { ErdImportFile } from '@/editors/erd/exchange/lib/import-draft';
+import { ReadTooLongError } from '@/editors/erd/exchange/lib/issue-log';
 import { parseDbml } from '@/editors/erd/exchange/lib/parse-dbml';
 import { parsePrisma } from '@/editors/erd/exchange/lib/parse-prisma';
 import { NUL } from '@/editors/erd/exchange/lib/tokens';
@@ -11,6 +12,8 @@ export const UNKNOWN_SCHEMA_MESSAGE =
   'DBML(.dbml)이나 Prisma schema(.prisma) 파일을 골라 주세요.';
 export const NOT_UTF8_MESSAGE =
   'UTF-8로 저장한 파일만 가져올 수 있습니다. 파일의 인코딩을 UTF-8로 바꿔 저장한 뒤 다시 골라 주세요.';
+export const READ_TOO_LONG_MESSAGE =
+  '파일을 읽는 데 너무 오래 걸려 그만두었습니다. 파일을 나눠 다시 골라 주세요.';
 
 const PARSERS = [
   { extension: '.dbml', parse: parseDbml },
@@ -46,11 +49,29 @@ async function utf8Text(file: File): Promise<string | null> {
   }
 }
 
-/** schemaFileProblem을 통과한 파일을 읽는다. UTF-8이 아니면 null */
-export async function readSchemaFile(file: File): Promise<PickedSchema | null> {
+/** 읽은 파일. 읽지 못했으면 까닭 */
+export type SchemaRead =
+  | { readonly schema: PickedSchema; readonly problem?: undefined }
+  | { readonly schema: null; readonly problem: string };
+
+const failed = (problem: string): SchemaRead => ({ schema: null, problem });
+
+/** schemaFileProblem을 통과한 파일을 읽는다 */
+export async function readSchemaFile(file: File): Promise<SchemaRead> {
   const parser = parserOf(file);
+  if (!parser) {
+    return failed(UNKNOWN_SCHEMA_MESSAGE);
+  }
   const text = await utf8Text(file);
-  return parser && text !== null
-    ? { fileName: file.name, ...parser.parse(text) }
-    : null;
+  if (text === null) {
+    return failed(NOT_UTF8_MESSAGE);
+  }
+  try {
+    return { schema: { fileName: file.name, ...parser.parse(text) } };
+  } catch (error) {
+    if (error instanceof ReadTooLongError) {
+      return failed(READ_TOO_LONG_MESSAGE);
+    }
+    throw error;
+  }
 }

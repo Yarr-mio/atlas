@@ -73,6 +73,8 @@ export interface DbmlTable {
 /** `Table 이름 as 별칭 [설정] { … }` 하나를 읽는다 */
 export class DbmlTableReader {
   private readonly columns: Column[] = [];
+  /** 이름 → 컬럼. 줄마다 컬럼 전부를 훑지 않는다 */
+  private readonly byKey = new Map<string, Column>();
   /** `indexes`는 컬럼보다 앞에 올 수도 있어 컬럼을 다 읽은 뒤에 읽는다 */
   private readonly indexes: Statement[] = [];
   private key = '';
@@ -93,9 +95,11 @@ export class DbmlTableReader {
     this.key = tableKey(path);
     this.readTableSettings(head, settings);
     for (const line of body) {
+      this.log.tick();
       this.readLine(line);
     }
     for (const { head: index } of this.indexes) {
+      this.log.tick();
       this.readIndex(index);
     }
     return {
@@ -138,7 +142,9 @@ export class DbmlTableReader {
     if (isWord(head[0], Word.Note)) {
       this.comment = textOf(body[0]?.head ?? []);
     } else if (isWord(head[0], Word.Indexes)) {
-      this.indexes.push(...body);
+      for (const line of body) {
+        this.indexes.push(line);
+      }
     } else {
       this.log.unread(head);
     }
@@ -150,7 +156,7 @@ export class DbmlTableReader {
     const names = nameList(main);
     const has = (...words: string[]) =>
       settings.some(({ name }) => words.includes(name));
-    const columns = this.columns.filter(({ key }) => names?.includes(key));
+    const columns = (names ?? []).flatMap((name) => this.byKey.get(name) ?? []);
     if (names && has(Word.Pk, Word.PrimaryKey)) {
       if (columns.length !== names.length) {
         this.log.unread(head);
@@ -202,6 +208,9 @@ export class DbmlTableReader {
     // DBML은 적지 않으면 NULL을 받는다. PK는 받지 않는다
     column.nullable = has(Word.Null) || !(column.pk || has(Word.NotNull));
     this.columns.push(column);
+    if (!this.byKey.has(column.key)) {
+      this.byKey.set(column.key, column);
+    }
     for (const setting of settings) {
       this.readSetting(head, column, setting);
     }

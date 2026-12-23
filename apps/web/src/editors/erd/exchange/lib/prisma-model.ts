@@ -9,10 +9,18 @@ import {
   type Attribute,
   attributesOf,
   fieldList,
+  fieldSetKey,
   ignoredArgs,
   textArg,
 } from '@/editors/erd/exchange/lib/prisma-attributes';
 import { toTableName } from '@/editors/erd/exchange/lib/names';
+import {
+  docsOf,
+  type Field,
+  fieldOf,
+  UNSUPPORTED,
+  withoutDocs,
+} from '@/editors/erd/exchange/lib/prisma-field';
 import { toSqlText } from '@/editors/erd/exchange/lib/sql-text';
 import {
   isMark,
@@ -36,8 +44,6 @@ const FIELDS = 'fields';
 const NAME = 'name';
 const VALUE = 'value';
 const RELATION_COMMENT_SKIPPED = '관계 필드의 주석은 가져오지 않습니다';
-const OPTIONAL = '?';
-const UNSUPPORTED = 'Unsupported';
 const NATIVE_PREFIX = 'db.';
 const NATIVE_DOUBLE = 'DoublePrecision';
 const ARRAY = '[]';
@@ -68,8 +74,8 @@ export interface RelationField {
 export interface PrismaModel {
   readonly table: DraftTable;
   readonly relations: readonly RelationField[];
-  /** 겹치지 않는 필드 묶음(@id · @unique · @@id · @@unique). 1:1인지 볼 때 쓴다 */
-  readonly uniqueSets: readonly (readonly string[])[];
+  /** 겹치지 않는 필드 묶음(@id · @unique · @@id · @@unique)의 fieldSetKey. 1:1인지 볼 때 쓴다 */
+  readonly uniqueSets: ReadonlySet<string>;
 }
 
 /** 모델이 아닌 이름의 뜻 */
@@ -78,53 +84,8 @@ export interface PrismaNames {
   readonly enums: ReadonlySet<string>;
 }
 
-interface Field {
-  readonly head: readonly Token[];
-  readonly name: Token;
-  readonly type: string;
-  readonly typeSource: string;
-  readonly optional: boolean;
-  readonly list: boolean;
-  readonly attributes: readonly Attribute[];
-}
-
 type Mutable<T> = { -readonly [Key in keyof T]: T[Key] };
 type Column = Mutable<DraftColumn>;
-
-const isDoc = ({ kind }: Token) => kind === TokenKind.Doc;
-export const withoutDocs = (tokens: readonly Token[]) =>
-  tokens.filter((token) => !isDoc(token));
-export const docsOf = (tokens: readonly Token[]) =>
-  tokens.filter(isDoc).map(({ value }) => value);
-
-/** `이름 타입? @속성 …` 한 줄 */
-function fieldOf(head: readonly Token[], text: string): Field | null {
-  const [name, type, ...rest] = head;
-  if (name?.kind !== TokenKind.Word || type?.kind !== TokenKind.Word) {
-    return null;
-  }
-  const firstAttribute = rest.findIndex((token) => isMark(token, Mark.At));
-  const marks = firstAttribute === -1 ? rest : rest.slice(0, firstAttribute);
-  const attributes = attributesOf(rest.slice(marks.length));
-  const known = marks.every(
-    (token, index) =>
-      type.value === UNSUPPORTED ||
-      isMark(token, OPTIONAL) ||
-      isMark(token, Mark.OpenList) ||
-      (index > 0 && isMark(token, Mark.CloseList)),
-  );
-  return attributes && known
-    ? {
-        head,
-        name,
-        type: type.value,
-        typeSource: sourceOf(text, [type, ...marks]),
-        optional: isMark(marks.at(-1), OPTIONAL),
-        list: isMark(marks[0], Mark.OpenList),
-        attributes,
-      }
-    : null;
-}
 
 const attributeOf = (field: Field, name: string) =>
   field.attributes.find((each) => each.name === name);
@@ -132,8 +93,10 @@ const attributeOf = (field: Field, name: string) =>
 /** `model 이름 { … }` 하나를 읽는다 */
 export class PrismaModelReader {
   private readonly columns: Column[] = [];
+  /** 이름 → 컬럼. 줄마다 컬럼 전부를 훑지 않는다 */
+  private readonly byKey = new Map<string, Column>();
   private readonly relations: RelationField[] = [];
-  private readonly uniqueSets: string[][] = [];
+  private readonly uniqueSets = new Set<string>();
   private name: string;
 
   constructor(
@@ -149,22 +112,26 @@ export class PrismaModelReader {
     // `@@id([a])`는 필드보다 앞에 올 수도 있어 필드를 다 읽은 뒤에 읽는다
     const modelAttributes: (readonly Token[])[] = [];
     for (const { head, body } of statement.body ?? []) {
+      this.log.tick();
       const tokens = withoutDocs(head);
-      const comment = [...pending, ...docsOf(head)];
+      for (const doc of docsOf(head)) {
+        pending.push(doc);
+      }
       if (tokens.length === 0) {
-        pending = comment;
         continue;
       }
+      const comment = pending.join('\n');
       pending = [];
       if (body) {
         this.log.unread(tokens);
       } else if (isMark(tokens[0], Mark.At)) {
         modelAttributes.push(tokens);
       } else {
-        this.readLine(tokens, comment.join('\n'));
+        this.readLine(tokens, comment);
       }
     }
     for (const tokens of modelAttributes) {
+      this.log.tick();
       this.readModelAttribute(tokens);
     }
     return {
@@ -223,8 +190,8 @@ export class PrismaModelReader {
   }
 
   private readId(tokens: readonly Token[], names: string[]): void {
-    this.uniqueSets.push(names);
-    const columns = this.columns.filter(({ key }) => names.includes(key));
+    this.uniqueSets.add(fieldSetKey(names));
+    const columns = names.flatMap((name) => this.byKey.get(name) ?? []);
     if (columns.length === 0 || columns.length !== names.length) {
       this.log.unread(tokens);
     }
@@ -234,8 +201,8 @@ export class PrismaModelReader {
   }
 
   private readUnique(tokens: readonly Token[], names: string[]): void {
-    this.uniqueSets.push(names);
-    const column = this.columns.find(({ key }) => key === names[0]);
+    this.uniqueSets.add(fieldSetKey(names));
+    const column = this.byKey.get(names[0] ?? '');
     if (names.length === 1 && column) {
       column.unique = true;
     } else {
@@ -253,9 +220,9 @@ export class PrismaModelReader {
     const unique = attributeOf(field, Attr.Unique) !== undefined;
     const key = field.name.value;
     if (pk || unique) {
-      this.uniqueSets.push([key]);
+      this.uniqueSets.add(fieldSetKey([key]));
     }
-    this.columns.push({
+    const column: Column = {
       ...NEW_COLUMN,
       key,
       name: textArg(attributeOf(field, Attr.Map), NAME) ?? key,
@@ -266,7 +233,11 @@ export class PrismaModelReader {
       nullable: field.optional,
       defaultValue: this.defaultOf(attributeOf(field, Attr.Default)),
       comment,
-    });
+    };
+    this.columns.push(column);
+    if (!this.byKey.has(key)) {
+      this.byKey.set(key, column);
+    }
     this.noteSkipped(field);
   }
 

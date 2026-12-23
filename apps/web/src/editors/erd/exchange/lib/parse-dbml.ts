@@ -68,6 +68,7 @@ class DbmlReader {
   }
 
   read(statement: Statement): void {
+    this.log.tick();
     const keyword = statement.head[0]?.value.toLowerCase() ?? '';
     const reader = this.readers.get(keyword);
     const skipped = SKIPPED_BLOCKS.get(keyword);
@@ -115,6 +116,7 @@ class DbmlReader {
     }
     if (body) {
       for (const line of body) {
+        this.log.tick();
         this.addRef(line.head, line.head);
       }
       return;
@@ -141,9 +143,9 @@ class DbmlReader {
       }
     }
     const at = line[0]?.line ?? 1;
-    this.relations.push(
-      ...found.map((relation) => ({ ...relation, onDelete, line: at })),
-    );
+    for (const relation of found) {
+      this.relations.push({ ...relation, onDelete, line: at });
+    }
   }
 }
 

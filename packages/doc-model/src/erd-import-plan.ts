@@ -14,7 +14,7 @@ import {
   type ErdImportTarget,
   updated,
 } from './erd-import-changes.ts';
-import { changedSince } from './erd-import-guard.ts';
+import { changedSince, withOwners } from './erd-import-guard.ts';
 import {
   type ColumnIds,
   planRelations,
@@ -56,12 +56,14 @@ export interface ErdImportPlan {
   readonly orders: readonly (readonly string[])[];
   /** 파일에 없지만 미리보기를 연 뒤에 생기거나 바뀌어 지우지 않는 항목의 이름 */
   readonly kept: readonly string[];
+  /** 미리보기를 연 뒤에 생기거나 바뀌었는데 파일의 값으로 바꿀 항목의 이름 */
+  readonly overwritten: readonly string[];
 }
 
-const { Deleted } = ErdImportChangeKind;
+const { Updated, Deleted } = ErdImportChangeKind;
 const { table: TABLE, column: COLUMN } = ErdItemType.enum;
 
-interface TablePlan extends Omit<ErdImportPlan, 'kept'> {
+interface TablePlan extends Pick<ErdImportPlan, 'changes' | 'orders'> {
   readonly kept: readonly ErdImportTarget[];
   readonly columnIds: ColumnIds;
 }
@@ -202,8 +204,9 @@ export function planErdImport(
   source: ErdImportSource,
   opened: ErdView = erd,
 ): ErdImportPlan {
-  const changed = changedSince(opened, erd);
-  const keeps: Keeps = (id) => source.partial || changed.has(id);
+  const edited = changedSince(opened, erd);
+  const guarded = withOwners(edited, erd);
+  const keeps: Keeps = (id) => source.partial || guarded.has(id);
   const current = byName(erd.tables);
   const plans = source.tables.map((table) =>
     planTable(table, current.get(table.name), keeps),
@@ -236,9 +239,13 @@ export function planErdImport(
     ...tables.kept,
     ...relations.kept,
   ];
+  const all = [...changes, ...found.changes, ...relations.gone];
   return {
-    changes: [...changes, ...found.changes, ...relations.gone],
+    changes: all,
     orders: plans.flatMap(({ orders }) => orders),
     kept: source.partial ? [] : kept.map(({ name }) => name),
+    overwritten: all
+      .filter(({ kind, id }) => kind === Updated && edited.has(id))
+      .map(({ name }) => name),
   };
 }

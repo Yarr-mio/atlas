@@ -306,4 +306,19 @@ describe('미리보기를 연 사이 팀원이 고친 ERD에 가져오기', () =
     expect(kept).toContain('saved_posting.user_id → user.nick');
     expect(relations).toBe(2);
   });
+
+  it('파일에도 있는 항목을 그 사이 고쳤으면 파일 값으로 바꾼다고 알린다', () => {
+    const { doc, userId, saved, savedUser } = setup();
+    updateErdColumn(doc, savedUser, { comment: '전부터' });
+    const opened = selectErd(doc);
+    updateErdColumn(doc, userId, { comment: '방금' });
+    updateErdTable(doc, saved, { color: 'red' });
+    const plan = planErdImport(selectErd(doc), SAME, opened);
+    expect(plan.changes.map(({ name }) => name)).toEqual([
+      'user.id',
+      'saved_posting.user_id',
+    ]);
+    expect(plan.overwritten).toEqual(['user.id']);
+    expect(plan.kept).toEqual([]);
+  });
 });

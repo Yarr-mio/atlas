@@ -8,6 +8,10 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import * as Y from 'yjs';
+import {
+  IssueLog,
+  ReadTooLongError,
+} from '@/editors/erd/exchange/lib/issue-log';
 import { renderErd } from '@/editors/erd/testing/erd-editor-fixture';
 import { idOf, newErdDoc, seedErd } from '@/editors/erd/testing/erd-seed';
 import { UNDO_KEYS } from '@/shared/testing/keys';
@@ -225,12 +229,14 @@ describe('ERD 가져오기 · 내보내기', () => {
     idOf(addErdColumn(peer, { parent: mine, name: 'id' }));
     idOf(addErdColumn(peer, { parent: tables.user, name: 'nick' }));
     idOf(updateErdColumn(peer, columns.postingId, { comment: '공고' }));
+    idOf(updateErdColumn(peer, columns.name, { comment: '별명' }));
     send();
     await expect
-      .element(dialog.getByRole('status'))
-      .toHaveTextContent(
-        '창을 연 뒤 팀원이 만들거나 고친 항목은 파일에 없어도 지우지 않습니다: user.nick, posting, draft',
-      );
+      .element(dialog.getByText(/지우지 않습니다: user\.nick, posting, draft$/))
+      .toBeVisible();
+    await expect
+      .element(dialog.getByText(/파일의 값으로 바꿉니다: user\.name$/))
+      .toBeVisible();
     await expect.element(dialog.getByText('삭제 3')).toBeVisible();
 
     await dialog.getByRole('button', { name: '반영' }).click();
@@ -262,6 +268,24 @@ describe('ERD 가져오기 · 내보내기', () => {
       await expect
         .element(screen.getByText(/인코딩을 UTF-8로/))
         .not.toBeInTheDocument();
+    }
+  });
+
+  it('읽는 데 너무 오래 걸리면 그만두고 알린다', async () => {
+    const { screen, pick } = await renderSeeded();
+    const clock = vi
+      .spyOn(IssueLog.prototype, 'tick')
+      .mockImplementation(() => {
+        throw new ReadTooLongError();
+      });
+    try {
+      await pick(file('slow.dbml', DBML));
+      await expect
+        .element(screen.getByText(/너무 오래 걸려 그만두었습니다/))
+        .toBeVisible();
+      await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+    } finally {
+      clock.mockRestore();
     }
   });
 });

@@ -54,8 +54,10 @@ export function layoutTables(
   sizes: ReadonlyMap<string, CanvasSize>,
   occupied: readonly CanvasBox[],
 ): ReadonlyMap<string, CanvasPoint> {
-  const left =
-    occupied.length === 0 ? 0 : Math.min(...occupied.map((b) => b.x));
+  const left = occupied.reduce(
+    (min, box) => Math.min(min, box.x),
+    occupied.length === 0 ? 0 : Infinity,
+  );
   const bottom = occupied.reduce(
     (max, box) => Math.max(max, box.y + box.height + NODE_GAP),
     occupied.length === 0 ? 0 : -Infinity,

@@ -97,6 +97,10 @@ export function textArg(
   return argOf(attribute, key)[0]?.value ?? null;
 }
 
+/** 순서와 상관없이 같은 필드 묶음이면 같은 글 */
+export const fieldSetKey = (fields: readonly string[]) =>
+  JSON.stringify([...fields].sort());
+
 /** 속성마다 읽는 인자. 이름 없는 인자는 늘 읽는다 */
 const READ_ARGS: ReadonlyMap<string, readonly string[]> = new Map([
   ['relation', ['name', 'fields', 'references', 'onDelete']],
