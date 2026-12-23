@@ -48,6 +48,7 @@ const FIELD_LABEL: Readonly<Record<string, string>> = {
   requestContentType: '요청 형식',
   requestExample: '요청 예시',
   requestFields: '요청 본문',
+  requestList: '요청 배열',
   requestSchema: '요청 스키마',
   required: '필수',
   responseExamples: '응답 예시',
