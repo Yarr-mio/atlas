@@ -16,7 +16,7 @@ function CandidateRows({
 }: {
   items: readonly QaTcLinkCandidate[];
   loading: boolean;
-  onPick: (link: QaTcRowLink) => void;
+  onPick: (link: QaTcRowLink, label: string) => void;
 }) {
   if (loading) {
     return <p className="py-2 text-body-sm text-text-tertiary">불러오는 중</p>;
@@ -35,7 +35,7 @@ function CandidateRows({
           <button
             type="button"
             className="flex w-full flex-col items-start gap-1 rounded-control px-2 py-1.5 text-left hover:bg-surface-hover"
-            onClick={() => onPick(item.link)}
+            onClick={() => onPick(item.link, item.label)}
           >
             <span className="flex flex-wrap items-center gap-2 text-body-sm text-text">
               {item.label}
@@ -62,7 +62,7 @@ export function QaTcLinkAddForm({
   ws: string;
   projectKey: string;
   hidden: ReadonlySet<string>;
-  onPick: (link: QaTcRowLink) => void;
+  onPick: (link: QaTcRowLink, label: string) => void;
   onCancel: () => void;
 }) {
   const [kind, setKind] = useState(QA_TC_LINK_ALL);

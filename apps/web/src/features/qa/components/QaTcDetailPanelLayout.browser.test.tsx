@@ -104,4 +104,18 @@ describe('TC 상세 패널 배치', () => {
       .toBeVisible();
     server.provider.destroy();
   });
+
+  it('버그 리포트 쓰기를 누르면 현재 화면에서 모달을 열고 TC를 연결한다', async () => {
+    const id = crypto.randomUUID();
+    const server = seed(id);
+    const screen = await renderPanel(id);
+    await screen.getByRole('button', { name: '1 상세 보기' }).click();
+    await screen.getByRole('button', { name: '실패' }).click();
+    await screen.getByRole('button', { name: '버그 리포트 쓰기' }).click();
+    await expect
+      .element(screen.getByRole('dialog', { name: '버그 리포트' }))
+      .toBeVisible();
+    await expect.element(screen.getByLabelText('TC-01')).toBeVisible();
+    server.provider.destroy();
+  });
 });

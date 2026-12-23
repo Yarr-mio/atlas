@@ -123,7 +123,7 @@ export function QaTcRowLinks({
   const tree = useDevDocTree(ws, projectKey);
   const names = linkNames(targets.data?.items ?? [], tree.data);
   const hidden = useMemo(() => new Set(links.map(linkKey)), [links]);
-  const add = (link: QaTcRowLink) => {
+  const add = (link: QaTcRowLink, _label?: string) => {
     if (links.some((item) => linkKey(item) === linkKey(link))) {
       return;
     }
@@ -165,7 +165,7 @@ function LinkSection({
   hidden: ReadonlySet<string>;
   readOnly: boolean;
   adding: boolean;
-  onAdd: (link: QaTcRowLink) => void;
+  onAdd: (link: QaTcRowLink, label?: string) => void;
   onAdding: (adding: boolean) => void;
   onChange: (links: QaTcRowLink[]) => void;
 }) {

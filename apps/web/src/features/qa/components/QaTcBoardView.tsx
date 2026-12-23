@@ -99,6 +99,8 @@ export interface QaTcBoardViewProps {
   onConfirmDelete: () => void;
   ws?: string;
   projectKey?: string;
+  qaCaseId?: string;
+  qaCaseSeq?: number;
 }
 
 function BoardPanel(props: QaTcBoardViewProps) {
@@ -118,6 +120,8 @@ function BoardPanel(props: QaTcBoardViewProps) {
       onClose={props.onClosePanel}
       ws={props.ws}
       projectKey={props.projectKey}
+      qaCaseId={props.qaCaseId}
+      qaCaseSeq={props.qaCaseSeq}
     />
   );
 }

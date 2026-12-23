@@ -1,9 +1,11 @@
 import type { QaCase } from '@polaris/schema';
-import { lazy, Suspense, useRef, type RefObject } from 'react';
+import { useRef, type RefObject } from 'react';
 import { QaCaseDetailLayout } from '@/features/qa/components/QaCaseDetailLayout';
+import { QaCaseTabBody } from '@/features/qa/components/QaCaseTabBody';
 import { QaStatusField } from '@/features/qa/components/QaStatusField';
 import { useQaCaseBySeq } from '@/features/qa/hooks/use-qa-case';
 import {
+  QA_DETAIL_TAB_BUGS,
   QA_DETAIL_TAB_DEFAULT,
   QA_DETAIL_TAB_LABEL,
   QA_DETAIL_TABS,
@@ -24,14 +26,7 @@ import { FOCUS_RING } from '@/ui/focus';
 
 const NOT_FOUND = 'QA 건을 찾을 수 없습니다';
 const LOAD_FAILED = 'QA 건을 불러오지 못했습니다.';
-const PENDING = '준비 중';
 const LOADING_LABEL = 'QA 건을 불러오는 중';
-const TC_LOADING = 'TC를 불러오는 중';
-
-/** 테스트 케이스 탭을 열 때 받는 TC 화면 */
-const QaTcTab = lazy(async () => ({
-  default: (await import('@/features/qa/components/QaTcTab')).QaTcTab,
-}));
 
 export interface QaCaseDetailPageProps {
   ws: string;
@@ -185,10 +180,13 @@ function DetailBody({
         <section
           role="tabpanel"
           aria-label={QA_DETAIL_TAB_LABEL[tab]}
-          className={cases ? 'px-8 py-5' : 'px-8 py-16'}
+          className={
+            cases || tab === QA_DETAIL_TAB_BUGS ? 'px-8 py-5' : 'px-8 py-16'
+          }
         >
-          <DetailTabBody
+          <QaCaseTabBody
             cases={cases}
+            tab={tab}
             item={item}
             panel={panel}
             ws={ws}
@@ -200,53 +198,6 @@ function DetailBody({
         </section>
       </div>
     </QaCaseDetailLayout>
-  );
-}
-
-function DetailTabBody({
-  cases,
-  item,
-  panel,
-  ws,
-  projectKey,
-  projectId,
-  undoScope,
-  onPanelChange,
-}: {
-  cases: boolean;
-  item: QaCase;
-  panel: QaDetailPanel | null;
-  ws: string;
-  projectKey: string;
-  projectId: string | undefined;
-  undoScope: RefObject<HTMLDivElement | null>;
-  onPanelChange: (panel: QaDetailPanel | null) => void;
-}) {
-  if (!cases) {
-    return (
-      <p className="text-center text-body-sm text-text-tertiary">{PENDING}</p>
-    );
-  }
-  return (
-    <Suspense
-      fallback={
-        <p className="py-10 text-center text-body-sm text-text-tertiary">
-          {TC_LOADING}
-        </p>
-      }
-    >
-      <QaTcTab
-        ws={ws}
-        projectKey={projectKey}
-        projectId={projectId}
-        qaCaseId={item.id}
-        panelSheet={panel?.sheet}
-        panelRow={panel?.row}
-        undoScope={undoScope}
-        onOpenPanel={(sheet, row) => onPanelChange({ sheet, row })}
-        onClosePanel={() => onPanelChange(null)}
-      />
-    </Suspense>
   );
 }
 

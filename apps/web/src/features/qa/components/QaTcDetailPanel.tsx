@@ -1,12 +1,17 @@
-import { useEffect, type KeyboardEvent } from 'react';
+import { type KeyboardEvent } from 'react';
 import type { QaTcContent } from '@polaris/schema';
-import { QaTcBugReportButton } from '@/features/qa/components/QaTcBugReportButton';
 import {
   QaTcDetailFields,
   QaTcPanelName,
 } from '@/features/qa/components/QaTcDetailFields';
 import { QaTcOutcomeBadge } from '@/features/qa/components/QaTcOutcomeBadge';
-import { QaTcRowLinks } from '@/features/qa/components/QaTcRowLinks';
+import {
+  focusOpenButton,
+  overlayOpen,
+  PanelBugButton,
+  PanelLinks,
+  usePanelEscape,
+} from '@/features/qa/components/QaTcPanelExtras';
 import type {
   QaTcLocation,
   QaTcPeerSelection,
@@ -17,26 +22,9 @@ import {
   QA_TC_DELETED_NOTICE,
   qaTcPanelTitle,
 } from '@/features/qa/lib/qa-tc-detail';
-import { qaTcRowNeedsBugReport } from '@/features/qa/lib/qa-tc-row-result';
 import { RightPanel } from '@/shared/right-panel';
 
 const ESCAPE = 'Escape';
-
-function overlayOpen(): boolean {
-  return (
-    document.querySelector('[data-qa-tc-mention-open]') !== null ||
-    document.querySelector('[aria-expanded="true"]') !== null ||
-    document.querySelector('dialog[open]') !== null
-  );
-}
-
-function focusOpenButton(rowId: string) {
-  requestAnimationFrame(() => {
-    document
-      .querySelector<HTMLElement>(`[data-qa-tc-open="${rowId}"]`)
-      ?.focus();
-  });
-}
 
 export function QaTcDetailPanel({
   content,
@@ -49,6 +37,8 @@ export function QaTcDetailPanel({
   onClose,
   ws,
   projectKey,
+  qaCaseId,
+  qaCaseSeq,
 }: {
   content: QaTcContent;
   sheetId: string;
@@ -60,23 +50,15 @@ export function QaTcDetailPanel({
   onClose: () => void;
   ws?: string;
   projectKey?: string;
+  qaCaseId?: string;
+  qaCaseSeq?: number;
 }) {
   const live = liveQaTcRow(content, sheetId, rowId);
   const close = () => {
     onClose();
     focusOpenButton(rowId);
   };
-  useEffect(() => {
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== ESCAPE || overlayOpen()) {
-        return;
-      }
-      event.preventDefault();
-      close();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
+  usePanelEscape(close);
   const onEscape = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== ESCAPE || overlayOpen()) {
       return;
@@ -95,6 +77,8 @@ export function QaTcDetailPanel({
       onClose={close}
       ws={ws}
       projectKey={projectKey}
+      qaCaseId={qaCaseId}
+      qaCaseSeq={qaCaseSeq}
     />
   );
 }
@@ -109,6 +93,8 @@ function PanelView({
   onClose,
   ws,
   projectKey,
+  qaCaseId,
+  qaCaseSeq,
 }: {
   live: ReturnType<typeof liveQaTcRow>;
   readOnly: boolean;
@@ -119,6 +105,8 @@ function PanelView({
   onClose: () => void;
   ws?: string;
   projectKey?: string;
+  qaCaseId?: string;
+  qaCaseSeq?: number;
 }) {
   return (
     <RightPanel
@@ -143,6 +131,8 @@ function PanelView({
           onEscape={onClose}
           ws={ws}
           projectKey={projectKey}
+          qaCaseId={qaCaseId}
+          qaCaseSeq={qaCaseSeq}
         />
       </div>
     </RightPanel>
@@ -158,6 +148,8 @@ function PanelBody({
   onEscape,
   ws,
   projectKey,
+  qaCaseId,
+  qaCaseSeq,
 }: {
   live: ReturnType<typeof liveQaTcRow>;
   readOnly: boolean;
@@ -167,6 +159,8 @@ function PanelBody({
   onEscape: () => void;
   ws?: string;
   projectKey?: string;
+  qaCaseId?: string;
+  qaCaseSeq?: number;
 }) {
   if (!live) {
     return (
@@ -186,22 +180,20 @@ function PanelBody({
         onLocate={onLocate}
         onEscape={onEscape}
       />
-      {ws && projectKey && (
-        <QaTcRowLinks
-          ws={ws}
-          projectKey={projectKey}
-          links={live.row.links ?? []}
-          readOnly={readOnly}
-          onChange={(links) =>
-            actions.setRowLinks(live.sheet.id, live.row.id, links)
-          }
-        />
-      )}
-      {ws &&
-        projectKey &&
-        qaTcRowNeedsBugReport(live.row, live.sheet.columns) && (
-          <QaTcBugReportButton ws={ws} projectKey={projectKey} />
-        )}
+      <PanelLinks
+        live={live}
+        ws={ws}
+        projectKey={projectKey}
+        readOnly={readOnly}
+        actions={actions}
+      />
+      <PanelBugButton
+        live={live}
+        ws={ws}
+        projectKey={projectKey}
+        qaCaseId={qaCaseId}
+        qaCaseSeq={qaCaseSeq}
+      />
     </>
   );
 }
