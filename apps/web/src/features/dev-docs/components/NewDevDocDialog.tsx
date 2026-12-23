@@ -57,7 +57,7 @@ export function NewDevDocDialog({
     );
   }
   const submit = () => {
-    if (request && !pending) {
+    if (request) {
       doc.create({ request, links: suggestions.picked });
     }
   };

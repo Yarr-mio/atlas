@@ -1,6 +1,6 @@
 import type { DevDocHead, LinkTarget } from '@polaris/schema';
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useCreateCommonDoc } from '@/features/dev-docs/common';
 import { useCreateDevDoc } from '@/features/dev-docs/hooks/use-dev-docs';
 import type { NewDocRequest } from '@/features/dev-docs/lib/new-doc-form';
@@ -26,6 +26,11 @@ interface CreateInput {
 interface LinkResult {
   devDocId: string;
   unlinked: UnlinkedDoc | null;
+}
+
+interface SendCallbacks {
+  onSuccess: (result: LinkResult) => void;
+  onError: () => void;
 }
 
 /** 하나씩 잇는다. 하나가 실패해도 나머지는 잇고, 실패한 것과 마지막 이유를 돌려준다 */
@@ -78,12 +83,28 @@ export function useCreateNewDoc(
     mutationFn: ({ devDocId, items }: UnlinkedDoc) =>
       linkEach(ws, projectKey, devDocId, items),
   });
-  /** mutate에 넘긴 onSuccess는 창이 사라진 뒤에는 불리지 않는다 */
-  const onSuccess = (result: LinkResult) => {
-    setUnlinked(result.unlinked);
-    if (result.unlinked === null) {
-      onDone(result.devDocId);
+  /** 보내는 중. pending은 다음 렌더에서야 바뀌어, 잇달아 온 누름 · Enter를 못 막는다 */
+  const sending = useRef(false);
+  /** 한 번에 하나만 보낸다. 다 끝나 문서로 가면 풀지 않고, 다시 누를 일이 남았을 때만 푼다 */
+  const send = (start: (callbacks: SendCallbacks) => void) => {
+    if (sending.current) {
+      return;
     }
+    sending.current = true;
+    // mutate에 넘긴 콜백은 창이 사라진 뒤에는 불리지 않는다
+    start({
+      onSuccess: (result) => {
+        setUnlinked(result.unlinked);
+        if (result.unlinked === null) {
+          onDone(result.devDocId);
+        } else {
+          sending.current = false;
+        }
+      },
+      onError: () => {
+        sending.current = false;
+      },
+    });
   };
   return {
     pending: create.isPending || retry.isPending,
@@ -91,10 +112,11 @@ export function useCreateNewDoc(
       ? errorMessage(create.error, CREATE_FAILED)
       : undefined,
     unlinked,
-    create: (input: CreateInput) => create.mutate(input, { onSuccess }),
+    create: (input: CreateInput) =>
+      send((callbacks) => create.mutate(input, callbacks)),
     retry: () => {
       if (unlinked) {
-        retry.mutate(unlinked, { onSuccess });
+        send((callbacks) => retry.mutate(unlinked, callbacks));
       }
     },
   };
