@@ -42,3 +42,17 @@ export async function createProject(
 
 export const canvasPath = ({ ws, key }: TestProject) =>
   `/w/${ws}/p/${key}/planning/screens?view=canvas`;
+
+/** 사용자를 기획 문서 승인자(CD-31)로 지정한다 */
+export async function addApprover(
+  request: APIRequestContext,
+  token: string,
+  { ws, key }: TestProject,
+  userId: string,
+): Promise<void> {
+  const response = await request.put(
+    `${E2E.apiUrl}/workspaces/${ws}/projects/${key}/planning-approvers/${userId}`,
+    { headers: { cookie: `${SESSION_COOKIE}=${token}` } },
+  );
+  expect(response.ok(), await response.text()).toBe(true);
+}

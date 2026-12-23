@@ -1,5 +1,9 @@
 import { expect, test } from '@/support/fixtures.ts';
-import { createDevDoc, devDocPath } from '@/support/dev-docs.ts';
+import {
+  createDevDoc,
+  devDocPath,
+  setDevDocStatus,
+} from '@/support/dev-docs.ts';
 import {
   addLink,
   addRequirement,
@@ -59,5 +63,39 @@ test.describe('개발 연결 (CD-3 · CD-6)', () => {
       .getByRole('group', { name: '개발', exact: true });
     await expect(row).toContainText(user.name);
     await expect(row.getByRole('listitem')).toHaveCount(1);
+  });
+
+  test('이은 개발 문서의 상태가 바뀌면 열린 PRD의 칩이 바로 따라간다 (AC-CD-12)', async ({
+    page,
+    request,
+    user,
+    project,
+  }) => {
+    const docs = await Promise.all(
+      ['가입 API', '가입 화면', '가입 메일'].map((title) =>
+        createDevDoc(request, user.token, project, title),
+      ),
+    );
+    await openPlanning(page, project, PlanningKind.Prd);
+    await addRequirement(page, '회원 가입');
+    for (const title of ['가입 API', '가입 화면', '가입 메일']) {
+      await addLink(linkPanel(page), title, new RegExp(title));
+    }
+    const chips = page
+      .getByRole('row', { name: /FR-01/ })
+      .getByRole('list', { name: '개발 문서 상태' })
+      .getByRole('listitem');
+    await expect(chips).toHaveText(['상태 없음 3']);
+
+    const [api, screen] = docs;
+    await setDevDocStatus(request, user.token, project, {
+      id: api!.id,
+      status: 'todo',
+    });
+    await setDevDocStatus(request, user.token, project, {
+      id: screen!.id,
+      status: 'done',
+    });
+    await expect(chips).toHaveText(['할 일 1', '완료 1', '상태 없음 1']);
   });
 });
