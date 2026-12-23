@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  AnchorKind,
   type LinkIncoming,
   type LinkIncomingList,
   LinkKind,
@@ -9,6 +10,7 @@ import {
   type LinkTargetLookup,
   type LinkTargetQuery,
   PlanningKind,
+  type StoredAnchorKind,
 } from '@polaris/schema';
 import { Database } from '@/infra/prisma/index.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
@@ -37,22 +39,30 @@ export const TARGET_SELECT = {
 export interface TargetRow {
   documentId: string | null;
   itemKey: string;
-  kind: LinkTarget['kind'];
+  kind: StoredAnchorKind;
   label: string;
   code: string | null;
   deleted: boolean;
   document: { type: string } | null;
 }
 
-/** 기획 문서 항목이면 연결 대상, 개발 문서 anchor면 null */
+/** 기획 문서 항목이면 연결 대상, 개발 문서 · 고정 문서 항목 anchor면 null */
 export function toTarget({
   document,
   documentId,
+  kind,
   ...row
 }: TargetRow): LinkTarget | null {
-  return document === null || documentId === null
-    ? null
-    : { ...row, documentId, documentKind: PlanningKind.parse(document.type) };
+  const documentKind = PlanningKind.safeParse(document?.type);
+  const itemKind = AnchorKind.safeParse(kind);
+  return documentKind.success && itemKind.success && documentId !== null
+    ? {
+        ...row,
+        kind: itemKind.data,
+        documentId,
+        documentKind: documentKind.data,
+      }
+    : null;
 }
 
 export function toTargets(rows: readonly TargetRow[]): LinkTarget[] {

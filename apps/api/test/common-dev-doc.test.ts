@@ -283,11 +283,15 @@ describe('공통 문서 본문 협업 연결', () => {
     expect(saved).toBe(true);
   });
 
-  it('고정 문서의 구조화 본문은 전용 편집기(W11-2) 전까지 열지 않는다', async () => {
+  it('고정 문서의 구조화 본문은 빈 문서로 열리고, 다른 팀 사람에게는 없다(W11-2)', async () => {
     const key = await freshProject(f, 'S');
     const head = await readHead(key, await apiSpecId(key));
+    const documentId = head.documents.structured ?? '';
+    const reader = await connect(auth.baseUrl, documentId, f.member.cookie);
+    expect(selectMarkdown(reader.doc)).toBe('');
+    reader.close();
     await expect(
-      denialOf(auth.baseUrl, head.documents.structured ?? '', f.member.cookie),
+      denialOf(auth.baseUrl, documentId, f.outsider.cookie),
     ).resolves.toBe('not_found');
   });
 });

@@ -1,4 +1,4 @@
-import { AnchorKind, LinkStatus } from '@polaris/schema';
+import { AnchorKind, LinkStatus, type StoredAnchorKind } from '@polaris/schema';
 
 export interface LinkReviewInput {
   acknowledgedHash: string | null;
@@ -29,13 +29,13 @@ export function linkStatus(
 
 /** "바뀜" 배지 판정에 쓰는 연결 한쪽 끝(anchor) */
 export interface ReviewEnd {
-  kind: AnchorKind;
+  kind: StoredAnchorKind;
   reviewMark: string | null;
   deleted: boolean;
 }
 
 /** CSV 덮어쓰기 배지가 뜨는 쪽: FR · 화면(POL-10 · TR-7 ②) */
-const CSV_REVIEW_KINDS: ReadonlySet<AnchorKind> = new Set([
+const CSV_REVIEW_KINDS: ReadonlySet<StoredAnchorKind> = new Set([
   AnchorKind.enum.requirement,
   AnchorKind.enum.screen,
 ]);

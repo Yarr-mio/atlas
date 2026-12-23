@@ -52,6 +52,14 @@ enum AnchorKind {
   screen_element
   description_pin
   dev_doc
+  endpoint
+  api_schema
+  error_code
+  erd_table
+  erd_column
+  arch_node
+  environment
+  env_var
 
   @@map("anchor_kind")
 }
@@ -124,6 +132,13 @@ enum DocumentVariant {
   structured
 
   @@map("document_variant")
+}
+
+/// 자동으로 만드는 렌더 형식(저장 S-11)
+enum RenderFormat {
+  ai_md
+
+  @@map("render_format")
 }
 
 enum InviteKind {
@@ -470,6 +485,7 @@ model Document {
   assets         DocumentAsset[]
   commentThreads CommentThread[]
   devDocLinks    DevDocLink[]
+  render         DocumentRender?
   devDoc         DevDoc?           @relation(fields: [workspaceId, devDocId], references: [workspaceId, id], onDelete: Cascade)
 
   @@unique([workspaceId, id])
@@ -533,6 +549,23 @@ model DocumentContent {
 
   @@unique([workspaceId, documentId])
   @@map("document_content")
+}
+
+/// 공통 고정 문서의 AI용 Markdown(CM-3 · S-11). 저장 트랜잭션이 다시 쓰고, 화면에는 보이지 않는다
+model DocumentRender {
+  documentId      String       @id @map("document_id") @db.Uuid
+  workspaceId     String       @map("workspace_id") @db.Uuid
+  format          RenderFormat @default(ai_md)
+  content         String
+  /// 절 목차 FixedDocOutlineEntry[]. 태그 · 레포 · 테이블 이름으로 일부만 읽을 때 쓴다
+  outline         Json
+  /// 이 렌더를 만든 저장의 시각(document_content.updated_at)
+  sourceUpdatedAt DateTime     @map("source_updated_at") @db.Timestamptz
+
+  document Document @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@unique([workspaceId, documentId])
+  @@map("document_render")
 }
 
 /// 기획 문서 버전 태그(저장 L3 · ERD). 시각에 다는 태그 하나. 행은 지우거나 번호 · 내용을 바꾸지 않는다(CD-26)
@@ -679,21 +712,23 @@ model TrashItem {
 /// 연결 대상 하나. 지우지 않고 deleted로 표시한다(저장 S-3, ERD E-8). 기획 문서 항목(document_id, Y.Doc의 투영본)이거나
 /// 개발 문서 자체(dev_doc_id, RDB에서 만든다)다. 정확히 하나(CHECK)
 model Anchor {
-  id          String     @id @default(uuid(7)) @db.Uuid
-  workspaceId String     @map("workspace_id") @db.Uuid
-  documentId  String?    @map("document_id") @db.Uuid
+  id           String     @id @default(uuid(7)) @db.Uuid
+  workspaceId  String     @map("workspace_id") @db.Uuid
+  documentId   String?    @map("document_id") @db.Uuid
   /// 개발 문서 자체(kind dev_doc, 문서마다 하나). item_key도 개발 문서 id다
-  devDocId    String?    @map("dev_doc_id") @db.Uuid
-  itemKey     String     @map("item_key") @db.Uuid
-  kind        AnchorKind
-  label       String     @default("")
-  code        String?
+  devDocId     String?    @map("dev_doc_id") @db.Uuid
+  itemKey      String     @map("item_key") @db.Uuid
+  kind         AnchorKind
+  label        String     @default("")
+  code         String?
   /// 개발 문서 anchor는 없다(내용이 바뀌어도 "재검토 필요"가 뜨지 않음). CHECK
-  contentHash String?    @map("content_hash")
+  contentHash  String?    @map("content_hash")
   /// "바뀜" 배지 판정 표시(TR-7 ②): 정책 행의 CSV 덮어쓰기 표시. content_hash와 달리 덮어쓸 때만 바뀐다
-  reviewMark  String?    @map("review_mark")
-  deleted     Boolean    @default(false)
-  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+  reviewMark   String?    @map("review_mark")
+  deleted      Boolean    @default(false)
+  /// 고정 문서 항목만(CM-4): 이름이 바뀐 뒤 아직 `[[문서#옛 이름]]` 링크를 고치지 못한 옛 이름들
+  pendingNames String[]   @default([]) @map("pending_names")
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz
 
   workspace     Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   document      Document?       @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)

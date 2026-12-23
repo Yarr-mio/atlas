@@ -54,7 +54,7 @@ export class DocumentStoreService {
    * 모은 작성자는 여기서 꺼내고, 다시 시도까지 끝내 실패하면 되돌린다
    */
   async store(target: StoreTarget, doc: Y.Doc): Promise<StoreResult> {
-    const check = checkDocument(doc, target.documentType);
+    const check = checkDocument(doc, target.fixedKind ?? target.documentType);
     if (!check.ok) {
       return check;
     }
