@@ -5,23 +5,27 @@ import {
   SECRET_REMOVED_MARK as MARK,
   secretRanges,
 } from './secret-text.ts';
+import { looksLikeSecret } from './secret-value.ts';
 
 /** 가짜 값. 비밀 검사 도구에 걸리지 않게 나눠 적는다 */
 const STRIPE = ['sk', 'live', 'a1b2c3d4e5'].join('_');
 const GITHUB = ['ghp', '16C7e42F292c6912E7710c838347Ae178B4a'].join('_');
 const RANDOM = 'wJalrXUtnFEMI7K7MDENGbPxRfi';
+/** 자리만 보여 주려고 적은 키 */
+const STRIPE_PLACE = ['sk', 'live', 'x'.repeat(12)].join('_');
+const PEM_LINE = ['MIIEpAIBAAKC', 'AQEA1234567890'].join('');
 const HASH = '9f86d081884c7d659a2feaa0c55ad0159f86d081';
+const LONG_TEXT = 600_000;
+const keyHead = (kind: string) => `-----BEGIN ${kind}-----`;
 const keyBlock = (kind: string, body: string) =>
-  [`-----BEGIN ${kind}-----`, body, `-----END ${kind}-----`].join('\n');
+  [keyHead(kind), body, `-----END ${kind}-----`].join('\n');
+const HEAD = keyHead('PRIVATE KEY');
 
 describe('글에서 비밀 부분만 지운다(AC-CM-07)', () => {
   it.each([
     [`결제 키는 ${STRIPE} 이다.`, `결제 키는 ${MARK} 이다.`],
     [`\`${GITHUB}\`를 넣는다`, `\`${MARK}\`를 넣는다`],
-    [
-      `앞\n${keyBlock('RSA PRIVATE KEY', 'MIIEpAIBAAKCAQEA1234567890')}\n뒤`,
-      `앞\n${MARK}\n뒤`,
-    ],
+    [`앞\n${keyBlock('RSA PRIVATE KEY', PEM_LINE)}\n뒤`, `앞\n${MARK}\n뒤`],
     [
       'psql postgres://atlas:hunter42@db.internal:5432/atlas',
       `psql postgres://atlas:${MARK}@db.internal:5432/atlas`,
@@ -35,6 +39,26 @@ describe('글에서 비밀 부분만 지운다(AC-CM-07)', () => {
       `export AWS_SECRET_ACCESS_KEY="${MARK}" && deploy`,
     ],
     [`client_secret = ${RANDOM}`, `client_secret = ${MARK}`],
+    [`_${GITHUB}_ my_${STRIPE}`, `_${MARK} my_${MARK}`],
+    [
+      `${keyBlock('RSA PRIVATE KEY', `Proc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,0A1B\n\n${PEM_LINE}\nab==`)} 끝`,
+      `${MARK} 끝`,
+    ],
+    [
+      `{"key": "${keyBlock('PRIVATE KEY', PEM_LINE).replaceAll('\n', '\\n')}\\n"}`,
+      `{"key": "${MARK}\\n"}`,
+    ],
+    [
+      keyBlock('PRIVATE KEY', `${PEM_LINE}XxXx\n${PEM_LINE}`)
+        .split('\n')
+        .map((line) => `"${line}\\n"`)
+        .join(' +\n  '),
+      `"${MARK}\\n"`,
+    ],
+    [
+      'postgres://u:hunter42@localhost.evil.com postgres://u:hunter42@localhost-x',
+      `postgres://u:${MARK}@localhost.evil.com postgres://u:${MARK}@localhost-x`,
+    ],
   ])('%j', (text, masked) => {
     expect(maskSecrets(text)).toBe(masked);
     expect(hasSecret(masked)).toBe(false);
@@ -54,24 +78,42 @@ describe('글에서 비밀 부분만 지운다(AC-CM-07)', () => {
     'DATABASE_URL=postgresql://polaris:hunter42@localhost:5432/polaris',
     '문서 3b241101-e2bb-4255-8caf-4136c566a962를 연다',
     'postgresql://polaris:polaris@localhost:5432/polaris',
+    '`postgres://u:pw1@localhost` (postgres://u:pw1@localhost)',
+    'postgres://u:pw1@localhost?x=1 postgres://u:pw1@localhost로 연다',
+    'postgres://u:pw1@localhost. postgres://u:pw1@127.0.0.1, 를 쓴다',
+    'http://localhost:3000?email=a@b.com',
+    'docker://registry:5000@sha256:9f86d081',
     'postgres://user:<비밀번호>@db.internal/atlas',
+    'postgres://user:{password}@db postgres://user:[password]@db',
+    'postgres://user:...@db postgres://user:your-password@db',
+    'postgres://user:비밀번호@db.internal/atlas',
+    'pk_test_mode_enabled rk-live-streaming-service',
+    keyBlock('PRIVATE KEY', '이 두 줄 사이에 키를 넣는다. 팀원이 쓴 설명이다'),
     'postgres://user:${DB_PASSWORD}@db.internal/atlas',
     'git@github.com:polaris/atlas.git',
     'https://example.com/a:b/@polaris',
     'SECRET_KEY= 값을 콘솔에서 복사한다',
     'DB_SECRET=arn:aws:secretsmanager:ap-northeast-2:123456789012:secret:prod/db',
     'API_TOKEN=${{ secrets.API_TOKEN }}',
-    'sk_live_xxxxxxxxxxxx 자리에 키를 넣는다',
+    `${STRIPE_PLACE} 자리에 키를 넣는다`,
     'ghp_your_token_goes_here_please',
-    '`-----BEGIN PRIVATE KEY-----`로 시작하는 파일',
+    `\`${HEAD}\`로 시작하는 파일`,
   ])('평범한 글은 그대로 둔다: %s', (text) => {
     expect(maskSecrets(text)).toBe(text);
   });
 
-  it('아주 긴 글도 바로 끝난다', () => {
-    const long = `${'aB3'.repeat(200_000)} ${'://'.repeat(50_000)}`;
+  it.each([
+    `${'aB3'.repeat(200_000)} ${'://'.repeat(50_000)}`,
+    '-eyJaaaaaaaa'.repeat(50_000),
+    `${HEAD}\n`.repeat(20_000),
+    `${HEAD}${' '.repeat(LONG_TEXT)}`,
+    `${HEAD}\n${'aB3+'.repeat(150_000)}!`,
+    `${HEAD}${` + ${PEM_LINE}+`.repeat(20_000)}`,
+    `${'://a:'.repeat(100_000)}`,
+  ])('아주 긴 글도 바로 끝난다 %#', (long) => {
     const startedAt = performance.now();
-    expect(hasSecret(long)).toBe(false);
+    hasSecret(long);
+    looksLikeSecret(long);
     expect(performance.now() - startedAt).toBeLessThan(1000);
   });
 });

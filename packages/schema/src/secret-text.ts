@@ -9,26 +9,52 @@ export interface SecretRange {
   readonly length: number;
 }
 
-/** 키 · 토큰 전체. 개인 키는 머리글만 적은 글은 빼고 내용이 이어질 때만 본다 */
+/** 개인 키 줄 사이: 빈칸 · 줄바꿈(`\n`으로 적은 것까지) · 인용 · 주석 · 문자열 잇기처럼 줄마다 붙는 기호 */
+const PEM_GAP = String.raw`(?:[\s"'>|#*,]|\\[nr]|\+(?=\s))`;
+/**
+ * 개인 키. 머리글 · 끝글만 적은 설명 글은 두고, 키 내용이 이어질 때만 본다.
+ * 사이의 다른 글까지 지우지 않게 키 내용만 따라간다
+ */
+const PRIVATE_KEY = new RegExp(
+  [
+    '-----BEGIN [A-Z ]*PRIVATE KEY-----',
+    String.raw`(?:${PEM_GAP}+(?:Proc-Type|DEK-Info): [\w,-]+)*`,
+    `(?:${PEM_GAP}+[A-Za-z0-9+/=]{16,})+`,
+    `(?:(?:${PEM_GAP}+[A-Za-z0-9+/=]{1,15})?${PEM_GAP}*-----END [A-Z ]*PRIVATE KEY-----)?`,
+  ].join(''),
+  'g',
+);
+/** 키 · 토큰 전체. 앞에 밑줄이 붙어도(`_ghp_…_` · `my_ghp_…`) 본다 */
 const TOKENS: readonly RegExp[] = [
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:[\s\S]{1,10000}?-----END [A-Z ]*PRIVATE KEY-----|(?:(?:\s|\\n)+[A-Za-z0-9+/=]{16,})+)/g,
-  /\b(?:sk|pk|rk)[-_](?:live|test|ant|proj)[-_][\w-]{8,}/g,
-  /\bsk-[A-Za-z0-9]{16,}/g,
-  /\bgh[opsru]_\w{16,}/g,
-  /\bgithub_pat_\w{16,}/g,
-  /\bglpat-[\w-]{16,}/g,
-  /\b(?:AKIA|ASIA)[A-Z0-9]{12,}/g,
-  /\bAIza[\w-]{20,}/g,
-  /\bxox[abeoprs]-[\w-]{8,}/g,
-  /\beyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]+)?/g,
-  /\bwhsec_\w{16,}/g,
+  PRIVATE_KEY,
+  /(?<![A-Za-z0-9])(?:sk|pk|rk)[-_](?:live|test|ant|proj)[-_][\w-]{8,}/g,
+  /(?<![A-Za-z0-9])sk-[A-Za-z0-9]{16,}/g,
+  /(?<![A-Za-z0-9])gh[opsru]_\w{16,}/g,
+  /(?<![A-Za-z0-9])github_pat_\w{16,}/g,
+  /(?<![A-Za-z0-9])glpat-[\w-]{16,}/g,
+  /(?<![A-Za-z0-9])(?:AKIA|ASIA)[A-Z0-9]{12,}/g,
+  /(?<![A-Za-z0-9])AIza[\w-]{20,}/g,
+  /(?<![A-Za-z0-9])xox[abeoprs]-[\w-]{8,}/g,
+  /(?<![\w-])eyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]+)?/g,
+  /(?<![A-Za-z0-9])whsec_\w{16,}/g,
 ];
-/** 자리만 보여 주려고 적은 키: `sk_live_xxxxxxxx` · `ghp_your_token_here` */
-const TOKEN_PLACEHOLDER = /x{4,}|your[-_]|example/i;
+/** 자리만 보여 주려고 적은 키(`sk_live_xxxxxxxx` · `ghp_your_token_here`) */
+const TOKEN_PLACEHOLDER = /x{6,}|your[-_]|example/i;
+/** 숫자 · 대문자가 없으면 이름이다: `pk_test_mode_enabled` */
+const PLAIN_NAME = /^[a-z_-]+$/;
 
-/** 주소 안의 비밀번호. 내 컴퓨터(localhost) 주소는 비밀로 보지 않는다 */
+/** 주소 안의 비밀번호. 내 컴퓨터(localhost) 주소와 이미지 digest는 비밀로 보지 않는다 */
 const URL_PASSWORD =
-  /(:\/\/[^\s:@/]*:)([^\s/]+)@(?!(?:localhost|127\.0\.0\.1|\[::1\])(?:[:/\s]|$))/g;
+  /(:\/\/[^\s:@/]*:)([^\s/]+)@(?!sha256:|(?:localhost|127\.0\.0\.1|\[::1\])(?![\w-]|\.\w))/g;
+/** `localhost:3000?email=a@b.com`의 포트 */
+const PORT_AND_QUERY = /^\d{1,5}[?#]/;
+/** 글에 자리만 적은 비밀번호. 예시 칸은 더 좁게 본다(isPasswordPlaceholder) */
+const TEXT_PLACEHOLDER = /^(?:\{.*\}|\[.*\]|\.+|…|your[-_].*|비밀번호)$/i;
+const isTextPassword = (value: string): boolean =>
+  !PORT_AND_QUERY.test(value) &&
+  !TEXT_PLACEHOLDER.test(value) &&
+  !isPasswordPlaceholder(value);
+
 /** `API_KEY=` · `client_secret=` 뒤의 값 */
 const ASSIGNED =
   /((?:KEY|SECRET|TOKEN|PASSWORD)[ \t]{0,3}=[ \t]{0,3}["'`]?)([^\s"'`&]+)/gi;
@@ -41,7 +67,9 @@ const rangeOf = (index: number, value: string): SecretRange => ({
 function tokenRanges(text: string): SecretRange[] {
   return TOKENS.flatMap((pattern) =>
     [...text.matchAll(pattern)]
-      .filter(([token]) => !TOKEN_PLACEHOLDER.test(token))
+      .filter(
+        ([token]) => !TOKEN_PLACEHOLDER.test(token) && !PLAIN_NAME.test(token),
+      )
       .map(({ index, 0: token }) => rangeOf(index, token)),
   );
 }
@@ -85,11 +113,7 @@ function merged(ranges: readonly SecretRange[]): SecretRange[] {
 export function secretRanges(text: string): SecretRange[] {
   return merged([
     ...tokenRanges(text),
-    ...valueRanges(
-      text,
-      URL_PASSWORD,
-      (value) => !isPasswordPlaceholder(value),
-    ),
+    ...valueRanges(text, URL_PASSWORD, isTextPassword),
     ...valueRanges(text, ASSIGNED, (value) => wordsOf(value).some(looksRandom)),
   ]);
 }

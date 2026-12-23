@@ -9,7 +9,8 @@ const KEY_PATTERNS: readonly RegExp[] = [
   /\b(?:AKIA|ASIA)[A-Z0-9]{12,}/,
   /\bAIza[\w-]{20,}/,
   /\bxox[abeoprs]-[\w-]{8,}/,
-  /\beyJ[\w-]{8,}\.[\w-]{8,}/,
+  // `-eyJ…`가 되풀이되는 긴 글에서 자리마다 끝까지 훑지 않게 낱말 첫머리만 본다
+  /(?<![\w-])eyJ[\w-]{8,}\.[\w-]{8,}/,
   /\bwhsec_\w{16,}/,
 ];
 
