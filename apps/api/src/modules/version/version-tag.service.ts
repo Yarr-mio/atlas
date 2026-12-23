@@ -15,7 +15,7 @@ import {
 import type { NoticeChange } from '@/modules/change-notice/changed-items.ts';
 import { sendChangeNotices } from '@/modules/change-notice/send-change-notices.ts';
 import { LiveDocuments } from '@/modules/document/live-documents.ts';
-import { hasPendingEdits } from '@/modules/version/pending-edits.ts';
+import { savePendingEdits } from '@/modules/version/pending-edits.ts';
 import {
   readableContent,
   stateContent,
@@ -60,7 +60,7 @@ export class VersionTagService {
   }
 
   /**
-   * 태그를 달고 같은 트랜잭션에서 알림을 만든다. 하나라도 실패하면 둘 다 남지 않는다.
+   * 입력 중인 편집을 먼저 저장하고, 저장된 내용에 태그를 달고 같은 트랜잭션에서 알림을 만든다. 하나라도 실패하면 둘 다 남지 않는다.
    * 커밋 뒤 SSE document_version과 받는 사람마다 inbox_item을 낸다
    */
   async tag(
@@ -76,14 +76,13 @@ export class VersionTagService {
     assertVersioned(this.judge, document);
     const { workspaceId } = actor;
     const { id: documentId, type: documentType } = document;
-    const target = {
+    const target = { workspaceId, documentId, documentType, userId };
+    await savePendingEdits(this.live, {
       workspaceId,
+      projectId: project.id,
       documentId,
       documentType,
-      userId,
-      hasPendingEdits: (savedHash: string) =>
-        hasPendingEdits(this.live.open(documentId), documentType, savedHash),
-    };
+    });
     const { written, recipientIds } = await tenant.$transaction(async (tx) => {
       const written = await writeTag(tx, target, input);
       const recipientIds = await sendChangeNotices(tx, {

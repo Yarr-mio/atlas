@@ -22,13 +22,6 @@ export interface ContentReplacement {
   record?: StoreRecord;
 }
 
-/** 협업 서버가 메모리에 올려 둔 문서 */
-export interface OpenDocument {
-  doc: Y.Doc;
-  /** 아직 저장하지 않은 변경이 저장 차례를 기다리거나 저장되는 중 */
-  saving: boolean;
-}
-
 export type ContentReplacer = (
   replacement: ContentReplacement,
 ) => Promise<StoreResult>;
@@ -36,7 +29,8 @@ export type ContentReplacer = (
 /** 협업 서버가 붙이는 구현 */
 export interface LiveDocumentsServer {
   replace: ContentReplacer;
-  open(documentId: string): OpenDocument | null;
+  open(documentId: string): Y.Doc | null;
+  savePending(target: StoreTarget): Promise<StoreResult>;
 }
 
 /**
@@ -58,8 +52,16 @@ export class LiveDocuments {
   }
 
   /** 지금 열려 있는 문서. 아무도 열지 않았으면 null */
-  open(documentId: string): OpenDocument | null {
+  open(documentId: string): Y.Doc | null {
     return this.server?.open(documentId) ?? null;
+  }
+
+  /**
+   * 열린 문서에 저장을 기다리는 편집이 있으면 저장 지연을 기다리지 않고 지금 저장한다. 없으면 곧바로 끝난다.
+   * 저장에 실패하면 던지거나 ok: false다
+   */
+  savePending(target: StoreTarget): Promise<StoreResult> {
+    return this.server?.savePending(target) ?? Promise.resolve({ ok: true });
   }
 
   replace(replacement: ContentReplacement): Promise<StoreResult> {

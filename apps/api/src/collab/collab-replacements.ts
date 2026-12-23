@@ -8,6 +8,7 @@ import type { Document, Hocuspocus } from '@hocuspocus/server';
 import { type CollabSignal, CollabSignalType } from '@polaris/schema';
 import * as Y from 'yjs';
 import { CollabServer } from '@/collab/collab.server.ts';
+import type { StoreTarget } from '@/modules/document/collab-context.ts';
 import {
   DocumentStoreService,
   type StoreResult,
@@ -15,11 +16,7 @@ import {
 import {
   type ContentReplacement,
   LiveDocuments,
-  type OpenDocument,
 } from '@/modules/document/live-documents.ts';
-
-/** Hocuspocus가 저장 지연에 붙이는 이름 앞부분 */
-const STORE_DEBOUNCE_PREFIX = 'onStoreDocument-';
 
 const CONTENT_REPLACED: CollabSignal = {
   type: CollabSignalType.enum.content_replaced,
@@ -82,26 +79,28 @@ export async function replaceContent(
   }
 }
 
-/** 열린 문서와, 저장(onStoreDocument)이 밀려 있거나 도는 중인지 */
-export function openDocument(
+/**
+ * 저장 지연을 기다리는 편집을 지금 저장한다. 도는 저장이 있으면 저장 잠금에서 끝나기를 기다린 뒤 본다.
+ * 밀려 있던 저장 차례는 그대로 두어 이 뒤에 들어온 편집도 저장된다
+ */
+export async function savePending(
   hocuspocus: Hocuspocus,
-  documentId: string,
-): OpenDocument | null {
-  const doc = hocuspocus.documents.get(documentId);
-  if (!doc) {
-    return null;
+  store: DocumentStoreService,
+  target: StoreTarget,
+): Promise<StoreResult> {
+  const { documentId } = target;
+  const document = hocuspocus.documents.get(documentId);
+  if (!document) {
+    return { ok: true };
   }
-  const storeId = `${STORE_DEBOUNCE_PREFIX}${documentId}`;
-  return {
-    doc,
-    saving:
-      hocuspocus.debouncer.isDebounced(storeId) ||
-      hocuspocus.debouncer.isCurrentlyExecuting(storeId) ||
-      doc.saveMutex.isLocked(),
-  };
+  return document.saveMutex.runExclusive(() =>
+    store.hasUnsavedEdits(documentId)
+      ? store.store(target, document)
+      : { ok: true },
+  );
 }
 
-/** 문서 내용 갈아 끼우기 포트(LiveDocuments)에 협업 서버를 붙인다 */
+/** 문서 내용 갈아 끼우기 · 지금 저장 포트(LiveDocuments)에 협업 서버를 붙인다 */
 @Injectable()
 export class CollabReplacements
   implements OnApplicationBootstrap, OnModuleDestroy
@@ -126,7 +125,8 @@ export class CollabReplacements
     this.detach = this.live.attach({
       replace: (replacement) =>
         replaceContent(hocuspocus, this.store, replacement),
-      open: (documentId) => openDocument(hocuspocus, documentId),
+      open: (documentId) => hocuspocus.documents.get(documentId) ?? null,
+      savePending: (target) => savePending(hocuspocus, this.store, target),
     });
   }
 
