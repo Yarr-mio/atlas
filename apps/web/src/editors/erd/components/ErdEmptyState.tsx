@@ -18,7 +18,7 @@ export function ErdEmptyState({ onAddTable, onImport }: ErdEmptyStateProps) {
           <Database aria-hidden />
         </span>
         <h2 className="text-body font-bold">아직 테이블이 없습니다</h2>
-        <p className="text-body-sm text-text-secondary">
+        <p className="break-keep text-body-sm text-text-secondary">
           테이블을 추가하거나 DBML · Prisma schema를 가져오세요
         </p>
         <div className="mt-2 flex gap-2">

@@ -48,11 +48,11 @@ function KeyCell({ card, column }: Pick<ColumnRowProps, 'card' | 'column'>) {
       role="cell"
       title="끌어서 순서 바꾸기"
       {...columnDragSource(card.id, column.id)}
-      className="nodrag nopan flex h-full cursor-grab items-center gap-1 border-r border-border-subtle px-2 text-tiny font-medium"
+      className="nodrag nopan relative flex h-full cursor-grab items-center gap-1 border-r border-border-subtle px-2 text-tiny font-medium"
     >
       <GripVertical
         aria-hidden
-        className="absolute left-0 size-2.5 text-icon-subtle opacity-0 group-hover/row:opacity-100"
+        className="absolute right-0 size-2.5 text-icon-subtle opacity-0 group-hover/row:opacity-100"
       />
       {column.pk && <span className="text-status-warning-fg">PK</span>}
       {column.fk && <span className="text-text-accent">FK</span>}
