@@ -6,7 +6,8 @@ export type InboxSourceColumn =
   | 'commentMessageId'
   | 'issueId'
   | 'statusUpdateId'
-  | 'qaCaseId';
+  | 'qaCaseId'
+  | 'bugReportId';
 
 /** kind에 맞는 원천 칸(알림 노트 5절 CHECK와 같다) */
 export const INBOX_SOURCE: Readonly<Record<InboxKind, InboxSourceColumn>> = {
@@ -16,6 +17,11 @@ export const INBOX_SOURCE: Readonly<Record<InboxKind, InboxSourceColumn>> = {
   issue_assigned: 'issueId',
   issue_handoff: 'statusUpdateId',
   qa_case_assigned: 'qaCaseId',
+  qa_bug_assigned: 'bugReportId',
+  qa_bug_needs_repro: 'bugReportId',
+  qa_bug_reverify: 'bugReportId',
+  qa_bug_reopened: 'bugReportId',
+  qa_bug_needs_assign: 'bugReportId',
 };
 
 /** kind의 원천 칸 하나에만 id를 넣은 쓰기 입력 */

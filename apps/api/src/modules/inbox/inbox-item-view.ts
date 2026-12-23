@@ -5,6 +5,7 @@ import {
   type InboxTarget,
   InboxTargetType,
   PlanningKind,
+  qaBugKey,
   qaCaseKey,
   StoredDocumentType,
 } from '@polaris/schema';
@@ -61,6 +62,14 @@ export const INBOX_ITEM_SELECT = {
       project: { select: { key: true } },
     },
   },
+  bugReport: {
+    select: {
+      id: true,
+      seq: true,
+      title: true,
+      project: { select: { key: true } },
+    },
+  },
 } as const;
 
 interface DocumentRow {
@@ -99,6 +108,12 @@ interface InboxItemRow {
     id: string;
     seq: number;
     name: string;
+    project: { key: string };
+  } | null;
+  bugReport: {
+    id: string;
+    seq: number;
+    title: string;
     project: { key: string };
   } | null;
 }
@@ -179,10 +194,34 @@ function targetOf(row: InboxItemRow): InboxTarget {
       entryId: row.statusUpdate.id,
     });
   }
+  const qaTarget = qaOrBugTarget(row);
+  if (qaTarget) {
+    return qaTarget;
+  }
+  throw new Error(`받은함 행 ${row.id}에 원천이 없다`);
+}
+
+function qaOrBugTarget(row: InboxItemRow): InboxTarget | null {
   if (row.qaCase) {
     return qaCaseTargetOf(row.qaCase);
   }
-  throw new Error(`받은함 행 ${row.id}에 원천이 없다`);
+  if (row.bugReport) {
+    return qaBugTargetOf(row.bugReport);
+  }
+  return null;
+}
+
+function qaBugTargetOf(
+  bug: NonNullable<InboxItemRow['bugReport']>,
+): InboxTarget {
+  return {
+    type: InboxTargetType.QaBug,
+    projectKey: bug.project.key,
+    bugReportId: bug.id,
+    seq: bug.seq,
+    bugKey: qaBugKey(bug.seq),
+    title: bug.title,
+  };
 }
 
 function qaCaseTargetOf(

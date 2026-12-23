@@ -54,6 +54,20 @@ export function documentVersionTagged(
   };
 }
 
+/** 버그 리포트가 생기거나 바뀜, 받는 쪽은 그 프로젝트의 리포트 목록을 무효화 */
+export function qaBugChanged(
+  projectId: string,
+  bugId: string,
+  op: typeof SseOp.enum.created | typeof SseOp.enum.updated,
+): Change {
+  return {
+    entity: SseEntity.enum.qa_bug,
+    op,
+    id: bugId,
+    projectId,
+  };
+}
+
 /** QA 건이 생기거나 바뀜. 받는 쪽은 그 프로젝트의 QA 목록 · 상세를 무효화한다 */
 export function qaCaseChanged(
   projectId: string,
