@@ -4,6 +4,7 @@ import {
   type IssueDetail,
   type Label,
   issueKey,
+  IssueStatus,
   ISSUE_PRIORITY_DEFAULT,
   ISSUE_STATUS_DEFAULT,
 } from '@polaris/schema';
@@ -23,6 +24,8 @@ import {
 const ISSUES_PATH =
   /^\/workspaces\/[^/]+\/projects\/([^/]+)\/(issues|labels)(?:\/(\d+))?(?:\?.*)?$/;
 const MEMBERS_PATH = /^\/workspaces\/[^/]+\/members$/;
+const BOARD_PATH =
+  /^\/workspaces\/[^/]+\/projects\/[^/]+\/issues\/board(?:\?.*)?$/;
 const CREATED = 201;
 const RESOURCE = { issues: 'issues', labels: 'labels' } as const;
 const AT = '2026-12-23T00:00:00.000Z';
@@ -140,6 +143,16 @@ export function replyIssues(
 ): ApiReply | undefined {
   if (MEMBERS_PATH.test(call.path)) {
     return replyMembers(store);
+  }
+  if (BOARD_PATH.test(call.path)) {
+    return {
+      body: {
+        columns: IssueStatus.options.map((status) => ({
+          status,
+          issues: store.issues.filter((issue) => issue.status === status),
+        })),
+      },
+    };
   }
   const detail = replyIssueDetail(store.issues, store.detail, call);
   if (detail) {

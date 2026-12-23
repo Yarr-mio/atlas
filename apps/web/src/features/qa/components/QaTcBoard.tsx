@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { QaTcBoardView } from '@/features/qa/components/QaTcBoardView';
 import { type QaTcDeleteKind } from '@/features/qa/components/QaTcDeleteDialog';
 import { QaTcStatus } from '@/features/qa/components/QaTcStatus';
+import { QaTcXlsxExport } from '@/features/qa/components/QaTcXlsxExport';
 import { QaTcXlsxUpload } from '@/features/qa/components/QaTcXlsxUpload';
 import { useQaTcSelection } from '@/features/qa/hooks/use-qa-tc-selection';
 import type { QaTcXlsxPending } from '@/features/qa/hooks/use-qa-tc-xlsx';
@@ -30,6 +31,8 @@ export interface QaTcBoardProps {
   panelRow?: string;
   onOpenPanel: (sheetId: string, rowId: string) => void;
   onClosePanel: () => void;
+  ws?: string;
+  projectKey?: string;
 }
 
 function useBoardDeletion() {
@@ -70,59 +73,123 @@ function useBoardSheet(content: QaTcContent, panelSheet: string | undefined) {
 }
 
 /** TC 시트 도구 모음, 표, 상세 패널 */
-export function QaTcBoard(props: QaTcBoardProps) {
-  const { content, doc, readOnly, connection, presence, awareness, origin } =
-    props;
-  const { loaded, pendingImport, onPendingImportDone } = props;
-  const { panelSheet, panelRow, onOpenPanel, onClosePanel } = props;
-  const { sheet, setActiveId } = useBoardSheet(content, panelSheet);
+function useBoardState(props: QaTcBoardProps) {
+  const { sheet, setActiveId } = useBoardSheet(props.content, props.panelSheet);
   const deletion = useBoardDeletion();
-  const { deleting, setDeleting } = deletion;
   const [limitMessage, setLimitMessage] = useState<string | null>(null);
-  const { peers, publish } = useQaTcSelection(awareness);
+  const { peers, publish } = useQaTcSelection(props.awareness);
   const actions = useMemo(
-    () => qaTcActions(doc, setLimitMessage, origin),
-    [doc, origin],
+    () => qaTcActions(props.doc, setLimitMessage, props.origin),
+    [props.doc, props.origin],
   );
   const selectSheet = (sheetId: string) => {
     setActiveId(sheetId);
-    if (panelRow) {
-      onClosePanel();
+    if (props.panelRow) {
+      props.onClosePanel();
     }
   };
   const closePanel = () => {
-    if (panelSheet) {
-      setActiveId(panelSheet);
+    if (props.panelSheet) {
+      setActiveId(props.panelSheet);
     }
-    onClosePanel();
+    props.onClosePanel();
   };
+  return {
+    sheet,
+    deletion,
+    limitMessage,
+    setLimitMessage,
+    peers,
+    publish,
+    actions,
+    selectSheet,
+    closePanel,
+  };
+}
+
+export function QaTcBoard(props: QaTcBoardProps) {
+  const state = useBoardState(props);
+  const { sheet } = state;
   if (!sheet) {
     return null;
   }
   return (
     <QaTcBoardView
       upload={
-        <QaTcXlsxUpload
-          {...{ doc, content, actions, loaded, readOnly }}
-          pending={pendingImport}
-          onPendingDone={onPendingImportDone}
-          onImported={selectSheet}
-          onNotice={setLimitMessage}
+        <BoardUpload
+          content={props.content}
+          doc={props.doc}
+          actions={state.actions}
+          loaded={props.loaded}
+          readOnly={props.readOnly}
+          pendingImport={props.pendingImport}
+          onPendingImportDone={props.onPendingImportDone}
+          onImported={state.selectSheet}
+          onNotice={state.setLimitMessage}
         />
       }
-      {...{ content, readOnly, peers, actions, presence, connection, origin }}
-      {...{ sheet, panelSheet, panelRow, deleting, limitMessage }}
-      onSelect={selectSheet}
+      content={props.content}
+      readOnly={props.readOnly}
+      peers={state.peers}
+      actions={state.actions}
+      presence={props.presence}
+      connection={props.connection}
+      origin={props.origin}
+      sheet={sheet}
+      panelSheet={props.panelSheet}
+      panelRow={props.panelRow}
+      deleting={state.deletion.deleting}
+      limitMessage={state.limitMessage}
+      onSelect={state.selectSheet}
       onDeleteSheet={(sheetId) =>
-        setDeleting({ kind: 'sheet', itemId: sheetId })
+        state.deletion.setDeleting({ kind: 'sheet', itemId: sheetId })
       }
-      onLocate={publish}
-      onNotice={setLimitMessage}
-      onDeleteItem={(kind, itemId) => setDeleting({ kind, itemId })}
-      onOpenPanel={onOpenPanel}
-      onClosePanel={closePanel}
-      onCancelDelete={() => setDeleting(null)}
-      onConfirmDelete={() => deletion.confirm(actions, sheet)}
+      onLocate={state.publish}
+      onNotice={state.setLimitMessage}
+      onDeleteItem={(kind, itemId) =>
+        state.deletion.setDeleting({ kind, itemId })
+      }
+      onOpenPanel={props.onOpenPanel}
+      onClosePanel={state.closePanel}
+      ws={props.ws}
+      projectKey={props.projectKey}
+      onCancelDelete={() => state.deletion.setDeleting(null)}
+      onConfirmDelete={() => state.deletion.confirm(state.actions, sheet)}
     />
+  );
+}
+
+function BoardUpload({
+  content,
+  doc,
+  actions,
+  loaded,
+  readOnly,
+  pendingImport,
+  onPendingImportDone,
+  onImported,
+  onNotice,
+}: {
+  content: QaTcContent;
+  doc: QaTcBoardProps['doc'];
+  actions: ReturnType<typeof qaTcActions>;
+  loaded: boolean;
+  readOnly: boolean;
+  pendingImport: QaTcXlsxPending | null;
+  onPendingImportDone: () => void;
+  onImported: (sheetId: string) => void;
+  onNotice: (message: string | null) => void;
+}) {
+  return (
+    <>
+      <QaTcXlsxExport content={content} />
+      <QaTcXlsxUpload
+        {...{ doc, content, actions, loaded, readOnly }}
+        pending={pendingImport}
+        onPendingDone={onPendingImportDone}
+        onImported={onImported}
+        onNotice={onNotice}
+      />
+    </>
   );
 }

@@ -97,6 +97,8 @@ export interface QaTcBoardViewProps {
   onClosePanel: () => void;
   onCancelDelete: () => void;
   onConfirmDelete: () => void;
+  ws?: string;
+  projectKey?: string;
 }
 
 function BoardPanel(props: QaTcBoardViewProps) {
@@ -114,6 +116,8 @@ function BoardPanel(props: QaTcBoardViewProps) {
       actions={props.actions}
       onLocate={props.onLocate}
       onClose={props.onClosePanel}
+      ws={props.ws}
+      projectKey={props.projectKey}
     />
   );
 }

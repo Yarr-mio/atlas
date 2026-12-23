@@ -26,16 +26,18 @@ import {
   type QaTcKeyState,
 } from '@/features/qa/lib/qa-tc-key-actions';
 import {
+  rangeBounds,
   singleRange,
   type QaTcPoint,
   type QaTcRange,
 } from '@/features/qa/lib/qa-tc-selection-range';
 import {
-  isComposingKey,
+  isClearKey,
   QaTcUndoAction,
   undoShortcut,
   type QaTcUndoAction as UndoKind,
 } from '@/features/qa/lib/qa-tc-shortcuts';
+import { isComposingKey } from '@/shared/composing-key';
 import type { UndoOrigin } from '@/shared/undo';
 import { managerOf } from '@/shared/undo/undo-steps';
 
@@ -92,6 +94,43 @@ function focusClickedCell(event: MouseEvent) {
     ?.focus({ preventScroll: true });
 }
 
+function singleCellRange(range: QaTcRange | null): boolean {
+  if (!range) {
+    return true;
+  }
+  const bounds = rangeBounds(range);
+  return bounds.top === bounds.bottom && bounds.left === bounds.right;
+}
+
+function textFieldClear(event: KeyboardEvent, state: QaTcKeyState): boolean {
+  if (!isClearKey(event.key) || !singleCellRange(state.range)) {
+    return false;
+  }
+  return (
+    event.target instanceof HTMLInputElement ||
+    event.target instanceof HTMLTextAreaElement
+  );
+}
+
+function routeCellKey(
+  event: KeyboardEvent,
+  point: QaTcPoint,
+  state: QaTcKeyState,
+  keyActions: QaTcKeyActions,
+) {
+  if (samePoint(state.editing, point)) {
+    handleEditingKey(event, point, keyActions);
+    return;
+  }
+  if (textFieldClear(event, state)) {
+    if (!state.readOnly) {
+      keyActions.setEditing(point);
+    }
+    return;
+  }
+  handleSelectionKey(event, point, state, keyActions);
+}
+
 function cellKey(
   event: KeyboardEvent,
   state: QaTcKeyState,
@@ -107,11 +146,7 @@ function cellKey(
   if (event.metaKey || event.ctrlKey) {
     return;
   }
-  if (samePoint(state.editing, point)) {
-    handleEditingKey(event, point, keyActions);
-  } else {
-    handleSelectionKey(event, point, state, keyActions);
-  }
+  routeCellKey(event, point, state, keyActions);
 }
 
 function doubleClick(event: MouseEvent, options: EventOptions) {

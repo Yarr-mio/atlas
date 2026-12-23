@@ -275,7 +275,7 @@ describe('TC 담당자 태그', () => {
     server.provider.destroy();
   });
 
-  it.each(['1행 이름', 'A 열 제목', '시트 이름'])(
+  it.each(['1행 이름', '테스트 항목 열 제목', '시트 이름'])(
     '%s 칸에서는 @ 입력에 목록을 열지 않는다',
     async (name) => {
       const id = crypto.randomUUID();

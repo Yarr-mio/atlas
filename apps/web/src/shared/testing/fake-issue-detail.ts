@@ -6,6 +6,7 @@ import {
   IssueLinkTargetKind,
   type IssuePerson,
   type Label,
+  type LinkTarget,
   type IssueStatusUpdateEntry,
   type IssueTimelineEntry,
   IssueTimelineEntryType,
@@ -37,8 +38,10 @@ export interface FakeIssueDetail {
   me: IssuePerson;
   timeline: IssueTimelineEntry[];
   links: IssueLink[];
-  /** 이을 수 있는 개발 문서 id → 제목 */
+  /** 이을 수 있는 개발 문서 id → 제목. 없는 문서는 404로 잇기 실패 */
   docs: Record<string, string>;
+  /** 이을 수 있는 기획 항목. 없는 항목은 404로 잇기 실패 */
+  planning: LinkTarget[];
   /** 받은 PATCH 본문 */
   patches: UpdateIssueInput[];
   /** 받은 댓글 글 */
@@ -62,6 +65,7 @@ export function fakeIssueDetail(
     timeline: [],
     links: [],
     docs: {},
+    planning: [],
     patches: [],
     comments: [],
     updates: [],
@@ -202,7 +206,7 @@ function postUpdate(
   };
 }
 
-/** 연결: GitHub URL만 실제로 읽고(나머지 종류는 테스트가 store.links에 넣는다) 떼기는 id로 */
+/** 연결: GitHub URL · docs의 개발 문서 · planning의 기획 항목만 잇고(나머지 종류는 테스트가 store.links에 넣는다) 떼기는 id로 */
 function replyLinks(
   store: FakeIssueDetail,
   call: ApiCall,
@@ -216,6 +220,35 @@ function replyLinks(
     return { body: { items: store.links } };
   }
   const { target } = call.body as AddIssueLinkInput;
+  const title =
+    target.kind === IssueLinkTargetKind.DevDoc
+      ? store.docs[target.devDocId]
+      : undefined;
+  if (target.kind === IssueLinkTargetKind.DevDoc && title !== undefined) {
+    const doc: IssueLink = {
+      kind: IssueLinkTargetKind.DevDoc,
+      id: crypto.randomUUID(),
+      deleted: false,
+      devDocId: target.devDocId,
+      title,
+    };
+    store.links.push(doc);
+    return { status: CREATED, body: doc };
+  }
+  const item =
+    target.kind === IssueLinkTargetKind.Planning
+      ? store.planning.find(({ itemKey }) => itemKey === target.anchor.itemKey)
+      : undefined;
+  if (item) {
+    const planning: IssueLink = {
+      kind: IssueLinkTargetKind.Planning,
+      id: crypto.randomUUID(),
+      deleted: false,
+      target: item,
+    };
+    store.links.push(planning);
+    return { status: CREATED, body: planning };
+  }
   const parsed =
     target.kind === IssueLinkTargetKind.GitHub
       ? parseGitHubLink(target.url)

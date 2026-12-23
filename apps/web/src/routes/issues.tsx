@@ -2,6 +2,7 @@ import { parseIssueKey } from '@polaris/schema';
 import { createRoute, useNavigate } from '@tanstack/react-router';
 import {
   filterOf,
+  isMyIssues,
   IssueBoardPage,
   issueBoardSearchLink,
   IssueDetailPage,
@@ -9,12 +10,17 @@ import {
   issueListSearchLink,
   IssueTeamPage,
   issueLink,
+  issueTeamLink,
+  issueTeamSearchOf,
   issueSearchOf,
   NewIssueDialog,
+  newIssueStatus,
   parseIssueBoardSearch,
   parseIssueDetailSearch,
   parseIssueListSearch,
+  parseIssueTeamSearch,
   sortOf,
+  teamViewOf,
   withNewIssue,
 } from '@/features/issues';
 import { UnviewableDocument } from '@/features/unviewable-document';
@@ -45,14 +51,17 @@ function IssueBoardRoute() {
         onFilterChange={(next) =>
           void navigate(issueBoardSearchLink(params, issueSearchOf(next)))
         }
-        onNewIssue={() =>
-          void navigate(issueBoardSearchLink(params, withNewIssue(search)))
+        onNewIssue={(status) =>
+          void navigate(
+            issueBoardSearchLink(params, withNewIssue(search, status)),
+          )
         }
       />
       <NewIssueDialog
         ws={ws}
         projectKey={projectKey}
         open={openNew !== undefined}
+        status={newIssueStatus(openNew)}
         onClose={() => void navigate(issueBoardSearchLink(params, search))}
         onCreated={(key) => void navigate(issueLink(params, key))}
       />
@@ -60,7 +69,7 @@ function IssueBoardRoute() {
   );
 }
 
-/** 보드(E01): 필터는 주소 검색 값. `?new=1`이면 새 이슈 창(H01) */
+/** 보드(E01): 필터는 주소 검색 값. `?new=1`이면 새 이슈 창(H01), `?new=<상태>`면 그 상태로 */
 export const issueBoardRoute = createRoute({
   getParentRoute: () => issuesRoute,
   path: '/',
@@ -79,7 +88,7 @@ function IssueListRoute() {
     <>
       <IssueListPage
         {...params}
-        title={filter.mine ? MY_ISSUES_TITLE : LIST_TITLE}
+        title={isMyIssues(filter) ? MY_ISSUES_TITLE : LIST_TITLE}
         filter={filter}
         sort={sort}
         onFilterChange={(next) =>
@@ -98,6 +107,7 @@ function IssueListRoute() {
         ws={ws}
         projectKey={projectKey}
         open={openNew !== undefined}
+        status={newIssueStatus(openNew)}
         onClose={() => void navigate(issueListSearchLink(params, search))}
         onCreated={(key) => void navigate(issueLink(params, key))}
       />
@@ -116,14 +126,26 @@ export const issueListRoute = createRoute({
 
 function IssueTeamRoute() {
   const { ws, projectKey } = issueTeamRoute.useParams();
-  return <IssueTeamPage ws={ws} projectKey={projectKey} />;
+  const search = issueTeamRoute.useSearch();
+  const navigate = useNavigate();
+  const params = { ws, projectKey };
+  return (
+    <IssueTeamPage
+      {...params}
+      view={teamViewOf(search)}
+      onViewChange={(next) =>
+        void navigate(issueTeamLink(params, issueTeamSearchOf(next)))
+      }
+    />
+  );
 }
 
-/** 팀 현황(E03) */
+/** 팀 현황(E03): 담당 · 정렬은 주소 검색 값 */
 export const issueTeamRoute = createRoute({
   getParentRoute: () => issuesRoute,
   path: 'team',
   staticData: { crumb: TEAM_TITLE },
+  validateSearch: parseIssueTeamSearch,
   component: IssueTeamRoute,
 });
 

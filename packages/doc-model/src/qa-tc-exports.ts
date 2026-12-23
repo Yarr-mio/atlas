@@ -10,3 +10,6 @@ export * from './qa-tc-operations.ts';
 export * from './qa-tc-env-commands.ts';
 export * from './qa-tc-numbering.ts';
 export * from './qa-tc-restore.ts';
+export * from './qa-tc-column-commands.ts';
+export * from './qa-tc-column-fields.ts';
+export * from './qa-tc-upgrade.ts';

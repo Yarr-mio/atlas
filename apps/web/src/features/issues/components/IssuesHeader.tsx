@@ -1,16 +1,9 @@
 import { Plus } from 'lucide-react';
 import type { IssueSort } from '@polaris/schema';
+import { AssigneeFilter } from '@/features/issues/filters/components/AssigneeFilter';
 import { IssueFilterButton } from '@/features/issues/filters/components/IssueFilterButton';
 import type { IssueFilter } from '@/features/issues/filters/lib/issue-filter';
 import { Button, Select } from '@/ui';
-
-const ASSIGNEE = { all: 'all', me: 'me' } as const;
-type Assignee = (typeof ASSIGNEE)[keyof typeof ASSIGNEE];
-
-const ASSIGNEE_OPTIONS = [
-  { value: ASSIGNEE.all, label: '담당: 전체' },
-  { value: ASSIGNEE.me, label: '담당: 나' },
-] as const;
 
 const SORT_OPTIONS: readonly { value: IssueSort; label: string }[] = [
   { value: 'updated', label: '정렬: 최근 수정' },
@@ -42,17 +35,11 @@ export function IssuesHeader({
 }: IssuesHeaderProps) {
   return (
     <header className="flex flex-wrap items-center gap-2 border-b border-border-subtle bg-surface px-8 py-5">
-      <h1 className="flex-1 text-h1 font-semibold text-text">{title}</h1>
-      <Select<Assignee>
-        label="담당"
-        hideLabel
-        size="sm"
-        className="w-fit"
-        value={filter.mine ? ASSIGNEE.me : ASSIGNEE.all}
-        options={ASSIGNEE_OPTIONS}
-        onChange={(value) =>
-          onFilterChange({ ...filter, mine: value === ASSIGNEE.me })
-        }
+      <h1 className="flex-1 text-title font-semibold text-text">{title}</h1>
+      <AssigneeFilter
+        ws={target.ws}
+        value={filter.assignees}
+        onChange={(assignees) => onFilterChange({ ...filter, assignees })}
       />
       {sort && (
         <Select<IssueSort>

@@ -5,10 +5,12 @@ import {
   type LabelColor as Color,
 } from '@polaris/schema';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { type KeyboardEvent, useState } from 'react';
+import { isComposingKey } from '@/shared/composing-key';
 import { Checkbox } from '@/ui/Choice';
 import { Badge, Button, Input, Popover, Select } from '@/ui';
 
+const ENTER = 'Enter';
 const LABEL = '라벨';
 const NEW_NAME = '새 라벨 이름';
 const COLOR = '라벨 색';
@@ -26,15 +28,33 @@ export interface LabelPickerProps {
   onToggle: (labelId: string, add: boolean) => void;
   /** 새 라벨을 만들고 이 이슈에 붙인다 */
   onCreate: (name: string, color: Color) => Promise<void>;
+  /** 새 라벨을 만들지 못한 이유 */
+  createError?: string;
 }
 
 function NewLabelForm({
   busy,
   onCreate,
-}: Pick<LabelPickerProps, 'busy' | 'onCreate'>) {
+  createError,
+}: Pick<LabelPickerProps, 'busy' | 'onCreate' | 'createError'>) {
   const [name, setName] = useState('');
   const [color, setColor] = useState<Color>(LabelColor.enum.neutral);
   const trimmed = name.trim();
+  const blocked = busy || trimmed === '';
+  const create = () =>
+    void onCreate(trimmed, color).then(
+      () => setName(''),
+      () => undefined,
+    );
+  const createOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== ENTER || isComposingKey(event)) {
+      return;
+    }
+    event.preventDefault();
+    if (!blocked) {
+      create();
+    }
+  };
   return (
     <div className="flex flex-col gap-1.5 border-t border-border-subtle p-1 pt-2">
       <Input
@@ -42,7 +62,9 @@ function NewLabelForm({
         placeholder={NEW_NAME}
         value={name}
         maxLength={LABEL_NAME_MAX}
+        error={createError}
         onChange={(event) => setName(event.currentTarget.value)}
+        onKeyDown={createOnEnter}
       />
       <div className="flex items-center gap-2">
         <Select
@@ -58,8 +80,8 @@ function NewLabelForm({
         <Button
           size="sm"
           className="ml-auto"
-          disabled={busy || trimmed === ''}
-          onClick={() => void onCreate(trimmed, color).then(() => setName(''))}
+          disabled={blocked}
+          onClick={create}
         >
           만들기
         </Button>
@@ -68,15 +90,35 @@ function NewLabelForm({
   );
 }
 
-/** 라벨 줄: 붙은 라벨(색은 Badge 토큰) + 고르기(켜고 끄기) · 새로 만들기 */
-export function LabelPicker({
+/** 라벨 고르기 팝오버 안: 켜고 끄기 + 새로 만들기. 이슈 상세와 새 이슈 창이 같이 쓴다 */
+export function LabelOptions({
   labels,
   selected,
-  busy,
   onToggle,
-  onCreate,
+  ...create
 }: LabelPickerProps) {
   const ids = new Set(selected.map(({ id }) => id));
+  return (
+    <div className="flex w-60 flex-col p-1">
+      <div className="flex max-h-48 flex-col overflow-y-auto">
+        {labels.map((label) => (
+          <Checkbox
+            key={label.id}
+            checked={ids.has(label.id)}
+            onChange={() => onToggle(label.id, !ids.has(label.id))}
+          >
+            <Badge tone={label.color}>{label.name}</Badge>
+          </Checkbox>
+        ))}
+      </div>
+      <NewLabelForm {...create} />
+    </div>
+  );
+}
+
+/** 라벨 줄: 붙은 라벨(색은 Badge 토큰) + 고르기(켜고 끄기) · 새로 만들기 */
+export function LabelPicker(props: LabelPickerProps) {
+  const { selected } = props;
   return (
     <div className="flex flex-wrap items-center gap-1">
       {selected.length === 0 && (
@@ -101,18 +143,7 @@ export function LabelPicker({
           </button>
         )}
       >
-        <div className="flex w-60 flex-col p-1">
-          {labels.map((label) => (
-            <Checkbox
-              key={label.id}
-              checked={ids.has(label.id)}
-              onChange={() => onToggle(label.id, !ids.has(label.id))}
-            >
-              <Badge tone={label.color}>{label.name}</Badge>
-            </Checkbox>
-          ))}
-          <NewLabelForm busy={busy} onCreate={onCreate} />
-        </div>
+        <LabelOptions {...props} />
       </Popover>
     </div>
   );

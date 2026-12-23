@@ -2,7 +2,7 @@ import {
   QA_TC_COLUMN_LIMIT,
   QA_TC_ROW_LIMIT,
   QA_TC_SHEET_LIMIT,
-  QaTcColumnKind,
+  type QaTcOption,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { keyAfter, keyBetween } from './item-order.ts';
@@ -16,6 +16,7 @@ import {
   QaTcKey,
   type QaTcEntry,
 } from './qa-tc-structure.ts';
+import { qaTcColumnFields, qaTcRowFields } from './qa-tc-column-fields.ts';
 import { ItemKey, itemsOf } from './structure.ts';
 
 export { restoreQaTcItem } from './qa-tc-restore.ts';
@@ -86,6 +87,8 @@ export interface QaTcSheetInput {
     label: string;
     title: string;
     kind?: 'env_result';
+    type?: string;
+    options?: readonly QaTcOption[];
   }[];
   rows: readonly { id: string; name: string }[];
   afterSheetId?: string | null;
@@ -125,41 +128,16 @@ export function addQaTcSheet(
       putQaTcItem(
         doc,
         column.id,
-        columnFields(input.sheetId, column),
+        qaTcColumnFields(input.sheetId, column),
         columnPos,
       );
     }
     let rowPos: string | null = null;
     for (const row of input.rows) {
       rowPos = keyAfter(rowPos, null);
-      putQaTcItem(doc, row.id, rowFields(input.sheetId, row.name), rowPos);
+      putQaTcItem(doc, row.id, qaTcRowFields(input.sheetId, row.name), rowPos);
     }
   }, origin);
-}
-
-function columnFields(
-  sheetId: string,
-  column: { label: string; title: string; kind?: string },
-) {
-  return {
-    [QaTcKey.Type]: QaTcItemType.column,
-    [QaTcKey.Sheet]: sheetId,
-    [QaTcKey.Label]: column.label,
-    [QaTcKey.Title]: column.title,
-    ...(column.kind === QaTcColumnKind.envResult
-      ? { [QaTcKey.Kind]: column.kind }
-      : {}),
-  };
-}
-
-function rowFields(sheetId: string, name: string) {
-  return {
-    [QaTcKey.Type]: QaTcItemType.row,
-    [QaTcKey.Sheet]: sheetId,
-    [QaTcKey.Name]: name,
-    [QaTcKey.Result]: null,
-    [QaTcKey.Note]: '',
-  };
 }
 
 export interface QaTcChildInput {
@@ -185,7 +163,7 @@ export function addQaTcRow(
       putQaTcItem(
         doc,
         input.id,
-        rowFields(input.sheetId, input.name ?? ''),
+        qaTcRowFields(input.sheetId, input.name ?? ''),
         pos,
       ),
     origin,
@@ -194,7 +172,13 @@ export function addQaTcRow(
 
 export function addQaTcColumn(
   doc: Y.Doc,
-  input: QaTcChildInput & { label?: string; title?: string; kind?: string },
+  input: QaTcChildInput & {
+    label?: string;
+    title?: string;
+    kind?: string;
+    type?: string;
+    options?: readonly QaTcOption[];
+  },
   origin?: unknown,
 ): void {
   sheetItem(doc, input.sheetId);
@@ -209,10 +193,12 @@ export function addQaTcColumn(
       putQaTcItem(
         doc,
         input.id,
-        columnFields(input.sheetId, {
+        qaTcColumnFields(input.sheetId, {
           label: input.label ?? '',
           title: input.title ?? '',
           ...(input.kind === undefined ? {} : { kind: input.kind }),
+          ...(input.type === undefined ? {} : { type: input.type }),
+          ...(input.options === undefined ? {} : { options: input.options }),
         }),
         pos,
       ),

@@ -1,17 +1,20 @@
 import {
-  QA_TC_LABEL_MAX,
   QA_TC_TITLE_MAX,
   type QaTcColumn,
   type QaTcRow,
 } from '@polaris/schema';
 import { Trash2 } from 'lucide-react';
 import { QaTcCellInput } from '@/features/qa/components/QaTcCellInput';
+import { QaTcTitleField } from '@/features/qa/components/QaTcTitleField';
 import type {
   QaTcLocation,
   QaTcPeerSelection,
 } from '@/features/qa/hooks/use-qa-tc-selection';
 import type { QaTcActions } from '@/features/qa/lib/qa-tc-commands';
-import { columnHeadLabel } from '@/features/qa/lib/qa-tc-view';
+import {
+  columnHeadLabel,
+  columnTitleLabel,
+} from '@/features/qa/lib/qa-tc-view';
 import { cx, IconButton } from '@/ui';
 import { QaTcColumnKind } from '@polaris/schema';
 import {
@@ -72,29 +75,25 @@ export function QaTcColumnHead({
   index: number;
   ctx: QaTcGridContext;
 }) {
-  const head = columnHeadLabel(index, column.label);
+  const head = columnTitleLabel(index, column);
   const location = {
     sheetId: ctx.sheetId,
     rowId: null,
     columnId: column.id,
   };
+  const env = column.kind === QaTcColumnKind.envResult;
   return (
     <>
       <th className={cx(QA_TC_HEAD, 'min-w-44')}>
         <div className="flex items-center">
           <div className="min-w-0 flex-1">
-            <QaTcCellInput
-              label={`${head} 열 머리`}
-              value={column.label}
-              placeholder={columnHeadLabel(index, '')}
-              maxLength={QA_TC_LABEL_MAX}
-              readOnly={ctx.readOnly}
+            <ColumnTitleField
+              env={env}
+              column={column}
+              index={index}
+              head={head}
+              ctx={ctx}
               location={location}
-              peers={ctx.peers}
-              onLocate={ctx.onLocate}
-              onWrite={(value) =>
-                ctx.actions.setColumn(ctx.sheetId, column.id, 'label', value)
-              }
             />
           </div>
           {!ctx.readOnly && column.kind === QaTcColumnKind.envResult && (
@@ -116,6 +115,35 @@ export function QaTcColumnHead({
         </div>
       </th>
     </>
+  );
+}
+
+function ColumnTitleField({
+  env,
+  column,
+  index,
+  head,
+  ctx,
+  location,
+}: {
+  env: boolean;
+  column: QaTcColumn;
+  index: number;
+  head: string;
+  ctx: QaTcGridContext;
+  location: QaTcLocation;
+}) {
+  if (env) {
+    return <QaTcEnvColumnTitle column={column} ctx={ctx} peers={ctx.peers} />;
+  }
+  return (
+    <QaTcTitleField
+      column={column}
+      index={index}
+      head={head}
+      ctx={ctx}
+      location={location}
+    />
   );
 }
 
@@ -174,7 +202,7 @@ export function QaTcRowView({
         open && '[&>td]:bg-surface-selected [&>th]:bg-surface-selected',
       )}
     >
-      <QaTcRowName row={row} index={index} ctx={ctx} />
+      <QaTcRowName row={row} index={index} columns={columns} ctx={ctx} />
       {columns.map((column, columnIndex) => (
         <QaTcDataCell
           key={column.id}

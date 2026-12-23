@@ -50,7 +50,10 @@ describe('xlsx 시트 가져오기 명령', () => {
       '둘째 시트',
     ]);
     expect(sheets[0]).toEqual(before);
-    expect(sheets[1]).toEqual(first);
+    expect(sheets[1]).toEqual({
+      ...first,
+      columns: first.columns.map((column) => ({ ...column, type: 'text' })),
+    });
     expect(content.sheets).toHaveLength(1);
   });
 

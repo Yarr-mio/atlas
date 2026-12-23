@@ -95,7 +95,9 @@ describe('TC 시트 단축키', () => {
     await expect
       .poll(() => document.querySelectorAll('[data-tc-selected="true"]').length)
       .toBe(6);
-    expect(input(screen, 'A 열 제목').closest('[data-tc-row]')).toBeNull();
+    expect(
+      input(screen, '테스트 항목 열 제목').closest('[data-tc-row]'),
+    ).toBeNull();
     server.provider.destroy();
   });
 
@@ -219,7 +221,7 @@ describe('TC 시트 단축키', () => {
     server.provider.destroy();
   });
 
-  it('Delete로 선택 값을 비우고 더블클릭으로 입력 상태에 들어간다', async () => {
+  it('칸 안에서 Backspace는 한 글자만 지우고 더블클릭으로 입력 상태에 들어간다', async () => {
     const id = crypto.randomUUID();
     const server = seed(id);
     const screen = await renderEditor(id);
@@ -227,8 +229,14 @@ describe('TC 시트 단축키', () => {
     await userEvent.click(target);
     paste(target, '지울 값');
     await expect.poll(() => cells(server.doc)[0]?.[0]).toBe('지울 값');
-    press(target, { key: 'Delete' });
-    await expect.poll(() => cells(server.doc)[0]?.[0]).toBe('');
+    await expect
+      .element(screen.getByRole('textbox', { name: '1행 테스트 항목' }))
+      .toHaveValue('지울 값');
+    const field = target as HTMLTextAreaElement;
+    field.focus();
+    field.setSelectionRange(field.value.length, field.value.length);
+    await userEvent.keyboard('{Backspace}');
+    await expect.poll(() => cells(server.doc)[0]?.[0]).toBe('지울 ');
     await userEvent.dblClick(target);
     await expect
       .element(screen.getByRole('textbox', { name: '1행 테스트 항목' }))

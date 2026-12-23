@@ -1,5 +1,4 @@
 import {
-  QA_TC_CELL_MAX,
   QA_TC_NAME_MAX,
   QA_TC_NOTE_MAX,
   QaTcColumnKind,
@@ -9,6 +8,7 @@ import {
 import type { ReactNode } from 'react';
 import { QaTcCellInput } from '@/features/qa/components/QaTcCellInput';
 import { QaTcEnvResults } from '@/features/qa/components/QaTcEnvResults';
+import { QaTcPanelColumn } from '@/features/qa/components/QaTcPanelColumn';
 import { QaTcResultButtons } from '@/features/qa/components/QaTcResultButtons';
 import type {
   QaTcLocation,
@@ -16,11 +16,29 @@ import type {
 } from '@/features/qa/hooks/use-qa-tc-selection';
 import type { QaTcActions } from '@/features/qa/lib/qa-tc-commands';
 import { hidesQaTcResult } from '@/features/qa/lib/qa-tc-selection-range';
-import { columnHeadLabel, rowNameLabel } from '@/features/qa/lib/qa-tc-view';
+import {
+  columnHeadLabel,
+  QA_TC_EMPTY_PANEL,
+  rowNameLabel,
+} from '@/features/qa/lib/qa-tc-view';
+import { cx } from '@/ui';
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  children,
+  divided = true,
+}: {
+  title: string;
+  children: ReactNode;
+  divided?: boolean;
+}) {
   return (
-    <section className="flex flex-col gap-1 px-4 py-3">
+    <section
+      className={cx(
+        'flex flex-col gap-1 px-4 py-3',
+        divided && 'border-b border-border-subtle',
+      )}
+    >
       <h3 className="text-caption font-medium text-text-secondary">{title}</h3>
       {children}
     </section>
@@ -124,13 +142,14 @@ function NoteField({
   onEscape,
 }: FieldProps) {
   return (
-    <Section title="비고">
+    <Section title="비고" divided={false}>
       <PanelInput
         label="비고"
         value={row.note}
         maxLength={QA_TC_NOTE_MAX}
         multiline
         mention
+        placeholder={QA_TC_EMPTY_PANEL}
         readOnly={readOnly}
         location={{ sheetId: sheet.id, rowId: row.id, columnId: null }}
         peers={peers}
@@ -160,19 +179,15 @@ function UserColumns({
     const title = column.title || columnHeadLabel(columnIndex, column.label);
     return (
       <Section key={column.id} title={title}>
-        <PanelInput
-          label={title}
-          value={row.cells[column.id] ?? ''}
-          maxLength={QA_TC_CELL_MAX}
-          multiline
-          mention
+        <QaTcPanelColumn
+          sheet={sheet}
+          row={row}
+          column={column}
+          title={title}
           readOnly={readOnly}
-          location={{ sheetId: sheet.id, rowId: row.id, columnId: column.id }}
           peers={peers}
+          actions={actions}
           onLocate={onLocate}
-          onWrite={(value) =>
-            actions.setCell(sheet.id, row.id, column.id, value)
-          }
           onEscape={onEscape}
         />
       </Section>
@@ -193,23 +208,25 @@ export function QaTcDetailFields({
   return (
     <div>
       <UserColumns {...shared} />
-      {!hidesQaTcResult(sheet) && (
-        <Section title="결과">
-          <QaTcResultButtons
-            label="결과"
-            value={row.result}
-            readOnly={readOnly}
-            onChange={(result) => actions.setResult(sheet.id, row.id, result)}
-          />
-        </Section>
-      )}
       <QaTcEnvResults
         sheet={sheet}
         row={row}
         readOnly={readOnly}
         actions={actions}
       />
-      <NoteField {...shared} />
+      <div className="border-b border-border-subtle">
+        {!hidesQaTcResult(sheet) && (
+          <Section title="결과" divided={false}>
+            <QaTcResultButtons
+              label="결과"
+              value={row.result}
+              readOnly={readOnly}
+              onChange={(result) => actions.setResult(sheet.id, row.id, result)}
+            />
+          </Section>
+        )}
+        <NoteField {...shared} />
+      </div>
     </div>
   );
 }
