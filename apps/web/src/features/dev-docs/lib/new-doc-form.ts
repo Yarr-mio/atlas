@@ -139,12 +139,35 @@ export type NewDocRequest =
 function newBranchRepository(
   tree: DevDocTree,
   form: NewDevDocForm,
-): Pick<CreateDevDocInput, 'repositoryId'> | null {
+): { repositoryId?: string } | null {
   if (!showsRepositorySplit(tree.repositories.length)) {
     return {};
   }
   return tree.repositories.some(({ id }) => id === form.repositoryId)
     ? { repositoryId: form.repositoryId }
+    : null;
+}
+
+/** 문서가 들어갈 폴더: 있는 폴더의 id 또는 새 폴더의 이름 · 레포 */
+export type FolderTarget =
+  { branchId: string } | { branchName: string; repositoryId?: string };
+
+/** 공통 문서이거나, 브랜치 이름이 잘못됐거나, 레포를 고르지 않았으면 null */
+export function folderTarget(
+  tree: DevDocTree,
+  form: NewDevDocForm,
+): FolderTarget | null {
+  if (isCommonLocation(form)) {
+    return null;
+  }
+  const branch = chosenBranch(tree, form);
+  if (branch) {
+    return { branchId: branch.id };
+  }
+  const branchName = DevBranchName.safeParse(form.branchName);
+  const repository = newBranchRepository(tree, form);
+  return branchName.success && repository !== null
+    ? { branchName: branchName.data, ...repository }
     : null;
 }
 
@@ -160,18 +183,11 @@ export function newDocRequest(
   if (isCommonLocation(form)) {
     return { common: true, input: { title: title.data } };
   }
-  const base = { category: form.category, title: title.data };
-  const branch = chosenBranch(tree, form);
-  if (branch) {
-    return { common: false, input: { ...base, branchId: branch.id } };
-  }
-  const branchName = DevBranchName.safeParse(form.branchName);
-  const repository = newBranchRepository(tree, form);
-  if (!branchName.success || repository === null) {
-    return null;
-  }
-  return {
-    common: false,
-    input: { ...base, branchName: branchName.data, ...repository },
-  };
+  const folder = folderTarget(tree, form);
+  return (
+    folder && {
+      common: false,
+      input: { category: form.category, title: title.data, ...folder },
+    }
+  );
 }

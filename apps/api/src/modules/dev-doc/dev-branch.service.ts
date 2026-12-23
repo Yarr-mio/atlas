@@ -146,17 +146,9 @@ export class DevBranchService {
     projectId: string,
     target: BranchTarget,
   ): Promise<{ row: BranchRow; created: boolean }> {
-    const repositoryId = await this.resolveRepository(
-      tx,
-      projectId,
-      target.repositoryId,
-    );
-    const existing = await tx.devBranch.findFirst({
-      where: { projectId, repositoryId, slug: devBranchSlug(target.name) },
-      include: BRANCH_INCLUDE,
-    });
-    if (existing) {
-      return { row: existing, created: false };
+    const { repositoryId, row } = await this.lookup(tx, projectId, target);
+    if (row) {
+      return { row, created: false };
     }
     return {
       row: await this.insert(tx, actor, projectId, {
@@ -165,6 +157,24 @@ export class DevBranchService {
       }),
       created: true,
     };
+  }
+
+  /** 그 이름의 문서가 들어갈 폴더와 레포. 아직 없는 폴더면 row가 null */
+  async lookup(
+    tx: Pick<BranchTx, 'projectRepository' | 'devBranch'>,
+    projectId: string,
+    target: BranchTarget,
+  ): Promise<{ repositoryId: string | null; row: BranchRow | null }> {
+    const repositoryId = await this.resolveRepository(
+      tx,
+      projectId,
+      target.repositoryId,
+    );
+    const row = await tx.devBranch.findFirst({
+      where: { projectId, repositoryId, slug: devBranchSlug(target.name) },
+      include: BRANCH_INCLUDE,
+    });
+    return { repositoryId, row };
   }
 
   private async insert(
@@ -209,7 +219,7 @@ export class DevBranchService {
 
   /** 고른 레포가 이 프로젝트의 살아 있는 레포인지 보고, 안 골랐으면 레포 수로 정한다(D-7) */
   private async resolveRepository(
-    tx: BranchTx,
+    tx: Pick<BranchTx, 'projectRepository'>,
     projectId: string,
     repositoryId: string | null | undefined,
   ): Promise<string | null> {
