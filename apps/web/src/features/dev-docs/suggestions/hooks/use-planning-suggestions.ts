@@ -14,6 +14,7 @@ import { useDebouncedValue } from '@/shared/use-debounced-value';
 
 const TYPING_DEBOUNCE_MS = 250;
 const NO_FOLDER = '';
+const NEW_FOLDER_PICKS = 'new-folder';
 const NO_PICKS: SuggestionPicks = {};
 
 export interface SuggestionInput {
@@ -32,9 +33,17 @@ export interface PlanningSuggestionState {
   picked: LinkTarget[];
 }
 
+/** 체크를 기억하는 열쇠. 새 브랜치 폴더는 이름을 고치는 중에도 같은 폴더로 본다 */
+function picksKeyOf(target: FolderTarget | null): string {
+  if (!target) {
+    return NO_FOLDER;
+  }
+  return 'branchId' in target ? target.branchId : NEW_FOLDER_PICKS;
+}
+
 /**
  * 새 문서 창의 기획 연결 후보(D-17)와 체크. 제목을 고치는 동안은 앞 목록을 두고, 폴더가 바뀌면 앞 폴더의 후보는 바로 버린다.
- * 직접 켜고 끈 것은 폴더마다 기억해, 제목을 고쳐 후보에서 빠져도 그 폴더에서는 남긴다.
+ * 직접 켜고 끈 것은 폴더마다 기억해, 제목이나 새 폴더 이름을 고쳐 후보에서 빠져도 그 폴더에서는 남긴다.
  * 못 불러오면 후보가 없는 것과 같다(문서 만들기를 막지 않는다)
  */
 export function usePlanningSuggestions({
@@ -63,7 +72,8 @@ export function usePlanningSuggestions({
     enabled: folder !== NO_FOLDER && folder === settledFolder,
     placeholderData: keepPreviousData,
   });
-  const picks = picksByFolder[folder] ?? NO_PICKS;
+  const picksKey = picksKeyOf(target);
+  const picks = picksByFolder[picksKey] ?? NO_PICKS;
   const items = keepTouched(data?.folder === folder ? data.items : [], picks);
   const picked = (suggestion: PlanningSuggestion) =>
     isPicked(suggestion, picks);
@@ -73,8 +83,8 @@ export function usePlanningSuggestions({
     pick: (suggestion, next) =>
       setPicksByFolder((all) => ({
         ...all,
-        [folder]: {
-          ...all[folder],
+        [picksKey]: {
+          ...all[picksKey],
           [suggestionKey(suggestion)]: { suggestion, picked: next },
         },
       })),
