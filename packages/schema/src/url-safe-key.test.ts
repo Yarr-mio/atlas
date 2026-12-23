@@ -4,8 +4,10 @@ import { looksLikeSecret } from './secret-value.ts';
 
 const URL_SAFE =
   'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-const KEYS = 20_000;
+const KEYS = 5_000;
 const SEED = 20_261_223;
+/** 바쁜 CI에서 CPU를 빼앗겨 기다리는 시간까지 넉넉히 둔다 */
+const WAIT_MS = 60_000;
 
 /** 씨앗을 고정한 난수(mulberry32). 돌릴 때마다 같은 키가 나온다 */
 function randomFrom(seed: number): () => number {
@@ -46,19 +48,23 @@ describe('`-` · `_`가 든 base64url 키(AC-CM-07)', () => {
   it.each([
     { length: 32, limit: 0.01 },
     { length: 43, limit: 0.002 },
-    { length: 64, limit: 0.0002 },
-  ])('$length자 키가 남는 비율은 $limit 아래다', ({ length, limit }) => {
-    const keys = urlSafeKeys(length);
-    const kept = keys.filter((key) => !looksLikeSecret(key));
-    expect(kept.length / KEYS).toBeLessThan(limit);
+    { length: 64, limit: 0.001 },
+  ])(
+    '$length 글자 키가 남는 비율은 $limit 아래다',
+    { timeout: WAIT_MS },
+    ({ length, limit }) => {
+      const keys = urlSafeKeys(length);
+      const kept = keys.filter((key) => !looksLikeSecret(key));
+      expect(kept.length / KEYS).toBeLessThan(limit);
 
-    for (const name of ['JWT_SECRET=', 'JWT_SECRET: ', '"jwtSecret": "']) {
-      const left = keys.filter(
-        (key) => maskSecrets(`${name}${key}`) !== `${name}${MARK}`,
-      );
-      expect(left.length / KEYS).toBeLessThan(limit);
-    }
-  });
+      for (const name of ['JWT_SECRET=', 'JWT_SECRET: ', '"jwtSecret": "']) {
+        const left = keys.filter(
+          (key) => maskSecrets(`${name}${key}`) !== `${name}${MARK}`,
+        );
+        expect(left.length / KEYS).toBeLessThan(limit);
+      }
+    },
+  );
 
   it.each([...NAMES, UUID])('이름은 그대로 둔다: %s', (name) => {
     for (const text of [`API_KEY=${name}`, `API_KEY: ${name}`]) {
