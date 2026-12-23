@@ -1,4 +1,8 @@
-import type { PresenceColor, StoredDocumentType } from '@polaris/schema';
+import type {
+  FixedDevDocKind,
+  PresenceColor,
+  StoredDocumentType,
+} from '@polaris/schema';
 
 /** 저장 대상 문서. 연결 인증에서 정하고 불러오기 · 저장이 쓴다 */
 export interface StoreTarget {
@@ -6,6 +10,8 @@ export interface StoreTarget {
   projectId: string;
   documentId: string;
   documentType: StoredDocumentType;
+  /** 공통 고정 문서의 구조화 본문이면 그 종류. 저장 검증 · 투영 · 이력이 종류별로 갈린다 */
+  fixedKind?: FixedDevDocKind | null;
 }
 
 /** Hocuspocus 연결 context(onAuthenticate가 정함) */

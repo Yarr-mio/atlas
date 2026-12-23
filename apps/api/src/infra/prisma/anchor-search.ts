@@ -29,7 +29,7 @@ export function containsPattern(query: string): string {
 }
 
 /**
- * 항목(anchor) 이름 · 코드 검색(P-8, pg_trgm). 지운 항목 · 지운 문서 · 지운 프로젝트는 빼고,
+ * 기획 항목(anchor) 이름 · 코드 검색(P-8, pg_trgm). 고정 문서 항목은 넣지 않고, 지운 항목 · 지운 문서 · 지운 프로젝트는 빼고,
  * 지금 프로젝트 · 다른 프로젝트 묶음마다 닮은 정도(similarity) 순으로 limit개씩 돌려준다.
  * 원시 SQL이라 테넌트 범위 클라이언트를 거치지 않으므로 workspace_id 조건을 직접 건다
  */
@@ -56,6 +56,7 @@ export function searchAnchors(
       JOIN project p ON p.workspace_id = d.workspace_id AND p.id = d.project_id
       WHERE a.workspace_id = ${workspaceId}::uuid
         AND NOT a.deleted
+        AND d.type <> 'dev_doc'
         AND d.deleted_at IS NULL
         AND p.deleted_at IS NULL
         AND (a.label ILIKE ${pattern} OR a.code ILIKE ${pattern})

@@ -85,6 +85,9 @@ export const wsKeys = {
       folder,
       title,
     ] as const,
+  /** 고정 문서마다 위키링크로 가리킬 수 있는 이름. 항목 이름이 바뀌면 SSE dev_doc이 무효화한다 */
+  wikilinkNames: (ws: string, projectKey: string) =>
+    [...wsKeys.devDocs(ws), projectKey, 'wikilink-names'] as const,
   /** 개발 문서 이력(L2). SSE dev_doc_history가 이 앞부분 전체를 무효화한다 */
   devDocHistories: (ws: string) => [...scope(ws), 'dev-doc-history'] as const,
   devDocHistory: (ws: string, projectKey: string, devDocId: string) =>

@@ -1,9 +1,13 @@
+import type { Wikilink } from '@polaris/doc-model';
+
 /** 위키링크로 가리킬 수 있는 문서 하나 */
 export interface WikilinkTarget {
   /** 링크에 쓰는 이름(파일명 · 고정 문서 이름) */
   name: string;
   /** 자동완성에 보이는 위치(예: `feat/21-chat-api/Design`, `공통`) */
   path: string;
+  /** `#` 뒤에 쓸 수 있는 이름(고정 문서의 항목 · 제목). 다른 문서거나 아직 못 불러왔으면 없다 */
+  items?: ReadonlySet<string>;
 }
 
 /** 편집기 밖(문서 화면)이 주는 위키링크 대상 · 동작(D-5) */
@@ -16,6 +20,20 @@ export interface WikilinkSource {
   open: (target: string, heading: string | null) => void;
   /** 없는 이름을 골랐을 때 새 문서를 만들고 그 파일명을 돌려준다(열지 않는다). 읽기 화면에는 없다 */
   create?: (title: string) => Promise<string>;
+}
+
+/** 끊긴 링크인가: 대상 문서가 없거나, 고정 문서에 그 이름의 항목이 없다. 다른 문서의 제목은 판정하지 않는다 */
+export function isBrokenWikilink(
+  { targets, current }: WikilinkSource,
+  { target, heading }: Pick<Wikilink, 'target' | 'heading'>,
+): boolean {
+  const found = targets.find(({ name }) => name === target);
+  if (found === undefined) {
+    return target !== current;
+  }
+  return (
+    heading !== null && found.items !== undefined && !found.items.has(heading)
+  );
 }
 
 /**

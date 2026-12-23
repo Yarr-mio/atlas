@@ -13,6 +13,7 @@ import {
   type StoreStepInput,
   type StoreTx,
 } from '@/modules/document/document-store-steps.ts';
+import { repairDocument } from '@/modules/document/repair-document.ts';
 import { ChangeAuthors } from '@/modules/history/change-authors.ts';
 
 /** Hocuspocus는 저장 실패를 다시 시도하지 않는다(저장 노트 "서버 측 쓰기 · 저장 규칙") */
@@ -67,7 +68,8 @@ export class DocumentStoreService {
     doc: Y.Doc,
     record?: StoreRecord,
   ): Promise<StoreResult> {
-    const check = checkDocument(doc, target.documentType);
+    repairDocument(target, doc);
+    const check = checkDocument(doc, target.fixedKind ?? target.documentType);
     if (!check.ok) {
       return check;
     }

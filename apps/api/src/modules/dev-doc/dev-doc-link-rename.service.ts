@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { renameWikilinks } from '@polaris/doc-model';
-import { DEV_DOC_DOCUMENT_TYPE } from '@polaris/schema';
 import { Database } from '@/infra/prisma/index.ts';
 import { LiveDocuments } from '@/modules/document/live-documents.ts';
+import { rewriteLinkSources } from '@/modules/document/rewrite-link-sources.ts';
 
 export interface LinkRename {
   workspaceId: string;
@@ -32,34 +32,14 @@ export class DevDocLinkRenameService {
   }
 
   /** 고친 본문 수 */
-  async rewrite({
-    workspaceId,
-    projectId,
-    userId,
-    from,
-    to,
-  }: LinkRename): Promise<number> {
+  async rewrite({ from, to, ...scope }: LinkRename): Promise<number> {
     if (from === to) {
       return 0;
     }
-    const sources = await this.db.tenant(workspaceId).devDocLink.findMany({
-      where: { targetName: from, source: { projectId } },
-      select: { sourceDocumentId: true },
-      distinct: ['sourceDocumentId'],
+    return rewriteLinkSources(this.db, this.live, {
+      ...scope,
+      link: { targetName: from },
+      write: (doc) => renameWikilinks(doc, from, to),
     });
-    for (const { sourceDocumentId } of sources) {
-      await this.live.replace({
-        target: {
-          workspaceId,
-          projectId,
-          documentId: sourceDocumentId,
-          documentType: DEV_DOC_DOCUMENT_TYPE,
-        },
-        userId,
-        keepUndo: true,
-        write: (doc) => renameWikilinks(doc, from, to),
-      });
-    }
-    return sources.length;
   }
 }

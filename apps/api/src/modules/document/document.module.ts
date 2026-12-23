@@ -5,14 +5,17 @@ import { DocumentContentService } from '@/modules/document/document-content.serv
 import { DocumentSeedService } from '@/modules/document/document-seed.service.ts';
 import {
   DOCUMENT_STORE_STEPS,
+  type DocumentStoreStep,
   type DocumentStoreSteps,
 } from '@/modules/document/document-store-steps.ts';
 import { DocumentStoreService } from '@/modules/document/document-store.service.ts';
+import { ItemLinkRenameStep } from '@/modules/document/item-link-rename.step.ts';
 import { LiveDocuments } from '@/modules/document/live-documents.ts';
 import { HistoryModule } from '@/modules/history/history.module.ts';
 import { HistoryStep } from '@/modules/history/history.step.ts';
 import { ProjectionModule } from '@/modules/projection/projection.module.ts';
 import { DevDocLinkStep } from '@/modules/projection/dev-doc-link.step.ts';
+import { FixedDocStep } from '@/modules/projection/fixed-doc.step.ts';
 import { ProjectionStep } from '@/modules/projection/projection.step.ts';
 
 @Module({
@@ -22,18 +25,21 @@ import { ProjectionStep } from '@/modules/projection/projection.step.ts';
     DocumentContentService,
     DocumentSeedService,
     DocumentStoreService,
+    ItemLinkRenameStep,
     LiveDocuments,
     {
       provide: DOCUMENT_STORE_STEPS,
       useFactory: (
-        projection: ProjectionStep,
-        devDocLinks: DevDocLinkStep,
         history: HistoryStep,
-      ): DocumentStoreSteps => ({
-        projection: [projection, devDocLinks],
-        history: [history],
-      }),
-      inject: [ProjectionStep, DevDocLinkStep, HistoryStep],
+        ...projection: DocumentStoreStep[]
+      ): DocumentStoreSteps => ({ projection, history: [history] }),
+      inject: [
+        HistoryStep,
+        ProjectionStep,
+        FixedDocStep,
+        DevDocLinkStep,
+        ItemLinkRenameStep,
+      ],
     },
   ],
   exports: [

@@ -1,5 +1,5 @@
 import type { AnchorProjection } from '@polaris/doc-model';
-import type { AnchorKind } from '@polaris/schema';
+import type { StoredAnchorKind } from '@polaris/schema';
 import type { StoreTx } from '@/modules/document/document-store-steps.ts';
 import { contentHash } from '@/modules/projection/content-hash.ts';
 import { diffRows, rowsByKey } from '@/modules/projection/row-diff.ts';
@@ -13,7 +13,7 @@ export interface DocumentRef {
 export interface AnchorRow {
   id: string;
   itemKey: string;
-  kind: AnchorKind;
+  kind: StoredAnchorKind;
   label: string;
   /** 개발 문서 anchor는 null */
   contentHash: string | null;
@@ -39,7 +39,7 @@ const ANCHOR_SELECT = {
 export async function syncAnchors(
   tx: StoreTx,
   { workspaceId, documentId }: DocumentRef,
-  anchors: readonly AnchorProjection[],
+  anchors: readonly AnchorProjection<StoredAnchorKind>[],
 ): Promise<Map<string, AnchorRow>> {
   const existing = await tx.anchor.findMany({
     where: { documentId },

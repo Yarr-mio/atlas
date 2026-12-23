@@ -90,3 +90,12 @@ export const DevDocExternalLinkParam = DevDocParam.extend({
   linkId: z.uuid(),
 });
 export type DevDocExternalLinkParam = z.infer<typeof DevDocExternalLinkParam>;
+
+/**
+ * 공통 고정 문서마다 `[[문서#이름]]`으로 가리킬 수 있는 이름(CM-4): 살아 있는 항목 이름 + 설명 글의 제목.
+ * 여기 없는 이름을 가리키는 링크는 끊긴 링크다
+ */
+export const WikilinkNames = z.object({
+  docs: z.array(z.object({ fileName: z.string(), names: z.array(z.string()) })),
+});
+export type WikilinkNames = z.infer<typeof WikilinkNames>;

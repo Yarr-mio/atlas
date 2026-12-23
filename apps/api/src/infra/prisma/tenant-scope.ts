@@ -18,6 +18,7 @@ const TENANT_SCALARS: Readonly<Record<string, ReadonlySet<string>>> = {
   DocumentContent: new Set(
     Object.values(Prisma.DocumentContentScalarFieldEnum),
   ),
+  DocumentRender: new Set(Object.values(Prisma.DocumentRenderScalarFieldEnum)),
   AuditLog: new Set(Object.values(Prisma.AuditLogScalarFieldEnum)),
   Anchor: new Set(Object.values(Prisma.AnchorScalarFieldEnum)),
   AnchorAssignee: new Set(Object.values(Prisma.AnchorAssigneeScalarFieldEnum)),
