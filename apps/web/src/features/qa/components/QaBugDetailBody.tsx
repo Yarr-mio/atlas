@@ -1,0 +1,82 @@
+import type { QaBugDetail } from '@polaris/schema';
+import { QaBugDetailChips } from '@/features/qa/components/QaBugDetailChips';
+import { QaBugDetailFields } from '@/features/qa/components/QaBugDetailFields';
+import { QaBugFixCards } from '@/features/qa/components/QaBugFixCards';
+import { QaBugTimeline } from '@/features/qa/components/QaBugTimeline';
+import {
+  QA_BUG_KIND_LABEL,
+  QA_BUG_KIND_TONE,
+} from '@/features/qa/lib/bug-labels';
+import { assetDownload } from '@/shared/asset-upload';
+import { Badge } from '@/ui';
+
+async function downloadAttachment(
+  ws: string,
+  projectKey: string,
+  assetId: string,
+) {
+  const file = await assetDownload({ ws, projectKey }, assetId);
+  window.open(file.url, '_blank', 'noopener,noreferrer');
+}
+
+function Attachments({
+  item,
+  ws,
+  projectKey,
+}: {
+  item: QaBugDetail;
+  ws: string;
+  projectKey: string;
+}) {
+  if (item.attachments.length === 0) {
+    return null;
+  }
+  return (
+    <section className="flex flex-col gap-1">
+      <p className="text-caption text-text-tertiary">첨부</p>
+      <div className="flex flex-wrap gap-1">
+        {item.attachments.map((file) => (
+          <button
+            key={file.id}
+            type="button"
+            className="rounded-full bg-surface-muted px-2 py-0.5 text-caption text-text"
+            onClick={() =>
+              void downloadAttachment(ws, projectKey, file.assetId)
+            }
+          >
+            {file.fileName}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function QaBugDetailBody({
+  item,
+  ws,
+  projectKey,
+}: {
+  item: QaBugDetail;
+  ws: string;
+  projectKey: string;
+}) {
+  return (
+    <article className="flex min-w-0 flex-1 flex-col gap-5 overflow-auto px-10 py-6">
+      <header className="flex flex-col gap-2">
+        <p className="text-caption text-text-tertiary">{item.key}</p>
+        <div className="flex items-center gap-2">
+          <Badge tone={QA_BUG_KIND_TONE[item.kind]}>
+            {QA_BUG_KIND_LABEL[item.kind]}
+          </Badge>
+          <h1 className="text-h1 font-semibold text-text">{item.title}</h1>
+        </div>
+        <QaBugDetailChips item={item} ws={ws} projectKey={projectKey} />
+      </header>
+      <QaBugDetailFields item={item} />
+      <Attachments item={item} ws={ws} projectKey={projectKey} />
+      <QaBugFixCards fixes={item.fixes} />
+      <QaBugTimeline items={item.activities} />
+    </article>
+  );
+}
