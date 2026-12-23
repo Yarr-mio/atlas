@@ -63,6 +63,8 @@ export const wsKeys = {
     [...scope(ws), 'qa-cases', projectId] as const,
   qaCase: (ws: string, projectId: string, qaCaseId: string) =>
     [...wsKeys.qaCases(ws, projectId), qaCaseId] as const,
+  qaBugs: (ws: string, projectId: string) =>
+    [...scope(ws), 'qa-bugs', projectId] as const,
   /** 개발 문서 트리 · 머리. SSE dev_doc · project_repository는 projectId만 실어 이 앞부분 전체를 무효화한다 */
   devDocs: (ws: string) => [...scope(ws), 'dev-docs'] as const,
   devDocTree: (ws: string, projectKey: string) =>

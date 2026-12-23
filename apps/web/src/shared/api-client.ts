@@ -6,6 +6,7 @@ export const HttpStatus = {
   NoContent: 204,
   Unauthorized: 401,
   NotFound: 404,
+  Conflict: 409,
 } as const;
 const JSON_TYPE = 'application/json';
 

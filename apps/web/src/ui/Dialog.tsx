@@ -5,12 +5,13 @@ import { cx } from '@/ui/cx';
 import { FOCUS_RING } from '@/ui/focus';
 import { useModalDialog } from '@/ui/useModalDialog';
 
-export type DialogSize = 'small' | 'default' | 'medium' | 'large';
+export type DialogSize = 'small' | 'default' | 'medium' | 'wide' | 'large';
 
 const SIZE_CLASS: Record<DialogSize, string> = {
   small: 'w-[min(440px,calc(100vw-32px))]',
   default: 'w-[min(480px,calc(100vw-32px))]',
   medium: 'w-[min(560px,calc(100vw-32px))]',
+  wide: 'w-[min(720px,calc(100vw-32px))]',
   large: 'w-[min(880px,calc(100vw-32px))]',
 };
 
@@ -87,23 +88,27 @@ export function Dialog({
       aria-describedby={description ? descriptionId : undefined}
       onClose={onClose}
       className={cx(
-        'm-auto rounded-modal bg-surface p-0 text-text shadow-modal backdrop:bg-surface-overlay',
+        'm-auto max-h-[calc(100dvh-32px)] overflow-hidden rounded-modal bg-surface p-0 text-text shadow-modal backdrop:bg-surface-overlay',
         SIZE_CLASS[size],
       )}
     >
-      <DialogHeader
-        title={title}
-        titleId={titleId}
-        description={description}
-        descriptionId={descriptionId}
-        onClose={onClose}
-      />
-      {children && <div className="px-6 py-4">{children}</div>}
-      {footer && (
-        <footer className="flex justify-end gap-2 px-6 pt-2 pb-6">
-          {footer}
-        </footer>
-      )}
+      <div className="flex max-h-[calc(100dvh-32px)] flex-col">
+        <DialogHeader
+          title={title}
+          titleId={titleId}
+          description={description}
+          descriptionId={descriptionId}
+          onClose={onClose}
+        />
+        {children && (
+          <div className="min-h-0 overflow-y-auto px-6 py-4">{children}</div>
+        )}
+        {footer && (
+          <footer className="flex justify-end gap-2 px-6 pt-2 pb-6">
+            {footer}
+          </footer>
+        )}
+      </div>
     </dialog>
   );
 }
