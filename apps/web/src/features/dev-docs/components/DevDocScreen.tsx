@@ -19,6 +19,7 @@ import { isNotFound } from '@/shared/api-client';
 import type { DevDocSearch } from '@/features/dev-docs/lib/doc-search';
 import {
   CommentsSlotProvider,
+  DevDocPanelArea,
   DevDocPanelProvider,
   DevDocSidePanel,
   useCommentsSlotState,
@@ -108,7 +109,7 @@ function DevDocArticle({
           )
         }
       />
-      <div className="flex min-h-0 flex-1 max-lg:flex-col">
+      <DevDocPanelArea panel={<DevDocSidePanel {...target} head={head} />}>
         {fixedKind !== null && structuredId !== null ? (
           <FixedDocBody
             key={structuredId}
@@ -122,8 +123,7 @@ function DevDocArticle({
         ) : (
           <DevDocBody {...target} head={head} search={search} body={body} />
         )}
-        <DevDocSidePanel {...target} head={head} />
-      </div>
+      </DevDocPanelArea>
     </article>
   );
 }
