@@ -62,9 +62,10 @@ type ErdEditing = ReturnType<typeof useErdEditing>;
 
 /** 테이블 카드 · 관계선 캔버스와 오른쪽 패널 */
 function ErdCanvas({ editor }: { editor: ErdEditing }) {
-  const { context, selection, viewRef, addTable, chooseImport } = editor;
+  const { context, selection, focusTableId } = editor;
+  const { viewRef, addTable, chooseImport } = editor;
   const { doc, undoOrigin, model, linking } = context;
-  const { selectedId, focusTableId } = selection;
+  const { selectedId } = selection;
   const toolbar = useErdToolbar({
     onImport: chooseImport,
     onLink: editor.toggleLinking,

@@ -12,7 +12,6 @@ import {
   setFixedMember,
 } from './fixed-doc-commands.ts';
 import { selectItem } from './selectors.ts';
-import { itemsOf } from './structure.ts';
 
 const NAME_SEPARATOR = '\n';
 const NO_EXAMPLE = '';
@@ -25,12 +24,14 @@ const SECRET_EXAMPLE: FixedDocEdit = {
 const environments = fixedItemCommands({
   type: EnvironmentItemType.enum.environment,
   cells: EnvironmentCells,
+  refusesSecrets: true,
   nameOf: ({ name }) => name,
 });
 /** 레포가 다르면 같은 이름의 변수를 따로 둘 수 있다 */
 const envVars = fixedItemCommands({
   type: EnvironmentItemType.enum.env_var,
   cells: EnvVarCells,
+  refusesSecrets: true,
   nameOf: ({ name, repoAlias }) => [repoAlias ?? '', name].join(NAME_SEPARATOR),
 });
 
@@ -69,23 +70,3 @@ export const updateEnvVar: EnvVarUpdate = (doc, id, patch, origin) => {
     ? envVars.update(doc, id, { ...patch, example: NO_EXAMPLE }, origin)
     : SECRET_EXAMPLE;
 };
-
-/**
- * 비밀 변수에 남은 예시를 비운다(지운 변수도). 한 사람이 비밀로 바꾸는 동안 다른 사람이 예시를 넣으면
- * 두 명령이 모두 성공한 뒤 합쳐져 생긴다. 비밀이 이긴다
- */
-export function clearSecretExamples(doc: Y.Doc, origin?: unknown): void {
-  const leaked = [...itemsOf(doc).values()].filter(
-    (item) =>
-      item.get('type') === EnvironmentItemType.enum.env_var &&
-      item.get('secret') === true &&
-      (item.get('example') ?? NO_EXAMPLE) !== NO_EXAMPLE,
-  );
-  if (leaked.length > 0) {
-    doc.transact(() => {
-      for (const item of leaked) {
-        item.set('example', NO_EXAMPLE);
-      }
-    }, origin);
-  }
-}

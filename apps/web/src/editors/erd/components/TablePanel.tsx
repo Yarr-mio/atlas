@@ -3,7 +3,7 @@ import { ErdItemType, FIXED_DOC_TEXT_MAX } from '@polaris/schema';
 import { Plus, Trash2 } from 'lucide-react';
 import { PANEL_SECTION, PANEL_SECTION_TITLE } from '@/editors/canvas';
 import { ColumnFields } from '@/editors/erd/components/ColumnFields';
-import { DraftField } from '@/editors/erd/components/DraftField';
+import { DraftField } from '@/shared/draft';
 import { useErdEditor } from '@/editors/erd/hooks/erd-editor-context';
 import { addColumn } from '@/editors/erd/lib/add-column';
 import { editMessage } from '@/editors/erd/lib/edit-message';

@@ -4,6 +4,12 @@ import {
   FIXED_DEV_DOC_KINDS,
   FIXED_DEV_DOC_NAME,
 } from '@polaris/schema';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { afterEach, describe, expect, inject, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -31,25 +37,34 @@ function head(kind: FixedDevDocKind, documentId: string): DevDocHead {
 }
 
 const API_SPEC: FixedDevDocKind = 'api_spec';
-/** 편집기가 자리를 차지했는지 알려 주는 글. 아직 없는 편집기는 준비 중 안내를 보인다 */
-const PLACEHOLDER = '이 편집기는 준비 중입니다';
-const SHOWN: Partial<Record<FixedDevDocKind, string>> = {
+const OTHERS = FIXED_DEV_DOC_KINDS.filter((kind) => kind !== API_SPEC);
+/** 편집기가 자리를 차지했는지 알려 주는 글 */
+const SHOWN: Readonly<Record<string, string>> = {
+  architecture: '서비스 추가',
+  environment: '환경 추가',
   erd: '아직 테이블이 없습니다',
 };
-const SHOWN_KINDS = FIXED_DEV_DOC_KINDS.filter((kind) => kind !== API_SPEC);
 
+/** 글 편집기의 위키링크가 이동을 쓰므로 라우터 안에서 그린다 */
 function renderBody(kind: FixedDevDocKind) {
   const documentId = crypto.randomUUID();
+  const body = (
+    <FixedDocBody
+      ws="polaris"
+      projectKey="ATLAS"
+      head={head(kind, documentId)}
+      kind={kind}
+      documentId={documentId}
+      collabUrl={inject('collabUrl')}
+    />
+  );
+  const router = createRouter({
+    routeTree: createRootRoute({ component: () => body }),
+    history: createMemoryHistory(),
+  });
   return renderWithQuery(
     <StrictMode>
-      <FixedDocBody
-        ws="polaris"
-        projectKey="ATLAS"
-        head={head(kind, documentId)}
-        kind={kind}
-        documentId={documentId}
-        collabUrl={inject('collabUrl')}
-      />
+      <RouterProvider router={router} />
     </StrictMode>,
   );
 }
@@ -79,13 +94,11 @@ describe('고정 문서 본문(W11-2)', () => {
       .toBeVisible();
   });
 
-  it.each(SHOWN_KINDS)(
+  it.each(OTHERS)(
     '%s: 구조화 본문을 협업 연결로 열고 종류별 편집기 자리를 그린다',
     async (kind) => {
       const screen = await renderBody(kind);
-      await expect
-        .element(screen.getByText(SHOWN[kind] ?? PLACEHOLDER))
-        .toBeVisible();
+      await expect.element(screen.getByText(SHOWN[kind] ?? kind)).toBeVisible();
       await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
     },
   );

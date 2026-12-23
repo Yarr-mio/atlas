@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 import type * as Y from 'yjs';
 import type { ErdModel } from '@/editors/erd/lib/erd-model';
-import type { RelationLinking } from '@/editors/erd/relations/hooks/use-relation-linking';
+import type { LinkPicking } from '@/editors/canvas';
 import type { UndoOrigin } from '@/shared/undo';
 
 export const EditField = { Name: 'name', DataType: 'dataType' } as const;
@@ -20,7 +20,7 @@ export interface ErdEditorValue {
   readonly editing: EditTarget | null;
   readonly edit: (target: EditTarget | null) => void;
   /** `관계 연결` 중이 아니면 null */
-  readonly linking: RelationLinking | null;
+  readonly linking: LinkPicking | null;
   /** `[[ERD#테이블.컬럼]]`으로 연 컬럼 */
   readonly focusColumnId: string | null;
 }

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   addEnvironment,
   addEnvVar,
-  clearSecretExamples,
   setEnvironmentOwner,
   updateEnvironment,
   updateEnvVar,
@@ -21,6 +20,7 @@ import {
   undoOf,
 } from './fixed-doc-test-fixture.ts';
 import { checkDocument } from './json.ts';
+import { removeSecrets } from './remove-secrets.ts';
 import { itemsOf } from './structure.ts';
 
 const content = (doc: ReturnType<typeof newDoc>) =>
@@ -77,7 +77,7 @@ describe('환경 · 배포 명령', () => {
     itemsOf(doc).get(port)!.set('example', 'local');
     expect(checkDocument(doc, 'environment').ok).toBe(false);
 
-    clearSecretExamples(doc);
+    removeSecrets(doc);
     const examples = Object.fromEntries(
       selectEnvironment(doc).envVars.map(({ id, example }) => [id, example]),
     );

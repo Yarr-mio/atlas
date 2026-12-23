@@ -1,8 +1,7 @@
 import { deleteFixedItem, updateErdTable } from '@polaris/doc-model';
 import { ErdItemType } from '@polaris/schema';
 import { Ellipsis, Pencil, Trash2 } from 'lucide-react';
-import { CANVAS_DRAG_HANDLE_CLASS } from '@/editors/canvas';
-import { InlineInput } from '@/editors/erd/components/InlineInput';
+import { CANVAS_DRAG_HANDLE_CLASS, CanvasInlineInput } from '@/editors/canvas';
 import {
   EditField,
   type ErdEditorValue,
@@ -38,7 +37,7 @@ export function ErdTableHeader({
         )}
       >
         {editing?.id === card.id ? (
-          <InlineInput
+          <CanvasInlineInput
             label="테이블 이름"
             value={card.name}
             commit={(name) =>

@@ -5,8 +5,9 @@ import {
   CanvasDropZone,
   CanvasHandle,
   CanvasHandleSide,
+  CanvasInlineInput,
+  LinkPickButton,
 } from '@/editors/canvas';
-import { InlineInput } from '@/editors/erd/components/InlineInput';
 import {
   EditField,
   type ErdEditorValue,
@@ -19,7 +20,6 @@ import { dropAfter } from '@/editors/erd/lib/column-order';
 import { editColumn } from '@/editors/erd/lib/edit-column';
 import { COLUMN_GRID } from '@/editors/erd/lib/erd-config';
 import type { ErdCard, ErdCardColumn } from '@/editors/erd/lib/erd-model';
-import { RelationPickButton } from '@/editors/erd/relations/components/RelationPickButton';
 import {
   columnDropHandle,
   columnHandles,
@@ -82,7 +82,7 @@ function EditableCell({
       className={cx('min-w-0 px-2', !open && 'truncate', className)}
     >
       {open ? (
-        <InlineInput
+        <CanvasInlineInput
           label={FIELD_LABEL[field]}
           value={column[field]}
           commit={(text) =>
@@ -155,11 +155,7 @@ export function ColumnRow(props: ColumnRowProps) {
       </EditableCell>
       <ColumnHandles id={column.id} name={name} />
       {linking && (
-        <RelationPickButton
-          linking={linking}
-          columnId={column.id}
-          name={name}
-        />
+        <LinkPickButton linking={linking} targetId={column.id} name={name} />
       )}
     </div>
   );
