@@ -1,6 +1,10 @@
-import { FixedDocItemKind } from '@polaris/schema';
+import {
+  EnvironmentCells,
+  EnvVarCells,
+  FixedDocItemKind,
+} from '@polaris/schema';
 import { environmentOf } from './environment-view.ts';
-import { type FixedAnchor, omitCells } from './fixed-doc-anchor.ts';
+import { contractCells, type FixedAnchor } from './fixed-doc-anchor.ts';
 import type { FixedDocItems } from './fixed-doc-items.ts';
 
 /** 담당 · 예시는 계약이 아니다 */
@@ -17,7 +21,7 @@ export function environmentAnchors(items: FixedDocItems): FixedAnchor[] {
       name: cells.name,
       deleted,
       cells,
-      contract: omitCells(cells, NOT_CONTRACT),
+      contract: contractCells(EnvironmentCells, cells, NOT_CONTRACT),
     })),
     ...envVars.map(({ id, deleted, ...cells }): FixedAnchor => ({
       itemKey: id,
@@ -25,7 +29,7 @@ export function environmentAnchors(items: FixedDocItems): FixedAnchor[] {
       name: cells.name,
       deleted,
       cells,
-      contract: omitCells(cells, NOT_CONTRACT),
+      contract: contractCells(EnvVarCells, cells, NOT_CONTRACT),
       uniqueName: [cells.repoAlias ?? '', cells.name].join(REPO_SEPARATOR),
     })),
   ];

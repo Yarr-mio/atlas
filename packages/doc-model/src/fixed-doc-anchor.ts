@@ -9,7 +9,7 @@ export interface FixedAnchor {
   readonly deleted: boolean;
   /** 이력에 이름이 나오는 칸 → 값(CM-6). 순서 · 카드 위치는 없다 */
   readonly cells: Readonly<Record<string, unknown>>;
-  /** content_hash 입력: 계약에 드는 칸만 */
+  /** content_hash 입력(contractCells): 계약에 드는 칸만, 기본값은 빼고 */
   readonly contract: Readonly<Record<string, unknown>>;
   /** 이 값이 같으면 겹친 항목. 없으면 name */
   readonly uniqueName?: string;
@@ -17,13 +17,37 @@ export interface FixedAnchor {
   readonly within?: string;
 }
 
-/** 계약이 아닌 칸을 뺀다 */
-export function omitCells(
-  cells: Readonly<Record<string, unknown>>,
-  keys: readonly string[],
+/** 칸마다의 Zod 모양(@polaris/schema *Cells.shape). 기본값을 읽는다 */
+type CellShapes = Readonly<
+  Record<
+    string,
+    { safeParse(value: unknown): { success: boolean; data?: unknown } }
+  >
+>;
+
+function isEmptyCollection(value: unknown): boolean {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    Object.keys(value).length === 0
+  );
+}
+
+/**
+ * content_hash에 넣을 칸: 계약이 아닌 칸(except)과 기본값 그대로인 칸 · 빈 모음을 뺀다.
+ * 그래서 나중에 기본값이 있는 칸을 더해도 그대로인 항목의 해시는 바뀌지 않는다(거짓 "바뀜" 방지)
+ */
+export function contractCells(
+  { shape }: { readonly shape: CellShapes },
+  cells: object,
+  except: readonly string[] = [],
 ): Record<string, unknown> {
   return Object.fromEntries(
-    Object.entries(cells).filter(([key]) => !keys.includes(key)),
+    Object.entries(cells).filter(([key, value]: [string, unknown]) => {
+      const initial = shape[key]?.safeParse(undefined);
+      const isDefault = initial?.success === true && initial.data === value;
+      return !except.includes(key) && !isDefault && !isEmptyCollection(value);
+    }),
   );
 }
 
@@ -32,4 +56,14 @@ export function byId<T extends { readonly id: string }>(
   items: readonly T[],
 ): Record<string, Omit<T, 'id'>> {
   return Object.fromEntries(items.map(({ id, ...rest }) => [id, rest]));
+}
+
+/** 딸린 항목들의 해시 입력(id → 계약 칸) */
+export function contractById<T extends { readonly id: string }>(
+  schema: { readonly shape: CellShapes },
+  items: readonly T[],
+): Record<string, object> {
+  return Object.fromEntries(
+    items.map(({ id, ...rest }) => [id, contractCells(schema, rest)]),
+  );
 }

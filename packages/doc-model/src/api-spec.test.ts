@@ -203,6 +203,21 @@ describe('API 명세 투영 · 이력', () => {
     expect(findFixedDocItem(doc, 'api_spec', 'POST /saves')).toBeNull();
   });
 
+  it('content_hash 입력에는 딸린 항목까지 기본값이 아닌 칸만 있다', () => {
+    const doc = newDoc();
+    const save = idOf(addApiEndpoint(doc, { method: 'post', path: '/saves' }));
+    expect(hashInput(doc, save)).toBe('{"method":"post","path":"/saves"}');
+    const response = idOf(addApiResponse(doc, { parent: save, status: 200 }));
+    const field = idOf(addApiField(doc, { parent: response, name: 'id' }));
+    expect(JSON.parse(hashInput(doc, save)!)).toEqual({
+      method: 'post',
+      path: '/saves',
+      responses: {
+        [response]: { status: 200, fields: { [field]: { name: 'id' } } },
+      },
+    });
+  });
+
   it('content_hash 입력은 계약이 바뀔 때만 바뀐다', () => {
     const { doc, save, response } = setup();
     const before = hashInput(doc, save);

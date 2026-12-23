@@ -147,4 +147,16 @@ describe('환경 · 배포 투영 · 이력', () => {
     updateEnvironment(doc, staging, { url: 'https://staging.example.com' });
     expect(hashes()).not.toEqual(start);
   });
+
+  it('기본값 그대로인 칸은 content_hash 입력에 없다(나중에 칸을 더해도 해시가 그대로)', () => {
+    const doc = newDoc();
+    const port = idOf(addEnvVar(doc, { name: 'PORT' }));
+    const input = () =>
+      projectFixedDoc(content(doc), 'environment')[0]?.content;
+    expect(input()).toBe('{"name":"PORT"}');
+    updateEnvVar(doc, port, { required: false });
+    expect(input()).toBe('{"name":"PORT","required":false}');
+    updateEnvVar(doc, port, { required: true });
+    expect(input()).toBe('{"name":"PORT"}');
+  });
 });

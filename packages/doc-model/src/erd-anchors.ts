@@ -1,11 +1,21 @@
-import { FixedDocItemKind } from '@polaris/schema';
+import {
+  ColumnCells,
+  FixedDocItemKind,
+  RelationCells,
+  TableCells,
+} from '@polaris/schema';
 import {
   type ErdColumnView,
   erdOf,
   type ErdRelationView,
   type ErdTableView,
 } from './erd-view.ts';
-import { byId, type FixedAnchor, omitCells } from './fixed-doc-anchor.ts';
+import {
+  byId,
+  contractById,
+  contractCells,
+  type FixedAnchor,
+} from './fixed-doc-anchor.ts';
 import { type FixedDocItems, live } from './fixed-doc-items.ts';
 
 const COLUMN_SEPARATOR = '.';
@@ -17,33 +27,38 @@ export function erdColumnName(table: string, column: string): string {
   return `${table}${COLUMN_SEPARATOR}${column}`;
 }
 
-function columnCells(
+const relationsFrom = (id: string, relations: readonly ErdRelationView[]) =>
+  relations
+    .filter(({ from }) => from === id)
+    .map(({ from: _from, ...relation }) => relation);
+
+function columnContract(
   { id, deleted: _deleted, ...cells }: ErdColumnView,
   relations: readonly ErdRelationView[],
 ) {
-  return {
+  return contractCells(ColumnCells, {
     ...cells,
-    relations: byId(
-      relations
-        .filter(({ from }) => from === id)
-        .map(({ from: _from, ...relation }) => relation),
-    ),
-  };
+    relations: contractById(RelationCells, relationsFrom(id, relations)),
+  });
 }
 
 function tableAnchors(
   { id, deleted, columns, ...cells }: ErdTableView,
   relations: readonly ErdRelationView[],
 ): FixedAnchor[] {
-  const contract = {
-    ...omitCells(cells, NOT_CONTRACT),
-    columns: Object.fromEntries(
-      live(columns).map((column) => [
-        column.id,
-        columnCells(column, relations),
-      ]),
-    ),
-  };
+  const contract = contractCells(
+    TableCells,
+    {
+      ...cells,
+      columns: Object.fromEntries(
+        live(columns).map((column) => [
+          column.id,
+          columnContract(column, relations),
+        ]),
+      ),
+    },
+    NOT_CONTRACT,
+  );
   return [
     {
       itemKey: id,
@@ -54,14 +69,17 @@ function tableAnchors(
       contract,
     },
     ...columns.map((column): FixedAnchor => {
-      const own = columnCells(column, relations);
+      const { id: columnId, deleted: columnDeleted, ...own } = column;
       return {
-        itemKey: column.id,
+        itemKey: columnId,
         kind: FixedDocItemKind.enum.erd_column,
         name: erdColumnName(cells.name, column.name),
-        deleted: column.deleted,
-        cells: own,
-        contract: own,
+        deleted: columnDeleted,
+        cells: {
+          ...own,
+          relations: byId(relationsFrom(columnId, relations)),
+        },
+        contract: columnContract(column, relations),
         uniqueName: erdColumnName(id, column.name),
         within: id,
       };
