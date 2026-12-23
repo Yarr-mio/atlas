@@ -29,6 +29,7 @@ export function VersionDialogs({
           documentId={documentId}
           documentName={documentName}
           status={status}
+          request={dialogs.request}
           onClose={dialogs.closeList}
           onNewVersion={dialogs.openTag}
         />

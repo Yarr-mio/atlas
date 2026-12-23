@@ -17,6 +17,9 @@ import { jsonRequest } from './support/json-request.ts';
 import { NO_CONTENT } from './support/qa-case-fixture.ts';
 import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
+/** Y.Doc 업데이트로 읽을 수 없는 바이트 */
+const UNREADABLE_STATE = new Uint8Array([255, 255, 255]);
+
 let t: ChangeNoticeFixture;
 
 beforeAll(async () => {
@@ -142,6 +145,34 @@ describe('태그의 기획 변경 알림 (CD-20 ~ CD-22)', () => {
     await t.tag(team, { documentId: draft.documentId, label: LABELS.first });
     const { target } = await t.onlyPlanChange(team, team.b);
     expect(target.items).toMatchObject([{ itemKey: screen, kind: 'screen' }]);
+  });
+
+  it('이어진 화면 설계를 읽을 수 없으면 그 화면만 빼고 미리 보기와 태그가 된다(#349 리뷰)', async () => {
+    const team = await t.team('NR');
+    const screens = await planningDraft(t.f, team.key, 'screens');
+    const { screen, element } = addScreen(screens, '공고 목록');
+    await screens.save();
+    await t.assign(team, screen, team.b, screens.documentId);
+    await t.assign(team, team.fr, team.c);
+    const { draft, row } = await t.policy(team);
+    t.link(draft, row, screens, element);
+    t.link(draft, row, team.prd, team.fr);
+    await draft.save();
+    const { documentId } = draft;
+    expect(await t.recipients(team, 'tag', { documentId })).toEqual(
+      [team.b.id, team.c.id].sort(),
+    );
+
+    await t.tenant.documentContent.update({
+      where: { documentId: screens.documentId },
+      data: { state: UNREADABLE_STATE },
+    });
+    expect(await t.recipients(team, 'tag', { documentId })).toEqual([
+      team.c.id,
+    ]);
+    await t.tag(team, { documentId, label: LABELS.first });
+    await t.onlyPlanChange(team, team.c);
+    expect(await t.planChanges(team, team.b)).toEqual([]);
   });
 
   it('여러 항목의 담당을 겹쳐 맡아도 1건이고, 휴지통 문서의 담당은 받지 않는다', async () => {

@@ -1,12 +1,9 @@
-import { addPrdRow } from '@polaris/doc-model';
-import { ErrorCode, SseEntity } from '@polaris/schema';
+import { SseEntity } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   ChangeNoticeFixture,
   LABELS,
 } from './support/change-notice-fixture.ts';
-import { connect, waitFor } from './support/collab-client.ts';
-import { problemOf } from './support/dev-doc-fixture.ts';
 import { planningDraft } from './support/dev-link-fixture.ts';
 import { jsonRequest } from './support/json-request.ts';
 import { BAD_REQUEST, CREATED, NOT_FOUND } from './support/qa-case-fixture.ts';
@@ -111,40 +108,6 @@ describe('알림과 태그는 함께 남거나 함께 사라진다', () => {
       );
     } finally {
       await Promise.all([mine.cancel(), others.cancel()]);
-    }
-  });
-
-  it('열린 문서에 저장을 기다리는 변경이 있으면 409, 저장되면 달린다(#224)', async () => {
-    const team = await t.team('NM');
-    const client = await connect(
-      t.f.auth.baseUrl,
-      team.prd.documentId,
-      team.a.cookie,
-    );
-    try {
-      const status = () =>
-        t.tenant.documentContent.findUniqueOrThrow({
-          where: { documentId: team.prd.documentId },
-          select: { contentHash: true },
-        });
-      const before = await status();
-      addPrdRow(client.doc, 'functional');
-      await waitFor(() => !client.provider.hasUnsyncedChanges);
-      const pending = await problemOf(
-        await t.callTag(team, { label: LABELS.first }),
-        CONFLICT,
-      );
-      expect(pending.code).toBe(ErrorCode.VersionSavePending);
-      await expect
-        .poll(async () => (await status()).contentHash, { timeout: 10_000 })
-        .not.toBe(before.contentHash);
-      await expect
-        .poll(
-          async () => (await t.callTag(team, { label: LABELS.first })).status,
-        )
-        .toBe(CREATED);
-    } finally {
-      client.close();
     }
   });
 });

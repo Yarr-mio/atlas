@@ -137,7 +137,7 @@ export class ChangeNoticeService {
     const open = this.live.open(id);
     return {
       before: open
-        ? documentContent(open.doc, type)
+        ? documentContent(open, type)
         : await savedContent(tenant, id, type),
       after,
       documentType: type,

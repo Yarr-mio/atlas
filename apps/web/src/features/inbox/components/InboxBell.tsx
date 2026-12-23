@@ -1,8 +1,8 @@
 import { Bell } from 'lucide-react';
 import { useState } from 'react';
-import { InboxPanel } from '@/features/inbox/components/InboxPanel';
+import { LazyInboxPanel } from '@/features/inbox/components/LazyInboxPanel';
 import { useInboxCount } from '@/features/inbox/hooks/use-inbox-count';
-import { inboxBadgeText } from '@/features/inbox/lib/inbox-display';
+import { inboxBadgeText } from '@/features/inbox/lib/inbox-badge';
 import { IconButton, Popover } from '@/ui';
 
 const BELL_LABEL = '나에게 온 요청';
@@ -38,9 +38,9 @@ export function InboxBell({ ws }: { ws: string }) {
         </span>
       )}
     >
-      {(close) => (
-        <InboxPanel ws={ws} open={open} active={active} close={close} />
-      )}
+      {(close) =>
+        active && <LazyInboxPanel ws={ws} open={open} close={close} />
+      }
     </Popover>
   );
 }

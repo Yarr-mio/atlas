@@ -11,8 +11,8 @@ const DOCUMENT_NOT_FOUND = '문서를 찾을 수 없습니다.';
 const DOCUMENT_SELECT = {
   id: true,
   type: true,
-  /** 기획 담당(CD-1): 프로젝트를 만든 사람. 바꾸는 기능(CD-2)은 아직 없다 */
-  createdBy: true,
+  /** 기획 담당(CD-1 · CD-2). 담당이 팀에서 빠졌으면 null */
+  ownerId: true,
   currentVersionId: true,
   currentVersion: {
     select: {
