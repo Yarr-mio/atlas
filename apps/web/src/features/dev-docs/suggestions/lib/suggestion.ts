@@ -9,8 +9,10 @@ import { ANCHOR_KIND_LABEL, targetKey, targetName } from '@/editors/links';
 const Reason = PlanningSuggestionReasonKind.enum;
 const KEY_SEPARATOR = ', ';
 
-/** 사람이 직접 켜고 끈 후보(targetKey → 체크) */
-export type SuggestionPicks = Readonly<Record<string, boolean>>;
+/** 사람이 직접 켜고 끈 후보(suggestionKey마다) */
+export type SuggestionPicks = Readonly<
+  Record<string, { suggestion: PlanningSuggestion; picked: boolean }>
+>;
 
 export function suggestionKey({ target }: PlanningSuggestion): string {
   return targetKey(target.documentId, target.itemKey);
@@ -39,7 +41,26 @@ export function isPicked(
   picks: SuggestionPicks,
 ): boolean {
   return (
-    picks[suggestionKey(suggestion)] ??
+    picks[suggestionKey(suggestion)]?.picked ??
     suggestion.reasons.some(({ kind }) => kind === Reason.branch_issue)
   );
+}
+
+/**
+ * 새로 온 후보 뒤에, 직접 켜고 끈 후보 가운데 빠진 것을 남긴다. 제목을 고쳐도 고른 것이 말없이 사라지지 않는다.
+ * 남긴 후보는 지금 제목과 맞지 않으므로 "제목 일치" 근거는 뺀다
+ */
+export function keepTouched(
+  items: readonly PlanningSuggestion[],
+  picks: SuggestionPicks,
+): PlanningSuggestion[] {
+  const shown = new Set(items.map(suggestionKey));
+  const kept = Object.values(picks)
+    .map(({ suggestion }) => suggestion)
+    .filter((suggestion) => !shown.has(suggestionKey(suggestion)))
+    .map(({ target, reasons }) => ({
+      target,
+      reasons: reasons.filter(({ kind }) => kind !== Reason.title),
+    }));
+  return [...items, ...kept];
 }
