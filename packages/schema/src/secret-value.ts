@@ -1,0 +1,53 @@
+/** 서비스 키 · 토큰 · 개인 키의 알려진 모양 */
+const KEY_PATTERNS: readonly RegExp[] = [
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /\b(?:sk|pk|rk)[-_](?:live|test|ant|proj)[-_]\w+/,
+  /\bsk-[A-Za-z0-9]{16,}/,
+  /\bgh[opsru]_\w{16,}/,
+  /\bgithub_pat_\w{16,}/,
+  /\bglpat-[\w-]{16,}/,
+  /\b(?:AKIA|ASIA)[A-Z0-9]{12,}/,
+  /\bAIza[\w-]{20,}/,
+  /\bxox[abeoprs]-[\w-]{8,}/,
+  /\beyJ[\w-]{8,}\.[\w-]{8,}/,
+  /\bwhsec_\w{16,}/,
+];
+
+/** 주소 안의 비밀번호: `postgres://user:<비밀번호>@host` */
+const URL_PASSWORD = /:\/\/[^\s:@/]*:([^\s@/]+)@/;
+/** 예시로 쓰는 자리 글자 */
+const PASSWORD_PLACEHOLDER =
+  /^(?:<.*>|\$\{?.*\}?|\*+|x+|pass(?:word)?|pw|secret|changeme|example)$/i;
+
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+/** 낱말을 잇는 글자. 이것으로 나눈 조각이 길면 사람이 지은 이름이 아니다 */
+const WORD_BREAK = /[^A-Za-z0-9+/=]+|\/(?=[a-z]+(?:\/|$))/;
+const RANDOM_LENGTH = 20;
+const RANDOM_DISTINCT = 10;
+const HAS_LETTER = /[A-Za-z]/;
+const HAS_DIGIT = /\d/;
+
+function looksRandom(part: string): boolean {
+  return (
+    part.length >= RANDOM_LENGTH &&
+    HAS_LETTER.test(part) &&
+    HAS_DIGIT.test(part) &&
+    new Set(part).size >= RANDOM_DISTINCT
+  );
+}
+
+function hasUrlPassword(value: string): boolean {
+  const password = URL_PASSWORD.exec(value)?.[1];
+  return password !== undefined && !PASSWORD_PLACEHOLDER.test(password);
+}
+
+/** 비밀처럼 보이는 값(키 모양 · 긴 난수 · 주소 안 비밀번호)인지. 환경 변수 예시 저장을 막는다(AC-CM-07) */
+export function looksLikeSecret(value: string): boolean {
+  const text = value.trim();
+  return (
+    KEY_PATTERNS.some((pattern) => pattern.test(text)) ||
+    hasUrlPassword(text) ||
+    (UUID.test(text) && new Set(text).size >= RANDOM_DISTINCT) ||
+    text.split(WORD_BREAK).some(looksRandom)
+  );
+}

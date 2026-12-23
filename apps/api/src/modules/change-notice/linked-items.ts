@@ -6,6 +6,7 @@ import {
   LinkKind,
   type LinkTargetRef,
   PlanningKind,
+  type StoredAnchorKind,
 } from '@polaris/schema';
 import type { StoreTx } from '@/modules/document/document-store-steps.ts';
 import type { ChangedItems } from '@/modules/change-notice/changed-items.ts';
@@ -40,7 +41,7 @@ const ANCHOR_SELECT = {
   outgoing: DEV_DOC_LINKS,
 } as const;
 
-const ELEMENT_KINDS: ReadonlySet<AnchorKind> = new Set([
+const ELEMENT_KINDS: ReadonlySet<StoredAnchorKind> = new Set([
   AnchorKind.enum.screen_element,
   AnchorKind.enum.description_pin,
 ]);

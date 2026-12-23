@@ -5,7 +5,7 @@ import {
   type DevDocHistoryEntry,
   type DevDocParam,
   DocumentChangeSummary,
-  MarkdownVariant,
+  DocumentVariant,
 } from '@polaris/schema';
 import {
   devDocNotFound,
@@ -32,20 +32,22 @@ interface ChangeRow {
 }
 
 function toEntry(row: ChangeRow): DevDocHistoryEntry {
+  const { items, sections } = DocumentChangeSummary.parse(row.summary);
   return {
     id: row.id,
     at: row.createdAt.toISOString(),
-    variant: MarkdownVariant.parse(row.document.variant),
+    variant: DocumentVariant.parse(row.document.variant),
     actors: row.actors.map(({ user }) => ({
       userId: user.id,
       name: user.name,
       via: null,
     })),
-    sections: DocumentChangeSummary.parse(row.summary).sections,
+    items,
+    sections,
   };
 }
 
-/** 이력 탭(D-12 · D02): 사람용 · AI용 두 본문의 L2 저장 묶음을 최근 것부터 */
+/** 이력 탭(D-12 · D02 · CM-6): 그 문서의 모든 본문의 L2 저장 묶음을 최근 것부터 */
 @Injectable()
 export class DevDocHistoryService {
   private readonly scope: DevDocScope;
@@ -64,12 +66,7 @@ export class DevDocHistoryService {
       throw devDocNotFound();
     }
     const rows = await tenant.documentChange.findMany({
-      where: {
-        document: {
-          devDocId: devDoc.id,
-          variant: { in: MarkdownVariant.options },
-        },
-      },
+      where: { document: { devDocId: devDoc.id } },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: DEV_DOC_HISTORY_LIMIT,
       select: CHANGE_SELECT,

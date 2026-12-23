@@ -187,4 +187,22 @@ describe('위키링크(D-5 · I02)', () => {
     await a.box.getByText(`[[${TARGET}#배경|배경]]`).click();
     expect(source.open).toHaveBeenCalledWith(TARGET, '배경');
   });
+
+  it('고정 문서에 없는 항목의 링크만 끊긴 링크로 보인다. 다른 문서의 제목과 아직 못 불러온 항목은 그대로다', async () => {
+    const source = fakeSource();
+    const { a } = await renderCollabMarkdown(
+      `[[API 명세#POST /saves]] [[API 명세#POST /gone]] [[ERD#user]] [[${TARGET}#없는 제목]]`,
+      {
+        ...source,
+        targets: [
+          { name: TARGET, path: TARGET_PATH },
+          { name: 'API 명세', path: '공통', items: new Set(['POST /saves']) },
+          { name: 'ERD', path: '공통' },
+        ],
+      },
+    );
+    const broken = a.box.getByTitle('끊긴 링크');
+    await expect.element(broken).toHaveTextContent('[[API 명세#POST /gone]]');
+    expect(broken.all()).toHaveLength(1);
+  });
 });
