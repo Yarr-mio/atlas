@@ -25,10 +25,14 @@ const RepositoriesSectionChunk = lazy(async () => ({
     .RepositoriesSection,
 }));
 
+/** 다른 프로젝트로 가면 새 창이다. 만드는 중이던 문서 · 연결은 처음 프로젝트에 남는다 */
 export function LazyNewDevDocDialog(props: NewDevDocDialogProps) {
   return (
     <Suspense fallback={null}>
-      <NewDevDocDialogChunk {...props} />
+      <NewDevDocDialogChunk
+        key={`${props.ws}/${props.projectKey}`}
+        {...props}
+      />
     </Suspense>
   );
 }
