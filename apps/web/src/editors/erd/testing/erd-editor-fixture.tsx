@@ -14,18 +14,20 @@ export interface ErdPageProps {
   focusItemId?: string | null;
 }
 
-/** 문서 화면처럼 공통 ⌘Z와 오른쪽 패널 자리를 둔 ERD 편집기 */
+/** 문서 화면처럼 ⌘Z 범위는 본문만이고 오른쪽 패널 자리는 그 밖에 있다 */
 export function ErdPage({ doc, focusItemId = null }: ErdPageProps) {
   const scope = useRef<HTMLDivElement>(null);
   const undoOrigin = useDocUndo(doc, scope);
   return (
-    <div ref={scope} data-testid="editor" style={{ ...BOX, display: 'flex' }}>
+    <div data-testid="editor" style={{ ...BOX, display: 'flex' }}>
       <FixedPanelSlot width={PANEL_WIDTH}>
-        <ErdEditor
-          doc={doc}
-          undoOrigin={undoOrigin}
-          focusItemId={focusItemId}
-        />
+        <div ref={scope} style={{ height: '100%' }}>
+          <ErdEditor
+            doc={doc}
+            undoOrigin={undoOrigin}
+            focusItemId={focusItemId}
+          />
+        </div>
       </FixedPanelSlot>
     </div>
   );

@@ -145,6 +145,8 @@ describe('ERD 가져오기 · 내보내기', () => {
     await expect.element(screen.getByText(/^fast\.dbml/)).toBeVisible();
     finish(DBML);
     await reading;
+    // 늦게 온 파일이 덮는다면 그려질 시간
+    await new Promise((resolve) => setTimeout(resolve, 100));
     await expect.element(screen.getByText(/^fast\.dbml/)).toBeVisible();
     await screen.getByRole('button', { name: '취소' }).click();
     await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
