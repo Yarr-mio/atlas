@@ -37,8 +37,6 @@ export class CollabServer implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly adapterHost: CollabDependencies['adapterHost'];
   private readonly moduleRef: ModuleRef;
   private readonly logger = new Logger(CollabServer.name);
-  /** 열린 웹소켓. Hocuspocus는 문서 연결만 닫고 소켓은 두어, 남아 있으면 HTTP 서버가 닫히지 않는다 */
-  private readonly sockets = new Set<Duplex>();
   private detach = (): void => {};
 
   constructor(@Inject(CollabDependencies) dependencies: CollabDependencies) {
@@ -68,14 +66,13 @@ export class CollabServer implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   /**
-   * 업그레이드 리스너를 떼고, 열린 연결을 닫고 남은 저장을 끝낸 뒤 소켓을 닫는다.
+   * 업그레이드 리스너를 떼고, 열린 연결을 닫고 남은 저장을 끝낸다. 소켓은 HTTP 서버가 닫는다(main.ts).
    * server.destroy()는 문서가 모두 내려가야 끝나므로, 제한 시간 안에 저장하지 못한 문서가 있으면 기다리지 않고 id만 남긴다
    */
   async onModuleDestroy(): Promise<void> {
     this.detach();
     const destroyed = this.server.destroy();
     const left = await unloadDocuments(this.hocuspocus, SHUTDOWN_SAVE_LIMIT_MS);
-    this.sockets.forEach((socket) => socket.destroy());
     if (left.length > 0) {
       this.logger.error(`종료 전에 저장하지 못한 문서: ${left.join(', ')}`);
       return;
@@ -89,8 +86,6 @@ export class CollabServer implements OnApplicationBootstrap, OnModuleDestroy {
     head: Buffer,
   ): void => {
     if (isCollabPath(request)) {
-      this.sockets.add(socket);
-      socket.once('close', () => this.sockets.delete(socket));
       this.server.httpServer.emit(UPGRADE, request, socket, head);
       return;
     }

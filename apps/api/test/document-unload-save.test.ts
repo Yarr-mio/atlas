@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import { CollabServer } from '@/collab/collab.server.ts';
 import { LiveDocuments } from '@/modules/document/live-documents.ts';
+import { startApiProcess } from './support/api-process.ts';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
 import { connect, waitFor } from './support/collab-client.ts';
 import {
@@ -16,6 +17,10 @@ import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 import { VersionFixture, type VersionTeam } from './support/version-fixture.ts';
 
 const TEST_TIMEOUT_MS = 30_000;
+/** API 프로세스를 새로 띄우는 시간까지 */
+const PROCESS_TIMEOUT_MS = 90_000;
+/** 프로세스를 강제로 끝내는 제한 시간(common/shutdown.ts) */
+const SHUTDOWN_LIMIT_MS = 8_000;
 /** DocumentStoreService가 저장 한 번에 시도하는 수 */
 const STORE_ATTEMPTS = 3;
 /** 내리기 전 저장이 두 번 실패하면 마지막 시도까지 0.4초를 기다린다. 그사이에 다른 저장을 끝낸다 */
@@ -234,5 +239,36 @@ describe('서버를 끌 때 저장하지 못한 문서가 있으면 (W12-10)', (
       expect(await savedEdits(owner)).toEqual([]);
     },
     TEST_TIMEOUT_MS,
+  );
+
+  it(
+    '실제 프로세스가 종료 신호를 받으면 저장을 기다리던 편집을 저장하고 꺼진다',
+    async () => {
+      const owner = await fx.team();
+      await fx.save(owner);
+      const api = await startApiProcess(fx.testDb.databaseUrl);
+      try {
+        const tab = await connect(
+          api.baseUrl,
+          owner.target.documentId,
+          owner.cookie,
+        );
+        // 화면이 열려 있으면 늘 있는 연결. 서버가 끊지 않으면 종료가 끝나지 않는다
+        const events = await fetch(
+          `${api.baseUrl}/workspaces/${owner.ws}/events`,
+          { headers: { cookie: owner.cookie } },
+        );
+        expect(events.status).toBe(OK);
+        addRequirement(tab.doc, FIRST);
+        await waitFor(() => !tab.provider.hasUnsyncedChanges);
+        expect(await savedEdits(owner)).toEqual([]);
+        expect(await api.stop('SIGTERM')).toBeLessThan(SHUTDOWN_LIMIT_MS);
+        tab.close();
+      } finally {
+        api.kill();
+      }
+      expect(await savedEdits(owner)).toEqual([FIRST]);
+    },
+    PROCESS_TIMEOUT_MS,
   );
 });
