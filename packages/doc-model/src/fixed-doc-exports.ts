@@ -27,6 +27,8 @@ export {
 } from './environment-view.ts';
 export { erdColumnName } from './erd-anchors.ts';
 export * from './erd-commands.ts';
+export * from './erd-import.ts';
+export * from './erd-import-plan.ts';
 export {
   type ErdColumnView,
   type ErdRelationView,
