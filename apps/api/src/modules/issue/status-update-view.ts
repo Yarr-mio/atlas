@@ -3,6 +3,10 @@ import type {
   StatusUpdateItem,
   StatusUpdateKind,
 } from '@polaris/schema';
+import {
+  type LinkTitles,
+  toStatusUpdateLinks,
+} from '@/modules/issue/status-update-links.ts';
 
 export const STATUS_UPDATE_SELECT = {
   id: true,
@@ -36,14 +40,10 @@ export interface StatusUpdateRow {
   actor: { id: string; name: string } | null;
 }
 
-/** links jsonb는 문자열 배열만 읽는다(다른 값이면 버린다) */
-function linksOf(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === 'string')
-    : [];
-}
-
-export function toStatusUpdateItem(row: StatusUpdateRow): StatusUpdateItem {
+export function toStatusUpdateItem(
+  row: StatusUpdateRow,
+  titles: LinkTitles,
+): StatusUpdateItem {
   return {
     id: row.id,
     kind: row.kind,
@@ -52,7 +52,7 @@ export function toStatusUpdateItem(row: StatusUpdateRow): StatusUpdateItem {
     blockers: row.blockers,
     branch: row.branch,
     commitSha: row.commitSha,
-    links: linksOf(row.links),
+    links: toStatusUpdateLinks(row.links, titles),
     statusFrom: row.statusFrom,
     statusTo: row.statusTo,
     actor: row.actor ? { userId: row.actor.id, name: row.actor.name } : null,

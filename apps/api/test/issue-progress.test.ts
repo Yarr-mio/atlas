@@ -196,7 +196,6 @@ describe('진행 기록 · 작업 점유(I-2 · I-4)', () => {
       next: '리플레이 API 붙이기',
       blockers: 'iOS 복귀 때 close가 늦다',
       commitSha: 'a1b2c3d',
-      links: ['[[채팅 API 설계]]'],
       assigneeIds: [f.teammate.id],
     });
     expect(handoff.issue).toMatchObject({
@@ -209,7 +208,7 @@ describe('진행 기록 · 작업 점유(I-2 · I-4)', () => {
       next: '리플레이 API 붙이기',
       blockers: 'iOS 복귀 때 close가 늦다',
       commitSha: 'a1b2c3d',
-      links: ['[[채팅 API 설계]]'],
+      links: [],
     });
     const items = (await inboxOf(f.teammate.cookie)).items.filter(
       ({ target }) => 'issueKey' in target && target.issueKey === issue.key,

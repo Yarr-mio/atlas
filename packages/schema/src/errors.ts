@@ -47,6 +47,7 @@ export const ErrorCode = {
   IssueParentInvalid: 'issue.parent_invalid',
   IssueAssigneeNotMember: 'issue.assignee_not_member',
   IssueLabelInvalid: 'issue.label_invalid',
+  IssueLinkDocInvalid: 'issue.link_doc_invalid',
   LabelTaken: 'label.taken',
   QaTcLockConflict: 'qa.tc_lock_conflict',
   QaTcVersionConflict: 'qa.tc_version_conflict',

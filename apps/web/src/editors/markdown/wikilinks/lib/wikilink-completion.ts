@@ -73,7 +73,7 @@ const pendingLinks = StateField.define<readonly Pending[]>({
 let nextPendingId = 0;
 
 interface CreateRequest {
-  source: WikilinkSource;
+  create: NonNullable<WikilinkSource['create']>;
   title: string;
   from: number;
   to: number;
@@ -81,7 +81,7 @@ interface CreateRequest {
 
 function createAndLink(
   view: EditorView,
-  { source, title, from, to }: CreateRequest,
+  { create, title, from, to }: CreateRequest,
 ): void {
   nextPendingId += 1;
   const id = nextPendingId;
@@ -101,7 +101,7 @@ function createAndLink(
       effects: removePending.of(id),
     });
   };
-  source.create(title).then(finish, () => finish(title));
+  create(title).then(finish, () => finish(title));
 }
 
 function completionSource(box: WikilinkSourceBox) {
@@ -122,7 +122,9 @@ function completionSource(box: WikilinkSourceBox) {
         apply: `${name}${CLOSE}`,
       }));
     const known = query === source.current;
+    const { create } = source;
     if (
+      create !== undefined &&
       query !== '' &&
       !known &&
       !source.targets.some((target) => target.name === query)
@@ -133,7 +135,7 @@ function completionSource(box: WikilinkSourceBox) {
         type: WikilinkOptionType.Create,
         section: CREATE_SECTION,
         apply: (view, _completion, from, to) =>
-          createAndLink(view, { source, title: query, from, to }),
+          createAndLink(view, { create, title: query, from, to }),
       });
     }
     return { from: typed.from + OPEN.length, options };

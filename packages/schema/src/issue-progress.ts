@@ -27,13 +27,40 @@ export const STATUS_UPDATE_KIND_LABEL: Readonly<
   system: '시스템',
 };
 
+/**
+ * 진행 기록 `links` 입력: 이 프로젝트 개발 문서의 id 목록(웹 인계 창 · MCP post_status_update 공통).
+ * 없는 문서 · 휴지통 · 다른 프로젝트 문서가 하나라도 있으면 400 issue.link_doc_invalid
+ */
+export const StatusUpdateLinksInput = z
+  .array(z.uuid().toLowerCase())
+  .max(STATUS_UPDATE_LINKS_MAX);
+export type StatusUpdateLinksInput = z.infer<typeof StatusUpdateLinksInput>;
+
+export const StatusUpdateLinkKind = {
+  DevDoc: 'dev_doc',
+  Text: 'text',
+} as const;
+
+/** 읽을 때의 관련 문서 하나. 문서 이름은 저장하지 않고 읽을 때의 이름을 준다 */
+export const StatusUpdateLink = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal(StatusUpdateLinkKind.DevDoc),
+    devDocId: z.uuid(),
+    /** 지금 이름. 휴지통에 있거나 완전히 지운 문서는 null(화면은 "삭제된 문서") */
+    title: z.string().nullable(),
+  }),
+  /** 문서 id로 바꾸기 전(2026-12-23)에 글로 남긴 것 */
+  z.object({ kind: z.literal(StatusUpdateLinkKind.Text), text: z.string() }),
+]);
+export type StatusUpdateLink = z.infer<typeof StatusUpdateLink>;
+
 const Text = z.string().trim().max(STATUS_UPDATE_TEXT_MAX);
 const Ref = z.string().trim().min(1).max(STATUS_UPDATE_REF_MAX);
 
 /**
  * 진행 기록 남기기(I-2 · I-4, MCP post_status_update와 같은 입력).
  * start → 점유 + in_progress, blocked → 막힘 + 사유(summary), handoff · done → 점유 해제, done → 완료.
- * handoff는 다음 할 일(next)이 필수이고 summary가 비면 next를 쓴다. 주의점은 blockers, 관련 문서는 links.
+ * handoff는 다음 할 일(next)이 필수이고 summary가 비면 next를 쓴다. 주의점은 blockers, 관련 문서는 links(개발 문서 id).
  * assigneeIds는 handoff에서만: 담당을 그 목록으로 바꾸고 받은 사람에게 issue_handoff를 보낸다
  */
 export const PostStatusUpdateInput = z
@@ -50,7 +77,7 @@ export const PostStatusUpdateInput = z
       .max(COMMIT_SHA_MAX)
       .nullable()
       .optional(),
-    links: z.array(Ref).max(STATUS_UPDATE_LINKS_MAX).default([]),
+    links: StatusUpdateLinksInput.default([]),
     assigneeIds: z.array(z.uuid()).optional(),
   })
   .superRefine((value, ctx) => {
@@ -88,7 +115,7 @@ export const StatusUpdateItem = z.object({
   blockers: z.string().nullable(),
   branch: z.string().nullable(),
   commitSha: z.string().nullable(),
-  links: z.array(z.string()),
+  links: z.array(StatusUpdateLink),
   statusFrom: IssueStatus.nullable(),
   statusTo: IssueStatus.nullable(),
   actor: IssuePerson.nullable(),
