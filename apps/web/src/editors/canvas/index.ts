@@ -72,6 +72,7 @@ export {
 } from '@/editors/canvas/hooks/use-node-placement';
 export { NODE_GAP } from '@/editors/canvas/lib/node-spot';
 export { useCanvasFitPending } from '@/editors/canvas/hooks/use-canvas-fit-pending';
+export { useFocusWhenShown } from '@/editors/canvas/hooks/use-focus-when-shown';
 export { useCanvasSize } from '@/editors/canvas/hooks/use-canvas-size';
 export { centerIfHidden } from '@/editors/canvas/lib/selection-reveal';
 export type {
