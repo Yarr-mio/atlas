@@ -102,7 +102,7 @@ status draft · auth user
     const userId = idOf(
       addErdColumn(doc, { parent: saved, name: 'user_id', dataType: 'uuid' }),
     );
-    addErdRelation(doc, { from: userId, to: id, onDelete: 'cascade' });
+    addErdRelation(doc, { from: id, to: userId, onDelete: 'cascade' });
     const { content } = renderFixedDoc(contentOf(doc, 'erd'), 'erd');
     expect(content).toBe(`# ERD
 

@@ -1,3 +1,4 @@
+import type { ContractKind } from '@polaris/schema';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
 import {
@@ -78,6 +79,36 @@ describe('받은함 기획 변경 (C17 · CD-23)', () => {
     await expect
       .element(screen.getByRole('dialog', { name: '버전', exact: true }))
       .toBeVisible();
+  });
+
+  it('바뀐 FR에 이어진 엔드포인트 · 테이블을 칩으로 보인다(AC-CD-18)', async () => {
+    const contract = (kind: ContractKind, label: string) => ({
+      documentId: crypto.randomUUID(),
+      itemKey: crypto.randomUUID(),
+      devDocId: crypto.randomUUID(),
+      kind,
+      label,
+    });
+    server.items = [
+      planChange(server, {
+        items: [
+          {
+            itemKey: crypto.randomUUID(),
+            code: 'FR-01',
+            label: '공고 저장',
+            kind: 'requirement',
+            contracts: [
+              contract('endpoint', 'POST /saves'),
+              contract('erd_table', 'saved_posting'),
+            ],
+          },
+        ],
+      }),
+    ];
+    const { inbox } = await openInbox();
+    const chips = inbox.getByRole('list', { name: '연결된 API · 테이블' });
+    await expect.element(chips.getByText('POST /saves')).toBeVisible();
+    await expect.element(chips.getByText('saved_posting')).toBeVisible();
   });
 
   it('복원은 어디서 어디로와 사유를 보인다(AC-CD-10)', async () => {

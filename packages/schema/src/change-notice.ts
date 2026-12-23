@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ContractTarget } from './contract-target.ts';
 import { AnchorKind } from './link.ts';
 
 /** 기획 변경 알림을 보내는 일(CD-20): 버전 태그 달기 · 다른 버전으로 복원 */
@@ -44,6 +45,8 @@ export const ChangeNoticeItem = z.object({
   code: z.string().nullable(),
   label: z.string(),
   kind: AnchorKind,
+  /** 이 항목에 이은 엔드포인트 · 테이블(CD-21). 지운 것은 없다 */
+  contracts: z.array(ContractTarget),
 });
 export type ChangeNoticeItem = z.infer<typeof ChangeNoticeItem>;
 

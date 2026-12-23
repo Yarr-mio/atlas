@@ -24,13 +24,13 @@ export {
 export { jsonWithoutNul, textWithoutNul } from './nul-text.ts';
 export { checkDocument, type ContentCheck, toDocumentJson } from './json.ts';
 export {
-  acknowledgeLink,
   addLink,
   type AddLinkInput,
   isLinkable,
   isSamePair,
   linkItems,
   removeLink,
+  type LinkItemsInput,
   type TraceLinkInput,
   unlinkItems,
 } from './link-commands.ts';

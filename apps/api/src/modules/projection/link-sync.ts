@@ -93,19 +93,19 @@ type LinkRowData = Pick<
   | 'acknowledgedMark'
 >;
 
-/** 확인값: Y.Doc 값 → 같은 대상의 이전 투영값 → 처음 투영할 때의 대상 해시 */
+/**
+ * 확인값: 같은 대상의 이전 투영값(`확인함`이 여기에 적는다) → 이을 때 본 해시(Y.Doc) → 처음 투영할 때의 대상 해시.
+ * 이을 때 본 해시가 있으면 이 문서가 저장되기 전에 대상이 먼저 바뀌어도 "바뀜"이 뜬다(#209)
+ */
 function acknowledgedHashOf(
   link: LinkProjection,
   target: AnchorRow | null,
   old: Link | undefined,
 ): string | null {
-  if (link.acknowledgedHash !== undefined) {
-    return link.acknowledgedHash;
-  }
   if (old?.acknowledgedHash != null && old.targetAnchorId === target?.id) {
     return old.acknowledgedHash;
   }
-  return target?.contentHash ?? null;
+  return link.acknowledgedHash ?? target?.contentHash ?? null;
 }
 
 /** "바뀜" 확인값(TR-7 ②): 같은 대상의 이전 투영값 → 처음 투영할 때의 정책 행 덮어쓰기 표시 */

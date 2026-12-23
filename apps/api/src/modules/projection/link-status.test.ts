@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   initialAcknowledgedMark,
   linkStatus,
+  needsContractReview,
   needsCsvReview,
   type ReviewEnd,
 } from '@/modules/projection/link-status.ts';
@@ -73,5 +74,37 @@ describe('"바뀜" 배지 판정 (TR-7 ②)', () => {
     expect(initialAcknowledgedMark(row, screen)).toBe('m1');
     expect(initialAcknowledgedMark(fr, screen)).toBeNull();
     expect(initialAcknowledgedMark(fr, null)).toBeNull();
+  });
+});
+
+describe('"API · 테이블이 바뀜" 배지 판정 (TR-7 ③ · CD-9)', () => {
+  const fr = { kind: 'requirement', deleted: false } as const;
+  const api = { kind: 'endpoint', deleted: false, contentHash: 'h1' } as const;
+  const old = { acknowledgedHash: 'h0' };
+
+  it('FR · 화면에서 나간 엔드포인트 · 테이블 연결의 해시가 확인값과 다르면 뜬다', () => {
+    expect(needsContractReview(old, fr, api)).toBe(true);
+    expect(
+      needsContractReview(
+        old,
+        { ...fr, kind: 'screen' },
+        { ...api, kind: 'erd_table' },
+      ),
+    ).toBe(true);
+    expect(needsContractReview({ acknowledgedHash: 'h1' }, fr, api)).toBe(
+      false,
+    );
+  });
+
+  it('다른 종류 끝, 지운 끝, 대상 없음에는 뜨지 않는다', () => {
+    expect(needsContractReview(old, { ...fr, kind: 'ia_node' }, api)).toBe(
+      false,
+    );
+    expect(needsContractReview(old, fr, { ...api, kind: 'policy_row' })).toBe(
+      false,
+    );
+    expect(needsContractReview(old, { ...fr, deleted: true }, api)).toBe(false);
+    expect(needsContractReview(old, fr, { ...api, deleted: true })).toBe(false);
+    expect(needsContractReview(old, fr, null)).toBe(false);
   });
 });
