@@ -27,7 +27,8 @@ const RANDOM_DISTINCT = 10;
 const HAS_LETTER = /[A-Za-z]/;
 const HAS_DIGIT = /\d/;
 
-function looksRandom(part: string): boolean {
+/** 긴 난수처럼 보이는 조각인지 */
+export function looksRandom(part: string): boolean {
   return (
     part.length >= RANDOM_LENGTH &&
     HAS_LETTER.test(part) &&
@@ -36,9 +37,15 @@ function looksRandom(part: string): boolean {
   );
 }
 
+/** 낱말을 잇는 글자로 나눈 조각들 */
+export const wordsOf = (value: string): string[] => value.split(WORD_BREAK);
+
+export const isPasswordPlaceholder = (password: string): boolean =>
+  PASSWORD_PLACEHOLDER.test(password);
+
 function hasUrlPassword(value: string): boolean {
   const password = URL_PASSWORD.exec(value)?.[1];
-  return password !== undefined && !PASSWORD_PLACEHOLDER.test(password);
+  return password !== undefined && !isPasswordPlaceholder(password);
 }
 
 /** 비밀처럼 보이는 값(키 모양 · 긴 난수 · 주소 안 비밀번호)인지. 환경 변수 예시 저장을 막는다(AC-CM-07) */
@@ -48,6 +55,6 @@ export function looksLikeSecret(value: string): boolean {
     KEY_PATTERNS.some((pattern) => pattern.test(text)) ||
     hasUrlPassword(text) ||
     (UUID.test(text) && new Set(text).size >= RANDOM_DISTINCT) ||
-    text.split(WORD_BREAK).some(looksRandom)
+    wordsOf(text).some(looksRandom)
   );
 }

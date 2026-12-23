@@ -47,6 +47,7 @@ export {
   fixedDocDuplicates,
   projectFixedDoc,
 } from './fixed-doc-projection.ts';
+export { removeSecrets } from './remove-secrets.ts';
 export {
   FIXED_DOC_READ_MAX,
   type FixedDocRender,

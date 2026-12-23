@@ -117,6 +117,7 @@ export function EnvVarTable({ adding, onAdded }: AddingTableProps) {
                 asUndoStep(undoOrigin, () =>
                   addEnvVar(doc, { name }, {}, undoOrigin),
                 ),
+                name,
               )
             }
             onDone={onAdded}

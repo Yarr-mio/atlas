@@ -1,4 +1,4 @@
-import type { SetCellPrefix } from '@polaris/schema';
+import { hasSecret, type SetCellPrefix } from '@polaris/schema';
 import type * as Y from 'yjs';
 import {
   deleteItem,
@@ -44,6 +44,8 @@ export interface FixedItemSpec<Cells> {
   readonly parents?: readonly string[];
   /** 겹치면 안 되는 이름. 부모가 있으면 그 부모 안에서만 겹침을 본다 */
   readonly nameOf?: (cells: Cells) => string;
+  /** 비밀이 든 글을 넣는 칸을 거부한다(아키텍처 개요 · 환경 · 배포, AC-CM-07) */
+  readonly refusesSecrets?: boolean;
 }
 
 export interface AddOptions extends ItemPlacement {
@@ -57,6 +59,18 @@ const done = (id: string): FixedDocEdit => ({ ok: true, id });
 function invalid(paths: readonly (readonly PropertyKey[])[]): FixedDocEdit {
   const fields = [...new Set(paths.map((path) => String(path[0] ?? TYPE)))];
   return { ok: false, reason: 'invalid', fields };
+}
+
+/** 넘긴 칸 가운데 비밀이 든 칸 이름들 */
+function secretFields<Cells>(
+  { refusesSecrets }: FixedItemSpec<Cells>,
+  input: object,
+): string[] {
+  return refusesSecrets
+    ? Object.entries(input)
+        .filter(([, value]) => typeof value === 'string' && hasSecret(value))
+        .map(([key]) => key)
+    : [];
 }
 
 function typedItem(doc: Y.Doc, id: string, type: string): ItemMap | undefined {
@@ -128,6 +142,10 @@ function addItem<Cells>(
   if (!parsed.success) {
     return invalid(parsed.error.issues.map((issue) => issue.path));
   }
+  const secrets = secretFields(spec, parsed.data as object);
+  if (secrets.length > 0) {
+    return invalid(secrets.map((key) => [key]));
+  }
   if (!hasParent(doc, spec, parsed.data)) {
     return MISSING;
   }
@@ -159,6 +177,10 @@ function updateItem<Cells>(
   const after = spec.cells.safeParse({ ...item.toJSON(), ...patch });
   if (!after.success) {
     return invalid(after.error.issues.map((issue) => issue.path));
+  }
+  const secrets = secretFields(spec, patch);
+  if (secrets.length > 0) {
+    return invalid(secrets.map((key) => [key]));
   }
   const renamed =
     !before.success || spec.nameOf?.(before.data) !== spec.nameOf?.(after.data);

@@ -11,10 +11,12 @@ import { type FixedDocEdit, fixedItemCommands } from './fixed-doc-commands.ts';
 const nodes = fixedItemCommands({
   type: ArchitectureItemType.enum.node,
   cells: ArchitectureNodeCells,
+  refusesSecrets: true,
 });
 const arrows = fixedItemCommands({
   type: ArchitectureItemType.enum.arrow,
   cells: ArchitectureArrowCells,
+  refusesSecrets: true,
 });
 
 type NodeInput = Parameters<(typeof nodes)['add']>[1];

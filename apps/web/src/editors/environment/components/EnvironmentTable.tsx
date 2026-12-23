@@ -103,6 +103,7 @@ export function EnvironmentTable({ adding, onAdded }: AddingTableProps) {
                 asUndoStep(undoOrigin, () =>
                   addEnvironment(doc, { name }, {}, undoOrigin),
                 ),
+                name,
               )
             }
             onDone={onAdded}

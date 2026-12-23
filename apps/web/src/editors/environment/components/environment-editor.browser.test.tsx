@@ -12,6 +12,7 @@ import { useViewport } from '@/shared/testing/viewport';
 const VIEWPORT = { width: 1280, height: 800 };
 /** 가짜 키. 비밀 검사 도구에 걸리지 않게 나눠 적는다 */
 const FAKE_KEY = ['sk', 'live', 'a1b2c3d4'].join('_');
+const COMMIT = '9f86d081884c7d659a2feaa0c55ad0159f86d081';
 const REFUSED = '값은 저장하지 않습니다';
 
 const envVar = (doc: Y.Doc, name: string) =>
@@ -111,6 +112,21 @@ describe('환경 · 배포 편집기(D15)', () => {
     await expect.element(example).toHaveValue(FAKE_KEY);
     expect(envVar(doc, 'S3_BUCKET')?.example).toBe('atlas-files');
     expect(updates).toEqual([]);
+  });
+
+  it('다른 칸은 비밀이 든 글만 거부하고 커밋 해시는 받는다(AC-CM-07)', async () => {
+    const { doc } = seedEnvironment();
+    const screen = await renderEnvironment(doc);
+    const method = screen.getByRole('textbox', { name: 'prod 배포 방식' });
+    await method.fill(`키 ${FAKE_KEY} 로 배포`);
+    await userEvent.keyboard('{Enter}');
+    await expect.element(screen.getByRole('alert')).toHaveTextContent(REFUSED);
+    await method.fill(`커밋 ${COMMIT}`);
+    await userEvent.keyboard('{Enter}');
+    await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
+    expect(selectEnvironment(doc).environments.at(-1)?.deployMethod).toBe(
+      `커밋 ${COMMIT}`,
+    );
   });
 
   it('비밀로 바꾸면 예시를 지우고 예시 칸을 닫는다', async () => {
