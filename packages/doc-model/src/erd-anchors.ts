@@ -27,24 +27,37 @@ export function erdColumnName(table: string, column: string): string {
   return `${table}${COLUMN_SEPARATOR}${column}`;
 }
 
-const relationsFrom = (id: string, relations: readonly ErdRelationView[]) =>
-  relations
-    .filter(({ from }) => from === id)
-    .map(({ from: _from, ...relation }) => relation);
+type OutgoingRelation = Omit<ErdRelationView, 'from'>;
+/** 출발 컬럼 id → 관계선 */
+type RelationsFrom = ReadonlyMap<string, readonly OutgoingRelation[]>;
+
+/** 컬럼마다 관계선 전부를 훑지 않게 출발 컬럼으로 한 번 묶는다 */
+function groupByFrom(relations: readonly ErdRelationView[]): RelationsFrom {
+  const byFrom = new Map<string, OutgoingRelation[]>();
+  for (const { from, ...relation } of relations) {
+    const group = byFrom.get(from);
+    if (group) {
+      group.push(relation);
+    } else {
+      byFrom.set(from, [relation]);
+    }
+  }
+  return byFrom;
+}
 
 function columnContract(
   { id, deleted: _deleted, ...cells }: ErdColumnView,
-  relations: readonly ErdRelationView[],
+  relations: RelationsFrom,
 ) {
   return contractCells(ColumnCells, {
     ...cells,
-    relations: contractById(RelationCells, relationsFrom(id, relations)),
+    relations: contractById(RelationCells, relations.get(id) ?? []),
   });
 }
 
 function tableAnchors(
   { id, deleted, columns, ...cells }: ErdTableView,
-  relations: readonly ErdRelationView[],
+  relations: RelationsFrom,
 ): FixedAnchor[] {
   const contract = contractCells(
     TableCells,
@@ -77,7 +90,7 @@ function tableAnchors(
         deleted: columnDeleted,
         cells: {
           ...own,
-          relations: byId(relationsFrom(columnId, relations)),
+          relations: byId(relations.get(columnId) ?? []),
         },
         contract: columnContract(column, relations),
         uniqueName: erdColumnName(id, column.name),
@@ -90,5 +103,6 @@ function tableAnchors(
 /** 테이블 · 컬럼. 관계선은 출발 컬럼의 칸이다 */
 export function erdAnchors(items: FixedDocItems): FixedAnchor[] {
   const { tables, relations } = erdOf(items);
-  return tables.flatMap((table) => tableAnchors(table, relations));
+  const byFrom = groupByFrom(relations);
+  return tables.flatMap((table) => tableAnchors(table, byFrom));
 }

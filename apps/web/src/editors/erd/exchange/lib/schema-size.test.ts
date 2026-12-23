@@ -1,8 +1,10 @@
-import { planErdImport } from '@polaris/doc-model';
+import { applyErdImport, planErdImport, selectErd } from '@polaris/doc-model';
 import { describe, expect, it } from 'vitest';
 import { parseDbml } from '@/editors/erd/exchange/lib/parse-dbml';
 import { parsePrisma } from '@/editors/erd/exchange/lib/parse-prisma';
 import { SCHEMA_FILE_MAX_BYTES } from '@/editors/erd/exchange/lib/schema-file';
+import { createErdModelSelector } from '@/editors/erd/lib/erd-model';
+import { newErdDoc } from '@/editors/erd/testing/erd-seed';
 
 /** 길이의 제곱으로 느려지면 1분을 넘는다. 느린 CI에서도 넉넉한 CPU 시간 */
 const LIMIT_MS = 5000;
@@ -68,6 +70,9 @@ model B {\n${lines((i) => `c${i} Int @unique\n`, HALF)}${lines((i) => `r${i} A @
   '컬럼 전부를 묶은 관계': `Table a { x int }\nRef: a.(${lines(() => 'x,', HALF)}) > a.(${lines(() => 'x,', HALF)})`,
 };
 
+/** 1MB에 들어가는 만큼. 컬럼마다 관계선 전부를 훑으면 제한을 넘는다 */
+const TABLES = 15_000;
+
 describe('큰 파일 · 깊은 중첩', { timeout: WAIT_MS }, () => {
   it.each(Object.entries(HOSTILE))(
     '%s로 가득 찬 파일도 멈추지 않는다',
@@ -91,14 +96,17 @@ describe('큰 파일 · 깊은 중첩', { timeout: WAIT_MS }, () => {
     },
   );
 
-  it('테이블이 많은 파일을 읽고 바뀔 것을 계산한다', () => {
+  it('테이블이 많은 파일을 읽고 반영해 화면 모델을 만든다', () => {
     const table = (index: number) =>
       `Table t${index} {\n  id uuid [pk]\n  parent_id uuid [ref: > t0.id]\n}\n`;
-    const text = Array.from({ length: 5000 }, (_, i) => table(i)).join('');
+    const text = Array.from({ length: TABLES }, (_, i) => table(i)).join('');
+    const doc = newErdDoc();
     const spent = cpuMs(() => {
       const { source } = parseDbml(text);
-      const plan = planErdImport({ tables: [], relations: [] }, source);
-      expect(plan.changes).toHaveLength(5000 * 4);
+      const plan = planErdImport(selectErd(doc), source);
+      expect(plan.changes).toHaveLength(TABLES * 4);
+      applyErdImport(doc, plan, new Map());
+      expect(createErdModelSelector()(doc).cards.size).toBe(TABLES);
     });
     expect(spent).toBeLessThan(LIMIT_MS);
   });

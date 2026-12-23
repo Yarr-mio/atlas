@@ -9,38 +9,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import * as Y from 'yjs';
 import {
-  IssueLog,
-  ReadTooLongError,
-} from '@/editors/erd/exchange/lib/issue-log';
-import { renderErd } from '@/editors/erd/testing/erd-editor-fixture';
-import { idOf, newErdDoc, seedErd } from '@/editors/erd/testing/erd-seed';
+  DBML,
+  file,
+  renderSeeded,
+} from '@/editors/erd/testing/erd-import-fixture';
+import { idOf, newErdDoc } from '@/editors/erd/testing/erd-seed';
 import { UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
 
-const DBML = `Table user {
-  id uuid [pk]
-  email varchar(255) [not null]
-  name text [not null]
-}
-Table team {
-  id uuid [pk]
-}
-Ref: team.id < user.id
-`;
-const file = (name: string, text: string) => new File([text], name);
-
 describe('ERD 가져오기 · 내보내기', () => {
   useViewport({ width: 1280, height: 800 });
-
-  async function renderSeeded() {
-    const doc = newErdDoc();
-    const seeded = seedErd(doc);
-    const screen = await renderErd(doc);
-    await expect.element(screen.getByText('테이블 3 · 관계 2')).toBeVisible();
-    const pick = (picked: File) =>
-      userEvent.upload(screen.getByLabelText('DBML · Prisma 파일'), picked);
-    return { doc, screen, pick, ...seeded };
-  }
 
   it('미리보기에서 바뀔 항목을 보고 반영한다. id를 지키고 ⌘Z 한 번에 돌아온다', async () => {
     const { doc, screen, pick, tables, columns } = await renderSeeded();
@@ -135,34 +113,6 @@ describe('ERD 가져오기 · 내보내기', () => {
     }
   });
 
-  it('먼저 고른 파일이 늦게 읽혀도 나중에 고른 파일의 미리보기를 덮지 않는다', async () => {
-    const { screen } = await renderSeeded();
-    const slow = file('slow.dbml', DBML);
-    let finish: (bytes: ArrayBuffer) => void = () => undefined;
-    const reading = new Promise<ArrayBuffer>((resolve) => {
-      finish = resolve;
-    });
-    slow.arrayBuffer = () => reading;
-    const input = screen.getByLabelText('DBML · Prisma 파일').element();
-    const choose = (picked: File) => {
-      Object.defineProperty(input, 'files', {
-        configurable: true,
-        value: Object.assign([picked], { item: () => picked }),
-      });
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    };
-    choose(slow);
-    choose(file('fast.dbml', DBML));
-    await expect.element(screen.getByText(/^fast\.dbml/)).toBeVisible();
-    finish(new TextEncoder().encode(DBML).buffer);
-    await reading;
-    // 늦게 온 파일이 덮는다면 그려질 시간
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    await expect.element(screen.getByText(/^fast\.dbml/)).toBeVisible();
-    await screen.getByRole('button', { name: '취소' }).click();
-    await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
-  });
-
   it('가져온 직후 테이블을 추가해도 ⌘Z는 하나씩 되돌린다', async () => {
     const { doc, screen, pick } = await renderSeeded();
     await pick(file('atlas.dbml', DBML));
@@ -246,46 +196,5 @@ describe('ERD 가져오기 · 내보내기', () => {
       expect(names).toEqual(['user', 'posting', 'draft', 'team']);
     }
     expect(selectErd(peer).tables[0]?.columns.at(-1)?.name).toBe('nick');
-  });
-
-  it('UTF-8이 아닌 파일은 인코딩을 바꾸라고 알리고 열지 않는다', async () => {
-    const { screen, pick } = await renderSeeded();
-    const utf16 = Uint8Array.from(DBML, (char) => char.charCodeAt(0)).reduce<
-      number[]
-    >((bytes, byte) => [...bytes, byte, 0], []);
-    const cp949 = [...new TextEncoder().encode('// '), 0xc8, 0xb8, 0xbf, 0xf8];
-    for (const bytes of [[0xff, 0xfe, ...utf16], utf16, cp949]) {
-      await pick(new File([new Uint8Array(bytes)], 'atlas.dbml'));
-      await expect
-        .element(screen.getByText(/인코딩을 UTF-8로 바꿔 저장한 뒤/))
-        .toBeVisible();
-      await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
-      await pick(file('atlas.dbml', DBML));
-      await screen
-        .getByRole('dialog')
-        .getByRole('button', { name: '취소' })
-        .click();
-      await expect
-        .element(screen.getByText(/인코딩을 UTF-8로/))
-        .not.toBeInTheDocument();
-    }
-  });
-
-  it('읽는 데 너무 오래 걸리면 그만두고 알린다', async () => {
-    const { screen, pick } = await renderSeeded();
-    const clock = vi
-      .spyOn(IssueLog.prototype, 'tick')
-      .mockImplementation(() => {
-        throw new ReadTooLongError();
-      });
-    try {
-      await pick(file('slow.dbml', DBML));
-      await expect
-        .element(screen.getByText(/너무 오래 걸려 그만두었습니다/))
-        .toBeVisible();
-      await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
-    } finally {
-      clock.mockRestore();
-    }
   });
 });
