@@ -1,4 +1,5 @@
-import { selectLinks } from '@polaris/doc-model';
+import { linkItems, selectLinks } from '@polaris/doc-model';
+import { ErrorCode } from '@polaris/schema';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import {
@@ -12,6 +13,7 @@ import {
   stubPlanningHub,
 } from '@/editors/links/testing/planning-hub-api';
 import {
+  devHub,
   type DevHubDocs,
   devLink,
   resetDevHub,
@@ -33,6 +35,13 @@ vi.mock('@hocuspocus/provider', async (importOriginal) => {
 const VIEWPORT = { width: 1440, height: 900 };
 const BASE = '/w/polaris/p/ATLAS';
 const DOC_TITLE = '공고 저장 API 명세';
+const SAVE_REJECTED = {
+  status: 409,
+  body: {
+    code: ErrorCode.DevLinkSaveRejected,
+    detail: '기획 문서에 저장할 수 없는 내용이 있습니다.',
+  },
+};
 
 let ids: HubIds;
 let docs: DevHubDocs;
@@ -91,5 +100,23 @@ describe('개발 문서 속성 패널의 기획 줄 (D01 · CD-3)', () => {
     expect(selectLinks(store('screens'))).toMatchObject([
       devLink(ids.detail, docs.inProgress),
     ]);
+  });
+
+  it('기획 문서 저장이 거절되면 이유를 알리고, 해제하던 줄이 돌아온다', async () => {
+    linkItems(store('prd'), devLink(FR_1, docs.inProgress));
+    devHub.rejection = SAVE_REJECTED;
+    const { screen } = await renderAt(`${BASE}/docs/${docs.inProgress}`);
+    const links = screen.getByRole('region', { name: '연결' });
+    const requirement = links.getByRole('link', { name: /FR-01/ });
+    await links.getByRole('button', { name: /FR-01.*연결 해제/ }).click();
+    await expect
+      .element(links.getByRole('alert'))
+      .toHaveTextContent(SAVE_REJECTED.body.detail);
+    await expect.element(requirement).toBeVisible();
+
+    devHub.rejection = null;
+    await links.getByRole('button', { name: /FR-01.*연결 해제/ }).click();
+    await expect.element(requirement).not.toBeInTheDocument();
+    expect(links.getByRole('alert').query()).toBeNull();
   });
 });

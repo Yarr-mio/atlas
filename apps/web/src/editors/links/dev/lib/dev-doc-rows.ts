@@ -1,7 +1,6 @@
 import type { LinkView } from '@polaris/doc-model';
-import type { DevDocStatus } from '@polaris/schema';
+import type { DevDocStatus, DevLinkDoc } from '@polaris/schema';
 import type { DevDocOption } from '@/editors/links/dev/lib/dev-doc-options';
-import type { DevLinkDoc } from '@/editors/links/dev/lib/dev-link-schema';
 import { targetKey } from '@/editors/links/lib/link-rows';
 
 export const DevDocRowState = {
@@ -21,13 +20,6 @@ export interface DevDocRowView {
   /** 트리에 없으면 '' */
   readonly path: string;
   readonly status: DevDocStatus | null;
-}
-
-/** 개발 문서로 단 연결: 대상 문서 · 항목이 모두 그 개발 문서 id다(CD-3) */
-export function isDevDocLink(
-  link: Pick<LinkView, 'targetDocument' | 'targetItem'>,
-): boolean {
-  return link.targetDocument === link.targetItem;
 }
 
 /** 후보에서 뺄 때 쓰는 그 문서의 targetKey */
@@ -55,7 +47,7 @@ const MISSING_DOC: KnownDoc = {
   state: DevDocRowState.Deleted,
 };
 
-/** 투영본이 아는 문서: 지운 문서도 마지막 제목이 있다 */
+/** 투영본이 아는 문서: 지운 문서도 마지막 제목이 있다. 영구 삭제 뒤 버전 복원으로 돌아온 연결은 제목이 ''다 */
 function projectedDoc({ title, status, deleted }: DevLinkDoc): KnownDoc {
   return {
     state: deleted ? DevDocRowState.Deleted : DevDocRowState.Live,

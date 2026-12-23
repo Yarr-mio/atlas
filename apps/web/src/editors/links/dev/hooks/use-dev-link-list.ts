@@ -1,3 +1,4 @@
+import type { DevLinkItem, DevLinkList } from '@polaris/schema';
 import {
   type QueryClient,
   useMutation,
@@ -5,16 +6,12 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { devLinkApi } from '@/editors/links/dev/api/dev-link-api';
-import type {
-  DevLinkAssignee,
-  DevLinkItem,
-  DevLinkList,
-} from '@/editors/links/dev/lib/dev-link-schema';
+import type { DevLinkAssignee } from '@/editors/links/dev/lib/dev-link-assignee';
 import type { LinkScope } from '@/editors/links/hooks/link-scope';
 import { wsKeys } from '@/shared/query/keys';
 import { serialMutation } from '@/shared/query/serial-mutation';
 
-/** projection SSE가 wsKeys.devStatus로 무효화한다 */
+/** projection · dev_doc · trash SSE가 wsKeys.devStatus 앞부분으로 무효화한다 */
 function devLinksKey({ ws, projectKey, projectId, documentId }: LinkScope) {
   return [...wsKeys.devStatus(ws, projectId ?? projectKey), documentId];
 }
@@ -61,7 +58,7 @@ export function useAssignDev(scope: LinkScope, itemKey: string) {
   return useMutation({
     ...serial.options,
     mutationFn: (assignee: DevLinkAssignee | null) =>
-      devLinkApi.assign(scope, itemKey, assignee?.id ?? null),
+      devLinkApi.assign(scope, itemKey, { userId: assignee?.id ?? null }),
     onMutate: async (assignee) => {
       await client.cancelQueries({ queryKey });
       patchAssignee(client, queryKey, itemKey, assignee);

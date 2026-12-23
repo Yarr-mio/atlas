@@ -1,10 +1,10 @@
 import {
   DevDocProperties,
   LinkedIssueList,
-  type LinkTargetRef,
+  type PlanningLinkInput,
+  PlanningLinkList,
   type UpdateDevDocPropertiesInput,
 } from '@polaris/schema';
-import { PlanningLinkList } from '@/features/dev-docs/properties/lib/planning-link-schema';
 import { projectPath } from '@/features/dev-docs/api/api';
 import { apiRequest, NoContent } from '@/shared/api-client';
 
@@ -75,7 +75,7 @@ export const propertiesApi = {
     ws: string,
     projectKey: string,
     devDocId: string,
-    target: LinkTargetRef,
+    target: PlanningLinkInput,
   ) =>
     apiRequest(planningLinksPath(ws, projectKey, devDocId), NoContent, {
       method: 'POST',
@@ -85,7 +85,7 @@ export const propertiesApi = {
     ws: string,
     projectKey: string,
     devDocId: string,
-    target: LinkTargetRef,
+    target: PlanningLinkInput,
   ) =>
     apiRequest(planningLinksPath(ws, projectKey, devDocId), NoContent, {
       method: 'DELETE',

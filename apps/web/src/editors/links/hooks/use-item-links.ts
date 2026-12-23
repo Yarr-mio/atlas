@@ -1,9 +1,8 @@
-import { selectLinks, traceLinksFrom } from '@polaris/doc-model';
+import { devDocIdOf, selectLinks, traceLinksFrom } from '@polaris/doc-model';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import type * as Y from 'yjs';
 import { linkTargetApi } from '@/editors/links/api/link-target-api';
-import { isDevDocLink } from '@/editors/links/dev/lib/dev-doc-rows';
 import type { LinkProject, LinkScope } from '@/editors/links/hooks/link-scope';
 import { linkRows, type LinkRowView } from '@/editors/links/lib/link-rows';
 import { useDocSelector } from '@/shared/collab';
@@ -28,7 +27,8 @@ export function useItemLinks(
 ): LinkRowView[] {
   const links = useDocSelector(doc, selectLinks);
   const outgoing = useMemo(
-    () => traceLinksFrom(links, source).filter((link) => !isDevDocLink(link)),
+    () =>
+      traceLinksFrom(links, source).filter((link) => devDocIdOf(link) === null),
     [links, source],
   );
   const refs = useMemo(

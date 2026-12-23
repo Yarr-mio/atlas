@@ -1,10 +1,10 @@
 import { linkItems, selectLinks } from '@polaris/doc-model';
+import { ErrorCode } from '@polaris/schema';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Locator, page, userEvent } from 'vitest/browser';
 import {
   DOC,
   FR_1,
-  type HubIds,
   seedStores,
   store,
 } from '@/editors/links/testing/planning-hub';
@@ -14,6 +14,7 @@ import {
 } from '@/editors/links/testing/planning-hub-api';
 import {
   devHub,
+  assignTo,
   type DevHubDocs,
   devLink,
   MEMBERS_FAKE,
@@ -41,14 +42,19 @@ const BASE = '/w/polaris/p/ATLAS';
 const PRD = `${BASE}/planning/prd?anchor=${FR_1}`;
 const DOC_TITLE = '공고 저장 API 명세';
 const [OWNER, MEMBER] = MEMBERS_FAKE;
-const SERVER_ERROR = 500;
+const UNSUPPORTED = {
+  status: 400,
+  body: {
+    code: ErrorCode.DevLinkItemUnsupported,
+    detail: '요구사항과 화면에만 달 수 있습니다.',
+  },
+};
 
-let ids: HubIds;
 let docs: DevHubDocs;
 let calls: ApiCall[];
 
 beforeEach(() => {
-  ids = seedStores();
+  seedStores();
   docs = resetDevHub();
   calls = stubPlanningHub(OWNER_SHELL);
 });
@@ -62,27 +68,12 @@ const rowDev = (screen: Locator) =>
 const docList = (scope: Locator) =>
   scope.getByRole('list', { name: '연결된 개발 문서' });
 
-const framePanel = (screen: Locator) =>
-  screen.getByRole('complementary', { name: 'AL-02 공고 상세' });
-
-const devSection = (screen: Locator) =>
-  framePanel(screen).getByRole('region', { name: '개발', exact: true });
-
 const chipTexts = (scope: Locator) =>
   scope
     .getByRole('list', { name: '개발 문서 상태' })
     .getByRole('listitem')
     .elements()
     .map((chip) => chip.textContent);
-
-async function assignTo(scope: Locator, label: string, name: string) {
-  await scope.getByRole('button', { name: `${label} 변경` }).click();
-  await page.getByRole('option', { name: new RegExp(name) }).click();
-}
-
-/** 화면 설계 캔버스에서 그 항목을 골라 연다 */
-const openCanvas = (itemKey: string) =>
-  renderAt(`${BASE}/planning/screens?view=canvas&anchor=${itemKey}`);
 
 describe('FR 개발 담당 · 개발 문서 (C01-1 · CD-3)', () => {
   useViewport(VIEWPORT);
@@ -132,9 +123,9 @@ describe('FR 개발 담당 · 개발 문서 (C01-1 · CD-3)', () => {
       .not.toBeInTheDocument();
   });
 
-  it('담당 저장이 실패하면 알리고 앞 담당으로 돌아간다', async () => {
+  it('담당 저장이 거절되면 서버가 준 이유를 알리고 앞 담당으로 돌아간다', async () => {
     devHub.assignees.set(FR_1, { id: OWNER.userId, name: OWNER.name });
-    devHub.assignStatus = SERVER_ERROR;
+    devHub.rejection = UNSUPPORTED;
     const { screen } = await renderAt(PRD);
     const owner = requirementPanel(screen).getByRole('group', {
       name: '개발 담당',
@@ -142,7 +133,7 @@ describe('FR 개발 담당 · 개발 문서 (C01-1 · CD-3)', () => {
     await assignTo(owner, '개발 담당', MEMBER.name);
     await expect
       .element(page.getByRole('alert'))
-      .toHaveTextContent('개발 담당을 바꾸지 못했습니다');
+      .toHaveTextContent(UNSUPPORTED.body.detail);
     await expect.element(owner.getByText(OWNER.name)).toBeVisible();
   });
 
@@ -252,49 +243,16 @@ describe('FR 개발 담당 · 개발 문서 (C01-1 · CD-3)', () => {
       .element(rowDev(screen.locator).getByText('개발 문서 없음'))
       .toBeVisible();
   });
-});
 
-describe('화면 개발 절 (C05-1 · CD-4) · 스토리보드 개발 줄 (C06)', () => {
-  useViewport(VIEWPORT);
-
-  it('프레임 패널에서 담당 · 개발 문서를 달면 스토리보드 카드에 보인다', async () => {
-    const { screen } = await openCanvas(ids.detail);
-    const section = devSection(screen.locator);
-    await expect.element(section.getByText('담당 0 · 문서 0')).toBeVisible();
-    expect(section.getByRole('button', { name: /API/ }).query()).toBeNull();
-
-    await assignTo(section, '담당', MEMBER.name);
-    await section.getByRole('button', { name: '개발 문서 연결' }).click();
-    expect(section.getByRole('combobox').query()).toBeNull();
-    await section.getByRole('button', { name: new RegExp(DOC_TITLE) }).click();
-    await expect.element(section.getByText('담당 1 · 문서 1')).toBeVisible();
-    expect(selectLinks(store('screens'))).toMatchObject([
-      devLink(ids.detail, docs.inProgress),
-    ]);
-
-    await screen.getByRole('tab', { name: '스토리보드' }).click();
-    const card = screen
-      .getByRole('article', { name: '공고 상세' })
-      .getByRole('group', { name: '개발' });
-    await expect.element(card.getByText(MEMBER.name)).toBeVisible();
-    await expect.element(card.getByText('진행 중 1')).toBeVisible();
+  it('이름이 남지 않은 지운 문서는 "대상 삭제됨"만 보이고, 풀 수 있다', async () => {
+    linkItems(store('prd'), devLink(FR_1, docs.done));
+    trashDevDoc(docs.done, '');
+    const { screen } = await renderAt(PRD);
+    const row = docList(requirementPanel(screen)).getByRole('listitem');
     await expect
-      .element(
-        screen
-          .getByRole('article', { name: '공고 목록' })
-          .getByText('담당 없음 · 개발 문서 없음'),
-      )
-      .toBeVisible();
-  });
-
-  it('요소를 고르면 개발 절이 없다', async () => {
-    const { screen } = await openCanvas(ids.save);
-    const panel = screen.getByRole('complementary', { name: '저장' });
-    await expect
-      .element(panel.getByRole('region', { name: '관련 요구사항 · 정책' }))
-      .toBeVisible();
-    expect(
-      panel.getByRole('region', { name: '개발', exact: true }).query(),
-    ).toBeNull();
+      .poll(() => row.query()?.textContent)
+      .toBe('개발 문서대상 삭제됨');
+    await row.getByRole('button', { name: '대상 삭제됨 연결 해제' }).click();
+    await expect.element(row).not.toBeInTheDocument();
   });
 });

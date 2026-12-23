@@ -1,4 +1,4 @@
-import type { DevLinkAssignee } from '@/editors/links/dev/lib/dev-link-schema';
+import type { DevLinkAssignee } from '@/editors/links/dev/lib/dev-link-assignee';
 import { Avatar } from '@/ui';
 
 export const NO_OWNER_LABEL = '담당 없음';

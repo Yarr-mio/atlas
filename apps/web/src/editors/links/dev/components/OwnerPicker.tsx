@@ -2,11 +2,13 @@ import { type ReactNode, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MemberList } from '@/editors/links/dev/components/MemberList';
 import { useAssignDev } from '@/editors/links/dev/hooks/use-dev-link-list';
-import type { DevLinkAssignee } from '@/editors/links/dev/lib/dev-link-schema';
+import type { DevLinkAssignee } from '@/editors/links/dev/lib/dev-link-assignee';
 import type { LinkScope } from '@/editors/links/hooks/link-scope';
+import { errorMessage } from '@/shared/api-client';
 import { Popover, type PopoverTriggerProps, Toast } from '@/ui';
 import { moveMenuFocus } from '@/ui/menu-navigation';
 
+const ASSIGN_FAILED = '개발 담당을 바꾸지 못했습니다';
 const OPTION_SELECTOR = '[role="option"]';
 
 export interface OwnerPickerProps {
@@ -53,7 +55,7 @@ export function OwnerPicker({
         createPortal(
           <div className="fixed bottom-8 left-1/2 -translate-x-1/2">
             <Toast tone="danger" onDismiss={assign.reset}>
-              개발 담당을 바꾸지 못했습니다
+              {errorMessage(assign.error, ASSIGN_FAILED)}
             </Toast>
           </div>,
           document.body,

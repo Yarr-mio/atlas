@@ -1,6 +1,6 @@
 import { OwnerName } from '@/editors/links/dev/components/OwnerName';
 import { OwnerPicker } from '@/editors/links/dev/components/OwnerPicker';
-import type { DevLinkAssignee } from '@/editors/links/dev/lib/dev-link-schema';
+import type { DevLinkAssignee } from '@/editors/links/dev/lib/dev-link-assignee';
 import type { LinkScope } from '@/editors/links/hooks/link-scope';
 import { Button, cx } from '@/ui';
 

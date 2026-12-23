@@ -39,7 +39,6 @@ export type KindChoice =
 export const KIND_CHOICE_LABEL: Readonly<Record<KindChoice, string>> = {
   ...ANCHOR_KIND_LABEL,
   [ALL_KINDS]: '전체',
-  [DEV_DOC_KIND]: '개발 문서',
 };
 
 /** 기획 항목끼리 잇는 곳의 유형(TR-1) */

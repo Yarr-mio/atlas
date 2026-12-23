@@ -10,10 +10,12 @@ import {
   type PlanningLinkTarget,
   usePlanningLinks,
 } from '@/features/dev-docs/properties/hooks/use-planning-links';
+import { errorMessage } from '@/shared/api-client';
 import { IconButton } from '@/ui';
 
 const NONE = '없음';
 const DELETED = '대상 삭제됨';
+const LINK_FAILED = '기획 연결을 바꾸지 못했습니다';
 /** 개발 문서를 다는 기획 항목(CD-3): FR · 화면 */
 const CHOICES = ['requirement', 'screen'] as const;
 
@@ -52,8 +54,13 @@ function PlanningName({
 /** 연결 묶음 `기획` 줄과 `＋ 연결 추가`(D01 · CD-3): 이 문서를 가리키는 FR · 화면. 누르면 그 항목으로 간다 */
 export function PlanningLinks(target: PlanningLinkTarget) {
   const [picking, setPicking] = useState<Picking>(null);
-  const { linkProject, items = [], link, unlink } = usePlanningLinks(target);
-  const failed = link.isError || unlink.isError;
+  const {
+    linkProject,
+    items = [],
+    error,
+    link,
+    unlink,
+  } = usePlanningLinks(target);
   return (
     <>
       <PanelRow label="기획">
@@ -72,16 +79,16 @@ export function PlanningLinks(target: PlanningLinkTarget) {
                   icon={<X aria-hidden />}
                   variant="ghost"
                   size="sm"
-                  onClick={() => unlink.mutate(item)}
+                  onClick={() => unlink(item)}
                 />
               </li>
             ))}
           </ul>
         )}
       </PanelRow>
-      {failed && (
+      {error && (
         <p role="alert" className="text-caption text-text-danger">
-          기획 연결을 바꾸지 못했습니다
+          {errorMessage(error, LINK_FAILED)}
         </p>
       )}
       <LinkPicker
@@ -93,7 +100,7 @@ export function PlanningLinks(target: PlanningLinkTarget) {
         hidden={
           new Set(items.map((item) => targetKey(item.documentId, item.itemKey)))
         }
-        onPick={(picked) => link.mutate(picked)}
+        onPick={link}
       />
     </>
   );

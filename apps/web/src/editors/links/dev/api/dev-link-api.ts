@@ -1,5 +1,9 @@
-import { DevDocTree, MemberList } from '@polaris/schema';
-import { DevLinkList } from '@/editors/links/dev/lib/dev-link-schema';
+import {
+  DevDocTree,
+  DevLinkList,
+  MemberList,
+  type SetDevAssigneeInput,
+} from '@polaris/schema';
 import type { LinkScope } from '@/editors/links/hooks/link-scope';
 import { apiRequest, NoContent } from '@/shared/api-client';
 
@@ -21,12 +25,12 @@ export const devLinkApi = {
   assign: (
     { ws, projectKey, documentId }: DevLinkDocument,
     itemKey: string,
-    userId: string | null,
+    input: SetDevAssigneeInput,
   ) =>
     apiRequest(
       `${projectPath(ws, projectKey)}/dev-links/${encodeURIComponent(documentId)}/items/${encodeURIComponent(itemKey)}/assignee`,
       NoContent,
-      { method: 'PUT', body: JSON.stringify({ userId }) },
+      { method: 'PUT', body: JSON.stringify(input) },
     ),
   tree: (ws: string, projectKey: string) =>
     apiRequest(`${projectPath(ws, projectKey)}/dev-docs/tree`, DevDocTree),

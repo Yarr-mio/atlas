@@ -2,7 +2,7 @@ import type { Member } from '@polaris/schema';
 import { Check, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTeamMembers } from '@/editors/links/dev/hooks/use-team-members';
-import type { DevLinkAssignee } from '@/editors/links/dev/lib/dev-link-schema';
+import type { DevLinkAssignee } from '@/editors/links/dev/lib/dev-link-assignee';
 import { ROLE_LABEL } from '@/shared/role-label';
 import { Avatar, cx, Input, MenuSeparator } from '@/ui';
 

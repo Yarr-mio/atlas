@@ -1,8 +1,7 @@
-import type { LinkTargetRef } from '@polaris/schema';
+import type { LinkTargetRef, PlanningLinkList } from '@polaris/schema';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { linkQueryKey, targetKey } from '@/editors/links';
 import { propertiesApi } from '@/features/dev-docs/properties/api/api';
-import type { PlanningLinkList } from '@/features/dev-docs/properties/lib/planning-link-schema';
 import { useProject } from '@/features/project';
 
 export interface PlanningLinkTarget {
@@ -55,5 +54,18 @@ export function usePlanningLinks({
     },
     onError: refresh,
   });
-  return { linkProject, items: data?.items, link, unlink };
+  return {
+    linkProject,
+    items: data?.items,
+    /** 마지막 연결 · 해제의 실패 */
+    error: link.error ?? unlink.error,
+    link: (target: LinkTargetRef) => {
+      unlink.reset();
+      link.mutate(target);
+    },
+    unlink: (target: LinkTargetRef) => {
+      link.reset();
+      unlink.mutate(target);
+    },
+  };
 }

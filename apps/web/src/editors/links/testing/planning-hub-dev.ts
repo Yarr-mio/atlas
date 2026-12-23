@@ -1,4 +1,6 @@
 import {
+  devDocIdOf,
+  devDocTarget,
   linkItems,
   selectLinks,
   selectScreenNodes,
@@ -7,16 +9,14 @@ import {
 } from '@polaris/doc-model';
 import {
   type DevDocStatus,
+  type DevLinkDoc,
   type LinkTarget,
   type LinkTargetRef,
   PlanningKind,
 } from '@polaris/schema';
+import { type Locator, page } from 'vitest/browser';
 import type * as Y from 'yjs';
-import { isDevDocLink } from '@/editors/links/dev/lib/dev-doc-rows';
-import type {
-  DevLinkAssignee,
-  DevLinkDoc,
-} from '@/editors/links/dev/lib/dev-link-schema';
+import type { DevLinkAssignee } from '@/editors/links/dev/lib/dev-link-assignee';
 import { DOC, FR_1, store } from '@/editors/links/testing/planning-hub';
 import { HttpStatus } from '@/shared/api-client';
 import {
@@ -47,8 +47,8 @@ export const devHub = {
   docs: { common: [], repositories: [], branches: [] } as FakeDevDocs,
   /** 휴지통으로 간 개발 문서: id → 마지막 제목 */
   deleted: new Map<string, string>(),
-  /** 담당 저장 응답 상태 */
-  assignStatus: HttpStatus.NoContent as number,
+  /** 담당 지정 · 기획 연결 쓰기를 거절할 problem. null이면 받아들인다 */
+  rejection: null as ApiReply | null,
 };
 
 export interface DevHubDocs {
@@ -79,7 +79,7 @@ export function resetDevHub(): DevHubDocs {
   };
   devHub.assignees = new Map();
   devHub.deleted = new Map();
-  devHub.assignStatus = HttpStatus.NoContent;
+  devHub.rejection = null;
   devHub.docs = {
     common: [],
     repositories: [],
@@ -93,12 +93,15 @@ export function resetDevHub(): DevHubDocs {
   };
 }
 
-/** 그 개발 문서를 휴지통으로 옮긴다: 트리에서 빠지고 투영본은 deleted로 답한다 */
-export function trashDevDoc(devDocId: string): void {
+/**
+ * 그 개발 문서를 휴지통으로 옮긴다: 트리에서 빠지고 투영본은 deleted로 답한다.
+ * 영구 삭제 뒤 버전 복원으로 돌아온 연결처럼 이름이 없으면 lastTitle을 ''로
+ */
+export function trashDevDoc(devDocId: string, lastTitle?: string): void {
   for (const branch of devHub.docs.branches) {
     const doc = branch.docs.find(({ id }) => id === devDocId);
     if (doc) {
-      devHub.deleted.set(devDocId, doc.title);
+      devHub.deleted.set(devDocId, lastTitle ?? doc.title);
       branch.docs = branch.docs.filter((item) => item !== doc);
     }
   }
@@ -106,8 +109,7 @@ export function trashDevDoc(devDocId: string): void {
 
 export const devLink = (source: string, devDocId: string): TraceLinkInput => ({
   source,
-  targetDocument: devDocId,
-  targetItem: devDocId,
+  ...devDocTarget(devDocId),
 });
 
 function devLinkDoc(devDocId: string): DevLinkDoc[] {
@@ -124,7 +126,8 @@ function devLinkDoc(devDocId: string): DevLinkDoc[] {
     : [{ devDocId, title, fileName: title, status: null, deleted: true }];
 }
 
-const devLinksIn = (doc: Y.Doc) => selectLinks(doc).filter(isDevDocLink);
+const devLinksIn = (doc: Y.Doc) =>
+  selectLinks(doc).filter((link) => devDocIdOf(link) !== null);
 
 function replyList(documentId: string): ApiReply {
   const kind = PlanningKind.options.find((item) => DOC[item] === documentId);
@@ -147,8 +150,8 @@ function replyList(documentId: string): ApiReply {
 }
 
 function replyAssign(itemKey: string, body: unknown): ApiReply {
-  if (devHub.assignStatus !== HttpStatus.NoContent) {
-    return { status: devHub.assignStatus, body: { code: 'internal' } };
+  if (devHub.rejection) {
+    return devHub.rejection;
   }
   const { userId } = body as { userId: string | null };
   const member = MEMBERS_FAKE.find((item) => item.userId === userId);
@@ -199,6 +202,9 @@ function replyPlanningLinks(devDocId: string, call: ApiCall): ApiReply {
   if (call.method === HttpMethod.Get) {
     return { body: { items: planningLinksOf(devDocId) } };
   }
+  if (devHub.rejection) {
+    return devHub.rejection;
+  }
   const { documentId, itemKey } = call.body as LinkTargetRef;
   const kind = PlanningKind.options.find((item) => DOC[item] === documentId);
   if (kind) {
@@ -239,4 +245,14 @@ export function replyDevHub(call: ApiCall): ApiReply | undefined {
   return MEMBERS.test(call.path)
     ? replyMembers()
     : replyDevDocs(devHub.docs, call);
+}
+
+/** 그 줄의 `변경`으로 담당을 고른다(name이 '담당 해제'면 푼다) */
+export async function assignTo(
+  scope: Locator,
+  label: string,
+  name: string,
+): Promise<void> {
+  await scope.getByRole('button', { name: `${label} 변경` }).click();
+  await page.getByRole('option', { name: new RegExp(name) }).click();
 }

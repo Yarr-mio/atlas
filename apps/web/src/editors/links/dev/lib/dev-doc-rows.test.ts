@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   devDocRows,
   DevDocRowState,
-  isDevDocLink,
 } from '@/editors/links/dev/lib/dev-doc-rows';
 import { statusChips } from '@/editors/links/dev/lib/status-chips';
 
@@ -30,11 +29,6 @@ const only = (known: Parameters<typeof devDocRows>[1]) =>
   devDocRows([LINK], known)[0];
 
 describe('devDocRows', () => {
-  it('대상 문서와 항목이 같은 연결만 개발 문서 연결이다', () => {
-    expect(isDevDocLink(LINK)).toBe(true);
-    expect(isDevDocLink({ ...LINK, targetItem: 'row' })).toBe(false);
-  });
-
   it('살아 있는 문서는 트리가 투영본보다 앞선다', () => {
     expect(only({ live: LIVE, projected: [PROJECTED] })).toMatchObject({
       state: DevDocRowState.Live,

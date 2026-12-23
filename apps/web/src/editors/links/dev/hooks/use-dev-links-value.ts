@@ -1,10 +1,10 @@
-import { selectLinks, traceLinksFrom } from '@polaris/doc-model';
+import { devDocIdOf, selectLinks, traceLinksFrom } from '@polaris/doc-model';
 import { useMemo } from 'react';
 import type * as Y from 'yjs';
 import type { DevLinksValue } from '@/editors/links/dev/hooks/dev-links-context';
 import { useDevDocOptions } from '@/editors/links/dev/hooks/use-dev-doc-options';
 import { useDevLinkList } from '@/editors/links/dev/hooks/use-dev-link-list';
-import { devDocRows, isDevDocLink } from '@/editors/links/dev/lib/dev-doc-rows';
+import { devDocRows } from '@/editors/links/dev/lib/dev-doc-rows';
 import type { LinkScope } from '@/editors/links/hooks/link-scope';
 import { useDocSelector } from '@/shared/collab';
 
@@ -14,7 +14,10 @@ import { useDocSelector } from '@/shared/collab';
  */
 export function useDevLinksValue(doc: Y.Doc, scope: LinkScope): DevLinksValue {
   const links = useDocSelector(doc, selectLinks);
-  const devLinks = useMemo(() => links.filter(isDevDocLink), [links]);
+  const devLinks = useMemo(
+    () => links.filter((link) => devDocIdOf(link) !== null),
+    [links],
+  );
   const { data: list } = useDevLinkList(scope);
   const options = useDevDocOptions(scope, devLinks.length > 0);
   return useMemo(() => {

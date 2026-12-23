@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { DevDocRowView } from '@/editors/links/dev/lib/dev-doc-rows';
-import type { DevLinkAssignee } from '@/editors/links/dev/lib/dev-link-schema';
+import type { DevLinkAssignee } from '@/editors/links/dev/lib/dev-link-assignee';
 import type { LinkScope } from '@/editors/links/hooks/link-scope';
 
 /** FR · 화면 하나의 개발 담당과 이은 개발 문서 */
