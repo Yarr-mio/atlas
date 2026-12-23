@@ -54,8 +54,17 @@ describe('아키텍처 개요 편집기(D14)', () => {
       ['service', 'api-server'],
       ['queue', 'jobs'],
     ]);
+    const bottomOf = (name: string) =>
+      screen.getByRole('group', { name }).element().getBoundingClientRect()
+        .bottom;
+    const toolbar = screen
+      .getByRole('toolbar', { name: '캔버스 도구' })
+      .element()
+      .getBoundingClientRect();
     const [first, second] = selectCanvasNodes(doc);
     expect([first!.x, first!.y]).not.toEqual([second!.x, second!.y]);
+    expect(bottomOf('api-server 서비스')).toBeLessThan(toolbar.top);
+    expect(bottomOf('jobs 큐')).toBeLessThan(toolbar.top);
     await expect.element(screen.getByText('노드 2 · 화살표 0')).toBeVisible();
 
     await screen
