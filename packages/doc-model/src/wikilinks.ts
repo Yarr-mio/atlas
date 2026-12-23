@@ -114,22 +114,22 @@ export function wikilinkRenameEdits(
     }));
 }
 
-/** 문서(target) 안 항목 이름이 from인 링크의 `#항목` 부분만 to로 바꾸는 편집 */
+/** 문서(target) 안 항목 이름(옛 이름 → 새 이름)이 든 링크의 `#항목` 부분만 바꾸는 편집 */
 export function wikilinkItemRenameEdits(
   markdown: string,
   target: string,
-  { from, to }: { from: string; to: string },
+  names: ReadonlyMap<string, string>,
 ): TextEdit[] {
-  return parseWikilinks(markdown).flatMap((link) =>
-    link.target === target && link.heading === from && link.headingFrom !== null
-      ? [
-          {
-            from: link.headingFrom,
-            to: link.headingFrom + from.length,
-            insert: to,
-          },
-        ]
-      : [],
+  return parseWikilinks(markdown).flatMap(
+    ({ target: linked, heading, headingFrom }) => {
+      const insert = heading === null ? undefined : names.get(heading);
+      return linked === target &&
+        insert !== undefined &&
+        heading !== null &&
+        headingFrom !== null
+        ? [{ from: headingFrom, to: headingFrom + heading.length, insert }]
+        : [];
+    },
   );
 }
 
@@ -158,14 +158,17 @@ export function renameWikilinks(
   return applyEdits(text, wikilinkRenameEdits(text.toJSON(), from, to), origin);
 }
 
-/** 고정 문서의 항목 이름이 바뀌면 본문의 `[[문서#옛 이름]]`을 고친다(CM-4 · AC-CM-04). 바꾼 링크 수 */
+/**
+ * 고정 문서의 항목 이름이 바뀌면 본문의 `[[문서#옛 이름]]`을 고친다(CM-4 · AC-CM-04).
+ * 한 번에 바꾸므로 두 항목이 이름을 맞바꿔도 된다. 바꾼 링크 수
+ */
 export function renameWikilinkItems(
   doc: Y.Doc,
   target: string,
-  rename: { from: string; to: string },
+  names: ReadonlyMap<string, string>,
   origin?: unknown,
 ): number {
   const text = markdownTextOf(doc);
-  const edits = wikilinkItemRenameEdits(text.toJSON(), target, rename);
+  const edits = wikilinkItemRenameEdits(text.toJSON(), target, names);
   return applyEdits(text, edits, origin);
 }

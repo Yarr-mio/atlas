@@ -10,9 +10,10 @@ import type {
 import { LiveDocuments } from '@/modules/document/live-documents.ts';
 import { rewriteLinkSources } from '@/modules/document/rewrite-link-sources.ts';
 
-interface RenamedItem {
+interface NamedItem {
   id: string;
   label: string;
+  deleted: boolean;
   pendingNames: string[];
 }
 
@@ -23,9 +24,32 @@ interface Flush {
 }
 
 /**
+ * 한 번에 고칠 이름(옛 이름 → 지금 이름). 옛 이름을 다른 살아 있는 항목이 전부터 쓰고 있으면 그 항목의 링크라
+ * 뺀다. 그 항목도 방금 이름이 바뀌어 그 이름이 됐으면(맞바꾸기) 링크는 아직 옛 항목의 것이라 고친다
+ */
+function renamesOf(
+  renamed: readonly NamedItem[],
+  alive: readonly NamedItem[],
+): Map<string, string> {
+  const settled = new Set(
+    alive
+      .filter(({ pendingNames }) => pendingNames.length === 0)
+      .map(({ label }) => label),
+  );
+  return new Map(
+    renamed.flatMap(({ label, pendingNames }) =>
+      pendingNames
+        .filter((name) => !settled.has(name))
+        .map((name) => [name, label] as const),
+    ),
+  );
+}
+
+/**
  * 고정 문서 항목의 이름이 바뀌면 `[[문서#옛 이름]]` 링크를 새 이름으로 고친다(CM-4 · AC-CM-04).
  * 옛 이름은 투영이 anchor.pending_names에 남기고, 커밋 뒤 여기서 고친 이름만 지운다. 실패한 이름은 남아
- * 그 문서의 다음 저장이 다시 고친다. 옛 이름을 다른 살아 있는 항목이 쓰면 그 항목의 링크라 고치지 않는다
+ * 그 문서의 다음 저장이 다시 고친다. 지금 다른 살아 있는 항목이 쓰는 이름은 남기지 않는다: 이미 고친 본문의
+ * 그 이름은 새 항목을 가리키므로 다시 고치면 되돌아간다
  */
 @Injectable()
 export class ItemLinkRenameStep implements DocumentStoreStep {
@@ -76,44 +100,49 @@ export class ItemLinkRenameStep implements DocumentStoreStep {
   private async flush(flush: Flush): Promise<void> {
     const { workspaceId, documentId } = flush.target;
     const anchors = this.db.tenant(workspaceId).anchor;
-    const renamed = await anchors.findMany({
-      where: { documentId, pendingNames: { isEmpty: false } },
-      select: { id: true, label: true, pendingNames: true },
+    const items: NamedItem[] = await anchors.findMany({
+      where: { documentId },
+      select: { id: true, label: true, deleted: true, pendingNames: true },
     });
+    const renamed = items.filter(({ pendingNames }) => pendingNames.length > 0);
     if (renamed.length === 0) {
       return;
     }
-    const alive = await anchors.findMany({
-      where: { documentId, deleted: false },
-      select: { label: true },
-    });
-    const claimed = new Set(alive.map(({ label }) => label));
-    for (const item of renamed) {
-      await this.rewrite(flush, item, claimed);
+    const alive = items.filter(({ deleted }) => !deleted);
+    const inUse = new Set(alive.map(({ label }) => label));
+    const done = await this.rewrite(flush, renamesOf(renamed, alive));
+    for (const { id, pendingNames } of renamed) {
       // 그 사이 이름이 또 바뀌었으면 남은 목록을 지우지 않는다. 뒤이은 저장이 다시 고친다
       await anchors.updateMany({
-        where: { id: item.id, pendingNames: { equals: item.pendingNames } },
-        data: { pendingNames: [] },
+        where: { id, pendingNames: { equals: pendingNames } },
+        data: {
+          pendingNames: done
+            ? []
+            : pendingNames.filter((name) => !inUse.has(name)),
+        },
       });
     }
   }
 
+  /** 모두 고쳤으면 true */
   private async rewrite(
     { target, kind, userId }: Flush,
-    { label, pendingNames }: RenamedItem,
-    claimed: ReadonlySet<string>,
-  ): Promise<void> {
-    const { workspaceId, projectId } = target;
+    names: ReadonlyMap<string, string>,
+  ): Promise<boolean> {
+    const { workspaceId, projectId, documentId } = target;
     const targetName = FIXED_DEV_DOC_NAME[kind];
-    for (const from of pendingNames.filter((name) => !claimed.has(name))) {
+    try {
       await rewriteLinkSources(this.db, this.live, {
         workspaceId,
         projectId,
         userId,
-        link: { targetName, heading: from },
-        write: (doc) =>
-          renameWikilinkItems(doc, targetName, { from, to: label }),
+        link: { targetName, heading: { in: [...names.keys()] } },
+        write: (doc) => renameWikilinkItems(doc, targetName, names),
       });
+      return true;
+    } catch {
+      this.warn(documentId);
+      return false;
     }
   }
 }

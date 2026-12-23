@@ -56,10 +56,21 @@ describe('이름 변경 치환', () => {
       0,
       '[[API 명세#POST /saves]] [[API 명세# POST /saves |저장]] [[API 명세#POST /saves2]] [[ERD#POST /saves]] `[[API 명세#POST /saves]]`',
     );
-    const rename = { from: 'POST /saves', to: 'POST /saved-postings' };
+    const rename = new Map([['POST /saves', 'POST /saved-postings']]);
     expect(renameWikilinkItems(doc, 'API 명세', rename)).toBe(2);
     expect(selectMarkdown(doc)).toBe(
       '[[API 명세#POST /saved-postings]] [[API 명세# POST /saved-postings |저장]] [[API 명세#POST /saves2]] [[ERD#POST /saves]] `[[API 명세#POST /saves]]`',
     );
+  });
+
+  it('두 항목이 맞바꾼 이름을 한 번에 고친다', () => {
+    const doc = new Y.Doc();
+    markdownTextOf(doc).insert(0, '[[API 명세#GET /a]] [[API 명세#GET /b]]');
+    const swapped = new Map([
+      ['GET /a', 'GET /b'],
+      ['GET /b', 'GET /a'],
+    ]);
+    expect(renameWikilinkItems(doc, 'API 명세', swapped)).toBe(2);
+    expect(selectMarkdown(doc)).toBe('[[API 명세#GET /b]] [[API 명세#GET /a]]');
   });
 });

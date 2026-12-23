@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { renderFixedDoc } from '@polaris/doc-model';
+import { markdownHeadingTitles, renderFixedDoc } from '@polaris/doc-model';
 import { SseOp } from '@polaris/schema';
 import { devDocChanged, RealtimeBus } from '@/infra/realtime/index.ts';
 import type {
@@ -10,15 +10,18 @@ import type {
 } from '@/modules/document/document-store-steps.ts';
 import { syncFixedDocAnchors } from '@/modules/projection/fixed-doc-anchors.ts';
 
+const headingsOf = (markdown: string) =>
+  markdownHeadingTitles(markdown).join('\n');
+
 /**
  * 공통 고정 문서의 저장 단계: 항목 anchor 투영(CM-4)과 AI용 Markdown 다시 계산(CM-3).
- * 항목 이름이 바뀌었으면 커밋 뒤 dev_doc SSE로 위키링크 대상을 다시 읽게 한다
+ * 항목 이름이나 설명 글의 제목이 바뀌었으면 커밋 뒤 dev_doc SSE로 위키링크 대상을 다시 읽게 한다
  */
 @Injectable()
 export class FixedDocStep implements DocumentStoreStep {
   readonly name = 'fixed-doc';
   private readonly bus: RealtimeBus;
-  /** 문서 id → 항목 이름이 바뀐 개발 문서(커밋 뒤 알릴 것) */
+  /** 문서 id → 링크할 이름이 바뀐 개발 문서(커밋 뒤 알릴 것) */
   private readonly renamed = new Map<string, string>();
 
   constructor(@Inject(RealtimeBus) bus: RealtimeBus) {
@@ -40,6 +43,12 @@ export class FixedDocStep implements DocumentStoreStep {
       },
     });
     const render = renderFixedDoc(content, fixedKind);
+    const before = await tx.documentRender.findUnique({
+      where: { documentId },
+      select: { content: true },
+    });
+    const headingsChanged =
+      headingsOf(before?.content ?? '') !== headingsOf(render.content);
     const row = {
       content: render.content,
       outline: render.outline.map((entry) => ({ ...entry })),
@@ -50,7 +59,7 @@ export class FixedDocStep implements DocumentStoreStep {
       create: { workspaceId, documentId, ...row },
       update: row,
     });
-    if (namesChanged && stored.document.devDocId) {
+    if ((namesChanged || headingsChanged) && stored.document.devDocId) {
       this.renamed.set(documentId, stored.document.devDocId);
     }
   }
