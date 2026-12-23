@@ -18,6 +18,7 @@ import {
   IssueTimelineService,
   IssueTimelineSources,
 } from '@/modules/issue/issue-timeline.ts';
+import { IssueWorkContextService } from '@/modules/issue/issue-work-context.service.ts';
 import { LabelController } from '@/modules/issue/label.controller.ts';
 import { LabelService } from '@/modules/issue/label.service.ts';
 import { ProjectModule } from '@/modules/project/project.module.ts';
@@ -48,13 +49,18 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     IssueTimelineService,
     IssueLinkService,
     IssueTeamService,
+    IssueWorkContextService,
   ],
   exports: [
     IssueScope,
     IssueService,
+    IssueQueryService,
     IssueProgressService,
     IssueTimelineSources,
+    IssueTimelineService,
+    IssueLinkService,
     IssueTeamService,
+    IssueWorkContextService,
   ],
 })
 export class IssueModule {}

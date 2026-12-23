@@ -10,5 +10,6 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
   imports: [AuthModule, WorkspaceModule, ProjectModule],
   controllers: [LinkReviewController],
   providers: [LinkReviewService],
+  exports: [LinkReviewService],
 })
 export class LinkReviewModule {}

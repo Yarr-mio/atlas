@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AuthModule } from '@/modules/auth/auth.module.ts';
 import { DocumentAccessService } from '@/modules/document/document-access.service.ts';
 import { DocumentContentService } from '@/modules/document/document-content.service.ts';
+import { DocumentReadService } from '@/modules/document/document-read.service.ts';
 import { DocumentSeedService } from '@/modules/document/document-seed.service.ts';
 import {
   DOCUMENT_STORE_STEPS,
@@ -13,16 +14,25 @@ import { ItemLinkRenameStep } from '@/modules/document/item-link-rename.step.ts'
 import { LiveDocuments } from '@/modules/document/live-documents.ts';
 import { HistoryModule } from '@/modules/history/history.module.ts';
 import { HistoryStep } from '@/modules/history/history.step.ts';
+import { ProjectModule } from '@/modules/project/project.module.ts';
 import { ProjectionModule } from '@/modules/projection/projection.module.ts';
 import { DevDocLinkStep } from '@/modules/projection/dev-doc-link.step.ts';
 import { FixedDocStep } from '@/modules/projection/fixed-doc.step.ts';
 import { ProjectionStep } from '@/modules/projection/projection.step.ts';
+import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
 
 @Module({
-  imports: [AuthModule, ProjectionModule, HistoryModule],
+  imports: [
+    AuthModule,
+    WorkspaceModule,
+    ProjectModule,
+    ProjectionModule,
+    HistoryModule,
+  ],
   providers: [
     DocumentAccessService,
     DocumentContentService,
+    DocumentReadService,
     DocumentSeedService,
     DocumentStoreService,
     ItemLinkRenameStep,
@@ -45,6 +55,7 @@ import { ProjectionStep } from '@/modules/projection/projection.step.ts';
   exports: [
     DocumentAccessService,
     DocumentContentService,
+    DocumentReadService,
     DocumentSeedService,
     DocumentStoreService,
     LiveDocuments,
