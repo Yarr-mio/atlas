@@ -1,9 +1,10 @@
 import type { LinkTarget } from '@polaris/schema';
 import { createContext, useContext } from 'react';
 
-/** 따라갈 곳: 기획 문서 종류 · 항목, 또는 개발 문서 */
+/** 따라갈 곳: 기획 문서 종류 · 항목, 또는 개발 문서(heading은 그 안의 항목 이름 `POST /saves`) */
 export type LinkDestination =
-  Pick<LinkTarget, 'documentKind' | 'itemKey'> | { devDocId: string };
+  | Pick<LinkTarget, 'documentKind' | 'itemKey'>
+  | { devDocId: string; heading?: string };
 
 /** 연결 대상을 찾는 프로젝트 */
 export interface LinkProject {

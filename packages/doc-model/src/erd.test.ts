@@ -139,11 +139,14 @@ describe('ERD 투영 · 이력', () => {
     });
   });
 
-  it('카드 위치 · 색은 content_hash 입력이 아니고, 컬럼 · 관계가 바뀌면 바뀐다', () => {
+  it('카드 위치 · 색 · 컬럼 순서 · 설명은 content_hash 입력이 아니고, 컬럼 · 관계가 바뀌면 바뀐다', () => {
     const { doc, saved, savedUser, relation } = setup();
+    const note = idOf(addErdColumn(doc, { parent: saved, name: 'note' }));
     const before = anchor(doc, saved)?.content;
     setCanvasRect(doc, saved, { x: 500, y: 500 });
-    updateErdTable(doc, saved, { color: 'blue' });
+    updateErdTable(doc, saved, { color: 'blue', comment: '저장한 공고' });
+    updateErdColumn(doc, savedUser, { comment: '저장한 사람' });
+    moveFixedItem(doc, savedUser, { after: note });
     expect(anchor(doc, saved)?.content).toBe(before);
 
     const column = anchor(doc, savedUser)?.content;

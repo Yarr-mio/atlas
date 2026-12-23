@@ -1,5 +1,7 @@
+import type { ChangeNoticeItem } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
 import {
+  planChangeContracts,
   type PlanChangeTarget,
   planChangeItems,
   planChangeNotes,
@@ -11,13 +13,15 @@ const FR = {
   code: 'FR-01',
   label: '공고 저장',
   kind: 'requirement',
-} as const;
+  contracts: [],
+} satisfies ChangeNoticeItem;
 const SCREEN = {
   itemKey: '0193f6b0-0000-7000-8000-0000000000f2',
   code: null,
   label: '저장 목록',
   kind: 'screen',
-} as const;
+  contracts: [],
+} satisfies ChangeNoticeItem;
 
 const TAG: PlanChangeTarget = {
   type: 'plan_change',
@@ -61,6 +65,25 @@ describe('기획 변경 항목 문구 (C17)', () => {
     const target = { ...TAG, items: [FR, SCREEN] };
     expect(planChangeTitle(target)).toBe('PRD v1.2.0 · FR-01 공고 저장 외 1');
     expect(planChangeItems(target)).toBe('FR-01 공고 저장 · 저장 목록');
+  });
+
+  it('이어진 엔드포인트 · 테이블은 그 항목 옆에, 항목이 하나면 항목 이름 없이 (AC-CD-18)', () => {
+    const contract = {
+      documentId: '0193f6b0-0000-7000-8000-0000000000c1',
+      itemKey: '0193f6b0-0000-7000-8000-0000000000c2',
+      kind: 'endpoint' as const,
+      label: 'POST /saves',
+      devDocId: '0193f6b0-0000-7000-8000-0000000000c3',
+    };
+    const linked = { ...FR, contracts: [contract] };
+    const { itemKey, contracts } = linked;
+    expect(planChangeContracts(TAG)).toEqual([]);
+    expect(planChangeContracts({ ...TAG, items: [linked] })).toEqual([
+      { itemKey, source: null, contracts },
+    ]);
+    expect(planChangeContracts({ ...TAG, items: [linked, SCREEN] })).toEqual([
+      { itemKey, source: 'FR-01', contracts },
+    ]);
   });
 
   it('복원: 어디서 어디로와 사유만. 그 버전의 옛 변경 노트는 보이지 않는다(AC-CD-10)', () => {

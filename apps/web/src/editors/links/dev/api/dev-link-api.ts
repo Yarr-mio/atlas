@@ -1,4 +1,5 @@
 import {
+  ContractDocList,
   DevDocTree,
   DevLinkList,
   MemberList,
@@ -34,6 +35,11 @@ export const devLinkApi = {
     ),
   tree: (ws: string, projectKey: string) =>
     apiRequest(`${projectPath(ws, projectKey)}/dev-docs/tree`, DevDocTree),
+  contracts: (ws: string, projectKey: string) =>
+    apiRequest(
+      `${projectPath(ws, projectKey)}/link-targets/contracts`,
+      ContractDocList,
+    ),
   members: (ws: string) =>
     apiRequest(`${workspacePath(ws)}/members`, MemberList),
 };

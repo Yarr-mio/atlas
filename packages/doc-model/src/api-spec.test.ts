@@ -10,7 +10,11 @@ import {
   setApiEndpointError,
   setApiEndpointTag,
   updateApiEndpoint,
+  updateApiErrorCode,
   updateApiField,
+  updateApiParam,
+  updateApiResponse,
+  updateApiSchema,
 } from './api-spec-commands.ts';
 import { selectApiSpec } from './api-spec-view.ts';
 import { deleteFixedItem, moveFixedItem } from './fixed-doc-commands.ts';
@@ -228,6 +232,56 @@ describe('API 명세 투영 · 이력', () => {
 
     addApiField(doc, { parent: response, name: 'memo' });
     expect(hashInput(doc, save)).not.toBe(before);
+  });
+
+  it('순서 · 설명 글 · 분류만 바꾸면 content_hash 입력이 그대로다', () => {
+    const { doc, schema, field, error, save, response } = setup();
+    const memo = idOf(addApiField(doc, { parent: schema, name: 'memo' }));
+    const param = idOf(addApiParam(doc, { parent: save, name: 'dryRun' }));
+    const before = hashInput(doc, save);
+
+    moveFixedItem(doc, memo, { after: null });
+    moveFixedItem(doc, field, { after: memo });
+    updateApiEndpoint(doc, save, { summary: '저장', description: '저장한다' });
+    updateApiParam(doc, param, { description: '시험 실행' });
+    updateApiField(doc, field, { description: '공고 id' });
+    updateApiSchema(doc, schema, { description: '저장한 공고' });
+    updateApiErrorCode(doc, error, { message: '가득 참', handling: '안내' });
+    updateApiResponse(doc, response, { example: '{}' });
+    expect(hashInput(doc, save)).toBe(before);
+  });
+
+  it('가리키는 공용 스키마 · 에러 코드가 바뀌면 content_hash 입력도 바뀐다(AC-CD-19)', () => {
+    const { doc, schema, field, error, save } = setup();
+    const inner = idOf(addApiSchema(doc, { name: 'Posting' }));
+    addApiField(doc, { parent: schema, name: 'posting', ref: inner });
+    const other = idOf(addApiEndpoint(doc, { method: 'get', path: '/me' }));
+    const seen = [hashInput(doc, save)];
+    const untouched = hashInput(doc, other);
+    const changes = () => {
+      const now = hashInput(doc, save);
+      expect(seen).not.toContain(now);
+      seen.push(now);
+    };
+
+    updateApiField(doc, field, { required: false });
+    changes();
+    addApiField(doc, { parent: inner, name: 'title' });
+    changes();
+    updateApiErrorCode(doc, error, { httpStatus: 422 });
+    changes();
+    expect(hashInput(doc, other)).toBe(untouched);
+  });
+
+  it('공용 스키마끼리 서로 가리켜도 투영이 끝난다', () => {
+    const { doc, schema, save } = setup();
+    const inner = idOf(addApiSchema(doc, { name: 'Posting' }));
+    addApiField(doc, { parent: schema, name: 'posting', ref: inner });
+    addApiField(doc, { parent: inner, name: 'saved', ref: schema });
+    const { schemas } = JSON.parse(hashInput(doc, save)!) as {
+      schemas: Record<string, unknown>;
+    };
+    expect(Object.keys(schemas)).toEqual([schema, inner].sort());
   });
 
   it('지운 항목은 이름을 가진 채 deleted로 남는다', () => {

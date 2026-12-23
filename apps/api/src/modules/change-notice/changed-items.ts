@@ -22,10 +22,11 @@ export interface NoticeChange {
   documentType: PlanningKind;
 }
 
-/** 바뀐 FR · 화면 하나와 거기 연결된 개발 문서 */
+/** 바뀐 FR · 화면 하나와 거기 연결된 개발 문서 · 다른 문서 항목(엔드포인트 · 테이블을 여기서 고른다) */
 export interface ChangedItem {
   itemKey: string;
   devDocIds: string[];
+  itemRefs: LinkTargetRef[];
 }
 
 export interface ChangedItems {
@@ -50,6 +51,25 @@ function linksFrom(
     .filter(
       ({ source, kind }) => source === itemKey && kind === LinkKind.enum.trace,
     );
+}
+
+/** 연결이 가리키는 문서 항목. 개발 문서로 단 연결은 뺀다 */
+function itemRefsOf(links: readonly DocLink[]): LinkTargetRef[] {
+  return links
+    .filter((link) => devDocIdOf(link) === null)
+    .map(({ targetDocument, targetItem }) => ({
+      documentId: targetDocument,
+      itemKey: targetItem,
+    }));
+}
+
+function changedItem(itemKey: string, change: NoticeChange): ChangedItem {
+  const links = linksFrom(itemKey, change);
+  return {
+    itemKey,
+    devDocIds: [...new Set(links.flatMap((link) => devDocIdOf(link) ?? []))],
+    itemRefs: itemRefsOf(links),
+  };
 }
 
 /** 바뀐 항목이 속한 FR · 화면. 화면 안의 요소 · 설명이 바뀌면 그 화면이 바뀐 것이다 */
@@ -89,21 +109,10 @@ export function changedItems(change: NoticeChange): ChangedItems {
     .filter(({ anchorKind }) => anchorKind === AnchorKind.enum.policy_row)
     .map(({ itemKey }) => itemKey);
   return {
-    items: [...itemKeys].map((itemKey) => ({
-      itemKey,
-      devDocIds: [
-        ...new Set(
-          linksFrom(itemKey, change).flatMap((link) => devDocIdOf(link) ?? []),
-        ),
-      ],
-    })),
+    items: [...itemKeys].map((itemKey) => changedItem(itemKey, change)),
     policyKeys,
-    policyTargets: policyKeys
-      .flatMap((itemKey) => linksFrom(itemKey, change))
-      .filter((link) => devDocIdOf(link) === null)
-      .map(({ targetDocument, targetItem }) => ({
-        documentId: targetDocument,
-        itemKey: targetItem,
-      })),
+    policyTargets: itemRefsOf(
+      policyKeys.flatMap((itemKey) => linksFrom(itemKey, change)),
+    ),
   };
 }

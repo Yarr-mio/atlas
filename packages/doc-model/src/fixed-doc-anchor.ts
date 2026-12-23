@@ -62,8 +62,9 @@ export function byId<T extends { readonly id: string }>(
 export function contractById<T extends { readonly id: string }>(
   schema: { readonly shape: CellShapes },
   items: readonly T[],
+  except: readonly string[] = [],
 ): Record<string, object> {
   return Object.fromEntries(
-    items.map(({ id, ...rest }) => [id, contractCells(schema, rest)]),
+    items.map(({ id, ...rest }) => [id, contractCells(schema, rest, except)]),
   );
 }
