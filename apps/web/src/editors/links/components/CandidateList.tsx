@@ -1,4 +1,4 @@
-import type { LinkTargetRef } from '@polaris/schema';
+import type { PickedTarget } from '@/editors/links/hooks/use-link-writes';
 import type { CandidateView } from '@/editors/links/lib/candidates';
 import { targetKey } from '@/editors/links/lib/link-rows';
 import { Badge } from '@/ui';
@@ -6,7 +6,7 @@ import { Badge } from '@/ui';
 export interface CandidateListProps {
   /** 받기 전이면 undefined */
   candidates: readonly CandidateView[] | undefined;
-  onPick: (target: LinkTargetRef) => void;
+  onPick: (target: PickedTarget) => void;
 }
 
 /** 후보 목록(C01-2): 이름 + 배지, 아래에 설명 한 줄 */

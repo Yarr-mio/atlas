@@ -25,10 +25,11 @@ export function architectureAnchors(items: FixedDocItems): FixedAnchor[] {
       name: node.name,
       deleted,
       cells: { ...node, arrows: byId(outgoing) },
-      contract: contractCells(ArchitectureNodeCells, {
-        ...node,
-        arrows: contractById(ArchitectureArrowCells, outgoing),
-      }),
+      contract: () =>
+        contractCells(ArchitectureNodeCells, {
+          ...node,
+          arrows: contractById(ArchitectureArrowCells, outgoing),
+        }),
     };
   });
 }

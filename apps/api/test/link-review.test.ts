@@ -123,6 +123,7 @@ async function badged(owner: Project, draft: Draft): Promise<string[]> {
 async function acknowledge(owner: Project, draft: Draft): Promise<void> {
   const { items } = await reviews(owner, draft);
   const res = await call(owner, '/acknowledge', {
+    reason: 'csv_overwrite',
     linkIds: items.flatMap((item) => item.linkIds),
   });
   expect(res.status).toBe(204);

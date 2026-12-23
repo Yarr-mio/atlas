@@ -4,6 +4,7 @@ import {
   InboxItemIcon,
   InboxItemMeta,
 } from '@/features/inbox/components/InboxItemHead';
+import { PlanChangeContractChips } from '@/features/inbox/components/PlanChangeContractChips';
 import { PlanChangeResponse } from '@/features/inbox/components/PlanChangeResponse';
 import type { NoteDrafts } from '@/features/inbox/hooks/use-note-drafts';
 import { INBOX_KIND_DISPLAY } from '@/features/inbox/lib/inbox-display';
@@ -26,7 +27,7 @@ export interface PlanChangeRowProps {
 }
 
 /**
- * C17 기획 변경 항목: 승인 배지 · 버전과 FR · 화면 · 변경 노트(복원은 사유) · `변경 보기` · 응답 버튼.
+ * C17 기획 변경 항목: 승인 배지 · 버전과 FR · 화면 · 이어진 API · 테이블 · 변경 노트(복원은 사유) · `변경 보기` · 응답 버튼.
  * 열어도 해결되지 않고 `확인함`을 눌러야 해결된다(알림 노트 2절)
  */
 export function PlanChangeRow({
@@ -53,6 +54,7 @@ export function PlanChangeRow({
           {planChangeTitle(target)}
         </p>
         {items && <p className="text-caption text-text-secondary">{items}</p>}
+        <PlanChangeContractChips target={target} />
         {planChangeNotes(target).map((note) => (
           <p
             key={note}

@@ -56,6 +56,27 @@ export function planChangeItems({ items }: PlanChangeTarget): string | null {
   return items.length > 1 ? items.map(itemName).join(SEPARATOR) : null;
 }
 
+/** 알림 안 칩 한 줄(CD-21): 항목과 거기 이어진 엔드포인트 · 테이블 이름 */
+export interface PlanChangeContracts {
+  readonly itemKey: string;
+  /** 항목이 둘 이상일 때만 어느 항목의 것인지 적는다. 하나면 제목에 있어 null */
+  readonly source: string | null;
+  readonly contracts: PlanChangeTarget['items'][number]['contracts'];
+}
+
+/** 엔드포인트 · 테이블이 이어진 항목만 */
+export function planChangeContracts({
+  items,
+}: PlanChangeTarget): PlanChangeContracts[] {
+  return items
+    .filter(({ contracts }) => contracts.length > 0)
+    .map((item) => ({
+      itemKey: item.itemKey,
+      source: items.length > 1 ? (item.code ?? item.label) : null,
+      contracts: item.contracts,
+    }));
+}
+
 /** 본문 줄: 태그는 변경 노트(무엇 · 이유), 복원은 사유 */
 export function planChangeNotes(target: PlanChangeTarget): string[] {
   const { changeSummary, changeReason, restoreReason } = target;

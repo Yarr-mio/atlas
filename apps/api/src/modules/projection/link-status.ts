@@ -1,4 +1,10 @@
-import { AnchorKind, LinkStatus, type StoredAnchorKind } from '@polaris/schema';
+import {
+  AnchorKind,
+  ContractKind,
+  DevLinkItemKind,
+  LinkStatus,
+  type StoredAnchorKind,
+} from '@polaris/schema';
 
 export interface LinkReviewInput {
   acknowledgedHash: string | null;
@@ -12,7 +18,7 @@ export interface LinkTargetState {
 
 /**
  * 재검토 판정(S-3): 대상이 없거나 지워지면 끊김, 확인값 ≠ 대상 content_hash면 재검토 필요.
- * 화면 배지는 이 일반 판정을 그대로 띄우지 않는다. 배지는 TR-7의 경우만(needsCsvReview)
+ * 화면 배지는 이 일반 판정을 그대로 띄우지 않는다. 배지는 TR-7의 경우만(needsCsvReview · needsContractReview)
  */
 export function linkStatus(
   link: LinkReviewInput,
@@ -84,4 +90,27 @@ export function needsCsvReview(
   }
   const mark = csvReviewPair(source, target)?.policy.reviewMark ?? null;
   return mark !== null && mark !== link.acknowledgedMark;
+}
+
+/** 엔드포인트 · 테이블 배지 판정에 쓰는 연결 한쪽 끝 */
+export type ContractEnd = Pick<ReviewEnd, 'kind' | 'deleted'> & {
+  contentHash: string | null;
+};
+
+/**
+ * TR-7 ③ "API가 바뀜" · "테이블이 바뀜"(CD-9): FR · 화면에서 나간 연결의 엔드포인트 · 테이블 계약이 확인값과 다르다.
+ * 두 끝이 살아 있을 때만. 지운 대상은 배지가 아니라 "대상 삭제됨"이다
+ */
+export function needsContractReview(
+  link: LinkReviewInput,
+  source: Pick<ReviewEnd, 'kind' | 'deleted'>,
+  target: ContractEnd | null,
+): boolean {
+  return (
+    target !== null &&
+    !source.deleted &&
+    DevLinkItemKind.safeParse(source.kind).success &&
+    ContractKind.safeParse(target.kind).success &&
+    linkStatus(link, target) === LinkStatus.enum.needs_review
+  );
 }

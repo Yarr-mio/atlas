@@ -10,7 +10,11 @@ import {
   setApiEndpointError,
   setApiEndpointTag,
   updateApiEndpoint,
+  updateApiErrorCode,
   updateApiField,
+  updateApiParam,
+  updateApiResponse,
+  updateApiSchema,
 } from './api-spec-commands.ts';
 import { selectApiSpec } from './api-spec-view.ts';
 import { deleteFixedItem, moveFixedItem } from './fixed-doc-commands.ts';
@@ -18,7 +22,6 @@ import {
   diffFixedDoc,
   findFixedDocItem,
   fixedDocDuplicates,
-  projectFixedDoc,
 } from './fixed-doc-projection.ts';
 import {
   contentOf,
@@ -27,6 +30,7 @@ import {
   newDoc,
   ORIGIN,
   peerOf,
+  projected,
   undoOf,
 } from './fixed-doc-test-fixture.ts';
 
@@ -48,7 +52,7 @@ function setup() {
 const spec = (doc: Y.Doc) => contentOf(doc, 'api_spec');
 const names = (doc: Y.Doc) => selectApiSpec(doc).endpoints.map((e) => e.name);
 const hashInput = (doc: Y.Doc, id: string) =>
-  projectFixedDoc(spec(doc), 'api_spec').find((a) => a.itemKey === id)?.content;
+  projected(spec(doc), 'api_spec').find((a) => a.itemKey === id)?.content;
 
 describe('API 명세 명령', () => {
   it('엔드포인트에 딸린 매개변수 · 응답 · 필드 · 에러 코드를 함께 읽는다', () => {
@@ -187,11 +191,7 @@ describe('API 명세 투영 · 이력', () => {
     const { doc, schema, error, save } = setup();
     updateApiEndpoint(doc, save, { path: '/saved-postings' });
     expect(
-      projectFixedDoc(spec(doc), 'api_spec').map((a) => [
-        a.itemKey,
-        a.kind,
-        a.label,
-      ]),
+      projected(spec(doc), 'api_spec').map((a) => [a.itemKey, a.kind, a.label]),
     ).toEqual([
       [save, 'endpoint', 'POST /saved-postings'],
       [schema, 'api_schema', 'SavedPosting'],
@@ -230,10 +230,27 @@ describe('API 명세 투영 · 이력', () => {
     expect(hashInput(doc, save)).not.toBe(before);
   });
 
+  it('순서 · 설명 글 · 분류만 바꾸면 content_hash 입력이 그대로다', () => {
+    const { doc, schema, field, error, save, response } = setup();
+    const memo = idOf(addApiField(doc, { parent: schema, name: 'memo' }));
+    const param = idOf(addApiParam(doc, { parent: save, name: 'dryRun' }));
+    const before = hashInput(doc, save);
+
+    moveFixedItem(doc, memo, { after: null });
+    moveFixedItem(doc, field, { after: memo });
+    updateApiEndpoint(doc, save, { summary: '저장', description: '저장한다' });
+    updateApiParam(doc, param, { description: '시험 실행' });
+    updateApiField(doc, field, { description: '공고 id' });
+    updateApiSchema(doc, schema, { description: '저장한 공고' });
+    updateApiErrorCode(doc, error, { message: '가득 참', handling: '안내' });
+    updateApiResponse(doc, response, { example: '{}' });
+    expect(hashInput(doc, save)).toBe(before);
+  });
+
   it('지운 항목은 이름을 가진 채 deleted로 남는다', () => {
     const { doc, save } = setup();
     deleteFixedItem(doc, save);
-    expect(projectFixedDoc(spec(doc), 'api_spec')[0]).toMatchObject({
+    expect(projected(spec(doc), 'api_spec')[0]).toMatchObject({
       itemKey: save,
       label: 'POST /saves',
       deleted: true,

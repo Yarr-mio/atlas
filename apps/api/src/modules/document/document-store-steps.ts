@@ -1,4 +1,5 @@
-import type { DocumentContent } from '@polaris/schema';
+import type { AnchorProjection } from '@polaris/doc-model';
+import type { DocumentContent, FixedDocItemKind } from '@polaris/schema';
 import type { TenantClient } from '@/infra/prisma/index.ts';
 import type { StoreTarget } from '@/modules/document/collab-context.ts';
 
@@ -13,6 +14,8 @@ export interface StoreInput {
   target: StoreTarget;
   /** Zod 검증을 통과한 JSON */
   content: DocumentContent;
+  /** 공통 고정 문서의 anchor. 큰 명세의 계산이 트랜잭션 시간을 쓰지 않게 먼저 구한다. 다른 문서는 빈 목록 */
+  fixedAnchors: readonly AnchorProjection<FixedDocItemKind>[];
   /** 방금 document_content에 쓴 Y.Doc 상태 */
   state: Uint8Array<ArrayBuffer>;
   /** 직전 저장 뒤 업데이트를 보낸 사용자 ID(L2) */

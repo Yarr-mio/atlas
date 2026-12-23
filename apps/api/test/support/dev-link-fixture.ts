@@ -8,6 +8,7 @@ import {
 } from '@polaris/doc-model';
 import type {
   DevLinkList,
+  FixedDevDocKind,
   PlanningKind,
   PlanningLinkList,
 } from '@polaris/schema';
@@ -43,17 +44,43 @@ export async function planningDraft(
     documentId,
     documentType: type,
   };
+  return draftOf(f, target);
+}
+
+function draftOf(f: QaCaseFixture, target: StoreTarget): PlanningDraft {
   const doc = new Y.Doc();
   ensureSchemaVersion(doc);
   return {
     target,
-    documentId,
+    documentId: target.documentId,
     doc,
     async save() {
       const store = f.auth.app.get(DocumentStoreService);
       await expect(store.store(target, doc)).resolves.toEqual({ ok: true });
     },
   };
+}
+
+/** 프로젝트의 API 명세 · ERD 한 장. 저장은 planningDraft와 같다 */
+export async function fixedDraft(
+  f: QaCaseFixture,
+  key: string,
+  kind: FixedDevDocKind,
+): Promise<PlanningDraft & { devDocId: string }> {
+  const document = await f.testDb.db
+    .tenant(f.workspaceId)
+    .document.findFirstOrThrow({
+      where: { variant: 'structured', devDoc: { kind, project: { key } } },
+      select: { id: true, projectId: true, type: true, devDocId: true },
+    });
+  const draft = draftOf(f, {
+    workspaceId: f.workspaceId,
+    projectId: document.projectId,
+    documentId: document.id,
+    documentType: document.type,
+    fixedKind: kind,
+  });
+  return { ...draft, devDocId: document.devDocId! };
 }
 
 /** FR 행 하나. 항목 키 */

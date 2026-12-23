@@ -1,8 +1,8 @@
 import type { LinkView } from '@polaris/doc-model';
-import type { LinkTargetRef } from '@polaris/schema';
 import { Plus } from 'lucide-react';
 import { AddLinkForm } from '@/editors/links/components/AddLinkForm';
 import type { LinkProject } from '@/editors/links/hooks/link-scope';
+import type { PickedTarget } from '@/editors/links/hooks/use-link-writes';
 import type { KindChoice } from '@/editors/links/lib/link-labels';
 import { Button, cx } from '@/ui';
 
@@ -19,7 +19,7 @@ export interface LinkPickerProps {
   addTitle: string;
   choices: readonly KindChoice[];
   hidden: ReadonlySet<string>;
-  onPick: (target: LinkTargetRef) => void;
+  onPick: (target: PickedTarget) => void;
   className?: string;
 }
 

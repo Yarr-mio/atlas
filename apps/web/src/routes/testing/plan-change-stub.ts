@@ -101,6 +101,7 @@ export function planChange(
           code: 'FR-01',
           label: '공고 저장',
           kind: 'requirement',
+          contracts: [],
         },
       ],
       response: {

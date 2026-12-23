@@ -1,4 +1,4 @@
-import { LinkReviewList } from '@polaris/schema';
+import { type LinkReviewAcknowledge, LinkReviewList } from '@polaris/schema';
 import { apiRequest, NoContent } from '@/shared/api-client';
 
 function reviewsPath(ws: string, projectKey: string): string {
@@ -12,9 +12,9 @@ export const linkReviewApi = {
       `${reviewsPath(ws, projectKey)}?documentId=${encodeURIComponent(documentId)}`,
       LinkReviewList,
     ),
-  acknowledge: (ws: string, projectKey: string, linkIds: readonly string[]) =>
+  acknowledge: (ws: string, projectKey: string, input: LinkReviewAcknowledge) =>
     apiRequest(`${reviewsPath(ws, projectKey)}/acknowledge`, NoContent, {
       method: 'POST',
-      body: JSON.stringify({ linkIds }),
+      body: JSON.stringify(input),
     }),
 };

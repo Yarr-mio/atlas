@@ -1,3 +1,4 @@
+import type { ChangeNoticeItem } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
 import {
   noticeItemNames,
@@ -14,13 +15,15 @@ const FR = {
   code: 'FR-01',
   label: '공고 저장',
   kind: 'requirement',
-} as const;
+  contracts: [],
+} satisfies ChangeNoticeItem;
 const SCREEN = {
   itemKey: '0193f6b0-0000-7000-8000-0000000000f2',
   code: null,
   label: '저장 목록',
   kind: 'screen',
-} as const;
+  contracts: [],
+} satisfies ChangeNoticeItem;
 
 describe('확인 n/m 문구', () => {
   it('복원 알림은 앞에 "복원 ·"을 붙인다', () => {

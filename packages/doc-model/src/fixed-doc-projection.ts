@@ -10,7 +10,7 @@ import { apiSpecAnchors } from './api-spec-anchors.ts';
 import { architectureAnchors } from './architecture-anchors.ts';
 import { environmentAnchors } from './environment-anchors.ts';
 import { erdAnchors } from './erd-anchors.ts';
-import type { FixedAnchor } from './fixed-doc-anchor.ts';
+import type { ContractDigest, FixedAnchor } from './fixed-doc-anchor.ts';
 import { type FixedDocItems, fixedDocItems, live } from './fixed-doc-items.ts';
 import { type AnchorProjection, canonicalJson } from './projection.ts';
 
@@ -23,10 +23,11 @@ const ANCHORS: Readonly<
   environment: environmentAnchors,
 };
 
-/** 저장할 문서 JSON → anchor(CM-4). 이름(위키링크 이름)은 label에 담고 code는 쓰지 않는다 */
+/** 저장할 문서 JSON → anchor(CM-4). 이름(위키링크 이름)은 label에 담고 code는 쓰지 않는다. digest는 content_hash 함수 */
 export function projectFixedDoc(
   content: DocumentContent,
   kind: FixedDevDocKind,
+  digest: ContractDigest,
 ): AnchorProjection<FixedDocItemKind>[] {
   return ANCHORS[kind](content.items).map((anchor) => ({
     itemKey: anchor.itemKey,
@@ -34,7 +35,7 @@ export function projectFixedDoc(
     label: anchor.name,
     code: null,
     deleted: anchor.deleted,
-    content: canonicalJson(anchor.contract),
+    content: canonicalJson(anchor.contract(digest)),
     reviewMark: null,
   }));
 }

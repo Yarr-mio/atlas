@@ -8,6 +8,7 @@ import {
 import { ReviewNotices } from '@/editors/links/components/ReviewNotices';
 import { DevItemRows } from '@/editors/links/dev/components/DevItemRows';
 import { useDevLinks } from '@/editors/links/dev/hooks/dev-links-context';
+import { contractKey } from '@/editors/links/dev/lib/contract-rows';
 import { devDocKey } from '@/editors/links/dev/lib/dev-doc-rows';
 import { type LinkScope, useLinkScope } from '@/editors/links/hooks/link-scope';
 import { useIncomingLinks } from '@/editors/links/hooks/use-incoming-links';
@@ -61,6 +62,7 @@ function useLinkedItems(
           targetKey(link.targetDocument, link.targetItem),
         ),
         ...(devItem?.docs ?? []).map(devDocKey),
+        ...(devItem?.contracts ?? []).map(contractKey),
       ]),
     [rows, devItem, scope.documentId, source],
   );
@@ -82,7 +84,10 @@ function ScopedItemLinks({
       <ReviewNotices scope={scope} source={source} />
       <LinkList
         rows={rows}
-        otherLinks={(devItem?.docs.length ?? 0) > 0}
+        otherLinks={
+          devItem !== undefined &&
+          devItem.docs.length + devItem.contracts.length > 0
+        }
         incoming={incoming}
         onUnlink={writes.unlink}
         onRetarget={
