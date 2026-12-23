@@ -116,6 +116,29 @@ describe('개발 담당 저장이 밀릴 때 (CD-3)', () => {
     await expect.poll(saved).toEqual({ [FR_1]: MEMBER.name });
   });
 
+  it('저장이 밀린 동안 목록을 다시 읽어도 고른 담당이 옛 값으로 돌아가지 않는다', async () => {
+    const release = holdAssigns();
+    const { screen, router } = await openPrd();
+    const panel = requirementPanel(screen);
+    await assignTo(panel, LABEL, MEMBER.name);
+    await choose(screen.locator, 'FR-02');
+    await assignTo(panel, LABEL, OWNER.name);
+    devHub.assignees.set(FR_3, { id: MEMBER.userId, name: MEMBER.name });
+    await router.options.context.queryClient.invalidateQueries();
+    const ownerIn = (code: RegExp, name: string) =>
+      screen.getByRole('row', { name: code }).getByText(name);
+    await expect.element(ownerIn(/FR-03/, MEMBER.name)).toBeVisible();
+    await expect.element(panel.getByText(OWNER.name)).toBeVisible();
+    await expect.element(ownerIn(/FR-01/, MEMBER.name)).toBeVisible();
+    release();
+    await expect.poll(saved).toEqual({
+      [FR_1]: MEMBER.name,
+      [FR_2]: OWNER.name,
+      [FR_3]: MEMBER.name,
+    });
+    await expect.element(panel.getByText(OWNER.name)).toBeVisible();
+  });
+
   it('앞 요구사항의 저장이 거절되면 뒤 저장이 되어도 이유가 보인다', async () => {
     const release = holdAssigns([REJECTED]);
     const { screen } = await openPrd();

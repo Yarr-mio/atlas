@@ -6,9 +6,11 @@ import { wsKeys } from '@/shared/query/keys';
 export interface InboxListState {
   items: InboxItem[];
   loading: boolean;
+  /** 보여 줄 목록이 없다. 받은 목록이 있으면 다시 읽기에 실패해도 그대로 보인다 */
   failed: boolean;
   hasMore: boolean;
   loadingMore: boolean;
+  loadMoreFailed: boolean;
   loadMore: () => void;
 }
 
@@ -23,9 +25,10 @@ export function useInboxList(ws: string, tab: InboxTab): InboxListState {
   return {
     items: query.data?.pages.flatMap((page) => page.items) ?? [],
     loading: query.isPending,
-    failed: query.isError,
+    failed: query.isLoadingError,
     hasMore: query.hasNextPage,
     loadingMore: query.isFetchingNextPage,
+    loadMoreFailed: query.isFetchNextPageError,
     loadMore: () => void query.fetchNextPage(),
   };
 }

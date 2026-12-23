@@ -36,13 +36,19 @@ export function nextMenuIndex(
 
 interface NavigationEvent {
   readonly key: string;
+  readonly target: EventTarget;
   readonly currentTarget: Element;
   preventDefault(): void;
 }
 
+/** 찾기 칸의 Home · End는 글자 커서를 옮기는 키다 */
+const movesCaret = ({ key, target }: NavigationEvent) =>
+  target instanceof HTMLInputElement &&
+  (key === MENU_KEY.home || key === MENU_KEY.end);
+
 /** 메뉴 이동 키면 기본 동작을 막고, 키를 받은 칸 안 selector 항목 사이로 포커스를 옮긴다 */
 export function moveMenuFocus(event: NavigationEvent, selector: string): void {
-  if (!isMenuNavigationKey(event.key)) {
+  if (!isMenuNavigationKey(event.key) || movesCaret(event)) {
     return;
   }
   event.preventDefault();

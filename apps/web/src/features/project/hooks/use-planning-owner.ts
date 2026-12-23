@@ -1,5 +1,6 @@
 import type { PlanningDocument, PlanningOwner } from '@polaris/schema';
 import {
+  type MutationState,
   type QueryClient,
   useMutation,
   useMutationState,
@@ -20,7 +21,7 @@ export interface PlanningOwnerState {
   /** 담당이 팀에서 빠졌으면 null, 목록을 받기 전이면 undefined */
   readonly owner: PlanningOwner | null | undefined;
   readonly change: (owner: PlanningOwner) => void;
-  /** 이 프로젝트에서 가장 최근에 거절된 저장의 원인. 다시 바꾸거나 닫으면 null */
+  /** 이 프로젝트에서 가장 최근에 거절된 저장의 원인. 같은 문서를 다시 바꾸거나 닫으면 null */
   readonly failure: Error | null;
   readonly dismiss: () => void;
 }
@@ -36,6 +37,20 @@ function forgetFailures(
   for (const mutation of cache.findAll(failedChanges(mutationKey))) {
     cache.remove(mutation);
   }
+}
+
+/** 문서마다 마지막 저장만 보고, 그 가운데 가장 최근에 거절된 것의 원인. 뒤에 다시 고른 저장이 있으면 앞선 실패는 지나간 일이다 */
+function latestFailure(
+  changes: readonly MutationState<unknown, Error, OwnerChange>[],
+): Error | null {
+  const last = new Map(
+    changes.map(({ variables, error }) => [variables?.documentId, error]),
+  );
+  const failed = changes.findLast(
+    ({ variables, error }) =>
+      error !== null && last.get(variables?.documentId) === error,
+  );
+  return failed?.error ?? null;
 }
 
 /**
@@ -72,14 +87,13 @@ export function usePlanningOwner(
       }
     },
   });
-  const failures = useMutationState({
-    filters: failedChanges(queryKey),
-    select: ({ state }) => state.error,
+  const changes = useMutationState<MutationState<unknown, Error, OwnerChange>>({
+    filters: { mutationKey: queryKey, exact: true },
   });
   return {
     owner: data?.find(({ id }) => id === documentId)?.owner,
     change: (owner) => mutate({ documentId, owner }),
-    failure: failures.at(-1) ?? null,
+    failure: latestFailure(changes),
     dismiss: () => forgetFailures(client, queryKey),
   };
 }
