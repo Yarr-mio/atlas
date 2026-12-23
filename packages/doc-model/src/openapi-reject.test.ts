@@ -2,6 +2,13 @@ import { DEFAULT_CONTENT_TYPE } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
 import { readOpenApi } from './openapi-read.ts';
 import { read } from './openapi-test-fixture.ts';
+/** 2MB 아래의 파일로 되풀이한 것. 막기 전에는 하나에 CPU 40초를 넘거나 메모리가 바닥났다 */
+const USES = 8000;
+const BIG = 20_000;
+const LONG = 500_000;
+/** 다른 테스트와 함께 돌아도 넘지 않게 여유를 둔 CPU 시간(5초) */
+const CPU_LIMIT_US = 5_000_000;
+
 describe('받지 않는 OpenAPI 파일', () => {
   const file = (rest: object) => ({ openapi: '3.1.0', ...rest });
   const get = (schema: unknown) => ({
@@ -137,6 +144,77 @@ describe('받지 않는 OpenAPI 파일', () => {
       ),
     };
     expect(problemOf(shared)).toEqual(['too_large', '']);
+  });
+
+  const REFS = '#/components/schemas/';
+  const many = (count: number, entry: (n: number) => [string, unknown]) =>
+    Object.fromEntries(Array.from({ length: count }, (_, n) => entry(n)));
+  const paths = (value: unknown) =>
+    many(USES, (n) => [`/p${n}`, value] as [string, unknown]);
+  const response = (value: object) => ({
+    paths: paths({
+      get: { responses: { 200: { $ref: '#/components/responses/R' } } },
+    }),
+    components: { responses: { R: value } },
+  });
+
+  it.each([
+    [
+      '큰 스키마를 allOf로 되풀이',
+      {
+        components: {
+          schemas: {
+            B: { type: 'object', properties: many(BIG, (n) => [`p${n}`, {}]) },
+            ...many(USES, (n) => [`C${n}`, { allOf: [{ $ref: REFS + 'B' }] }]),
+          },
+        },
+      },
+    ],
+    [
+      '콘텐츠 타입이 많은 응답을 되풀이',
+      response({ content: many(BIG, (n) => [`a/${n}`, {}]) }),
+    ],
+    [
+      '큰 예시를 되풀이',
+      response({
+        content: { [DEFAULT_CONTENT_TYPE]: { example: Array(BIG).fill(1) } },
+      }),
+    ],
+    [
+      '태그가 많은 경로를 되풀이',
+      {
+        x: { get: { tags: Array(BIG).fill('t') } },
+        paths: paths({ $ref: '#/x' }),
+      },
+    ],
+    [
+      '아주 긴 이름을 되풀이',
+      {
+        components: {
+          parameters: { P: { in: 'query', name: 'n '.repeat(LONG) } },
+        },
+        paths: paths({
+          get: { parameters: [{ $ref: '#/components/parameters/P' }] },
+        }),
+      },
+    ],
+    [
+      '파일 전체의 인증이 아주 많음',
+      { security: Array(BIG).fill({ a: [] }), paths: paths({ get: {} }) },
+    ],
+  ])('%s: 오래 멈추지 않고 거부한다', (_name, root) => {
+    const start = process.cpuUsage();
+    expect(problemOf(file(root))).toEqual(['too_large', '']);
+    const { user, system } = process.cpuUsage(start);
+    expect(user + system).toBeLessThan(CPU_LIMIT_US);
+  });
+
+  it.each([
+    ['글', { paths: { '/a': { get: { description: '앞\0뒤' } } } }, '앞␀뒤'],
+    ['경로', { paths: { '/a\0': { get: {} } } }, '/a␀'],
+    ['예시', get({ example: { note: '\0' } }), '␀'],
+  ])('NUL 글자(%s): 저장되지 않으므로 거부한다', (_name, root, place) => {
+    expect(problemOf(file(root))).toEqual(['nul_text', place]);
   });
 
   it('예시 안의 $ref 글자는 참조로 보지 않는다', () => {

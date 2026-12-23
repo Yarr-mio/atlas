@@ -35,6 +35,8 @@ const PROBLEM_TEXT: Readonly<
   missing_ref: (place) => `$ref가 가리키는 것이 파일에 없습니다: ${place}`,
   ref_loop: (place) => `$ref가 서로만 가리켜 끝나지 않습니다: ${place}`,
   too_large: () => TOO_LARGE,
+  nul_text: (place) =>
+    `저장할 수 없는 글자(NUL)가 있습니다: ${place}. 지우고 다시 골라 주세요.`,
   too_deep: () => '너무 깊이 겹쳐 있어 가져올 수 없습니다.',
   schema_name: (place) =>
     `공용 스키마 이름으로 쓸 수 없거나 서로 겹칩니다: ${place}. 영문으로 바꿔 주세요.`,

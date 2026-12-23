@@ -118,6 +118,7 @@ export class OpenApiTypeReader {
       this.context.note(OpenApiNoteKind.Nested, place);
       return plain(REF_TYPE);
     }
+    this.context.charge(target);
     this.opening.add(ref);
     try {
       return this.read(target, place);

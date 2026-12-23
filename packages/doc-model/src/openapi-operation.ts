@@ -76,6 +76,8 @@ function readAuth(
 ): ApiAuth | undefined {
   const { root } = context;
   const security = own(operation, 'security') ?? own(root, 'security');
+  // 파일 전체의 인증은 엔드포인트마다 다시 읽는다
+  context.charge(security);
   if (security === undefined) {
     const schemes = own(own(root, 'components'), 'securitySchemes');
     return schemes === undefined ? undefined : ApiAuth.enum.none;

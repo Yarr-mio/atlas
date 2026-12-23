@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  type OpenApiTextError,
   parseOpenApiText,
   yamlText,
 } from '@/editors/api-spec/openapi/lib/openapi-text';
+
+/** 2MB 아래의 파일. 막기 전에는 CPU 7초에서 1분 넘게 걸렸다 */
+const BIG_LINES = 100_000;
+const BIG_TEXT = 1_000_000;
+/** 다른 테스트와 함께 돌아도 넘지 않게 여유를 둔 CPU 시간(6초) */
+const CPU_LIMIT_US = 6_000_000;
+
+const lines = (line: (n: number) => string) =>
+  Array.from({ length: BIG_LINES }, (_, n) => line(n)).join('\n');
 
 const read = (text: string, name = 'a.yaml') => parseOpenApiText(text, name);
 
@@ -20,6 +30,33 @@ describe('OpenAPI 파일의 글 읽기', () => {
       b: { x: 1 },
       c: { x: 1, y: 2 },
     });
+  });
+
+  it('`!!omap` 같은 태그는 풀지 않고 없는 것처럼 읽는다', async () => {
+    expect(await read('a: !!omap\n  - x: 1\nb: !!binary aGk=')).toEqual({
+      a: [{ x: 1 }],
+      b: 'aGk=',
+    });
+  });
+
+  it.each([
+    ['!!omap 항목이 많음', `a: !!omap\n${lines((n) => ` - k${n}: 1`)}`, null],
+    ['틀린 글자가 많음', `a: ${'} '.repeat(BIG_TEXT)}`, 'unreadable'],
+    ['빈 칸 오류가 많음', `a: [${','.repeat(BIG_TEXT)}`, 'unreadable'],
+    [
+      '큰 맵을 거듭 합침',
+      `b: &b\n${lines((n) => ` k${n}: 1`)}\n${Array.from({ length: 99 }, (_, n) => `c${n}: { <<: *b }`).join('\n')}`,
+      'too_large',
+    ],
+  ])('%s: 오래 멈추지 않는다', async (_name, text, problem) => {
+    const start = process.cpuUsage();
+    const result = await read(text).then(
+      () => null,
+      (cause: unknown) => (cause as OpenApiTextError).problem,
+    );
+    const { user, system } = process.cpuUsage(start);
+    expect(result).toBe(problem);
+    expect(user + system).toBeLessThan(CPU_LIMIT_US);
   });
 
   it('내보낸 YAML을 그대로 다시 읽는다. 날짜 · 숫자 · 예약어처럼 보이는 글도 글로 남는다', async () => {

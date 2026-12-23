@@ -76,6 +76,8 @@ export class OpenApiComponents {
   private readonly context: OpenApiContext;
   /** 원래 이름 → 공용 스키마. 타입만 있는 컴포넌트는 null */
   private readonly shared: ReadonlyMap<string, SharedSchema | null>;
+  /** `$ref` → 공용 스키마 이름 */
+  private readonly names = new Map<string, string | undefined>();
 
   constructor(context: OpenApiContext) {
     this.context = context;
@@ -94,9 +96,17 @@ export class OpenApiComponents {
 
   /** `$ref`가 바로 가리키는 공용 스키마 이름 */
   sharedNameAt(ref: string | undefined): string | undefined {
-    const [name, ...rest] = ref?.startsWith(COMPONENT_SCHEMA)
-      ? pointerTokens(ref).slice(COMPONENT_DEPTH)
-      : [];
+    if (!ref?.startsWith(COMPONENT_SCHEMA)) {
+      return undefined;
+    }
+    if (!this.names.has(ref)) {
+      this.names.set(ref, this.findName(ref));
+    }
+    return this.names.get(ref);
+  }
+
+  private findName(ref: string): string | undefined {
+    const [name, ...rest] = pointerTokens(ref).slice(COMPONENT_DEPTH);
     return name === undefined || rest.length > 0
       ? undefined
       : this.shared.get(name)?.name;
