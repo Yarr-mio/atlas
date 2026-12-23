@@ -16,6 +16,12 @@ import { sampleSpec } from '@/editors/api-spec/testing/sample-spec';
 import { idOf } from '@/shared/testing/created-id';
 import { UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
+import {
+  FILE_EXPORT_TEST_MS,
+  FILE_EXPORT_WAIT_MS,
+} from '@/shared/testing/wait-timeout';
+
+vi.setConfig({ testTimeout: FILE_EXPORT_TEST_MS });
 
 const VIEWPORT = { width: 1000, height: 900 };
 const EXISTING = 10;
@@ -140,7 +146,9 @@ describe('OpenAPI 가져오기(CM-9)', () => {
         .getByRole('menuitem', { name: `OpenAPI 3.1 ${format}` })
         .click();
     }
-    await expect.poll(() => files.length).toBe(2);
+    await expect
+      .poll(() => files.length, { timeout: FILE_EXPORT_WAIT_MS })
+      .toBe(2);
     const [json, yaml] = await Promise.all(files.map((file) => file.text()));
     expect(JSON.parse(json!)).toEqual(
       JSON.parse(JSON.stringify(writeOpenApi(selectApiSpec(doc), 'API 명세'))),

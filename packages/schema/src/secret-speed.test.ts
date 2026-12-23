@@ -7,6 +7,8 @@ const LONG_TEXT = 600_000;
 /** 기계의 빠르기와 상관없이 가리려고, 지금 코드에서 가장 오래 걸리는 글과 견준다. 느린 옛 코드는 400배를 넘었다 */
 const MAX_RATIO = 4;
 const BASE_RUNS = 5;
+/** 모든 글이 똑같이 느려지면 배수로는 보이지 않는다. 느린 CI에서도 넉넉한 CPU 시간 */
+const BASE_LIMIT_MS = 5_000;
 /** 글이 4배 길어질 때 늘어도 되는 배수. 길이에 비례하면 4배, 제곱이면 16배다 */
 const GROWTH = 4;
 const MAX_GROWTH = 8;
@@ -143,6 +145,7 @@ describe('비밀 값 판정의 속도', { timeout: WAIT_MS }, () => {
   }, WAIT_MS);
 
   it('견주는 글도 길이에 비례해 걸린다', () => {
+    expect(base).toBeLessThan(BASE_LIMIT_MS);
     expect(base / baseTime(LONG_TEXT / GROWTH)).toBeLessThan(MAX_GROWTH);
   });
 
