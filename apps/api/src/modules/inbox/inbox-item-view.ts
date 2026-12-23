@@ -15,6 +15,7 @@ const DOCUMENT_SELECT = {
     id: true,
     type: true,
     devDocId: true,
+    deletedAt: true,
     project: { select: { key: true } },
   },
 } as const;
@@ -67,6 +68,7 @@ interface DocumentRow {
   id: string;
   type: string;
   devDocId: string | null;
+  deletedAt: Date | null;
   project: { key: string };
 }
 
@@ -134,13 +136,14 @@ function documentOf(document: DocumentRow) {
   };
 }
 
-/** 멘션은 기획 문서와 개발 문서 본문(W11-07)의 대화. 개발 문서면 주소의 개발 문서 id */
+/** 멘션은 기획 문서와 개발 문서 본문(W11-07)의 대화. 개발 문서면 주소의 개발 문서 id. 휴지통 문서는 deleted */
 function commentDocumentOf(document: DocumentRow) {
   return {
     projectKey: document.project.key,
     documentId: document.id,
     documentKind: StoredDocumentType.parse(document.type),
     devDocId: document.devDocId,
+    deleted: document.deletedAt !== null,
   };
 }
 

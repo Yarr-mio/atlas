@@ -106,3 +106,40 @@ describe('이름 바꾸기 · 휴지통의 빈틈 (W13-fix7)', () => {
     ]);
   });
 });
+
+describe('이름 바꾸기 실패의 흔적 (W12-fix4)', () => {
+  useViewport({ width: 1440, height: 900 });
+  const NOTICE = '링크 일부를 고치지 못했습니다';
+  const notice = (screen: Awaited<ReturnType<typeof openDoc>>['screen']) =>
+    screen.getByRole('status').filter({ hasText: NOTICE });
+
+  it('못 고친 링크가 있으면 머리에 안내가 보이고, 다시 시도해 다 고치면 사라진다', async () => {
+    fake.docs = oneDoc(1);
+    fake.linksPending = true;
+    fake.linkResults = [false, true];
+    const calls = stubAll();
+    const { screen } = await openDoc();
+    const retry = notice(screen).getByRole('button', { name: '다시 시도' });
+    const renames = () =>
+      calls.filter(({ method }) => method === HttpMethod.Patch);
+
+    await retry.click();
+    await expect.poll(() => renames().length).toBe(1);
+    await expect.element(retry).toBeEnabled();
+
+    await retry.click();
+    await expect.element(notice(screen)).not.toBeInTheDocument();
+    const title = fake.docs.branches[0]?.docs[0]?.title;
+    expect(renames().map(({ body }) => body)).toEqual([{ title }, { title }]);
+  });
+
+  it('남은 옛 이름이 없으면 안내가 없다', async () => {
+    fake.docs = oneDoc(1);
+    stubAll();
+    const { screen } = await openDoc();
+    await expect
+      .element(screen.getByRole('button', { name: MENU }))
+      .toBeVisible();
+    expect(notice(screen).query()).toBeNull();
+  });
+});

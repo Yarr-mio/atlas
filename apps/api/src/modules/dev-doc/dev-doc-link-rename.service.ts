@@ -15,7 +15,8 @@ export interface LinkRename {
 
 /**
  * 문서 이름이 바뀌면 그 문서를 링크한 본문(사람용 · AI용 모두)의 `[[옛 파일명…]]`을 새 파일명으로 고친다(D-5).
- * 열린 문서는 협업 서버로 고쳐 편집 중인 사람에게 바로 보이고, 고친 본문은 저장되며 링크 투영도 다시 쓰인다
+ * 열린 문서는 협업 서버로 고쳐 편집 중인 사람에게 바로 보이고, 고친 본문은 저장되며 링크 투영도 다시 쓰인다.
+ * 휴지통에 있는 본문도 고쳐, 되살렸을 때 링크가 끊기지 않게 한다
  */
 @Injectable()
 export class DevDocLinkRenameService {
@@ -42,7 +43,7 @@ export class DevDocLinkRenameService {
       return 0;
     }
     const sources = await this.db.tenant(workspaceId).devDocLink.findMany({
-      where: { targetName: from, source: { projectId, deletedAt: null } },
+      where: { targetName: from, source: { projectId } },
       select: { sourceDocumentId: true },
       distinct: ['sourceDocumentId'],
     });

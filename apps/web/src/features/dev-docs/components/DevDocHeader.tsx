@@ -1,7 +1,7 @@
 import { type DevDocHead, isFixedDevDocKind } from '@polaris/schema';
 import { FileText } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { DevDocMenu } from '@/features/dev-docs/manage';
+import { DevDocMenu, LinksPendingNotice } from '@/features/dev-docs/manage';
 import type { DevDocTarget } from '@/features/dev-docs/manage/hooks/use-rename-dev-doc';
 import { DevDocStatusChip } from '@/features/dev-docs/properties';
 import { cx } from '@/ui';
@@ -14,7 +14,7 @@ export interface DevDocHeaderProps {
 }
 
 /**
- * 문서 머리(D01 · D1): 문서 아이콘 · 파일명 · 상태 칩 · `⋯` 메뉴, 그 아래 사람용 · AI용 밑줄 탭.
+ * 문서 머리(D01 · D1): 문서 아이콘 · 파일명 · 상태 칩 · `⋯` 메뉴, 못 고친 링크 안내, 그 아래 사람용 · AI용 밑줄 탭.
  * 경로는 상단 바(D2), 레포 · 브랜치는 속성 패널에 있다. 고정 문서는 메뉴가 없다(W11 결정 4)
  */
 export function DevDocHeader({ head, target, tabs }: DevDocHeaderProps) {
@@ -37,6 +37,9 @@ export function DevDocHeader({ head, target, tabs }: DevDocHeaderProps) {
           <DevDocMenu target={target} head={head} />
         )}
       </div>
+      {head.linksPending && (
+        <LinksPendingNotice target={target} title={head.title} />
+      )}
       {tabs}
     </header>
   );

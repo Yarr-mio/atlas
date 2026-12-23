@@ -22,7 +22,10 @@ import {
   uniqueDevDocFileName,
 } from '@/modules/dev-doc/dev-doc-file-name.ts';
 import { findDevDocHead } from '@/modules/dev-doc/dev-doc-head.ts';
-import { DevDocPendingLinks } from '@/modules/dev-doc/dev-doc-pending-links.ts';
+import {
+  DevDocPendingLinks,
+  type PendingLinkScope,
+} from '@/modules/dev-doc/dev-doc-pending-links.ts';
 import { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
 import { toIsoDate } from '@/modules/dev-doc/dev-doc-view.ts';
 
@@ -86,6 +89,7 @@ export class DevDocRenameService {
         title: true,
         date: true,
         createdAt: true,
+        pendingLinkNames: true,
       },
     });
     if (!row) {
@@ -97,7 +101,8 @@ export class DevDocRenameService {
     if (isReservedDevDocTitle(input.title)) {
       throw nameReserved();
     }
-    if (row.title !== input.title) {
+    const renames = row.title !== input.title;
+    if (renames) {
       const target: RenameTarget = {
         workspaceId: actor.workspaceId,
         id: row.id,
@@ -108,19 +113,33 @@ export class DevDocRenameService {
       await retryOnFileNameRace(() =>
         tenant.$transaction((tx) => this.apply(tx, target)),
       );
-      this.events.publish(
-        actor.workspaceId,
-        devDocChanged(project.id, row.id, SseOp.enum.updated),
-      );
     }
-    const linksRewritten = await this.pending.flush({
+    const linksRewritten = await this.fixLinks({
       workspaceId: actor.workspaceId,
       projectId: project.id,
       userId,
       devDocId: row.id,
+      notify: renames || row.pendingLinkNames.length > 0,
     });
     const head = await findDevDocHead(tenant, project.id, row.id);
     return { ...head, linksRewritten };
+  }
+
+  /** 남은 링크를 고친 뒤 알린다. 먼저 알리면 고치는 중인 문서가 "못 고친 링크가 있음"으로 읽힌 채 남는다 */
+  private async fixLinks({
+    notify,
+    ...scope
+  }: PendingLinkScope & { notify: boolean }): Promise<boolean> {
+    try {
+      return await this.pending.flush(scope);
+    } finally {
+      if (notify) {
+        this.events.publish(
+          scope.workspaceId,
+          devDocChanged(scope.projectId, scope.devDocId, SseOp.enum.updated),
+        );
+      }
+    }
   }
 
   /** 새 파일명으로 바꾸고 옛 파일명을 고칠 링크 이름으로 남긴다(링크를 다 고치면 DevDocPendingLinks가 비운다) */

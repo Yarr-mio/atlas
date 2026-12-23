@@ -1,9 +1,6 @@
 import type { DevDocProperties } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
-import {
-  addTag,
-  systemRows,
-} from '@/features/dev-docs/properties/lib/system-rows';
+import { systemRows } from '@/features/dev-docs/properties/lib/system-rows';
 
 const BASE: DevDocProperties = {
   devDocId: crypto.randomUUID(),
@@ -50,13 +47,5 @@ describe('시스템 속성 줄', () => {
       { label: '프로젝트', value: 'ATLAS' },
       { label: '종류', value: 'ERD' },
     ]);
-  });
-});
-
-describe('태그 더하기', () => {
-  it('앞뒤 공백을 빼고 빈 값 · 중복은 무시한다', () => {
-    expect(addTag(['api'], ' 저장 ')).toEqual(['api', '저장']);
-    expect(addTag(['api'], 'api')).toEqual(['api']);
-    expect(addTag(['api'], '  ')).toEqual(['api']);
   });
 });

@@ -1,15 +1,21 @@
-import { type DevDocHead, ErrorCode } from '@polaris/schema';
+import {
+  type DevDocHead,
+  ErrorCode,
+  type RenameDevDocResult,
+} from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
 import { denialOf } from './support/collab-client.ts';
 import {
   appendBody,
   backlinkIds,
+  bodyBecomes,
   newDoc,
   STORE_TIMEOUT_MS,
 } from './support/dev-doc-body.ts';
 import {
   callProject,
+  callRenameDevDoc,
   freshProject,
   problemOf,
   readTree,
@@ -113,6 +119,30 @@ describe('휴지통(W11 결정 4)', () => {
       await restore(key, item.id);
       expect(await treeDocIds(key)).toContain(target.id);
       expect(await searchText(key, '휴지통 대상')).toContain(target.id);
+      expect(await backlinkIds(f, key, target.id)).toEqual([source.id]);
+    },
+    STORE_TIMEOUT_MS * 2,
+  );
+
+  it(
+    '링크한 문서가 휴지통에 있는 동안 대상 이름이 바뀌어도, 되살리면 링크가 새 이름으로 이어진다',
+    async () => {
+      const key = await freshProject(f, 'W');
+      const target = await newDoc(f, key, '바뀔 대상');
+      const source = await newDoc(f, key, '휴지통에 갈 출발');
+      const body = source.documents.human!;
+      await appendBody(f, body, `\n[[${target.fileName}]]`);
+      const item = (await (await trash(key, source.id)).json()) as {
+        id: string;
+      };
+
+      const response = await callRenameDevDoc(f, key, target.id, '바뀐 대상');
+      const renamed = (await response.json()) as RenameDevDocResult;
+      expect(renamed.linksRewritten).toBe(true);
+      expect(await backlinkIds(f, key, target.id)).toEqual([]);
+
+      await restore(key, item.id);
+      expect(await bodyBecomes(f, body, `[[${renamed.fileName}]]`)).toBe(true);
       expect(await backlinkIds(f, key, target.id)).toEqual([source.id]);
     },
     STORE_TIMEOUT_MS * 2,

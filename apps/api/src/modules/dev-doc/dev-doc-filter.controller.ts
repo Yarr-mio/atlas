@@ -4,7 +4,7 @@ import {
   Get,
   Inject,
   Param,
-  Put,
+  Patch,
   UseGuards,
 } from '@nestjs/common';
 import type { DevDocFilter } from '@polaris/schema';
@@ -12,8 +12,8 @@ import { CurrentSession, SessionGuard } from '@/modules/auth/session.guard.ts';
 import type { ActiveSession } from '@/modules/auth/session.service.ts';
 import { DevDocFilterService } from '@/modules/dev-doc/dev-doc-filter.service.ts';
 import {
-  DevDocFilterDto,
   DevDocProjectParamDto,
+  UpdateDevDocFilterDto,
 } from '@/modules/dev-doc/dto.ts';
 
 /** D04 트리 필터 기억(내 설정) */
@@ -34,12 +34,12 @@ export class DevDocFilterController {
     return this.filters.get(session.userId, params);
   }
 
-  @Put()
-  put(
+  @Patch()
+  update(
     @CurrentSession() session: ActiveSession,
     @Param() params: DevDocProjectParamDto,
-    @Body() body: DevDocFilterDto,
+    @Body() body: UpdateDevDocFilterDto,
   ): Promise<DevDocFilter> {
-    return this.filters.put(session.userId, params, body);
+    return this.filters.update(session.userId, params, body);
   }
 }

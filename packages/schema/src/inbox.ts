@@ -77,6 +77,8 @@ export const InboxTarget = z.discriminatedUnion('type', [
     targetLabel: z.string().nullable(),
     /** 멘션한 댓글 글(멘션 표기는 `@이름`) */
     excerpt: z.string(),
+    /** 문서가 휴지통에 있으면 true(열면 볼 수 없음 안내) */
+    deleted: z.boolean(),
   }),
   z.object({
     type: z.literal(InboxTargetType.Issue),
