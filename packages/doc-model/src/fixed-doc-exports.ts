@@ -11,6 +11,14 @@ export {
   apiEndpointName,
   selectApiSpec,
 } from './api-spec-view.ts';
+export {
+  API_IMPORT_TYPES,
+  type ApiImportChange,
+  type ApiImportPlan,
+  type ApiImportType,
+  importApiSpec,
+  planApiImport,
+} from './api-spec-import.ts';
 export * from './architecture-commands.ts';
 export {
   type ArchitectureArrowView,
@@ -53,3 +61,11 @@ export {
   readFixedDocRender,
   renderFixedDoc,
 } from './fixed-doc-render.ts';
+export {
+  type OpenApiNote,
+  OpenApiNoteKind,
+  OpenApiProblem,
+} from './openapi-context.ts';
+export { type OpenApiRead, readOpenApi } from './openapi-read.ts';
+export { API_DATA_TYPES } from './openapi-types.ts';
+export { ERROR_BODY_SCHEMA, writeOpenApi } from './openapi-write.ts';

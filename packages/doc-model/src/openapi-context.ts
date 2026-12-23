@@ -1,0 +1,244 @@
+/** OpenAPI 문서(JSON · YAML을 읽은 값)를 다루는 공통 부분: 거부 · 안내 · 읽은 양 · `$ref` 풀기 */
+
+export type JsonObject = Readonly<Record<string, unknown>>;
+
+/** 파일을 받지 않는 이유 */
+export const OpenApiProblem = {
+  /** OpenAPI 문서가 아니다 */
+  NotOpenApi: 'not_openapi',
+  /** 3.1이 아니다. place에 파일의 버전 */
+  Version: 'version',
+  /** 밖을 가리키는 `$ref`. 따라가지 않고 거부한다 */
+  ExternalRef: 'external_ref',
+  /** 파일 안에 없는 `$ref` */
+  MissingRef: 'missing_ref',
+  /** 서로만 가리켜 끝나지 않는 `$ref` */
+  RefLoop: 'ref_loop',
+  TooLarge: 'too_large',
+  TooDeep: 'too_deep',
+  /** 공용 스키마 이름으로 바꿀 수 없거나, 바꾸면 겹친다 */
+  SchemaName: 'schema_name',
+} as const;
+export type OpenApiProblem =
+  (typeof OpenApiProblem)[keyof typeof OpenApiProblem];
+
+/** 파일에는 있지만 API 명세에 담지 못했거나 바꿔 담은 것 */
+export const OpenApiNoteKind = {
+  Endpoint: 'endpoint',
+  Param: 'param',
+  Response: 'response',
+  ResponseText: 'response_text',
+  Header: 'header',
+  Field: 'field',
+  MediaType: 'media_type',
+  Constraint: 'constraint',
+  Nested: 'nested',
+  Alias: 'alias',
+  Renamed: 'renamed',
+  Truncated: 'truncated',
+  Example: 'example',
+  Tag: 'tag',
+  Unsupported: 'unsupported',
+} as const;
+export type OpenApiNoteKind =
+  (typeof OpenApiNoteKind)[keyof typeof OpenApiNoteKind];
+
+export interface OpenApiNote {
+  readonly kind: OpenApiNoteKind;
+  readonly count: number;
+  /** 어디인지 앞의 몇 개 */
+  readonly places: readonly string[];
+}
+
+export class OpenApiRejected extends Error {
+  readonly problem: OpenApiProblem;
+  readonly place: string;
+
+  constructor(problem: OpenApiProblem, place = '') {
+    super(`${problem} ${place}`);
+    this.name = 'OpenApiRejected';
+    this.problem = problem;
+    this.place = place;
+  }
+}
+
+/** 파일 전체의 값 개수. YAML 별칭은 펼친 만큼 세므로 별칭 폭탄도 여기서 걸린다 */
+const MAX_NODES = 300_000;
+const MAX_DEPTH = 100;
+/** 읽기가 도는 횟수: 같은 정의를 여러 곳에서 펴는 파일을 막는다 */
+const MAX_STEPS = 300_000;
+/** 문서에 쓸 글자. 한 번에 보내는 변경이 협업 서버의 메시지 상한(16MiB)을 넘지 않게 한다 */
+const MAX_TEXT = 2_000_000;
+const MAX_ITEMS = 20_000;
+const MAX_REF_HOPS = 32;
+const NOTE_PLACES = 5;
+
+const REF = '$ref';
+const LOCAL_REF = '#/';
+/** 값이 그대로 자료라 안의 `$ref`가 참조가 아닌 자리 */
+const DATA_KEYS: ReadonlySet<string> = new Set([
+  'example',
+  'examples',
+  'default',
+  'const',
+  'enum',
+]);
+
+export function isObject(value: unknown): value is JsonObject {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export const listOf = (value: unknown): readonly unknown[] =>
+  Array.isArray(value) ? value : [];
+
+/** 그 객체가 직접 가진 값만 읽는다(`constructor` 같은 물려받은 이름을 값으로 보지 않는다) */
+export function own(value: unknown, key: string): unknown {
+  return isObject(value) && Object.hasOwn(value, key) ? value[key] : undefined;
+}
+
+export function textOf(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
+export const refOf = (value: unknown): string | undefined =>
+  textOf(own(value, REF));
+
+interface Visit {
+  readonly value: unknown;
+  readonly depth: number;
+  /** 예시 같은 자료 안 */
+  readonly data: boolean;
+}
+
+function childVisits({ value, depth, data }: Visit): Visit[] {
+  return typeof value === 'object' && value !== null
+    ? Object.entries(value).map(([key, child]: [string, unknown]) => ({
+        value: child,
+        depth: depth + 1,
+        data: data || DATA_KEYS.has(key),
+      }))
+    : [];
+}
+
+/**
+ * 읽기 전에 파일 전체를 한 번 훑는다: 값이 너무 많거나 깊으면(YAML 별칭이 자기를 가리키는 것 포함) 거부하고,
+ * 밖을 가리키는 `$ref`가 있으면 거부한다. 재귀 없이 돌아 깊은 파일에도 스택이 넘치지 않는다
+ */
+function inspect(root: unknown): void {
+  const stack: Visit[] = [{ value: root, depth: 0, data: false }];
+  let seen = 0;
+  for (let visit = stack.pop(); visit !== undefined; visit = stack.pop()) {
+    if (visit.depth > MAX_DEPTH) {
+      throw new OpenApiRejected(OpenApiProblem.TooDeep);
+    }
+    const ref = visit.data ? undefined : refOf(visit.value);
+    if (ref !== undefined && !ref.startsWith('#')) {
+      throw new OpenApiRejected(OpenApiProblem.ExternalRef, ref);
+    }
+    for (const child of childVisits(visit)) {
+      stack.push(child);
+    }
+    seen += 1;
+    if (seen + stack.length > MAX_NODES) {
+      throw new OpenApiRejected(OpenApiProblem.TooLarge);
+    }
+  }
+}
+
+/** `#/a/b~1c` → [`a`, `b/c`] */
+export function pointerTokens(ref: string): string[] {
+  try {
+    return ref
+      .slice(LOCAL_REF.length)
+      .split('/')
+      .map((token) =>
+        decodeURIComponent(token).replaceAll('~1', '/').replaceAll('~0', '~'),
+      );
+  } catch {
+    throw new OpenApiRejected(OpenApiProblem.MissingRef, ref);
+  }
+}
+
+/** 파일 하나를 읽는 동안의 상태 */
+export class OpenApiContext {
+  readonly root: JsonObject;
+  /** 우리가 내보낸 파일. 없는 칸은 "말하지 않음"이 아니라 "비어 있음"이다 */
+  readonly exact: boolean;
+  private readonly noted = new Map<OpenApiNoteKind, Set<string>>();
+  private steps = 0;
+  private text = 0;
+  private items = 0;
+
+  constructor(root: JsonObject, exact: boolean) {
+    inspect(root);
+    this.root = root;
+    this.exact = exact;
+  }
+
+  /** 파일이 말하지 않은 칸의 값 */
+  absent<T>(empty: T): T | undefined {
+    return this.exact ? empty : undefined;
+  }
+
+  note(kind: OpenApiNoteKind, place: string): void {
+    const places = this.noted.get(kind) ?? new Set();
+    places.add(place);
+    this.noted.set(kind, places);
+  }
+
+  notes(): OpenApiNote[] {
+    return [...this.noted].map(([kind, places]) => ({
+      kind,
+      count: places.size,
+      places: [...places].slice(0, NOTE_PLACES),
+    }));
+  }
+
+  /** 재귀로 도는 읽기마다 한 번 */
+  step(): void {
+    this.steps += 1;
+    if (this.steps > MAX_STEPS) {
+      throw new OpenApiRejected(OpenApiProblem.TooLarge);
+    }
+  }
+
+  /** 문서에 쓸 항목 하나 */
+  countItem(...texts: readonly (string | undefined)[]): void {
+    this.items += 1;
+    for (const text of texts) {
+      this.text += text?.length ?? 0;
+    }
+    if (this.items > MAX_ITEMS || this.text > MAX_TEXT) {
+      throw new OpenApiRejected(OpenApiProblem.TooLarge);
+    }
+  }
+
+  /** 파일 안 자리 `#/…`의 값. 밖을 가리키거나 없으면 거부한다. 어디에도 요청을 보내지 않는다 */
+  lookup(ref: string): unknown {
+    if (!ref.startsWith('#')) {
+      throw new OpenApiRejected(OpenApiProblem.ExternalRef, ref);
+    }
+    let value: unknown = this.root;
+    for (const token of ref.startsWith(LOCAL_REF) ? pointerTokens(ref) : ['']) {
+      const index = listOf(value)[Number(token)];
+      value = own(value, token) ?? index;
+      if (value === undefined) {
+        throw new OpenApiRejected(OpenApiProblem.MissingRef, ref);
+      }
+    }
+    return value;
+  }
+
+  /** `$ref`면 끝까지 따라간 값(매개변수 · 응답 · 요청 본문 · 예시) */
+  resolve(value: unknown): unknown {
+    let current = value;
+    for (let hop = 0; hop <= MAX_REF_HOPS; hop += 1) {
+      const ref = refOf(current);
+      if (ref === undefined) {
+        return current;
+      }
+      current = this.lookup(ref);
+    }
+    throw new OpenApiRejected(OpenApiProblem.RefLoop, refOf(value));
+  }
+}
