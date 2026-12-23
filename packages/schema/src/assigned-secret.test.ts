@@ -6,6 +6,8 @@ import { maskSecrets, SECRET_REMOVED_MARK as MARK } from './secret-text.ts';
 const SECRETS = {
   영숫자: ['wJalrXUtnFEMI', '7K7MDENGbPxRfi'].join(''),
   'base64 빗금': ['wJalrXUtnFEMI/', 'K7MDENG/bPxRfiCY', 'ab12=='].join(''),
+  /** `-` · `_`로 나눈 조각이 모두 20자보다 짧다 */
+  base64url: ['kP3vXz_9', 'QmT7aLw2', 'RbN-c5YhJd8', 'Ue_4sGf1ZoK'].join(''),
   '기호가 섞인 값': ['p4', 'wJalrXUtnFEMI7K7MDENG', 'x9'].join('!'),
 };
 const HASH = '9f86d081884c7d659a2feaa0c55ad0159f86d081';

@@ -1,5 +1,5 @@
 import type { TextRange } from './private-key.ts';
-import { randomWords } from './secret-value.ts';
+import { randomRanges } from './secret-value.ts';
 
 /** 쉼표로 붙은 다음 이름(`,PORT=` · `,commit:`). 난수를 이름으로 보지 않게 환경 변수 모양이 아니면 짧은 것만 */
 const NEXT_NAME = '(?:[A-Z][A-Z0-9_]{0,40}|[A-Za-z_][\\w.-]{0,18})[:=]';
@@ -40,19 +40,24 @@ function secretIn(
   piece: string,
   isSecret: (word: string) => boolean,
 ): TextRange[] {
-  const words = randomWords(piece).filter(({ index, length }) =>
+  const found = randomRanges(piece).filter(({ index, length }) =>
     isSecret(piece.slice(index, index + length)),
   );
-  const first = words[0];
-  const last = words.at(-1);
-  if (!first || !last) {
+  if (found.length === 0) {
     return [];
   }
+  const firstStart = found.reduce(
+    (least, { index }) => Math.min(least, index),
+    piece.length,
+  );
+  const lastEnd = found.reduce(
+    (most, { index, length }) => Math.max(most, index + length),
+    0,
+  );
   let start = 0;
-  while (start < first.index && OPENING.includes(piece.charAt(start))) {
+  while (start < firstStart && OPENING.includes(piece.charAt(start))) {
     start += 1;
   }
-  const lastEnd = last.index + last.length;
   let end = piece.length;
   // 정규식으로 끝을 다듬으면 쉼표가 이어지는 긴 글에서 자리마다 다시 훑는다
   while (end > lastEnd && CLOSING.includes(piece.charAt(end - 1))) {
