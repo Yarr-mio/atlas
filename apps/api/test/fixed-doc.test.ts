@@ -6,34 +6,31 @@ import {
   addErdColumn,
   addErdTable,
   deleteFixedItem,
-  type FixedDocEdit,
   markdownTextOf,
   setApiEndpointTag,
   setCanvasRect,
   updateApiEndpoint,
 } from '@polaris/doc-model';
 import {
-  type DevDocHead,
   type DevDocHistory,
   DocumentVariant,
   FIXED_DEV_DOC_NAME,
-  type FixedDevDocKind,
+  type LinkTargetList,
   type WikilinkNames,
 } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FixedDocReadService } from '@/modules/dev-doc/fixed-doc-read.service.ts';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
-import {
-  type CollabClient,
-  connect,
-  waitFor,
-} from './support/collab-client.ts';
+import { waitFor } from './support/collab-client.ts';
 import { appendBody, bodyBecomes, newDoc } from './support/dev-doc-body.ts';
+import { callProject, freshProject } from './support/dev-doc-fixture.ts';
 import {
-  callProject,
-  freshProject,
-  readTree,
-} from './support/dev-doc-fixture.ts';
+  idOf,
+  openFixedDoc,
+  readProject,
+} from './support/fixed-doc-fixture.ts';
+import { addIssueLink, createIssue } from './support/issue-fixture.ts';
+import { jsonRequest } from './support/json-request.ts';
 import {
   NOT_FOUND,
   OK,
@@ -66,35 +63,7 @@ afterAll(async () => {
 
 const tenant = () => testDb.db.tenant(f.workspaceId);
 
-function idOf(edit: FixedDocEdit): string {
-  if (!edit.ok) {
-    throw new Error(edit.reason);
-  }
-  return edit.id;
-}
-
-interface OpenDoc {
-  key: string;
-  devDocId: string;
-  documentId: string;
-  client: CollabClient;
-}
-
-async function read<T>(path: string): Promise<T> {
-  const response = await callProject(f, path, f.member.cookie);
-  expect(response.status).toBe(OK);
-  return (await response.json()) as T;
-}
-
-/** 프로젝트를 만들 때 생긴 빈 고정 문서의 구조화 본문을 연다 */
-async function openFixed(key: string, kind: FixedDevDocKind): Promise<OpenDoc> {
-  const { common } = await readTree(f, key);
-  const devDocId = common.find((doc) => doc.kind === kind)!.id;
-  const head = await read<DevDocHead>(`${key}/dev-docs/${devDocId}`);
-  const documentId = head.documents.structured!;
-  const client = await connect(auth.baseUrl, documentId, f.member.cookie);
-  return { key, devDocId, documentId, client };
-}
+const read = <T>(path: string) => readProject<T>(f, path);
 
 const anchorsOf = (documentId: string) =>
   tenant().anchor.findMany({ where: { documentId } });
@@ -117,7 +86,7 @@ describe('공통 고정 문서 저장(W11-2-01)', () => {
     'API 명세를 저장하면 anchor · AI용 Markdown · 이력이 함께 쓰이고, 이름이 바뀌어도 id가 그대로다',
     async () => {
       const key = await freshProject(f, 'A');
-      const doc = await openFixed(key, 'api_spec');
+      const doc = await openFixedDoc(f, key, 'api_spec');
       const { client, documentId } = doc;
       const save = idOf(
         addApiEndpoint(client.doc, { method: 'post', path: '/saves' }),
@@ -167,7 +136,11 @@ describe('공통 고정 문서 저장(W11-2-01)', () => {
     'ERD: 카드를 옮긴 저장은 content_hash와 이력을 바꾸지 않는다',
     async () => {
       const key = await freshProject(f, 'E');
-      const { client, documentId, devDocId } = await openFixed(key, 'erd');
+      const { client, documentId, devDocId } = await openFixedDoc(
+        f,
+        key,
+        'erd',
+      );
       const table = idOf(
         addErdTable(client.doc, { name: 'saved_posting' }, { x: 0, y: 0 }),
       );
@@ -198,7 +171,7 @@ describe('공통 고정 문서 저장(W11-2-01)', () => {
     '환경 · 배포: 항목과 설명 글이 한 문서에 저장되고, 비밀 변수의 값은 어디에도 없다',
     async () => {
       const key = await freshProject(f, 'V');
-      const { client, documentId } = await openFixed(key, 'environment');
+      const { client, documentId } = await openFixedDoc(f, key, 'environment');
       addEnvironment(client.doc, { name: 'staging' });
       const secret = idOf(
         addEnvVar(client.doc, { name: 'DATABASE_URL', secret: true }),
@@ -226,7 +199,7 @@ describe('고정 문서 항목 위키링크(AC-CM-04)', () => {
     '엔드포인트 이름을 바꾸면 다른 문서의 링크 본문도 바뀌고, 지우면 대상 이름에서 빠진다',
     async () => {
       const key = await freshProject(f, 'L');
-      const { client, documentId } = await openFixed(key, 'api_spec');
+      const { client, documentId } = await openFixedDoc(f, key, 'api_spec');
       const save = idOf(
         addApiEndpoint(client.doc, { method: 'post', path: '/saves' }),
       );
@@ -260,6 +233,39 @@ describe('고정 문서 항목 위키링크(AC-CM-04)', () => {
   );
 });
 
+describe('기획 화면에는 아직 나오지 않는다(W12-02 전)', () => {
+  it(
+    '고정 문서 항목은 연결 후보 · 검색에 없고, 이슈에 기획 항목으로 이을 수 없다',
+    async () => {
+      const key = await freshProject(f, 'N');
+      const { client, documentId } = await openFixedDoc(f, key, 'api_spec');
+      const itemKey = idOf(
+        addApiEndpoint(client.doc, { method: 'post', path: '/hidden-saves' }),
+      );
+      await labelBecomes(documentId, itemKey, 'POST /hidden-saves');
+
+      const { items } = await read<LinkTargetList>(`${key}/link-targets`);
+      expect(items).toEqual([]);
+      const found = await jsonRequest(
+        `${auth.baseUrl}/workspaces/${f.ws}/search?q=hidden-saves&project=${key}`,
+        f.member.cookie,
+      );
+      expect(found.status).toBe(OK);
+      expect(await found.text()).not.toContain(itemKey);
+
+      const issue = await createIssue(f, key, { title: '저장' });
+      const linked = await addIssueLink(
+        f,
+        { key, number: issue.number },
+        { kind: 'planning', anchor: { documentId, itemKey } },
+      );
+      expect(linked.status).toBe(NOT_FOUND);
+      client.close();
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
 describe('AI용 Markdown 읽기(CM-3)', () => {
   it(
     '필터에 맞는 절만 읽고, 저장 전이면 비었다고 하고, 다른 팀 사람은 404다',
@@ -271,7 +277,7 @@ describe('AI용 Markdown 읽기(CM-3)', () => {
         (await service.read(f.member.id, params, 'erd')).markdown,
       ).toContain('아직 내용이 없습니다');
 
-      const { client, documentId } = await openFixed(key, 'api_spec');
+      const { client, documentId } = await openFixedDoc(f, key, 'api_spec');
       const save = idOf(
         addApiEndpoint(client.doc, { method: 'post', path: '/saves' }),
       );
