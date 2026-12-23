@@ -1,5 +1,5 @@
 import { syntaxTree } from '@codemirror/language';
-import type { Range } from '@codemirror/state';
+import type { EditorState, Range } from '@codemirror/state';
 import {
   Decoration,
   type DecorationSet,
@@ -13,6 +13,8 @@ const LINK = 'Link';
 const URL_NODE = 'URL';
 const IMAGE = 'Image';
 const WEB_PROTOCOLS = new Set(['http:', 'https:']);
+
+type SyntaxNode = ReturnType<typeof syntaxTree>['topNode'];
 
 const hidden = Decoration.replace({});
 
@@ -28,6 +30,26 @@ function anchor(href: string): Decoration {
     class: WEB_LINK_CLASS,
     attributes: { href, target: '_blank', rel: 'noreferrer' },
   });
+}
+
+/**
+ * `[글](주소)`에서 글만 남기는 장식. 누를 수 없는 주소면 비어 있다.
+ * 플러그인은 줄바꿈을 숨길 수 없어 `](주소)`가 줄을 넘어도 비우고, 안의 주소를 맨 주소로 보인다
+ */
+function foldedLink(state: EditorState, link: SyntaxNode): Range<Decoration>[] {
+  const url = link.getChild(URL_NODE);
+  const [open, close] = link.getChildren('LinkMark');
+  const href = url && webHref(state.doc.sliceString(url.from, url.to));
+  if (!open || !close || !href || open.to >= close.from) {
+    return [];
+  }
+  return state.doc.lineAt(close.from).to < link.to
+    ? []
+    : [
+        hidden.range(open.from, open.to),
+        anchor(href).range(open.to, close.from),
+        hidden.range(close.from, link.to),
+      ];
 }
 
 function linkDecorations(view: EditorView): DecorationSet {
@@ -48,20 +70,12 @@ function linkDecorations(view: EditorView): DecorationSet {
           }
           return undefined;
         }
-        if (node.name !== LINK) {
-          return undefined;
+        if (node.name === LINK) {
+          const folded = foldedLink(state, node.node);
+          decorations.push(...folded);
+          return folded.length === 0;
         }
-        const url = node.node.getChild(URL_NODE);
-        const [open, close] = node.node.getChildren('LinkMark');
-        const href = url && webHref(state.doc.sliceString(url.from, url.to));
-        if (open && close && href && open.to < close.from) {
-          decorations.push(
-            hidden.range(open.from, open.to),
-            anchor(href).range(open.to, close.from),
-            hidden.range(close.from, node.to),
-          );
-        }
-        return false;
+        return undefined;
       },
     });
   }

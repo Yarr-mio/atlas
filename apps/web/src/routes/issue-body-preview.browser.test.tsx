@@ -65,6 +65,8 @@ describe('이슈 설명 꾸며 보여 주기(E04)', () => {
     setBody(SAMPLE);
     const { screen } = await renderAt(ISSUE_PATH);
     await expect.poll(() => shown(screen)).toContain('굵은 글로 시작');
+    // 바쁠 때 편집기는 앞부분만 먼저 꾸미고 나머지는 이어서 꾸민다. 맨 끝의 표까지 꾸며진 뒤에 본다
+    await expect.poll(() => styleOf('.cm-md-table')).not.toBeNull();
     expect(shown(screen)).not.toMatch(/\*\*|`retry/);
     expect(Number(styleOf('.cm-md-strong')?.fontWeight)).toBe(600);
     expect(document.querySelectorAll('.cm-md-list-mark')).toHaveLength(2);
@@ -79,6 +81,37 @@ describe('이슈 설명 꾸며 보여 주기(E04)', () => {
     await screen.getByRole('button', { name: '저장' }).click();
     await expect.poll(() => shown(screen)).toContain('이제 기울인 글이다');
     expect(styleOf('.cm-md-emphasis')?.fontStyle).toBe('italic');
+  });
+
+  it.each([
+    ['주소 앞에서', '앞 [글](\nhttps://example.com/a) 뒤'],
+    ['제목 앞에서', '앞 [글](https://example.com/a\n"제목") 뒤'],
+    ['제목 안에서', '앞 [글](https://example.com/a "제\n목") 뒤'],
+    ['인용 안에서', '> 앞 [글](https://example.com/a\n> "제목") 뒤'],
+    ['목록 안에서', '- 앞 [글](\n  https://example.com/a) 뒤'],
+  ])(
+    '링크가 %s 줄을 넘어도 화면이 열리고 주소를 누를 수 있다',
+    async (_where, body) => {
+      setBody(body);
+      const { screen } = await renderAt(ISSUE_PATH);
+      await expect
+        .element(
+          preview(screen).getByRole('link', { name: 'https://example.com/a' }),
+        )
+        .toHaveAttribute('href', 'https://example.com/a');
+      await expect
+        .element(screen.getByRole('button', { name: '고치기' }))
+        .toBeVisible();
+    },
+  );
+
+  it('글만 두 줄인 링크는 글을 눌러 연다', async () => {
+    setBody('앞 [글\n둘](https://example.com/a) 뒤');
+    const { screen } = await renderAt(ISSUE_PATH);
+    await expect
+      .element(preview(screen).getByRole('link', { name: '둘' }))
+      .toHaveAttribute('href', 'https://example.com/a');
+    expect(shown(screen)).not.toContain('](');
   });
 
   it('위키링크를 누르면 그 개발 문서가 열리고, 없는 문서는 끊긴 링크로 보인다', async () => {
