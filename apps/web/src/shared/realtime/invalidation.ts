@@ -18,10 +18,12 @@ function versionsOf(docId: string | undefined, ws: string): QueryKey[] {
 export const INVALIDATION: Record<SseEntity, Invalidation> = {
   workspace: (_event, ws) => [wsKeys.detail(ws), meKeys.workspaces],
   workspace_agent_guide: (_event, ws) => [wsKeys.agentGuide(ws)],
+  /** 팀에서 빠진 사람이 맡던 기획 문서는 담당이 비므로 기획 문서 목록(projects 아래)도 다시 읽는다 */
   membership: (_event, ws) => [
     wsKeys.members(ws),
     wsKeys.detail(ws),
     meKeys.workspaces,
+    wsKeys.projects(ws),
   ],
   invite: (_event, ws) => [wsKeys.invites(ws), wsKeys.members(ws)],
   project: (_event, ws) => [wsKeys.projects(ws)],
