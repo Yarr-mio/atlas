@@ -36,7 +36,11 @@ export function byName<T>(
 /** 참조를 이름으로 푸는 표 */
 export interface Names {
   readonly schemas: ReadonlyMap<string, string>;
-  readonly errors: ReadonlyMap<string, ApiErrorCodeView>;
+  /** 에러 코드 id → 코드와, 에러 코드 표에서의 순서 */
+  readonly errors: ReadonlyMap<
+    string,
+    { readonly error: ApiErrorCodeView; readonly order: number }
+  >;
   readonly errorBody: string | undefined;
 }
 

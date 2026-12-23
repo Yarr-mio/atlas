@@ -168,6 +168,7 @@ function readParams(
   return params;
 }
 
+/** 고른 태그 · 에러 코드. 값마다 문서의 칸 하나라 항목처럼 센다 */
 function membersOf(
   operation: JsonObject,
   context: OpenApiContext,
@@ -175,6 +176,9 @@ function membersOf(
 ): NonNullable<SpecNode['members']> {
   const tags = readTags(operation, context, place);
   const errors = readErrors(operation, context);
+  for (const member of [...(tags ?? []), ...(errors ?? [])]) {
+    context.countItem(member);
+  }
   return {
     ...(tags ? { [SetCellPrefix.Tag]: tags } : {}),
     ...(errors ? { [SetCellPrefix.Error]: errors } : {}),

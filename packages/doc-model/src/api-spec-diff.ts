@@ -33,12 +33,15 @@ export type SpecChange =
 function changedMembers(before: SpecNode, after: SpecNode): MemberChange[] {
   return Object.entries(after.members ?? {}).flatMap(([key, values]) => {
     const prefix = key as SetCellPrefix;
-    const old = before.members?.[prefix] ?? [];
-    const switched = (from: readonly string[], to: readonly string[]) =>
-      to.filter((value) => !from.includes(value));
+    const old = new Set(before.members?.[prefix]);
+    const next = new Set(values);
     return [
-      ...switched(old, values).map((value) => ({ prefix, value, on: true })),
-      ...switched(values, old).map((value) => ({ prefix, value, on: false })),
+      ...[...next]
+        .filter((value) => !old.has(value))
+        .map((value) => ({ prefix, value, on: true })),
+      ...[...old]
+        .filter((value) => !next.has(value))
+        .map((value) => ({ prefix, value, on: false })),
     ];
   });
 }

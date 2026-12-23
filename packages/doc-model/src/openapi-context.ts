@@ -281,7 +281,7 @@ export class OpenApiContext {
     this.weights.set(value, this.steps - before);
   }
 
-  /** 문서에 쓸 항목 하나 */
+  /** 문서에 쓸 항목 하나, 또는 고르기 칸에 고른 값 하나 */
   countItem(...texts: readonly (string | undefined)[]): void {
     this.items += 1;
     for (const text of texts) {

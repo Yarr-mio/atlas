@@ -188,6 +188,16 @@ describe('받지 않는 OpenAPI 파일', () => {
       },
     ],
     [
+      '태그가 아주 많은 엔드포인트',
+      {
+        paths: {
+          '/a': {
+            get: { tags: Array.from(Array(LONG / 5), (_, n) => `t${n}`) },
+          },
+        },
+      },
+    ],
+    [
       '아주 긴 이름을 되풀이',
       {
         components: {

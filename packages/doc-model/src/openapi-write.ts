@@ -116,7 +116,10 @@ function requestBody(
 
 /** 고른 에러 코드들. 표의 순서라 몇 번을 내보내도 파일이 같다 */
 const chosenErrors = ({ errors }: ApiEndpointView, names: Names) =>
-  [...names.errors.values()].filter(({ id }) => errors.includes(id));
+  errors
+    .flatMap((id) => names.errors.get(id) ?? [])
+    .sort((a, b) => a.order - b.order)
+    .map(({ error }) => error);
 
 /** 고른 에러 코드로 만든 응답. 같은 상태를 이미 적었으면 만들지 않는다 */
 function errorResponses(
@@ -221,7 +224,9 @@ export function writeOpenApi(
 ): JsonObject {
   const names: Names = {
     schemas: new Map(schemas.map(({ id, name }) => [id, name])),
-    errors: new Map(errorCodes.map((error) => [error.id, error])),
+    errors: new Map(
+      errorCodes.map((error, order) => [error.id, { error, order }]),
+    ),
     errorBody: schemas.find(({ name }) => name === ERROR_BODY_SCHEMA)?.name,
   };
   return {
