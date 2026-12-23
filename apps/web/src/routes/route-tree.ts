@@ -19,14 +19,13 @@ import {
   newDevDocRoute,
   planningRoute,
   projectSettingsRoute,
-  qaBugDetailRoute,
-  qaBugsRoute,
   qaDetailRoute,
   qaHoldRoute,
   qaIndexRoute,
   qaRoute,
   trashRoute,
 } from '@/routes/project-areas';
+import { qaBugDetailRoute, qaBugsRoute } from '@/routes/qa-bug-routes';
 import { qaMineRoute } from '@/routes/qa-mine-route';
 import { rootRoute } from '@/routes/root';
 import { shellRoute } from '@/routes/shell';

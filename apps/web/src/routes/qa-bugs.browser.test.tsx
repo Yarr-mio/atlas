@@ -9,7 +9,11 @@ const PROJECT_PATH = '/w/polaris/p/ATLAS';
 const TEAM_PATH = '/workspaces/polaris';
 const MEMBERS_PATH = '/workspaces/polaris/members';
 const SHELL: FakeShell = {
-  me: { name: '민석', email: 'minseok@example.com' },
+  me: {
+    id: '0193f6b0-0000-7000-8000-000000000001',
+    name: '민석',
+    email: 'minseok@example.com',
+  },
   workspaces: [{ slug: 'polaris', name: 'Polaris 팀', role: 'owner' }],
 };
 const TEAM = {
@@ -28,6 +32,59 @@ function qaShellApi() {
     if (call.path === MEMBERS_PATH) {
       return { body: { items: [] } };
     }
+    if (call.path.endsWith('/qa-bugs/assignee-options')) {
+      return { body: { items: [] } };
+    }
+    if (call.path.endsWith('/qa-bugs/by-seq/12')) {
+      return {
+        body: {
+          id: '0193f6b0-0000-7000-8000-0000000000b1',
+          seq: 12,
+          key: 'BUG-12',
+          kind: 'bug',
+          title: '동의 풀림',
+          featureArea: '홈',
+          severity: 'major',
+          environment: 'stg',
+          ownerPart: 'frontend',
+          status: 'awaiting_fix',
+          reopened: false,
+          qaCaseId: null,
+          qaCaseKey: null,
+          deviceInfo: 'iPhone',
+          repro: 'always',
+          reproSteps: '뒤로가기',
+          expectedResult: '유지',
+          actualResult: '풀림',
+          currentUi: null,
+          expectedAfter: null,
+          wantedChange: null,
+          requestReason: null,
+          keepImpact: null,
+          symptom: null,
+          impactScope: null,
+          followUp: null,
+          urgentAction: null,
+          rootAction: null,
+          links: [],
+          attachments: [],
+          createdBy: {
+            userId: '0193f6b0-0000-7000-8000-000000000001',
+            name: '하늘',
+          },
+          assignee: null,
+          assignedBy: null,
+          fixRound: 0,
+          fixes: [],
+          activities: [],
+          createdAt: '2026-12-10T00:00:00.000Z',
+          updatedAt: '2026-12-10T00:00:00.000Z',
+        },
+      };
+    }
+    if (call.path.startsWith('/workspaces/polaris/projects/ATLAS/qa-bugs')) {
+      return { body: { items: [] } };
+    }
     return projects(call);
   };
 }
@@ -43,20 +100,37 @@ afterEach(() => {
 describe('QA 버그 리포트 자리', () => {
   useViewport({ width: 1280, height: 800 });
 
-  it('목록과 상세 주소는 준비 중 화면을 연다', async () => {
+  it('목록은 버그 리포트 화면을 열고 상세는 리포트 본문을 연다', async () => {
     const bugs = await renderAt(`${PROJECT_PATH}/qa/bugs`);
     await expect
       .element(bugs.screen.getByRole('heading', { name: '버그 리포트' }))
       .toBeVisible();
-    await expect.element(bugs.screen.getByText('준비 중')).toBeVisible();
+    await expect
+      .element(bugs.screen.getByText('버그 리포트가 없습니다'))
+      .toBeVisible();
     await expect
       .element(bugs.screen.getByRole('navigation', { name: '경로' }))
       .toHaveTextContent('/QA/버그 리포트');
+    await bugs.screen.getByRole('button', { name: '새 리포트' }).click();
+    await expect
+      .element(bugs.screen.getByRole('dialog', { name: '버그 리포트' }))
+      .toBeVisible();
     await bugs.screen.unmount();
     const report = await renderAt(`${PROJECT_PATH}/qa/bugs/BUG-12`);
     await expect
-      .element(report.screen.getByRole('heading', { name: 'BUG-12' }))
+      .element(report.screen.getByRole('heading', { name: '동의 풀림' }))
       .toBeVisible();
-    await expect.element(report.screen.getByText('준비 중')).toBeVisible();
+    await expect.element(report.screen.getByText('BUG-12')).toBeVisible();
+    await expect.element(report.screen.getByText('속성')).toBeVisible();
+    await expect
+      .element(report.screen.getByRole('button', { name: '지정' }))
+      .toBeVisible();
+    await expect
+      .element(report.screen.getByLabelText('기록 남기기'))
+      .toBeVisible();
+    await report.screen.getByRole('button', { name: '지정' }).click();
+    await expect
+      .element(report.screen.getByRole('menu', { name: '담당 개발자' }))
+      .toBeVisible();
   });
 });

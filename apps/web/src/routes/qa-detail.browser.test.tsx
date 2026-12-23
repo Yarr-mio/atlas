@@ -183,8 +183,12 @@ describe('QA 건 상세', () => {
       .element(screen.getByRole('tab', { name: '버그 리포트' }))
       .toHaveAttribute('aria-selected', 'true');
     await expect
-      .element(screen.getByRole('tabpanel', { name: '버그 리포트' }))
-      .toHaveTextContent('준비 중');
+      .element(
+        screen
+          .getByRole('tabpanel', { name: '버그 리포트' })
+          .getByText('버그 리포트가 없습니다'),
+      )
+      .toBeVisible();
 
     await screen.getByRole('tab', { name: '진행 · 확인' }).click();
     expect(router.state.location.search).toEqual({ tab: 'progress' });

@@ -95,6 +95,12 @@ function replyQa(
   if (call.path === LIST_PATH) {
     return { body: { items: state.items } };
   }
+  if (call.path.includes('/qa-bugs/by-seq/')) {
+    return { status: 404, body: { detail: '버그 리포트를 찾을 수 없습니다.' } };
+  }
+  if (call.path.startsWith('/workspaces/polaris/projects/ATLAS/qa-bugs')) {
+    return { body: { items: [] } };
+  }
   if (call.path.endsWith('/tc-workbook')) {
     return {
       status: 404,
