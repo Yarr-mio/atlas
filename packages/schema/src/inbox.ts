@@ -16,6 +16,11 @@ export const InboxKind = z.enum([
   'issue_assigned',
   'issue_handoff',
   'qa_case_assigned',
+  'qa_bug_assigned',
+  'qa_bug_needs_repro',
+  'qa_bug_reverify',
+  'qa_bug_reopened',
+  'qa_bug_needs_assign',
 ]);
 export type InboxKind = z.infer<typeof InboxKind>;
 
@@ -30,6 +35,11 @@ export const INBOX_RESOLVES_ON_OPEN: Readonly<Record<InboxKind, boolean>> = {
   issue_assigned: true,
   issue_handoff: true,
   qa_case_assigned: true,
+  qa_bug_assigned: true,
+  qa_bug_needs_repro: true,
+  qa_bug_reverify: true,
+  qa_bug_reopened: true,
+  qa_bug_needs_assign: true,
 };
 
 /** 팝오버 탭: 미해결 · 해결됨 */
@@ -57,6 +67,7 @@ export const InboxTargetType = {
   Comment: 'comment',
   Issue: 'issue',
   QaCase: 'qa_case',
+  QaBug: 'qa_bug',
 } as const;
 
 /** 항목을 누르면 가는 곳(알림 노트 2절): 승인 → 그 문서의 버전 목록(C13), 멘션 → 그 대화의 댓글 창 */
@@ -99,6 +110,14 @@ export const InboxTarget = z.discriminatedUnion('type', [
     seq: z.number().int().positive(),
     qaCaseKey: z.string(),
     name: z.string(),
+  }),
+  z.object({
+    type: z.literal(InboxTargetType.QaBug),
+    projectKey: z.string(),
+    bugReportId: z.uuid(),
+    seq: z.number().int().positive(),
+    bugKey: z.string(),
+    title: z.string(),
   }),
 ]);
 export type InboxTarget = z.infer<typeof InboxTarget>;

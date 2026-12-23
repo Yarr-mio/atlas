@@ -1,0 +1,140 @@
+import { z } from 'zod';
+import { DevDocExternalLinkKind, parseGitHubLink } from './dev-doc-link.ts';
+import { LinkTargetRef } from './link-target.ts';
+import {
+  OptionalShort,
+  OptionalText,
+  QA_BUG_ATTACHMENTS_MAX,
+  QA_BUG_FEATURE_MAX,
+  QA_BUG_FILE_NAME_MAX,
+  QA_BUG_LINKS_MAX,
+  QA_BUG_TITLE_MAX,
+  QaBugEnvironment,
+  QaBugIntent,
+  QaBugKind,
+  QaBugLinkKind,
+  QaBugOwnerPart,
+  QaBugRepro,
+  QaBugSeverity,
+} from './qa-bug.ts';
+
+export const QaBugTitle = z.string().trim().min(1).max(QA_BUG_TITLE_MAX);
+export const QaBugFeatureArea = z
+  .string()
+  .trim()
+  .min(1)
+  .max(QA_BUG_FEATURE_MAX);
+
+export const QaBugTcLinkInput = z.object({
+  kind: z.literal(QaBugLinkKind.enum.tc),
+  qaCaseId: z.uuid(),
+  sheetId: z.uuid(),
+  rowId: z.uuid(),
+});
+
+export const QaBugPlanningLinkInput = z.object({
+  kind: z.literal(QaBugLinkKind.enum.planning),
+  anchor: LinkTargetRef,
+});
+
+export const QaBugDevDocLinkInput = z.object({
+  kind: z.literal(QaBugLinkKind.enum.dev_doc),
+  devDocId: z.uuid(),
+});
+
+export const QaBugBranchLinkInput = z.object({
+  kind: z.literal(QaBugLinkKind.enum.branch),
+  devBranchId: z.uuid(),
+});
+
+export const QaBugGitHubLinkInput = z.object({
+  kind: z.literal(QaBugLinkKind.enum.github_pr),
+  url: z
+    .string()
+    .trim()
+    .refine(
+      (url) =>
+        parseGitHubLink(url)?.kind === DevDocExternalLinkKind.enum.github_pr,
+      {
+        message: 'GitHub PR 주소가 아닙니다.',
+      },
+    ),
+});
+
+export const QaBugLinkInput = z.discriminatedUnion('kind', [
+  QaBugTcLinkInput,
+  QaBugPlanningLinkInput,
+  QaBugDevDocLinkInput,
+  QaBugBranchLinkInput,
+  QaBugGitHubLinkInput,
+]);
+export type QaBugLinkInput = z.infer<typeof QaBugLinkInput>;
+
+export const QaBugAttachmentInput = z.object({
+  assetId: z.uuid(),
+  fileName: z.string().trim().min(1).max(QA_BUG_FILE_NAME_MAX),
+});
+export type QaBugAttachmentInput = z.infer<typeof QaBugAttachmentInput>;
+
+const Links = z.array(QaBugLinkInput).max(QA_BUG_LINKS_MAX);
+const Attachments = z.array(QaBugAttachmentInput).max(QA_BUG_ATTACHMENTS_MAX);
+
+const CommonWrite = {
+  title: QaBugTitle,
+  featureArea: QaBugFeatureArea.nullable().optional(),
+  severity: QaBugSeverity.nullable().optional(),
+  environment: QaBugEnvironment.nullable().optional(),
+  ownerPart: QaBugOwnerPart.nullable().optional(),
+  qaCaseId: z.uuid().nullable().optional(),
+  links: Links.optional(),
+  attachments: Attachments.optional(),
+};
+
+const BugFields = {
+  deviceInfo: OptionalShort,
+  repro: QaBugRepro.nullable().optional(),
+  reproSteps: OptionalText,
+  expectedResult: OptionalText,
+  actualResult: OptionalText,
+};
+
+const ImprovementFields = {
+  currentUi: OptionalText,
+  expectedAfter: OptionalText,
+  wantedChange: OptionalText,
+  requestReason: OptionalText,
+  keepImpact: OptionalText,
+};
+
+const IncidentFields = {
+  symptom: OptionalText,
+  impactScope: OptionalText,
+  followUp: OptionalText,
+  urgentAction: OptionalText,
+  rootAction: OptionalText,
+};
+
+export const CreateQaBugInput = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal(QaBugKind.enum.bug),
+    intent: QaBugIntent,
+    ...CommonWrite,
+    ...BugFields,
+  }),
+  z.object({
+    kind: z.literal(QaBugKind.enum.improvement),
+    intent: QaBugIntent,
+    ...CommonWrite,
+    ...ImprovementFields,
+  }),
+  z.object({
+    kind: z.literal(QaBugKind.enum.incident),
+    intent: QaBugIntent,
+    ...CommonWrite,
+    ...IncidentFields,
+  }),
+]);
+export type CreateQaBugInput = z.infer<typeof CreateQaBugInput>;
+
+export const UpdateQaBugInput = CreateQaBugInput;
+export type UpdateQaBugInput = z.infer<typeof UpdateQaBugInput>;
