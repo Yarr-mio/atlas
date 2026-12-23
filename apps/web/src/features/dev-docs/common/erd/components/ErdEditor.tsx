@@ -1,7 +1,21 @@
-import { FixedDocPlaceholder } from '@/features/dev-docs/common/components/FixedDocPlaceholder';
+import { ErdEditor as ErdCanvasEditor } from '@/editors/erd';
 import type { FixedDocEditorProps } from '@/features/dev-docs/common/lib/fixed-doc-editor';
 
-/** ERD 편집기 자리(W11-2-03가 채운다) */
-export function ErdEditor({ head }: FixedDocEditorProps) {
-  return <FixedDocPlaceholder head={head} />;
+/** ERD 본문: 캔버스 편집기 */
+export function ErdEditor({
+  doc,
+  undoOrigin,
+  focusItemId,
+}: FixedDocEditorProps) {
+  return (
+    <div className="relative min-h-0 flex-1">
+      <div className="absolute inset-0">
+        <ErdCanvasEditor
+          doc={doc}
+          undoOrigin={undoOrigin}
+          focusItemId={focusItemId}
+        />
+      </div>
+    </div>
+  );
 }
