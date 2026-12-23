@@ -73,10 +73,10 @@ describe('테이블이 많은 ERD', () => {
     const zoomIn = screen.getByRole('button', { name: '확대', exact: true });
     await screen.getByRole('button', { name: '맞춤' }).click();
     await expect.element(cards.first()).not.toBeInTheDocument();
-    while (cards.all().length === 0) {
+    while (cards.elements().length === 0) {
       await zoomIn.click();
     }
-    expect(cards.all().length).toBeGreaterThan(MANY_CARDS);
+    expect(cards.elements().length).toBeGreaterThan(MANY_CARDS);
 
     const before = selectCanvasNodes(doc);
     const gaps = await frameGaps(() =>
