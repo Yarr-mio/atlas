@@ -12,6 +12,7 @@ import { RealtimeModule } from '@/infra/realtime/index.ts';
 import { StorageModule } from '@/infra/storage/index.ts';
 import { AssetModule } from '@/modules/asset/asset.module.ts';
 import { AgentGrantModule } from '@/modules/agent-grant/agent-grant.module.ts';
+import { OAuthModule } from '@/modules/oauth/oauth.module.ts';
 import { AccountModule } from '@/modules/account/account.module.ts';
 import { AuthModule } from '@/modules/auth/auth.module.ts';
 import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
@@ -60,6 +61,7 @@ import { McpModule } from '@/mcp/mcp.module.ts';
     CommentModule,
     InboxMailModule,
     AgentGrantModule,
+    OAuthModule,
     McpModule,
   ],
   providers: [

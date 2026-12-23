@@ -10,6 +10,7 @@ import {
 import { holdInviteRoute, inviteRoute } from '@/routes/invite';
 import { loginRoute } from '@/routes/login';
 import { meSettingsRoute } from '@/routes/me-settings';
+import { oauthConsentRoute } from '@/routes/oauth-consent';
 import { projectIndexRoute, projectRoute } from '@/routes/project';
 import { createProjectRoute, projectListRoute } from '@/routes/projects';
 import {
@@ -34,6 +35,7 @@ import { createTeamRoute, teamSettingsRoute } from '@/routes/team';
 
 export const routeTree = rootRoute.addChildren([
   loginRoute,
+  oauthConsentRoute,
   inviteRoute,
   holdInviteRoute,
   authedRoute.addChildren([

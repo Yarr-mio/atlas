@@ -1,12 +1,20 @@
 import { LoginRejection } from '@polaris/schema';
 
-/** 개인 설정 탭. 연결된 앱 · 고급(PAT)은 W14에서 붙는다 */
-export const SETTINGS_TABS = ['profile', 'login', 'devices'] as const;
+/** 개인 설정 탭: 프로필 · 로그인 방법 · 연결된 앱(F01) · 고급(PAT, F02) · 로그인 기기(F03) */
+export const SETTINGS_TABS = [
+  'profile',
+  'login',
+  'apps',
+  'pat',
+  'devices',
+] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 export const SETTINGS_TAB_LABEL: Record<SettingsTab, string> = {
   profile: '프로필',
   login: '로그인 방법',
+  apps: '연결된 앱',
+  pat: '고급 (PAT)',
   devices: '로그인 기기',
 };
 

@@ -13,6 +13,12 @@ const API_PROXY = {
     ws: true,
     rewrite: (path: string) => path.replace(API_PREFIX, ''),
   },
+  '/.well-known': { target: API_DEV_TARGET },
+  '/mcp': { target: API_DEV_TARGET },
+  '/oauth/register': { target: API_DEV_TARGET },
+  '/oauth/authorize': { target: API_DEV_TARGET },
+  '/oauth/token': { target: API_DEV_TARGET },
+  '/oauth/revoke': { target: API_DEV_TARGET },
 };
 
 /**

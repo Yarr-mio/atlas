@@ -8,10 +8,22 @@ export const MCP_PATH = '/mcp';
 export const OAUTH_PROTECTED_RESOURCE_PATH =
   '/.well-known/oauth-protected-resource';
 
+/** RFC 8414 Authorization Server Metadata 경로 */
+export const OAUTH_AUTH_SERVER_METADATA_PATH =
+  '/.well-known/oauth-authorization-server';
+
+export const OAUTH_REGISTER_PATH = '/oauth/register';
+export const OAUTH_AUTHORIZE_PATH = '/oauth/authorize';
+export const OAUTH_TOKEN_PATH = '/oauth/token';
+export const OAUTH_REVOKE_PATH = '/oauth/revoke';
+
 export const AGENT_GRANT_NAME_MAX = 80;
 export const AGENT_GRANT_DEFAULT_EXPIRY_DAYS = 90;
 export const AGENT_GRANT_MAX_EXPIRY_DAYS = 365;
 export const AGENT_GRANT_PROJECTS_MAX = 100;
+export const OAUTH_CODE_CHALLENGE_MIN = 43;
+export const OAUTH_CODE_CHALLENGE_MAX = 128;
+export const OAUTH_STATE_MAX = 512;
 
 /** 에이전트 자격 종류: 개인 토큰(PAT) 또는 OAuth 2.1 */
 export const AgentGrantType = z.enum(['pat', 'oauth']);
@@ -138,3 +150,111 @@ export const McpContextOutput = z.object({
   guidance: z.array(z.string()),
 });
 export type McpContextOutput = z.infer<typeof McpContextOutput>;
+
+/** OAuth 2.1 클라이언트 등록 방식 */
+export const OAuthClientKind = z.enum(['cimd', 'dcr', 'static']);
+export type OAuthClientKind = z.infer<typeof OAuthClientKind>;
+
+/** OAuth 2.1 동의 화면 결정 */
+export const OAuthConsentDecision = z.enum(['approve', 'deny']);
+export type OAuthConsentDecision = z.infer<typeof OAuthConsentDecision>;
+
+export const AgentGrantProjectRef = z.object({
+  id: z.uuid(),
+  key: z.string(),
+  name: z.string(),
+});
+export type AgentGrantProjectRef = z.infer<typeof AgentGrantProjectRef>;
+
+export const MyAgentGrantSummary = AgentGrantSummary.extend({
+  workspace: z.object({
+    id: z.uuid(),
+    slug: z.string(),
+    name: z.string(),
+  }),
+  projects: z.array(AgentGrantProjectRef),
+});
+export type MyAgentGrantSummary = z.infer<typeof MyAgentGrantSummary>;
+
+export const MyAgentGrantList = z.object({
+  items: z.array(MyAgentGrantSummary),
+});
+export type MyAgentGrantList = z.infer<typeof MyAgentGrantList>;
+
+export const OAuthConsentWorkspace = z.object({
+  id: z.uuid(),
+  slug: z.string(),
+  name: z.string(),
+  role: z.string(),
+  projects: z.array(AgentGrantProjectRef),
+});
+export type OAuthConsentWorkspace = z.infer<typeof OAuthConsentWorkspace>;
+
+export const OAuthConsentContext = z.object({
+  client: z.object({
+    clientId: z.string(),
+    clientName: z.string(),
+    clientUri: z.string().nullable(),
+    logoUri: z.string().nullable(),
+    verified: z.boolean(),
+    kind: OAuthClientKind,
+  }),
+  user: z.object({
+    id: z.uuid(),
+    name: z.string(),
+    email: z.string(),
+  }),
+  requestedScopes: z.array(AgentScope),
+  resource: z.string(),
+  redirectUri: z.string(),
+  state: z.string().nullable(),
+  codeChallenge: z.string(),
+  workspaces: z.array(OAuthConsentWorkspace),
+});
+export type OAuthConsentContext = z.infer<typeof OAuthConsentContext>;
+
+export const OAuthConsentDecisionInput = z
+  .object({
+    decision: OAuthConsentDecision,
+    clientId: z.string().min(1),
+    redirectUri: z.string().min(1),
+    state: z.string().max(OAUTH_STATE_MAX).nullable().optional(),
+    codeChallenge: z
+      .string()
+      .min(OAUTH_CODE_CHALLENGE_MIN)
+      .max(OAUTH_CODE_CHALLENGE_MAX),
+    resource: z.string().min(1),
+    workspaceSlug: z.string().min(1).optional(),
+    projectIds: AgentGrantProjectIds.default([]),
+    scopes: AgentGrantScopes.optional(),
+  })
+  .refine(
+    (input) =>
+      input.decision === 'deny' ||
+      (input.workspaceSlug !== undefined && input.scopes !== undefined),
+    {
+      message: '허용 시 팀과 권한을 하나 이상 선택해야 합니다.',
+    },
+  );
+export type OAuthConsentDecisionInput = z.infer<
+  typeof OAuthConsentDecisionInput
+>;
+
+export const OAuthConsentDecisionResponse = z.object({
+  redirectTo: z.string().min(1),
+});
+export type OAuthConsentDecisionResponse = z.infer<
+  typeof OAuthConsentDecisionResponse
+>;
+
+export const OAuthSwitchAccountInput = z.object({
+  returnTo: z.string().min(1),
+});
+export type OAuthSwitchAccountInput = z.infer<typeof OAuthSwitchAccountInput>;
+
+export const OAuthSwitchAccountResponse = z.object({
+  redirectTo: z.string().min(1),
+});
+export type OAuthSwitchAccountResponse = z.infer<
+  typeof OAuthSwitchAccountResponse
+>;

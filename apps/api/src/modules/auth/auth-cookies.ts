@@ -16,6 +16,7 @@ const INVITE_COOKIE_HOURS = 24;
 export const AuthCookie = {
   Session: 'polaris_session',
   OAuthFlow: 'polaris_oauth',
+  OAuthReturn: 'polaris_oauth_return',
   LoginNotice: 'polaris_login_notice',
   Invite: 'polaris_invite',
 } as const;
@@ -50,4 +51,14 @@ export function clearAuthCookie(
   secure: boolean,
 ): void {
   response.clearCookie(name, cookieOptions(secure));
+}
+
+/** 로그인 후 복귀할 OAuth 동의 화면 경로가 같은 출처 내부 경로인지 검증한다 */
+export function isSafeOAuthReturn(path: string | null): path is string {
+  return (
+    path !== null &&
+    path.startsWith('/oauth/consent?') &&
+    !path.includes('://') &&
+    !path.startsWith('//')
+  );
 }

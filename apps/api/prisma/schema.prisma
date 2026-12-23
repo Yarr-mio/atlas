@@ -375,6 +375,7 @@ model Workspace {
   issueBranches       IssueBranch[]
   issueLinks          IssueLink[]
   agentGrants         AgentGrant[]
+  oauthAuthCodes      OAuthAuthCode[]
 
   @@map("workspace")
 }
@@ -401,6 +402,7 @@ model WorkspaceMember {
   issueClaims          IssueClaim[]
   ownedDocuments       Document[]
   agentGrants          AgentGrant[]
+  oauthAuthCodes       OAuthAuthCode[]
 
   @@id([workspaceId, userId])
   @@index([userId])
@@ -1622,23 +1624,27 @@ model IssueLink {
 
 /// 에이전트 위임 자격(PAT · OAuth 2.1 공통, W14). 토큰 원문은 저장하지 않고 sha256 해시만 둔다
 model AgentGrant {
-  id          String         @id @default(uuid(7)) @db.Uuid
-  workspaceId String         @map("workspace_id") @db.Uuid
-  userId      String         @map("user_id") @db.Uuid
-  grantType   AgentGrantType @default(pat) @map("grant_type")
-  name        String
-  clientName  String?        @map("client_name")
-  clientId    String?        @map("client_id")
-  tokenHash   String         @unique @map("token_hash")
-  refreshHash String?        @unique @map("refresh_hash")
-  scopes      String[]
+  id                String         @id @default(uuid(7)) @db.Uuid
+  workspaceId       String         @map("workspace_id") @db.Uuid
+  userId            String         @map("user_id") @db.Uuid
+  grantType         AgentGrantType @default(pat) @map("grant_type")
+  name              String
+  clientName        String?        @map("client_name")
+  clientId          String?        @map("client_id")
+  tokenHash         String         @unique @map("token_hash")
+  refreshHash       String?        @unique @map("refresh_hash")
+  refreshFamilyId   String?        @map("refresh_family_id") @db.Uuid
+  refreshExpiresAt  DateTime?      @map("refresh_expires_at") @db.Timestamptz
+  refreshConsumedAt DateTime?      @map("refresh_consumed_at") @db.Timestamptz
+  resource          String?
+  scopes            String[]
   /// 빈 배열이면 팀 전체 프로젝트 허용
-  projectIds  String[]       @default([]) @map("project_ids")
-  expiresAt   DateTime       @map("expires_at") @db.Timestamptz
-  revokedAt   DateTime?      @map("revoked_at") @db.Timestamptz
-  lastUsedAt  DateTime?      @map("last_used_at") @db.Timestamptz
-  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+  projectIds        String[]       @default([]) @map("project_ids")
+  expiresAt         DateTime       @map("expires_at") @db.Timestamptz
+  revokedAt         DateTime?      @map("revoked_at") @db.Timestamptz
+  lastUsedAt        DateTime?      @map("last_used_at") @db.Timestamptz
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz
 
   workspace       Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   member          WorkspaceMember       @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
@@ -1646,5 +1652,59 @@ model AgentGrant {
 
   @@unique([workspaceId, id])
   @@index([workspaceId, userId])
+  @@index([workspaceId, refreshFamilyId])
   @@map("agent_grant")
+}
+
+/// OAuth 2.1 클라이언트 등록 종류 (W14-02)
+enum OAuthClientKind {
+  cimd
+  dcr
+  static
+
+  @@map("oauth_client_kind")
+}
+
+/// OAuth 2.1 클라이언트 메타데이터 캐시 및 DCR 등록 테이블 (전역 테이블, W14-02)
+model OAuthClient {
+  id           String          @id @default(uuid(7)) @db.Uuid
+  clientId     String          @unique @map("client_id")
+  kind         OAuthClientKind
+  clientName   String          @map("client_name")
+  clientUri    String?         @map("client_uri")
+  logoUri      String?         @map("logo_uri")
+  redirectUris String[]        @map("redirect_uris")
+  metadataJson Json            @default("{}") @map("metadata_json")
+  verified     Boolean         @default(false)
+  expiresAt    DateTime?       @map("expires_at") @db.Timestamptz
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("oauth_client")
+}
+
+/// OAuth 2.1 1회용 인가 코드 (60초 수명, 해시만 저장, W14-02)
+model OAuthAuthCode {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  codeHash      String    @unique @map("code_hash")
+  clientId      String    @map("client_id")
+  clientName    String    @map("client_name")
+  userId        String    @map("user_id") @db.Uuid
+  workspaceId   String    @map("workspace_id") @db.Uuid
+  projectIds    String[]  @default([]) @map("project_ids")
+  scopes        String[]
+  codeChallenge String    @map("code_challenge")
+  resource      String
+  redirectUri   String    @map("redirect_uri")
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz
+  consumedAt    DateTime? @map("consumed_at") @db.Timestamptz
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  member    WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, userId])
+  @@index([expiresAt])
+  @@map("oauth_auth_code")
 }

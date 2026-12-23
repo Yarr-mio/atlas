@@ -59,6 +59,11 @@ packages/policy/src/actions.ts   역할 → 허용 액션 목록
     | `memberships(userId)`                         | 내 팀 목록                       | 여러 팀을 건넌다         |
     | `createWorkspaceWithOwner(team, userId)`      | 새 팀 + owner 멤버십을 한 쓰기로 | 팀 id가 아직 없다        |
     | `inviteWorkspace(tokenHash)`                  | 초대 토큰 → 팀 id                | 토큰만으로는 팀을 모른다 |
+    | `agentGrantWorkspace(tokenHash)`              | 에이전트 토큰 해시 → 팀 id       | 토큰만으로는 팀을 모른다 |
+    | `agentGrantWorkspaceByRefresh(refreshHash)`   | 리프레시 토큰 해시 → 팀 id       | 토큰만으로는 팀을 모른다 |
+    | `oauthAuthCodeWorkspace(codeHash)`            | OAuth 인가 코드 해시 → 팀 id     | 코드만으로는 팀을 모른다 |
+    | `myAgentGrants(userId)`                       | 내 에이전트 자격 목록            | 여러 팀을 건넌다         |
+    | `myAgentGrantWorkspace(userId, grantId)`      | 내 에이전트 자격 → 팀 id         | 여러 팀을 건넌다         |
     | `documentWorkspace(documentId)`               | 문서 id → 팀 id(문서 연결 인증)  | actor를 정하기 전이다    |
     | `workspacesWithTrashBefore(before)`           | 30일 휴지통 정리 대상 팀         | 여러 팀을 건넌다         |
     | `workspacesWithInboxResolvedBefore(before)`   | 90일 받은함 정리 대상 팀         | 여러 팀을 건넌다         |
@@ -76,6 +81,7 @@ packages/policy/src/actions.ts   역할 → 허용 액션 목록
     | `modules/workspace/agent-guide.service.ts`       | 팀 행: 에이전트 지침 칸 · 고친 사람 이름  |
     | `modules/workspace/invite-acceptance.service.ts` | 초대 미리보기: 팀 이름 · 초대한 사람 이름 |
     | `modules/workspace/email-invites.service.ts`     | 초대 메일: 초대한 사람 이름               |
+    | `modules/oauth/oauth-client.service.ts`          | oauth_client                              |
 - soft delete는 정해진 몇 개 테이블만 쓴다(휴지통 대상). 나머지는 실제 삭제다.
 
 ## 4. 에이전트(MCP) 권한 (구현 예정)
