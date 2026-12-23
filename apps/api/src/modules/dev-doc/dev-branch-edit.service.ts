@@ -6,16 +6,14 @@ import {
   SseOp,
   type UpdateDevBranchInput,
 } from '@polaris/schema';
-import { notFoundError } from '@/common/errors/app-error.ts';
 import { devDocChanged, RealtimeBus } from '@/infra/realtime/index.ts';
 import { assertAssignable } from '@/modules/dev-doc/dev-doc-assignees.ts';
+import { branchNotFound } from '@/modules/dev-doc/dev-doc-errors.ts';
 import {
   type DevDocContext,
   DevDocScope,
 } from '@/modules/dev-doc/dev-doc-scope.ts';
 import { BRANCH_INCLUDE, toDevBranch } from '@/modules/dev-doc/dev-doc-view.ts';
-
-const BRANCH_NOT_FOUND = '브랜치 폴더를 찾을 수 없습니다.';
 
 /** 브랜치 폴더 고치기(D-7 · D08): 보관 · 되살리기와 담당(여러 명, 표시용) */
 @Injectable()
@@ -91,7 +89,7 @@ export class DevBranchEditService {
       select: { id: true },
     });
     if (!branch) {
-      throw notFoundError(BRANCH_NOT_FOUND);
+      throw branchNotFound();
     }
     return branch;
   }
