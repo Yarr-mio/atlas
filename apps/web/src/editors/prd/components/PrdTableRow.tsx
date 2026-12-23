@@ -3,6 +3,8 @@ import { Link2, X } from 'lucide-react';
 import { useRevealRow } from '@/editors/prd/hooks/use-reveal-row';
 import type * as Y from 'yjs';
 import { useBlockComments } from '@/editors/blocks';
+import type { FollowRequest } from '@/editors/links';
+import { DevCellSummary } from '@/editors/links/panel';
 import { PrdCellInput } from '@/editors/prd/components/PrdCellInput';
 import { RowCommentButton } from '@/editors/prd/components/RowCommentButton';
 import { RowCommentPanel } from '@/editors/prd/components/RowCommentPanel';
@@ -18,6 +20,8 @@ import { FOCUS_RING } from '@/ui/focus';
 
 /** FR ID 칸: 자동 번호라 글자로만 보이고, 아래에 `연결` 버튼(PRD-11) */
 const CODE_COLUMN = 'code';
+/** 요구사항 `기능` 칸: 아래에 개발 담당 · 상태 칩(C01-1). 이 칸은 요구사항 표에만 있다 */
+const FEATURE_COLUMN = 'title';
 const CELL = cx(
   'border-r border-border px-3 py-2.5 align-top last:relative last:border-r-0',
   LAST_CELL_GUTTER,
@@ -99,8 +103,8 @@ export interface PrdTableRowProps {
   focusFirst: boolean;
   /** 요구사항 행만: 고른 행인지 · `연결`을 누를 때 */
   selected?: boolean;
-  /** 연결 따라가기로 고른 행이면 화면 가운데로 스크롤한다 */
-  revealed?: boolean;
+  /** 연결 따라가기로 이 행을 고른 요청. 요청마다 화면 가운데로 스크롤한다 */
+  reveal?: FollowRequest;
   onLink?: () => void;
   onDelete: () => void;
 }
@@ -114,11 +118,11 @@ export function PrdTableRow({
   number,
   focusFirst,
   selected = false,
-  revealed = false,
+  reveal,
   onLink,
   onDelete,
 }: PrdTableRowProps) {
-  const rowRef = useRevealRow(revealed);
+  const rowRef = useRevealRow(reveal);
   const commentFocused = useBlockComments()?.focusRow === row.id;
   const columns = PRD_TABLE_COLUMNS[table];
   const editable = columns.filter((column) => column !== CODE_COLUMN);
@@ -147,6 +151,7 @@ export function PrdTableRow({
                 autoFocus={focusFirst && index === 0}
                 className={COLUMN_TEXT[column]}
               />
+              {column === FEATURE_COLUMN && <DevCellSummary itemKey={row.id} />}
               {last && (
                 <RowDeleteButton
                   label={cellLabel(number, '삭제')}

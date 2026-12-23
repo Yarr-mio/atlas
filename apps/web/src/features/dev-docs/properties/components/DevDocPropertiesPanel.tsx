@@ -8,6 +8,9 @@ import {
   useUpdateDevDocProperties,
 } from '@/features/dev-docs/properties/hooks/use-dev-doc-properties';
 import { systemRows } from '@/features/dev-docs/properties/lib/system-rows';
+import { PanelRow as Row } from '@/features/dev-docs/properties/components/PanelRow';
+import { ROW_CLASS } from '@/features/dev-docs/properties/lib/row-class';
+import { PlanningLinks } from '@/features/dev-docs/properties/components/PlanningLinks';
 import { StatusPicker } from '@/features/dev-docs/properties/components/StatusPicker';
 import { TagEditor } from '@/features/dev-docs/properties/components/TagEditor';
 import { Avatar } from '@/ui';
@@ -15,8 +18,6 @@ import { Avatar } from '@/ui';
 const FOLDER_NOTE = '브랜치 폴더 담당';
 const FOLDER_HINT = '사이드바 폴더 메뉴에서 바꿉니다';
 const GROUP_TITLE = 'text-caption font-medium text-text-tertiary';
-const ROW_CLASS =
-  'grid min-h-7 grid-cols-[4.5rem_1fr] items-center gap-x-3 text-body-sm';
 
 export interface DevDocPropertiesPanelProps {
   ws: string;
@@ -72,16 +73,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className={ROW_CLASS}>
-      <span className="text-text-tertiary">{label}</span>
-      <div className="min-w-0">{children}</div>
-    </div>
-  );
-}
-
-/** D01 속성 탭 묶음: 시스템 속성(경로에서, 수정 불가) · 자유 속성(상태 · 태그) · 연결(담당 · 이슈) */
+/** D01 속성 탭 묶음: 시스템 속성(경로에서, 수정 불가) · 자유 속성(상태 · 태그) · 연결(담당 · 이슈 · 기획) */
 function PanelBody({
   target,
   properties,
@@ -125,6 +117,7 @@ function PanelBody({
         <Row label="이슈">
           <LinkedIssues {...target} />
         </Row>
+        <PlanningLinks {...target} />
       </Group>
     </div>
   );

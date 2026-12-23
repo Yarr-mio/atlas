@@ -13,8 +13,9 @@ const UNKNOWN_KIND = '항목';
 
 export interface LinkRowProps {
   row: LinkRowView;
-  onUnlink: () => void;
-  onRetarget: () => void;
+  /** 없으면(읽기 전용) × · `대상 바꾸기`를 두지 않는다 */
+  onUnlink?: () => void;
+  onRetarget?: () => void;
 }
 
 /**
@@ -42,22 +43,26 @@ export function LinkRow({ row, onUnlink, onRetarget }: LinkRowProps) {
         {state === LinkRowState.Deleted && (
           <>
             <DeletedName name={name} />
-            <Button variant="ghost" size="sm" onClick={onRetarget}>
-              대상 바꾸기
-            </Button>
+            {onRetarget && (
+              <Button variant="ghost" size="sm" onClick={onRetarget}>
+                대상 바꾸기
+              </Button>
+            )}
           </>
         )}
         {state === LinkRowState.Loading && (
           <p className="text-body-sm text-text-tertiary">불러오는 중</p>
         )}
       </div>
-      <IconButton
-        label={`${name || DELETED_LABEL} 연결 해제`}
-        icon={<X aria-hidden />}
-        variant="ghost"
-        size="sm"
-        onClick={onUnlink}
-      />
+      {onUnlink && (
+        <IconButton
+          label={`${name || DELETED_LABEL} 연결 해제`}
+          icon={<X aria-hidden />}
+          variant="ghost"
+          size="sm"
+          onClick={onUnlink}
+        />
+      )}
     </li>
   );
 }
