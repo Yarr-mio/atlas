@@ -26,6 +26,7 @@ export {
   acknowledgeLink,
   addLink,
   type AddLinkInput,
+  isLinkable,
   isSamePair,
   linkItems,
   removeLink,
@@ -42,6 +43,7 @@ export {
   type LinkProjection,
   projectDocument,
 } from './projection.ts';
+export { containingScreen } from './screens-projection.ts';
 export * from './version-exports.ts';
 export {
   type LinkView,

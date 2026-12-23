@@ -1,8 +1,13 @@
 import {
+  type ChangeNoticeEvent,
   compareVersionLabels,
   type VersionApproval,
   type VersionItem,
 } from '@polaris/schema';
+import {
+  NEWEST_NOTICE_FIRST,
+  noticeSummaries,
+} from '@/modules/change-notice/version-notices.ts';
 
 interface Person {
   id: string;
@@ -19,6 +24,17 @@ export interface VersionRow {
   noteEditor: Person | null;
   noteEditedAt: Date | null;
   approvals: ApprovalRow[];
+  notices: {
+    event: ChangeNoticeEvent;
+    recipientId: string;
+    acknowledgedAt: Date | null;
+  }[];
+}
+
+/** 목록을 그리는 문서 · 팀 정보 */
+export interface VersionListContext {
+  currentVersionId: string | null;
+  memberIds: ReadonlySet<string>;
 }
 
 interface ApprovalRow {
@@ -49,6 +65,10 @@ export const VERSION_ROW_SELECT = {
       revokeReason: true,
     },
   },
+  notices: {
+    orderBy: NEWEST_NOTICE_FIRST,
+    select: { event: true, recipientId: true, acknowledgedAt: true },
+  },
 } as const;
 
 function toApproval(row: ApprovalRow | undefined): VersionApproval | null {
@@ -64,7 +84,10 @@ function toApproval(row: ApprovalRow | undefined): VersionApproval | null {
   };
 }
 
-function toItem(row: VersionRow, currentVersionId: string | null): VersionItem {
+function toItem(
+  row: VersionRow,
+  { currentVersionId, memberIds }: VersionListContext,
+): VersionItem {
   return {
     id: row.id,
     label: row.label,
@@ -76,17 +99,16 @@ function toItem(row: VersionRow, currentVersionId: string | null): VersionItem {
     noteEditedBy: row.noteEditor,
     noteEditedAt: row.noteEditedAt?.toISOString() ?? null,
     approval: toApproval(row.approvals[0]),
-    // 알림을 보내고 세는 일은 W12-03
-    notices: [],
+    notices: noticeSummaries(row.notices, memberIds),
   };
 }
 
 /** 버전 목록(CD-28): 릴리스 목록처럼 번호 내림차순, 지금 문서의 기준 버전에 "현재" */
 export function versionItems(
   rows: readonly VersionRow[],
-  currentVersionId: string | null,
+  context: VersionListContext,
 ): VersionItem[] {
   return [...rows]
     .sort((a, b) => compareVersionLabels(b.label, a.label))
-    .map((row) => toItem(row, currentVersionId));
+    .map((row) => toItem(row, context));
 }

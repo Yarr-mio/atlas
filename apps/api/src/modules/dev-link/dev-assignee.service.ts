@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { DevAssigneeParam } from '@polaris/schema';
+import { isUniqueViolation } from '@/infra/prisma/index.ts';
 import { projectionUpdated, RealtimeBus } from '@/infra/realtime/index.ts';
 import { assertAssignable } from '@/modules/dev-doc/dev-doc-assignees.ts';
 import {
@@ -41,16 +42,27 @@ export class DevAssigneeService {
     );
   }
 
+  /** 처음 지정하는 요청이 겹치면 upsert(읽고 넣기)가 유일 제약에 걸린다. 그때는 먼저 들어간 행을 고친다 */
   private async assign(
     { actor: { workspaceId }, tenant }: DevDocContext,
     anchorId: string,
     userId: string,
   ): Promise<void> {
     await assertAssignable(tenant, userId);
-    await tenant.anchorAssignee.upsert({
-      where: { anchorId },
-      create: { workspaceId, anchorId, userId },
-      update: { userId },
-    });
+    try {
+      await tenant.anchorAssignee.upsert({
+        where: { anchorId },
+        create: { workspaceId, anchorId, userId },
+        update: { userId },
+      });
+    } catch (error) {
+      if (!isUniqueViolation(error)) {
+        throw error;
+      }
+      await tenant.anchorAssignee.updateMany({
+        where: { anchorId },
+        data: { userId },
+      });
+    }
   }
 }

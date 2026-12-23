@@ -19,6 +19,9 @@ import { ChangeAuthors } from '@/modules/history/change-authors.ts';
 const STORE_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 200;
 
+/** 문서 내용과 같은 트랜잭션에 함께 쓰는 일(복원 기록 · 알림). 저장을 다시 시도하면 다시 불린다 */
+export type StoreRecord = (tx: StoreTx) => Promise<void>;
+
 export type StoreResult = { ok: true } | { ok: false; paths: string[] };
 
 /** 저장 트랜잭션 틀(onStoreDocument): Zod 검증 → [상태 · 내용 해시 저장 → 투영 → L2] 한 트랜잭션 */
@@ -51,9 +54,14 @@ export class DocumentStoreService {
 
   /**
    * 검증에 실패하면 저장 · 투영하지 않고 마지막 정상 상태를 둔다(S-6 안전망).
-   * 모은 작성자는 여기서 꺼내고, 다시 시도까지 끝내 실패하면 되돌린다
+   * 모은 작성자는 여기서 꺼내고, 다시 시도까지 끝내 실패하면 되돌린다.
+   * record가 있으면 같은 트랜잭션 끝에 함께 쓴다
    */
-  async store(target: StoreTarget, doc: Y.Doc): Promise<StoreResult> {
+  async store(
+    target: StoreTarget,
+    doc: Y.Doc,
+    record?: StoreRecord,
+  ): Promise<StoreResult> {
     const check = checkDocument(doc, target.fixedKind ?? target.documentType);
     if (!check.ok) {
       return check;
@@ -65,7 +73,7 @@ export class DocumentStoreService {
       authors: this.authors.take(target.documentId),
     };
     try {
-      await this.withRetry(target, () => this.commit(input));
+      await this.withRetry(target, () => this.commit(input, record));
     } catch (error) {
       this.authors.restore(target.documentId, input.authors);
       throw error;
@@ -94,7 +102,7 @@ export class DocumentStoreService {
     }
   }
 
-  private commit(input: StoreInput): Promise<void> {
+  private commit(input: StoreInput, record?: StoreRecord): Promise<void> {
     const { workspaceId, documentId } = input.target;
     return this.db.tenant(workspaceId).$transaction(async (tx) => {
       const previous = await tx.documentContent.findUnique({
@@ -117,6 +125,7 @@ export class DocumentStoreService {
         { ...input, previousState: previous?.state ?? null },
         tx,
       );
+      await record?.(tx);
     });
   }
 
