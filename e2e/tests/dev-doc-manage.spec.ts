@@ -1,3 +1,4 @@
+import { AFTER_SAVE } from '@/support/after-save.ts';
 import { expect, test } from '@/support/fixtures.ts';
 import { createDevDoc, devDocPath } from '@/support/dev-docs.ts';
 
@@ -19,7 +20,7 @@ test.describe('개발 문서 `⋯` 메뉴 (W11 결정 3 · 4)', () => {
     const dialog = page.getByRole('dialog', { name: '이름 바꾸기' });
     await dialog.getByRole('textbox', { name: '새 이름' }).fill('채팅 결정');
     await dialog.getByRole('button', { name: '바꾸기' }).click();
-    await expect(dialog).toBeHidden();
+    await expect(dialog).toBeHidden(AFTER_SAVE);
     await expect(title).toHaveText(
       doc.fileName.replace('채팅-설계', '채팅-결정'),
     );
@@ -43,7 +44,10 @@ test.describe('개발 문서 `⋯` 메뉴 (W11 결정 3 · 4)', () => {
       .getByRole('dialog', { name: '휴지통으로 옮길까요?' })
       .getByRole('button', { name: '휴지통으로 옮기기' })
       .click();
-    await expect(page).toHaveURL(new RegExp(`/p/${project.key}/docs$`));
+    await expect(page).toHaveURL(
+      new RegExp(`/p/${project.key}/docs$`),
+      AFTER_SAVE,
+    );
     await expect(page.getByText('문서를 휴지통으로 옮겼습니다')).toBeVisible();
 
     const twin = await createDevDoc(
@@ -59,6 +63,7 @@ test.describe('개발 문서 `⋯` 메뉴 (W11 결정 3 · 4)', () => {
     await page.goto(devDocPath(project, doc.id));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       `${doc.fileName}-2`,
+      AFTER_SAVE,
     );
   });
 });
