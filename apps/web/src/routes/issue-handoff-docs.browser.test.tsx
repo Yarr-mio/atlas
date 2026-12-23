@@ -104,6 +104,36 @@ describe('인계 관련 문서(E05)', () => {
       .not.toBeInTheDocument();
   });
 
+  it('창을 연 사이에 고른 문서가 지워지면 "삭제된 문서"로 보이고, 빼야 인계할 수 있다', async () => {
+    const { screen, router } = await renderAt(ISSUE_PATH);
+    const dialog = await openHandoff(screen);
+    const submit = dialog.getByRole('button', { name: '인계', exact: true });
+    await dialog.getByRole('button', { name: '관련 문서: 없음' }).click();
+    await dialog.getByRole('checkbox', { name: PLAN.title }).click();
+    await dialog.getByRole('checkbox', { name: DESIGN.title }).click();
+    await expect.element(submit).toBeEnabled();
+
+    const [branch] = server.docs.branches;
+    Object.assign(branch ?? {}, { docs: [DESIGN, OTHER] });
+    await router.options.context.queryClient.invalidateQueries();
+    const deleted = dialog.getByRole('checkbox', { name: '삭제된 문서' });
+    await expect.element(deleted).toBeChecked();
+    await expect
+      .element(
+        dialog.getByRole('button', {
+          name: `관련 문서: 삭제된 문서, ${DESIGN.title}`,
+        }),
+      )
+      .toBeVisible();
+    await expect.element(submit).toBeDisabled();
+    await deleted.click();
+    await expect.element(deleted).not.toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await submit.click();
+    await expect.element(dialog).not.toBeInTheDocument();
+    expect(server.store.detail.updates).toMatchObject([{ links: [DESIGN.id] }]);
+  });
+
   it('문서 id로 바꾸기 전에 글로 남긴 관련 문서는 글자 그대로 보인다', async () => {
     const { screen } = await renderAt(ISSUE_PATH);
     const dialog = await openHandoff(screen);

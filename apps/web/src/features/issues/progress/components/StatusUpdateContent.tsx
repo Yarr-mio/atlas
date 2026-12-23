@@ -6,9 +6,9 @@ import {
 } from '@polaris/schema';
 import { Link } from '@tanstack/react-router';
 import { devDocLink } from '@/features/dev-docs';
+import { DELETED_DOC } from '@/features/issues/progress/lib/related-docs';
 import type { IssuesParams } from '@/features/issues/lib/links';
 
-const DELETED_DOC = '삭제된 문서';
 const SEPARATOR = ', ';
 
 export interface StatusUpdateContentProps {
