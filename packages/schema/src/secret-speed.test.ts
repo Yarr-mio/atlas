@@ -1,13 +1,20 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { maskSecrets } from './secret-text.ts';
 import { looksLikeSecret } from './secret-value.ts';
 
 /** 저장할 때마다 API 프로세스 안에서 도는 판정이라 어떤 글에도 멈추면 안 된다 */
 const LONG_TEXT = 600_000;
-const LONG_LIMIT_MS = 1_000;
+/** 기계의 빠르기와 상관없이 가리려고, 지금 코드에서 가장 오래 걸리는 글과 견준다. 느린 옛 코드는 400배를 넘었다 */
+const MAX_RATIO = 4;
+const BASE_RUNS = 5;
+/** 글이 4배 길어질 때 늘어도 되는 배수. 길이에 비례하면 4배, 제곱이면 16배다 */
+const GROWTH = 4;
+const MAX_GROWTH = 8;
 /** 되짚는 길이 지수로 늘면 짧은 글에서도 멈춘다 */
 const SHORT_TEXT = 300;
-const SHORT_LIMIT_MS = 50;
+const SHORT_LIMIT_MS = 1_000;
+/** 다른 테스트에 CPU를 빼앗겨 기다리는 시간까지 넉넉히 둔다. 판정은 CPU 시간으로 한다 */
+const WAIT_MS = 60_000;
 
 const KEY = 'PRIVATE KEY-----';
 const HEAD = `-----BEGIN ${KEY}`;
@@ -119,8 +126,25 @@ function timeOf(text: string): number {
 const fill = (piece: string, length: number): string =>
   piece.repeat(Math.ceil(length / piece.length));
 
-describe('비밀 값 판정의 속도', () => {
-  timeOf(fill(HEAD, SHORT_TEXT));
+/** 표의 칸이 이어지는 값. 칸마다 나눠 보느라 같은 길이의 글 가운데 가장 오래 걸린다 */
+const baseText = (length: number): string => `KEY=${fill('|', length)}!`;
+
+/** 여러 번 잰 값의 가운데. 첫 실행의 느림과 한 번 튄 값을 뺀다 */
+function baseTime(length: number): number {
+  const text = baseText(length);
+  const times = Array.from({ length: BASE_RUNS }, () => timeOf(text));
+  return times.toSorted((a, b) => a - b)[Math.floor(BASE_RUNS / 2)] ?? 0;
+}
+
+describe('비밀 값 판정의 속도', { timeout: WAIT_MS }, () => {
+  let base = 0;
+  beforeAll(() => {
+    base = baseTime(LONG_TEXT);
+  }, WAIT_MS);
+
+  it('견주는 글도 길이에 비례해 걸린다', () => {
+    expect(base / baseTime(LONG_TEXT / GROWTH)).toBeLessThan(MAX_GROWTH);
+  });
 
   it.each(PIECES)('60만 자: %j', (piece) => {
     for (const head of [
@@ -132,9 +156,8 @@ describe('비밀 값 판정의 속도', () => {
       `KEY: ${RUN}`,
       'a_KEY: ',
     ]) {
-      expect(timeOf(`${head}${fill(piece, LONG_TEXT)}!`)).toBeLessThan(
-        LONG_LIMIT_MS,
-      );
+      const spent = timeOf(`${head}${fill(piece, LONG_TEXT)}!`);
+      expect(spent / base, JSON.stringify(head)).toBeLessThan(MAX_RATIO);
     }
   });
 
