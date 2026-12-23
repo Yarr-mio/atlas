@@ -9,6 +9,7 @@ import {
   fakeBranch,
   fakeCommonDocs,
   type FakeDevDocs,
+  fakeDoc,
   replyDevDocs,
 } from '@/shared/testing/fake-dev-docs';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
@@ -34,6 +35,8 @@ const NO_CONTENT = 204;
 const CONFLICT = 409;
 const SERVER_ERROR = 500;
 const REJECTED = '기획 문서에 저장할 수 없는 내용이 있습니다.';
+const NEW_TITLE = '채팅 API 설계';
+const OTHER_DOC = '2026-12-01-다른-문서';
 const PRD_ID = '0193a000-0000-7000-8000-0000000000d1';
 
 function suggestion(
@@ -79,7 +82,7 @@ const refOf = ({ target: { documentId, itemKey } }: PlanningSuggestion) => ({
 
 interface Replies {
   suggest?: (call: ApiCall) => ApiReply | Promise<ApiReply>;
-  link?: (call: ApiCall) => ApiReply;
+  link?: (call: ApiCall) => ApiReply | Promise<ApiReply>;
 }
 
 async function openDialog({
@@ -89,7 +92,10 @@ async function openDialog({
   const store: FakeDevDocs = {
     common: fakeCommonDocs(),
     repositories: [],
-    branches: [fakeBranch('feat/ATLAS-21-chat'), fakeBranch('feat/other')],
+    branches: [
+      fakeBranch('feat/ATLAS-21-chat', { docs: [fakeDoc('plan', OTHER_DOC)] }),
+      fakeBranch('feat/other'),
+    ],
   };
   const projects = readProjects(fakeProjects());
   const calls = stubShellApi(OWNER_SHELL, (call: ApiCall) => {
@@ -114,6 +120,19 @@ async function openDialog({
     section: dialog.getByRole('region', { name: '기획 연결 제안' }),
     create: dialog.getByRole('button', { name: '만들기' }),
     title: dialog.getByRole('textbox', { name: '제목' }),
+    /** 잇는 요청이 간 문서 id(겹침 없이) */
+    linkedDocs: () => [
+      ...new Set(
+        calls
+          .filter(
+            ({ method, path }) =>
+              method === HttpMethod.Post && path.endsWith(PLANNING_LINKS),
+          )
+          .map(({ path }) => path.split('/').at(-2)),
+      ),
+    ],
+    createdId: () =>
+      store.branches[0]?.docs.find(({ title: name }) => name === NEW_TITLE)?.id,
     linked: () =>
       calls
         .filter(
@@ -160,7 +179,7 @@ describe('새 문서 창의 기획 연결 제안(D03 · D-17)', () => {
     await section.getByRole('checkbox', { name: /FR-04/ }).click();
     await section.getByRole('checkbox', { name: /FR-05/ }).click();
     await section.getByRole('checkbox', { name: /채팅방/ }).click();
-    await title.fill('채팅 API 설계');
+    await title.fill(NEW_TITLE);
     await create.click();
     await expect.poll(location).toMatch(DOC_PAGE);
     expect(linked()).toEqual([refOf(LIST), refOf(ROOM)]);
@@ -227,7 +246,7 @@ describe('새 문서 창의 기획 연결 제안(D03 · D-17)', () => {
             : { status: NO_CONTENT },
       });
     await section.getByRole('checkbox', { name: /FR-05/ }).click();
-    await title.fill('채팅 API 설계');
+    await title.fill(NEW_TITLE);
     await create.click();
     await expect
       .element(dialog.getByRole('alert'))
@@ -244,6 +263,33 @@ describe('새 문서 창의 기획 연결 제안(D03 · D-17)', () => {
     await expect.poll(location).toMatch(DOC_PAGE);
     expect(linked()).toEqual([refOf(SEND), refOf(LIST), refOf(LIST)]);
     expect(createdDocs()).toBe(1);
+  });
+
+  it('잇는 도중에 창을 닫고 다른 문서로 가도, 고른 항목은 모두 만든 문서에 이어지고 화면은 그대로다', async () => {
+    const held: ((reply: ApiReply) => void)[] = [];
+    const opened = await openDialog({
+      link: () => new Promise<ApiReply>((resolve) => held.push(resolve)),
+    });
+    const { screen, dialog, section, title, create, location } = opened;
+    await section.getByRole('checkbox', { name: /FR-05/ }).click();
+    await title.fill(NEW_TITLE);
+    await create.click();
+    await expect.poll(() => held.length).toBe(1);
+    await dialog.getByRole('button', { name: '취소' }).click();
+    await screen.getByRole('link', { name: OTHER_DOC }).click();
+    await expect.poll(location).toMatch(DOC_PAGE);
+    const elsewhere = location();
+
+    held[0]?.({ status: NO_CONTENT });
+    await expect.poll(() => held.length).toBe(2);
+    held[1]?.({ status: NO_CONTENT });
+    await expect
+      .element(screen.getByRole('heading', { name: OTHER_DOC, level: 1 }))
+      .toBeVisible();
+    expect(opened.linked()).toEqual([refOf(SEND), refOf(LIST)]);
+    expect(opened.linkedDocs()).toEqual([opened.createdId()]);
+    expect(elsewhere).not.toContain(opened.createdId());
+    expect(location()).toBe(elsewhere);
   });
 
   it('연결이 실패한 뒤 문서 열기를 누르면 만든 문서로 간다', async () => {
