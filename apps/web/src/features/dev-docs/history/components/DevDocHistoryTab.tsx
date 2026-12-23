@@ -8,7 +8,8 @@ import {
   savedAt,
   sectionLabel,
 } from '@/features/dev-docs/history/lib/history-days';
-import { BODY_VARIANT_LABEL } from '@/features/dev-docs/lib/variant';
+import { ItemChangeRow } from '@/features/dev-docs/history/components/ItemChangeRow';
+import { DOCUMENT_VARIANT_LABEL } from '@/features/dev-docs/lib/variant';
 import { Avatar, Badge, Skeleton } from '@/ui';
 
 const EMPTY_TEXT = '아직 저장된 변경이 없습니다.';
@@ -39,7 +40,7 @@ function Actor({ actor }: { actor: DevDocHistoryActor }) {
   );
 }
 
-/** 저장 묶음 하나: 누가 · via · 시각 → 바뀐 절(사람용 / AI용 · 절 이름 · 추가 · 변경 · 삭제) */
+/** 저장 묶음 하나: 누가 · via · 시각 → 고정 문서는 바뀐 항목, 글은 바뀐 절(본문 · 절 이름 · 추가 · 변경 · 삭제) */
 function SaveCard({ entry }: { entry: DevDocHistoryEntry }) {
   const time = savedAt(entry.at);
   return (
@@ -62,13 +63,16 @@ function SaveCard({ entry }: { entry: DevDocHistoryEntry }) {
         </time>
       </div>
       <ul className="flex flex-col gap-1">
+        {entry.items.map((change) => (
+          <ItemChangeRow key={change.itemKey} change={change} />
+        ))}
         {entry.sections.map((section, index) => (
           <li
             key={`${section.title}-${index}`}
             className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-2 text-body-sm"
           >
             <span className="text-text-tertiary">
-              {BODY_VARIANT_LABEL[entry.variant]}
+              {DOCUMENT_VARIANT_LABEL[entry.variant]}
             </span>
             <span className="truncate text-text-accent">
               {sectionLabel(section.title)}

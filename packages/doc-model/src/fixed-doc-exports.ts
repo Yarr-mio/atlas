@@ -1,0 +1,55 @@
+/** 공통 고정 문서(API 명세 · ERD · 아키텍처 개요 · 환경 · 배포) 공개 이름. index.ts 줄 수 상한 때문에 따로 모은다 */
+export * from './api-spec-commands.ts';
+export {
+  type ApiEndpointView,
+  type ApiErrorCodeView,
+  type ApiFieldView,
+  type ApiParamView,
+  type ApiResponseView,
+  type ApiSchemaView,
+  type ApiSpecView,
+  apiEndpointName,
+  selectApiSpec,
+} from './api-spec-view.ts';
+export * from './architecture-commands.ts';
+export {
+  type ArchitectureArrowView,
+  type ArchitectureNodeView,
+  type ArchitectureView,
+  selectArchitecture,
+} from './architecture-view.ts';
+export * from './environment-commands.ts';
+export {
+  type EnvironmentRowView,
+  type EnvironmentView,
+  type EnvVarView,
+  selectEnvironment,
+} from './environment-view.ts';
+export { erdColumnName } from './erd-anchors.ts';
+export * from './erd-commands.ts';
+export {
+  type ErdColumnView,
+  type ErdRelationView,
+  type ErdTableView,
+  type ErdView,
+  selectErd,
+} from './erd-view.ts';
+export {
+  type AddOptions,
+  deleteFixedItem,
+  type FixedDocEdit,
+  moveFixedItem,
+} from './fixed-doc-commands.ts';
+export { fixedDocDependents } from './fixed-doc-dependents.ts';
+export {
+  diffFixedDoc,
+  findFixedDocItem,
+  fixedDocDuplicates,
+  projectFixedDoc,
+} from './fixed-doc-projection.ts';
+export {
+  FIXED_DOC_READ_MAX,
+  type FixedDocRender,
+  readFixedDocRender,
+  renderFixedDoc,
+} from './fixed-doc-render.ts';

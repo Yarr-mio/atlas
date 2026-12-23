@@ -1,3 +1,5 @@
+export * from './api-spec.ts';
+export * from './architecture.ts';
 export * from './asset.ts';
 export * from './change-notice.ts';
 export * from './comment.ts';
@@ -8,6 +10,11 @@ export * from './dev-doc-history.ts';
 export * from './dev-doc-path.ts';
 export * from './dev-link.ts';
 export * from './document.ts';
+export * from './environment.ts';
+export * from './erd.ts';
+export * from './fixed-doc-content.ts';
+export * from './fixed-doc-fields.ts';
+export * from './fixed-doc-render.ts';
 export * from './flow.ts';
 export * from './history.ts';
 export * from './inbox.ts';

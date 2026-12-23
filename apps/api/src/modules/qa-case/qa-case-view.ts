@@ -1,11 +1,13 @@
 import {
-  type LinkTarget,
-  PlanningKind,
   type QaCase,
   qaCaseKey,
   type QaCaseScale,
   type QaCaseStatus,
 } from '@polaris/schema';
+import {
+  type TargetRow,
+  toTargets,
+} from '@/modules/link-target/link-target.service.ts';
 
 const ISO_DATE_LENGTH = 10;
 
@@ -47,36 +49,11 @@ export interface QaCaseRow {
   updatedAt: Date;
   creator: { id: string; name: string };
   assignees: { member: { user: { id: string; name: string } } }[];
-  targets: {
-    anchor: {
-      documentId: string | null;
-      itemKey: string;
-      kind: LinkTarget['kind'];
-      label: string;
-      code: string | null;
-      deleted: boolean;
-      document: { type: string } | null;
-    };
-  }[];
+  targets: { anchor: TargetRow }[];
 }
 
 function dateOnly(value: Date): string {
   return value.toISOString().slice(0, ISO_DATE_LENGTH);
-}
-
-/** 테스트 대상은 기획 항목만이라 개발 문서 anchor(문서 없음)는 뺀다 */
-function toTargets({ targets }: QaCaseRow): LinkTarget[] {
-  return targets.flatMap(({ anchor: { document, documentId, ...row } }) =>
-    document === null || documentId === null
-      ? []
-      : [
-          {
-            ...row,
-            documentId,
-            documentKind: PlanningKind.parse(document.type),
-          },
-        ],
-  );
 }
 
 /** DB 행을 QA 건 응답으로 바꿈 */
@@ -91,7 +68,7 @@ export function toQaCase(row: QaCaseRow): QaCase {
     dueOn: row.dueOn === null ? null : dateOnly(row.dueOn),
     build: row.build,
     refs: row.refs,
-    targets: toTargets(row),
+    targets: toTargets(row.targets.map(({ anchor }) => anchor)),
     assignees: row.assignees.map((assignee) => ({
       userId: assignee.member.user.id,
       name: assignee.member.user.name,

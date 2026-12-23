@@ -71,6 +71,23 @@ export const wsKeys = {
     [...wsKeys.devDocs(ws), projectKey, 'tree'] as const,
   devDocHead: (ws: string, projectKey: string, devDocId: string) =>
     [...wsKeys.devDocs(ws), projectKey, 'head', devDocId] as const,
+  /** 새 문서 창의 기획 연결 후보(D-17): 폴더 · 제목마다 */
+  planningSuggestions: (
+    ws: string,
+    projectKey: string,
+    folder: string,
+    title: string,
+  ) =>
+    [
+      ...wsKeys.devDocs(ws),
+      projectKey,
+      'planning-suggestions',
+      folder,
+      title,
+    ] as const,
+  /** 고정 문서마다 위키링크로 가리킬 수 있는 이름. 항목 이름이 바뀌면 SSE dev_doc이 무효화한다 */
+  wikilinkNames: (ws: string, projectKey: string) =>
+    [...wsKeys.devDocs(ws), projectKey, 'wikilink-names'] as const,
   /** 개발 문서 이력(L2). SSE dev_doc_history가 이 앞부분 전체를 무효화한다 */
   devDocHistories: (ws: string) => [...scope(ws), 'dev-doc-history'] as const,
   devDocHistory: (ws: string, projectKey: string, devDocId: string) =>

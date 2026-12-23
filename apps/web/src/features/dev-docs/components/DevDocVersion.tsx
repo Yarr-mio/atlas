@@ -12,6 +12,7 @@ import {
   ConnectionNotices,
   PresenceAvatars,
 } from '@/features/document-presence';
+import { BodyLoading } from '@/features/dev-docs/components/BodyLoading';
 import { useHeadingReveal } from '@/features/dev-docs/hooks/use-heading-reveal';
 import {
   BODY_VARIANT_LABEL,
@@ -19,7 +20,7 @@ import {
 } from '@/features/dev-docs/lib/variant';
 import { useCollabDocument } from '@/shared/collab';
 import { useDocUndo } from '@/shared/undo';
-import { Button, Skeleton } from '@/ui';
+import { Button } from '@/ui';
 
 export interface DevDocVersionProps {
   documentId: string;
@@ -82,21 +83,6 @@ function EditButton({ onEdit }: { onEdit: () => void }) {
   );
 }
 
-/** 불러오는 중(D06) */
-function VersionLoading() {
-  return (
-    <div
-      aria-busy="true"
-      aria-label="불러오는 중"
-      className="flex flex-col gap-3"
-    >
-      <Skeleton className="h-6 w-48" />
-      <Skeleton className="h-4 w-full" />
-      <Skeleton className="h-4 w-2/3" />
-    </div>
-  );
-}
-
 /**
  * 버전 하나(document 하나)의 본문: 협업 연결 · 공통 ⌘Z · 저장 알림(D07) · 불러오는 중(D06).
  * 사람용은 편집기 + 필수 섹션 누락 경고(D-4), AI용은 읽기 화면에서 [편집]으로 고친다(D-9).
@@ -151,7 +137,7 @@ export function DevDocVersion({
           </WithComments>
         </>
       ) : (
-        <VersionLoading />
+        <BodyLoading />
       )}
     </div>
   );

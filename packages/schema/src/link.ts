@@ -18,6 +18,25 @@ export const AnchorKind = z.enum([
 ]);
 export type AnchorKind = z.infer<typeof AnchorKind>;
 
+/**
+ * 공통 고정 문서 항목의 anchor 종류(CM-4). DB의 anchor_kind에는 AnchorKind 뒤에 이어진다.
+ * 기획 화면의 연결 · 검색에 아직 나오지 않으므로(W12-02) AnchorKind와 나눠 둔다
+ */
+export const FixedDocItemKind = z.enum([
+  'endpoint',
+  'api_schema',
+  'error_code',
+  'erd_table',
+  'erd_column',
+  'arch_node',
+  'environment',
+  'env_var',
+]);
+export type FixedDocItemKind = z.infer<typeof FixedDocItemKind>;
+
+/** 저장된 anchor의 종류 전체 */
+export type StoredAnchorKind = AnchorKind | FixedDocItemKind;
+
 /** 문서 간 링크 종류(ERD link.kind) */
 export const LinkKind = z.enum(['trace', 'wikilink']);
 export type LinkKind = z.infer<typeof LinkKind>;

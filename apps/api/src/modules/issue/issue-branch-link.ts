@@ -1,4 +1,4 @@
-import { issueKey } from '@polaris/schema';
+import { ISSUE_NUMBER_MAX, issueKey } from '@polaris/schema';
 import type { TenantClient } from '@/infra/prisma/index.ts';
 
 const INSENSITIVE = 'insensitive' as const;
@@ -12,12 +12,12 @@ function keyPattern(projectKey: string): RegExp {
   );
 }
 
-/** 브랜치 이름 속 이 프로젝트 이슈 번호들(`feat/ATLAS-21-chat` → [21]). 대소문자는 가리지 않는다 */
+/** 브랜치 이름 속 이 프로젝트 이슈 번호들(`feat/ATLAS-21-chat` → [21]). 대소문자는 가리지 않고, 상한을 넘는 번호는 뺀다 */
 export function issueNumbersIn(projectKey: string, name: string): number[] {
   const numbers = [...name.matchAll(keyPattern(projectKey))].map(([, n]) =>
     Number(n),
   );
-  return [...new Set(numbers)].filter(Number.isSafeInteger);
+  return [...new Set(numbers)].filter((n) => n <= ISSUE_NUMBER_MAX);
 }
 
 /** 이름에 이 이슈의 키가 있다 = 자동 연결(I-6) */
