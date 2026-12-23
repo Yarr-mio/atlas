@@ -49,6 +49,9 @@ describe('글에서 비밀 부분만 지운다(AC-CM-07)', () => {
   it.each([
     `커밋 ${HASH}를 배포한다`,
     `docker pull atlas@sha256:${HASH}${HASH.slice(0, 24)}`,
+    `ghcr.io/polaris/atlas:1.2.0@sha256:${HASH}${HASH.slice(0, 24)}`,
+    'https://www.notion.so/polaris/Deploy-9f86d081884c7d659a2feaa0c55ad015?pvs=4',
+    'DATABASE_URL=postgresql://polaris:hunter42@localhost:5432/polaris',
     '문서 3b241101-e2bb-4255-8caf-4136c566a962를 연다',
     'postgresql://polaris:polaris@localhost:5432/polaris',
     'postgres://user:<비밀번호>@db.internal/atlas',

@@ -21,7 +21,7 @@ import {
   it,
   vi,
 } from 'vitest';
-import type * as Y from 'yjs';
+import * as Y from 'yjs';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
 import { connect, waitFor } from './support/collab-client.ts';
 import { STORE_TIMEOUT_MS } from './support/dev-doc-body.ts';
@@ -42,6 +42,8 @@ const TEST_TIMEOUT_MS = 60_000;
 const FAKE_KEY = ['sk', 'live', 'a1b2c3d4e5'].join('_');
 const FAKE_PASSWORD = 'hunter42';
 const FAKE_URL = `postgres://atlas:${FAKE_PASSWORD}@db.internal:5432/atlas`;
+const FAKE_SITE = `https://atlas:${FAKE_PASSWORD}@atlas.app`;
+const VARIABLE = 'PORT';
 const KEPT = '금요일에 배포한다.';
 
 let testDb: TestDatabase;
@@ -72,18 +74,22 @@ const write = (doc: Y.Doc, id: string, cells: Record<string, string>) =>
     }
   });
 
-/** 이 문서에 대해 서버가 남긴 것 전부: 본문 상태 · 사본 · AI용 Markdown · anchor · 변경 이력 */
+/** 이 문서에 대해 서버가 남긴 것 전부: 본문 상태 · 사본 · AI용 Markdown · anchor · 변경 이력 · 버전 */
 async function storedText(documentId: string): Promise<string> {
   const db = testDb.db.tenant(f.workspaceId);
   const where = { documentId };
   const content = await db.documentContent.findUniqueOrThrow({ where });
+  const versions = await db.documentVersion.findMany({ where });
   const rest = [
     content.markdown,
     await db.documentRender.findUnique({ where }),
     await db.anchor.findMany({ where }),
     await db.documentChange.findMany({ where }),
   ];
-  return Buffer.from(content.state).toString() + JSON.stringify(rest);
+  const states = [content, ...versions].map(({ state }) =>
+    Buffer.from(state).toString(),
+  );
+  return states.join() + JSON.stringify(rest);
 }
 
 /** 문서를 채우고 저장될 때까지 기다린 뒤, 남은 것 전부와 다시 연 문서를 돌려준다 */
@@ -157,6 +163,79 @@ describe('협업 연결로 바로 들어온 비밀 값(AC-CM-07)', () => {
       expect(stored.includes(FAKE_KEY)).toBe(false);
       expect(stored.includes(FAKE_PASSWORD)).toBe(false);
       expect(selectArchitecture(doc).nodes[0]?.name).toBe('비밀 값 지움');
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    '같은 때 팀원이 쓴 글은 남고, ⌘Z로 비밀이 되살아나도 다음 저장에서 다시 지운다',
+    async () => {
+      const key = await freshProject(f, 'SU');
+      const { client, documentId } = await openFixedDoc(f, key, 'environment');
+      const mate = await connect(auth.baseUrl, documentId, f.member.cookie);
+      const { doc } = client;
+      const text = markdownTextOf(doc);
+      const prod = idOf(addEnvironment(doc, { name: 'prod' }));
+      await waitFor(
+        () => selectEnvironment(mate.doc).environments.length === 1,
+      );
+
+      // 서로의 변경을 받기 전에 한 번에 쓴다
+      text.insert(0, `키 ${FAKE_KEY} 끝`);
+      write(doc, prod, { deployMethod: FAKE_KEY });
+      markdownTextOf(mate.doc).insert(0, KEPT);
+      addEnvVar(mate.doc, { name: VARIABLE });
+      const masked = () =>
+        [doc, mate.doc].every(
+          (each) =>
+            selectMarkdown(each).includes(`키 ${MARK} 끝`) &&
+            selectMarkdown(each).includes(KEPT) &&
+            selectEnvironment(each).environments[0]?.deployMethod === MARK &&
+            selectEnvironment(each).envVars[0]?.name === VARIABLE,
+        );
+      await waitFor(masked, STORE_TIMEOUT_MS);
+
+      const undo = new Y.UndoManager([doc.getMap('items'), text], {
+        captureTimeout: 0,
+      });
+      const typed = `다시 ${FAKE_KEY}`;
+      doc.transact(() => {
+        text.insert(0, typed);
+        doc.getMap<Y.Map<string>>('items').get(prod)!.set('url', FAKE_SITE);
+      });
+      doc.transact(() => {
+        text.delete(0, typed.length);
+        doc.getMap<Y.Map<string>>('items').get(prod)!.set('url', '');
+      });
+      undo.undo();
+      expect(selectMarkdown(doc)).toContain(FAKE_KEY);
+      expect(selectEnvironment(doc).environments[0]?.url).toBe(FAKE_SITE);
+      await waitFor(
+        () =>
+          selectMarkdown(mate.doc).includes(`다시 ${MARK}`) &&
+          !selectEnvironment(mate.doc).environments[0]?.url.includes(
+            FAKE_PASSWORD,
+          ),
+        STORE_TIMEOUT_MS,
+      );
+      undo.destroy();
+      client.close();
+      mate.close();
+
+      await waitFor(async () => {
+        const stored = await storedText(documentId);
+        return stored.includes(`다시 ${MARK}`);
+      }, STORE_TIMEOUT_MS);
+      const stored = await storedText(documentId);
+      for (const secret of [FAKE_KEY, FAKE_PASSWORD]) {
+        expect(stored.includes(secret)).toBe(false);
+        expect(client.stateless.join()).not.toContain(secret);
+      }
+      const again = await connect(auth.baseUrl, documentId, f.member.cookie);
+      expect(selectMarkdown(again.doc)).toContain(`다시 ${MARK}`);
+      expect(selectMarkdown(again.doc)).toContain(`키 ${MARK} 끝`);
+      expect(selectMarkdown(again.doc)).toContain(KEPT);
+      again.close();
     },
     TEST_TIMEOUT_MS,
   );
