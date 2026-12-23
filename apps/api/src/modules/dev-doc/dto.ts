@@ -8,11 +8,11 @@ import {
   DevBranchParam,
   DevDocAssigneeParam,
   DevDocExportQuery,
-  DevDocFilter,
   DevDocParam,
   ProjectParam,
   RenameDevDocInput,
   UpdateDevBranchInput,
+  UpdateDevDocFilterInput,
   UpdateDevDocPropertiesInput,
 } from '@polaris/schema';
 import { createZodDto } from '@/common/validation/zod-dto.ts';
@@ -40,5 +40,7 @@ export class UpdateDevBranchDto extends createZodDto(UpdateDevBranchInput) {}
 export class UpdateDevDocPropertiesDto extends createZodDto(
   UpdateDevDocPropertiesInput,
 ) {}
-export class DevDocFilterDto extends createZodDto(DevDocFilter) {}
+export class UpdateDevDocFilterDto extends createZodDto(
+  UpdateDevDocFilterInput,
+) {}
 export class DevDocExportQueryDto extends createZodDto(DevDocExportQuery) {}

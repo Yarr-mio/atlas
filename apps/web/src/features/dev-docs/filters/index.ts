@@ -7,7 +7,7 @@ export {
 export {
   commonDocVisible,
   filterDevDocTree,
-  toggled,
+  toggleChange,
 } from '@/features/dev-docs/filters/lib/filter';
 export type {
   FilterableCommonDoc,

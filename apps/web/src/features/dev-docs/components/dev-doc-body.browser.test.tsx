@@ -37,6 +37,7 @@ function head(agent: string | null): DevDocHead {
     repository: null,
     documents: { human: HUMAN_ID, agent, structured: null },
     createdAt: '2026-12-22T00:00:00.000Z',
+    linksPending: false,
   };
 }
 

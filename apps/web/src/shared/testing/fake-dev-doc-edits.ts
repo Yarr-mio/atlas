@@ -1,12 +1,16 @@
 import type {
-  DevDocFilter,
   DevDocProperties,
   DevDocTreeBranch,
   DevDocTreeDoc,
   UpdateDevBranchInput,
+  UpdateDevDocFilterInput,
   UpdateDevDocPropertiesInput,
 } from '@polaris/schema';
-import { DEFAULT_DEV_DOC_FILTER, devDocDate } from '@polaris/schema';
+import {
+  applyDevDocFilterChange,
+  DEFAULT_DEV_DOC_FILTER,
+  devDocDate,
+} from '@polaris/schema';
 import { HttpStatus } from '@/shared/api-client';
 import type { FakeDevDocs } from '@/shared/testing/fake-dev-docs';
 import {
@@ -110,8 +114,11 @@ export function replyBranch(
 }
 
 export function replyFilter(store: FakeDevDocs, call: ApiCall): ApiReply {
-  if (call.method === HttpMethod.Put) {
-    store.filter = call.body as DevDocFilter;
+  if (call.method === HttpMethod.Patch) {
+    store.filter = applyDevDocFilterChange(
+      store.filter ?? DEFAULT_DEV_DOC_FILTER,
+      call.body as UpdateDevDocFilterInput,
+    );
   }
   return { body: store.filter ?? DEFAULT_DEV_DOC_FILTER };
 }

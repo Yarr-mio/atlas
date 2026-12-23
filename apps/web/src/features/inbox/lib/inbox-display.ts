@@ -15,6 +15,9 @@ const DEV_DOC_LABEL = '개발 문서';
 /** 휴지통에 간 이슈의 항목 제목(알림 노트 2절). 열면 볼 수 없음 안내 */
 const DELETED_ISSUE_LABEL = '삭제된 이슈';
 
+/** 휴지통에 간 문서의 멘션 제목. 이슈와 같은 방식 */
+const DELETED_DOCUMENT_LABEL = '삭제된 문서';
+
 /** 한 사람이 없는 일(시스템)의 이름 */
 const SYSTEM_ACTOR = '시스템';
 
@@ -84,6 +87,9 @@ export function inboxTitle(item: InboxItem): string {
   }
   if (target.type === InboxTargetType.QaCase) {
     return `${target.qaCaseKey} ${target.name} · ${action}`;
+  }
+  if (target.deleted) {
+    return `${DELETED_DOCUMENT_LABEL} · ${action}`;
   }
   const planning = PlanningKind.safeParse(target.documentKind);
   const kind = planning.success

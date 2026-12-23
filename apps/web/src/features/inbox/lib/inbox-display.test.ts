@@ -48,6 +48,7 @@ describe('받은함 항목 문구', () => {
         threadId: ITEM.id,
         targetLabel: null,
         excerpt: '@민석 확인',
+        deleted: false,
       },
     };
     expect(inboxTitle(mention)).toBe('PRD 댓글');
@@ -62,11 +63,17 @@ describe('받은함 항목 문구', () => {
         threadId: ITEM.id,
         targetLabel: 'FR-01 · 공고 저장',
         excerpt: '@민석 확인',
+        deleted: false,
       },
     };
     expect(inboxTitle(named)).toBe('FR-01 · 공고 저장 · PRD 댓글');
     expect(inboxExcerpt(mention)).toBe('"@민석 확인"');
     expect(inboxExcerpt(ITEM)).toBeNull();
+    const deleted: InboxItem = {
+      ...named,
+      target: { ...named.target, deleted: true } as InboxItem['target'],
+    };
+    expect(inboxTitle(deleted)).toBe('삭제된 문서 · 댓글');
   });
 
   it('누가 · 언제', () => {

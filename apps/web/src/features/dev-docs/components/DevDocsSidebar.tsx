@@ -1,4 +1,8 @@
-import type { DevDocFilter, DevDocTree } from '@polaris/schema';
+import type {
+  DevDocFilter,
+  DevDocTree,
+  UpdateDevDocFilterInput,
+} from '@polaris/schema';
 import { Link, useParams } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -14,7 +18,6 @@ import { LazyCreateBranchDialog } from '@/features/dev-docs/components/LazyPanel
 import {
   DevDocFilterBar,
   filterDevDocTree,
-  toggled,
   useDevDocFilter,
   useMyUserId,
 } from '@/features/dev-docs/filters';
@@ -26,9 +29,10 @@ import {
 import { NO_REPOSITORY_LABEL } from '@/features/dev-docs/lib/path';
 import { devDocTreeView } from '@/features/dev-docs/lib/tree';
 import {
+  categoryToggle,
+  folderToggle,
   openDocPlace,
   treeExpansion,
-  withCategoryToggled,
 } from '@/features/dev-docs/lib/tree-expansion';
 import {
   TREE_ACTION_CLASS as ACTION_CLASS,
@@ -42,19 +46,15 @@ const NEW_BRANCH_LABEL = '새 브랜치 폴더';
 function useTreeExpansion(
   tree: DevDocTree | undefined,
   filter: DevDocFilter,
-  setFilter: (next: DevDocFilter) => void,
+  changeFilter: (change: UpdateDevDocFilterInput) => void,
 ): FolderExpansion {
   const { devDocId } = useParams({ strict: false });
   const open = tree ? openDocPlace(tree, devDocId) : null;
   return {
     ...treeExpansion(filter, open),
-    toggleFolder: (branchId) =>
-      setFilter({
-        ...filter,
-        collapsedBranchIds: toggled(filter.collapsedBranchIds, branchId),
-      }),
+    toggleFolder: (branchId) => changeFilter(folderToggle(filter, branchId)),
     toggleCategory: (branchId, category) =>
-      setFilter(withCategoryToggled(filter, branchId, category)),
+      changeFilter(categoryToggle(filter, branchId, category)),
   };
 }
 
@@ -80,9 +80,12 @@ function BranchFoldersHead({ onCreate }: { onCreate: () => void }) {
 export function DevDocsSidebar(params: DevDocsParams) {
   const { data: tree } = useDevDocTree(params.ws, params.projectKey);
   const [creatingBranch, setCreatingBranch] = useState(false);
-  const { filter, setFilter } = useDevDocFilter(params.ws, params.projectKey);
+  const { filter, changeFilter } = useDevDocFilter(
+    params.ws,
+    params.projectKey,
+  );
   const meId = useMyUserId();
-  const expansion = useTreeExpansion(tree, filter, setFilter);
+  const expansion = useTreeExpansion(tree, filter, changeFilter);
   const view = tree
     ? devDocTreeView(filterDevDocTree(tree, { filter, meId }), filter)
     : undefined;
@@ -90,7 +93,7 @@ export function DevDocsSidebar(params: DevDocsParams) {
     <>
       <DevDocFilterBar
         filter={filter}
-        onChange={setFilter}
+        onChange={changeFilter}
         repositories={tree?.repositories ?? []}
       />
       <CommonDocsSection
