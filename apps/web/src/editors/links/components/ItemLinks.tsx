@@ -36,11 +36,13 @@ export interface ItemLinksProps {
 /**
  * 공통 연결 부품(TR-1): 한 항목의 "바뀜" 배지(TR-7 ②) · 연결 목록(항목마다 × 해제)과 `＋ 연결 추가`. 다른 항목에서
  * 이 항목으로 단 연결도 근거 행으로 함께 보인다(TR-3, 같은 상대로 나간 연결이 있으면 하나만). 편집기는 "어느 문서 · 어느 항목"만
- * 넘긴다. 문서 화면 밖(연결 범위가 없음)이면 그리지 않는다
+ * 넘긴다. 항목이 바뀌면 새로 그려, 앞 항목에서 연 `대상 바꾸기`가 새 항목에 쓰이지 않는다. 문서 화면 밖(연결 범위가 없음)이면 그리지 않는다
  */
 export function ItemLinks(props: ItemLinksProps) {
   const scope = useLinkScope();
-  return scope ? <ScopedItemLinks {...props} scope={scope} /> : null;
+  return scope ? (
+    <ScopedItemLinks key={props.source} {...props} scope={scope} />
+  ) : null;
 }
 
 /** 그 항목의 나간 · 들어온 연결과 개발 줄, 그리고 후보에서 뺄 대상(자기 자신 · 이미 이은 것) */
