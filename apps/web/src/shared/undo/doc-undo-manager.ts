@@ -47,16 +47,84 @@ function keepsTeammateEdits(item: Y.Item, me: number): boolean {
   );
 }
 
+/** 그 항목이 없어지면 함께 숨는 살아 있는 항목의 id(문서 종류마다 다르다) */
+export type DependentsOf = (doc: Y.Doc, id: string) => readonly string[];
+
+const NO_DEPENDENTS: DependentsOf = () => [];
+
+/** 팀원이 만들었거나 고친 항목이 이 항목에 딸려 있는지(응답 → 필드처럼 여러 단계 포함) */
+function holdsTeammateItems(
+  entry: Y.Item,
+  me: number,
+  dependentsOf: (id: string) => readonly string[],
+  seen = new Set<string>(),
+): boolean {
+  const id = entry.parentSub;
+  if (id === null || seen.has(id)) {
+    return false;
+  }
+  seen.add(id);
+  const siblings = (entry.parent as Y.AbstractType<unknown>)._map;
+  return dependentsOf(id).some((dependent) => {
+    const item = siblings.get(dependent);
+    return (
+      item !== undefined &&
+      isTypeContent(item) &&
+      (item.id.client !== me ||
+        touchedByOthers(item.content.type, me) ||
+        holdsTeammateItems(item, me, dependentsOf, seen))
+    );
+  });
+}
+
+/** 어느 단계를 되돌리는지 아는 UndoManager. Yjs의 deleteFilter는 항목만 받는다 */
+class StepUndoManager extends Y.UndoManager {
+  private steps: Y.UndoManager['undoStack'] = [];
+
+  override undo() {
+    this.steps = [...this.undoStack];
+    return super.undo();
+  }
+
+  override redo() {
+    this.steps = [...this.redoStack];
+    return super.redo();
+  }
+
+  /** 두 Item이 되돌리는 같은 단계에서 만들어졌는지 */
+  addedTogether(a: Y.Item, b: Y.Item): boolean {
+    return this.steps.some(
+      ({ insertions }) =>
+        Y.isDeleted(insertions, a.id) && Y.isDeleted(insertions, b.id),
+    );
+  }
+}
+
 /**
  * 이번 편집 세션의 내 변경만 되돌리는 UndoManager(C-10).
- * 팀원이 그 뒤 고친 칸은 Yjs가 건너뛰고, 내가 만든 항목을 팀원이 고쳤으면 지우지 않는다(W01-05 2-14)
+ * 팀원이 그 뒤 고친 칸은 Yjs가 건너뛰고, 내가 만든 항목을 팀원이 고쳤으면 지우지 않는다(W01-05 2-14).
+ * dependentsOf를 넘기면, 내가 만든 항목에 팀원의 항목이 딸려 있을 때도 그 추가를 되돌리지 않는다
  */
 export function createDocUndoManager(
   doc: Y.Doc,
   origin: UndoOrigin,
+  dependentsOf = NO_DEPENDENTS,
 ): Y.UndoManager {
-  return new Y.UndoManager(doc, {
+  const me = doc.clientID;
+  /** 항목을 만든 단계를 되돌릴 때만 막는다. 그 뒤에 고친 칸이나 삭제는 되돌아간다 */
+  const keepsTeammateItems = (item: Y.Item): boolean => {
+    const entry = enclosingEntry(item);
+    return (
+      entry !== null &&
+      entry.id.client === me &&
+      manager.addedTogether(item, entry) &&
+      holdsTeammateItems(entry, me, (id) => dependentsOf(doc, id))
+    );
+  };
+  const manager: StepUndoManager = new StepUndoManager(doc, {
     trackedOrigins: new Set([origin]),
-    deleteFilter: (item) => !keepsTeammateEdits(item, doc.clientID),
+    deleteFilter: (item) =>
+      !keepsTeammateEdits(item, me) && !keepsTeammateItems(item),
   });
+  return manager;
 }

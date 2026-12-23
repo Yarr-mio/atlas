@@ -40,6 +40,7 @@ export {
   type FixedDocEdit,
   moveFixedItem,
 } from './fixed-doc-commands.ts';
+export { fixedDocDependents } from './fixed-doc-dependents.ts';
 export {
   diffFixedDoc,
   findFixedDocItem,

@@ -1,4 +1,4 @@
-import { findFixedDocItem } from '@polaris/doc-model';
+import { findFixedDocItem, fixedDocDependents } from '@polaris/doc-model';
 import type { DevDocHead, FixedDevDocKind } from '@polaris/schema';
 import { useMemo, useRef } from 'react';
 import { TopBarPresence } from '@/features/app-shell';
@@ -42,7 +42,7 @@ export function FixedDocBody({
     collabUrl,
   );
   const scope = useRef<HTMLElement>(null);
-  const undoOrigin = useDocUndo(doc, scope);
+  const undoOrigin = useDocUndo(doc, scope, fixedDocDependents);
   const { loaded } = connection;
   const focusItemId = useMemo(
     () =>
