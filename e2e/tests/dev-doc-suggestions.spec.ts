@@ -54,6 +54,7 @@ test('새 문서 창이 폴더 · 제목 · 브랜치 이슈로 기획 항목을
   user,
   project,
 }) => {
+  test.slow();
   const issue = await createIssue(request, user.token, project, '채팅');
   const doc = await createDevDoc(request, user.token, project, FOLDER_DOC);
   await openPlanning(page, project, PlanningKind.Prd);

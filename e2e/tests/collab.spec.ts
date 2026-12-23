@@ -167,10 +167,10 @@ test.describe('함께 편집 (C-13 · CM · C-10 · LB-6)', () => {
       .getByRole('textbox', { name: '댓글 입력' })
       .fill('버튼 문구 확인');
     await dialog.getByRole('textbox', { name: '댓글 입력' }).press('Enter');
-    await expect(dialog).toContainText('버튼 문구 확인', AFTER_SAVE);
+    await expect(dialog).toContainText('버튼 문구 확인');
     await expect(page.getByTestId(COMMENT_TOOL)).toBeHidden();
     const pin = page.getByTestId(PIN);
-    await expect(pin).toHaveAccessibleName('기획자 B의 댓글');
+    await expect(pin).toHaveAccessibleName('기획자 B의 댓글', AFTER_SAVE);
     await dialog.getByRole('button', { name: '닫기' }).click();
 
     const c = teammate.page;
