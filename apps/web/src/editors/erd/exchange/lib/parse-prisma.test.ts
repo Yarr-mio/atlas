@@ -134,4 +134,21 @@ type Address { street String }`);
       issues.filter(({ unread }) => unread).map(({ line }) => line),
     ).toEqual([3, 4, 7]);
   });
+
+  it('같은 이름의 필드가 둘이면 못 읽은 것으로 쳐 아무것도 지우지 않게 한다', () => {
+    const { source } = parsePrisma(
+      'model A {\n  x Int @map("one")\n  x Int @map("two")\n}',
+    );
+    expect(source.partial).toBe(true);
+    expect(source.tables[0]?.columns.map(({ name }) => name)).toEqual(['one']);
+  });
+
+  it('기본값에 인자 이름을 적어도 값만 읽는다', () => {
+    const { source } = parsePrisma(
+      'model A {\n  x Int @default(value: 0)\n  y String @default(value: "a")\n}',
+    );
+    expect(
+      source.tables[0]?.columns.map(({ defaultValue }) => defaultValue),
+    ).toEqual(['0', "'a'"]);
+  });
 });

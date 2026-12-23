@@ -43,12 +43,21 @@ const SOURCE: ErdImportSource = {
       columns: [
         { ...NEW_COLUMN, name: 'note' },
         { ...NEW_COLUMN, name: 'indexes' },
+        { ...NEW_COLUMN, name: '__', defaultValue: "concat(`a`, '\\\\tmp')" },
+        { ...NEW_COLUMN, name: 'code', unique: true },
       ],
     },
     { name: 'table', comment: '', columns: [{ ...NEW_COLUMN, name: 'as' }] },
     { name: 'empty', comment: '', columns: [] },
   ],
   relations: [
+    {
+      // 1 쪽이 PK가 아니고 외래키가 PK인 1:1
+      from: { table: 'note', column: 'code' },
+      to: { table: 'user', column: 'id' },
+      cardinality: 'one_to_one',
+      onDelete: null,
+    },
     {
       from: { table: 'user', column: 'id' },
       to: { table: 'note', column: 'note' },

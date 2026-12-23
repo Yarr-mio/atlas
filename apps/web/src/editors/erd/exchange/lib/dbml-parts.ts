@@ -156,7 +156,7 @@ export function onDeleteOf(
 
 type Shape = Pick<DraftRelation, 'cardinality'> & { readonly flip: boolean };
 
-/** 연산자 → 관계. flip이면 왼쪽이 N(외래키) 쪽이다 */
+/** 연산자 → 관계. flip이면 왼쪽이 N(외래키) 쪽이다. `-`는 DBML 공식 도구처럼 오른쪽을 외래키로 본다 */
 const SHAPES: Readonly<Record<string, Shape>> = {
   [Operator.Many]: { cardinality: 'one_to_many', flip: false },
   [Operator.One]: { cardinality: 'one_to_many', flip: true },
@@ -164,12 +164,28 @@ const SHAPES: Readonly<Record<string, Shape>> = {
   [Operator.Both]: { cardinality: 'many_to_many', flip: false },
 };
 
-/** 두 쪽의 컬럼을 짝지어 관계선으로. 여러 컬럼을 묶은 관계는 짝마다 선 하나다. 개수가 다르면 null */
-export function refRelations(
-  left: RefSide,
+export interface RefPair {
+  readonly left: RefSide;
+  readonly operator: string;
+  readonly right: RefSide;
+}
+
+/** 컬럼 설정 `[ref: - a.b]`. 1:1이면 설정을 적은 컬럼이 외래키다 */
+export const inlineRef = (
+  own: RefSide,
   operator: string,
-  right: RefSide,
-): Pick<DraftRelation, 'from' | 'to' | 'cardinality'>[] | null {
+  other: RefSide,
+): RefPair =>
+  operator === Operator.Same
+    ? { left: other, operator, right: own }
+    : { left: own, operator, right: other };
+
+/** 두 쪽의 컬럼을 짝지어 관계선으로. 여러 컬럼을 묶은 관계는 짝마다 선 하나다. 개수가 다르면 null */
+export function refRelations({
+  left,
+  operator,
+  right,
+}: RefPair): Pick<DraftRelation, 'from' | 'to' | 'cardinality'>[] | null {
   const shape = SHAPES[operator];
   if (!shape || left.columns.length !== right.columns.length) {
     return null;

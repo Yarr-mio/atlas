@@ -1,4 +1,6 @@
-import { type KeyboardEvent, useState } from 'react';
+import { type KeyboardEvent, useRef, useState } from 'react';
+import { isComposingKey } from '@/shared/composing-key';
+import { undoActionOf } from '@/shared/undo';
 
 const ENTER = 'Enter';
 const ESCAPE = 'Escape';
@@ -12,10 +14,16 @@ export interface DraftInput {
   onDone?: () => void;
 }
 
-/** 검사를 거쳐 저장하는 칸: Enter · 다른 곳 누르기로 저장, Esc로 취소. 거부되면 쓰던 글을 남기고 까닭을 보인다 */
+/**
+ * 검사를 거쳐 저장하는 칸: Enter · 다른 곳 누르기로 저장, Esc로 취소. 거부되면 쓰던 글을 남기고 까닭을 보인다.
+ * 쓰는 동안 ⌘Z는 쓰던 글을, Enter로 저장한 뒤에는 칸에서 나와 문서를 되돌린다
+ */
 export function useDraft({ value, commit, onDone }: DraftInput) {
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  /** Enter로 이미 저장해, 칸에서 나올 때 다시 저장하지 않는다 */
+  const saved = useRef(false);
 
   const close = () => {
     setDraft(null);
@@ -29,14 +37,24 @@ export function useDraft({ value, commit, onDone }: DraftInput) {
     } else {
       setError(problem);
     }
+    return problem === null;
+  };
+  const saveOnEnter = (input: HTMLInputElement) => {
+    if (save()) {
+      saved.current = true;
+      input.blur();
+      saved.current = false;
+    }
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.nativeEvent.isComposing) {
+    if (isComposingKey(event)) {
       return;
     }
-    if (event.key === ENTER) {
+    if (draft !== null && undoActionOf(event.nativeEvent) !== null) {
+      event.stopPropagation();
+    } else if (event.key === ENTER) {
       event.preventDefault();
-      save();
+      saveOnEnter(event.currentTarget);
     } else if (event.key === ESCAPE) {
       event.stopPropagation();
       close();
@@ -48,7 +66,11 @@ export function useDraft({ value, commit, onDone }: DraftInput) {
       value: draft ?? value,
       onChange: (event: { currentTarget: { value: string } }) =>
         setDraft(event.currentTarget.value),
-      onBlur: save,
+      onBlur: () => {
+        if (!saved.current) {
+          save();
+        }
+      },
       onKeyDown,
     },
   };

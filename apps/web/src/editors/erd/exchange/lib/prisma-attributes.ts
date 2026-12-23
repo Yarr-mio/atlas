@@ -80,13 +80,21 @@ export function argsOf(
   );
 }
 
+/** 이름 없는 인자나 key 인자: `@default(0)` · `@default(value: 0)` */
+export function argOf(
+  attribute: Attribute | undefined,
+  key: string,
+): readonly Token[] {
+  const args = argsOf(attribute);
+  return args.get(UNNAMED) ?? args.get(key) ?? [];
+}
+
 /** 이름 없는 인자나 key 인자의 첫 글자값: `@map("user_id")` · `@map(name: "user_id")` */
 export function textArg(
   attribute: Attribute | undefined,
   key: string,
 ): string | null {
-  const args = argsOf(attribute);
-  return (args.get(UNNAMED) ?? args.get(key))?.[0]?.value ?? null;
+  return argOf(attribute, key)[0]?.value ?? null;
 }
 
 /** `[a, b(sort: Desc)]`의 이름들 */

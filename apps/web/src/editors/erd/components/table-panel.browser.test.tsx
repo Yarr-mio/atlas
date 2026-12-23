@@ -1,4 +1,5 @@
 import { selectErd, updateErdTable } from '@polaris/doc-model';
+import { FIXED_DOC_TEXT_MAX } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { renderErd } from '@/editors/erd/testing/erd-editor-fixture';
@@ -82,5 +83,21 @@ describe('ERD 속성 패널', () => {
     await panel.getByRole('button', { name: '패널 닫기' }).click();
     await expect.element(panel).not.toBeInTheDocument();
     await userEvent.keyboard(UNDO_KEYS);
+  });
+
+  it('이름을 Enter로 저장한 뒤 ⌘Z를 누르면 문서를 되돌린다', async () => {
+    const { panel, user } = await openUser();
+    await panel.getByRole('textbox', { name: '테이블 이름' }).fill('member');
+    await userEvent.keyboard('{Enter}');
+    expect(user().name).toBe('member');
+    await userEvent.keyboard(UNDO_KEYS);
+    expect(user().name).toBe('user');
+  });
+
+  it('주석은 저장할 수 있는 길이까지만 받는다', async () => {
+    const { panel } = await openUser();
+    await expect
+      .element(panel.getByRole('textbox', { name: '주석' }).first())
+      .toHaveAttribute('maxlength', String(FIXED_DOC_TEXT_MAX));
   });
 });

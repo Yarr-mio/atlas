@@ -123,4 +123,50 @@ describe('ERD 가져오기 · 내보내기', () => {
       click.mockRestore();
     }
   });
+
+  it('먼저 고른 파일이 늦게 읽혀도 나중에 고른 파일의 미리보기를 덮지 않는다', async () => {
+    const { screen } = await renderSeeded();
+    const slow = file('slow.dbml', DBML);
+    let finish: (text: string) => void = () => undefined;
+    const reading = new Promise<string>((resolve) => {
+      finish = resolve;
+    });
+    slow.text = () => reading;
+    const input = screen.getByLabelText('DBML · Prisma 파일').element();
+    const choose = (picked: File) => {
+      Object.defineProperty(input, 'files', {
+        configurable: true,
+        value: Object.assign([picked], { item: () => picked }),
+      });
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    choose(slow);
+    choose(file('fast.dbml', DBML));
+    await expect.element(screen.getByText(/^fast\.dbml/)).toBeVisible();
+    finish(DBML);
+    await reading;
+    await expect.element(screen.getByText(/^fast\.dbml/)).toBeVisible();
+    await screen.getByRole('button', { name: '취소' }).click();
+    await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('가져온 직후 테이블을 추가해도 ⌘Z는 하나씩 되돌린다', async () => {
+    const { doc, screen, pick } = await renderSeeded();
+    await pick(file('atlas.dbml', DBML));
+    // 두 변경이 되돌리기를 묶는 시간(500ms) 안에 이어지게 바로 누른다
+    const press = (name: string) =>
+      (screen.getByRole('button', { name }).element() as HTMLElement).click();
+    await expect
+      .element(screen.getByRole('button', { name: '반영' }))
+      .toBeVisible();
+    press('반영');
+    press('테이블 추가');
+    await expect.element(screen.getByText('테이블 3 · 관계 1')).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.keyboard(UNDO_KEYS);
+    expect(selectErd(doc).tables.map(({ name }) => name)).toEqual([
+      'user',
+      'team',
+    ]);
+  });
 });

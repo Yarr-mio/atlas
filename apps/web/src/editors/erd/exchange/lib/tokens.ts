@@ -37,6 +37,8 @@ interface Rule {
   readonly pattern: RegExp;
   /** null이면 버린다(빈칸 · 주석) */
   readonly kind: TokenKind | null;
+  /** 따옴표 안의 이스케이프를 푼다. 없으면 unescape */
+  readonly decode?: (text: string) => string;
 }
 
 /** 여러 줄에 걸치는 것. 닫는 표시를 못 찾으면 파일 끝까지로 본다 */
@@ -45,6 +47,10 @@ const SPANS = [
   { open: "'''", close: "'''", kind: TokenKind.Text },
 ] as const;
 
+/** 식(`…`) 안에서는 백틱만 \`로 적는다. 다른 백슬래시는 식의 것이다 */
+const ESCAPED_BACKTICK = /\\`/g;
+const decodeCode = (text: string) => text.replace(ESCAPED_BACKTICK, '`');
+
 const DOC: Rule = { pattern: /\/\/\/ ?([^\n]*)/y, kind: TokenKind.Doc };
 const RULES: readonly Rule[] = [
   { pattern: /\n/y, kind: TokenKind.NewLine },
@@ -52,7 +58,11 @@ const RULES: readonly Rule[] = [
   { pattern: /\/\/[^\n]*/y, kind: null },
   { pattern: /'((?:[^'\\\n]|\\.)*)'/y, kind: TokenKind.Text },
   { pattern: /"((?:[^"\\\n]|\\.)*)"/y, kind: TokenKind.Quoted },
-  { pattern: /`([^`\n]*)`/y, kind: TokenKind.Code },
+  {
+    pattern: /`((?:\\`|[^`\n])*)`/y,
+    kind: TokenKind.Code,
+    decode: decodeCode,
+  },
   { pattern: /[\p{L}\p{N}_$]+/uy, kind: TokenKind.Word },
 ];
 /** 닫지 않은 따옴표: 그 줄 끝까지 버리고 알린다 */
@@ -107,10 +117,10 @@ function spanAt(text: string, at: number): Step | null {
 }
 
 function ruleAt(text: string, at: number, rules: readonly Rule[]): Step {
-  for (const { pattern, kind } of rules) {
+  for (const { pattern, kind, decode = unescape } of rules) {
     const match = matchAt(pattern, text, at);
     if (match) {
-      const value = match[1] === undefined ? match[0] : unescape(match[1]);
+      const value = match[1] === undefined ? match[0] : decode(match[1]);
       return { end: at + match[0].length, kind, value };
     }
   }

@@ -4,7 +4,7 @@ import type {
   ErdImportSource,
   ErdImportTable,
 } from '@polaris/doc-model';
-import { ColumnCells, ErdCardinality, TableCells } from '@polaris/schema';
+import { ColumnCells, TableCells } from '@polaris/schema';
 import type { ImportIssue } from '@/editors/erd/exchange/lib/import-issue';
 import { toColumnName, toTableName } from '@/editors/erd/exchange/lib/names';
 
@@ -122,7 +122,7 @@ class DraftReader {
           line,
           `컬럼으로 쓸 수 없는 이름이거나 값이 깁니다: ${name}`,
         );
-      } else if (names.has(cells.data.name)) {
+      } else if (byKey.has(key) || names.has(cells.data.name)) {
         this.report(line, `같은 이름의 컬럼이 또 있습니다: ${name}`);
       } else {
         this.noteRename(line, name, cells.data.name);
@@ -157,12 +157,7 @@ class DraftReader {
         return [];
       }
       pairs.add(pair);
-      const { cardinality, onDelete } = relation;
-      // 1:1은 파일에 방향이 없다. PK 쪽을 참조되는 쪽으로 본다
-      const flip =
-        cardinality === ErdCardinality.enum.one_to_one && to.pk && !from.pk;
-      const [one, many] = flip ? [to, from] : [from, to];
-      return [{ from: one.end, to: many.end, cardinality, onDelete }];
+      return [{ ...relation, from: from.end, to: to.end }];
     });
   }
 
@@ -173,7 +168,6 @@ class DraftReader {
       ? {
           end: { table: placed.table.name, column: found.name },
           path: `${placed.table.name}.${found.name}`,
-          pk: found.pk,
         }
       : null;
   }

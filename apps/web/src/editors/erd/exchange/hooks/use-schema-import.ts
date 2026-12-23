@@ -1,15 +1,21 @@
-import { applyErdImport, planErdImport, selectErd } from '@polaris/doc-model';
+import {
+  applyErdImport,
+  planErdImport,
+  selectCanvasNodes,
+  selectErd,
+} from '@polaris/doc-model';
 import { type RefObject, useMemo } from 'react';
 import type * as Y from 'yjs';
 import type { CanvasView } from '@/editors/canvas';
 import {
   layoutTables,
-  newTableSizes,
+  tableSizesAfter,
 } from '@/editors/erd/exchange/lib/import-layout';
 import type { PickedSchema } from '@/editors/erd/exchange/lib/schema-file';
-import { estimateTableSize } from '@/editors/erd/lib/erd-config';
 import { useDocSelector } from '@/shared/collab';
-import type { UndoOrigin } from '@/shared/undo';
+import { asUndoStep, type UndoOrigin } from '@/shared/undo';
+
+const NO_SIZE = { width: 0, height: 0 };
 
 export interface SchemaImportInput {
   doc: Y.Doc;
@@ -31,15 +37,19 @@ export function useSchemaImport({
     [erd, schema.source],
   );
   const apply = () => {
-    const sizes = newTableSizes(plan);
-    const occupied = viewRef.current?.nodeBoxes(estimateTableSize(0)) ?? [];
+    const sizes = new Map(tableSizesAfter(erd, plan));
+    const occupied = selectCanvasNodes(doc).flatMap(({ id, x, y }) => {
+      const size = sizes.get(id);
+      sizes.delete(id);
+      return size ? [{ x, y, ...size }] : [];
+    });
+    // 자리가 아직 없는 테이블만 남았다
     const spots = layoutTables(sizes, occupied);
-    applyErdImport(doc, plan, spots, undoOrigin);
+    asUndoStep(undoOrigin, () => applyErdImport(doc, plan, spots, undoOrigin));
     const [first] = spots;
     if (first) {
       const [id, at] = first;
-      const size = sizes.get(id) ?? estimateTableSize(0);
-      viewRef.current?.reveal({ ...at, ...size });
+      viewRef.current?.reveal({ ...at, ...(sizes.get(id) ?? NO_SIZE) });
     }
   };
   // 읽은 테이블이 하나도 없으면 문서를 통째로 비우게 되므로 막는다

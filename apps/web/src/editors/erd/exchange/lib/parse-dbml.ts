@@ -1,5 +1,6 @@
 import { DbmlTableReader } from '@/editors/erd/exchange/lib/dbml-table';
 import {
+  inlineRef,
   onDeleteOf,
   refRelations,
   type RefSide,
@@ -37,9 +38,13 @@ function relationsIn(tokens: readonly Token[], own: RefSide | undefined) {
   if (!ref) {
     return null;
   }
-  const left = own ?? refSide(ref.left);
+  const { operator } = ref;
   const right = refSide(ref.right);
-  return left && right && refRelations(left, ref.operator, right);
+  if (own) {
+    return right && refRelations(inlineRef(own, operator, right));
+  }
+  const left = refSide(ref.left);
+  return left && right && refRelations({ left, operator, right });
 }
 
 type Reader = (statement: Statement) => void;

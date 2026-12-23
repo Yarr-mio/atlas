@@ -32,7 +32,10 @@ export function useErdEditing({
   const base = { doc, undoOrigin, model, select };
   const newTable = useNewTable({ ...base, edit });
   const relations = useErdRelations(base);
-  const { linking, toggle } = useRelationLinking(relations.connect);
+  const { linking, toggle } = useRelationLinking(
+    relations.connect,
+    model.tableOf,
+  );
   const context = useMemo<ErdEditorValue>(
     () => ({
       doc,

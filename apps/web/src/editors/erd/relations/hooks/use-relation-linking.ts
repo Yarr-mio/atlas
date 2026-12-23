@@ -28,12 +28,15 @@ function hintOf({ start, refused }: LinkState): string {
 
 /**
  * 도구 모음 `관계 연결`: 켜고 → 시작 컬럼 → 이을 컬럼을 고르면 관계선이 생기고 꺼진다. Esc로 취소.
- * connect는 이었으면 true
+ * connect는 이었으면 true. 고른 시작 컬럼을 팀원이 지우면(columns에 없으면) 시작부터 다시 고른다
  */
 export function useRelationLinking(
   connect: (start: string, end: string) => boolean,
+  columns: Pick<ReadonlyMap<string, unknown>, 'has'>,
 ) {
-  const [state, setState] = useState<LinkState | null>(null);
+  const [picked, setState] = useState<LinkState | null>(null);
+  const lost = !!picked?.start && !columns.has(picked.start);
+  const state = lost ? IDLE : picked;
   const active = state !== null;
   const toggle = useCallback(
     () => setState((current) => (current ? null : IDLE)),

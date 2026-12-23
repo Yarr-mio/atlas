@@ -37,6 +37,12 @@ export function nextDepth(depth: number, token: Token): number {
   return CLOSING.has(token.value) ? Math.max(0, depth - 1) : depth;
 }
 
+/** 여는 괄호 → 닫는 괄호 */
+const PAIRS: ReadonlyMap<string, string> = new Map([
+  [Mark.OpenList, Mark.CloseList],
+  [Mark.OpenGroup, Mark.CloseGroup],
+]);
+const WRONG_BRACKET = '괄호의 짝이 맞지 않습니다';
 const UNCLOSED_BRACKET = '괄호를 닫지 않았습니다';
 const UNCLOSED_BLOCK = '{ 를 닫지 않았습니다';
 const EXTRA_CLOSE = '짝이 없는 } 가 있습니다';
@@ -48,7 +54,9 @@ class StatementBuilder {
   private readonly open: { list: Statement[]; line: number }[] = [];
   private list = this.roots;
   private head: Token[] = [];
-  private depth = 0;
+  /** 열린 괄호들이 기다리는 닫는 괄호 */
+  private closers: string[] = [];
+  private mismatched = false;
 
   add(token: Token): void {
     if (isMark(token, Mark.OpenBlock)) {
@@ -56,12 +64,24 @@ class StatementBuilder {
     } else if (isMark(token, Mark.CloseBlock)) {
       this.leave(token.line);
     } else if (token.kind === TokenKind.NewLine) {
-      if (this.depth === 0) {
+      if (this.closers.length === 0) {
         this.flush();
       }
     } else {
-      this.depth = nextDepth(this.depth, token);
+      this.matchBracket(token);
       this.head.push(token);
+    }
+  }
+
+  private matchBracket(token: Token): void {
+    if (token.kind !== TokenKind.Symbol) {
+      return;
+    }
+    const closer = PAIRS.get(token.value);
+    if (closer !== undefined) {
+      this.closers.push(closer);
+    } else if (CLOSING.has(token.value)) {
+      this.mismatched ||= this.closers.pop() !== token.value;
     }
   }
 
@@ -79,11 +99,15 @@ class StatementBuilder {
 
   private flush(): Statement | null {
     const { head } = this;
-    if (this.depth > 0) {
-      this.report(head[0]?.line ?? 1, UNCLOSED_BRACKET);
+    const line = head[0]?.line ?? 1;
+    if (this.mismatched) {
+      this.report(line, WRONG_BRACKET);
+    } else if (this.closers.length > 0) {
+      this.report(line, UNCLOSED_BRACKET);
     }
     this.head = [];
-    this.depth = 0;
+    this.closers = [];
+    this.mismatched = false;
     if (head.length === 0) {
       return null;
     }

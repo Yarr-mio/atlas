@@ -181,4 +181,30 @@ describe('ERD 캔버스', () => {
       .element(screen.getByRole('row', { name: 'saved_posting.user_id' }))
       .toHaveClass('bg-surface-selected');
   });
+
+  it('카드에서 이름을 쓰는 동안 ⌘Z는 문서를 되돌리지 않고, 조합을 끝내는 Enter로 저장하지 않는다', async () => {
+    const { doc } = seeded();
+    const screen = await renderErd(doc);
+    await screen.getByText('email').dblClick();
+    await userEvent.keyboard('mail{Enter}');
+    await screen.getByText('company').dblClick();
+    await userEvent.keyboard('brand');
+    await userEvent.keyboard(UNDO_KEYS);
+    expect(tablesOf(doc)[0]).toEqual(['user', 'id', 'mail', 'name']);
+
+    const input = screen
+      .getByTestId('erd-table')
+      .getByRole('textbox', { name: '컬럼 이름' });
+    await input.fill('brand');
+    // Safari는 조합을 끝내는 Enter를 keyCode 229로만 알린다
+    input.element().dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        keyCode: 229,
+        bubbles: true,
+      }),
+    );
+    await expect.element(input).toBeVisible();
+    expect(tablesOf(doc)[1]).toContain('company');
+  });
 });

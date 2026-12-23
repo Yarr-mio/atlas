@@ -1,5 +1,5 @@
 import { deleteFixedItem, updateErdTable } from '@polaris/doc-model';
-import { ErdItemType } from '@polaris/schema';
+import { ErdItemType, FIXED_DOC_TEXT_MAX } from '@polaris/schema';
 import { Plus, Trash2 } from 'lucide-react';
 import { PANEL_SECTION, PANEL_SECTION_TITLE } from '@/editors/canvas';
 import { ColumnFields } from '@/editors/erd/components/ColumnFields';
@@ -59,6 +59,7 @@ export function TablePanel({ card, onClose }: TablePanelProps) {
         <TextArea
           label="주석"
           value={card.comment}
+          maxLength={FIXED_DOC_TEXT_MAX}
           onChange={(event) =>
             updateErdTable(
               doc,

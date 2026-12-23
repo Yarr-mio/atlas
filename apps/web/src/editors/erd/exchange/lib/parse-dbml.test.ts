@@ -149,4 +149,42 @@ Ref: a.(x, y) > b.(x, y)`);
       ],
     ]);
   });
+
+  it('괄호의 짝이 맞지 않으면 못 읽은 것으로 쳐 아무것도 지우지 않게 한다', () => {
+    const { source, issues } = parseDbml('Table a {\n  id int [pk)\n}');
+    expect(source.partial).toBe(true);
+    expect(lines(issues)).toEqual([[2, true, '괄호의 짝이 맞지 않습니다']]);
+    expect(parseDbml('Table a {\n  id int pk]\n}').source.partial).toBe(true);
+  });
+
+  it('indexes가 컬럼보다 앞에 와도 PK · UNIQUE를 읽는다', () => {
+    const { source } = parseDbml(`Table a {
+  indexes {
+    id [pk]
+    code [unique]
+  }
+  id int
+  code int
+}`);
+    expect(source.partial).toBe(false);
+    expect(source.tables[0]?.columns).toEqual([
+      expect.objectContaining({ pk: true, nullable: false }),
+      expect.objectContaining({ unique: true }),
+    ]);
+  });
+
+  it('1:1은 공식 도구처럼 오른쪽이, 컬럼 설정이면 그 컬럼이 외래키다', () => {
+    const tables = 'Table a { id int [pk] }\n';
+    const ends = (text: string) => parseDbml(text).source.relations[0];
+    const expected = {
+      from: { table: 'a', column: 'id' },
+      to: { table: 'b', column: 'id' },
+    };
+    expect(
+      ends(`${tables}Table b { id int [pk] }\nRef: a.id - b.id`),
+    ).toMatchObject(expected);
+    expect(ends(`${tables}Table b { id int [pk, ref: - a.id] }`)).toMatchObject(
+      expected,
+    );
+  });
 });

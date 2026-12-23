@@ -1,5 +1,5 @@
 import type { FixedDocEdit } from '@polaris/doc-model';
-import { ErdItemType } from '@polaris/schema';
+import { ErdItemType, FIXED_DOC_NAME_MAX } from '@polaris/schema';
 
 type NamedType = Exclude<ErdItemType, 'relation'>;
 
@@ -10,8 +10,8 @@ const DUPLICATE: Readonly<Record<NamedType, string>> = {
   [column]: '같은 이름의 컬럼이 있습니다',
 };
 const INVALID_NAME: Readonly<Record<NamedType, string>> = {
-  [table]: '영문 소문자 · 숫자 · _ 만 쓰고 숫자로 시작할 수 없습니다',
-  [column]: '영문 · 숫자 · _ 만 쓰고 숫자로 시작할 수 없습니다',
+  [table]: `영문 소문자 · 숫자 · _ 로 ${FIXED_DOC_NAME_MAX}자까지 쓰고 숫자로 시작할 수 없습니다`,
+  [column]: `영문 · 숫자 · _ 로 ${FIXED_DOC_NAME_MAX}자까지 쓰고 숫자로 시작할 수 없습니다`,
 };
 const INVALID_VALUE = '값이 너무 깁니다';
 const MISSING = '이미 지워진 항목입니다';

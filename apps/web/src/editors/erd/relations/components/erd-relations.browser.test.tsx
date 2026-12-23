@@ -1,4 +1,4 @@
-import { selectErd } from '@polaris/doc-model';
+import { deleteFixedItem, selectErd } from '@polaris/doc-model';
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import {
@@ -106,5 +106,26 @@ describe('ERD 관계선', () => {
     await link.click();
     await userEvent.keyboard('{Escape}');
     await expect.element(link).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('고른 시작 컬럼을 팀원이 지우면 시작부터 다시 고른다', async () => {
+    const { doc, screen, columns } = await renderSeeded();
+    await screen.getByRole('button', { name: '관계 연결' }).click();
+    await screen
+      .getByRole('button', { name: 'user.email 시작으로 고르기' })
+      .click();
+    await expect
+      .element(screen.getByText(/이을 컬럼을 고르세요/))
+      .toBeVisible();
+    deleteFixedItem(doc, columns.email);
+    await expect
+      .element(screen.getByText(/시작할 컬럼을 고르세요/))
+      .toBeVisible();
+    await screen
+      .getByRole('button', { name: 'user.name 시작으로 고르기' })
+      .click();
+    await expect
+      .element(screen.getByText(/이을 컬럼을 고르세요/))
+      .toBeVisible();
   });
 });

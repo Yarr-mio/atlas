@@ -26,12 +26,14 @@ const quoted = (text: string) => `'${escaped(text)}'`;
 const typeText = (type: string) =>
   PLAIN_TYPE.test(type) ? type : `"${escaped(type)}"`;
 
+const BACKTICK = /`/g;
+
 function defaultText(sql: string): string {
   if (PLAIN_DEFAULT.test(sql)) {
     return sql;
   }
   const text = fromSqlText(sql);
-  return text === null ? `\`${sql}\`` : quoted(text);
+  return text === null ? `\`${sql.replace(BACKTICK, '\\`')}\`` : quoted(text);
 }
 
 /** DBML은 적지 않으면 NULL을 받고 PK는 받지 않는다. 그와 다를 때만 적는다 */

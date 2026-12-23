@@ -72,6 +72,8 @@ export interface DbmlTable {
 /** `Table 이름 as 별칭 [설정] { … }` 하나를 읽는다 */
 export class DbmlTableReader {
   private readonly columns: Column[] = [];
+  /** `indexes`는 컬럼보다 앞에 올 수도 있어 컬럼을 다 읽은 뒤에 읽는다 */
+  private readonly indexes: Statement[] = [];
   private key = '';
   private comment = '';
 
@@ -91,6 +93,9 @@ export class DbmlTableReader {
     this.readTableSettings(head, settings);
     for (const line of body) {
       this.readLine(line);
+    }
+    for (const { head: index } of this.indexes) {
+      this.readIndex(index);
     }
     return {
       alias,
@@ -132,9 +137,7 @@ export class DbmlTableReader {
     if (isWord(head[0], Word.Note)) {
       this.comment = textOf(body[0]?.head ?? []);
     } else if (isWord(head[0], Word.Indexes)) {
-      for (const line of body) {
-        this.readIndex(line.head);
-      }
+      this.indexes.push(...body);
     } else {
       this.log.unread(head);
     }

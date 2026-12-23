@@ -5,6 +5,7 @@ import {
 } from '@/editors/erd/exchange/lib/import-draft';
 import type { IssueLog } from '@/editors/erd/exchange/lib/issue-log';
 import {
+  argOf,
   type Attribute,
   attributesOf,
   fieldList,
@@ -32,6 +33,7 @@ const Attr = {
 } as const;
 const FIELDS = 'fields';
 const NAME = 'name';
+const VALUE = 'value';
 const OPTIONAL = '?';
 const UNSUPPORTED = 'Unsupported';
 const NATIVE_PREFIX = 'db.';
@@ -286,9 +288,10 @@ export class PrismaModelReader {
     if (!attribute) {
       return null;
     }
-    const [only] = attribute.args;
-    return attribute.args.length === 1 && only?.kind === TokenKind.Quoted
+    const value = argOf(attribute, VALUE);
+    const [only] = value;
+    return value.length === 1 && only?.kind === TokenKind.Quoted
       ? toSqlText(only.value)
-      : sourceOf(this.log.text, attribute.args);
+      : sourceOf(this.log.text, value);
   }
 }
