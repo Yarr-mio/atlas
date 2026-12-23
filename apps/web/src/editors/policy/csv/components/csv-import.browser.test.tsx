@@ -2,6 +2,7 @@ import {
   addPolicyRow,
   addPolicyTable,
   ensureSchemaVersion,
+  policyCellBody,
   type PolicyTableView,
   selectPolicySummary,
   selectPolicyTable,
@@ -19,6 +20,7 @@ import {
 } from '@/editors/policy/csv/lib/csv-config';
 import { useDocUndo } from '@/shared/undo';
 import { UNDO_KEYS } from '@/shared/testing/keys';
+import { teammateOf } from '@/shared/testing/teammate-doc';
 import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1280, height: 900 };
@@ -123,6 +125,42 @@ describe('CSV 가져오기(POL-10)', () => {
 
     await userEvent.keyboard(UNDO_KEYS);
     expect(namesOf(tableOf(doc, tableId))).toEqual(['A-1:가입', 'A-2:탈퇴']);
+  });
+
+  it('덮어쓴 셀에 팀원이 이어 쓰면 ⌘Z가 그 글을 지우지 않는다(C-10)', async () => {
+    const { doc, tableId } = docWithMembers();
+    const theirs = teammateOf(doc);
+    const screen = await render(<Editor doc={doc} />);
+    await userEvent.upload(
+      screen.getByLabelText('CSV 파일'),
+      csvFile('정책 코드,정책명\nA-1,덮어쓴 가입\n'),
+    );
+    const dialog = screen.getByRole('dialog', { name: 'CSV 가져오기' });
+    await dialog.getByRole('combobox', { name: '가져올 표' }).click();
+    await screen.getByRole('option', { name: '회원' }).click();
+    await dialog.getByRole('combobox', { name: '1행 처리' }).click();
+    await screen.getByRole('option', { name: '덮어쓰기' }).click();
+    await dialog.getByRole('button', { name: '가져오기' }).click();
+    await expect.element(dialog).not.toBeInTheDocument();
+
+    const { columns, rows } = tableOf(theirs, tableId);
+    const body = policyCellBody(theirs, {
+      rowId: rows[0]!.id,
+      columnId: columns[1]!.id,
+    });
+    const paragraph = new Y.XmlElement('paragraph');
+    paragraph.insert(0, [new Y.XmlText('팀원이 이어 씀')]);
+    body?.push([paragraph]);
+    const cell = screen.getByRole('gridcell', { name: '1행 정책명' });
+    const bothTexts = '덮어쓴 가입팀원이 이어 씀';
+    await expect.element(cell).toHaveTextContent(bothTexts);
+
+    await userEvent.keyboard(UNDO_KEYS);
+    expect(namesOf(tableOf(theirs, tableId))).toEqual([
+      'A-1:덮어쓴 가입\n팀원이 이어 씀',
+      'A-2:탈퇴',
+    ]);
+    await expect.element(cell).toHaveTextContent(bothTexts);
   });
 
   it('9MB CSV는 고를 때 막고 안내하며 문서는 그대로다. 빈 문서 카드에서 새 표로 가져온다(AC-PE-34)', async () => {
