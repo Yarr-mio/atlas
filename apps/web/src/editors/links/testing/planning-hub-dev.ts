@@ -8,6 +8,7 @@ import {
   unlinkItems,
 } from '@polaris/doc-model';
 import {
+  type ContractDoc,
   type DevDocStatus,
   type DevLinkDoc,
   type LinkTarget,
@@ -35,6 +36,7 @@ const SERVER_ERROR = 500;
 const DEV_LINKS = /\/dev-links\?documentId=(.+)$/;
 const ASSIGNEE = /\/dev-links\/[^/]+\/items\/([^/]+)\/assignee$/;
 const PLANNING_LINKS = /\/dev-docs\/([^/]+)\/planning-links$/;
+const CONTRACTS = /\/link-targets\/contracts$/;
 const MEMBERS = /^\/workspaces\/[^/]+\/members$/;
 
 export const MEMBERS_FAKE = [
@@ -46,6 +48,8 @@ export const MEMBERS_FAKE = [
 export const devHub = {
   assignees: new Map<string, DevLinkAssignee>(),
   docs: { common: [], repositories: [], branches: [] } as FakeDevDocs,
+  /** API 명세 · ERD와 그 엔드포인트 · 테이블(CD-8). 없는 프로젝트가 기본 */
+  contracts: [] as ContractDoc[],
   /** 휴지통으로 간 개발 문서: id → 마지막 제목 */
   deleted: new Map<string, string>(),
   /** 담당 지정 · 기획 연결 쓰기를 거절할 problem. null이면 받아들인다 */
@@ -81,6 +85,7 @@ export function resetDevHub(): DevHubDocs {
     noStatus: make('noStatus'),
   };
   devHub.assignees = new Map();
+  devHub.contracts = [];
   devHub.deleted = new Map();
   devHub.rejection = null;
   devHub.readsFail = false;
@@ -286,13 +291,16 @@ function replyMembers(): ApiReply {
   };
 }
 
-/** 개발 담당 · 개발 문서 · 팀원 · 기획 역연결 호출에 답한다(W12-01 계약). 다른 호출은 undefined */
+/** 개발 담당 · 개발 문서 · 엔드포인트 · 테이블 · 팀원 · 기획 역연결 호출에 답한다(W12-01 계약). 다른 호출은 undefined */
 export function replyDevHub(
   call: ApiCall,
 ): ApiReply | Promise<ApiReply> | undefined {
   const documentId = DEV_LINKS.exec(call.path)?.[1];
   if (documentId !== undefined) {
     return replyList(documentId);
+  }
+  if (CONTRACTS.test(call.path)) {
+    return { body: { docs: devHub.contracts } };
   }
   const itemKey = ASSIGNEE.exec(call.path)?.[1];
   if (itemKey !== undefined) {

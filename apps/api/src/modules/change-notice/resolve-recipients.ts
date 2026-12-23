@@ -25,7 +25,7 @@ export interface RecipientsInput {
 
 /**
  * 개발 문서의 담당(CD-7): 브랜치 폴더 문서는 폴더 담당 전원, 공통 문서는 문서 담당. 휴지통 문서는 뺀다.
- * 엔드포인트 · 테이블 연결(CD-8)의 담당도 여기에 더한다
+ * 엔드포인트 · 테이블을 이었으면 그 공통 문서가 devDocIds에 들어 있다(CD-8, linkedItems)
  */
 async function devDocOwners(
   tx: StoreTx,

@@ -1,4 +1,5 @@
 import {
+  type LinkItemsInput,
   type LinkView,
   linkItems,
   type TraceLinkInput,
@@ -9,17 +10,26 @@ import { useMemo } from 'react';
 import type * as Y from 'yjs';
 import { asUndoStep, type UndoOrigin } from '@/shared/undo';
 
-export interface LinkWrites {
-  link: (target: LinkTargetRef) => void;
-  unlink: (link: LinkView) => void;
-  /** 끊긴 연결의 대상을 새 대상으로 바꾼다(TR-5). ⌘Z 한 번에 옛 연결로 돌아간다 */
-  replace: (link: LinkView, target: LinkTargetRef) => void;
+/** 고른 대상. 엔드포인트 · 테이블은 고를 때 본 해시를 "바뀜" 확인값으로 함께 적는다(CD-9) */
+export interface PickedTarget extends LinkTargetRef {
+  readonly acknowledgedHash?: string;
 }
 
-const toTarget = (source: string, target: LinkTargetRef): TraceLinkInput => ({
+export interface LinkWrites {
+  link: (target: PickedTarget) => void;
+  unlink: (link: LinkView) => void;
+  /** 끊긴 연결의 대상을 새 대상으로 바꾼다(TR-5). ⌘Z 한 번에 옛 연결로 돌아간다 */
+  replace: (link: LinkView, target: PickedTarget) => void;
+}
+
+const toTarget = (
+  source: string,
+  { documentId, itemKey, ...baseline }: PickedTarget,
+): LinkItemsInput => ({
   source,
-  targetDocument: target.documentId,
-  targetItem: target.itemKey,
+  targetDocument: documentId,
+  targetItem: itemKey,
+  ...baseline,
 });
 
 const toLinked = (link: LinkView): TraceLinkInput => ({

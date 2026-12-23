@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { containingScreen } from '@polaris/doc-model';
 import {
   AnchorKind,
+  ContractKind,
   DevLinkItemKind,
   LinkKind,
   type LinkTargetRef,
@@ -20,17 +21,29 @@ export interface NoticeDocument {
   projectId: string;
 }
 
-/** 알릴 FR · 화면 하나와 개발 담당 · 연결된 개발 문서 */
+/** 알릴 FR · 화면 하나와 개발 담당 · 연결된 개발 문서(이은 엔드포인트 · 테이블이 든 공통 문서도, CD-21) */
 export interface LinkedItem {
   anchorId: string;
   assigneeId: string | null;
   devDocIds: string[];
 }
 
-const DEV_DOC_LINKS = {
-  where: { kind: LinkKind.enum.trace, targetDevDocId: { not: null } },
-  select: { targetDevDocId: true },
+/** 살아 있는 엔드포인트 · 테이블 */
+const LIVE_CONTRACT = {
+  deleted: false,
+  kind: { in: ContractKind.options },
 } as const;
+
+const DEV_DOC_LINKS = {
+  where: {
+    kind: LinkKind.enum.trace,
+    OR: [{ targetDevDocId: { not: null } }, { target: LIVE_CONTRACT }],
+  },
+  select: {
+    targetDevDocId: true,
+    target: { select: { document: { select: { devDocId: true } } } },
+  } as const,
+};
 
 const ANCHOR_SELECT = {
   id: true,
@@ -112,7 +125,8 @@ function toLinkedItem(anchor: AnchorRow): LinkedItem {
     anchorId: anchor.id,
     assigneeId: anchor.assignee?.userId ?? null,
     devDocIds: anchor.outgoing.flatMap(
-      ({ targetDevDocId }) => targetDevDocId ?? [],
+      ({ targetDevDocId, target }) =>
+        targetDevDocId ?? target?.document?.devDocId ?? [],
     ),
   };
 }
@@ -155,6 +169,26 @@ async function policyItems(
   );
 }
 
+/** 연결이 가리키는 살아 있는 엔드포인트 · 테이블 → 그 공통 문서. 키는 항목 id(문서끼리 겹치지 않는 UUID) */
+async function contractDocs(
+  tx: StoreTx,
+  projectId: string,
+  refs: readonly LinkTargetRef[],
+): Promise<Map<string, string>> {
+  if (refs.length === 0) {
+    return new Map();
+  }
+  const rows = await tx.anchor.findMany({
+    where: { ...LIVE_CONTRACT, document: { projectId }, OR: [...refs] },
+    select: { itemKey: true, document: { select: { devDocId: true } } },
+  });
+  return new Map(
+    rows.flatMap(({ itemKey, document }) =>
+      document?.devDocId ? [[itemKey, document.devDocId] as const] : [],
+    ),
+  );
+}
+
 /** 이 문서의 바뀐 FR · 화면. 연결은 투영이 아니라 견준 문서에서 읽은 것을 쓴다. 지운 항목도 담당에게 알린다 */
 async function ownItems(
   tx: StoreTx,
@@ -176,14 +210,22 @@ async function ownItems(
     },
   });
   const byKey = new Map(anchors.map((anchor) => [anchor.itemKey, anchor]));
-  return items.flatMap(({ itemKey, devDocIds }) => {
+  const contracts = await contractDocs(
+    tx,
+    document.projectId,
+    items.flatMap(({ itemRefs }) => itemRefs),
+  );
+  return items.flatMap(({ itemKey, devDocIds, itemRefs }) => {
     const anchor = byKey.get(itemKey);
     return anchor
       ? [
           {
             anchorId: anchor.id,
             assigneeId: anchor.assignee?.userId ?? null,
-            devDocIds,
+            devDocIds: [
+              ...devDocIds,
+              ...itemRefs.flatMap((ref) => contracts.get(ref.itemKey) ?? []),
+            ],
           },
         ]
       : [];

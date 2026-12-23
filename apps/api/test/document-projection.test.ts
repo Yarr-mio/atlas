@@ -1,5 +1,4 @@
 import {
-  acknowledgeLink,
   addLink,
   addScreenNode,
   addPrdRow,
@@ -204,7 +203,7 @@ describe('PRD 표 투영 (W04-05)', () => {
 });
 
 describe('link 투영 · 재검토 판정 (S-2 · S-3)', () => {
-  it('링크를 더하면 대상 anchor로 투영되고, 대상 내용이 바뀌면 재검토 필요, 확인하면 다시 ok', async () => {
+  it('링크를 더하면 대상 anchor로 투영되고, 대상 내용이 바뀌면 재검토 필요, 확인값을 적으면 다시 저장해도 ok', async () => {
     const { source, target, targetItem, linkKey } = await linkedPair();
     const targetAnchor = await anchorOf(target, targetItem);
     expect(await linkOf(source, linkKey)).toMatchObject({
@@ -221,7 +220,11 @@ describe('link 투영 · 재검토 판정 (S-2 · S-3)', () => {
     expect(await statusOf(source, linkKey)).toBe('needs_review');
 
     const { contentHash } = await anchorOf(target, targetItem);
-    acknowledgeLink(source.doc, linkKey, contentHash ?? '');
+    const link = await linkOf(source, linkKey);
+    await testDb.db.tenant(workspaceId).link.update({
+      where: { id: link!.id },
+      data: { acknowledgedHash: contentHash },
+    });
     await source.save();
     expect(await statusOf(source, linkKey)).toBe('ok');
 

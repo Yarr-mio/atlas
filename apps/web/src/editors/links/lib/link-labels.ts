@@ -1,8 +1,10 @@
 import {
   type AnchorKind,
+  ContractKind,
   LinkTargetKind,
   type PlanningKind,
 } from '@polaris/schema';
+import { CONTRACT_KIND_LABEL } from '@/editors/links/dev/lib/contract-labels';
 
 /** 연결 유형 이름(TR-1 · C01-2 행 왼쪽 칸) */
 export const ANCHOR_KIND_LABEL: Readonly<Record<AnchorKind, string>> = {
@@ -34,10 +36,11 @@ export const ALL_KINDS = 'all';
 /** 유형 고르기의 "개발 문서"(CD-3). 기획 항목이 아니라 개발 문서 트리에서 찾는다 */
 export const DEV_DOC_KIND = 'dev_doc';
 export type KindChoice =
-  LinkTargetKind | typeof ALL_KINDS | typeof DEV_DOC_KIND;
+  LinkTargetKind | ContractKind | typeof ALL_KINDS | typeof DEV_DOC_KIND;
 
 export const KIND_CHOICE_LABEL: Readonly<Record<KindChoice, string>> = {
   ...ANCHOR_KIND_LABEL,
+  ...CONTRACT_KIND_LABEL,
   [ALL_KINDS]: '전체',
 };
 
@@ -46,10 +49,13 @@ export const PLANNING_CHOICES: readonly KindChoice[] = [
   ALL_KINDS,
   ...LinkTargetKind.options,
 ];
-/** 개발 문서도 잇는 FR의 유형(CD-3) */
+/** 엔드포인트 · 테이블만 잇는 곳의 유형(CD-8) */
+export const CONTRACT_CHOICES: readonly ContractKind[] = ContractKind.options;
+/** 개발 문서 · 엔드포인트 · 테이블도 잇는 FR의 유형(CD-3 · CD-8) */
 export const REQUIREMENT_CHOICES: readonly KindChoice[] = [
   ...PLANNING_CHOICES,
   DEV_DOC_KIND,
+  ...CONTRACT_CHOICES,
 ];
 
 const NAME_SEPARATOR = ' · ';

@@ -3,12 +3,10 @@ import * as Y from 'yjs';
 import { type LinkView, selectLinks } from './links.ts';
 import { isLive, itemsOf, type ItemValue, linksOf } from './structure.ts';
 
-export interface AddLinkInput extends Omit<DocLink, 'acknowledgedHash'> {
+export interface AddLinkInput extends DocLink {
   /** 클라이언트가 만든 UUID */
   id: string;
 }
-
-const ACKNOWLEDGED_HASH: keyof DocLink = 'acknowledgedHash';
 
 /** 출발 문서 Y.Doc에 링크를 더한다(ADR-003). 실행 취소 · 공동 편집과 같은 경로로 합쳐진다 */
 export function addLink(
@@ -36,26 +34,16 @@ export function removeLink(doc: Y.Doc, id: string, origin?: unknown): boolean {
   return true;
 }
 
-/** 재검토 확인(S-3): 지금 대상 content_hash를 확인값으로 적는다 */
-export function acknowledgeLink(
-  doc: Y.Doc,
-  id: string,
-  contentHash: string,
-  origin?: unknown,
-): boolean {
-  const link = linksOf(doc).get(id);
-  if (!link) {
-    return false;
-  }
-  doc.transact(() => link.set(ACKNOWLEDGED_HASH, contentHash), origin);
-  return true;
-}
-
 /** 출발 항목 → 대상 문서 항목 한 쌍(TR-1). 대상은 같은 문서일 수도 있다 */
 export interface TraceLinkInput {
   readonly source: string;
   readonly targetDocument: string;
   readonly targetItem: string;
+}
+
+export interface LinkItemsInput extends TraceLinkInput {
+  /** 고를 때 본 대상의 content_hash. 이 연결이 저장되기 전에 대상이 바뀌어도 "바뀜"이 뜬다(CD-9) */
+  readonly acknowledgedHash?: string;
 }
 
 /** 같은 (출발, 대상) 쌍인지 */
@@ -76,7 +64,7 @@ export function isLinkable(doc: Y.Doc, itemId: string): boolean {
  */
 export function linkItems(
   doc: Y.Doc,
-  input: TraceLinkInput,
+  input: LinkItemsInput,
   origin?: unknown,
 ): boolean {
   if (selectLinks(doc).some((link) => isSamePair(link, input))) {

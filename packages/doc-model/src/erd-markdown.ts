@@ -1,5 +1,6 @@
 import { type DocumentContent, ERD_CARDINALITY_LABEL } from '@polaris/schema';
 import { erdColumnName } from './erd-anchors.ts';
+import { relationsByForeignKey } from './erd-foreign-keys.ts';
 import { type ErdColumnView, erdOf, type ErdRelationView } from './erd-view.ts';
 import { live } from './fixed-doc-items.ts';
 import {
@@ -10,17 +11,16 @@ import {
   type RenderSection,
 } from './fixed-doc-markdown.ts';
 
+/** relations는 이 컬럼이 외래키인 관계선 */
 function columnLine(
   column: ErdColumnView,
   relations: readonly ErdRelationView[],
   names: ReadonlyMap<string, string>,
 ): string {
-  const targets = relations
-    .filter(({ from }) => from === column.id)
-    .map(
-      ({ to, cardinality, onDelete }) =>
-        `→ ${names.get(to) ?? ''} (${parts(ERD_CARDINALITY_LABEL[cardinality], labelled('on_delete', onDelete))})`,
-    );
+  const targets = relations.map(
+    ({ from, cardinality, onDelete }) =>
+      `→ ${names.get(from) ?? ''} (${parts(ERD_CARDINALITY_LABEL[cardinality], labelled('on_delete', onDelete))})`,
+  );
   const text = parts(
     `${column.name}: ${column.dataType}`,
     column.pk ? 'PK' : null,
@@ -36,6 +36,7 @@ function columnLine(
 /** 테이블 하나가 절 하나, 컬럼은 그 안의 줄(컬럼도 anchor 주석) */
 export function erdSections({ items }: DocumentContent): RenderSection[] {
   const { tables, relations } = erdOf(items);
+  const foreignKeys = relationsByForeignKey(relations);
   const alive = live(tables);
   const names = new Map(
     alive.flatMap((table) =>
@@ -52,7 +53,7 @@ export function erdSections({ items }: DocumentContent): RenderSection[] {
     lines: [
       oneLine(table.comment),
       ...live(table.columns).map((column) =>
-        columnLine(column, relations, names),
+        columnLine(column, foreignKeys.get(column.id) ?? [], names),
       ),
     ],
   }));
