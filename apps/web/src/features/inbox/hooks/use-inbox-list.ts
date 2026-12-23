@@ -12,22 +12,17 @@ export interface InboxListState {
   loadMore: () => void;
 }
 
-/** 탭 하나의 목록. 팝오버를 처음 열 때부터 읽고, 더 보기는 nextCursor로 이어 읽는다(R-3) */
-export function useInboxList(
-  ws: string,
-  tab: InboxTab,
-  enabled: boolean,
-): InboxListState {
+/** 탭 하나의 목록. 더 보기는 nextCursor로 이어 읽는다(R-3) */
+export function useInboxList(ws: string, tab: InboxTab): InboxListState {
   const query = useInfiniteQuery({
     queryKey: wsKeys.inboxList(ws, tab),
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) => inboxApi.list(ws, tab, pageParam),
     getNextPageParam: (last) => last.nextCursor,
-    enabled,
   });
   return {
     items: query.data?.pages.flatMap((page) => page.items) ?? [],
-    loading: query.isPending && enabled,
+    loading: query.isPending,
     failed: query.isError,
     hasMore: query.hasNextPage,
     loadingMore: query.isFetchingNextPage,

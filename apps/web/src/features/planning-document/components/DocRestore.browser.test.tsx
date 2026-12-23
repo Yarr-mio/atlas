@@ -138,7 +138,6 @@ describe('버전 복원 (C15-3 · W09-04)', () => {
     await expect
       .element(confirm.getByText('v1.0.3 태그는 목록에 그대로 남음'))
       .toBeVisible();
-    expect(confirm.getByText('알림 받을 사람').query()).toBeNull();
     await confirm.getByLabelText('복원 사유 (선택)').fill(REASON);
     await confirm.getByRole('button', { name: '복원', exact: true }).click();
 

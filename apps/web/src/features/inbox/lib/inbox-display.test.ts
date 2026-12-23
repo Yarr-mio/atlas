@@ -1,7 +1,7 @@
 import type { InboxItem } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
+import { inboxBadgeText } from '@/features/inbox/lib/inbox-badge';
 import {
-  inboxBadgeText,
   inboxExcerpt,
   inboxMeta,
   inboxTabLabel,
@@ -33,6 +33,24 @@ describe('받은함 항목 문구', () => {
     expect(inboxTitle({ ...ITEM, kind: 'version_approval_revoked' })).toBe(
       'PRD v1.1.0 승인 취소',
     );
+  });
+
+  it('승인 취소 항목은 취소 이유를 보인다. 승인 항목에는 없다', () => {
+    expect(inboxExcerpt(ITEM)).toBeNull();
+    expect(
+      inboxExcerpt({
+        ...ITEM,
+        kind: 'version_approval_revoked',
+        target: {
+          type: 'version',
+          projectKey: 'ATLAS',
+          documentId: DOCUMENT_ID,
+          documentKind: 'prd',
+          label: '1.1.0',
+          revokeReason: 'FR-02 재검토',
+        },
+      }),
+    ).toBe('이유: FR-02 재검토');
   });
 
   it('멘션: 문서 댓글 + 따옴표 댓글 글', () => {
