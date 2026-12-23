@@ -27,6 +27,7 @@ import {
   VersionParamDto,
 } from '@/modules/version/dto.ts';
 import { VersionRestoreService } from '@/modules/version/version-restore.service.ts';
+import { VersionTagService } from '@/modules/version/version-tag.service.ts';
 import { VersionService } from '@/modules/version/version.service.ts';
 
 /** 기획 문서 버전 상태 · 목록 · 비교 · 태그 달기 · 복원 · 변경 노트 수정(CD-11 ~ CD-16 · CD-26 · CD-28) */
@@ -35,13 +36,16 @@ import { VersionService } from '@/modules/version/version.service.ts';
 export class VersionController {
   private readonly versions: VersionService;
   private readonly restores: VersionRestoreService;
+  private readonly tags: VersionTagService;
 
   constructor(
     @Inject(VersionService) versions: VersionService,
     @Inject(VersionRestoreService) restores: VersionRestoreService,
+    @Inject(VersionTagService) tags: VersionTagService,
   ) {
     this.versions = versions;
     this.restores = restores;
+    this.tags = tags;
   }
 
   @Get('version-status')
@@ -85,7 +89,7 @@ export class VersionController {
     @Param() params: DocumentVersionParamDto,
     @Body() body: CreateVersionTagDto,
   ): Promise<VersionStatus> {
-    return this.versions.tag(session.userId, params, body);
+    return this.tags.tag(session.userId, params, body);
   }
 
   @Post('versions/:versionId/restore')

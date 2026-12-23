@@ -1,14 +1,14 @@
-import { versionName } from '@polaris/schema';
+import {
+  type ChangeNoticeEvent,
+  type VersionItem,
+  versionName,
+} from '@polaris/schema';
 import { useEffect, useRef, useState } from 'react';
 import { NoticeResponses } from '@/features/versions/components/NoticeResponses';
 import { VersionNoteForm } from '@/features/versions/components/VersionNoteForm';
 import { VersionNoteView } from '@/features/versions/components/VersionNoteView';
 import { VersionRowHead } from '@/features/versions/components/VersionRowHead';
 import { approvalRecordText } from '@/features/versions/lib/approval-display';
-import type {
-  ChangeNoticeEvent,
-  VersionItem,
-} from '@/features/versions/lib/change-notice-contract';
 
 export interface VersionRowProps {
   documentId: string;

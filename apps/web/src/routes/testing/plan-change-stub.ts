@@ -1,6 +1,9 @@
-import { PlanningKind } from '@polaris/schema';
-import type { InboxItem, PlanChangeInboxTarget } from '@/features/inbox';
-import type { VersionNotice } from '@/features/versions';
+import {
+  type InboxItem,
+  type InboxTarget,
+  PlanningKind,
+  type VersionNotice,
+} from '@polaris/schema';
 import { OWNER_SHELL } from '@/routes/testing/render-route';
 import { HttpStatus } from '@/shared/api-client';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
@@ -15,6 +18,8 @@ import {
   type ApiReply,
   HttpMethod,
 } from '@/shared/testing/stub-api';
+
+type PlanChangeInboxTarget = Extract<InboxTarget, { type: 'plan_change' }>;
 
 const DOC = '00000000-0000-4000-8000-000000000001';
 const INBOX = '/workspaces/polaris/inbox';

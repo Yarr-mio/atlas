@@ -1,7 +1,7 @@
+import type { RespondChangeNoticeInput } from '@polaris/schema';
 import { useCallback } from 'react';
 import { inboxApi } from '@/features/inbox/api/inbox-api';
 import type { PlanChangeItem } from '@/features/inbox/lib/plan-change';
-import type { RespondChangeNoticeInput } from '@/features/inbox/lib/plan-change-contract';
 import { wsKeys } from '@/shared/query/keys';
 import { useInvalidate } from '@/shared/query/query-client';
 import { useAction } from '@/shared/use-action';

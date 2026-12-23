@@ -1,5 +1,4 @@
-import { versionName } from '@polaris/schema';
-import type { VersionNoticeSummary } from '@/features/versions/lib/change-notice-contract';
+import { versionName, type VersionNoticeSummary } from '@polaris/schema';
 import {
   noticeSummaryText,
   noticeSummaryTone,

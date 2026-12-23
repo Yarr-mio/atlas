@@ -26,12 +26,14 @@ export {
   acknowledgeLink,
   addLink,
   type AddLinkInput,
+  isLinkable,
   isSamePair,
   linkItems,
   removeLink,
   type TraceLinkInput,
   unlinkItems,
 } from './link-commands.ts';
+export { devDocIdOf, devDocTarget } from './dev-doc-links.ts';
 export {
   ANCHOR_KIND_OF,
   AnchorField,
@@ -41,6 +43,7 @@ export {
   type LinkProjection,
   projectDocument,
 } from './projection.ts';
+export { containingScreen } from './screens-projection.ts';
 export * from './version-exports.ts';
 export {
   type LinkView,

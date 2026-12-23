@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  noticeItemNames,
   noticePanelTitle,
   noticeSummaryText,
   noticeSummaryTone,
@@ -7,6 +8,19 @@ import {
 } from '@/features/versions/lib/notice-display';
 
 const AT = '2026-12-23T05:00:00Z';
+
+const FR = {
+  itemKey: '0193f6b0-0000-7000-8000-0000000000f1',
+  code: 'FR-01',
+  label: '공고 저장',
+  kind: 'requirement',
+} as const;
+const SCREEN = {
+  itemKey: '0193f6b0-0000-7000-8000-0000000000f2',
+  code: null,
+  label: '저장 목록',
+  kind: 'screen',
+} as const;
 
 describe('확인 n/m 문구', () => {
   it('복원 알림은 앞에 "복원 ·"을 붙인다', () => {
@@ -17,6 +31,11 @@ describe('확인 n/m 문구', () => {
       noticeSummaryText({ event: 'restore', acknowledged: 0, total: 1 }),
     ).toBe('복원 · 확인 0/1');
     expect(noticePanelTitle('restore', 2)).toBe('복원 알림 2명');
+  });
+
+  it('받은 항목은 코드(없으면 이름)로 한 번씩만 적는다', () => {
+    expect(noticeItemNames([FR, SCREEN, FR])).toBe('FR-01 · 저장 목록');
+    expect(noticeItemNames([])).toBe('');
   });
 
   it('모두 확인했을 때만 성공 색이다', () => {

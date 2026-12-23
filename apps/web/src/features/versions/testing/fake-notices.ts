@@ -3,7 +3,7 @@ import {
   type NoticeRecipients,
   type VersionNotice,
   type VersionNoticeSummary,
-} from '@/features/versions/lib/change-notice-contract';
+} from '@polaris/schema';
 import {
   type FakeVersions,
   replyVersions,
@@ -41,6 +41,7 @@ export function noticeOf(
     acknowledgedAt: null,
     appliedAt: null,
     scheduleImpactNote: null,
+    items: [],
     ...overrides,
   };
 }

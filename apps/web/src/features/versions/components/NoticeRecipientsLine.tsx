@@ -1,7 +1,7 @@
+import type { NoticeRecipientsQuery } from '@polaris/schema';
 import { useId } from 'react';
 import { NoticePerson } from '@/features/versions/components/NoticePerson';
 import { useNoticeRecipients } from '@/features/versions/hooks/use-notice-recipients';
-import type { NoticeRecipientsQuery } from '@/features/versions/lib/change-notice-contract';
 import { Badge, Skeleton } from '@/ui';
 
 const TITLE = '알림 받을 사람';

@@ -1,12 +1,13 @@
-import { isApproved, versionName } from '@polaris/schema';
+import {
+  type ChangeNoticeEvent,
+  isApproved,
+  type VersionItem,
+  versionName,
+} from '@polaris/schema';
 import { GitBranch } from 'lucide-react';
 import { ApprovalBadge } from '@/features/versions/components/ApprovalBadge';
 import { NoticeSummaryButton } from '@/features/versions/components/NoticeSummaryButton';
 import { VersionRowActions } from '@/features/versions/components/VersionRowActions';
-import type {
-  ChangeNoticeEvent,
-  VersionItem,
-} from '@/features/versions/lib/change-notice-contract';
 import { versionTime } from '@/features/versions/lib/version-time';
 import { Badge } from '@/ui';
 

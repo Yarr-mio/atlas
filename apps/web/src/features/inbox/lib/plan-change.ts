@@ -1,11 +1,12 @@
-import { PLANNING_KIND_LABEL, versionName } from '@polaris/schema';
 import {
   ChangeNoticeEvent,
   type InboxItem,
   InboxKind,
   type InboxTarget,
   InboxTargetType,
-} from '@/features/inbox/lib/plan-change-contract';
+  PLANNING_KIND_LABEL,
+  versionName,
+} from '@polaris/schema';
 import { versionNameRo } from '@/features/versions';
 
 export type PlanChangeTarget = Extract<

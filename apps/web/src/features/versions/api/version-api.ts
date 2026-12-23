@@ -1,18 +1,16 @@
 import {
   type CreateVersionTagInput,
+  NoticeRecipients,
+  type NoticeRecipientsQuery,
   type RestoreVersionInput,
   type RevokeVersionApprovalInput,
   type UpdateVersionNoteInput,
   VersionCompare,
   type VersionCompareQuery,
-  VersionStatus,
-} from '@polaris/schema';
-import {
-  NoticeRecipients,
-  type NoticeRecipientsQuery,
   VersionList,
   VersionNoticeList,
-} from '@/features/versions/lib/change-notice-contract';
+  VersionStatus,
+} from '@polaris/schema';
 import { apiRequest, NoContent } from '@/shared/api-client';
 
 export interface DocumentRef {

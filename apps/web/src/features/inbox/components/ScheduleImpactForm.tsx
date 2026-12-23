@@ -1,5 +1,5 @@
+import { SCHEDULE_IMPACT_NOTE_MAX_LENGTH } from '@polaris/schema';
 import { type KeyboardEvent, useState } from 'react';
-import { SCHEDULE_IMPACT_NOTE_MAX_LENGTH } from '@/features/inbox/lib/plan-change-contract';
 import { isComposingKey } from '@/shared/composing-key';
 import { Button, Input } from '@/ui';
 

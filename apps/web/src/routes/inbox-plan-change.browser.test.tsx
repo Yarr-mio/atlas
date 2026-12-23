@@ -201,6 +201,7 @@ describe('일정 영향 있음 (C17 · C17-1 · CD-23)', () => {
       {
         ...response,
         event: 'tag',
+        items: [],
         person: { id: crypto.randomUUID(), name: '지은' },
       },
     ];

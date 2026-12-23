@@ -1,15 +1,13 @@
 import {
+  type InboxItem,
+  InboxKind,
   InboxTab,
+  InboxTargetType,
   PLANNING_KIND_LABEL,
   PlanningKind,
   versionName,
 } from '@polaris/schema';
 import { planChangeTitle } from '@/features/inbox/lib/plan-change';
-import {
-  type InboxItem,
-  InboxKind,
-  InboxTargetType,
-} from '@/features/inbox/lib/plan-change-contract';
 import { relativeTimeLabel } from '@/shared/time';
 
 /** 개발 문서 본문의 멘션(W11-07) 제목 앞말 */
@@ -117,9 +115,14 @@ export function inboxTitle(item: InboxItem): string {
   return target.targetLabel ? `${target.targetLabel} · ${title}` : title;
 }
 
-/** 멘션한 댓글 글 · 인계 요약 · 일정 영향 메모(따옴표). 버전 · 담당 지정 항목은 없다 */
+/** 멘션한 댓글 글 · 인계 요약 · 일정 영향 메모(따옴표), 승인 취소 이유(W10 결정 7). 승인 · 담당 지정 항목은 없다 */
 export function inboxExcerpt(item: InboxItem): string | null {
   const { target } = item;
+  if (target.type === InboxTargetType.Version) {
+    return target.revokeReason === undefined
+      ? null
+      : `이유: ${target.revokeReason}`;
+  }
   if (target.type === InboxTargetType.Comment) {
     return `"${target.excerpt}"`;
   }

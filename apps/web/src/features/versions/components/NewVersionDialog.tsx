@@ -1,4 +1,4 @@
-import type { VersionStatus } from '@polaris/schema';
+import type { NoticeRecipientsQuery, VersionStatus } from '@polaris/schema';
 import { useState } from 'react';
 import { LabelField } from '@/features/versions/components/LabelField';
 import { NoticeRecipientsLine } from '@/features/versions/components/NoticeRecipientsLine';
@@ -10,7 +10,6 @@ import {
   type TagForm,
   tagFormReady,
 } from '@/features/versions/lib/tag-form';
-import type { NoticeRecipientsQuery } from '@/features/versions/lib/change-notice-contract';
 import { versionLabelText } from '@/features/versions/lib/version-display';
 import { Button, Dialog } from '@/ui';
 

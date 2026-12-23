@@ -9,6 +9,11 @@ describe('해결 시점 (알림 노트 2절)', () => {
     ).toBe(true);
   });
 
+  it('기획 변경은 열어도 남고(확인함으로 해결), 일정 영향은 열면 해결된다', () => {
+    expect(INBOX_RESOLVES_ON_OPEN[InboxKind.enum.plan_change]).toBe(false);
+    expect(INBOX_RESOLVES_ON_OPEN[InboxKind.enum.schedule_impact]).toBe(true);
+  });
+
   it('모든 종류에 해결 시점이 정해져 있다', () => {
     expect(Object.keys(INBOX_RESOLVES_ON_OPEN).sort()).toEqual(
       [...InboxKind.options].sort(),

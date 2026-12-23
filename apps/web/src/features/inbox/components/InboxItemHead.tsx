@@ -1,4 +1,10 @@
 import {
+  ChangeNoticeEvent,
+  type InboxItem,
+  InboxKind,
+  InboxTargetType,
+} from '@polaris/schema';
+import {
   ArrowRightLeft,
   CircleCheck,
   CircleX,
@@ -14,12 +20,6 @@ import {
   inboxMeta,
   type InboxTone,
 } from '@/features/inbox/lib/inbox-display';
-import {
-  ChangeNoticeEvent,
-  type InboxItem,
-  InboxKind,
-  InboxTargetType,
-} from '@/features/inbox/lib/plan-change-contract';
 import { Badge, cx } from '@/ui';
 
 const KIND_ICON: Readonly<Record<InboxKind, ReactNode>> = {

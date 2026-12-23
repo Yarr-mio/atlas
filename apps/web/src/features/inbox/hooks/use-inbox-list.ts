@@ -1,7 +1,6 @@
-import type { InboxTab } from '@polaris/schema';
+import type { InboxItem, InboxTab } from '@polaris/schema';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { inboxApi } from '@/features/inbox/api/inbox-api';
-import type { InboxItem } from '@/features/inbox/lib/plan-change-contract';
 import { wsKeys } from '@/shared/query/keys';
 
 export interface InboxListState {

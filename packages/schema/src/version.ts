@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { VersionNoticeSummary } from './change-notice.ts';
 import { ProjectParam } from './project.ts';
 import { VersionLabel } from './version-label.ts';
 
@@ -66,7 +67,7 @@ export function isApproved(approval: VersionApproval | null): boolean {
   return approval !== null && approval.revokedAt === null;
 }
 
-/** 버전 목록 한 행(CD-28). 확인 n/m(W12)은 아직 없다 */
+/** 버전 목록 한 행(CD-28) */
 export const VersionItem = z.object({
   id: z.uuid(),
   label: VersionLabel,
@@ -81,6 +82,8 @@ export const VersionItem = z.object({
   noteEditedAt: z.iso.datetime().nullable(),
   /** 가장 최근 승인 기록. 승인된 적 없으면 null */
   approval: VersionApproval.nullable(),
+  /** 기획 변경 알림의 확인 n/m. 보낸 적 없으면 빈 배열 */
+  notices: z.array(VersionNoticeSummary),
 });
 export type VersionItem = z.infer<typeof VersionItem>;
 

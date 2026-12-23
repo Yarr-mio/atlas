@@ -39,6 +39,7 @@ function taggedOnce() {
     noteEditedBy: null,
     noteEditedAt: null,
     approval: null,
+    notices: [],
   });
 }
 

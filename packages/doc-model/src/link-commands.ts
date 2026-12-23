@@ -1,7 +1,7 @@
 import { type DocLink, LinkKind } from '@polaris/schema';
 import * as Y from 'yjs';
 import { type LinkView, selectLinks } from './links.ts';
-import { type ItemValue, linksOf } from './structure.ts';
+import { isLive, itemsOf, type ItemValue, linksOf } from './structure.ts';
 
 export interface AddLinkInput extends Omit<DocLink, 'acknowledgedHash'> {
   /** 클라이언트가 만든 UUID */
@@ -63,6 +63,12 @@ export const isSamePair = (link: LinkView, input: TraceLinkInput) =>
   link.source === input.source &&
   link.targetDocument === input.targetDocument &&
   link.targetItem === input.targetItem;
+
+/** 연결을 달 수 있는 항목인지: 문서에 있고 지우지 않았다 */
+export function isLinkable(doc: Y.Doc, itemId: string): boolean {
+  const item = itemsOf(doc).get(itemId);
+  return item !== undefined && isLive(item);
+}
 
 /**
  * 항목에서 다른 항목으로 단순 추적 연결을 단다(TR-1 · TR-1a). 이미 같은 쌍이 있으면 더하지 않는다. 순환(A→B→A)은

@@ -1,8 +1,8 @@
 import {
+  type ChangeNoticeEvent,
   compareVersionLabels,
-  type VersionItem as SchemaVersionItem,
+  type VersionItem,
 } from '@polaris/schema';
-import type { ChangeNoticeEvent } from '@/features/versions/lib/change-notice-contract';
 import type { CompareSides } from '@/features/versions/lib/compare-view';
 
 export const VersionView = {
@@ -32,7 +32,7 @@ declare module '@tanstack/react-router' {
 
 /** 비교 요청의 양쪽. 앞 버전이 없거나 목록에 두 버전이 없으면 null */
 export function requestedSides(
-  versions: readonly SchemaVersionItem[],
+  versions: readonly VersionItem[],
   request: VersionViewRequest | undefined,
 ): CompareSides | null {
   if (request?.view !== VersionView.Compare || request.fromLabel === null) {

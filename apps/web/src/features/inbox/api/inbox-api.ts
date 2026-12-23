@@ -1,8 +1,9 @@
-import { InboxCount, type InboxTab } from '@polaris/schema';
 import {
+  InboxCount,
   InboxList,
+  type InboxTab,
   type RespondChangeNoticeInput,
-} from '@/features/inbox/lib/plan-change-contract';
+} from '@polaris/schema';
 import { apiRequest, NoContent } from '@/shared/api-client';
 
 function inboxPath(ws: string) {

@@ -65,6 +65,11 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     DevDocPendingLinks,
     DevDocTrashTarget,
   ],
-  exports: [DevBranchService, DevDocService, DevDocLinkRenameService],
+  exports: [
+    DevDocScope,
+    DevBranchService,
+    DevDocService,
+    DevDocLinkRenameService,
+  ],
 })
 export class DevDocModule {}

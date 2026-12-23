@@ -1,3 +1,4 @@
+import type { InboxItem } from '@polaris/schema';
 import { ChevronRight } from 'lucide-react';
 import {
   InboxItemIcon,
@@ -8,7 +9,6 @@ import {
   inboxExcerpt,
   inboxTitle,
 } from '@/features/inbox/lib/inbox-display';
-import type { InboxItem } from '@/features/inbox/lib/plan-change-contract';
 import { cx } from '@/ui';
 import { FOCUS_RING } from '@/ui/focus';
 

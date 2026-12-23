@@ -87,6 +87,7 @@ function versionOf(label: string, current: boolean): VersionItem {
     noteEditedBy: null,
     noteEditedAt: null,
     approval: null,
+    notices: [],
   };
 }
 

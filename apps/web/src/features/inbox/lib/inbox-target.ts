@@ -1,9 +1,9 @@
-import { PlanningKind } from '@polaris/schema';
 import {
   type InboxItem,
   InboxKind,
   InboxTargetType,
-} from '@/features/inbox/lib/plan-change-contract';
+  PlanningKind,
+} from '@polaris/schema';
 import type { PlanChangeTarget } from '@/features/inbox/lib/plan-change';
 import type { VersionViewRequest } from '@/features/versions';
 

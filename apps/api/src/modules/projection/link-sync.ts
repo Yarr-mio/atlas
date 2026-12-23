@@ -1,4 +1,4 @@
-import type { LinkProjection } from '@polaris/doc-model';
+import { devDocIdOf, type LinkProjection } from '@polaris/doc-model';
 import { LinkOrigin } from '@polaris/schema';
 import type { Link } from '@/infra/prisma/index.ts';
 import type { StoreTx } from '@/modules/document/document-store-steps.ts';
@@ -15,13 +15,39 @@ function targetKey(documentId: string, itemKey: string): TargetKey {
   return `${documentId}:${itemKey}`;
 }
 
+const TARGET_SELECT = {
+  id: true,
+  itemKey: true,
+  kind: true,
+  label: true,
+  contentHash: true,
+  reviewMark: true,
+  deleted: true,
+} as const;
+
+/** 같은 프로젝트의 개발 문서 anchor. 다른 프로젝트 문서는 찾지 못해 끊긴 링크가 된다 */
+async function devDocTargets(
+  tx: StoreTx,
+  projectId: string,
+  links: readonly LinkProjection[],
+): Promise<AnchorRow[]> {
+  const devDocIds = links.flatMap((link) => devDocIdOf(link) ?? []);
+  if (devDocIds.length === 0) {
+    return [];
+  }
+  return tx.anchor.findMany({
+    where: { devDocId: { in: devDocIds }, devDoc: { projectId } },
+    select: TARGET_SELECT,
+  });
+}
+
 /**
  * 링크 대상 (문서, 항목) → anchor. 테넌트 범위 클라이언트로 찾으므로
  * 다른 팀 문서의 anchor는 찾지 못한다(대상 없음 = 끊긴 링크, ADR-009)
  */
 async function resolveTargets(
   tx: StoreTx,
-  documentId: string,
+  { projectId, documentId }: DocumentRef,
   links: readonly LinkProjection[],
   ownAnchors: ReadonlyMap<string, AnchorRow>,
 ): Promise<Map<TargetKey, AnchorRow>> {
@@ -29,8 +55,13 @@ async function resolveTargets(
   for (const anchor of ownAnchors.values()) {
     resolved.set(targetKey(documentId, anchor.itemKey), anchor);
   }
+  for (const anchor of await devDocTargets(tx, projectId, links)) {
+    resolved.set(targetKey(anchor.itemKey, anchor.itemKey), anchor);
+  }
   const external = links
-    .filter((link) => link.targetDocument !== documentId)
+    .filter(
+      (link) => link.targetDocument !== documentId && devDocIdOf(link) === null,
+    )
     .map((link) => ({
       documentId: link.targetDocument,
       itemKey: link.targetItem,
@@ -40,19 +71,12 @@ async function resolveTargets(
   }
   const rows = await tx.anchor.findMany({
     where: { OR: external },
-    select: {
-      id: true,
-      documentId: true,
-      itemKey: true,
-      kind: true,
-      label: true,
-      contentHash: true,
-      reviewMark: true,
-      deleted: true,
-    },
+    select: { ...TARGET_SELECT, documentId: true },
   });
   for (const { documentId: target, ...row } of rows) {
-    resolved.set(targetKey(target, row.itemKey), row);
+    if (target !== null) {
+      resolved.set(targetKey(target, row.itemKey), row);
+    }
   }
   return resolved;
 }
@@ -63,6 +87,7 @@ type LinkRowData = Pick<
   | 'sourceAnchorId'
   | 'targetAnchorId'
   | 'targetLabel'
+  | 'targetDevDocId'
   | 'kind'
   | 'acknowledgedHash'
   | 'acknowledgedMark'
@@ -106,6 +131,7 @@ function linkRow(
     sourceAnchorId: source.id,
     targetAnchorId: target?.id ?? null,
     targetLabel: target?.label ?? old?.targetLabel ?? '',
+    targetDevDocId: devDocIdOf(link),
     kind: link.kind,
     acknowledgedHash: acknowledgedHashOf(link, target, old),
     acknowledgedMark: acknowledgedMarkOf(source, target, old),
@@ -149,7 +175,7 @@ async function writeLinks(
  */
 export async function syncLinks(
   tx: StoreTx,
-  { workspaceId, documentId }: DocumentRef,
+  document: DocumentRef,
   links: readonly LinkProjection[],
   ownAnchors: ReadonlyMap<string, AnchorRow>,
 ): Promise<void> {
@@ -160,7 +186,7 @@ export async function syncLinks(
     },
   });
   const before = rowsByKey(existing, (row) => row.linkKey);
-  const targets = await resolveTargets(tx, documentId, links, ownAnchors);
+  const targets = await resolveTargets(tx, document, links, ownAnchors);
   const rows = links.flatMap((link) => {
     const source = ownAnchors.get(link.source);
     const target =
@@ -169,5 +195,5 @@ export async function syncLinks(
       ? [linkRow(link, source, target, before.get(link.linkKey))]
       : [];
   });
-  await writeLinks(tx, workspaceId, before, rows);
+  await writeLinks(tx, document.workspaceId, before, rows);
 }

@@ -1,5 +1,6 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { isFixedDevDocKind, TrashKind } from '@polaris/schema';
+import { markDevDocAnchorDeleted } from '@/modules/dev-doc/dev-doc-anchor.ts';
 import { fixedDevDoc } from '@/modules/dev-doc/dev-doc-errors.ts';
 import { uniqueDevDocFileName } from '@/modules/dev-doc/dev-doc-file-name.ts';
 import type {
@@ -52,6 +53,7 @@ export class DevDocTrashTarget implements TrashTarget, OnModuleInit {
       where: { devDocId: targetId, deletedAt: null },
       data: { deletedAt: at },
     });
+    await markDevDocAnchorDeleted(tx, targetId, true);
     return row.fileName;
   }
 
@@ -80,9 +82,10 @@ export class DevDocTrashTarget implements TrashTarget, OnModuleInit {
       where: { devDocId: targetId },
       data: { deletedAt: null },
     });
+    await markDevDocAnchorDeleted(tx, targetId, false);
   }
 
-  /** 본문 document · 링크 · 댓글은 외래키 CASCADE로 함께 지워진다 */
+  /** 본문 document · 링크 · 댓글 · anchor는 외래키 CASCADE로 함께 지워진다. 기획 쪽 링크는 이름 사본으로 남는다(E-7) */
   async purge(
     tx: TrashClient,
     { projectId, targetId }: TrashTargetRef,

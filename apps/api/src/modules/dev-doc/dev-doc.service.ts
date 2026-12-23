@@ -17,6 +17,7 @@ import {
   type BranchTx,
   DevBranchService,
 } from '@/modules/dev-doc/dev-branch.service.ts';
+import { createDevDocAnchors } from '@/modules/dev-doc/dev-doc-anchor.ts';
 import { nameReserved } from '@/modules/dev-doc/dev-doc-errors.ts';
 import {
   retryOnFileNameRace,
@@ -32,7 +33,7 @@ import type { WorkspaceActor } from '@/modules/workspace/workspace-access.servic
 
 const BRANCH_NOT_FOUND = '브랜치 폴더를 찾을 수 없습니다.';
 
-type CreateTx = BranchTx & Pick<TenantClient, 'devDoc' | 'document'>;
+type CreateTx = BranchTx & Pick<TenantClient, 'devDoc' | 'document' | 'anchor'>;
 
 interface Created {
   docId: string;
@@ -139,6 +140,7 @@ export class DevDocService {
         createdBy: actor.userId,
       },
     });
+    await createDevDocAnchors(tx, actor.workspaceId, [doc]);
     return { docId: doc.id, branchId: branch.id, branchCreated };
   }
 

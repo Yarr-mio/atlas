@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import {
+  ChangeNoticeEvent,
+  ChangeNoticeItem,
+  ChangeNoticeResponse,
+} from './change-notice.ts';
 import { pageOf, PageQuery } from './pagination.ts';
 import { StoredDocumentType } from './dev-doc.ts';
 import { PlanningKind } from './project.ts';
@@ -7,7 +12,8 @@ import { WorkspaceSlugParam } from './workspace.ts';
 
 /**
  * 받은함 항목 종류(알림 노트 1절). 원천 테이블이 생기는 웨이브가 값을 더한다:
- * plan_change · schedule_impact(W12). issue_assigned(원천 issue) · issue_handoff(원천 status_update)는 W13
+ * issue_assigned(원천 issue) · issue_handoff(원천 status_update)는 W13,
+ * plan_change · schedule_impact(둘 다 원천 change_notice)는 W12
  */
 export const InboxKind = z.enum([
   'version_approved',
@@ -16,12 +22,14 @@ export const InboxKind = z.enum([
   'issue_assigned',
   'issue_handoff',
   'qa_case_assigned',
+  'plan_change',
+  'schedule_impact',
 ]);
 export type InboxKind = z.infer<typeof InboxKind>;
 
 /**
  * 해결 시점(알림 노트 2절): 눌러 대상으로 이동할 때 해결되는 종류는 true.
- * plan_change(W12)는 `확인함`으로만 해결되므로 false로 더한다
+ * plan_change는 `확인함`으로만 해결되므로 false
  */
 export const INBOX_RESOLVES_ON_OPEN: Readonly<Record<InboxKind, boolean>> = {
   version_approved: true,
@@ -30,6 +38,8 @@ export const INBOX_RESOLVES_ON_OPEN: Readonly<Record<InboxKind, boolean>> = {
   issue_assigned: true,
   issue_handoff: true,
   qa_case_assigned: true,
+  plan_change: false,
+  schedule_impact: true,
 };
 
 /** 팝오버 탭: 미해결 · 해결됨 */
@@ -57,6 +67,7 @@ export const InboxTargetType = {
   Comment: 'comment',
   Issue: 'issue',
   QaCase: 'qa_case',
+  PlanChange: 'plan_change',
 } as const;
 
 /** 항목을 누르면 가는 곳(알림 노트 2절): 승인 → 그 문서의 버전 목록(C13), 멘션 → 그 대화의 댓글 창 */
@@ -65,6 +76,8 @@ export const InboxTarget = z.discriminatedUnion('type', [
     type: z.literal(InboxTargetType.Version),
     ...InboxDocument,
     label: VersionLabel,
+    /** 승인 취소 이유(CD-33). 승인 취소 항목에만 있다 */
+    revokeReason: z.string().optional(),
   }),
   z.object({
     type: z.literal(InboxTargetType.Comment),
@@ -101,6 +114,25 @@ export const InboxTarget = z.discriminatedUnion('type', [
     seq: z.number().int().positive(),
     qaCaseKey: z.string(),
     name: z.string(),
+  }),
+  /** plan_change(받은 사람) · schedule_impact(보낸 사람)가 함께 쓰는 대상 */
+  z.object({
+    type: z.literal(InboxTargetType.PlanChange),
+    ...InboxDocument,
+    event: ChangeNoticeEvent,
+    /** 견준 앞 버전. 없으면 null */
+    fromLabel: VersionLabel.nullable(),
+    label: VersionLabel,
+    versionId: z.uuid(),
+    changeSummary: z.string().nullable(),
+    changeReason: z.string().nullable(),
+    /** 복원 사유. 태그면 null */
+    restoreReason: z.string().nullable(),
+    /** 그 버전이 지금 승인돼 있는지(CD-30) */
+    approved: z.boolean(),
+    /** 받은 사람과 이어진 바뀐 FR · 화면 */
+    items: z.array(ChangeNoticeItem),
+    response: ChangeNoticeResponse,
   }),
 ]);
 export type InboxTarget = z.infer<typeof InboxTarget>;

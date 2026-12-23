@@ -221,7 +221,7 @@ describe('link 투영 · 재검토 판정 (S-2 · S-3)', () => {
     expect(await statusOf(source, linkKey)).toBe('needs_review');
 
     const { contentHash } = await anchorOf(target, targetItem);
-    acknowledgeLink(source.doc, linkKey, contentHash);
+    acknowledgeLink(source.doc, linkKey, contentHash ?? '');
     await source.save();
     expect(await statusOf(source, linkKey)).toBe('ok');
 
