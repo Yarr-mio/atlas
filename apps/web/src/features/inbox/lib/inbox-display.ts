@@ -69,13 +69,28 @@ export const INBOX_KIND_DISPLAY: Readonly<Record<InboxKind, KindDisplay>> = {
     action: '담당 지정',
     link: 'QA 건 열기',
   },
+  [InboxKind.enum.plan_change]: {
+    label: '기획 변경',
+    tone: 'info',
+    action: '변경',
+    link: '버전 보기',
+  },
+  [InboxKind.enum.schedule_impact]: {
+    label: '일정 영향',
+    tone: 'info',
+    action: '일정 영향',
+    link: '버전 보기',
+  },
 };
 
 /** 무엇: `PRD v1.1.0 승인` · `FR-01 · 공고 저장 · PRD 댓글`(멘션은 대상 이름이 있으면 앞에, W10 결정 3+) */
 export function inboxTitle(item: InboxItem): string {
   const { target } = item;
   const action = INBOX_KIND_DISPLAY[item.kind].action;
-  if (target.type === InboxTargetType.Version) {
+  if (
+    target.type === InboxTargetType.Version ||
+    target.type === InboxTargetType.PlanChange
+  ) {
     const kind = PLANNING_KIND_LABEL[target.documentKind];
     return `${kind} ${versionName(target.label)} ${action}`;
   }
