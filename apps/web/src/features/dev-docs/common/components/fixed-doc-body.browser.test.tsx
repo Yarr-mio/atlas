@@ -41,6 +41,7 @@ const OTHERS = FIXED_DEV_DOC_KINDS.filter((kind) => kind !== API_SPEC);
 /** 편집기가 자리를 차지했는지 알려 주는 글. 아직 없는 편집기는 준비 중 안내를 보인다 */
 const PLACEHOLDER = '이 편집기는 준비 중입니다';
 const SHOWN: Partial<Record<FixedDevDocKind, string>> = {
+  architecture: '서비스 추가',
   environment: '환경 추가',
   erd: '아직 테이블이 없습니다',
 };
