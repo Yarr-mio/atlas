@@ -47,16 +47,19 @@ function keepsTeammateEdits(item: Y.Item, me: number): boolean {
   );
 }
 
-/** 그 항목이 없어지면 함께 숨는 살아 있는 항목의 id(문서 종류마다 다르다) */
-export type DependentsOf = (doc: Y.Doc, id: string) => readonly string[];
+/** 항목 id → 그 항목이 없어지면 함께 숨거나 값이 비는 살아 있는 항목의 id */
+type Dependents = ReadonlyMap<string, readonly string[]>;
 
-const NO_DEPENDENTS: DependentsOf = () => [];
+/** 문서 종류마다 다르다. 문서 전체를 훑으므로 되돌리기마다 한 번만 부른다 */
+export type DependentsOf = (doc: Y.Doc) => Dependents;
+
+const NO_DEPENDENTS: DependentsOf = () => new Map();
 
 /** 팀원이 만들었거나 고친 항목이 이 항목에 딸려 있는지(응답 → 필드처럼 여러 단계 포함) */
 function holdsTeammateItems(
   entry: Y.Item,
   me: number,
-  dependentsOf: (id: string) => readonly string[],
+  dependents: Dependents,
   seen = new Set<string>(),
 ): boolean {
   const id = entry.parentSub;
@@ -65,14 +68,14 @@ function holdsTeammateItems(
   }
   seen.add(id);
   const siblings = (entry.parent as Y.AbstractType<unknown>)._map;
-  return dependentsOf(id).some((dependent) => {
+  return (dependents.get(id) ?? []).some((dependent) => {
     const item = siblings.get(dependent);
     return (
       item !== undefined &&
       isTypeContent(item) &&
       (item.id.client !== me ||
         touchedByOthers(item.content.type, me) ||
-        holdsTeammateItems(item, me, dependentsOf, seen))
+        holdsTeammateItems(item, me, dependents, seen))
     );
   });
 }
@@ -81,15 +84,46 @@ function holdsTeammateItems(
 class StepUndoManager extends Y.UndoManager {
   /** 되돌리기 직전의 스택. 꺼낸 단계는 스택에 남지 않아 따로 둔다 */
   private steps: Y.UndoManager['undoStack'] = [];
+  private readonly dependentsOf: DependentsOf;
+  /** 이번 되돌리기에서 읽은 딸린 항목과 판정. 가져오기처럼 큰 단계도 문서를 한 번만 훑는다 */
+  private dependents: Dependents | null = null;
+  private readonly held = new Map<Y.Item, boolean>();
+
+  constructor(
+    doc: Y.Doc,
+    dependentsOf: DependentsOf,
+    options: ConstructorParameters<typeof Y.UndoManager>[1],
+  ) {
+    super(doc, options);
+    this.dependentsOf = dependentsOf;
+  }
 
   override undo() {
-    this.steps = [...this.undoStack];
+    this.begin(this.undoStack);
     return super.undo();
   }
 
   override redo() {
-    this.steps = [...this.redoStack];
+    this.begin(this.redoStack);
     return super.redo();
+  }
+
+  private begin(stack: Y.UndoManager['undoStack']) {
+    this.steps = [...stack];
+    this.dependents = null;
+    this.held.clear();
+  }
+
+  /** 팀원의 항목이 딸려 있는지(deleteFilter 안에서만 부른다) */
+  isHeldByTeammate(entry: Y.Item): boolean {
+    const known = this.held.get(entry);
+    if (known !== undefined) {
+      return known;
+    }
+    this.dependents ??= this.dependentsOf(this.doc);
+    const held = holdsTeammateItems(entry, this.doc.clientID, this.dependents);
+    this.held.set(entry, held);
+    return held;
   }
 
   /** 지금 되돌리는 단계가 이 항목을 만들었는지(deleteFilter 안에서만 부른다) */
@@ -121,10 +155,10 @@ export function createDocUndoManager(
       entry !== null &&
       entry.id.client === me &&
       manager.isUndoingCreationOf(entry) &&
-      holdsTeammateItems(entry, me, (id) => dependentsOf(doc, id))
+      manager.isHeldByTeammate(entry)
     );
   };
-  const manager: StepUndoManager = new StepUndoManager(doc, {
+  const manager: StepUndoManager = new StepUndoManager(doc, dependentsOf, {
     trackedOrigins: new Set([origin]),
     deleteFilter: (item) =>
       !keepsTeammateEdits(item, me) && !keepsTeammateItems(item),

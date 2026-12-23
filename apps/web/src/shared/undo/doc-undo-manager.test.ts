@@ -8,7 +8,6 @@ import {
   checkDocument,
   deleteFixedItem,
   ensureSchemaVersion,
-  type FixedDocEdit,
   fixedDocDependents,
   insertItem,
   selectApiSpec,
@@ -20,26 +19,7 @@ import {
   updateItem,
 } from '@polaris/doc-model';
 import { describe, expect, it } from 'vitest';
-import * as Y from 'yjs';
-import {
-  createDocUndoManager,
-  type DependentsOf,
-} from '@/shared/undo/doc-undo-manager';
-
-const REMOTE = 'remote';
-
-/** 나와 팀원 두 문서. sync()를 부를 때만 주고받는다 */
-function pair(dependentsOf?: DependentsOf) {
-  const mine = new Y.Doc();
-  const theirs = new Y.Doc();
-  const origin = {};
-  const undo = createDocUndoManager(mine, origin, dependentsOf);
-  const sync = () => {
-    Y.applyUpdate(theirs, Y.encodeStateAsUpdate(mine), REMOTE);
-    Y.applyUpdate(mine, Y.encodeStateAsUpdate(theirs), REMOTE);
-  };
-  return { mine, theirs, origin, undo, sync };
-}
+import { idOf, pair } from '@/shared/undo/testing/undo-pair';
 
 describe('createDocUndoManager (C-10)', () => {
   it('내 변경만 되돌리고 팀원 변경은 스택에 없다', () => {
@@ -94,13 +74,6 @@ describe('createDocUndoManager (C-10)', () => {
     expect(selectItem(s.mine, 'a')?.fields.title).toBe('나');
   });
 });
-
-function idOf(edit: FixedDocEdit): string {
-  if (!edit.ok) {
-    throw new Error(edit.reason);
-  }
-  return edit.id;
-}
 
 describe('팀원의 항목이 딸린 내 항목(고정 문서)', () => {
   const PLACE = { x: 0, y: 0 };
