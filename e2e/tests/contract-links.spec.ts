@@ -7,6 +7,7 @@ import {
   openApiTab,
 } from '@/support/api-spec.ts';
 import { openCommonDoc } from '@/support/common-docs.ts';
+import { importDbml, relateColumns } from '@/support/erd.ts';
 import { expect, test } from '@/support/fixtures.ts';
 import {
   addLink,
@@ -21,6 +22,19 @@ const LIST = 'GET /saves';
 const SAVE = 'POST /saves';
 const REMOVE = 'DELETE /saves/{id}';
 const API_CHANGED = 'API가 바뀜';
+
+const REFERENCED = 'member';
+const FOREIGN = 'saved_posting';
+const TABLE_CHANGED = '테이블이 바뀜';
+const DBML = `Table ${REFERENCED} {
+  id uuid [pk]
+}
+Table ${FOREIGN} {
+  id uuid [pk]
+  member_id uuid [not null]
+}
+`;
+
 /** 상대가 고친 것은 서버가 문서를 저장한 뒤에 온다. 오면 바로 넘어가고, 느린 기계에서만 더 기다린다 */
 const AFTER_SAVE = { timeout: 20_000 };
 
@@ -129,6 +143,63 @@ test.describe('API · 테이블 연결과 "바뀜" 배지 (CD-8 · CD-9)', () =>
         AFTER_SAVE,
       );
       await expect(contract(page, SAVE).getByText(API_CHANGED)).toBeHidden();
+    });
+  });
+
+  test('외래키를 만들고 고치면 외래키가 있는 테이블에만 배지가 뜨고, 칩은 그 테이블을 연다', async ({
+    page,
+    project,
+    teammate,
+  }) => {
+    test.slow();
+    const dev = teammate.page;
+
+    await test.step('개발자가 두 테이블을 가져오고 기획자가 둘 다 잇는다', async () => {
+      await openCommonDoc(dev, project, 'ERD');
+      await importDbml(dev, DBML);
+      await openPlanning(page, project, PlanningKind.Prd);
+      await addRequirement(page, '공고 저장');
+      await linkContract(page, REFERENCED);
+      await linkContract(page, FOREIGN);
+      await expect(contracts(page).getByRole('link')).toHaveText([
+        REFERENCED,
+        FOREIGN,
+      ]);
+      await expect(contracts(page).getByText(TABLE_CHANGED)).toHaveCount(0);
+    });
+
+    const onlyForeignChanged = async () => {
+      await expect(
+        contract(page, FOREIGN).getByText(TABLE_CHANGED),
+      ).toBeVisible(AFTER_SAVE);
+      await expect(
+        contract(page, REFERENCED).getByText(TABLE_CHANGED),
+      ).toBeHidden();
+    };
+    await test.step('외래키를 만들면 외래키가 있는 테이블에만 배지가 뜬다', async () => {
+      await relateColumns(dev, `${REFERENCED}.id`, `${FOREIGN}.member_id`);
+      await onlyForeignChanged();
+      await acknowledge(page, FOREIGN, TABLE_CHANGED);
+    });
+
+    await test.step('외래키의 on_delete를 바꿔도 같다', async () => {
+      await dev
+        .getByRole('complementary', { name: '관계선 속성' })
+        .getByRole('combobox', { name: /on_delete/ })
+        .click();
+      await dev.getByRole('option', { name: 'CASCADE' }).click();
+      await onlyForeignChanged();
+    });
+
+    await test.step('칩을 누르면 ERD에서 그 테이블이 골라져 열린다', async () => {
+      await contract(page, FOREIGN)
+        .getByRole('link', { name: FOREIGN })
+        .click();
+      await expect(
+        page
+          .getByRole('complementary', { name: '테이블 속성' })
+          .getByRole('textbox', { name: '테이블 이름' }),
+      ).toHaveValue(FOREIGN);
     });
   });
 });
