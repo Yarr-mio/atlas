@@ -1,4 +1,4 @@
-import type { ChangeNoticeItem } from '@polaris/schema';
+import { AnchorKind, type ChangeNoticeItem } from '@polaris/schema';
 import type { TenantClient } from '@/infra/prisma/index.ts';
 
 interface NoticeAnchorIds {
@@ -20,7 +20,14 @@ export async function readNoticeAnchors(
     where: { id: { in: ids } },
     select: { id: true, itemKey: true, code: true, label: true, kind: true },
   });
-  return new Map(rows.map(({ id, ...item }) => [id, item]));
+  return new Map(
+    rows.flatMap(({ id, kind, ...item }) => {
+      const planning = AnchorKind.safeParse(kind);
+      return planning.success
+        ? [[id, { ...item, kind: planning.data }] as const]
+        : [];
+    }),
+  );
 }
 
 /** 알림 하나의 항목. 담은 순서대로 */

@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { can } from '@polaris/policy';
-import { DocumentVariant, StoredDocumentType } from '@polaris/schema';
+import { StoredDocumentType } from '@polaris/schema';
 import { z } from 'zod';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import { readCookie } from '@/common/http/cookies.ts';
@@ -11,6 +11,7 @@ import {
   SessionService,
 } from '@/modules/auth/session.service.ts';
 import type { CollabContext } from '@/modules/document/collab-context.ts';
+import { fixedKindOf } from '@/modules/document/fixed-kind.ts';
 
 const DocumentId = z.uuid();
 
@@ -64,17 +65,14 @@ export class DocumentAccessService {
           deletedAt: null,
           project: { deletedAt: null },
         },
+        include: { devDoc: { select: { kind: true } } },
       }),
     ]);
     if (!member || !document) {
       throw notFound();
     }
-    // 개발 문서는 Markdown 본문(사람용 · AI용 · 공통 자유 문서)만 연다. 구조화 고정 문서는 전용 편집기(W11-2)가 연다
     const documentType = StoredDocumentType.safeParse(document.type);
-    if (
-      !documentType.success ||
-      document.variant === DocumentVariant.enum.structured
-    ) {
+    if (!documentType.success) {
       throw notFound();
     }
     const actor = { workspaceId, role: member.role };
@@ -86,6 +84,7 @@ export class DocumentAccessService {
       projectId: document.projectId,
       documentId,
       documentType: documentType.data,
+      fixedKind: fixedKindOf(document),
       readOnly: !can(actor, 'document.edit', { workspaceId }),
     };
   }

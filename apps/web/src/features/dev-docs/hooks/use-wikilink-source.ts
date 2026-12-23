@@ -3,12 +3,9 @@ import { useNavigate } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import type { WikilinkSource } from '@/editors/markdown';
 import { useCreateCommonDoc } from '@/features/dev-docs/common/hooks/use-create-common-doc';
-import {
-  useCreateDevDoc,
-  useDevDocTree,
-} from '@/features/dev-docs/hooks/use-dev-docs';
+import { useCreateDevDoc } from '@/features/dev-docs/hooks/use-dev-docs';
+import { useWikilinkTargets } from '@/features/dev-docs/hooks/use-wikilink-targets';
 import { devDocLink } from '@/features/dev-docs/lib/links';
-import { wikilinkTargets } from '@/features/dev-docs/lib/wikilink-targets';
 import type { BodyVariant } from '@/features/dev-docs/lib/variant';
 
 export interface WikilinkSourceTarget {
@@ -30,14 +27,13 @@ export function useWikilinkSource({
   head,
   variant,
 }: WikilinkSourceTarget): WikilinkSource {
-  const { data: tree } = useDevDocTree(ws, projectKey);
+  const { targets, ids } = useWikilinkTargets(ws, projectKey);
   const navigate = useNavigate();
   const { mutateAsync: createDoc } = useCreateDevDoc(ws, projectKey);
   const { mutateAsync: createCommonDoc } = useCreateCommonDoc(ws, projectKey);
   const branchId = head.branch?.id ?? null;
   const { category, fileName } = head;
   return useMemo(() => {
-    const { targets, ids } = wikilinkTargets(tree);
     const createIn = (title: string) =>
       branchId === null || category === null
         ? createCommonDoc({ title })
@@ -57,7 +53,8 @@ export function useWikilinkSource({
       create: async (title) => (await createIn(title)).fileName,
     };
   }, [
-    tree,
+    targets,
+    ids,
     navigate,
     createDoc,
     createCommonDoc,

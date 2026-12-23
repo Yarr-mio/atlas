@@ -7,6 +7,7 @@ import {
   DevDocExternalLinkKind,
   DevDocKind,
   DocumentVariant,
+  FixedDocItemKind,
   InboxKind,
   IssuePriority,
   IssueStatus,
@@ -69,7 +70,10 @@ describe('Prisma enum ↔ 공유 상수 (ERD E-6)', () => {
   });
 
   it('AnchorKind · LinkKind · LinkOrigin = schema', () => {
-    expect(Object.values(AnchorKindEnum)).toEqual(AnchorKind.options);
+    expect(Object.values(AnchorKindEnum)).toEqual([
+      ...AnchorKind.options,
+      ...FixedDocItemKind.options,
+    ]);
     expect(Object.values(LinkKindEnum)).toEqual(LinkKind.options);
     expect(Object.values(LinkOriginEnum)).toEqual(LinkOrigin.options);
   });

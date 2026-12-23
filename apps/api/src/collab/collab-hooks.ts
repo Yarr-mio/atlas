@@ -33,8 +33,15 @@ function denyReason(error: unknown): CollabDenyReason {
 }
 
 function targetOf(context: CollabContext): StoreTarget {
-  const { workspaceId, projectId, documentId, documentType } = context;
-  return { workspaceId, projectId, documentId, documentType };
+  const { workspaceId, projectId, documentId, documentType, fixedKind } =
+    context;
+  return {
+    workspaceId,
+    projectId,
+    documentId,
+    documentType,
+    fixedKind: fixedKind ?? null,
+  };
 }
 
 /** 업데이트를 보낸 사람을 모은다(L2). 서버가 낸 변경은 context에 사용자가 없다 */

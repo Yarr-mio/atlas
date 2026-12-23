@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type AddIssueLinkInput,
+  DEV_DOC_DOCUMENT_TYPE,
   type DevDocParam,
   IssueLinkTargetKind,
   type IssueLinkTargetInput,
@@ -62,7 +63,11 @@ async function linkData(
           select: { id: true },
         })
       : await tenant.anchor.findFirst({
-          where: { ...input.anchor, deleted: false, document: { projectId } },
+          where: {
+            ...input.anchor,
+            deleted: false,
+            document: { projectId, type: { not: DEV_DOC_DOCUMENT_TYPE } },
+          },
           select: { id: true },
         });
   if (!found) {
