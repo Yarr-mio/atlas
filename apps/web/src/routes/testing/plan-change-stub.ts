@@ -45,6 +45,10 @@ export interface FakePlanChanges {
   responses: VersionNotice[];
   /** null이 아니면 응답 요청을 이 문구로 실패시킨다 */
   failure: string | null;
+  /** 참이면 받은함 목록 읽기를 실패시킨다 */
+  listFails: boolean;
+  /** 응답 요청은 이것이 풀린 뒤에 답한다(느린 응답 흉내) */
+  held: Promise<void> | null;
 }
 
 export function fakePlanChanges(): FakePlanChanges {
@@ -56,7 +60,14 @@ export function fakePlanChanges(): FakePlanChanges {
       body: { label, ...NOTES },
     });
   }
-  return { versions, items: [], responses: [], failure: null };
+  return {
+    versions,
+    items: [],
+    responses: [],
+    failure: null,
+    listFails: false,
+    held: null,
+  };
 }
 
 export const versionIdOf = (server: FakePlanChanges, label: string) =>
@@ -104,11 +115,13 @@ export function planChange(
   };
 }
 
-function respond(
-  { items, failure }: FakePlanChanges,
+async function respond(
+  server: FakePlanChanges,
   itemId: string,
   body: unknown,
-): ApiReply {
+): Promise<ApiReply> {
+  await server.held;
+  const { items, failure } = server;
   if (failure !== null) {
     return { status: SERVER_ERROR, body: { detail: failure } };
   }
@@ -128,13 +141,16 @@ function respond(
 function replyInbox(
   server: FakePlanChanges,
   call: ApiCall,
-): ApiReply | undefined {
+): ApiReply | Promise<ApiReply> | undefined {
   const { items } = server;
   const open = items.filter(({ resolvedAt }) => resolvedAt === null);
   if (call.path === `${INBOX}/count`) {
     return { body: { open: open.length } };
   }
   if (call.path.startsWith(`${INBOX}?`)) {
+    if (server.listFails) {
+      return { status: SERVER_ERROR };
+    }
     const listed = call.path.includes('tab=resolved')
       ? items.filter((item) => !open.includes(item))
       : open;
