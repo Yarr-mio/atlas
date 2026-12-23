@@ -12,5 +12,8 @@ coverage/
 # local agent memory
 atlas-commit-convention.md
 
+# 피그마 미리보기 임시 이미지
+.tmp-fig-preview/
+
 # Prisma 생성 코드 (pnpm install 때 prisma generate)
 apps/api/src/infra/prisma/generated/
