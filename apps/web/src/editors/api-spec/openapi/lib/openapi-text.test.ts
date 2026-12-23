@@ -5,11 +5,14 @@ import {
   yamlText,
 } from '@/editors/api-spec/openapi/lib/openapi-text';
 
-/** 2MB 아래의 파일. 막기 전에는 CPU 7초에서 1분 넘게 걸렸다 */
-const BIG_LINES = 100_000;
+/** 2MB 아래의 파일. 막은 뒤에는 CPU 1초를 넘지 않고, 막기 전에는 상한을 넘거나 다른 결과가 나온다 */
+const BIG_LINES = 80_000;
 const BIG_TEXT = 1_000_000;
-/** 다른 테스트와 함께 돌아도 넘지 않게 여유를 둔 CPU 시간(6초) */
-const CPU_LIMIT_US = 6_000_000;
+/** 느린 CI에서도 넉넉한 CPU 시간 */
+const CPU_LIMIT_MS = 5000;
+/** 다른 테스트에 CPU를 빼앗겨 기다리는 시간까지 넉넉히 둔다. 판정은 CPU_LIMIT_MS로 한다 */
+const WAIT_MS = 60_000;
+const MICROS_PER_MS = 1000;
 
 const lines = (line: (n: number) => string) =>
   Array.from({ length: BIG_LINES }, (_, n) => line(n)).join('\n');
@@ -58,16 +61,20 @@ describe('OpenAPI 파일의 글 읽기', () => {
       `b: &b\n${lines((n) => ` k${n}: 1`)}\n${Array.from({ length: 99 }, (_, n) => `c${n}: { <<: *b }`).join('\n')}`,
       'too_large',
     ],
-  ])('%s: 오래 멈추지 않는다', async (_name, text, problem) => {
-    const start = process.cpuUsage();
-    const result = await read(text).then(
-      () => null,
-      (cause: unknown) => (cause as OpenApiTextError).problem,
-    );
-    const { user, system } = process.cpuUsage(start);
-    expect(result).toBe(problem);
-    expect(user + system).toBeLessThan(CPU_LIMIT_US);
-  });
+  ])(
+    '%s: 오래 멈추지 않는다',
+    { timeout: WAIT_MS },
+    async (_name, text, problem) => {
+      const start = process.threadCpuUsage();
+      const result = await read(text).then(
+        () => null,
+        (cause: unknown) => (cause as OpenApiTextError).problem,
+      );
+      const { user, system } = process.threadCpuUsage(start);
+      expect(result).toBe(problem);
+      expect((user + system) / MICROS_PER_MS).toBeLessThan(CPU_LIMIT_MS);
+    },
+  );
 
   it('내보낸 YAML을 그대로 다시 읽는다. 날짜 · 숫자 · 예약어처럼 보이는 글도 글로 남는다', async () => {
     const shared = { type: 'string' };
