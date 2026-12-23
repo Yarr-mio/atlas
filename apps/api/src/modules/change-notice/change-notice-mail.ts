@@ -45,11 +45,15 @@ function field(name: string, value: string | null): string[] {
   return value ? [`${name}: ${value}`] : [];
 }
 
+/** "- 요구사항 FR-01 공고 저장 · POST /saves": 뒤에 이은 엔드포인트 · 테이블(CD-21) */
 function itemLines({ items }: PlanChangeTarget): string[] {
-  return items.map(({ kind, code, label }) =>
-    ['-', ITEM_KIND_LABEL[kind], code, label || NO_NAME]
-      .filter(Boolean)
-      .join(' '),
+  return items.map(({ kind, code, label, contracts }) =>
+    [
+      ['-', ITEM_KIND_LABEL[kind], code, label || NO_NAME]
+        .filter(Boolean)
+        .join(' '),
+      ...contracts.map((contract) => contract.label),
+    ].join(' · '),
   );
 }
 

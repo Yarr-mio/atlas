@@ -1,6 +1,9 @@
 import { FollowLink } from '@/editors/links/components/FollowLink';
 import type { LinkScope } from '@/editors/links/hooks/link-scope';
-import { useLinkReviews } from '@/editors/links/hooks/use-link-reviews';
+import {
+  useAcknowledgeReview,
+  useCsvReviews,
+} from '@/editors/links/hooks/use-link-reviews';
 import { ANCHOR_KIND_LABEL, targetName } from '@/editors/links/lib/link-labels';
 import { Badge, Button } from '@/ui';
 
@@ -17,7 +20,8 @@ export interface ReviewNoticesProps {
  * `확인함`으로 지운다. 배지가 없으면 그리지 않는다
  */
 export function ReviewNotices({ scope, source }: ReviewNoticesProps) {
-  const { reviews, acknowledge, pending } = useLinkReviews(scope, source);
+  const reviews = useCsvReviews(scope, source);
+  const { acknowledge, pending } = useAcknowledgeReview(scope);
   if (reviews.length === 0) {
     return null;
   }

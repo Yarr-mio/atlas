@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { deleteItem, insertItem, moveItem, updateItem } from './commands.ts';
 import { checkDocument } from './json.ts';
-import { acknowledgeLink, addLink, removeLink } from './link-commands.ts';
+import { addLink, removeLink } from './link-commands.ts';
 import { canonicalJson, projectDocument } from './projection.ts';
 import { ensureSchemaVersion } from './structure.ts';
 
@@ -65,7 +65,7 @@ describe('투영 입력 (S-2 · S-3)', () => {
     );
   });
 
-  it('링크를 더하고 확인하고 지우면 투영 입력에 그대로 나온다', () => {
+  it('링크를 더하고 지우면 투영 입력에 그대로 나온다', () => {
     const doc = newDoc();
     insertItem(doc, { id: A, fields: {} });
     addLink(doc, {
@@ -74,6 +74,7 @@ describe('투영 입력 (S-2 · S-3)', () => {
       targetDocument: OTHER_DOC,
       targetItem: B,
       kind: 'trace',
+      acknowledgedHash: 'hash',
     });
     expect(project(doc).links).toEqual([
       {
@@ -82,10 +83,9 @@ describe('투영 입력 (S-2 · S-3)', () => {
         targetDocument: OTHER_DOC,
         targetItem: B,
         kind: 'trace',
+        acknowledgedHash: 'hash',
       },
     ]);
-    expect(acknowledgeLink(doc, L, 'hash')).toBe(true);
-    expect(project(doc).links[0]?.acknowledgedHash).toBe('hash');
     expect(removeLink(doc, L)).toBe(true);
     expect(removeLink(doc, L)).toBe(false);
     expect(project(doc).links).toEqual([]);

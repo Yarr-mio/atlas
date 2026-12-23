@@ -8,6 +8,7 @@ import {
   moveItem,
 } from './commands.ts';
 import type { CellsSchema } from './fixed-doc-items.ts';
+import { textWithoutNul } from './nul-text.ts';
 import {
   type ItemFields,
   type ItemMap,
@@ -68,7 +69,10 @@ function secretFields<Cells>(
 ): string[] {
   return refusesSecrets
     ? Object.entries(input)
-        .filter(([, value]) => typeof value === 'string' && hasSecret(value))
+        .filter(
+          ([, value]) =>
+            typeof value === 'string' && hasSecret(textWithoutNul(value)),
+        )
         .map(([key]) => key)
     : [];
 }

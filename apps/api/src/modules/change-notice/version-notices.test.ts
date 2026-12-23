@@ -11,6 +11,7 @@ const FR = {
   code: 'FR-01',
   label: '저장',
   kind: 'requirement' as const,
+  contracts: [],
 };
 const ANCHORS = new Map([['fr', FR]]);
 const TEAM = new Set(['b', 'c']);

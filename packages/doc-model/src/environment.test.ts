@@ -8,11 +8,7 @@ import {
 } from './environment-commands.ts';
 import { selectEnvironment } from './environment-view.ts';
 import { deleteFixedItem, moveFixedItem } from './fixed-doc-commands.ts';
-import {
-  diffFixedDoc,
-  fixedDocDuplicates,
-  projectFixedDoc,
-} from './fixed-doc-projection.ts';
+import { diffFixedDoc, fixedDocDuplicates } from './fixed-doc-projection.ts';
 import {
   contentOf,
   idOf,
@@ -20,6 +16,7 @@ import {
   newDoc,
   ORIGIN,
   peerOf,
+  projected,
   undoOf,
 } from './fixed-doc-test-fixture.ts';
 import { checkDocument } from './json.ts';
@@ -126,7 +123,7 @@ describe('환경 · 배포 투영 · 이력', () => {
     const { doc, staging, port } = setup();
     const before = content(doc);
     const hashes = () =>
-      projectFixedDoc(content(doc), 'environment').map((a) => a.content);
+      projected(content(doc), 'environment').map((a) => a.content);
     const start = hashes();
     setEnvironmentOwner(doc, staging, {
       userId: crypto.randomUUID(),
@@ -151,8 +148,7 @@ describe('환경 · 배포 투영 · 이력', () => {
   it('기본값 그대로인 칸은 content_hash 입력에 없다(나중에 칸을 더해도 해시가 그대로)', () => {
     const doc = newDoc();
     const port = idOf(addEnvVar(doc, { name: 'PORT' }));
-    const input = () =>
-      projectFixedDoc(content(doc), 'environment')[0]?.content;
+    const input = () => projected(content(doc), 'environment')[0]?.content;
     expect(input()).toBe('{"name":"PORT"}');
     updateEnvVar(doc, port, { required: false });
     expect(input()).toBe('{"name":"PORT","required":false}');

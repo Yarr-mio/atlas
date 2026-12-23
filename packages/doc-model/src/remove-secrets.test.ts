@@ -50,6 +50,10 @@ describe('비밀이 든 글은 그 칸만 거부한다(AC-CM-07)', () => {
       refused('description'),
     );
     expect(addEnvironment(doc, { name: FAKE_KEY })).toEqual(refused('name'));
+    const split = `${FAKE_KEY.slice(0, 1)}\0${FAKE_KEY.slice(1)}`;
+    expect(updateEnvironment(doc, prod, { deployMethod: split })).toEqual(
+      refused('deployMethod'),
+    );
     expect(stateOf(doc)).toBe(before);
   });
 
@@ -141,5 +145,32 @@ describe('removeSecrets', () => {
     const before = stateOf(doc);
     removeSecrets(doc);
     expect(stateOf(doc)).toBe(before);
+  });
+
+  it('사이에 NUL을 끼워도 찾는다. 저장할 때 NUL이 빠져 온전한 키가 되기 때문이다', () => {
+    const doc = newDoc();
+    const split = (text: string) => [...text].join('\0');
+    const prod = idOf(addEnvironment(doc, { name: 'prod' }));
+    const port = idOf(addEnvVar(doc, { name: 'PORT' }));
+    const hidden = idOf(addEnvVar(doc, { name: 'HIDDEN' }));
+    const cells = (id: string) => itemsOf(doc).get(id)!;
+    cells(prod).set('deployMethod', `배포 ${split(FAKE_KEY)}`);
+    cells(prod).set('url', split(FAKE_URL));
+    cells(port).set('example', split(FAKE_UPPER_KEY));
+    cells(hidden).set('type', 'env\0_var');
+    cells(hidden).delete('description');
+    cells(hidden).set('descrip\0tion', FAKE_KEY);
+    markdownTextOf(doc).insert(0, `앞 ${split(FAKE_KEY)} 뒤`);
+    removeSecrets(doc);
+    const check = checkDocument(doc, 'environment');
+    expect(check.ok).toBe(true);
+    for (const secret of [FAKE_KEY, FAKE_UPPER_KEY, FAKE_PASSWORD]) {
+      expect(JSON.stringify(check)).not.toContain(secret);
+      expect(stateOf(doc).replaceAll('\0', '')).not.toContain(secret);
+    }
+    expect(selectMarkdown(doc)).toBe(`앞 ${MARK} 뒤`);
+    expect(cells(prod).get('deployMethod')).toBe(`배포 ${MARK}`);
+    const saved = check.ok ? check.content.items : {};
+    expect(saved[hidden]).toMatchObject({ type: 'env_var', description: MARK });
   });
 });

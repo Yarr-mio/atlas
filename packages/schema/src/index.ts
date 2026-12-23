@@ -3,6 +3,7 @@ export * from './architecture.ts';
 export * from './asset.ts';
 export * from './change-notice.ts';
 export * from './comment.ts';
+export * from './contract-target.ts';
 export * from './auth.ts';
 export * from './dev-doc.ts';
 export * from './dev-doc-properties.ts';

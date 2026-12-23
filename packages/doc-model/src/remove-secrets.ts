@@ -10,6 +10,7 @@ import {
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { markdownTextOf } from './markdown.ts';
+import { indexesWithoutNul, textWithoutNul } from './nul-text.ts';
 import { type ItemMap, itemsOf } from './structure.ts';
 
 /** 이름 칸은 위키링크 글자(`[` `]`)를 쓸 수 없다 */
@@ -48,44 +49,70 @@ const TEXT_CELLS: Readonly<Record<string, Readonly<Record<string, TextCell>>>> =
 
 const NO_EXAMPLE = '';
 
-function cleanCells(item: ItemMap): void {
-  const cells = TEXT_CELLS[String(item.get('type'))] ?? {};
-  for (const [key, { mark, max }] of Object.entries(cells)) {
+/** 저장할 때 그 이름이 되는 칸들. 칸 이름의 NUL도 저장할 때 빠진다 */
+const keysNamed = (item: ItemMap, name: string): string[] =>
+  [...item.keys()].filter((key) => textWithoutNul(key) === name);
+
+/** 저장될 칸의 글들(NUL을 뺀 것) */
+function textsNamed(item: ItemMap, name: string): [string, string][] {
+  return keysNamed(item, name).flatMap((key) => {
     const value = item.get(key);
-    if (typeof value !== 'string') {
-      continue;
-    }
-    const masked = maskSecrets(value, mark);
-    if (masked !== value) {
-      item.set(key, masked.slice(0, max));
+    return typeof value === 'string' ? [[key, textWithoutNul(value)]] : [];
+  });
+}
+
+const hasType = (item: ItemMap, type: string): boolean =>
+  textsNamed(item, 'type').some(([, value]) => value === type);
+
+function cleanCells(item: ItemMap): void {
+  const cells = Object.entries(TEXT_CELLS)
+    .filter(([type]) => hasType(item, type))
+    .flatMap(([, each]) => Object.entries(each));
+  for (const [name, { mark, max }] of cells) {
+    for (const [key, value] of textsNamed(item, name)) {
+      const masked = maskSecrets(value, mark);
+      if (masked !== value) {
+        item.set(key, masked.slice(0, max));
+      }
     }
   }
 }
 
 /** 비밀 변수의 예시와 비밀처럼 보이는 예시는 통째로 비운다 */
 function cleanExample(item: ItemMap): void {
-  const example = item.get('example');
-  if (
-    item.get('type') === env_var &&
-    typeof example === 'string' &&
-    example !== NO_EXAMPLE &&
-    (item.get('secret') === true || looksLikeSecret(example))
-  ) {
-    item.set('example', NO_EXAMPLE);
+  if (!hasType(item, env_var)) {
+    return;
+  }
+  const isSecret = keysNamed(item, 'secret').some(
+    (key) => item.get(key) === true,
+  );
+  for (const [key, example] of textsNamed(item, 'example')) {
+    if (example !== NO_EXAMPLE && (isSecret || looksLikeSecret(example))) {
+      item.set(key, NO_EXAMPLE);
+    }
   }
 }
 
 function cleanMarkdown(text: Y.Text): void {
-  for (const { index, length } of secretRanges(text.toJSON()).reverse()) {
-    text.delete(index, length);
-    text.insert(index, SECRET_REMOVED_MARK);
+  const raw = text.toJSON();
+  const ranges = secretRanges(textWithoutNul(raw));
+  if (ranges.length === 0) {
+    return;
+  }
+  const at = indexesWithoutNul(raw);
+  for (const { index, length } of ranges.reverse()) {
+    const start = at[index] ?? 0;
+    const last = at[index + length - 1] ?? start;
+    text.delete(start, last - start + 1);
+    text.insert(start, SECRET_REMOVED_MARK);
   }
 }
 
 /**
  * 아키텍처 개요 · 환경 · 배포에 들어온 비밀 부분만 지운다(지운 항목도). 저장을 거부하면 다른 사람의 편집까지
  * 잃으므로 서버가 저장 직전에 부른다(AC-CM-07). 비밀이 없으면 문서를 바꾸지 않는다.
- * 한 사람이 비밀로 바꾸는 동안 다른 사람이 넣은 예시도 여기서 비워진다. 비밀이 이긴다
+ * 한 사람이 비밀로 바꾸는 동안 다른 사람이 넣은 예시도 여기서 비워진다. 비밀이 이긴다.
+ * 저장할 내용에서는 NUL이 빠지므로(toDocumentJson) NUL을 뺀 글과 칸 이름으로 찾는다
  */
 export function removeSecrets(doc: Y.Doc, origin?: unknown): void {
   doc.transact(() => {

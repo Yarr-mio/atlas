@@ -10,7 +10,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import type { LinkReviewList } from '@polaris/schema';
+import type { LinkReviewAcknowledge, LinkReviewList } from '@polaris/schema';
 import { CurrentSession, SessionGuard } from '@/modules/auth/session.guard.ts';
 import type { ActiveSession } from '@/modules/auth/session.service.ts';
 import {
@@ -55,7 +55,7 @@ export class LinkReviewController {
       session.userId,
       params.ws,
       params.projectKey,
-      body,
+      body as LinkReviewAcknowledge,
     );
   }
 }

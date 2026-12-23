@@ -1,4 +1,5 @@
 import {
+  type ChangeNoticeItem,
   SSE_EVENT_NAME,
   SseEntity,
   type SseEvent,
@@ -32,7 +33,8 @@ const FR = {
   code: 'FR-01',
   label: '공고 저장',
   kind: 'requirement',
-} as const;
+  contracts: [],
+} satisfies ChangeNoticeItem;
 const at = () => new Date().toISOString();
 
 let versions: FakeVersions;

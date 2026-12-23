@@ -71,6 +71,8 @@ export const EndpointCells = z.object({
   auth: ApiAuth.default('user'),
   requestContentType: ShortText.default(DEFAULT_CONTENT_TYPE),
   requestSchema: ItemRef.nullable().default(null),
+  /** 본문이 그 모양의 배열 */
+  requestList: z.boolean().default(false),
   requestExample: ExampleCell.default(''),
 });
 export type EndpointCells = z.infer<typeof EndpointCells>;
@@ -108,11 +110,19 @@ export const ResponseCells = z.object({
   parent: ItemRef,
   status: HttpStatusCell,
   schema: ItemRef.nullable().default(null),
+  /** 본문이 그 모양의 배열 */
+  list: z.boolean().default(false),
   example: ExampleCell.default(''),
 });
 export type ResponseCells = z.infer<typeof ResponseCells>;
 
-/** 필드. parent는 공용 스키마 · 엔드포인트(요청 본문) · 응답. ref는 타입으로 고른 공용 스키마. enum 스키마에서는 값 하나 */
+/** ref로 고른 공용 스키마의 배열일 때의 dataType */
+export const REF_LIST_TYPE = 'array';
+
+/**
+ * 필드. parent는 공용 스키마 · 엔드포인트(요청 본문) · 응답. ref는 타입으로 고른 공용 스키마(dataType이
+ * REF_LIST_TYPE이면 그 배열). enum 스키마에서는 값 하나
+ */
 export const FieldCells = z.object({
   parent: ItemRef,
   name: IdentifierName,
