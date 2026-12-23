@@ -10,6 +10,7 @@ import { InboxMailTemplates } from '@/modules/inbox-mail/inbox-mail-templates.ts
 import { MAIL_MAX_ATTEMPTS } from '@/modules/inbox-mail/mail-retry.ts';
 import {
   FAKE_KIND,
+  fakeContent,
   fakeTemplate,
   pendingMail,
 } from '@/modules/inbox-mail/testing/fake-inbox-mail-store.ts';
@@ -76,7 +77,7 @@ describe('받은함 메일 예약 발송 (알림 노트 3 · 8절)', () => {
     expect(mailsAbout(sourceId)).toEqual([
       {
         to: await emailOf(writer),
-        ...fakeTemplate(pendingMail({ sourceId })),
+        ...fakeContent(pendingMail({ sourceId })),
       },
     ]);
     const rows = await t.rowsOf(writer);

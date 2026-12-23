@@ -66,12 +66,12 @@ export class InboxMailDelivery {
     group: InboxMailGroup,
     now: Date,
   ): Promise<void> {
-    const content = this.templates.compose(group.first);
-    if (!content) {
-      await this.fail(workspaceId, group, MISSING_TEMPLATE_ERROR, now);
-      return;
-    }
     try {
+      const content = await this.templates.compose(group.first);
+      if (!content) {
+        await this.fail(workspaceId, group, MISSING_TEMPLATE_ERROR, now);
+        return;
+      }
       await this.mailer.send({ to: group.first.to, ...content });
     } catch (error) {
       await this.fail(workspaceId, group, mailErrorCode(error), now);

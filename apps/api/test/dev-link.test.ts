@@ -34,6 +34,9 @@ import {
 } from './support/test-database.ts';
 import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
+/** 겹친 upsert는 드물게 부딪혀(약 1%) 여러 항목에 되풀이한다 */
+const RACE_ITEMS = 40;
+
 let testDb: TestDatabase;
 let auth: AuthApp;
 let f: QaCaseFixture;
@@ -181,6 +184,33 @@ describe('개발 담당 (CD-3 · CD-4)', () => {
     expect((await devLinks(f, key, prd.documentId))[0]?.assignee).toBeNull();
     expect(events).toContainEqual(
       expect.objectContaining({ entity: 'projection', docId: prd.documentId }),
+    );
+  });
+
+  it('처음 지정하는 요청이 겹쳐도 모두 성공하고 담당은 한 명이다', async () => {
+    const { key, prd } = await projectWithFr(f, 'AR');
+    const items = Array.from({ length: RACE_ITEMS }, (_, index) =>
+      addFr(prd, `FR ${index}`),
+    );
+    await prd.save();
+    for (const itemKey of items) {
+      const responses = await Promise.all(
+        [f.member, f.teammate, f.member, f.teammate, f.member, f.teammate].map(
+          ({ id }) =>
+            callAssign(f, key, {
+              documentId: prd.documentId,
+              itemKey,
+              userId: id,
+            }),
+        ),
+      );
+      expect(new Set(responses.map(({ status }) => status))).toEqual(
+        new Set([NO_CONTENT]),
+      );
+    }
+    const rows = await devLinks(f, key, prd.documentId);
+    expect(rows.filter(({ assignee }) => assignee !== null)).toHaveLength(
+      RACE_ITEMS,
     );
   });
 

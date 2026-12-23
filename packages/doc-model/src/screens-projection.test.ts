@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { projectDocument } from './projection.ts';
+import { containingScreen } from './screens-projection.ts';
 import {
   addScreenNode,
   deleteScreenNodes,
@@ -91,5 +92,31 @@ describe('화면 설계 투영 (저장 노트 "문서 타입별 데이터 위치
     expect(projectDocument(content(doc), 'screens').assets).toEqual([asset]);
     deleteScreenNodes(doc, [image]);
     expect(projectDocument(content(doc), 'screens').assets).toEqual([]);
+  });
+});
+
+describe('항목이 든 화면 (기획 변경 알림 CD-20)', () => {
+  it('화면은 자신, 안쪽 요소와 그 디스크립션은 최상위 프레임이다', () => {
+    const { doc, frameA, header, button } = setup();
+    const inner = add(doc, 'frame', frameA, { name: '안쪽 틀' });
+    const deep = add(doc, 'rectangle', inner);
+    const pin = addScreenDescription(doc, button, { title: '설명', body: '' });
+    const { items } = content(doc);
+    for (const id of [frameA, header, button, inner, deep, pin]) {
+      expect(containingScreen(items, id ?? '')).toBe(frameA);
+    }
+  });
+
+  it('화면과 함께 지운 요소도 그 화면으로 본다', () => {
+    const { doc, frameA, button } = setup();
+    deleteScreenNodes(doc, [frameA]);
+    expect(containingScreen(content(doc).items, button)).toBe(frameA);
+  });
+
+  it('프레임 밖 요소와 없는 항목은 화면이 없다', () => {
+    const { doc, memo } = setup();
+    const { items } = content(doc);
+    expect(containingScreen(items, memo)).toBeNull();
+    expect(containingScreen(items, 'missing')).toBeNull();
   });
 });
