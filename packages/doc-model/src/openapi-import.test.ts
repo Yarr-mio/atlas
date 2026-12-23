@@ -1,7 +1,8 @@
 import { DEFAULT_CONTENT_TYPE } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
 import { addApiEndpoint, updateApiEndpoint } from './api-spec-commands.ts';
-import { importApiSpec, planApiImport } from './api-spec-import.ts';
+import { importApiSpec } from './api-spec-import.ts';
+import { planApiImport } from './api-spec-import-plan.ts';
 import { selectApiSpec } from './api-spec-view.ts';
 import {
   contentOf,
@@ -43,7 +44,7 @@ describe('다른 도구가 만든 OpenAPI 가져오기', () => {
 
     const undo = undoOf(doc);
     const before = selectApiSpec(doc);
-    importApiSpec(doc, draft, ORIGIN);
+    importApiSpec(doc, draft, { origin: ORIGIN });
     const { endpoints } = selectApiSpec(doc);
     expect(endpoints.slice(0, 8).map(({ id }) => id)).toEqual(kept);
     expect(endpoints.map(({ name }) => name)).toContain('POST /new');
@@ -172,14 +173,14 @@ describe('다른 도구가 만든 OpenAPI 가져오기', () => {
       'admin',
     ]);
     const places = Object.fromEntries(
-      notes.map((note) => [note.kind, note.places]),
+      notes.map((note) => [note.kind, [...note.places].sort()]),
     );
     expect(places).toEqual({
       alias: ['UserId'],
       renamed: ['user_dto → UserDto'],
       endpoint: ['TRACE /users/{id}'],
       param: ['GET /users/{id} · ids[]'],
-      constraint: ['GET /users/{id} · limit'],
+      constraint: ['GET /users/{id} · limit', 'Role'],
       response: ['GET /users/{id} · default'],
       response_text: ['GET /users/{id} · 200'],
       field: ['Role.power user'],

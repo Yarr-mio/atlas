@@ -1,5 +1,6 @@
 import {
   addApiEndpoint,
+  addApiResponse,
   ensureSchemaVersion,
   selectApiSpec,
   writeOpenApi,
@@ -18,6 +19,9 @@ import { useViewport } from '@/shared/testing/viewport';
 const VIEWPORT = { width: 1000, height: 900 };
 const EXISTING = 10;
 const KEPT = 8;
+/** 미리보기가 줄여 보이는 수(200)보다 많게 */
+const MANY_DELETES = 250;
+const MANY_ADDS = 300;
 
 function newDoc(): Y.Doc {
   const doc = new Y.Doc();
@@ -77,6 +81,37 @@ describe('OpenAPI 가져오기(CM-9)', () => {
     expect(selectApiSpec(doc)).toEqual(before);
   });
 
+  it('바뀌는 것이 많아도 지울 항목은 맨 앞에 모두 보인다', async () => {
+    const doc = newDoc();
+    for (let n = 0; n < MANY_DELETES; n += 1) {
+      addApiEndpoint(doc, { method: 'delete', path: `/old/${n}` });
+    }
+    const kept = idOf(addApiEndpoint(doc, { method: 'get', path: '/new/0' }));
+    addApiResponse(doc, { parent: kept, status: 404 });
+    const { upload, dialog } = await open(doc);
+    const paths = Object.fromEntries(
+      Array.from({ length: MANY_ADDS }, (_, n) => [
+        `/new/${n}`,
+        { get: { responses: {} } },
+      ]),
+    );
+    await upload(fileOf(JSON.stringify({ openapi: '3.1.0', paths })));
+    await expect
+      .element(dialog)
+      .toMatchTextContent(/파일에 없는 항목은 지웁니다/);
+    const deletes = dialog.getByRole('region', { name: '지울 항목' });
+    expect(deletes.getByRole('listitem').elements()).toHaveLength(
+      MANY_DELETES + 1,
+    );
+    await expect
+      .element(deletes)
+      .toMatchTextContent(/DELETE \/old\/249엔드포인트GET \/new\/0 › 404응답$/);
+    await expect
+      .element(dialog.getByText(`삭제 ${MANY_DELETES + 1}`))
+      .toBeVisible();
+    await expect.element(deletes.getByText('DELETE /old/0')).toBeInViewport();
+  });
+
   it('내보낸 JSON · YAML을 다시 가져오면 바뀌는 것이 없다', async () => {
     const { doc } = sampleSpec();
     const files: Blob[] = [];
@@ -118,6 +153,11 @@ describe('OpenAPI 가져오기(CM-9)', () => {
     ['OpenAPI가 아님', 'name: 설정', /OpenAPI 파일이 아닙니다/],
     ['깨진 글', 'a: [', /읽을 수 없는 파일입니다/],
     ['맵을 키로 쓴 것', '? '.repeat(400), /읽을 수 없는 파일입니다/],
+    [
+      '같은 경로가 두 번',
+      'openapi: 3.1.0\npaths:\n  /a: {}\n  /a: {}',
+      /같은 이름이 한자리에 두 번 있습니다: \/a/,
+    ],
     ['지나친 별칭', manyAliases, /파일이 너무 큽니다/],
     ['너무 큰 파일', 'x'.repeat(OPENAPI_MAX_BYTES + 1), /파일이 너무 큽니다/],
     [

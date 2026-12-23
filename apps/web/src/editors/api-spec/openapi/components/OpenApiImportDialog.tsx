@@ -2,6 +2,7 @@ import {
   ImportChanges,
   ImportCounts,
 } from '@/editors/api-spec/openapi/components/ImportChanges';
+import { ImportDeletes } from '@/editors/api-spec/openapi/components/ImportDeletes';
 import { ImportNotes } from '@/editors/api-spec/openapi/components/ImportNotes';
 import { useImportPlan } from '@/editors/api-spec/openapi/hooks/use-import-plan';
 import type { PickedOpenApi } from '@/editors/api-spec/openapi/lib/openapi-file';
@@ -19,7 +20,7 @@ export function OpenApiImportDialog({
   picked: { fileName, draft, notes },
   onClose,
 }: OpenApiImportDialogProps) {
-  const { changes, plan, deletes, failed, apply } = useImportPlan(draft);
+  const { plan, isEmpty, failed, apply } = useImportPlan(draft);
   const submit = () => {
     if (apply()) {
       onClose();
@@ -31,13 +32,13 @@ export function OpenApiImportDialog({
       onClose={onClose}
       size="medium"
       title="OpenAPI 가져오기"
-      description={`${fileName} · 메서드와 경로가 같은 엔드포인트는 이어서 고칩니다.`}
+      description={`${fileName} · 이름이 같은 항목은 이어서 고치고, 파일에 없는 항목은 지웁니다.`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             취소
           </Button>
-          <Button disabled={changes.length === 0} onClick={submit}>
+          <Button disabled={isEmpty} onClick={submit}>
             반영
           </Button>
         </>
@@ -45,19 +46,20 @@ export function OpenApiImportDialog({
     >
       <div className="flex flex-col gap-4">
         <ImportCounts plan={plan} />
-        {changes.length === 0 ? (
+        {isEmpty ? (
           <p className="text-body-sm text-text-secondary">
             지금 명세와 같아 바뀌는 것이 없습니다.
           </p>
         ) : (
-          <ImportChanges plan={plan} />
+          <div className="flex max-h-80 flex-col gap-4 overflow-y-auto rounded-control border border-border p-3">
+            <ImportDeletes plan={plan} />
+            <ImportChanges plan={plan} />
+          </div>
         )}
-        {deletes && (
-          <p className="text-body-sm text-text-danger">
-            파일에 없는 항목은 지워집니다. 반영한 뒤 ⌘Z 한 번으로 되돌릴 수
-            있습니다.
-          </p>
-        )}
+        <p className="text-body-sm text-text-secondary">
+          이 창을 연 뒤에 팀원이 만든 항목은 지우지 않습니다. 반영한 뒤 ⌘Z 한
+          번으로 되돌릴 수 있습니다.
+        </p>
         <ImportNotes notes={notes} />
         {failed && (
           <p role="alert" className="text-body-sm text-text-danger">

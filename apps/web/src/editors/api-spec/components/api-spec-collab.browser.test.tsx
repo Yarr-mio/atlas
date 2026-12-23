@@ -5,6 +5,7 @@ import {
 } from '@polaris/doc-model';
 import { useEffect } from 'react';
 import { describe, expect, inject, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import type * as Y from 'yjs';
 import { ApiSpecPage } from '@/editors/api-spec/testing/api-spec-page';
@@ -68,6 +69,33 @@ describe('API 명세를 두 사람이 함께 고치기', () => {
       await expect
         .poll(() => firstOf(doc))
         .toMatchObject({ summary: '저장 목록', description: '최근 것부터' });
+    }
+  });
+
+  it('OpenAPI 미리보기를 연 뒤 팀원이 만든 것은 반영해도 두 사람 모두에게 남는다', async () => {
+    const { screen, a, b } = await renderTwo();
+    addApiEndpoint(a, { method: 'get', path: '/old' });
+    const left = screen.getByTestId('a');
+    await userEvent.upload(
+      left.getByLabelText('OpenAPI 파일'),
+      new File(
+        ['{"openapi":"3.1.0","paths":{"/new":{"get":{}}}}'],
+        'openapi.json',
+      ),
+    );
+    const dialog = left.getByRole('dialog', { name: 'OpenAPI 가져오기' });
+    await expect.element(dialog.getByText('삭제 1')).toBeVisible();
+
+    addApiEndpoint(b, { method: 'post', path: '/teammate' });
+    const namesOf = (doc: Y.Doc) =>
+      selectApiSpec(doc).endpoints.map(({ name }) => name);
+    await expect.poll(() => namesOf(a)).toContain('POST /teammate');
+    await expect.element(dialog.getByText('삭제 1')).toBeVisible();
+    await dialog.getByRole('button', { name: '반영' }).click();
+    for (const doc of [a, b]) {
+      await expect
+        .poll(() => namesOf(doc))
+        .toEqual(['POST /teammate', 'GET /new']);
     }
   });
 

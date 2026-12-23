@@ -4,18 +4,13 @@ import {
   EndpointCells,
   ErrorCodeCells,
   FieldCells,
-  type ItemChangeKind,
   ParamCells,
   ResponseCells,
   SetCellPrefix,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
-import {
-  added,
-  deleted,
-  diffSpecNodes,
-  type SpecChange,
-} from './api-spec-diff.ts';
+import { added, deleted, type SpecChange } from './api-spec-diff.ts';
+import { specChanges } from './api-spec-import-plan.ts';
 import {
   SCHEMA_REF_CELLS,
   type SpecNode,
@@ -33,11 +28,6 @@ import {
 import type { CellsSchema } from './fixed-doc-items.ts';
 import type { ItemFields, ItemValue } from './structure.ts';
 
-const { endpoint, schema, error_code, param, response } = ApiItemType.enum;
-/** 가져오기로 견주는 최상위 항목, 보여 줄 순서 */
-export const API_IMPORT_TYPES = [endpoint, schema, error_code] as const;
-export type ApiImportType = (typeof API_IMPORT_TYPES)[number];
-
 const CELLS: Readonly<Record<ApiItemType, CellsSchema<object>>> = {
   endpoint: EndpointCells,
   schema: ApiSchemaCells,
@@ -46,74 +36,6 @@ const CELLS: Readonly<Record<ApiItemType, CellsSchema<object>>> = {
   response: ResponseCells,
   field: FieldCells,
 };
-
-/** 바뀐 것을 이력(CM-6)과 같은 칸 이름으로 부른다 */
-const MEMBER_FIELD: Readonly<Record<SetCellPrefix, string>> = {
-  [SetCellPrefix.Tag]: 'tags',
-  [SetCellPrefix.Error]: 'errors',
-  [SetCellPrefix.Owner]: 'owners',
-};
-const CHILD_FIELD: Readonly<Partial<Record<ApiItemType, string>>> = {
-  [param]: 'params',
-  [response]: 'responses',
-};
-const REQUEST_FIELDS = 'requestFields';
-const FIELDS = 'fields';
-
-/** 미리보기 한 줄 */
-export interface ApiImportChange {
-  readonly kind: ItemChangeKind;
-  readonly name: string;
-  /** updated일 때 바뀐 칸 이름(이력과 같은 이름) */
-  readonly fields: readonly string[];
-}
-
-export type ApiImportPlan = Readonly<
-  Record<ApiImportType, readonly ApiImportChange[]>
->;
-
-type SpecChanges = Readonly<Record<ApiImportType, readonly SpecChange[]>>;
-
-function specChanges(doc: Y.Doc, draft: SpecNodes): SpecChanges {
-  const current = specNodesOf(selectApiSpec(doc));
-  const changesOf = (type: ApiImportType) => {
-    const next = draft[type];
-    return next === undefined ? [] : diffSpecNodes(current[type], next);
-  };
-  return {
-    endpoint: changesOf(endpoint),
-    schema: changesOf(schema),
-    error_code: changesOf(error_code),
-  };
-}
-
-function childField(parent: SpecNode, { node }: SpecChange): string {
-  const own = parent.type === endpoint ? REQUEST_FIELDS : FIELDS;
-  return CHILD_FIELD[node.type] ?? own;
-}
-
-function previewOf(change: SpecChange): ApiImportChange {
-  const { kind, node } = change;
-  if (!('cells' in change)) {
-    return { kind, name: node.key, fields: [] };
-  }
-  const fields = [
-    ...change.cells,
-    ...change.members.map(({ prefix }) => MEMBER_FIELD[prefix]),
-    ...change.children.map((child) => childField(node, child)),
-  ];
-  return { kind, name: node.key, fields: [...new Set(fields)].sort() };
-}
-
-/** 지금 문서에 가져오면 바뀔 것(CM-9 미리보기). 문서는 바꾸지 않는다 */
-export function planApiImport(doc: Y.Doc, draft: SpecNodes): ApiImportPlan {
-  const changes = specChanges(doc, draft);
-  return {
-    endpoint: changes.endpoint.map(previewOf),
-    schema: changes.schema.map(previewOf),
-    error_code: changes.error_code.map(previewOf),
-  };
-}
 
 /** 이름 → 항목 id. 이번에 새로 만들 항목까지 */
 interface Names {
@@ -265,6 +187,12 @@ function collectWrites(
   return writes;
 }
 
+export interface ApiImportOptions {
+  /** 지울 수 있는 항목(미리보기를 열 때의 liveItemIds). 없으면 지금 있는 것 모두 */
+  readonly known?: ReadonlySet<string> | undefined;
+  readonly origin?: unknown;
+}
+
 /**
  * 파일의 명세를 문서에 반영한다(CM-9). 이름이 같은 항목은 id를 그대로 두고(AC-CM-08) 바뀐 칸만 쓴다.
  * 트랜잭션 하나라 ⌘Z 한 번에 돌아온다. 미리보기 뒤에 팀원이 고친 것까지 지금 문서로 다시 견준다
@@ -272,9 +200,9 @@ function collectWrites(
 export function importApiSpec(
   doc: Y.Doc,
   draft: SpecNodes,
-  origin?: unknown,
+  { known, origin }: ApiImportOptions = {},
 ): void {
-  const changes = specChanges(doc, draft);
+  const changes = specChanges(doc, draft, known);
   const stored = specNodesOf(selectApiSpec(doc));
   const names: Names = {
     schemas: idsByName(stored.schema, changes.schema),

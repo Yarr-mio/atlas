@@ -5,7 +5,8 @@ import {
   setApiEndpointTag,
   updateApiEndpoint,
 } from './api-spec-commands.ts';
-import { importApiSpec, planApiImport } from './api-spec-import.ts';
+import { importApiSpec } from './api-spec-import.ts';
+import { planApiImport } from './api-spec-import-plan.ts';
 import { selectApiSpec } from './api-spec-view.ts';
 import { deleteFixedItem } from './fixed-doc-commands.ts';
 import { contentOf, merge, newDoc, peerOf } from './fixed-doc-test-fixture.ts';

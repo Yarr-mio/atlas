@@ -15,10 +15,12 @@ export {
   API_IMPORT_TYPES,
   type ApiImportChange,
   type ApiImportPlan,
+  type ApiImportRemoval,
   type ApiImportType,
-  importApiSpec,
+  liveItemIds,
   planApiImport,
-} from './api-spec-import.ts';
+} from './api-spec-import-plan.ts';
+export { type ApiImportOptions, importApiSpec } from './api-spec-import.ts';
 export * from './architecture-commands.ts';
 export {
   type ArchitectureArrowView,
