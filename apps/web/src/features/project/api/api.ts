@@ -1,4 +1,5 @@
 import {
+  type ChangePlanningOwnerInput,
   type CreateProjectInput,
   PlanningApproverList,
   PlanningDocumentList,
@@ -39,6 +40,17 @@ export const projectApi = {
     apiRequest(
       `${projectPath(ws, key)}/planning-documents`,
       PlanningDocumentList,
+    ),
+  changePlanningOwner: (
+    ws: string,
+    key: string,
+    documentId: string,
+    input: ChangePlanningOwnerInput,
+  ) =>
+    apiRequest(
+      `${projectPath(ws, key)}/planning-documents/${encodeURIComponent(documentId)}/owner`,
+      NoContent,
+      { method: 'PUT', body: JSON.stringify(input) },
     ),
   approvers: (ws: string, key: string) =>
     apiRequest(

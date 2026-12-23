@@ -156,14 +156,14 @@ function replyList(documentId: string): ApiReply {
 }
 
 /** 붙잡아 둔 쓰기: 풀릴 때까지 답하지 않고, 온 순서대로 rejections로 하나씩 거절한다 */
-interface Hold {
+export interface Hold {
   readonly released: Promise<void>;
   readonly rejections: ApiReply[];
 }
 let assignHold: Hold | null = null;
 let planningHold: Hold | null = null;
 
-function newHold(rejections: readonly ApiReply[]) {
+export function newHold(rejections: readonly ApiReply[]) {
   let release = () => undefined as void;
   const released = new Promise<void>((resolve) => {
     release = resolve;

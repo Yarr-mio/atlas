@@ -41,15 +41,38 @@ function MemberOption({
   );
 }
 
+function ClearOption({ onClear }: { onClear: () => void }) {
+  return (
+    <button
+      type="button"
+      role="option"
+      aria-selected={false}
+      tabIndex={-1}
+      onClick={onClear}
+      className={cx(OPTION_CLASS, 'h-8 text-text-secondary')}
+    >
+      <X aria-hidden className="size-4" />
+      담당 해제
+    </button>
+  );
+}
+
 export interface MemberListProps {
   ws: string;
   assigneeId: string | null;
+  /** 늘 1명이어야 하는 담당이면 `담당 해제`를 뺀다 */
+  required?: boolean;
   /** null이면 담당 해제 */
   onPick: (assignee: DevLinkAssignee | null) => void;
 }
 
-/** 개발 담당 고르기 내용(C01-1): 팀원 찾기 · 팀원 목록(지금 담당에 체크) · `담당 해제` */
-export function MemberList({ ws, assigneeId, onPick }: MemberListProps) {
+/** 담당 고르기 내용(C01-1): 팀원 찾기 · 팀원 목록(지금 담당에 체크) · `담당 해제` */
+export function MemberList({
+  ws,
+  assigneeId,
+  required = false,
+  onPick,
+}: MemberListProps) {
   const { data, isLoadingError, refetch } = useTeamMembers(ws);
   const [q, setQ] = useState('');
   const members = (data?.items ?? []).filter(({ name }) =>
@@ -88,20 +111,10 @@ export function MemberList({ ws, assigneeId, onPick }: MemberListProps) {
           />
         ))}
       </div>
-      {assigneeId !== null && (
+      {assigneeId !== null && !required && (
         <>
           <MenuSeparator />
-          <button
-            type="button"
-            role="option"
-            aria-selected={false}
-            tabIndex={-1}
-            onClick={() => onPick(null)}
-            className={cx(OPTION_CLASS, 'h-8 text-text-secondary')}
-          >
-            <X aria-hidden className="size-4" />
-            담당 해제
-          </button>
+          <ClearOption onClear={() => onPick(null)} />
         </>
       )}
     </div>

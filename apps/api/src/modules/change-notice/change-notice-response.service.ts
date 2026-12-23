@@ -23,7 +23,8 @@ const NOTICE_SELECT = {
   versionId: true,
   version: {
     select: {
-      document: { select: { id: true, projectId: true, createdBy: true } },
+      createdBy: true,
+      document: { select: { id: true, projectId: true, ownerId: true } },
     },
   },
 } as const;
@@ -32,7 +33,9 @@ interface NoticeRow {
   id: string;
   versionId: string;
   version: {
-    document: { id: string; projectId: string; createdBy: string | null };
+    /** 그 버전에 태그를 단 사람 */
+    createdBy: string;
+    document: { id: string; projectId: string; ownerId: string | null };
   };
 }
 
@@ -63,7 +66,7 @@ async function writeAnswer(
   });
 }
 
-/** 일정 영향 메모를 적고 기획 담당에게 알린다(CD-24). 같은 메모를 다시 보내면 알리지 않는다 */
+/** 일정 영향 메모를 적고 기획 담당에게 알린다(CD-24). 담당이 비었으면 그 버전에 태그를 단 사람이 받는다. 같은 메모를 다시 보내면 알리지 않는다 */
 async function writeScheduleImpact(
   tx: StoreTx,
   { workspaceId, userId, notice }: ResponseTarget,
@@ -76,8 +79,7 @@ async function writeScheduleImpact(
     },
     data: { scheduleImpactNote: note },
   });
-  const planner = notice.version.document.createdBy;
-  if (count === 0 || planner === null) {
+  if (count === 0) {
     return [];
   }
   return deliverInbox(tx, {
@@ -85,7 +87,7 @@ async function writeScheduleImpact(
     kind: InboxKind.enum.schedule_impact,
     sourceId: notice.id,
     actorId: userId,
-    candidateIds: [planner],
+    candidateIds: [notice.version.document.ownerId ?? notice.version.createdBy],
     repeat: InboxRepeat.Reopen,
   });
 }

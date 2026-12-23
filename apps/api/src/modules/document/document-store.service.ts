@@ -47,6 +47,11 @@ export class DocumentStoreService {
     this.authors.add(documentId, userId);
   }
 
+  /** 마지막으로 저장한 뒤 들어온 편집이 있는지. 저장이 실패한 편집도 남아 있다 */
+  hasUnsavedEdits(documentId: string): boolean {
+    return this.authors.has(documentId);
+  }
+
   /** 문서를 내리면 저장하지 못한 작성자를 버린다(검증 실패로 남은 작성자가 메모리에 쌓이지 않게) */
   forgetAuthors(documentId: string): void {
     this.authors.take(documentId);
