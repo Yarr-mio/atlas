@@ -11,7 +11,7 @@ import { toggleChange } from '@/features/dev-docs/filters/lib/filter';
 import {
   DEV_DOC_STATUS_LABEL,
   DEV_DOC_STATUS_TONE,
-} from '@/features/dev-docs/lib/status';
+} from '@/shared/dev-doc-status';
 import { Badge, cx, Popover } from '@/ui';
 import { Checkbox, Radio } from '@/ui/Choice';
 import type { PopoverTriggerProps } from '@/ui/Popover';

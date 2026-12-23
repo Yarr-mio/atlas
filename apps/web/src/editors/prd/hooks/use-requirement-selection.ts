@@ -7,8 +7,8 @@ import { useDocSelector } from '@/shared/collab';
 export interface RequirementSelection {
   /** 고른 FR 행. 그 행이 지워졌으면 null */
   selectedId: string | null;
-  /** 연결 따라가기로 고른 행(화면에 보이게 스크롤한다) */
-  revealedId: string | null;
+  /** 그 행을 고르게 한 연결 따라가기 요청(요청마다 화면에 보이게 스크롤한다) */
+  reveal: FollowRequest | undefined;
   select: (rowId: string) => void;
   clear: () => void;
 }
@@ -23,7 +23,7 @@ export function useRequirementSelection(
 ): RequirementSelection {
   const rows = useDocSelector(doc, selectRequirements);
   const [chosen, setChosen] = useState<string | null>(null);
-  const [revealedId, setRevealedId] = useState<string | null>(null);
+  const [reveal, setReveal] = useState<FollowRequest>();
   const [handled, setHandled] = useState<FollowRequest>();
   if (
     follow &&
@@ -32,16 +32,16 @@ export function useRequirementSelection(
   ) {
     setHandled(follow);
     setChosen(follow.itemId);
-    setRevealedId(follow.itemId);
+    setReveal(follow);
   }
   const live = chosen !== null && rows.some((row) => row.id === chosen);
   return {
     selectedId: live ? chosen : null,
-    revealedId,
+    reveal,
     select: setChosen,
     clear: () => {
       setChosen(null);
-      setRevealedId(null);
+      setReveal(undefined);
     },
   };
 }
