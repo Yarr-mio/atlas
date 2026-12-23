@@ -8,6 +8,7 @@ import {
   PolicySourceProvider,
 } from '@/editors/design-canvas';
 import type { FollowRequest } from '@/editors/links';
+import { DevLinksProvider } from '@/editors/links/panel';
 import { StoryboardDocument } from '@/features/planning-document/components/StoryboardDocument';
 import { useScreensView } from '@/features/planning-document/hooks/use-screens-view';
 import { useSpecRequest } from '@/features/planning-document/hooks/use-spec-request';
@@ -55,7 +56,7 @@ function ScreensCanvas({
 /**
  * 화면 설계 본문: 고른 보기(C-3). 스토리보드 카드에서 캔버스로 넘어가면(SB-4 · 5 · 9) 할 일을 들고 탭을 바꾸고,
  * 캔버스가 한 번 한 뒤 지운다. 주소 `?spec=`(흐름 단계에서 열기, SP-11)도 같은 할 일(연결 명세 펼치기)로 넘기고,
- * 연결 따라가기(`?anchor=`, TR-2)는 캔버스에서 그 화면 · 요소 · 핀을 고른다. 이미지를 올릴 프로젝트는 주소에서 읽는다
+ * 연결 따라가기(`?anchor=`, TR-2)는 캔버스에서 그 화면 · 요소 · 핀을 고른다. 두 보기가 개발 담당 · 개발 문서를 함께 쓴다. 이미지를 올릴 프로젝트는 주소에서 읽는다
  */
 export function ScreensDocument({
   doc,
@@ -90,24 +91,28 @@ export function ScreensDocument({
     clearSpec();
   }, [clearSpec]);
   const requested = focus ?? spec.focus;
-  return view === ScreensView.Canvas ? (
-    <ScreensCanvas
-      ws={ws}
-      projectKey={projectKey}
-      doc={doc}
-      undoOrigin={undoOrigin}
-      assets={assets}
-      {...(requested ? { focus: requested } : {})}
-      onFocused={clearFocus}
-    />
-  ) : (
-    <StoryboardDocument
-      ws={ws}
-      projectKey={projectKey}
-      doc={doc}
-      undoOrigin={undoOrigin}
-      assets={assets}
-      onOpenCanvas={openCanvas}
-    />
+  return (
+    <DevLinksProvider doc={doc}>
+      {view === ScreensView.Canvas ? (
+        <ScreensCanvas
+          ws={ws}
+          projectKey={projectKey}
+          doc={doc}
+          undoOrigin={undoOrigin}
+          assets={assets}
+          {...(requested ? { focus: requested } : {})}
+          onFocused={clearFocus}
+        />
+      ) : (
+        <StoryboardDocument
+          ws={ws}
+          projectKey={projectKey}
+          doc={doc}
+          undoOrigin={undoOrigin}
+          assets={assets}
+          onOpenCanvas={openCanvas}
+        />
+      )}
+    </DevLinksProvider>
   );
 }

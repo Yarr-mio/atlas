@@ -16,6 +16,7 @@ import {
   devHub,
   type DevHubDocs,
   devLink,
+  holdPlanningLinks,
   resetDevHub,
 } from '@/editors/links/testing/planning-hub-dev';
 import { useViewport } from '@/shared/testing/viewport';
@@ -118,5 +119,24 @@ describe('개발 문서 속성 패널의 기획 줄 (D01 · CD-3)', () => {
     await links.getByRole('button', { name: /FR-01.*연결 해제/ }).click();
     await expect.element(requirement).not.toBeInTheDocument();
     expect(links.getByRole('alert').query()).toBeNull();
+  });
+
+  it('잇달아 풀 때 앞의 것이 거절되면 뒤의 것이 되어도 이유가 보이고 앞의 줄이 돌아온다', async () => {
+    linkItems(store('prd'), devLink(FR_1, docs.inProgress));
+    linkItems(store('screens'), devLink(ids.detail, docs.inProgress));
+    const { screen } = await renderAt(`${BASE}/docs/${docs.inProgress}`);
+    const links = screen.getByRole('region', { name: '연결' });
+    const release = holdPlanningLinks([SAVE_REJECTED]);
+    await links.getByRole('button', { name: /FR-01.*연결 해제/ }).click();
+    await links.getByRole('button', { name: /AL-02.*연결 해제/ }).click();
+    release();
+    await expect
+      .element(links.getByRole('alert'))
+      .toHaveTextContent(SAVE_REJECTED.body.detail);
+    await expect
+      .element(links.getByRole('link', { name: /FR-01/ }))
+      .toBeVisible();
+    await expect.poll(() => selectLinks(store('screens'))).toEqual([]);
+    expect(selectLinks(store('prd'))).toHaveLength(1);
   });
 });

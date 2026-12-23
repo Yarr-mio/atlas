@@ -5,6 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { useCallback, useState } from 'react';
 import { devLinkApi } from '@/editors/links/dev/api/dev-link-api';
 import type { DevLinkAssignee } from '@/editors/links/dev/lib/dev-link-assignee';
 import type { LinkScope } from '@/editors/links/hooks/link-scope';
@@ -47,26 +48,48 @@ const patchAssignee = (
     (list) => list && { items: withAssignee(list.items, itemKey, assignee) },
   );
 
+/** 지정할 항목과 담당(null이면 해제). 저장이 밀린 사이 다른 항목을 골라도 바뀌지 않게 저장마다 들고 간다 */
+interface Assignment {
+  readonly itemKey: string;
+  readonly assignee: DevLinkAssignee | null;
+}
+
+export interface DevAssign {
+  readonly assign: (itemKey: string, assignee: DevLinkAssignee | null) => void;
+  /** 가장 최근에 거절된 저장의 원인. 다시 지정하거나 닫으면 null */
+  readonly failure: Error | null;
+  readonly dismiss: () => void;
+}
+
 /**
  * 개발 담당 지정 · 해제(CD-3). 바로 반영하고 마지막 저장 뒤 다시 읽는다. 담당은 서버(RDB) 값이라 ⌘Z 대상이 아니다.
- * 실패하면 다시 읽어 되돌리고 error로 알린다
+ * 실패하면 다시 읽어 되돌린다. mutation의 error는 마지막 저장 것만 보여, 앞 저장의 실패도 알리게 failure에 따로 둔다
  */
-export function useAssignDev(scope: LinkScope, itemKey: string) {
+export function useDevAssign(scope: LinkScope): DevAssign {
   const client = useQueryClient();
+  const [failure, setFailure] = useState<Error | null>(null);
   const queryKey = devLinksKey(scope);
   const serial = serialMutation(client, queryKey);
-  return useMutation({
+  const { mutate } = useMutation({
     ...serial.options,
-    mutationFn: (assignee: DevLinkAssignee | null) =>
+    mutationFn: ({ itemKey, assignee }: Assignment) =>
       devLinkApi.assign(scope, itemKey, { userId: assignee?.id ?? null }),
-    onMutate: async (assignee) => {
+    onMutate: async ({ itemKey, assignee }) => {
+      setFailure(null);
       await client.cancelQueries({ queryKey });
       patchAssignee(client, queryKey, itemKey, assignee);
     },
+    onError: setFailure,
     onSettled: () => {
       if (serial.isLast()) {
         void client.invalidateQueries({ queryKey });
       }
     },
   });
+  const assign = useCallback<DevAssign['assign']>(
+    (itemKey, assignee) => mutate({ itemKey, assignee }),
+    [mutate],
+  );
+  const dismiss = useCallback(() => setFailure(null), []);
+  return { assign, failure, dismiss };
 }

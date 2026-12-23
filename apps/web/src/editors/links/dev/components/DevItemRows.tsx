@@ -9,24 +9,17 @@ const LABEL_CLASS = 'w-20';
 
 export interface DevItemRowsProps {
   scope: LinkScope;
-  itemKey: string;
   item: DevItemView;
   onUnlink?: (link: LinkView) => void;
 }
 
 /** FR 연결 패널의 개발 줄(C01-1): 개발 담당 한 줄 뒤에 이은 개발 문서마다 한 줄 */
-export function DevItemRows({
-  scope,
-  itemKey,
-  item,
-  onUnlink,
-}: DevItemRowsProps) {
+export function DevItemRows({ scope, item, onUnlink }: DevItemRowsProps) {
   return (
     <>
       <OwnerField
         scope={scope}
-        itemKey={itemKey}
-        assignee={item.assignee}
+        item={item}
         label="개발 담당"
         labelClass={LABEL_CLASS}
         className={ROW_CLASS}

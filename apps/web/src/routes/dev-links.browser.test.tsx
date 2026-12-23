@@ -5,10 +5,12 @@ import { type Locator, page, userEvent } from 'vitest/browser';
 import {
   DOC,
   FR_1,
+  type HubIds,
   seedStores,
   store,
 } from '@/editors/links/testing/planning-hub';
 import {
+  linkList,
   requirementPanel,
   stubPlanningHub,
 } from '@/editors/links/testing/planning-hub-api';
@@ -50,11 +52,12 @@ const UNSUPPORTED = {
   },
 };
 
+let ids: HubIds;
 let docs: DevHubDocs;
 let calls: ApiCall[];
 
 beforeEach(() => {
-  seedStores();
+  ids = seedStores();
   docs = resetDevHub();
   calls = stubPlanningHub(OWNER_SHELL);
 });
@@ -254,5 +257,25 @@ describe('FR 개발 담당 · 개발 문서 (C01-1 · CD-3)', () => {
       .toBe('개발 문서대상 삭제됨');
     await row.getByRole('button', { name: '대상 삭제됨 연결 해제' }).click();
     await expect.element(row).not.toBeInTheDocument();
+  });
+
+  it('기획 항목과 개발 문서를 함께 이으면 대상 조회가 끝난 뒤에도 연결 목록에는 기획 항목만 있다', async () => {
+    linkItems(store('prd'), {
+      source: FR_1,
+      targetDocument: DOC.policy,
+      targetItem: ids.policyRow,
+    });
+    linkItems(store('prd'), devLink(FR_1, docs.inProgress));
+    const { screen } = await renderAt(PRD);
+    const panel = requirementPanel(screen);
+    const planning = linkList(panel);
+    await expect
+      .element(planning.getByRole('link', { name: 'P-1 · 회원 보관' }))
+      .toBeVisible();
+    await expect
+      .element(docList(panel).getByRole('link', { name: DOC_TITLE }))
+      .toBeVisible();
+    expect(planning.getByRole('listitem').elements()).toHaveLength(1);
+    expect(panel.getByText('삭제된 항목').query()).toBeNull();
   });
 });

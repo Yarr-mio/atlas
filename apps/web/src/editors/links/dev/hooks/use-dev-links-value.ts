@@ -3,7 +3,10 @@ import { useMemo } from 'react';
 import type * as Y from 'yjs';
 import type { DevLinksValue } from '@/editors/links/dev/hooks/dev-links-context';
 import { useDevDocOptions } from '@/editors/links/dev/hooks/use-dev-doc-options';
-import { useDevLinkList } from '@/editors/links/dev/hooks/use-dev-link-list';
+import {
+  type DevAssign,
+  useDevLinkList,
+} from '@/editors/links/dev/hooks/use-dev-link-list';
 import { devDocRows } from '@/editors/links/dev/lib/dev-doc-rows';
 import type { LinkScope } from '@/editors/links/hooks/link-scope';
 import { useDocSelector } from '@/shared/collab';
@@ -12,7 +15,11 @@ import { useDocSelector } from '@/shared/collab';
  * 문서 한 장의 개발 연결. 무엇을 이었는지는 Y.Doc에서 바로 읽고(⌘Z가 곧바로 보인다), 담당과 지운 문서의 제목은 서버
  * 투영본에서, 살아 있는 문서의 제목 · 상태는 개발 문서 트리에서 읽는다. 이은 문서가 없으면 트리는 받지 않는다
  */
-export function useDevLinksValue(doc: Y.Doc, scope: LinkScope): DevLinksValue {
+export function useDevLinksValue(
+  doc: Y.Doc,
+  scope: LinkScope,
+  assign: DevAssign['assign'],
+): DevLinksValue {
   const links = useDocSelector(doc, selectLinks);
   const devLinks = useMemo(
     () => links.filter((link) => devDocIdOf(link) !== null),
@@ -33,8 +40,9 @@ export function useDevLinksValue(doc: Y.Doc, scope: LinkScope): DevLinksValue {
             live,
             projected: list && (item?.devDocs ?? []),
           }),
+          assign: (assignee) => assign(itemKey, assignee),
         };
       },
     };
-  }, [scope, list, options, devLinks]);
+  }, [scope, list, options, devLinks, assign]);
 }

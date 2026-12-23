@@ -8,6 +8,8 @@ export interface DevItemView {
   /** 받기 전이면 undefined, 담당이 없으면 null */
   readonly assignee: DevLinkAssignee | null | undefined;
   readonly docs: readonly DevDocRowView[];
+  /** 개발 담당 지정. null이면 해제 */
+  readonly assign: (assignee: DevLinkAssignee | null) => void;
 }
 
 export interface DevLinksValue {

@@ -10,6 +10,8 @@ import {
 } from '@/editors/links/dev/lib/status-chips';
 import { Badge, IconButton } from '@/ui';
 
+const LOADING_DOC_LABEL = '불러오는 중인 개발 문서';
+
 function LiveName({ row }: { row: DevDocRowView }) {
   const { label, tone } = statusBadge(row.status);
   return (
@@ -45,6 +47,14 @@ function GoneName({ title }: { title: string }) {
   );
 }
 
+/** × 이름에 쓸 문서 이름. 지운 문서는 제목이 남지 않았을 수 있다 */
+function spokenName({ state, title }: DevDocRowView): string {
+  if (state === DevDocRowState.Loading) {
+    return LOADING_DOC_LABEL;
+  }
+  return title || DELETED_DOC_LABEL;
+}
+
 export interface DevDocNameProps {
   row: DevDocRowView;
   /** 없으면(읽기 전용) ×를 두지 않는다 */
@@ -64,7 +74,7 @@ export function DevDocName({ row, onUnlink }: DevDocNameProps) {
       </div>
       {onUnlink && (
         <IconButton
-          label={`${row.title || DELETED_DOC_LABEL} 연결 해제`}
+          label={`${spokenName(row)} 연결 해제`}
           icon={<X aria-hidden />}
           variant="ghost"
           size="sm"

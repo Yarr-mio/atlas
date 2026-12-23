@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import type * as Y from 'yjs';
 import type { CanvasFocus } from '@/editors/design-canvas';
-import { DevLinksProvider } from '@/editors/links/panel';
 import { AddScreenDialog } from '@/editors/storyboard/components/AddScreenDialog';
 import { ScreenCard } from '@/editors/storyboard/components/ScreenCard';
 import { StoryboardEmpty } from '@/editors/storyboard/components/StoryboardEmpty';
@@ -135,9 +134,7 @@ export function StoryboardEditor(props: StoryboardEditorProps) {
           {cards.length === 0 ? (
             <StoryboardEmpty onAdd={() => setAdding(true)} />
           ) : (
-            <DevLinksProvider doc={props.doc}>
-              <CardGrid cards={shown} />
-            </DevLinksProvider>
+            <CardGrid cards={shown} />
           )}
         </div>
       </div>

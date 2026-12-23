@@ -5,7 +5,6 @@ import {
   type Picking,
 } from '@/editors/links/components/LinkPicker';
 import { DevDocName } from '@/editors/links/dev/components/DevDocName';
-import { DevLinksProvider } from '@/editors/links/dev/components/DevLinksProvider';
 import { OwnerField } from '@/editors/links/dev/components/OwnerField';
 import { NO_DEV_DOCS_LABEL } from '@/editors/links/dev/components/StatusChips';
 import {
@@ -82,13 +81,7 @@ function SectionBody({
           {summaryOf(item)}
         </span>
       </h3>
-      <OwnerField
-        scope={scope}
-        itemKey={itemKey}
-        assignee={item.assignee}
-        label="담당"
-        labelClass="w-16"
-      />
+      <OwnerField scope={scope} item={item} label="담당" labelClass="w-16" />
       <DevDocList
         docs={item.docs}
         onUnlink={scope.readOnly ? undefined : writes.unlink}
@@ -108,16 +101,8 @@ function SectionBody({
   );
 }
 
-function ContextSection(props: DevSectionProps) {
+/** 프레임 패널 맨 위 `개발` 절(C05-1 · CD-4): 개발 담당 · 이은 개발 문서 · `＋ 개발 문서 연결`. DevLinksProvider 밖이면 없다 */
+export function DevSection(props: DevSectionProps) {
   const dev = useDevLinks();
   return dev && <SectionBody {...props} dev={dev} />;
-}
-
-/** 프레임 패널 맨 위 `개발` 절(C05-1 · CD-4): 개발 담당 · 이은 개발 문서 · `＋ 개발 문서 연결`. 문서 화면 밖이면 없다 */
-export function DevSection(props: DevSectionProps) {
-  return (
-    <DevLinksProvider doc={props.doc}>
-      <ContextSection {...props} />
-    </DevLinksProvider>
-  );
 }

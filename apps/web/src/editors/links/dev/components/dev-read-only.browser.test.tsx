@@ -92,11 +92,13 @@ describe('읽기 전용이면 개발 담당 · 연결을 보기만 한다 (CD-3)
     const screen = await render(
       <QueryClientProvider client={createQueryClient()}>
         <LinkScopeProvider value={readOnlyScope(DOC.screens)}>
-          <DevSection
-            doc={store('screens')}
-            itemKey={ids.detail}
-            undoOrigin={UNDO_ORIGIN}
-          />
+          <DevLinksProvider doc={store('screens')}>
+            <DevSection
+              doc={store('screens')}
+              itemKey={ids.detail}
+              undoOrigin={UNDO_ORIGIN}
+            />
+          </DevLinksProvider>
         </LinkScopeProvider>
       </QueryClientProvider>,
     );

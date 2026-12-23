@@ -1,5 +1,6 @@
 import type { LinkTargetRef, PlanningLinkList } from '@polaris/schema';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { linkQueryKey, targetKey } from '@/editors/links';
 import { propertiesApi } from '@/features/dev-docs/properties/api/api';
 import { useProject } from '@/features/project';
@@ -31,9 +32,13 @@ export function usePlanningLinks({
     queryKey,
     queryFn: () => propertiesApi.planningLinks(ws, projectKey, devDocId),
   });
+  const [error, setError] = useState<Error | null>(null);
+  const clearError = () => setError(null);
   const link = useMutation({
     mutationFn: (target: LinkTargetRef) =>
       propertiesApi.linkPlanning(ws, projectKey, devDocId, target),
+    onMutate: clearError,
+    onError: setError,
     onSettled: refresh,
   });
   const unlink = useMutation({
@@ -43,6 +48,7 @@ export function usePlanningLinks({
         itemKey,
       }),
     onMutate: async (target) => {
+      clearError();
       await client.cancelQueries({ queryKey });
       client.setQueryData<PlanningLinkList>(
         queryKey,
@@ -52,20 +58,17 @@ export function usePlanningLinks({
           },
       );
     },
-    onError: refresh,
+    onError: (cause) => {
+      setError(cause);
+      return refresh();
+    },
   });
   return {
     linkProject,
     items: data?.items,
-    /** 마지막 연결 · 해제의 실패 */
-    error: link.error ?? unlink.error,
-    link: (target: LinkTargetRef) => {
-      unlink.reset();
-      link.mutate(target);
-    },
-    unlink: (target: LinkTargetRef) => {
-      link.reset();
-      unlink.mutate(target);
-    },
+    /** 가장 최근에 거절된 연결 · 해제의 원인. 다시 연결 · 해제하면 null */
+    error,
+    link: link.mutate,
+    unlink: unlink.mutate,
   };
 }

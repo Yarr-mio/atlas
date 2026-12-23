@@ -80,6 +80,8 @@ export function resetDevHub(): DevHubDocs {
   devHub.assignees = new Map();
   devHub.deleted = new Map();
   devHub.rejection = null;
+  assignHold = null;
+  planningHold = null;
   devHub.docs = {
     common: [],
     repositories: [],
@@ -149,9 +151,52 @@ function replyList(documentId: string): ApiReply {
   };
 }
 
-function replyAssign(itemKey: string, body: unknown): ApiReply {
-  if (devHub.rejection) {
-    return devHub.rejection;
+/** 붙잡아 둔 쓰기: 풀릴 때까지 답하지 않고, 온 순서대로 rejections로 하나씩 거절한다 */
+interface Hold {
+  readonly released: Promise<void>;
+  readonly rejections: ApiReply[];
+}
+let assignHold: Hold | null = null;
+let planningHold: Hold | null = null;
+
+function newHold(rejections: readonly ApiReply[]) {
+  let release = () => undefined as void;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return {
+    hold: { released, rejections: [...rejections] },
+    release: () => release(),
+  };
+}
+
+/** 지금부터 담당 저장에 답하지 않는다(느린 응답 흉내). 돌려준 함수를 부르면 답한다 */
+export function holdAssigns(rejections: readonly ApiReply[] = []): () => void {
+  const { hold, release } = newHold(rejections);
+  assignHold = hold;
+  return release;
+}
+
+/** 지금부터 개발 문서 쪽 기획 연결 · 해제에 답하지 않는다. 돌려준 함수를 부르면 답한다 */
+export function holdPlanningLinks(
+  rejections: readonly ApiReply[] = [],
+): () => void {
+  const { hold, release } = newHold(rejections);
+  planningHold = hold;
+  return release;
+}
+
+/** 붙잡힌 동안 기다린 뒤, 거절할 차례면 그 problem */
+async function rejectionOf(hold: Hold | null): Promise<ApiReply | null> {
+  const rejection = hold?.rejections.shift() ?? devHub.rejection;
+  await hold?.released;
+  return rejection;
+}
+
+async function replyAssign(itemKey: string, body: unknown): Promise<ApiReply> {
+  const rejection = await rejectionOf(assignHold);
+  if (rejection) {
+    return rejection;
   }
   const { userId } = body as { userId: string | null };
   const member = MEMBERS_FAKE.find((item) => item.userId === userId);
@@ -198,12 +243,16 @@ function planningLinksOf(devDocId: string): LinkTarget[] {
 }
 
 /** 서버처럼 기획 문서 Y.Doc에 넣고 뺀다 */
-function replyPlanningLinks(devDocId: string, call: ApiCall): ApiReply {
+async function replyPlanningLinks(
+  devDocId: string,
+  call: ApiCall,
+): Promise<ApiReply> {
   if (call.method === HttpMethod.Get) {
     return { body: { items: planningLinksOf(devDocId) } };
   }
-  if (devHub.rejection) {
-    return devHub.rejection;
+  const rejection = await rejectionOf(planningHold);
+  if (rejection) {
+    return rejection;
   }
   const { documentId, itemKey } = call.body as LinkTargetRef;
   const kind = PlanningKind.options.find((item) => DOC[item] === documentId);
@@ -229,7 +278,9 @@ function replyMembers(): ApiReply {
 }
 
 /** 개발 담당 · 개발 문서 · 팀원 · 기획 역연결 호출에 답한다(W12-01 계약). 다른 호출은 undefined */
-export function replyDevHub(call: ApiCall): ApiReply | undefined {
+export function replyDevHub(
+  call: ApiCall,
+): ApiReply | Promise<ApiReply> | undefined {
   const documentId = DEV_LINKS.exec(call.path)?.[1];
   if (documentId !== undefined) {
     return replyList(documentId);

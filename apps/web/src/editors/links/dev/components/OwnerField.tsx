@@ -1,13 +1,12 @@
 import { OwnerName } from '@/editors/links/dev/components/OwnerName';
 import { OwnerPicker } from '@/editors/links/dev/components/OwnerPicker';
-import type { DevLinkAssignee } from '@/editors/links/dev/lib/dev-link-assignee';
+import type { DevItemView } from '@/editors/links/dev/hooks/dev-links-context';
 import type { LinkScope } from '@/editors/links/hooks/link-scope';
 import { Button, cx } from '@/ui';
 
 export interface OwnerFieldProps {
   scope: LinkScope;
-  itemKey: string;
-  assignee: DevLinkAssignee | null | undefined;
+  item: DevItemView;
   label: string;
   labelClass: string;
   className?: string;
@@ -16,8 +15,7 @@ export interface OwnerFieldProps {
 /** 패널의 개발 담당 줄(C01-1 · C05-1): 이름표 · 담당 · `변경`. 받기 전 · 읽기 전용이면 `변경`이 없다 */
 export function OwnerField({
   scope,
-  itemKey,
-  assignee,
+  item: { assignee, assign },
   label,
   labelClass,
   className,
@@ -36,9 +34,9 @@ export function OwnerField({
       </span>
       {assignee !== undefined && !scope.readOnly && (
         <OwnerPicker
-          scope={scope}
-          itemKey={itemKey}
+          ws={scope.ws}
           assignee={assignee}
+          onPick={assign}
           trigger={(props) => (
             <Button
               variant="ghost"

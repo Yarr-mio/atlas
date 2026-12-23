@@ -90,12 +90,7 @@ function ScopedItemLinks({
         }
       />
       {devItem && (
-        <DevItemRows
-          scope={scope}
-          itemKey={source}
-          item={devItem}
-          onUnlink={writes.unlink}
-        />
+        <DevItemRows scope={scope} item={devItem} onUnlink={writes.unlink} />
       )}
       {!scope.readOnly && (
         <LinkPicker
