@@ -116,6 +116,8 @@ function composeYaml(yaml: Yaml, text: string): Document {
     uniqueKeys: false,
     merge: true,
     resolveKnownTags: false,
+    // 정하지 않으면 `%YAML 1.1`이 적힌 파일에서 태그가 다시 풀린다
+    schema: 'core',
   });
   Object.defineProperty(composer, 'onError', { value: onError });
   const [document, ...others] = composer.compose(

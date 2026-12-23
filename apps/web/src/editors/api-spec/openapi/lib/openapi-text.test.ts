@@ -37,10 +37,20 @@ describe('OpenAPI 파일의 글 읽기', () => {
       a: [{ x: 1 }],
       b: 'aGk=',
     });
+    expect(
+      await read(
+        '%YAML 1.1\n---\na: !!omap\n  - x: 1\nb: &b { y: no }\nc: { <<: *b }',
+      ),
+    ).toEqual({ a: [{ x: 1 }], b: { y: 'no' }, c: { y: 'no' } });
   });
 
   it.each([
     ['!!omap 항목이 많음', `a: !!omap\n${lines((n) => ` - k${n}: 1`)}`, null],
+    [
+      '`%YAML 1.1`의 !!omap 항목이 많음',
+      `%YAML 1.1\n---\na: !!omap\n${lines((n) => ` - k${n}: 1`)}`,
+      null,
+    ],
     ['틀린 글자가 많음', `a: ${'} '.repeat(BIG_TEXT)}`, 'unreadable'],
     ['빈 칸 오류가 많음', `a: [${','.repeat(BIG_TEXT)}`, 'unreadable'],
     [
