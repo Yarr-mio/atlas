@@ -5,10 +5,20 @@ import {
   importQaTcSheets,
   QaTcCommandError,
   setQaTcCell,
+  setQaTcColumnOptions,
+  setQaTcColumnType,
   setQaTcNamedField,
   setQaTcRowField,
+  setQaTcRowLinks,
 } from '@polaris/doc-model';
-import type { QaTcContent, QaTcResult, QaTcSheet } from '@polaris/schema';
+import type {
+  QaTcColumnType,
+  QaTcContent,
+  QaTcOption,
+  QaTcResult,
+  QaTcRowLink,
+  QaTcSheet,
+} from '@polaris/schema';
 import type * as Y from 'yjs';
 import {
   qaTcEnvActions,
@@ -51,6 +61,21 @@ export interface QaTcActions extends QaTcEnvActions {
     columnId: string,
     field: 'label' | 'title',
     value: string,
+  ) => void;
+  setColumnType: (
+    sheetId: string,
+    columnId: string,
+    columnType: QaTcColumnType,
+  ) => void;
+  setColumnOptions: (
+    sheetId: string,
+    columnId: string,
+    options: readonly QaTcOption[],
+  ) => void;
+  setRowLinks: (
+    sheetId: string,
+    rowId: string,
+    links: readonly QaTcRowLink[],
   ) => void;
 }
 
@@ -199,6 +224,31 @@ export function qaTcActions(
         doc,
         { sheetId, itemId: columnId, type: 'column', field, value },
         origin,
+      ),
+    ...columnExtras(doc, onError, origin),
+  };
+}
+
+function columnExtras(
+  doc: Y.Doc,
+  onError: (message: string) => void,
+  origin?: UndoOrigin,
+): Pick<QaTcActions, 'setColumnType' | 'setColumnOptions' | 'setRowLinks'> {
+  return {
+    setColumnType: (sheetId, columnId, columnType) =>
+      run(
+        () => setQaTcColumnType(doc, { sheetId, columnId, columnType }, origin),
+        onError,
+      ),
+    setColumnOptions: (sheetId, columnId, options) =>
+      run(
+        () => setQaTcColumnOptions(doc, { sheetId, columnId, options }, origin),
+        onError,
+      ),
+    setRowLinks: (sheetId, rowId, links) =>
+      run(
+        () => setQaTcRowLinks(doc, { sheetId, rowId, links }, origin),
+        onError,
       ),
   };
 }

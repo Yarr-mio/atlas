@@ -1,7 +1,9 @@
 import {
   QA_TC_COLUMN_LIMIT,
   QA_TC_TITLE_MAX,
+  QA_TC_DEFAULT_STATUS_OPTIONS,
   QaTcColumnKind,
+  QaTcColumnType,
   qaTcEnvColumnName,
   qaTcEnvNameKey,
   qaTcEnvResultValue,
@@ -155,6 +157,8 @@ export function convertQaTcColumnToEnv(
   assertEnvName(doc, input.sheetId, name, input.columnId);
   doc.transact(() => {
     column.set(QaTcKey.Kind, QaTcColumnKind.envResult);
+    column.set(QaTcKey.TypeName, QaTcColumnType.status);
+    column.set(QaTcKey.Options, JSON.stringify(QA_TC_DEFAULT_STATUS_OPTIONS));
     if (qaTcText(column, QaTcKey.Title).trim() === '') {
       column.set(QaTcKey.Title, name);
     }

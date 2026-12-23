@@ -17,6 +17,12 @@ export {
 } from '@/features/issues/lib/links';
 export type { IssuesParams } from '@/features/issues/lib/links';
 export {
+  issueTeamSearchOf,
+  parseIssueTeamSearch,
+  teamViewOf,
+} from '@/features/issues/team/lib/team-search';
+export {
+  newIssueStatus,
   parseIssueBoardSearch,
   parseIssueDetailSearch,
   parseIssueListSearch,
@@ -36,6 +42,7 @@ export type { IssueListPageProps } from '@/features/issues/list/components/Issue
 export {
   DEFAULT_ISSUE_FILTER,
   filterOf,
+  isMyIssues,
   issueSearchOf,
   parseIssueSearch,
   sortOf,

@@ -27,6 +27,12 @@ const ENV_RESULT_VALUES: Record<string, QaTcResult | null> = {
   f: 'fail',
   'in progress': 'in_progress',
   in_progress: 'in_progress',
+  'n/a': null,
+  na: null,
+  'n.a.': null,
+  'n.a': null,
+  block: 'in_progress',
+  blocked: 'in_progress',
 };
 
 /** 환경 결과 표기를 저장 값으로 변환, 알 수 없는 값은 undefined */

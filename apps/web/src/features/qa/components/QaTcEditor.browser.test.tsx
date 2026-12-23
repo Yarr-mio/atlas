@@ -179,7 +179,7 @@ describe('TC 시트 협업 화면', () => {
       .poll(() => projectQaTc(server.doc).sheets[0]!.rows.length)
       .toBe(0);
 
-    await screen.getByRole('button', { name: 'A 열 삭제' }).click();
+    await screen.getByRole('button', { name: '테스트 항목 열 삭제' }).click();
     await screen.getByRole('button', { name: '삭제', exact: true }).click();
     await expect
       .poll(() => projectQaTc(server.doc).sheets[0]!.columns.length)

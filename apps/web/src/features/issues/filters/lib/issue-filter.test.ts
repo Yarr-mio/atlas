@@ -3,6 +3,7 @@ import {
   DEFAULT_ISSUE_FILTER,
   filterConditionCount,
   filterOf,
+  isMyIssues,
   issueQuery,
   issueSearchOf,
   parseIssueSearch,
@@ -24,7 +25,7 @@ describe('이슈 필터 · 주소(G06)', () => {
     });
     expect(filterOf(search)).toEqual({
       ...DEFAULT_ISSUE_FILTER,
-      mine: true,
+      assignees: ['me'],
       statuses: ['todo', 'in_progress'],
       labelIds: [LABEL],
       blockedOnly: true,
@@ -49,15 +50,33 @@ describe('이슈 필터 · 주소(G06)', () => {
     expect(issueSearchOf(DEFAULT_ISSUE_FILTER)).toEqual({});
   });
 
-  it('조건 수는 담당을 빼고 센다', () => {
+  it('담당 여러 명은 주소에 목록으로, 한 명은 글자 하나로 남는다(옛 `assignee=me` 모양)', () => {
+    const many = {
+      ...DEFAULT_ISSUE_FILTER,
+      assignees: ['me', LABEL, 'none'],
+    };
+    const search = issueSearchOf(many);
+    expect(search).toEqual({ assignee: ['me', LABEL, 'none'] });
+    expect(filterOf(parseIssueSearch({ ...search }))).toEqual(many);
+    expect(issueSearchOf({ ...many, assignees: ['me'] })).toEqual({
+      assignee: 'me',
+    });
+    expect(parseIssueSearch({ assignee: ['me', '준호', 'me', 7] })).toEqual({
+      assignee: 'me',
+    });
+    expect(isMyIssues(filterOf({ assignee: 'me' }))).toBe(true);
+    expect(isMyIssues(many)).toBe(false);
+  });
+
+  it('조건 수는 담당도 센다(G06)', () => {
     expect(
       filterConditionCount({
         ...DEFAULT_ISSUE_FILTER,
-        mine: true,
+        assignees: ['me'],
         statuses: ['todo', 'done'],
         blockedOnly: true,
       }),
-    ).toBe(3);
+    ).toBe(4);
   });
 
   it('서버 쿼리(IssueListQuery)는 여러 값을 쉼표로, 켜기는 true로', () => {
@@ -65,12 +84,12 @@ describe('이슈 필터 · 주소(G06)', () => {
       issueQuery(
         {
           ...DEFAULT_ISSUE_FILTER,
-          mine: true,
+          assignees: ['me', 'none'],
           statuses: ['todo', 'done'],
           blockedOnly: true,
         },
         { sort: 'number' },
       ),
-    ).toBe('assignee=me&status=todo%2Cdone&blocked=true&sort=number');
+    ).toBe('assignee=me%2Cnone&status=todo%2Cdone&blocked=true&sort=number');
   });
 });

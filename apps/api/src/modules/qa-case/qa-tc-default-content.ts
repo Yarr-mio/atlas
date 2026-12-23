@@ -22,6 +22,7 @@ export function defaultQaTcContent(): QaTcContent {
           id: randomUUID(),
           label: '',
           title,
+          type: 'text' as const,
         })),
         rows: Array.from({ length: QA_TC_DEFAULT_ROW_COUNT }, () => emptyRow()),
       },

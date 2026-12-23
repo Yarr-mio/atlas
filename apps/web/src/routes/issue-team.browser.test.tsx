@@ -100,11 +100,20 @@ function detailOf(issue: TeamStatusIssue): IssueDetail {
 
 function stubTeam(team: TeamStatus) {
   const issues = fakeIssues();
+  issues.members = [MINSEOK, JUNHO, SEOYEON].map(({ userId, name }) => ({
+    id: userId,
+    name,
+    email: 'member@example.com',
+  }));
   issues.issues.push(
     ...team.members.flatMap((member) => member.issues).map(detailOf),
   );
   const projects = readProjects(fakeProjects());
-  stubShellApi(OWNER_SHELL, (call: ApiCall) => {
+  const shell = {
+    ...OWNER_SHELL,
+    me: { ...OWNER_SHELL.me, id: MINSEOK.userId },
+  };
+  stubShellApi(shell, (call: ApiCall) => {
     if (call.path === TEAM_PATH) {
       return { body: TEAM };
     }
@@ -166,5 +175,45 @@ describe('팀 현황(E03)', () => {
     await expect
       .element(screen.getByRole('heading', { name: 'SSE 무효화', level: 1 }))
       .toBeVisible();
+  });
+
+  it('담당 · 정렬을 고르면 주소에 남고, 그 주소로 다시 열어도 그대로다', async () => {
+    stubTeam(fakeTeam());
+    const first = await renderAt(`${PROJECT_PATH}/issues/team`);
+    const { screen } = first;
+    const cards = () =>
+      screen
+        .getByRole('main')
+        .getByRole('region')
+        .elements()
+        .map((card) => card.getAttribute('aria-label'))
+        .filter((name) => name !== null);
+    await expect.poll(cards).toEqual(['민석', '준호', '서연', '담당 없음']);
+
+    await screen.getByRole('combobox', { name: '정렬' }).click();
+    await screen.getByRole('option', { name: '정렬: 이름순' }).click();
+    await expect.poll(cards).toEqual(['민석', '서연', '준호', '담당 없음']);
+
+    await screen.getByRole('button', { name: '담당: 전체' }).click();
+    const people = screen.getByRole('dialog', { name: '담당', exact: true });
+    await people.getByRole('checkbox', { name: '민석 (나)' }).click();
+    await people.getByRole('checkbox', { name: '준호' }).click();
+    await expect.poll(cards).toEqual(['민석', '준호']);
+    await people.getByRole('checkbox', { name: '담당 없음' }).click();
+    await expect.poll(cards).toEqual(['민석', '준호', '담당 없음']);
+    expect(first.router.state.location.search).toEqual({
+      assignee: ['me', JUNHO.userId, 'none'],
+      sort: 'name',
+    });
+
+    const { href } = first.router.state.location;
+    await screen.unmount();
+    const again = await renderAt(href);
+    await expect
+      .element(again.screen.getByRole('button', { name: '담당: 나 외 2' }))
+      .toBeVisible();
+    await expect
+      .element(again.screen.getByRole('combobox', { name: '정렬' }))
+      .toHaveTextContent('정렬: 이름순');
   });
 });

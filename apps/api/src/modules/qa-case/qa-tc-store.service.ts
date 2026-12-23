@@ -3,6 +3,7 @@ import {
   checkQaTcDoc,
   encodeQaTcDoc,
   diffQaTc,
+  projectQaTc,
   restoreState,
 } from '@polaris/doc-model';
 import { QaTcActorKind, qaTcCollabName } from '@polaris/schema';
@@ -22,6 +23,7 @@ import {
   qaTcStateBytes,
   storedQaTcDoc,
 } from '@/modules/qa-case/qa-tc-state.ts';
+import { qaTcRowLinksValid } from '@/modules/qa-case/qa-tc-row-links.ts';
 
 const STORE_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 200;
@@ -83,6 +85,21 @@ export class QaTcStoreService {
    * 검증 실패 변경의 마지막 검증 통과 상태로 복구
    * 저장 전이라도 검증을 통과한 다른 변경 포함
    */
+  rejectLinks(name: string, document: Y.Doc): StoreResult {
+    const baseline = this.lastValid.get(name) ?? this.lastSaved.get(name);
+    if (baseline) {
+      this.recovering.add(name);
+      try {
+        restoreState(document, baseline);
+      } finally {
+        this.recovering.delete(name);
+      }
+      this.changes.resetSnapshot(name, document);
+    }
+    this.rejected.add(name);
+    return { ok: false, paths: ['links'] };
+  }
+
   recoverIfInvalid(name: string, document: Y.Doc): StoreResult {
     if (this.recovering.has(name)) {
       return { ok: true };
@@ -145,6 +162,9 @@ export class QaTcStoreService {
         await this.commit(target, doc);
         return check.ok ? { ok: true } : check;
       } catch (error) {
+        if (error instanceof QaTcLinkError) {
+          return this.rejectLinks(qaTcCollabName(target.qaCaseId), doc);
+        }
         if (attempt >= STORE_ATTEMPTS) {
           throw error;
         }
@@ -168,6 +188,7 @@ export class QaTcStoreService {
         return;
       }
       const stored = storedQaTcDoc(row);
+      await assertRowLinks(tx, target.qaCaseId, doc);
       const changed = !sameState(qaTcStateBytes(stored), state);
       const contentChanged = diffQaTc(stored, doc).length > 0;
       const author = pending.at(-1)?.actor;
@@ -257,6 +278,29 @@ async function writeRequests(
       },
       update: {},
     });
+  }
+}
+
+class QaTcLinkError extends Error {
+  constructor() {
+    super('TC 행 연결이 올바르지 않습니다.');
+  }
+}
+
+async function assertRowLinks(
+  tx: QaTcTx,
+  qaCaseId: string,
+  doc: Y.Doc,
+): Promise<void> {
+  const qaCase = await tx.qaCase.findFirst({
+    where: { id: qaCaseId },
+    select: { projectId: true },
+  });
+  if (
+    qaCase &&
+    !(await qaTcRowLinksValid(tx, qaCase.projectId, projectQaTc(doc)))
+  ) {
+    throw new QaTcLinkError();
   }
 }
 

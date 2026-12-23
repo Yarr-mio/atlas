@@ -1,8 +1,8 @@
 import type { Member } from '@polaris/schema';
 import { Check, Plus } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { moveMenuFocus } from '@/ui/menu-navigation';
-import { Avatar, Button, Input, Popover } from '@/ui';
+import { Avatar, Button, Input, Popover, type PopoverTriggerProps } from '@/ui';
 
 const OPTION_SELECTOR = '[role="option"]';
 const SEARCH_LABEL = '팀원 찾기';
@@ -75,7 +75,27 @@ function AssigneeOption({
   );
 }
 
-function AssigneePopover({ members, value, onChange }: AssigneeFieldProps) {
+function addTrigger(props: PopoverTriggerProps) {
+  return (
+    <Button variant="secondary" size="sm" {...props}>
+      <Plus aria-hidden />
+      담당자 추가
+    </Button>
+  );
+}
+
+export interface AssigneePopoverProps extends AssigneeFieldProps {
+  /** 여는 버튼. 기본은 `＋ 담당자 추가` */
+  trigger?: (props: PopoverTriggerProps) => ReactNode;
+}
+
+/** 팀원을 찾아 여러 명 고르는 목록 */
+export function AssigneePopover({
+  members,
+  value,
+  onChange,
+  trigger = addTrigger,
+}: AssigneePopoverProps) {
   const [query, setQuery] = useState('');
   const visible = useMemo(() => {
     const needle = query.trim();
@@ -94,12 +114,7 @@ function AssigneePopover({ members, value, onChange }: AssigneeFieldProps) {
         panel.querySelector<HTMLInputElement>('input')?.focus();
       }}
       onKeyDown={(event) => moveMenuFocus(event, OPTION_SELECTOR)}
-      trigger={(props) => (
-        <Button variant="secondary" size="sm" {...props}>
-          <Plus aria-hidden />
-          담당자 추가
-        </Button>
-      )}
+      trigger={trigger}
     >
       <div className="flex w-56 flex-col gap-1 p-1">
         <Input

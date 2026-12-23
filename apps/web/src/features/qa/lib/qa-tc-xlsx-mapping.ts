@@ -24,17 +24,11 @@ export interface QaTcXlsxMapping {
   notices: string[];
 }
 
-const FIXED_TITLE: Record<string, QaTcXlsxColumnKind> = {
-  결과: QaTcXlsxColumnKind.result,
-  상태: QaTcXlsxColumnKind.result,
-  비고: QaTcXlsxColumnKind.note,
-  '행 이름': QaTcXlsxColumnKind.name,
-  'tc id': QaTcXlsxColumnKind.name,
-  아이디: QaTcXlsxColumnKind.name,
-  id: QaTcXlsxColumnKind.name,
-};
-
 const HEADER_SEARCH_ROWS = 10;
+const TWO_HEADER_ROWS = 2;
+const TC_VALUE = /^tc[-_]/i;
+const TC_ID_KEY = 'tc id';
+const TC_ID_PREFIX = 'tc id ';
 
 const UNKNOWN_RESULT =
   '결과 열에 알 수 없는 값이 있어 일반 열로 원문을 보존합니다.';
@@ -45,6 +39,20 @@ const DUPLICATE_FIXED: Record<string, string> = {
   [QaTcXlsxColumnKind.name]:
     '행 이름 열이 여러 개라 일반 열로 원문을 보존합니다.',
 };
+
+const NAME_TITLES = new Set([
+  '행 이름',
+  'tc id',
+  'tcid',
+  'tc-id',
+  'id',
+  '아이디',
+  'case id',
+  'test case id',
+]);
+
+const RESULT_TITLES = new Set(['결과', '상태', 'result', 'pass/fail']);
+const NOTE_TITLES = new Set(['비고', 'note']);
 
 /** 결과 문구를 저장 값으로 변환, 알 수 없는 값은 undefined */
 export function xlsxResultValue(text: string): QaTcResult | null | undefined {
@@ -87,23 +95,40 @@ export function xlsxHeaderTitles(
 }
 
 function titleKey(title: string): string {
-  return title.trim().toLowerCase().replace(/\s+/g, ' ');
+  return title.trim().toLowerCase().replace(/[_]+/g, ' ').replace(/\s+/g, ' ');
+}
+
+function compactKey(title: string): string {
+  return titleKey(title).replace(/[\s-]+/g, '');
+}
+
+function isNameTitle(title: string): boolean {
+  const key = titleKey(title);
+  if (NAME_TITLES.has(key) || NAME_TITLES.has(compactKey(title))) {
+    return true;
+  }
+  return key === TC_ID_KEY || key.startsWith(TC_ID_PREFIX);
+}
+
+function isResultTitle(title: string): boolean {
+  return RESULT_TITLES.has(titleKey(title));
 }
 
 function fixedKind(title: string): QaTcXlsxColumnKind {
-  const key = titleKey(title);
-  if (Object.hasOwn(FIXED_TITLE, key)) {
-    return FIXED_TITLE[key] ?? QaTcXlsxColumnKind.cell;
+  if (isNameTitle(title)) {
+    return QaTcXlsxColumnKind.name;
   }
-  return Object.hasOwn(FIXED_TITLE, title.trim())
-    ? (FIXED_TITLE[title.trim()] ?? QaTcXlsxColumnKind.cell)
-    : QaTcXlsxColumnKind.cell;
+  if (isResultTitle(title)) {
+    return QaTcXlsxColumnKind.result;
+  }
+  if (NOTE_TITLES.has(titleKey(title))) {
+    return QaTcXlsxColumnKind.note;
+  }
+  return QaTcXlsxColumnKind.cell;
 }
 
-const ID_TITLES = new Set(['tc id', 'id', '아이디']);
-
 function isTcId(title: string): boolean {
-  return ID_TITLES.has(titleKey(title));
+  return isNameTitle(title);
 }
 
 /** TC ID 머리글 위의 제목 행을 뺀 표, TC ID가 없으면 원래 표 */
@@ -113,12 +138,26 @@ export function xlsxHeaderTable(
   const limit = Math.min(table.length, HEADER_SEARCH_ROWS);
   for (let index = 0; index < limit; index += 1) {
     const row = table[index] ?? [];
-    const filled = row.filter((cell) => cell.trim() !== '').length;
-    if (filled > 1 && row.some(isTcId)) {
+    if (row.some(isTcId)) {
       return table.slice(index);
     }
   }
   return table;
+}
+
+function looksLikeDataRow(row: readonly string[]): boolean {
+  return row.some((cell) => TC_VALUE.test(cell.trim()));
+}
+
+/** 머리글 2줄인데 둘째 줄이 데이터면 1줄로 봄 */
+export function xlsxEffectiveHeaderRows(
+  table: readonly (readonly string[])[],
+  headerRows: QaTcHeaderRows,
+): QaTcHeaderRows {
+  if (headerRows !== TWO_HEADER_ROWS) {
+    return headerRows;
+  }
+  return looksLikeDataRow(table[1] ?? []) ? 1 : TWO_HEADER_ROWS;
 }
 
 function unknownResult(
@@ -136,7 +175,9 @@ export function mapXlsxColumns(
   table: readonly (readonly string[])[],
   headerRows: QaTcHeaderRows,
 ): QaTcXlsxMapping {
-  const titles = xlsxHeaderTitles(xlsxHeaderTable(table), headerRows);
+  const headed = xlsxHeaderTable(table);
+  const rows = xlsxEffectiveHeaderRows(headed, headerRows);
+  const titles = xlsxHeaderTitles(headed, rows);
   const kinds = titles.map(fixedKind);
   const notices = new Set<string>();
   const columns = titles.map((title, index) => {
@@ -149,7 +190,7 @@ export function mapXlsxColumns(
       kind = QaTcXlsxColumnKind.cell;
     } else if (
       kind === QaTcXlsxColumnKind.result &&
-      unknownResult(table, headerRows, index)
+      unknownResult(table, rows, index)
     ) {
       notices.add(UNKNOWN_RESULT);
       kind = QaTcXlsxColumnKind.cell;

@@ -18,6 +18,7 @@ import {
 import {
   mapXlsxColumns,
   QaTcXlsxColumnKind,
+  xlsxEffectiveHeaderRows,
   xlsxHeaderTable,
   xlsxResultValue,
   type QaTcHeaderRows,
@@ -106,6 +107,7 @@ function convertSheet(
   headerRows: QaTcHeaderRows,
   newId: () => string,
 ): QaTcXlsxPreviewSheet {
+  const rows = xlsxEffectiveHeaderRows(table, headerRows);
   const mapping = mapXlsxColumns(table, headerRows);
   const columns = mapping.columns.map((column) => ({
     column,
@@ -117,7 +119,7 @@ function convertSheet(
     columns: columns
       .filter(({ column }) => column.kind === QaTcXlsxColumnKind.cell)
       .map(({ column, id }) => ({ id, label: '', title: column.title })),
-    rows: table.slice(headerRows).map((line) => buildRow(line, columns, newId)),
+    rows: table.slice(rows).map((line) => buildRow(line, columns, newId)),
   };
   const candidates = sheet.columns.map((column) => {
     const values = sheet.rows.map((row) => row.cells[column.id] ?? '');

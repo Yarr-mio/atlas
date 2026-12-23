@@ -1,4 +1,6 @@
+import type { IssueStatus } from '@polaris/schema';
 import {
+  isIssueStatus,
   type IssueSearch,
   parseIssueSearch,
 } from '@/features/issues/filters/lib/issue-filter';
@@ -7,8 +9,9 @@ const NEW_FLAG = '1';
 const NEW_TRUE = 'true';
 const NEW_NUMBER = 1;
 
+/** `new=1`은 새 이슈 창, `new=<상태>`는 그 상태가 골라진 창(보드 열의 ＋) */
 interface NewFlag {
-  new?: typeof NEW_FLAG;
+  new?: typeof NEW_FLAG | IssueStatus;
 }
 
 /** 보드 주소: 필터(G06) + `?new=1`이면 새 이슈 창(H01). 보드에는 정렬이 없다 */
@@ -32,7 +35,11 @@ function isNewFlag(value: unknown): boolean {
 }
 
 function newFlagOf(search: Record<string, unknown>): NewFlag {
-  return isNewFlag(search['new']) ? { new: NEW_FLAG } : {};
+  const value = search['new'];
+  if (typeof value === 'string' && isIssueStatus(value)) {
+    return { new: value };
+  }
+  return isNewFlag(value) ? { new: NEW_FLAG } : {};
 }
 
 export function parseIssueBoardSearch(
@@ -48,9 +55,17 @@ export function parseIssueListSearch(
   return { ...parseIssueSearch(search), ...newFlagOf(search) };
 }
 
-/** 새 이슈 창을 여는 검색 값(지금 필터는 둔다) */
-export function withNewIssue<T extends object>(search: T): T & NewFlag {
-  return { ...search, new: NEW_FLAG };
+/** 새 이슈 창을 여는 검색 값(지금 필터는 둔다). status를 주면 그 상태가 골라진다 */
+export function withNewIssue<T extends object>(
+  search: T,
+  status?: IssueStatus,
+): T & NewFlag {
+  return { ...search, new: status ?? NEW_FLAG };
+}
+
+/** 새 이슈 창에 처음부터 고를 상태. `new=1`이면 없음(기본값) */
+export function newIssueStatus(flag: NewFlag['new']): IssueStatus | undefined {
+  return flag === NEW_FLAG ? undefined : flag;
 }
 
 export function parseIssueDetailSearch(

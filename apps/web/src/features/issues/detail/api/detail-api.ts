@@ -10,7 +10,7 @@ import {
 } from '@polaris/schema';
 import { issuesPath } from '@/features/issues/api/api';
 import { issuePath } from '@/features/issues/detail/timeline/api/timeline-api';
-import type { IssueTarget } from '@/features/issues/lib/links';
+import type { IssuesParams, IssueTarget } from '@/features/issues/lib/links';
 import { apiRequest, NoContent } from '@/shared/api-client';
 
 function json(method: string, body: unknown): RequestInit {
@@ -51,7 +51,7 @@ export const detailApi = {
       NoContent,
       DELETE,
     ),
-  createLabel: (target: IssueTarget, input: CreateLabelInput) =>
+  createLabel: (target: IssuesParams, input: CreateLabelInput) =>
     apiRequest(
       `${issuesPath(target.ws, target.projectKey)}/labels`,
       Label,
