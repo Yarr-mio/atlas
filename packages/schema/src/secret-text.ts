@@ -41,6 +41,17 @@ const isTextPassword = (value: string): boolean =>
 const ASSIGNED =
   /((?:KEY|SECRET|TOKEN|PASSWORD)[ \t]{0,3}=[ \t]{0,3}["'`]?)([^\s"'`&]+)/gi;
 
+/**
+ * `API_KEY: 값` · `"apiKey": "값"`. 이름이 `key`뿐이면 비밀이 아닌 해시가 많아 보지 않는다.
+ * 주소의 `://token:비밀번호@`는 URL_PASSWORD가 본다
+ */
+const COLON_ASSIGNED =
+  /(?<!:\/\/[\w-]{0,40})((?:(?<=[A-Za-z0-9][_-]?)KEY|SECRET|TOKEN|PASSWORD)["'`*]{0,3}[ \t]{0,3}:[ \t]{0,20}["'`]?)([^\s"'`&]+)/gi;
+/** 콜론 뒤에 흔한 주소와 이미지 digest */
+const ADDRESS_OR_DIGEST = /^[a-z][a-z0-9+.-]{0,20}:\/\/|(?:^|@)sha256:/i;
+const hasRandomWord = (value: string): boolean =>
+  wordsOf(value).some(looksRandom);
+
 const rangeOf = (index: number, value: string): SecretRange => ({
   index,
   length: value.length,
@@ -97,7 +108,12 @@ export function secretRanges(text: string): SecretRange[] {
     ...privateKeyRanges(text),
     ...tokenRanges(text),
     ...valueRanges(text, URL_PASSWORD, isTextPassword),
-    ...valueRanges(text, ASSIGNED, (value) => wordsOf(value).some(looksRandom)),
+    ...valueRanges(text, ASSIGNED, hasRandomWord),
+    ...valueRanges(
+      text,
+      COLON_ASSIGNED,
+      (value) => !ADDRESS_OR_DIGEST.test(value) && hasRandomWord(value),
+    ),
   ]);
 }
 

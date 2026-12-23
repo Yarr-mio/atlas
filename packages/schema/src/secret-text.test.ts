@@ -13,6 +13,7 @@ const RANDOM = 'wJalrXUtnFEMI7K7MDENGbPxRfi';
 /** 자리만 보여 주려고 적은 키 */
 const STRIPE_PLACE = ['sk', 'live', 'x'.repeat(12)].join('_');
 const PEM_LINE = ['MIIEpAIBAAKC', 'AQEA1234567890'].join('');
+const UUID = '3b241101-e2bb-4255-8caf-4136c566a962';
 const HASH = '9f86d081884c7d659a2feaa0c55ad0159f86d081';
 const keyHead = (kind: string) => `-----BEGIN ${kind}-----`;
 const keyBlock = (kind: string, body: string) =>
@@ -78,7 +79,7 @@ describe('글에서 비밀 부분만 지운다(AC-CM-07)', () => {
     `ghcr.io/polaris/atlas:1.2.0@sha256:${HASH}${HASH.slice(0, 24)}`,
     'https://www.notion.so/polaris/Deploy-9f86d081884c7d659a2feaa0c55ad015?pvs=4',
     'DATABASE_URL=postgresql://polaris:hunter42@localhost:5432/polaris',
-    '문서 3b241101-e2bb-4255-8caf-4136c566a962를 연다',
+    `문서 ${UUID}를 연다`,
     'postgresql://polaris:polaris@localhost:5432/polaris',
     '`postgres://u:pw1@localhost` (postgres://u:pw1@localhost)',
     'postgres://u:pw1@localhost?x=1 postgres://u:pw1@localhost로 연다',
@@ -102,5 +103,53 @@ describe('글에서 비밀 부분만 지운다(AC-CM-07)', () => {
     `\`${HEAD}\`로 시작하는 파일`,
   ])('평범한 글은 그대로 둔다: %s', (text) => {
     expect(maskSecrets(text)).toBe(text);
+  });
+
+  it.each([
+    [`API_KEY: ${RANDOM}`, `API_KEY: ${MARK}`],
+    [`apiKey: "${RANDOM}",`, `apiKey: "${MARK}",`],
+    [
+      `  - API_KEY:   ${RANDOM}\n  - PORT: 3000`,
+      `  - API_KEY:   ${MARK}\n  - PORT: 3000`,
+    ],
+    [`{"API_KEY":"${RANDOM}","a":1}`, `{"API_KEY":"${MARK}","a":1}`],
+    [`**API_KEY**: \`${RANDOM}\``, `**API_KEY**: \`${MARK}\``],
+    [`token: ${RANDOM} 이다`, `token: ${MARK} 이다`],
+    [`client-secret : ${RANDOM}`, `client-secret : ${MARK}`],
+    [`DB_PASSWORD: '${RANDOM}'`, `DB_PASSWORD: '${MARK}'`],
+    [`API_TOKEN: ${GITHUB}`, `API_TOKEN: ${MARK}`],
+    [`CACHE_KEY: ${HASH}`, `CACHE_KEY: ${MARK}`],
+  ])('콜론으로 적은 비밀: %j', (text, masked) => {
+    expect(maskSecrets(text)).toBe(masked);
+    expect(hasSecret(masked)).toBe(false);
+  });
+
+  it.each([
+    `key: ${HASH}`,
+    `"key": "${HASH}"`,
+    `- key: ${HASH}`,
+    `-key: ${HASH}`,
+    `commit: ${HASH}`,
+    `IMAGE_KEY: atlas@sha256:${HASH}${HASH.slice(0, 24)}`,
+    `IMAGE_KEY: sha256:${HASH}${HASH.slice(0, 24)}`,
+    `API_KEY: ${UUID}`,
+    'API_KEY: https://www.notion.so/polaris/Key-9f86d081884c7d659a2feaa0c55ad015',
+    `postgres://token:${RANDOM}@localhost:5432/atlas`,
+    'API_KEY: ${API_KEY}',
+    'API_TOKEN: ${{ secrets.PRODUCTION_API_TOKEN_2026 }}',
+    'DB_PASSWORD: <비밀번호>',
+    'DB_SECRET: arn:aws:secretsmanager:ap-northeast-2:123456789012:secret:prod/db',
+    'TOKEN: 관리자에게 받는다',
+    'API_KEY: 콘솔 > 설정 > 키 관리에서 복사한다',
+    'API_KEY: string',
+    'apiKey: readKey()',
+  ])('콜론 뒤가 비밀이 아니면 그대로 둔다: %s', (text) => {
+    expect(maskSecrets(text)).toBe(text);
+  });
+
+  it('주소의 사용자 이름이 token이어도 비밀번호만 지운다', () => {
+    expect(maskSecrets(`https://token:${RANDOM}@git.example.com/a`)).toBe(
+      `https://token:${MARK}@git.example.com/a`,
+    );
   });
 });

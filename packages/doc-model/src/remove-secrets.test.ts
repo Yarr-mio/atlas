@@ -58,6 +58,26 @@ describe('비밀이 든 글은 그 칸만 거부한다(AC-CM-07)', () => {
     expect(stateOf(doc)).toBe(before);
   });
 
+  it('이름과 콜론을 적은 평범한 설명은 거부하지 않는다', () => {
+    const doc = newDoc();
+    const token = idOf(addEnvVar(doc, { name: 'API_TOKEN' }));
+    const api = idOf(addArchitectureNode(doc, { name: 'api' }, AT));
+    for (const description of [
+      'TOKEN: 관리자에게 받는다',
+      'API_KEY: 콘솔 > 설정에서 복사, 90일마다 바꾼다',
+      'key: 배포 커밋 9f86d081884c7d659a2feaa0c55ad0159f86d081',
+      'API_KEY: ${API_KEY}',
+      'secret: https://docs.example.com/secrets',
+    ]) {
+      expect(updateEnvVar(doc, token, { description }).ok).toBe(true);
+      expect(updateArchitectureNode(doc, api, { description }).ok).toBe(true);
+    }
+    const random = ['wJalrXUtnFEMI', '7K7MDENGbPxRfi'].join('');
+    expect(
+      updateEnvVar(doc, token, { description: `API_KEY: ${random}` }),
+    ).toEqual(refused('description'));
+  });
+
   it('구성도 노드 · 화살표 칸', () => {
     const doc = newDoc();
     const api = idOf(addArchitectureNode(doc, { name: 'api' }, AT));
