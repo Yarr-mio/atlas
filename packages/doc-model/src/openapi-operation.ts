@@ -27,9 +27,8 @@ import {
   readRequest,
   readResponse,
 } from './openapi-body.ts';
+import { ReadKeys } from './openapi-keys.ts';
 import { Extension } from './openapi-types.ts';
-
-const IGNORED_KEYS = ['callbacks', 'servers'] as const;
 
 /** 매개변수 하나. 쿠키 · 담을 수 없는 이름이면 null */
 function readParam(
@@ -46,11 +45,14 @@ function readParam(
     return null;
   }
   const media = mediaOf(own(param, 'content'), context, at)?.media;
-  const { dataType, ref } = schemas.types.read(
-    own(param, 'schema') ?? own(media, 'schema'),
+  const schema = own(param, 'schema') ?? own(media, 'schema');
+  const { dataType, ref } = schemas.types.read(schema, at);
+  const description = schemas.text(
+    own(value, 'description') ?? own(param, 'description'),
     at,
   );
-  const description = schemas.text(own(param, 'description'), at);
+  context.unread(param, ReadKeys.param, at);
+  schemas.types.skipDescription(schema, at);
   context.countItem(name, dataType, description);
   return {
     type: ApiItemType.enum.param,
@@ -69,8 +71,10 @@ function readParam(
 /** 파일의 `security`가 말하는 인증. 파일에 인증이 아예 없으면 말하지 않은 것으로 본다 */
 function readAuth(
   operation: JsonObject,
-  { root }: OpenApiContext,
+  context: OpenApiContext,
+  place: string,
 ): ApiAuth | undefined {
+  const { root } = context;
   const security = own(operation, 'security') ?? own(root, 'security');
   if (security === undefined) {
     const schemes = own(own(root, 'components'), 'securitySchemes');
@@ -79,6 +83,12 @@ function readAuth(
   const names = listOf(security).map((each) =>
     Object.keys(isObject(each) ? each : {}),
   );
+  const scopes = listOf(security).flatMap((each) =>
+    Object.values(isObject(each) ? each : {}).flatMap(listOf),
+  );
+  if (names.length > 1 || names.flat().length > 1 || scopes.length > 0) {
+    context.note(OpenApiNoteKind.Auth, place);
+  }
   if (names.length === 0 || names.some((each) => each.length === 0)) {
     return ApiAuth.enum.none;
   }
@@ -125,27 +135,35 @@ function readErrors(
 function readRepo(
   operation: JsonObject,
   context: OpenApiContext,
+  place: string,
 ): string | null | undefined {
   const alias = textOf(own(operation, Extension.Repo))?.trim();
+  if (alias !== undefined && alias.length > REPOSITORY_ALIAS_MAX) {
+    context.note(OpenApiNoteKind.Unsupported, `${place} · ${Extension.Repo}`);
+  }
   return alias === undefined || alias.length > REPOSITORY_ALIAS_MAX
     ? context.absent(null)
     : alias;
 }
 
-/** 경로에 적은 매개변수에 메서드의 것을 덮는다(OpenAPI 규칙) */
+/** 한 목록의 매개변수. 같은 것이 또 나오면 뒤의 것을 쓰고 알린다 */
 function readParams(
-  lists: readonly unknown[],
+  list: unknown,
   input: OpenApiInput,
   place: string,
-): SpecNode[] {
+): Map<string, SpecNode> {
   const params = new Map<string, SpecNode>();
-  for (const each of lists.flatMap(listOf)) {
+  for (const each of listOf(list)) {
     const node = readParam(each, input, place);
     if (node !== null) {
+      if (params.has(node.key)) {
+        const name = String(node.cells['name']);
+        input.context.note(OpenApiNoteKind.Param, `${place} · ${name}`);
+      }
       params.set(node.key, node);
     }
   }
-  return [...params.values()];
+  return params;
 }
 
 function membersOf(
@@ -172,9 +190,7 @@ function readOperation(
   const responses = own(operation, 'responses');
   const summary = schemas.text(own(operation, 'summary'), place);
   const description = schemas.text(own(operation, 'description'), place);
-  if (IGNORED_KEYS.some((key) => own(operation, key) !== undefined)) {
-    context.note(OpenApiNoteKind.Unsupported, place);
-  }
+  context.unread(operation, ReadKeys.operation, place);
   context.countItem(path, summary, description, example);
   return {
     type: ApiItemType.enum.endpoint,
@@ -184,9 +200,9 @@ function readOperation(
       path,
       summary,
       description,
-      repoAlias: readRepo(operation, context),
+      repoAlias: readRepo(operation, context, place),
       status: readStatus(operation),
-      auth: readAuth(operation, context),
+      auth: readAuth(operation, context, place),
       requestContentType: contentType,
       requestSchema: body.schema,
       requestList: body.list,
@@ -194,7 +210,13 @@ function readOperation(
     },
     members: membersOf(operation, context, place),
     children: {
-      param: readParams([shared, own(operation, 'parameters')], input, place),
+      // 경로에 적은 매개변수에 메서드의 것을 덮는다(OpenAPI 규칙)
+      param: [
+        ...new Map([
+          ...readParams(shared, input, place),
+          ...readParams(own(operation, 'parameters'), input, place),
+        ]).values(),
+      ],
       ...(isObject(responses) || context.exact
         ? {
             response: Object.entries(responses ?? {}).flatMap(
@@ -207,14 +229,12 @@ function readOperation(
   };
 }
 
-/** 메서드가 아닌 경로 항목의 칸 */
-const PATH_KEYS: ReadonlySet<string> = new Set([
-  'parameters',
-  'summary',
-  'description',
-  'servers',
+/** OpenAPI에는 있지만 우리 문서가 받지 않는 메서드 */
+const OTHER_METHOD = 'trace';
+const PATH_ITEM_KEYS: ReadonlySet<string> = new Set([
+  ...ReadKeys.pathItem,
+  OTHER_METHOD,
 ]);
-const EXTENSION = 'x-';
 
 /** `paths`의 엔드포인트들. paths가 없으면 undefined */
 export function readEndpoints(input: OpenApiInput): SpecNode[] | undefined {
@@ -225,12 +245,13 @@ export function readEndpoints(input: OpenApiInput): SpecNode[] | undefined {
   }
   return Object.entries(paths).flatMap(([path, value]) => {
     const item = context.resolve(value);
+    context.unread(item, PATH_ITEM_KEYS, path);
     return Object.entries(isObject(item) ? item : {}).flatMap(
       ([key, operation]) => {
-        if (PATH_KEYS.has(key) || key.startsWith(EXTENSION)) {
+        const method = ApiMethod.safeParse(key).data;
+        if (method === undefined && key !== OTHER_METHOD) {
           return [];
         }
-        const method = ApiMethod.safeParse(key).data;
         const isPath = EndpointCells.shape.path.safeParse(path).data === path;
         if (method === undefined || !isPath || !isObject(operation)) {
           context.note(

@@ -31,6 +31,8 @@ export interface SharedSchema {
 export interface ObjectShape {
   readonly properties: ReadonlyMap<string, unknown>;
   readonly required: ReadonlySet<string>;
+  /** 합친 스키마들(자기 포함). 못 담은 칸을 찾을 때 본다 */
+  readonly sources: readonly JsonObject[];
 }
 
 /** `type`에서 null을 뺀 것들과 null을 받는지 */
@@ -157,6 +159,7 @@ export class OpenApiComponents {
     return {
       properties: new Map([...merged.properties, ...properties]),
       required: new Set([...merged.required, ...required]),
+      sources: [...merged.sources, schema],
     };
   }
 
@@ -166,6 +169,7 @@ export class OpenApiComponents {
   ): ObjectShape | null {
     const properties = new Map<string, unknown>();
     const required = new Set<string>();
+    const sources: JsonObject[] = [];
     for (const part of parts) {
       const shape = this.objectShape(part, depth + 1);
       if (shape === null) {
@@ -173,7 +177,8 @@ export class OpenApiComponents {
       }
       shape.properties.forEach((each, name) => properties.set(name, each));
       shape.required.forEach((name) => required.add(name));
+      sources.push(...shape.sources);
     }
-    return { properties, required };
+    return { properties, required, sources };
   }
 }

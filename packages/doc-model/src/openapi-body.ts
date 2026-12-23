@@ -15,12 +15,14 @@ import {
 } from './openapi-context.ts';
 import { exampleText } from './openapi-example.ts';
 import type { OpenApiSchemas, ReadBody } from './openapi-schema.ts';
+import { ReadKeys } from './openapi-keys.ts';
 import { Extension } from './openapi-types.ts';
 
 /** 내보낼 때 적는 응답 설명. 우리 문서에는 응답 설명 칸이 없다 */
 export const responseDescription = (status: number) => `응답 ${status}`;
 
 const JSON_MEDIA = 'json';
+const STATUS = /^\d{3}$/;
 
 export interface OpenApiInput {
   readonly context: OpenApiContext;
@@ -50,6 +52,7 @@ export function mediaOf(
     context.note(OpenApiNoteKind.MediaType, place);
   }
   const [contentType, media] = picked;
+  context.unread(media, ReadKeys.media, place);
   return { contentType, media: isObject(media) ? media : {} };
 }
 
@@ -58,10 +61,13 @@ function exampleOf(
   context: OpenApiContext,
   place: string,
 ): string | undefined {
-  const [named] = Object.values(
-    (own(media, 'examples') as object | undefined) ?? {},
-  ) as unknown[];
-  const value = own(media, 'example') ?? own(context.resolve(named), 'value');
+  const examples = own(media, 'examples');
+  const named: unknown[] = isObject(examples) ? Object.values(examples) : [];
+  const value =
+    own(media, 'example') ?? own(context.resolve(named[0]), 'value');
+  if (named.length > 1 || (named.length > 0 && value === undefined)) {
+    context.note(OpenApiNoteKind.Example, place);
+  }
   if (value === undefined) {
     return context.absent('');
   }
@@ -71,6 +77,27 @@ function exampleOf(
     return undefined;
   }
   return text;
+}
+
+/** 응답의 본문. 우리 응답에는 헤더 · 콘텐츠 타입 칸이 없다 */
+function responseMedia(
+  response: unknown,
+  context: OpenApiContext,
+  place: string,
+): JsonObject {
+  if (isObject(own(response, 'headers'))) {
+    context.note(OpenApiNoteKind.Header, place);
+  }
+  context.unread(response, ReadKeys.response, place);
+  const picked = mediaOf(own(response, 'content'), context, place);
+  if (picked === null) {
+    return {};
+  }
+  if (picked.contentType !== DEFAULT_CONTENT_TYPE) {
+    const at = `${place} · ${picked.contentType}`;
+    context.note(OpenApiNoteKind.MediaType, at);
+  }
+  return picked.media;
 }
 
 /** 응답 하나. 에러 코드에서 만든 응답 · 담을 수 없는 상태(default · 4XX)면 null */
@@ -85,19 +112,17 @@ export function readResponse(
     return null;
   }
   const at = `${place} · ${key}`;
-  const status = ResponseCells.shape.status.safeParse(Number(key));
+  const status = ResponseCells.shape.status.safeParse(
+    STATUS.test(key) ? Number(key) : undefined,
+  );
   if (!status.success) {
     context.note(OpenApiNoteKind.Response, at);
     return null;
   }
-  const description = own(response, 'description');
-  if (description !== responseDescription(status.data)) {
+  if (own(response, 'description') !== responseDescription(status.data)) {
     context.note(OpenApiNoteKind.ResponseText, at);
   }
-  if (isObject(own(response, 'headers'))) {
-    context.note(OpenApiNoteKind.Header, at);
-  }
-  const media = mediaOf(own(response, 'content'), context, at)?.media ?? {};
+  const media = responseMedia(response, context, at);
   const { schema, list, fields } = schemas.body(own(media, 'schema'), at);
   const example = exampleOf(media, context, at);
   context.countItem(example);
@@ -118,6 +143,7 @@ export function readRequest(
 ) {
   const at = `${place} · 요청`;
   const request = context.resolve(own(operation, 'requestBody'));
+  context.unread(request, ReadKeys.requestBody, at);
   const media = mediaOf(own(request, 'content'), context, at);
   if (media === null) {
     return {
@@ -127,12 +153,13 @@ export function readRequest(
     };
   }
   const contentType = media.contentType.trim();
+  const isFit = contentType !== '' && contentType.length <= FIXED_DOC_NAME_MAX;
+  if (!isFit) {
+    context.note(OpenApiNoteKind.MediaType, at);
+  }
   return {
     body: schemas.body(own(media.media, 'schema'), at),
-    contentType:
-      contentType === '' || contentType.length > FIXED_DOC_NAME_MAX
-        ? DEFAULT_CONTENT_TYPE
-        : contentType,
+    contentType: isFit ? contentType : DEFAULT_CONTENT_TYPE,
     example: exampleOf(media.media, context, at),
   };
 }

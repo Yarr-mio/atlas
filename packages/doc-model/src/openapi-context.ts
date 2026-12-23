@@ -38,7 +38,12 @@ export const OpenApiNoteKind = {
   Truncated: 'truncated',
   Example: 'example',
   Tag: 'tag',
+  /** 인증 방식 여럿 · 권한 범위 */
+  Auth: 'auth',
+  /** 읽을 수 없는 값(모양이 다르거나 칸에 맞지 않음) */
   Unsupported: 'unsupported',
+  /** 읽지 않는 칸. places는 칸 이름마다 하나: `operationId (GET /a 등 3곳)` */
+  Unread: 'unread',
 } as const;
 export type OpenApiNoteKind =
   (typeof OpenApiNoteKind)[keyof typeof OpenApiNoteKind];
@@ -46,7 +51,7 @@ export type OpenApiNoteKind =
 export interface OpenApiNote {
   readonly kind: OpenApiNoteKind;
   readonly count: number;
-  /** 어디인지 앞의 몇 개 */
+  /** 어디인지. 아주 많으면 앞의 것만 */
   readonly places: readonly string[];
 }
 
@@ -71,7 +76,7 @@ const MAX_STEPS = 300_000;
 const MAX_TEXT = 2_000_000;
 const MAX_ITEMS = 20_000;
 const MAX_REF_HOPS = 32;
-const NOTE_PLACES = 5;
+const NOTE_PLACES = 200;
 
 const REF = '$ref';
 const LOCAL_REF = '#/';
@@ -165,6 +170,8 @@ export class OpenApiContext {
   /** 우리가 내보낸 파일. 없는 칸은 "말하지 않음"이 아니라 "비어 있음"이다 */
   readonly exact: boolean;
   private readonly noted = new Map<OpenApiNoteKind, Set<string>>();
+  /** 읽지 않은 칸 이름 → 나온 자리 */
+  private readonly skipped = new Map<string, Set<string>>();
   private steps = 0;
   private text = 0;
   private items = 0;
@@ -186,7 +193,27 @@ export class OpenApiContext {
     this.noted.set(kind, places);
   }
 
+  /** 읽는 칸(known) 말고 다른 칸이 있으면 이름을 적어 둔다. 모르는 칸도 조용히 빠지지 않게 한다 */
+  unread(value: unknown, known: ReadonlySet<string>, place: string): void {
+    for (const key of isObject(value) ? Object.keys(value) : []) {
+      if (!known.has(key)) {
+        this.skip(key, place);
+      }
+    }
+  }
+
+  skip(key: string, place: string): void {
+    const places = this.skipped.get(key) ?? new Set();
+    places.add(place);
+    this.skipped.set(key, places);
+  }
+
   notes(): OpenApiNote[] {
+    for (const [key, places] of this.skipped) {
+      const [first = ''] = places;
+      const where = places.size > 1 ? `${first} 등 ${places.size}곳` : first;
+      this.note(OpenApiNoteKind.Unread, `${key} (${where})`);
+    }
     return [...this.noted].map(([kind, places]) => ({
       kind,
       count: places.size,

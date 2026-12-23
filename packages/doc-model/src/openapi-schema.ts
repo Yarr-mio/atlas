@@ -7,6 +7,7 @@ import {
 } from '@polaris/schema';
 import { enumTypeOf, type SpecNode } from './api-spec-nodes.ts';
 import {
+  type ObjectShape,
   OpenApiComponents,
   type SharedSchema,
   typesOf,
@@ -25,7 +26,7 @@ import { OpenApiTypeReader } from './openapi-type-reader.ts';
 import { Extension, JsonType } from './openapi-types.ts';
 
 /** 필드 표로 옮길 수 없는 객체의 부분 */
-const LOST_IN_OBJECT = ['anyOf', 'oneOf', 'patternProperties'] as const;
+const LOST_IN_OBJECT = ['anyOf', 'oneOf'] as const;
 
 /** 요청 · 응답 본문 */
 export interface ReadBody {
@@ -76,10 +77,18 @@ export class OpenApiSchemas {
 
   private enumFields(value: JsonObject, place: string): SpecNode[] {
     const descriptions = own(value, Extension.EnumDescriptions);
-    const values = listOf(own(value, 'enum')).filter((each) => each !== null);
+    const all = listOf(own(value, 'enum'));
+    const values = all.filter((each) => each !== null);
     const written = values.every((each) => Number.isInteger(each))
       ? JsonType.Integer
       : JsonType.String;
+    const isExact =
+      written === JsonType.Integer ||
+      values.every((each) => typeof each === 'string');
+    if (!isExact || values.length < all.length || typesOf(value).nullable) {
+      this.context.note(OpenApiNoteKind.Constraint, place);
+    }
+    this.types.noteLost({ ...value, enum: undefined }, place);
     const names = [
       ...new Set(values.map((each) => textOf(each) ?? JSON.stringify(each))),
     ].filter((name) => this.isFieldName(name, place));
@@ -105,18 +114,37 @@ export class OpenApiSchemas {
     return ok;
   }
 
+  /** 필드 표에 담지 못하는 객체의 부분: 임의 키 · 갈래 · 제한 · 없는 필드의 필수 표시 */
+  private noteLost(
+    { sources, required, properties }: ObjectShape,
+    place: string,
+  ): void {
+    for (const source of sources) {
+      this.types.noteLost(source, place);
+      if (typesOf(source).nullable) {
+        this.context.note(OpenApiNoteKind.Constraint, place);
+      }
+      if (
+        isObject(own(source, 'additionalProperties')) ||
+        LOST_IN_OBJECT.some((key) => own(source, key) !== undefined)
+      ) {
+        this.context.note(OpenApiNoteKind.Nested, place);
+      }
+    }
+    for (const name of required) {
+      if (!properties.has(name)) {
+        this.context.note(OpenApiNoteKind.Field, `${place}.${name}`);
+      }
+    }
+  }
+
   /** 객체 스키마의 필드들. 객체가 아니면 빈 목록 */
   private fields(schema: JsonObject, place: string): SpecNode[] {
     const shape = this.components.objectShape(schema);
     if (shape === null) {
       return [];
     }
-    const isLost =
-      isObject(own(schema, 'additionalProperties')) ||
-      LOST_IN_OBJECT.some((key) => own(schema, key) !== undefined);
-    if (isLost) {
-      this.context.note(OpenApiNoteKind.Nested, place);
-    }
+    this.noteLost(shape, place);
     return [...shape.properties]
       .filter(([name]) => this.isFieldName(name, place))
       .map(([name, value]) => {
@@ -149,7 +177,9 @@ export class OpenApiSchemas {
   body(value: unknown, place: string, list = false): ReadBody {
     this.context.step();
     const shared = this.components.sharedNameAt(refOf(value));
+    this.types.skipDescription(value, place);
     if (shared !== undefined) {
+      this.types.noteLost(value, place);
       return { schema: shared, list };
     }
     const schema = this.context.resolve(value);

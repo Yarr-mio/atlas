@@ -12,6 +12,7 @@ import {
 } from './openapi-context.ts';
 import { readEndpoints } from './openapi-operation.ts';
 import { OpenApiSchemas } from './openapi-schema.ts';
+import { ReadKeys } from './openapi-keys.ts';
 import { Extension } from './openapi-types.ts';
 
 const SUPPORTED_VERSION = /^3\.1(?:\.|$)/;
@@ -46,6 +47,7 @@ function readErrorCodes(
     }
     const message = schemas.text(own(value, 'message'), code);
     const handling = schemas.text(own(value, 'handling'), code);
+    context.unread(value, ReadKeys.errorCode, code);
     context.countItem(code, message, handling);
     return [
       {
@@ -55,6 +57,20 @@ function readErrorCodes(
       },
     ];
   });
+}
+
+/** 엔드포인트 · 스키마 밖의 읽지 않은 칸(서버 · 웹훅 · 인증 방식) */
+function noteUnreadTop(context: OpenApiContext): void {
+  const { root } = context;
+  const components = own(root, 'components');
+  context.unread(root, ReadKeys.root, '파일');
+  context.unread(own(root, 'info'), ReadKeys.info, 'info');
+  context.unread(components, ReadKeys.components, 'components');
+  context.unread(
+    own(components, 'securitySchemes'),
+    ReadKeys.securitySchemes,
+    'securitySchemes',
+  );
 }
 
 function readDraft(root: unknown): OpenApiRead {
@@ -73,9 +89,7 @@ function readDraft(root: unknown): OpenApiRead {
     schema: schemas.nodes(),
     error_code: readErrorCodes(context, schemas),
   };
-  if (own(root, 'webhooks') !== undefined) {
-    context.note(OpenApiNoteKind.Unsupported, 'webhooks');
-  }
+  noteUnreadTop(context);
   const { endpoint, schema, error_code } = nodes;
   return {
     ok: true,

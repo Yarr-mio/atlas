@@ -17,7 +17,7 @@ export function ImportNotes({ notes }: { notes: readonly OpenApiNote[] }) {
             {NOTE_LABEL[kind]} {count}개
             <span className="block text-caption break-all">
               {places.join(PLACE_SEPARATOR)}
-              {count > places.length && ' …'}
+              {count > places.length && ` 그 밖에 ${count - places.length}곳`}
             </span>
           </li>
         ))}

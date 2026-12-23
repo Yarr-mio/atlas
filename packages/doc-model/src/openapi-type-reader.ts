@@ -11,6 +11,7 @@ import {
   refOf,
   textOf,
 } from './openapi-context.ts';
+import { CONSTRAINT_KEYS, SCHEMA_KEYS } from './openapi-keys.ts';
 import {
   Extension,
   JsonType,
@@ -19,24 +20,8 @@ import {
 } from './openapi-types.ts';
 
 const UNION = ' | ';
+const DESCRIPTION = 'description';
 const VARIANT_KEYS = ['anyOf', 'oneOf', 'allOf'] as const;
-/** 표에 담을 칸이 없는 제한 */
-const CONSTRAINTS = [
-  'pattern',
-  'minLength',
-  'maxLength',
-  'minimum',
-  'maximum',
-  'exclusiveMinimum',
-  'exclusiveMaximum',
-  'multipleOf',
-  'minItems',
-  'maxItems',
-  'uniqueItems',
-  'default',
-  'const',
-  'enum',
-] as const;
 
 /** 타입 칸 하나. ref는 공용 스키마 이름, dataType이 REF_LIST_TYPE이면 그 배열 */
 export interface ReadType {
@@ -77,8 +62,27 @@ export class OpenApiTypeReader {
     this.components = components;
   }
 
+  /** 담을 칸이 없는 제한과 모르는 칸을 알린다 */
+  noteLost(schema: unknown, place: string): void {
+    const isLimited =
+      CONSTRAINT_KEYS.some((key) => own(schema, key) !== undefined) ||
+      own(schema, 'additionalProperties') === false;
+    if (isLimited) {
+      this.context.note(OpenApiNoteKind.Constraint, place);
+    }
+    this.context.unread(schema, SCHEMA_KEYS, place);
+  }
+
+  /** 담을 자리가 없는 곳(배열의 원소 · 본문)의 설명 */
+  skipDescription(value: unknown, place: string): void {
+    if (own(value, DESCRIPTION) !== undefined) {
+      this.context.skip(DESCRIPTION, place);
+    }
+  }
+
   read(value: unknown, place: string): ReadType {
     this.context.step();
+    this.noteLost(value, place);
     const ref = refOf(value);
     if (ref !== undefined) {
       return this.refType(ref, place);
@@ -94,10 +98,12 @@ export class OpenApiTypeReader {
     if (variants !== undefined) {
       return this.variantType(variants, canBeNull, place);
     }
-    if (CONSTRAINTS.some((key) => own(schema, key) !== undefined)) {
-      this.context.note(OpenApiNoteKind.Constraint, place);
-    }
     return { ...this.plainType(schema, types, place), nullable: canBeNull };
+  }
+
+  private readInner(value: unknown, place: string): ReadType {
+    this.skipDescription(value, place);
+    return this.read(value, place);
   }
 
   private refType(ref: string, place: string): ReadType {
@@ -128,7 +134,7 @@ export class OpenApiTypeReader {
   ): ReadType {
     const rest = variants.filter((each) => !isNullSchema(each));
     const canBeNull = nullable || rest.length < variants.length;
-    const read = rest.map((each) => this.read(each, place));
+    const read = rest.map((each) => this.readInner(each, place));
     const [only] = read;
     if (only !== undefined && read.length === 1) {
       return { ...only, nullable: canBeNull || only.nullable };
@@ -171,7 +177,7 @@ export class OpenApiTypeReader {
   }
 
   private listType(items: unknown, place: string): ReadType {
-    const inner = this.read(items, place);
+    const inner = this.readInner(items, place);
     if (inner.ref === null) {
       return plain(this.short(`${inner.dataType}${LIST_SUFFIX}`, place));
     }
