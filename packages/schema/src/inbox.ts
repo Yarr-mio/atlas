@@ -1,6 +1,9 @@
 import { z } from 'zod';
-import { ChangeNoticeEvent, ChangeNoticeResponse } from './change-notice.ts';
-import { AnchorKind } from './link.ts';
+import {
+  ChangeNoticeEvent,
+  ChangeNoticeItem,
+  ChangeNoticeResponse,
+} from './change-notice.ts';
 import { pageOf, PageQuery } from './pagination.ts';
 import { StoredDocumentType } from './dev-doc.ts';
 import { PlanningKind } from './project.ts';
@@ -73,6 +76,8 @@ export const InboxTarget = z.discriminatedUnion('type', [
     type: z.literal(InboxTargetType.Version),
     ...InboxDocument,
     label: VersionLabel,
+    /** 승인 취소 이유(CD-33). 승인 취소 항목에만 있다 */
+    revokeReason: z.string().optional(),
   }),
   z.object({
     type: z.literal(InboxTargetType.Comment),
@@ -126,14 +131,7 @@ export const InboxTarget = z.discriminatedUnion('type', [
     /** 그 버전이 지금 승인돼 있는지(CD-30) */
     approved: z.boolean(),
     /** 받은 사람과 이어진 바뀐 FR · 화면 */
-    items: z.array(
-      z.object({
-        itemKey: z.uuid(),
-        code: z.string().nullable(),
-        label: z.string(),
-        kind: AnchorKind,
-      }),
-    ),
+    items: z.array(ChangeNoticeItem),
     response: ChangeNoticeResponse,
   }),
 ]);

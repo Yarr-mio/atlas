@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   devDocTarget,
+  isLinkable,
   linkItems,
   type TraceLinkInput,
   unlinkItems,
@@ -19,7 +20,10 @@ import {
   devDocNotFound,
   DevDocScope,
 } from '@/modules/dev-doc/dev-doc-scope.ts';
-import { saveRejected } from '@/modules/dev-link/dev-link-errors.ts';
+import {
+  planningItemNotFound,
+  saveRejected,
+} from '@/modules/dev-link/dev-link-errors.ts';
 import {
   findLivePlanningItem,
   findPlanningItem,
@@ -30,6 +34,14 @@ import {
   TARGET_SELECT,
   toTargets,
 } from '@/modules/link-target/link-target.service.ts';
+
+/** 아직 저장되지 않은 삭제는 투영에 없으니, 쓰는 순간 열린 문서에서 다시 본다. 지운 항목은 404 */
+function linkLiveItem(doc: Y.Doc, input: TraceLinkInput): void {
+  if (!isLinkable(doc, input.source)) {
+    throw planningItemNotFound();
+  }
+  linkItems(doc, input);
+}
 
 /** 두 사람이 동시에 달아 겹친 연결은 한 번만(TR-1) */
 function uniqueItems(items: readonly LinkTarget[]): LinkTarget[] {
@@ -85,7 +97,7 @@ export class PlanningLinkService {
     const context = await this.scope.resolve(userId, params, 'document.edit');
     await this.assertDevDoc(context, params.devDocId);
     const item = await findLivePlanningItem(context, ref);
-    await this.write(context, params.devDocId, item, linkItems);
+    await this.write(context, params.devDocId, item, linkLiveItem);
   }
 
   /** 지운 기획 항목에 남은 연결도 풀 수 있다 */

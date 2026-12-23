@@ -19,6 +19,7 @@ import { SearchModule } from '@/modules/search/search.module.ts';
 import { TrashModule } from '@/modules/trash/trash.module.ts';
 import { LinkReviewModule } from '@/modules/link-review/link-review.module.ts';
 import { LinkTargetModule } from '@/modules/link-target/link-target.module.ts';
+import { ChangeNoticeModule } from '@/modules/change-notice/change-notice.module.ts';
 import { VersionModule } from '@/modules/version/version.module.ts';
 import { IssueModule } from '@/modules/issue/issue.module.ts';
 import { QaCaseModule } from '@/modules/qa-case/qa-case.module.ts';
@@ -48,6 +49,7 @@ import { CommentModule } from '@/modules/comment/comment.module.ts';
     LinkReviewModule,
     SearchModule,
     VersionModule,
+    ChangeNoticeModule,
     QaCaseModule,
     IssueModule,
     DevDocModule,

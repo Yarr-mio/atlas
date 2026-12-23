@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AnchorKind } from './link.ts';
 
 /** 기획 변경 알림을 보내는 일(CD-20): 버전 태그 달기 · 다른 버전으로 복원 */
 export const ChangeNoticeEvent = z.enum(['tag', 'restore']);
@@ -37,10 +38,21 @@ export const ChangeNoticeResponse = z.object({
 });
 export type ChangeNoticeResponse = z.infer<typeof ChangeNoticeResponse>;
 
+/** 알림에 담긴 바뀐 FR · 화면. 이름 · 코드는 지금 것이고, 지운 항목은 마지막 이름이 남는다 */
+export const ChangeNoticeItem = z.object({
+  itemKey: z.uuid(),
+  code: z.string().nullable(),
+  label: z.string(),
+  kind: AnchorKind,
+});
+export type ChangeNoticeItem = z.infer<typeof ChangeNoticeItem>;
+
 /** 버전 하나의 알림을 받은 사람과 그 응답 */
 export const VersionNotice = ChangeNoticeResponse.extend({
   person: NoticePerson,
   event: ChangeNoticeEvent,
+  /** 그 사람과 이어진 바뀐 FR · 화면 */
+  items: z.array(ChangeNoticeItem),
 });
 export type VersionNotice = z.infer<typeof VersionNotice>;
 
