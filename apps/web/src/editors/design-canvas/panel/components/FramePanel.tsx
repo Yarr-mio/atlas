@@ -4,10 +4,11 @@ import { FrameFields } from '@/editors/design-canvas/panel/components/FrameField
 import {
   PanelSummary,
   RelatedSection,
-  PendingSection,
 } from '@/editors/design-canvas/panel/components/PanelSections';
 import { screenTitle } from '@/editors/design-canvas/lib/node-title';
 import { LinkedSpecSection } from '@/editors/design-canvas/panel/linked-spec';
+import { useScreenPanel } from '@/editors/design-canvas/panel/hooks/screen-panel-context';
+import { DevSection } from '@/editors/links/panel';
 import { RightPanel } from '@/shared/right-panel';
 
 export interface FramePanelProps {
@@ -20,12 +21,15 @@ export interface FramePanelProps {
  * 관련 요구사항 · 정책 → 접힌 연결 명세
  */
 export function FramePanel({ frame, onClose }: FramePanelProps) {
+  const { doc, undoOrigin } = useScreenPanel();
   return (
     <RightPanel title={screenTitle(frame)} onClose={onClose}>
       <PanelSummary>프레임 · {frame.screenPath || '경로 없음'}</PanelSummary>
-      <PendingSection
-        title="개발"
-        note="개발 담당 · 개발 문서 · API · 테이블 연결은 아직 준비 중입니다."
+      <DevSection
+        key={`dev-${frame.id}`}
+        doc={doc}
+        undoOrigin={undoOrigin}
+        itemKey={frame.id}
       />
       <FrameFields frame={frame} />
       <FrameDescriptionSection key={frame.id} frame={frame} />

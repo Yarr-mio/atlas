@@ -1,7 +1,8 @@
 import { selectPolicyRowName } from '@polaris/doc-model';
 import { useCallback } from 'react';
 import type * as Y from 'yjs';
-import { ItemLinks, LinkSourceSummary } from '@/editors/links';
+import { LinkSourceSummary } from '@/editors/links';
+import { ItemLinks } from '@/editors/links/panel';
 import { useDocSelector } from '@/shared/collab';
 import { RightPanel } from '@/shared/right-panel';
 import type { UndoOrigin } from '@/shared/undo';

@@ -1,0 +1,95 @@
+import { selectLinks } from '@polaris/doc-model';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { page } from 'vitest/browser';
+import {
+  FR_1,
+  type HubIds,
+  seedStores,
+  store,
+} from '@/editors/links/testing/planning-hub';
+import {
+  requirementPanel,
+  stubPlanningHub,
+} from '@/editors/links/testing/planning-hub-api';
+import {
+  type DevHubDocs,
+  devLink,
+  resetDevHub,
+} from '@/editors/links/testing/planning-hub-dev';
+import { useViewport } from '@/shared/testing/viewport';
+import { OWNER_SHELL, renderAt } from '@/routes/testing/render-route';
+
+/** 서버 없이 문서 연결을 흉내 낸다: 저장된 다섯 문서와 주고받는다 */
+vi.mock('@hocuspocus/provider', async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import('@hocuspocus/provider')>();
+  const { hubProvider } = await import('@/editors/links/testing/planning-hub');
+  return {
+    ...original,
+    HocuspocusProvider: hubProvider(original.WebSocketStatus.Connected),
+  };
+});
+
+const VIEWPORT = { width: 1440, height: 900 };
+const BASE = '/w/polaris/p/ATLAS';
+const DOC_TITLE = '공고 저장 API 명세';
+
+let ids: HubIds;
+let docs: DevHubDocs;
+
+beforeEach(() => {
+  ids = seedStores();
+  docs = resetDevHub();
+  stubPlanningHub(OWNER_SHELL);
+});
+
+describe('개발 문서 속성 패널의 기획 줄 (D01 · CD-3)', () => {
+  useViewport(VIEWPORT);
+
+  it('`연결 추가`로 FR을 이으면 기획 문서에 들어가고, 풀 수 있고, 누르면 그 FR로 간다', async () => {
+    const { screen, router } = await renderAt(
+      `${BASE}/docs/${docs.inProgress}`,
+    );
+    const links = screen.getByRole('region', { name: '연결' });
+    await links.getByRole('button', { name: '연결 추가' }).click();
+    await links.getByRole('button', { name: /공고 저장/ }).click();
+    const planning = links.getByRole('list', { name: '연결된 기획 항목' });
+    const requirement = planning.getByRole('link', {
+      name: 'PRD FR-01 · 공고 저장',
+    });
+    await expect.element(requirement).toBeVisible();
+    expect(selectLinks(store('prd'))).toMatchObject([
+      devLink(FR_1, docs.inProgress),
+    ]);
+
+    await planning.getByRole('button', { name: /연결 해제/ }).click();
+    await expect.element(planning).not.toBeInTheDocument();
+    await expect.poll(() => selectLinks(store('prd'))).toEqual([]);
+
+    await links.getByRole('button', { name: '연결 추가' }).click();
+    await links.getByRole('button', { name: /공고 저장/ }).click();
+    await requirement.click();
+    await expect
+      .element(requirementPanel(screen).getByText('FR-01 · 공고 저장'))
+      .toBeVisible();
+    expect(router.state.location.pathname).toBe(`${BASE}/planning/prd`);
+    await expect
+      .element(requirementPanel(screen).getByRole('link', { name: DOC_TITLE }))
+      .toBeVisible();
+  });
+
+  it('화면도 후보에서 골라 이을 수 있다', async () => {
+    const { screen } = await renderAt(`${BASE}/docs/${docs.inProgress}`);
+    const links = screen.getByRole('region', { name: '연결' });
+    await links.getByRole('button', { name: '연결 추가' }).click();
+    await links.getByRole('combobox', { name: '유형' }).click();
+    await page.getByRole('option', { name: '화면' }).click();
+    await links.getByRole('button', { name: /공고 상세/ }).click();
+    await expect
+      .element(links.getByRole('link', { name: /AL-02 · 공고 상세/ }))
+      .toBeVisible();
+    expect(selectLinks(store('screens'))).toMatchObject([
+      devLink(ids.detail, docs.inProgress),
+    ]);
+  });
+});

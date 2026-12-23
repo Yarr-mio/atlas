@@ -1,0 +1,242 @@
+import {
+  linkItems,
+  selectLinks,
+  selectScreenNodes,
+  type TraceLinkInput,
+  unlinkItems,
+} from '@polaris/doc-model';
+import {
+  type DevDocStatus,
+  type LinkTarget,
+  type LinkTargetRef,
+  PlanningKind,
+} from '@polaris/schema';
+import type * as Y from 'yjs';
+import { isDevDocLink } from '@/editors/links/dev/lib/dev-doc-rows';
+import type {
+  DevLinkAssignee,
+  DevLinkDoc,
+} from '@/editors/links/dev/lib/dev-link-schema';
+import { DOC, FR_1, store } from '@/editors/links/testing/planning-hub';
+import { HttpStatus } from '@/shared/api-client';
+import {
+  fakeBranch,
+  fakeDoc,
+  type FakeDevDocs,
+  replyDevDocs,
+} from '@/shared/testing/fake-dev-docs';
+import {
+  type ApiCall,
+  type ApiReply,
+  HttpMethod,
+} from '@/shared/testing/stub-api';
+
+const DEV_LINKS = /\/dev-links\?documentId=(.+)$/;
+const ASSIGNEE = /\/dev-links\/[^/]+\/items\/([^/]+)\/assignee$/;
+const PLANNING_LINKS = /\/dev-docs\/([^/]+)\/planning-links$/;
+const MEMBERS = /^\/workspaces\/[^/]+\/members$/;
+
+export const MEMBERS_FAKE = [
+  { userId: '00000000-0000-4000-8000-0000000000e1', name: '민석' },
+  { userId: '00000000-0000-4000-8000-0000000000e2', name: '지은' },
+] as const;
+
+/** 개발 연결을 답할 서버 상태. resetDevHub가 처음 값으로 */
+export const devHub = {
+  assignees: new Map<string, DevLinkAssignee>(),
+  docs: { common: [], repositories: [], branches: [] } as FakeDevDocs,
+  /** 휴지통으로 간 개발 문서: id → 마지막 제목 */
+  deleted: new Map<string, string>(),
+  /** 담당 저장 응답 상태 */
+  assignStatus: HttpStatus.NoContent as number,
+};
+
+export interface DevHubDocs {
+  todo: string;
+  inProgress: string;
+  done: string;
+  noStatus: string;
+}
+
+const TITLES: Record<keyof DevHubDocs, [string, DevDocStatus | null]> = {
+  todo: ['저장 버튼 중복 입력 방지', 'todo'],
+  inProgress: ['공고 저장 API 명세', 'in_progress'],
+  done: ['저장 테이블 설계', 'done'],
+  noStatus: ['저장 회의 메모', null],
+};
+
+/** 브랜치 폴더 하나에 상태가 서로 다른 문서 넷 */
+export function resetDevHub(): DevHubDocs {
+  const make = (key: keyof DevHubDocs) => {
+    const [title, status] = TITLES[key];
+    return { ...fakeDoc('plan', `2026-12-22-${key}`, { status }), title };
+  };
+  const docs = {
+    todo: make('todo'),
+    inProgress: make('inProgress'),
+    done: make('done'),
+    noStatus: make('noStatus'),
+  };
+  devHub.assignees = new Map();
+  devHub.deleted = new Map();
+  devHub.assignStatus = HttpStatus.NoContent;
+  devHub.docs = {
+    common: [],
+    repositories: [],
+    branches: [fakeBranch('feat/save', { docs: Object.values(docs) })],
+  };
+  return {
+    todo: docs.todo.id,
+    inProgress: docs.inProgress.id,
+    done: docs.done.id,
+    noStatus: docs.noStatus.id,
+  };
+}
+
+/** 그 개발 문서를 휴지통으로 옮긴다: 트리에서 빠지고 투영본은 deleted로 답한다 */
+export function trashDevDoc(devDocId: string): void {
+  for (const branch of devHub.docs.branches) {
+    const doc = branch.docs.find(({ id }) => id === devDocId);
+    if (doc) {
+      devHub.deleted.set(devDocId, doc.title);
+      branch.docs = branch.docs.filter((item) => item !== doc);
+    }
+  }
+}
+
+export const devLink = (source: string, devDocId: string): TraceLinkInput => ({
+  source,
+  targetDocument: devDocId,
+  targetItem: devDocId,
+});
+
+function devLinkDoc(devDocId: string): DevLinkDoc[] {
+  const live = devHub.docs.branches
+    .flatMap(({ docs }) => docs)
+    .find(({ id }) => id === devDocId);
+  if (live) {
+    const { title, fileName, status } = live;
+    return [{ devDocId, title, fileName, status, deleted: false }];
+  }
+  const title = devHub.deleted.get(devDocId);
+  return title === undefined
+    ? []
+    : [{ devDocId, title, fileName: title, status: null, deleted: true }];
+}
+
+const devLinksIn = (doc: Y.Doc) => selectLinks(doc).filter(isDevDocLink);
+
+function replyList(documentId: string): ApiReply {
+  const kind = PlanningKind.options.find((item) => DOC[item] === documentId);
+  const links = kind ? devLinksIn(store(kind)) : [];
+  const keys = new Set([
+    ...links.map(({ source }) => source),
+    ...devHub.assignees.keys(),
+  ]);
+  return {
+    body: {
+      items: [...keys].map((itemKey) => ({
+        itemKey,
+        assignee: devHub.assignees.get(itemKey) ?? null,
+        devDocs: links
+          .filter(({ source }) => source === itemKey)
+          .flatMap(({ targetItem }) => devLinkDoc(targetItem)),
+      })),
+    },
+  };
+}
+
+function replyAssign(itemKey: string, body: unknown): ApiReply {
+  if (devHub.assignStatus !== HttpStatus.NoContent) {
+    return { status: devHub.assignStatus, body: { code: 'internal' } };
+  }
+  const { userId } = body as { userId: string | null };
+  const member = MEMBERS_FAKE.find((item) => item.userId === userId);
+  if (member) {
+    devHub.assignees.set(itemKey, { id: member.userId, name: member.name });
+  } else {
+    devHub.assignees.delete(itemKey);
+  }
+  return { status: HttpStatus.NoContent };
+}
+
+/** 이 개발 문서를 가리키는 FR-01 · 화면 */
+function planningLinksOf(devDocId: string): LinkTarget[] {
+  const pointing = (kind: PlanningKind) =>
+    devLinksIn(store(kind))
+      .filter(({ targetItem }) => targetItem === devDocId)
+      .map(({ source }) => source);
+  return [
+    ...pointing('prd')
+      .filter((source) => source === FR_1)
+      .map((itemKey) => ({
+        documentId: DOC.prd,
+        itemKey,
+        documentKind: 'prd' as const,
+        kind: 'requirement' as const,
+        code: 'FR-01',
+        label: '공고 저장',
+        deleted: false,
+      })),
+    ...pointing('screens').flatMap((itemKey) =>
+      selectScreenNodes(store('screens'))
+        .filter(({ id }) => id === itemKey)
+        .map(({ name, screenId }) => ({
+          documentId: DOC.screens,
+          itemKey,
+          documentKind: 'screens' as const,
+          kind: 'screen' as const,
+          code: screenId || null,
+          label: name,
+          deleted: false,
+        })),
+    ),
+  ];
+}
+
+/** 서버처럼 기획 문서 Y.Doc에 넣고 뺀다 */
+function replyPlanningLinks(devDocId: string, call: ApiCall): ApiReply {
+  if (call.method === HttpMethod.Get) {
+    return { body: { items: planningLinksOf(devDocId) } };
+  }
+  const { documentId, itemKey } = call.body as LinkTargetRef;
+  const kind = PlanningKind.options.find((item) => DOC[item] === documentId);
+  if (kind) {
+    const write = call.method === HttpMethod.Post ? linkItems : unlinkItems;
+    write(store(kind), devLink(itemKey, devDocId));
+  }
+  return { status: HttpStatus.NoContent };
+}
+
+function replyMembers(): ApiReply {
+  return {
+    body: {
+      items: MEMBERS_FAKE.map(({ userId, name }, index) => ({
+        userId,
+        name,
+        email: `member${index}@example.com`,
+        avatarUrl: null,
+        role: index === 0 ? 'owner' : 'member',
+      })),
+    },
+  };
+}
+
+/** 개발 담당 · 개발 문서 · 팀원 · 기획 역연결 호출에 답한다(W12-01 계약). 다른 호출은 undefined */
+export function replyDevHub(call: ApiCall): ApiReply | undefined {
+  const documentId = DEV_LINKS.exec(call.path)?.[1];
+  if (documentId !== undefined) {
+    return replyList(documentId);
+  }
+  const itemKey = ASSIGNEE.exec(call.path)?.[1];
+  if (itemKey !== undefined) {
+    return replyAssign(itemKey, call.body);
+  }
+  const devDocId = PLANNING_LINKS.exec(call.path)?.[1];
+  if (devDocId !== undefined) {
+    return replyPlanningLinks(devDocId, call);
+  }
+  return MEMBERS.test(call.path)
+    ? replyMembers()
+    : replyDevDocs(devHub.docs, call);
+}

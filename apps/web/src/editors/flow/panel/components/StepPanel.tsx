@@ -13,11 +13,11 @@ import { useFlowSelectionContext } from '@/editors/flow/hooks/flow-selection-con
 import { useStepScreens } from '@/editors/flow/panel/hooks/use-step-screens';
 import { StepDesignSection } from '@/editors/flow/panel/components/StepDesignSection';
 import {
-  ItemLinks,
   LinkSourceSummary,
   type ScreenSlotState,
   useFollow,
 } from '@/editors/links';
+import { ItemLinks } from '@/editors/links/panel';
 import { RightPanel } from '@/shared/right-panel';
 import { Button, Input, Select, type SelectOption } from '@/ui';
 
