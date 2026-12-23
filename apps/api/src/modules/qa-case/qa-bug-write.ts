@@ -1,0 +1,201 @@
+import { HttpStatus } from '@nestjs/common';
+import {
+  type CreateQaBugInput,
+  ErrorCode,
+  QaBugIntent,
+  QaBugKind,
+} from '@polaris/schema';
+import { AppError, notFoundError } from '@/common/errors/app-error.ts';
+import type { TenantClient } from '@/infra/prisma/index.ts';
+import {
+  resolveBugLinks,
+  type ResolvedBugLink,
+} from '@/modules/qa-case/qa-bug-links.ts';
+
+const CASE_INVALID = '같은 프로젝트의 QA 건만 연결할 수 있습니다.';
+const ASSET_INVALID = '업로드가 확인된 같은 프로젝트 파일만 붙일 수 있습니다.';
+
+export type WriteTx = Pick<
+  TenantClient,
+  | 'project'
+  | 'qaBugReport'
+  | 'qaBugReportLink'
+  | 'qaBugReportAttachment'
+  | 'qaCase'
+  | 'qaTcWorkbook'
+  | 'anchor'
+  | 'devDoc'
+  | 'devBranch'
+  | 'asset'
+  | 'qaBugActivity'
+  | 'qaBugFix'
+  | 'qaCaseAssignee'
+  | 'inboxItem'
+  | 'workspaceMember'
+>;
+
+export function blank(value: string | null | undefined): string | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  const trimmed = value.trim();
+  return trimmed === '' ? null : trimmed;
+}
+
+export function writeStatus(
+  intent: CreateQaBugInput['intent'],
+): 'awaiting_fix' | 'drafting' {
+  return intent === QaBugIntent.enum.submit ? 'awaiting_fix' : 'drafting';
+}
+
+export function kindFields(input: CreateQaBugInput) {
+  const empty = {
+    deviceInfo: null as string | null,
+    repro: null as CreateQaBugInput extends { repro?: infer R } ? R : never,
+    reproSteps: null as string | null,
+    expectedResult: null as string | null,
+    actualResult: null as string | null,
+    currentUi: null as string | null,
+    expectedAfter: null as string | null,
+    wantedChange: null as string | null,
+    requestReason: null as string | null,
+    keepImpact: null as string | null,
+    symptom: null as string | null,
+    impactScope: null as string | null,
+    followUp: null as string | null,
+    urgentAction: null as string | null,
+    rootAction: null as string | null,
+  };
+  if (input.kind === QaBugKind.enum.bug) {
+    return {
+      ...empty,
+      deviceInfo: blank(input.deviceInfo),
+      repro: input.repro ?? null,
+      reproSteps: blank(input.reproSteps),
+      expectedResult: blank(input.expectedResult),
+      actualResult: blank(input.actualResult),
+    };
+  }
+  if (input.kind === QaBugKind.enum.improvement) {
+    return {
+      ...empty,
+      currentUi: blank(input.currentUi),
+      expectedAfter: blank(input.expectedAfter),
+      wantedChange: blank(input.wantedChange),
+      requestReason: blank(input.requestReason),
+      keepImpact: blank(input.keepImpact),
+    };
+  }
+  return {
+    ...empty,
+    symptom: blank(input.symptom),
+    impactScope: blank(input.impactScope),
+    followUp: blank(input.followUp),
+    urgentAction: blank(input.urgentAction),
+    rootAction: blank(input.rootAction),
+  };
+}
+
+export async function caseSeq(
+  tx: WriteTx,
+  projectId: string,
+  qaCaseId: string | null | undefined,
+): Promise<number | null> {
+  if (qaCaseId === undefined || qaCaseId === null) {
+    return null;
+  }
+  const row = await tx.qaCase.findFirst({
+    where: { id: qaCaseId, projectId },
+    select: { seq: true },
+  });
+  if (!row) {
+    throw new AppError(
+      ErrorCode.QaBugLinkInvalid,
+      HttpStatus.BAD_REQUEST,
+      CASE_INVALID,
+    );
+  }
+  return row.seq;
+}
+
+export async function assertAssets(
+  tx: WriteTx,
+  projectId: string,
+  attachments: readonly { assetId: string }[],
+): Promise<void> {
+  if (attachments.length === 0) {
+    return;
+  }
+  const ids = attachments.map((item) => item.assetId);
+  const rows = await tx.asset.findMany({
+    where: {
+      id: { in: ids },
+      projectId,
+      verifiedAt: { not: null },
+    },
+    select: { id: true },
+  });
+  if (rows.length !== new Set(ids).size) {
+    throw new AppError(
+      ErrorCode.QaBugLinkInvalid,
+      HttpStatus.BAD_REQUEST,
+      ASSET_INVALID,
+    );
+  }
+}
+
+export async function replaceLinks(
+  tx: WriteTx,
+  workspaceId: string,
+  bugReportId: string,
+  links: readonly ResolvedBugLink[],
+): Promise<void> {
+  await tx.qaBugReportLink.deleteMany({ where: { bugReportId } });
+  if (links.length === 0) {
+    return;
+  }
+  await tx.qaBugReportLink.createMany({
+    data: links.map((link, pos) => ({
+      workspaceId,
+      bugReportId,
+      pos,
+      ...link,
+    })),
+  });
+}
+
+export async function replaceAttachments(
+  tx: WriteTx,
+  workspaceId: string,
+  bugReportId: string,
+  attachments: readonly { assetId: string; fileName: string }[],
+): Promise<void> {
+  await tx.qaBugReportAttachment.deleteMany({ where: { bugReportId } });
+  if (attachments.length === 0) {
+    return;
+  }
+  await tx.qaBugReportAttachment.createMany({
+    data: attachments.map((item, pos) => ({
+      workspaceId,
+      bugReportId,
+      assetId: item.assetId,
+      fileName: item.fileName,
+      pos,
+    })),
+  });
+}
+
+export async function prepareWrite(
+  tx: WriteTx,
+  projectId: string,
+  input: CreateQaBugInput,
+) {
+  const seq = await caseSeq(tx, projectId, input.qaCaseId);
+  const links = await resolveBugLinks(tx, projectId, input.links ?? []);
+  await assertAssets(tx, projectId, input.attachments ?? []);
+  return { seq, links };
+}
+
+export function missingProject(): AppError {
+  return notFoundError('프로젝트를 찾을 수 없습니다.');
+}
