@@ -136,4 +136,39 @@ describe('새 문서 창의 기획 연결 제안(D03 · D-17)', () => {
     await expect.poll(pathname).toMatch(DOC_PAGE);
     expect(linked()).toEqual([refOf(SEND), refOf(ROOM)]);
   });
+
+  it('새 브랜치 폴더에서 직접 켜고 끈 것은 이름을 고쳐도 남고, 앞 이름의 근거는 뺀다', async () => {
+    const { screen, dialog, section, title, create, linked, location } =
+      await openDialog({
+        suggest: ({ path }) => ({
+          body: { items: path.includes('ATLAS-21') ? [SEND, ROOM] : [ROOM] },
+        }),
+      });
+    await title.fill('채팅 설계');
+    await dialog.getByRole('combobox', { name: /위치/ }).click();
+    await screen.getByRole('option', { name: /새 브랜치 폴더/ }).click();
+    const branch = dialog.getByRole('textbox', { name: /브랜치 이름/ });
+    const send = section.getByRole('checkbox', { name: /FR-04/ });
+    const room = section.getByRole('checkbox', { name: /채팅방/ });
+    await branch.fill('feat/ATLAS-21-cha');
+    await expect.element(send).toBeChecked();
+    await send.click();
+    await room.click();
+
+    await branch.fill('feat/ATLAS-21-chatting');
+    await expect.element(section.getByText(/브랜치 이슈/)).toBeVisible();
+    await expect.element(send).not.toBeChecked();
+    await expect.element(room).toBeChecked();
+
+    await branch.fill('feat/chatting');
+    await expect
+      .element(section.getByText(/브랜치 이슈/))
+      .not.toBeInTheDocument();
+    await expect.element(send).not.toBeChecked();
+    await expect.element(room).toBeChecked();
+
+    await create.click();
+    await expect.poll(location).toMatch(DOC_PAGE);
+    expect(linked()).toEqual([refOf(ROOM)]);
+  });
 });

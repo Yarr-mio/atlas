@@ -10,8 +10,13 @@ function isTypeContent(item: Y.Item): item is TypeItem {
   return item.content instanceof Y.ContentType;
 }
 
-/** 지금 살아 있는 값 가운데 다른 클라이언트가 쓴 것이 있는지(자식 타입까지) */
-function touchedByOthers(type: Y.AbstractType<unknown>, me: number): boolean {
+type ItemTest = (item: Y.Item) => boolean;
+
+/** 지금 살아 있는 값 가운데 팀원이 쓴 것이 있는지(자식 타입까지) */
+function hasTeammateValue(
+  type: Y.AbstractType<unknown>,
+  isTeammates: ItemTest,
+): boolean {
   const items: Y.Item[] = [...type._map.values()];
   for (let item = type._start; item !== null; item = item.right) {
     items.push(item);
@@ -19,32 +24,28 @@ function touchedByOthers(type: Y.AbstractType<unknown>, me: number): boolean {
   return items.some(
     (item) =>
       !item.deleted &&
-      (item.id.client !== me ||
-        (isTypeContent(item) && touchedByOthers(item.content.type, me))),
+      (isTeammates(item) ||
+        (isTypeContent(item) &&
+          hasTeammateValue(item.content.type, isTeammates))),
   );
 }
 
-/** 최상위 공유 타입 바로 아래 항목(항목 · 링크 하나)의 Item. 그 밖이면 null */
-function enclosingEntry(item: Y.Item): TypeItem | null {
+/** 글 · 숫자처럼 통째로 바뀌는 칸. 공유 타입인 칸은 안쪽 내용이 되살릴 때 자취를 따라가야 해서 뺀다 */
+function isPlainCell(item: Y.Item): boolean {
+  return item.parentSub !== null && !isTypeContent(item);
+}
+
+/** 자기와 그것을 담은 공유 타입들의 Item. 안쪽부터, 마지막이 최상위 공유 타입 바로 아래 항목 */
+function enclosingTypes(item: Y.Item): TypeItem[] {
+  const types: TypeItem[] = [];
   let current: Y.Item | null = item;
   while (current !== null) {
-    const parent = current.parent as Y.AbstractType<unknown>;
-    if (parent._item === null) {
-      return isTypeContent(current) ? current : null;
+    if (isTypeContent(current)) {
+      types.push(current);
     }
-    current = parent._item;
+    current = (current.parent as Y.AbstractType<unknown>)._item;
   }
-  return null;
-}
-
-/** 내가 만든 항목을 그 뒤 팀원이 고쳤으면, 내 추가를 되돌려도 항목째 지우지 않는다 */
-function keepsTeammateEdits(item: Y.Item, me: number): boolean {
-  const entry = enclosingEntry(item);
-  return (
-    entry !== null &&
-    entry.id.client === me &&
-    touchedByOthers(entry.content.type, me)
-  );
+  return types;
 }
 
 /** 항목 id → 그 항목이 없어지면 함께 숨거나 값이 비는 살아 있는 항목의 id */
@@ -58,7 +59,7 @@ const NO_DEPENDENTS: DependentsOf = () => new Map();
 /** 팀원이 만들었거나 고친 항목이 이 항목에 딸려 있는지(응답 → 필드처럼 여러 단계 포함) */
 function holdsTeammateItems(
   entry: Y.Item,
-  me: number,
+  isTeammates: ItemTest,
   dependents: Dependents,
   seen = new Set<string>(),
 ): boolean {
@@ -73,17 +74,26 @@ function holdsTeammateItems(
     return (
       item !== undefined &&
       isTypeContent(item) &&
-      (item.id.client !== me ||
-        touchedByOthers(item.content.type, me) ||
-        holdsTeammateItems(item, me, dependents, seen))
+      (isTeammates(item) ||
+        hasTeammateValue(item.content.type, isTeammates) ||
+        holdsTeammateItems(item, isTeammates, dependents, seen))
     );
   });
 }
 
-/** 어느 단계를 되돌리는지 아는 UndoManager. Yjs의 deleteFilter는 항목만 받는다 */
+type Steps = Y.UndoManager['undoStack'];
+
+/**
+ * 어느 단계를 되돌리는지, 되살린 내용이 누구 것인지 아는 UndoManager. Yjs의 deleteFilter는 Item만 받고,
+ * Yjs는 되살린 내용을 내가 쓴 새 Item으로 만든다
+ */
 class StepUndoManager extends Y.UndoManager {
   /** 되돌리기 직전의 스택. 꺼낸 단계는 스택에 남지 않아 따로 둔다 */
-  private steps: Y.UndoManager['undoStack'] = [];
+  private steps: Steps = [];
+  /** 되살린 Item의 clock → 그 전 Item */
+  private readonly restoredFrom = new Map<number, Y.ID>();
+  /** 되살린 것 가운데 팀원의 내용(clock 범위) */
+  private readonly restoredTeammates: { clock: number; len: number }[] = [];
   private readonly dependentsOf: DependentsOf;
   /** 이번 되돌리기에서 읽은 딸린 항목과 판정. 가져오기처럼 큰 단계도 문서를 한 번만 훑는다 */
   private dependents: Dependents | null = null;
@@ -99,38 +109,90 @@ class StepUndoManager extends Y.UndoManager {
   }
 
   override undo() {
-    this.begin(this.undoStack);
-    return super.undo();
+    return this.pop(this.undoStack, () => super.undo());
   }
 
   override redo() {
-    this.begin(this.redoStack);
-    return super.redo();
+    return this.pop(this.redoStack, () => super.redo());
   }
 
-  private begin(stack: Y.UndoManager['undoStack']) {
+  private pop(stack: Steps, run: () => ReturnType<Y.UndoManager['undo']>) {
     this.steps = [...stack];
     this.dependents = null;
     this.held.clear();
+    const popped = run();
+    this.rememberRestored(this.steps.slice(stack.length));
+    return popped;
   }
 
-  /** 팀원의 항목이 딸려 있는지(deleteFilter 안에서만 부른다) */
-  isHeldByTeammate(entry: Y.Item): boolean {
-    const known = this.held.get(entry);
+  private rememberRestored(steps: Steps): void {
+    this.doc.transact((transaction) => {
+      for (const { deletions } of steps) {
+        Y.iterateDeletedStructs(transaction, deletions, (struct) => {
+          if (!(struct instanceof Y.Item) || struct.redone === null) {
+            return;
+          }
+          const { clock } = struct.redone;
+          this.restoredFrom.set(clock, struct.id);
+          if (!this.isMine(struct) || this.isRestoredTeammates(struct)) {
+            this.restoredTeammates.push({ clock, len: struct.length });
+            if (isPlainCell(struct)) {
+              // Yjs는 되살린 적 있는 값을 지나쳐 더 앞의 내 값으로 덮는다. 자취를 지워 팀원이 고친 칸으로 남긴다
+              struct.redone = null;
+            }
+          }
+        });
+      }
+    });
+  }
+
+  /** 지금 되돌리는 단계가 이 Item(되살렸으면 그 전 Item)을 만들었는지. deleteFilter 안에서만 부른다 */
+  isUndoingCreationOf(item: Y.Item): boolean {
+    const rest = this.undoing ? this.undoStack : this.redoStack;
+    const insertions = this.steps[rest.length]?.insertions;
+    let id: Y.ID | undefined = item.id;
+    while (insertions !== undefined && id?.client === this.doc.clientID) {
+      if (Y.isDeleted(insertions, id)) {
+        return true;
+      }
+      id = this.restoredFrom.get(id.clock);
+    }
+    return false;
+  }
+
+  /** 팀원이 쓴 내용이나 팀원의 항목이 이 항목(본문)에 딸려 있는지. deleteFilter 안에서만 부른다 */
+  holdsTeammateWork(type: TypeItem): boolean {
+    const known = this.held.get(type);
     if (known !== undefined) {
       return known;
     }
     this.dependents ??= this.dependentsOf(this.doc);
-    const held = holdsTeammateItems(entry, this.doc.clientID, this.dependents);
-    this.held.set(entry, held);
+    const isTeammates = (item: Y.Item) => this.isTeammates(item);
+    const held =
+      hasTeammateValue(type.content.type, isTeammates) ||
+      holdsTeammateItems(type, isTeammates, this.dependents);
+    this.held.set(type, held);
     return held;
   }
 
-  /** 지금 되돌리는 단계가 이 항목을 만들었는지(deleteFilter 안에서만 부른다) */
-  isUndoingCreationOf(entry: Y.Item): boolean {
-    const rest = this.undoing ? this.undoStack : this.redoStack;
-    const current = this.steps[rest.length];
-    return current !== undefined && Y.isDeleted(current.insertions, entry.id);
+  /**
+   * 팀원이 쓴 내용인지. 내 되돌리기가 되살린 팀원의 내용도 팀원 것이다.
+   * 다시 실행에서는 되살린 것을 치지 않는다: 내가 지웠던 것을 다시 지우는 일이다
+   */
+  private isTeammates(item: Y.Item): boolean {
+    return (
+      !this.isMine(item) || (this.undoing && this.isRestoredTeammates(item))
+    );
+  }
+
+  private isMine({ id }: Y.Item): boolean {
+    return id.client === this.doc.clientID;
+  }
+
+  private isRestoredTeammates({ id, length }: Y.Item): boolean {
+    return this.restoredTeammates.some(
+      ({ clock, len }) => clock < id.clock + length && id.clock < clock + len,
+    );
   }
 }
 
@@ -144,24 +206,13 @@ export function createDocUndoManager(
   origin: UndoOrigin,
   dependentsOf = NO_DEPENDENTS,
 ): Y.UndoManager {
-  const me = doc.clientID;
-  /**
-   * 항목을 만든 단계를 되돌릴 때만, 그 항목의 칸을 모두 막는다. 그 뒤에 고친 칸이나 삭제는 되돌아간다.
-   * 칸마다 정하면 안 된다: 고친 칸을 한 번 되돌리면 옛 값이 새 Item이 되어 만든 단계에 없다
-   */
-  const keepsTeammateItems = (item: Y.Item): boolean => {
-    const entry = enclosingEntry(item);
-    return (
-      entry !== null &&
-      entry.id.client === me &&
-      manager.isUndoingCreationOf(entry) &&
-      manager.isHeldByTeammate(entry)
-    );
-  };
   const manager: StepUndoManager = new StepUndoManager(doc, dependentsOf, {
     trackedOrigins: new Set([origin]),
     deleteFilter: (item) =>
-      !keepsTeammateEdits(item, me) && !keepsTeammateItems(item),
+      !enclosingTypes(item).some(
+        (type) =>
+          manager.isUndoingCreationOf(type) && manager.holdsTeammateWork(type),
+      ),
   });
   return manager;
 }
