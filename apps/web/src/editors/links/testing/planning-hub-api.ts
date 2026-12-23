@@ -1,4 +1,8 @@
 import {
+  replyPlanningDocuments,
+  resetPlanningOwners,
+} from '@/editors/links/testing/planning-hub-owners';
+import {
   checkDocument,
   projectDocument,
   selectLinks,
@@ -21,7 +25,6 @@ import { HttpMethod } from '@/shared/testing/stub-api';
 
 const INCOMING = 'incoming';
 const LINK_TARGETS = /\/link-targets(?:\/(lookup|incoming))?(?:\?(.*))?$/;
-const PLANNING_DOCUMENTS = /\/projects\/ATLAS\/planning-documents$/;
 const LINK_REVIEWS = /\/link-reviews(\/acknowledge)?(?:\?documentId=(.*))?$/;
 
 /** 서버가 줄 "바뀜" 배지(W08-04). stubPlanningHub가 비우고 테스트가 채운다 */
@@ -129,6 +132,7 @@ function replyLinkTargets(path: string, body: unknown) {
 export function stubPlanningHub(shell: FakeShell | null) {
   const projects = readProjects(fakeProjects());
   reviews = [];
+  resetPlanningOwners();
   return stubShellApi(shell, (call) => {
     const dev = replyDevHub(call);
     if (dev) {
@@ -137,12 +141,9 @@ export function stubPlanningHub(shell: FakeShell | null) {
     if (LINK_REVIEWS.test(call.path)) {
       return replyLinkReviews(call.path, call.body);
     }
-    if (PLANNING_DOCUMENTS.test(call.path)) {
-      return {
-        body: {
-          items: PlanningKind.options.map((kind) => ({ id: DOC[kind], kind })),
-        },
-      };
+    const planning = replyPlanningDocuments(call);
+    if (planning) {
+      return planning;
     }
     return LINK_TARGETS.test(call.path) &&
       (call.method === HttpMethod.Get || call.method === HttpMethod.Post)
