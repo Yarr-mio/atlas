@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { searchApi } from '@/features/search/api/api';
-import { useDebouncedValue } from '@/features/search/hooks/use-debounced-value';
+import { useDebouncedValue } from '@/shared/use-debounced-value';
 import { wsKeys } from '@/shared/query/keys';
 
 /** 글자마다 부르지 않게 입력이 멈춘 뒤 검색한다 */

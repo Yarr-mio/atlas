@@ -4,19 +4,19 @@ import {
   type TraceLinkInput,
   unlinkItems,
 } from '@polaris/doc-model';
-import type { LinkTarget } from '@polaris/schema';
+import type { LinkTargetRef } from '@polaris/schema';
 import { useMemo } from 'react';
 import type * as Y from 'yjs';
 import { asUndoStep, type UndoOrigin } from '@/shared/undo';
 
 export interface LinkWrites {
-  link: (target: LinkTarget) => void;
+  link: (target: LinkTargetRef) => void;
   unlink: (link: LinkView) => void;
   /** 끊긴 연결의 대상을 새 대상으로 바꾼다(TR-5). ⌘Z 한 번에 옛 연결로 돌아간다 */
-  replace: (link: LinkView, target: LinkTarget) => void;
+  replace: (link: LinkView, target: LinkTargetRef) => void;
 }
 
-const toTarget = (source: string, target: LinkTarget): TraceLinkInput => ({
+const toTarget = (source: string, target: LinkTargetRef): TraceLinkInput => ({
   source,
   targetDocument: target.documentId,
   targetItem: target.itemKey,

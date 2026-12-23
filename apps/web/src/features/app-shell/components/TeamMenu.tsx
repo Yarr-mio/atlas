@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { ChevronsUpDown, Plus, Settings } from 'lucide-react';
-import { ROLE_LABEL } from '@/features/app-shell/lib/role-label';
+import { ROLE_LABEL } from '@/shared/role-label';
 import type { ShellWorkspace } from '@/features/app-shell/api/shell-data';
 import { useShellData } from '@/features/app-shell/api/shell-data';
 import { projectListLink } from '@/features/app-shell/lib/project-links';

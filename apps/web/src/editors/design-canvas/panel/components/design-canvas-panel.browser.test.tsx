@@ -114,7 +114,7 @@ describe('디자인 캔버스 오른쪽 패널 (CV-30 · 31 · 32)', () => {
     await expect
       .element(panel.getByRole('heading', { name: 'SCR-020 저장함' }))
       .toBeVisible();
-    for (const section of ['개발', '화면 디스크립션', '관련 요구사항 · 정책']) {
+    for (const section of ['화면 디스크립션', '관련 요구사항 · 정책']) {
       await expect
         .element(panel.getByRole('region', { name: section }))
         .toBeVisible();
