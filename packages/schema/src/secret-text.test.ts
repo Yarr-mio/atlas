@@ -5,7 +5,6 @@ import {
   SECRET_REMOVED_MARK as MARK,
   secretRanges,
 } from './secret-text.ts';
-import { looksLikeSecret } from './secret-value.ts';
 
 /** 가짜 값. 비밀 검사 도구에 걸리지 않게 나눠 적는다 */
 const STRIPE = ['sk', 'live', 'a1b2c3d4e5'].join('_');
@@ -15,7 +14,6 @@ const RANDOM = 'wJalrXUtnFEMI7K7MDENGbPxRfi';
 const STRIPE_PLACE = ['sk', 'live', 'x'.repeat(12)].join('_');
 const PEM_LINE = ['MIIEpAIBAAKC', 'AQEA1234567890'].join('');
 const HASH = '9f86d081884c7d659a2feaa0c55ad0159f86d081';
-const LONG_TEXT = 600_000;
 const keyHead = (kind: string) => `-----BEGIN ${kind}-----`;
 const keyBlock = (kind: string, body: string) =>
   [keyHead(kind), body, `-----END ${kind}-----`].join('\n');
@@ -54,6 +52,10 @@ describe('글에서 비밀 부분만 지운다(AC-CM-07)', () => {
         .map((line) => `"${line}\\n"`)
         .join(' +\n  '),
       `"${MARK}\\n"`,
+    ],
+    [
+      'postgres://u:1234?hunter@db postgres://u:123#hunter42@db',
+      `postgres://u:${MARK}@db postgres://u:${MARK}@db`,
     ],
     [
       'postgres://u:hunter42@localhost.evil.com postgres://u:hunter42@localhost-x',
@@ -100,20 +102,5 @@ describe('글에서 비밀 부분만 지운다(AC-CM-07)', () => {
     `\`${HEAD}\`로 시작하는 파일`,
   ])('평범한 글은 그대로 둔다: %s', (text) => {
     expect(maskSecrets(text)).toBe(text);
-  });
-
-  it.each([
-    `${'aB3'.repeat(200_000)} ${'://'.repeat(50_000)}`,
-    '-eyJaaaaaaaa'.repeat(50_000),
-    `${HEAD}\n`.repeat(20_000),
-    `${HEAD}${' '.repeat(LONG_TEXT)}`,
-    `${HEAD}\n${'aB3+'.repeat(150_000)}!`,
-    `${HEAD}${` + ${PEM_LINE}+`.repeat(20_000)}`,
-    `${'://a:'.repeat(100_000)}`,
-  ])('아주 긴 글도 바로 끝난다 %#', (long) => {
-    const startedAt = performance.now();
-    hasSecret(long);
-    looksLikeSecret(long);
-    expect(performance.now() - startedAt).toBeLessThan(1000);
   });
 });

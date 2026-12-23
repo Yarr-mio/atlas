@@ -6,6 +6,7 @@ import {
   looksLikeSecret,
   maskSecrets,
   SECRET_REMOVED_MARK,
+  type SecretRange,
   secretRanges,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
@@ -93,19 +94,52 @@ function cleanExample(item: ItemMap): void {
   }
 }
 
+/** 긴 글을 한 번에 나눠 고치는 수. 더 많으면 글을 쪼개는 시간이 제곱으로 늘어 저장이 멈춘다 */
+const EDITS_MAX = 1_000;
+
+/** 이웃한 비밀들을 한 번에 바꿀 묶음으로. 비밀이 EDITS_MAX개까지면 하나씩이다 */
+function grouped(ranges: readonly SecretRange[]): SecretRange[][] {
+  const size = Math.ceil(ranges.length / EDITS_MAX);
+  return Array.from({ length: Math.ceil(ranges.length / size) }, (_, order) =>
+    ranges.slice(order * size, (order + 1) * size),
+  );
+}
+
+const endOf = ({ index, length }: SecretRange): number => index + length;
+
+/** 묶음의 첫 비밀부터 마지막 비밀까지를 비밀만 바꿔 이은 글 */
+const maskedGroup = (text: string, group: readonly SecretRange[]): string =>
+  group
+    .map((range, order) => {
+      const next = group[order + 1]?.index ?? endOf(range);
+      return SECRET_REMOVED_MARK + text.slice(endOf(range), next);
+    })
+    .join('');
+
+/** 비밀 부분만 바꾼다. 묶은 비밀 사이의 글은 그대로 다시 넣는다 */
 function cleanMarkdown(text: Y.Text): void {
   const raw = text.toJSON();
-  const ranges = secretRanges(textWithoutNul(raw));
+  const plain = textWithoutNul(raw);
+  const ranges = secretRanges(plain);
   if (ranges.length === 0) {
     return;
   }
   const at = indexesWithoutNul(raw);
-  for (const { index, length } of ranges.reverse()) {
-    const start = at[index] ?? 0;
-    const last = at[index + length - 1] ?? start;
-    text.delete(start, last - start + 1);
-    text.insert(start, SECRET_REMOVED_MARK);
-  }
+  let from = 0;
+  const delta = grouped(ranges).flatMap((group) => {
+    const first = group[0]?.index ?? 0;
+    const end = Math.max(...group.map(endOf));
+    const start = at[first] ?? 0;
+    const stop = (at[end - 1] ?? start) + 1;
+    const kept = start - from;
+    from = stop;
+    return [
+      ...(kept > 0 ? [{ retain: kept }] : []),
+      { insert: maskedGroup(plain, group) },
+      { delete: stop - start },
+    ];
+  });
+  text.applyDelta(delta);
 }
 
 /**

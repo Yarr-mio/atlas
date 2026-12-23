@@ -12,6 +12,7 @@ import {
   updateEnvironment,
   updateEnvVar,
 } from './environment-commands.ts';
+import { CPU_LIMIT_MS, cpuMs, WAIT_MS } from './cpu-time-test-fixture.ts';
 import { deleteFixedItem } from './fixed-doc-commands.ts';
 import { idOf, merge, newDoc, peerOf } from './fixed-doc-test-fixture.ts';
 import { checkDocument } from './json.ts';
@@ -173,4 +174,21 @@ describe('removeSecrets', () => {
     const saved = check.ok ? check.content.items : {};
     expect(saved[hidden]).toMatchObject({ type: 'env_var', description: MARK });
   });
+
+  it(
+    '비밀이 아주 많은 긴 글도 바로 끝나고, 사이의 글은 그대로 남는다',
+    () => {
+      const doc = newDoc();
+      const count = 40_000;
+      const text = (secret: string) =>
+        Array.from({ length: count }, (_, n) => `${n}://a:${secret}@b `).join(
+          '',
+        );
+      markdownTextOf(doc).insert(0, text([...FAKE_PASSWORD].join('\0')));
+      const spent = cpuMs(() => removeSecrets(doc));
+      expect(spent).toBeLessThan(CPU_LIMIT_MS);
+      expect(selectMarkdown(doc) === text(MARK)).toBe(true);
+    },
+    WAIT_MS,
+  );
 });
