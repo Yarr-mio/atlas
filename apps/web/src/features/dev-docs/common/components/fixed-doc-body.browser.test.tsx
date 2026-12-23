@@ -42,6 +42,7 @@ const OTHERS = FIXED_DEV_DOC_KINDS.filter((kind) => kind !== API_SPEC);
 const PLACEHOLDER = '이 편집기는 준비 중입니다';
 const SHOWN: Partial<Record<FixedDevDocKind, string>> = {
   environment: '환경 추가',
+  erd: '아직 테이블이 없습니다',
 };
 
 /** 글 편집기의 위키링크가 이동을 쓰므로 라우터 안에서 그린다 */

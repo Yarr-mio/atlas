@@ -87,6 +87,7 @@ export default defineConfig({
             'src/shared/testing/fake-event-source.ts',
             'src/shared/testing/offline-api-socket.ts',
             'src/shared/testing/clear-storage.ts',
+            'src/shared/testing/own-clipboard.ts',
           ],
           globalSetup: ['src/shared/collab/testing/collab-test-server.ts'],
           browser: {

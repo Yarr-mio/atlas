@@ -1,13 +1,12 @@
 import { DEFAULT_CONTENT_TYPE } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
+import { CPU_LIMIT_MS, cpuMs, WAIT_MS } from './cpu-time-test-fixture.ts';
 import { readOpenApi } from './openapi-read.ts';
 import { read } from './openapi-test-fixture.ts';
 /** 2MB 아래의 파일로 되풀이한 것. 막기 전에는 하나에 CPU 40초를 넘거나 메모리가 바닥났다 */
 const USES = 8000;
 const BIG = 20_000;
 const LONG = 500_000;
-/** 다른 테스트와 함께 돌아도 넘지 않게 여유를 둔 CPU 시간(5초) */
-const CPU_LIMIT_US = 5_000_000;
 
 describe('받지 않는 OpenAPI 파일', () => {
   const file = (rest: object) => ({ openapi: '3.1.0', ...rest });
@@ -212,11 +211,11 @@ describe('받지 않는 OpenAPI 파일', () => {
       '파일 전체의 인증이 아주 많음',
       { security: Array(BIG).fill({ a: [] }), paths: paths({ get: {} }) },
     ],
-  ])('%s: 오래 멈추지 않고 거부한다', (_name, root) => {
-    const start = process.cpuUsage();
-    expect(problemOf(file(root))).toEqual(['too_large', '']);
-    const { user, system } = process.cpuUsage(start);
-    expect(user + system).toBeLessThan(CPU_LIMIT_US);
+  ])('%s: 오래 멈추지 않고 거부한다', { timeout: WAIT_MS }, (_name, root) => {
+    const spent = cpuMs(() => {
+      expect(problemOf(file(root))).toEqual(['too_large', '']);
+    });
+    expect(spent).toBeLessThan(CPU_LIMIT_MS);
   });
 
   it.each([

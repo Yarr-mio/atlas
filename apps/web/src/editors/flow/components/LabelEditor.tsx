@@ -1,5 +1,5 @@
 import { type KeyboardEvent, useRef, useState } from 'react';
-import { useFocusWhenShown } from '@/editors/flow/hooks/use-focus-when-shown';
+import { useFocusWhenShown } from '@/editors/canvas';
 import { FlowKey } from '@/editors/flow/hooks/use-flow-keys';
 import { cx } from '@/ui';
 import { useFinishOnce } from '@/shared/use-finish-once';
