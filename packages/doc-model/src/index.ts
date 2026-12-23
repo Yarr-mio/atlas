@@ -292,3 +292,4 @@ export * from './screens-spec-exports.ts';
 export * from './qa-tc-exports.ts';
 export * from './dev-doc-exports.ts';
 export { keyBetween as rankBetween } from './item-order.ts';
+export * from './fixed-doc-exports.ts';

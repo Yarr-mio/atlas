@@ -3,6 +3,7 @@ import * as Y from 'yjs';
 import { markdownTextOf, selectMarkdown } from './markdown.ts';
 import {
   parseWikilinks,
+  renameWikilinkItems,
   renameWikilinks,
   wikilinkRenameEdits,
 } from './wikilinks.ts';
@@ -46,6 +47,19 @@ describe('이름 변경 치환', () => {
     expect(renameWikilinks(doc, '옛 이름', '새 이름')).toBe(2);
     expect(selectMarkdown(doc)).toBe(
       '[[새 이름]] [[새 이름#배경|왜]] [[옛 이름 2]] `[[옛 이름]]`',
+    );
+  });
+
+  it('항목 이름이 바뀌면 그 문서의 그 항목 링크만 바꾸고 표시 글은 남긴다', () => {
+    const doc = new Y.Doc();
+    markdownTextOf(doc).insert(
+      0,
+      '[[API 명세#POST /saves]] [[API 명세# POST /saves |저장]] [[API 명세#POST /saves2]] [[ERD#POST /saves]] `[[API 명세#POST /saves]]`',
+    );
+    const rename = { from: 'POST /saves', to: 'POST /saved-postings' };
+    expect(renameWikilinkItems(doc, 'API 명세', rename)).toBe(2);
+    expect(selectMarkdown(doc)).toBe(
+      '[[API 명세#POST /saved-postings]] [[API 명세# POST /saved-postings |저장]] [[API 명세#POST /saves2]] [[ERD#POST /saves]] `[[API 명세#POST /saves]]`',
     );
   });
 });

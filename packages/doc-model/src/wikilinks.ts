@@ -12,6 +12,8 @@ export interface Wikilink {
   /** 대상 파일명 원문 위치 */
   readonly targetFrom: number;
   readonly heading: string | null;
+  /** 제목 원문 위치. 제목이 없으면 null */
+  readonly headingFrom: number | null;
   readonly alias: string | null;
 }
 
@@ -62,16 +64,25 @@ function wikilinkAt(match: RegExpExecArray): Wikilink | null {
   if (target === '') {
     return null;
   }
+  const rawHeading =
+    headingAt === NO_INDEX ? '' : reference.slice(headingAt + 1);
+  const heading = emptyOrNull(rawHeading);
   return {
     from: match.index,
     to: match.index + match[0].length,
     target,
     targetFrom:
       match.index + LINK_OPEN + rawTarget.length - rawTarget.trimStart().length,
-    heading:
-      headingAt === NO_INDEX
+    heading,
+    headingFrom:
+      heading === null
         ? null
-        : emptyOrNull(reference.slice(headingAt + 1)),
+        : match.index +
+          LINK_OPEN +
+          headingAt +
+          1 +
+          rawHeading.length -
+          rawHeading.trimStart().length,
     alias: aliasAt === NO_INDEX ? null : emptyOrNull(inner.slice(aliasAt + 1)),
   };
 }
@@ -103,6 +114,39 @@ export function wikilinkRenameEdits(
     }));
 }
 
+/** 문서(target) 안 항목 이름이 from인 링크의 `#항목` 부분만 to로 바꾸는 편집 */
+export function wikilinkItemRenameEdits(
+  markdown: string,
+  target: string,
+  { from, to }: { from: string; to: string },
+): TextEdit[] {
+  return parseWikilinks(markdown).flatMap((link) =>
+    link.target === target && link.heading === from && link.headingFrom !== null
+      ? [
+          {
+            from: link.headingFrom,
+            to: link.headingFrom + from.length,
+            insert: to,
+          },
+        ]
+      : [],
+  );
+}
+
+function applyEdits(
+  text: Y.Text,
+  edits: readonly TextEdit[],
+  origin?: unknown,
+): number {
+  text.doc?.transact(() => {
+    for (const edit of [...edits].reverse()) {
+      text.delete(edit.from, edit.to - edit.from);
+      text.insert(edit.from, edit.insert);
+    }
+  }, origin);
+  return edits.length;
+}
+
 /** 문서 이름이 바뀌면 본문(Y.Text)의 링크를 고친다(D-5). 바꾼 링크 수 */
 export function renameWikilinks(
   doc: Y.Doc,
@@ -111,12 +155,17 @@ export function renameWikilinks(
   origin?: unknown,
 ): number {
   const text = markdownTextOf(doc);
-  const edits = wikilinkRenameEdits(text.toJSON(), from, to);
-  doc.transact(() => {
-    for (const edit of [...edits].reverse()) {
-      text.delete(edit.from, edit.to - edit.from);
-      text.insert(edit.from, edit.insert);
-    }
-  }, origin);
-  return edits.length;
+  return applyEdits(text, wikilinkRenameEdits(text.toJSON(), from, to), origin);
+}
+
+/** 고정 문서의 항목 이름이 바뀌면 본문의 `[[문서#옛 이름]]`을 고친다(CM-4 · AC-CM-04). 바꾼 링크 수 */
+export function renameWikilinkItems(
+  doc: Y.Doc,
+  target: string,
+  rename: { from: string; to: string },
+  origin?: unknown,
+): number {
+  const text = markdownTextOf(doc);
+  const edits = wikilinkItemRenameEdits(text.toJSON(), target, rename);
+  return applyEdits(text, edits, origin);
 }
