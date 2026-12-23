@@ -121,6 +121,45 @@ describe('개발 문서 속성 패널의 기획 줄 (D01 · CD-3)', () => {
     expect(links.getByRole('alert').query()).toBeNull();
   });
 
+  it('해제가 밀린 동안 목록을 다시 읽어도 푼 줄이 돌아오지 않는다', async () => {
+    linkItems(store('prd'), devLink(FR_1, docs.inProgress));
+    const { screen, router } = await renderAt(
+      `${BASE}/docs/${docs.inProgress}`,
+    );
+    const links = screen.getByRole('region', { name: '연결' });
+    const requirement = links.getByRole('link', { name: /FR-01/ });
+    const release = holdPlanningLinks();
+    await links.getByRole('button', { name: /FR-01.*연결 해제/ }).click();
+    await expect.element(requirement).not.toBeInTheDocument();
+    linkItems(store('screens'), devLink(ids.detail, docs.inProgress));
+    await router.options.context.queryClient.invalidateQueries();
+    await expect
+      .element(links.getByRole('link', { name: /AL-02/ }))
+      .toBeVisible();
+    expect(requirement.query()).toBeNull();
+    release();
+    await expect.poll(() => selectLinks(store('prd'))).toEqual([]);
+  });
+
+  it('목록을 불러오지 못하면 "없음"이 아니라 실패를 알리고 `다시 시도`로 읽는다', async () => {
+    linkItems(store('prd'), devLink(FR_1, docs.inProgress));
+    devHub.readsFail = true;
+    const { screen } = await renderAt(`${BASE}/docs/${docs.inProgress}`);
+    const links = screen.getByRole('region', { name: '연결' });
+    await expect
+      .element(links.getByText('기획 연결을 불러오지 못했습니다.'))
+      .toBeVisible();
+    const row = links
+      .getByText('기획', { exact: true })
+      .element().parentElement;
+    expect(row?.textContent).not.toContain('없음');
+    devHub.readsFail = false;
+    await links.getByRole('button', { name: '다시 시도' }).click();
+    await expect
+      .element(links.getByRole('link', { name: /FR-01/ }))
+      .toBeVisible();
+  });
+
   it('잇달아 풀 때 앞의 것이 거절되면 뒤의 것이 되어도 이유가 보이고 앞의 줄이 돌아온다', async () => {
     linkItems(store('prd'), devLink(FR_1, docs.inProgress));
     linkItems(store('screens'), devLink(ids.detail, docs.inProgress));

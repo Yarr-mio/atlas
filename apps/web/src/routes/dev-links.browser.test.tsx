@@ -126,6 +126,39 @@ describe('FR 개발 담당 · 개발 문서 (C01-1 · CD-3)', () => {
       .not.toBeInTheDocument();
   });
 
+  it('팀원을 불러오지 못하면 0명이 아니라 실패를 알리고 `다시 시도`로 읽는다', async () => {
+    devHub.readsFail = true;
+    const { screen } = await renderAt(PRD);
+    await requirementPanel(screen)
+      .getByRole('button', { name: '개발 담당 변경' })
+      .click();
+    const picker = page.getByRole('listbox', { name: '개발 담당 고르기' });
+    await expect
+      .element(picker.getByText('팀원을 불러오지 못했습니다.'))
+      .toBeVisible();
+    expect(picker.getByText(/^팀원 ·/).query()).toBeNull();
+    devHub.readsFail = false;
+    await picker.getByRole('button', { name: '다시 시도' }).click();
+    await expect.element(picker.getByText('팀원 · 2')).toBeVisible();
+  });
+
+  it('팀원 찾기 칸의 Home · End는 글자 커서를 옮기고, 화살표는 팀원으로 간다', async () => {
+    const { screen } = await renderAt(PRD);
+    await requirementPanel(screen)
+      .getByRole('button', { name: '개발 담당 변경' })
+      .click();
+    const picker = page.getByRole('listbox', { name: '개발 담당 고르기' });
+    const search = picker.getByRole('textbox', { name: '팀원 찾기' });
+    await search.fill('석');
+    await userEvent.keyboard('{Home}민{End}');
+    await expect.element(search).toHaveFocus();
+    await expect.element(search).toHaveValue('민석');
+    await userEvent.keyboard('{ArrowDown}');
+    await expect
+      .element(picker.getByRole('option', { name: /민석/ }))
+      .toHaveFocus();
+  });
+
   it('담당 저장이 거절되면 서버가 준 이유를 알리고 앞 담당으로 돌아간다', async () => {
     devHub.assignees.set(FR_1, { id: OWNER.userId, name: OWNER.name });
     devHub.rejection = UNSUPPORTED;
