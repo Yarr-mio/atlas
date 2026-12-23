@@ -114,6 +114,10 @@ function requestBody(
     : { content: { [contentType]: media ?? {} } };
 }
 
+/** 고른 에러 코드들. 표의 순서라 몇 번을 내보내도 파일이 같다 */
+const chosenErrors = ({ errors }: ApiEndpointView, names: Names) =>
+  [...names.errors.values()].filter(({ id }) => errors.includes(id));
+
 /** 고른 에러 코드로 만든 응답. 같은 상태를 이미 적었으면 만들지 않는다 */
 function errorResponses(
   errors: readonly ApiErrorCodeView[],
@@ -143,7 +147,7 @@ function errorResponses(
 }
 
 function writeResponses(endpoint: ApiEndpointView, names: Names): JsonObject {
-  const errors = endpoint.errors.flatMap((id) => names.errors.get(id) ?? []);
+  const errors = chosenErrors(endpoint, names);
   const own = byName(
     endpoint.responses,
     ({ status }) => String(status),
@@ -160,9 +164,7 @@ function writeResponses(endpoint: ApiEndpointView, names: Names): JsonObject {
 
 function writeOperation(endpoint: ApiEndpointView, names: Names): JsonObject {
   const { tags, summary, description, status, auth, repoAlias } = endpoint;
-  const errors = endpoint.errors.flatMap(
-    (id) => names.errors.get(id)?.code ?? [],
-  );
+  const errors = chosenErrors(endpoint, names).map(({ code }) => code);
   const isDeprecated = status === ApiStatus.enum.deprecated;
   return filled({
     tags: tags.length > 0 ? tags : undefined,
