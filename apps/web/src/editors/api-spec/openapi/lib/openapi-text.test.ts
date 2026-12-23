@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type OpenApiTextError,
   parseOpenApiText,
   yamlText,
 } from '@/editors/api-spec/openapi/lib/openapi-text';
@@ -14,10 +13,23 @@ const CPU_LIMIT_MS = 5000;
 const WAIT_MS = 60_000;
 const MICROS_PER_MS = 1000;
 
-const lines = (line: (n: number) => string) =>
-  Array.from({ length: BIG_LINES }, (_, n) => line(n)).join('\n');
+/** 태그를 풀면 같은 글을 태그 없이 읽을 때의 6배쯤 걸리는 줄 수 */
+const TAGGED_LINES = 50_000;
+/** 기계의 빠르기와 상관없이 가리려고 태그 없는 글과 견준다 */
+const MAX_RATIO = 3;
+
+const lines = (line: (n: number) => string, count = BIG_LINES) =>
+  Array.from({ length: count }, (_, n) => line(n)).join('\n');
 
 const read = (text: string, name = 'a.yaml') => parseOpenApiText(text, name);
+
+/** work가 쓴 CPU 시간(ms) */
+async function cpuMs(work: () => Promise<unknown>): Promise<number> {
+  const before = process.threadCpuUsage();
+  await work();
+  const { user, system } = process.threadCpuUsage(before);
+  return (user + system) / MICROS_PER_MS;
+}
 
 describe('OpenAPI 파일의 글 읽기', () => {
   it('JSON과 YAML을 읽는다. 이름이 YAML이어도 속이 JSON이면 읽는다', async () => {
@@ -48,12 +60,6 @@ describe('OpenAPI 파일의 글 읽기', () => {
   });
 
   it.each([
-    ['!!omap 항목이 많음', `a: !!omap\n${lines((n) => ` - k${n}: 1`)}`, null],
-    [
-      '`%YAML 1.1`의 !!omap 항목이 많음',
-      `%YAML 1.1\n---\na: !!omap\n${lines((n) => ` - k${n}: 1`)}`,
-      null,
-    ],
     ['틀린 글자가 많음', `a: ${'} '.repeat(BIG_TEXT)}`, 'unreadable'],
     ['빈 칸 오류가 많음', `a: [${','.repeat(BIG_TEXT)}`, 'unreadable'],
     [
@@ -65,14 +71,25 @@ describe('OpenAPI 파일의 글 읽기', () => {
     '%s: 오래 멈추지 않는다',
     { timeout: WAIT_MS },
     async (_name, text, problem) => {
-      const start = process.threadCpuUsage();
-      const result = await read(text).then(
-        () => null,
-        (cause: unknown) => (cause as OpenApiTextError).problem,
+      const spent = await cpuMs(() =>
+        expect(read(text)).rejects.toMatchObject({ problem }),
       );
-      const { user, system } = process.threadCpuUsage(start);
-      expect(result).toBe(problem);
-      expect((user + system) / MICROS_PER_MS).toBeLessThan(CPU_LIMIT_MS);
+      expect(spent).toBeLessThan(CPU_LIMIT_MS);
+    },
+  );
+
+  it.each([
+    ['머리글 없음', ''],
+    ['`%YAML 1.1`', '%YAML 1.1\n---\n'],
+  ])(
+    '!!omap 항목이 많아도 태그 없는 글만큼 빨리 읽는다: %s',
+    { timeout: WAIT_MS },
+    async (_name, head) => {
+      const items = lines((n) => ` - k${n}: 1`, TAGGED_LINES);
+      await read('a: 1');
+      const plain = await cpuMs(() => read(`${head}a:\n${items}`));
+      const tagged = await cpuMs(() => read(`${head}a: !!omap\n${items}`));
+      expect(tagged / plain).toBeLessThan(MAX_RATIO);
     },
   );
 
