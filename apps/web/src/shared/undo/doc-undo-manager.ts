@@ -46,16 +46,19 @@ function enclosingTypes(item: Y.Item): TypeItem[] {
   return types;
 }
 
-/** 그 항목이 없어지면 함께 숨는 살아 있는 항목의 id(문서 종류마다 다르다) */
-export type DependentsOf = (doc: Y.Doc, id: string) => readonly string[];
+/** 항목 id → 그 항목이 없어지면 함께 숨거나 값이 비는 살아 있는 항목의 id */
+type Dependents = ReadonlyMap<string, readonly string[]>;
 
-const NO_DEPENDENTS: DependentsOf = () => [];
+/** 문서 종류마다 다르다. 문서 전체를 훑으므로 되돌리기마다 한 번만 부른다 */
+export type DependentsOf = (doc: Y.Doc) => Dependents;
+
+const NO_DEPENDENTS: DependentsOf = () => new Map();
 
 /** 팀원이 만들었거나 고친 항목이 이 항목에 딸려 있는지(응답 → 필드처럼 여러 단계 포함) */
 function holdsTeammateItems(
   entry: Y.Item,
   isTeammates: ItemTest,
-  dependentsOf: (id: string) => readonly string[],
+  dependents: Dependents,
   seen = new Set<string>(),
 ): boolean {
   const id = entry.parentSub;
@@ -64,14 +67,14 @@ function holdsTeammateItems(
   }
   seen.add(id);
   const siblings = (entry.parent as Y.AbstractType<unknown>)._map;
-  return dependentsOf(id).some((dependent) => {
+  return (dependents.get(id) ?? []).some((dependent) => {
     const item = siblings.get(dependent);
     return (
       item !== undefined &&
       isTypeContent(item) &&
       (isTeammates(item) ||
         hasTeammateValue(item.content.type, isTeammates) ||
-        holdsTeammateItems(item, isTeammates, dependentsOf, seen))
+        holdsTeammateItems(item, isTeammates, dependents, seen))
     );
   });
 }
@@ -91,12 +94,18 @@ class StepUndoManager extends Y.UndoManager {
   private readonly restoredFrom = new Map<number, Y.ID>();
   /** 되살린 것 가운데 팀원의 내용 */
   private readonly restoredTeammates = new ClockRanges();
+  private readonly dependentsOf: DependentsOf;
+  /** 이번 되돌리기에서 읽은 딸린 항목과 판정. 가져오기처럼 큰 단계도 문서를 한 번만 훑는다 */
+  private dependents: Dependents | null = null;
+  private readonly held = new Map<Y.Item, boolean>();
 
   constructor(
     doc: Y.Doc,
+    dependentsOf: DependentsOf,
     options: ConstructorParameters<typeof Y.UndoManager>[1],
   ) {
     super(doc, options);
+    this.dependentsOf = dependentsOf;
     doc.on('afterTransaction', this.onTransaction);
   }
 
@@ -131,6 +140,8 @@ class StepUndoManager extends Y.UndoManager {
   private pop(stack: Steps, run: () => ReturnType<Y.UndoManager['undo']>) {
     this.steps = [...stack];
     this.popping = stack;
+    this.dependents = null;
+    this.held.clear();
     const deletions = this.steps.map((step) => step.deletions);
     this.leaveTeammateCells(stack);
     const popped = run();
@@ -192,6 +203,21 @@ class StepUndoManager extends Y.UndoManager {
     return false;
   }
 
+  /** 팀원이 쓴 내용이나 팀원의 항목이 이 항목(본문)에 딸려 있는지. deleteFilter 안에서만 부른다 */
+  holdsTeammateWork(type: TypeItem): boolean {
+    const known = this.held.get(type);
+    if (known !== undefined) {
+      return known;
+    }
+    this.dependents ??= this.dependentsOf(this.doc);
+    const isTeammates = (item: Y.Item) => this.isTeammates(item);
+    const held =
+      hasTeammateValue(type.content.type, isTeammates) ||
+      holdsTeammateItems(type, isTeammates, this.dependents);
+    this.held.set(type, held);
+    return held;
+  }
+
   /**
    * 팀원이 쓴 내용인지. 내 되돌리기가 되살린 팀원의 내용도 팀원 것이다.
    * 다시 실행에서는 되살린 것을 치지 않는다: 내가 지웠던 것을 다시 지우는 일이다
@@ -238,17 +264,14 @@ export function createDocUndoManager(
   origin: UndoOrigin,
   dependentsOf = NO_DEPENDENTS,
 ): Y.UndoManager {
-  const isTeammates = (item: Y.Item) => manager.isTeammates(item);
-  const holdsTeammateWork = (type: TypeItem): boolean =>
-    hasTeammateValue(type.content.type, isTeammates) ||
-    holdsTeammateItems(type, isTeammates, (id) => dependentsOf(doc, id));
-  const manager: StepUndoManager = new StepUndoManager(doc, {
+  const manager: StepUndoManager = new StepUndoManager(doc, dependentsOf, {
     trackedOrigins: new Set([origin]),
     deleteFilter: (item) =>
-      !isTeammates(item) &&
+      !manager.isTeammates(item) &&
       !manager.leavesUnknownCell(item) &&
       !enclosingTypes(item).some(
-        (type) => manager.isUndoingCreationOf(type) && holdsTeammateWork(type),
+        (type) =>
+          manager.isUndoingCreationOf(type) && manager.holdsTeammateWork(type),
       ),
   });
   return manager;
