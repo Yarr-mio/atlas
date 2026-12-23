@@ -1,23 +1,35 @@
 import { applyErdImport, planErdImport, selectErd } from '@polaris/doc-model';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { parseDbml } from '@/editors/erd/exchange/lib/parse-dbml';
 import { parsePrisma } from '@/editors/erd/exchange/lib/parse-prisma';
 import { SCHEMA_FILE_MAX_BYTES } from '@/editors/erd/exchange/lib/schema-file';
 import { createErdModelSelector } from '@/editors/erd/lib/erd-model';
 import { newErdDoc } from '@/editors/erd/testing/erd-seed';
 
-/** 길이의 제곱으로 느려지면 1분을 넘는다. 느린 CI에서도 넉넉한 CPU 시간 */
-const LIMIT_MS = 5000;
-/** 다른 테스트에 CPU를 빼앗겨 기다리는 시간까지 넉넉히 둔다. 판정은 LIMIT_MS로 한다 */
+/** 길이의 제곱으로 느려지면 25초를 넘거나 오류가 난다. 느린 CI에서도 넉넉한 CPU 시간 */
+const LIMIT_MS = 15_000;
+/** 다른 테스트에 CPU를 빼앗겨 기다리는 시간까지 넉넉히 둔다. 판정은 CPU 시간으로 한다 */
 const WAIT_MS = 60_000;
 const MICROS_PER_MS = 1000;
+/** 느려져도 LIMIT_MS를 넘지 않거나 아슬아슬한 파일은 닮은 파일과 견준다. 고치기 전에는 9배를 넘었다 */
+const MAX_RATIO = 4;
+
+function cpuNow(): number {
+  const { user, system } = process.threadCpuUsage();
+  return (user + system) / MICROS_PER_MS;
+}
 
 /** work가 쓴 CPU 시간(ms). 벽시계로 재면 함께 도는 테스트의 부하까지 센다 */
 function cpuMs(work: () => void): number {
-  const before = process.threadCpuUsage();
-  work();
-  const { user, system } = process.threadCpuUsage(before);
-  return (user + system) / MICROS_PER_MS;
+  // 읽기를 그만두는 제한(IssueLog)도 CPU 시간으로 세게 한다. 아니면 바쁜 CI에서 먼저 걸린다
+  const clock = vi.spyOn(performance, 'now').mockImplementation(cpuNow);
+  try {
+    const before = cpuNow();
+    work();
+    return cpuNow() - before;
+  } finally {
+    clock.mockRestore();
+  }
 }
 
 const fill = (part: string) =>
@@ -60,18 +72,57 @@ model B { id Int @id\n${lines((i) => `r${i} A @relation("n${i}", fields: [id], r
 model B { id Int @id\n${lines((i) => `r${i} A[] @relation("n${i}")\n`, HALF / 2)}}`,
   '모델 밖의 주석 줄': lines(() => '/// x\n'),
   '모델 안의 주석 줄': `model A {\n${lines(() => '/// x\n')}id Int @id }`,
-  '@@id 줄': `model A {\n${intColumns}${lines(() => '@@id([c0])\n', HALF)}}`,
-  '@@unique 줄': `model A {\n${intColumns}${lines(() => '@@unique([zz])\n', HALF)}}`,
-  'UNIQUE 컬럼과 관계': `model A { id Int @id }
-model B {\n${lines((i) => `c${i} Int @unique\n`, HALF)}${lines((i) => `r${i} A @relation(fields: [zz], references: [id])\n`, HALF)}}`,
   'indexes 줄': `Table a {\n${lines((i) => `c${i} int\n`, HALF)}indexes {\n${lines((i) => `zz${i}\n`, HALF)}}}`,
   '짧은 indexes 줄': `Table a {\nx int\nindexes {\n${lines(() => 'x\n')}}}`,
-  '컬럼 전부를 묶은 PK': `Table a {\n${lines((i) => `c${i} int\n`, HALF)}indexes { (${lines((i) => `c${i},`, HALF)}) [pk] }}`,
   '컬럼 전부를 묶은 관계': `Table a { x int }\nRef: a.(${lines(() => 'x,', HALF)}) > a.(${lines(() => 'x,', HALF)})`,
 };
 
-/** 1MB에 들어가는 만큼. 컬럼마다 관계선 전부를 훑으면 제한을 넘는다 */
+const modelLines = (line: string) =>
+  `model A {\n${intColumns}${lines(() => line, HALF)}}`;
+const keyColumns = (attribute: string) => `model A { id Int @id }
+model B {\n${lines((i) => `c${i} Int ${attribute}\n`, HALF)}${lines((i) => `r${i} A @relation(fields: [zz], references: [id])\n`, HALF)}}`;
+/** 컬럼 전부를 PK로 묶은 테이블 */
+const keyTable = (name: string, share: number) =>
+  `Table ${name} {\n${lines((i) => `c${i} int\n`, share)}indexes { (${lines((i) => `c${i},`, share)}) [pk] }}\n`;
+const SMALL_TABLES = 100;
+const smallKeyTables = Array.from({ length: SMALL_TABLES }, (_, i) =>
+  keyTable(`t${i}`, HALF / SMALL_TABLES),
+).join('');
+
+/** [느려질 수 있는 파일, 길이가 비슷하고 그 반복만 없는 파일] */
+const COMPARED = {
+  '@@id 줄': [modelLines('@@id([c0])\n'), modelLines('@@index([c0])\n')],
+  '@@unique 줄': [
+    modelLines('@@unique([zz])\n'),
+    modelLines('@@index([zz])\n'),
+  ],
+  'UNIQUE 컬럼과 관계': [keyColumns('@unique'), keyColumns('')],
+  '컬럼 전부를 묶은 PK': [keyTable('a', HALF), smallKeyTables],
+} as const;
+
+/** 1MB에 들어가는 만큼. 컬럼마다 관계선 전부를 훑으면 느려진다 */
 const TABLES = 15_000;
+const PARENT = 'ref: > t0.id';
+
+/** 테이블이 많은 파일을 읽고 반영해 화면 모델을 만든다. setting은 parent_id의 설정 */
+function openTables(setting: string): void {
+  const table = (index: number) =>
+    `Table t${index} {\n  id uuid [pk]\n  parent_id uuid [${setting}]\n}\n`;
+  const text = Array.from({ length: TABLES }, (_, i) => table(i)).join('');
+  const doc = newErdDoc();
+  const { source } = parseDbml(text);
+  applyErdImport(doc, planErdImport(selectErd(doc), source), new Map());
+  const { cards, relations } = createErdModelSelector()(doc);
+  expect(cards.size).toBe(TABLES);
+  expect(relations).toHaveLength(setting === PARENT ? TABLES : 0);
+}
+
+/** slow가 plain의 몇 배 걸리는지. plain을 먼저 한 번 돌려 첫 실행의 느림을 뺀다 */
+function ratioOf(slow: () => void, plain: () => void): number {
+  cpuMs(plain);
+  const base = cpuMs(plain);
+  return cpuMs(slow) / base;
+}
 
 describe('큰 파일 · 깊은 중첩', { timeout: WAIT_MS }, () => {
   it.each(Object.entries(HOSTILE))(
@@ -96,18 +147,23 @@ describe('큰 파일 · 깊은 중첩', { timeout: WAIT_MS }, () => {
     },
   );
 
-  it('테이블이 많은 파일을 읽고 반영해 화면 모델을 만든다', () => {
-    const table = (index: number) =>
-      `Table t${index} {\n  id uuid [pk]\n  parent_id uuid [ref: > t0.id]\n}\n`;
-    const text = Array.from({ length: TABLES }, (_, i) => table(i)).join('');
-    const doc = newErdDoc();
-    const spent = cpuMs(() => {
-      const { source } = parseDbml(text);
-      const plan = planErdImport(selectErd(doc), source);
-      expect(plan.changes).toHaveLength(TABLES * 4);
-      applyErdImport(doc, plan, new Map());
-      expect(createErdModelSelector()(doc).cards.size).toBe(TABLES);
-    });
-    expect(spent).toBeLessThan(LIMIT_MS);
+  it.each(Object.entries(COMPARED))(
+    '%s로 가득 찬 파일도 닮은 파일만큼 빨리 읽는다',
+    (_name, [text, plain]) => {
+      const parse = text.includes('Table a') ? parseDbml : parsePrisma;
+      const ratio = ratioOf(
+        () => parse(text),
+        () => parse(plain),
+      );
+      expect(ratio).toBeLessThan(MAX_RATIO);
+    },
+  );
+
+  it('테이블이 많은 파일은 관계선이 있어도 없을 때만큼 빨리 화면 모델이 된다', () => {
+    const ratio = ratioOf(
+      () => openTables(PARENT),
+      () => openTables('not null'),
+    );
+    expect(ratio).toBeLessThan(MAX_RATIO);
   });
 });
