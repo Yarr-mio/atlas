@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addEnvironment,
   addEnvVar,
+  clearSecretExamples,
   setEnvironmentOwner,
   updateEnvironment,
   updateEnvVar,
@@ -22,6 +23,8 @@ import {
   peerOf,
   undoOf,
 } from './fixed-doc-test-fixture.ts';
+import { checkDocument } from './json.ts';
+import { itemsOf } from './structure.ts';
 
 const content = (doc: ReturnType<typeof newDoc>) =>
   contentOf(doc, 'environment');
@@ -64,6 +67,25 @@ describe('환경 · 배포 명령', () => {
       secret: false,
       example: '3000',
     });
+  });
+
+  it('비밀로 바꾸는 동안 다른 사람이 예시를 넣었으면 합친 뒤 예시만 비운다', () => {
+    const { doc, port } = setup();
+    const peer = peerOf(doc);
+    expect(updateEnvVar(doc, port, { secret: true }).ok).toBe(true);
+    expect(updateEnvVar(peer, port, { example: 'local' }).ok).toBe(true);
+    const plain = idOf(addEnvVar(peer, { name: 'HOST', example: 'local' }));
+    merge(doc, peer);
+    // 어느 쪽 예시가 남는지는 Yjs가 정한다. 어긋난 경우를 확실히 만든다
+    itemsOf(doc).get(port)!.set('example', 'local');
+    expect(checkDocument(doc, 'environment').ok).toBe(false);
+
+    clearSecretExamples(doc);
+    const examples = Object.fromEntries(
+      selectEnvironment(doc).envVars.map(({ id, example }) => [id, example]),
+    );
+    expect(examples).toEqual({ [port]: '', [plain]: 'local' });
+    expect(checkDocument(doc, 'environment').ok).toBe(true);
   });
 
   it('같은 환경 이름, 같은 레포의 같은 변수 이름은 거부한다. 레포가 다르면 된다', () => {
