@@ -32,6 +32,8 @@ export const ErrorCode = {
   DevDocStatusUnsupported: 'dev_doc.status_unsupported',
   DevDocAssigneeNotMember: 'dev_doc.assignee_not_member',
   DevDocAssigneeOnFolder: 'dev_doc.assignee_on_folder',
+  DevLinkItemUnsupported: 'dev_link.item_unsupported',
+  DevLinkSaveRejected: 'dev_link.save_rejected',
   TrashKindUnsupported: 'trash.kind_unsupported',
   AssetTooLarge: 'asset.too_large',
   AssetTypeUnsupported: 'asset.type_unsupported',

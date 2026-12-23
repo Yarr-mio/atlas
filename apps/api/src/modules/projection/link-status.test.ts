@@ -15,6 +15,14 @@ describe('링크 재검토 판정 (S-3)', () => {
     expect(linkStatus({ acknowledgedHash: null }, target)).toBe('needs_review');
   });
 
+  it('개발 문서(content_hash 없음)는 내용이 바뀌어도 ok, 지워지면 끊김', () => {
+    const devDoc = { contentHash: null, deleted: false };
+    expect(linkStatus({ acknowledgedHash: null }, devDoc)).toBe('ok');
+    expect(
+      linkStatus({ acknowledgedHash: null }, { ...devDoc, deleted: true }),
+    ).toBe('broken');
+  });
+
   it('대상이 없거나 지워지면 끊김', () => {
     expect(linkStatus({ acknowledgedHash: 'h1' }, null)).toBe('broken');
     expect(

@@ -12,6 +12,7 @@ import {
 } from '@polaris/schema';
 import { lockDevDoc, type TenantClient } from '@/infra/prisma/index.ts';
 import { devDocChanged, RealtimeBus } from '@/infra/realtime/index.ts';
+import { renameDevDocAnchor } from '@/modules/dev-doc/dev-doc-anchor.ts';
 import {
   devDocNotFound,
   fixedDevDoc,
@@ -29,7 +30,10 @@ import {
 import { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
 import { toIsoDate } from '@/modules/dev-doc/dev-doc-view.ts';
 
-type RenameTx = Pick<TenantClient, 'devDoc' | 'document' | '$queryRaw'>;
+type RenameTx = Pick<
+  TenantClient,
+  'devDoc' | 'document' | 'anchor' | 'link' | '$queryRaw'
+>;
 
 interface RenameTarget {
   workspaceId: string;
@@ -168,5 +172,6 @@ export class DevDocRenameService {
       where: { devDocId: target.id },
       data: { title: target.title },
     });
+    await renameDevDocAnchor(tx, target.id, target.title);
   }
 }

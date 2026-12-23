@@ -14,6 +14,7 @@ export const ANCHOR_KIND_LABEL: Readonly<Record<AnchorKind, string>> = {
   screen_element: '화면 요소',
   description_pin: '설명 핀',
   section: 'PRD 절',
+  dev_doc: '개발 문서',
 };
 
 /** 후보 줄 아래 문서 종류 */
