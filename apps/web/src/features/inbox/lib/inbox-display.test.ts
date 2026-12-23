@@ -1,7 +1,7 @@
 import type { InboxItem } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
+import { inboxBadgeText } from '@/features/inbox/lib/inbox-badge';
 import {
-  inboxBadgeText,
   inboxExcerpt,
   inboxMeta,
   inboxTabLabel,

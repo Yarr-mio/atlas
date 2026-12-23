@@ -1,4 +1,5 @@
 import type { VersionItem } from '@polaris/schema';
+import type { ReactNode } from 'react';
 import { CompareAction } from '@/features/versions/components/CompareAction';
 import { ApproveAction } from '@/features/versions/components/ApproveAction';
 import { EditNoteAction } from '@/features/versions/components/EditNoteAction';
@@ -9,6 +10,8 @@ export interface VersionRowActionsProps {
   version: VersionItem;
   /** 노트 수정을 연다. 고치는 중이면 없다 */
   onEditNote: (() => void) | undefined;
+  /** 버튼 앞에 둘 것: 확인 n/m 배지 */
+  children?: ReactNode;
 }
 
 /**
@@ -19,9 +22,11 @@ export function VersionRowActions({
   documentId,
   version,
   onEditNote,
+  children,
 }: VersionRowActionsProps) {
   return (
     <div className="ml-auto flex shrink-0 items-center gap-1">
+      {children}
       <CompareAction documentId={documentId} version={version} />
       <RestoreAction documentId={documentId} version={version} />
       <ApproveAction documentId={documentId} version={version} />

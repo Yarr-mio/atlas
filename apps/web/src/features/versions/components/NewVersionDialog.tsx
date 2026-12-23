@@ -1,6 +1,7 @@
 import type { VersionStatus } from '@polaris/schema';
 import { useState } from 'react';
 import { LabelField } from '@/features/versions/components/LabelField';
+import { NoticeRecipientsLine } from '@/features/versions/components/NoticeRecipientsLine';
 import { NoteFields } from '@/features/versions/components/NoteFields';
 import { useTagVersion } from '@/features/versions/hooks/use-tag-version';
 import {
@@ -9,10 +10,12 @@ import {
   type TagForm,
   tagFormReady,
 } from '@/features/versions/lib/tag-form';
+import type { NoticeRecipientsQuery } from '@/features/versions/lib/change-notice-contract';
 import { versionLabelText } from '@/features/versions/lib/version-display';
 import { Button, Dialog } from '@/ui';
 
 const FIRST_VERSION = '첫 버전';
+const TAG_NOTICE: NoticeRecipientsQuery = { event: 'tag' };
 const OPTIONAL_NOTE = '첫 버전은 비워도 됩니다';
 
 function NoteSection({
@@ -77,7 +80,7 @@ export interface NewVersionDialogProps {
 }
 
 /**
- * 새 버전 창(C13-1 · CD-12 ~ CD-15): 번호 + 제안, 변경 노트 두 칸. 연 동안만 그려 열 때마다 입력을 새로 채운다.
+ * 새 버전 창(C13-1 · CD-12 ~ CD-15): 번호 + 제안, 변경 노트 두 칸, 알림 받을 사람(CD-25). 연 동안만 그려 열 때마다 입력을 새로 채운다.
  * 저장 지연 안의 편집이 있거나 저장된 내용이 없으면 안내를 보이고 `태그 달기`를 꺼 둔다
  */
 export function NewVersionDialog({
@@ -128,6 +131,7 @@ export function NewVersionDialog({
           onChange={(label) => setForm({ ...form, label })}
         />
         <NoteSection form={form} optional={!status.tagged} onChange={setForm} />
+        <NoticeRecipientsLine documentId={documentId} query={TAG_NOTICE} />
         <TagNotices blocker={blocker} failure={tag.message} />
       </div>
     </Dialog>

@@ -1,8 +1,11 @@
-import { INBOX_RESOLVES_ON_OPEN, type InboxItem } from '@polaris/schema';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback } from 'react';
 import { inboxApi } from '@/features/inbox/api/inbox-api';
 import { inboxTarget } from '@/features/inbox/lib/inbox-target';
+import {
+  INBOX_RESOLVES_ON_OPEN,
+  type InboxItem,
+} from '@/features/inbox/lib/plan-change-contract';
 import { wsKeys } from '@/shared/query/keys';
 import { useInvalidate } from '@/shared/query/query-client';
 
