@@ -13,6 +13,7 @@ import {
 } from '@polaris/schema';
 import type { Locator } from 'vitest/browser';
 import { DOC, store } from '@/editors/links/testing/planning-hub';
+import { replyDevHub } from '@/editors/links/testing/planning-hub-dev';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import { type FakeShell, stubShellApi } from '@/shared/testing/fake-shell';
 import { HttpStatus } from '@/shared/api-client';
@@ -109,23 +110,30 @@ function replyLinkTargets(path: string, body: unknown) {
       },
     };
   }
-  const q = new URLSearchParams(query).get('q') ?? '';
+  const params = new URLSearchParams(query);
+  const q = params.get('q') ?? '';
+  const kind = params.get('kind');
   return {
     body: {
       items: targets.filter(
         (target) =>
           !target.deleted &&
+          (kind === null || target.kind === kind) &&
           (target.label.includes(q) || (target.code ?? '').includes(q)),
       ),
     },
   };
 }
 
-/** 셸 · 프로젝트 API에 기획 문서 목록(고정 id)과 연결 대상 API(투영 흉내)를 더해 답한다 */
-export function stubPlanningHub(shell: FakeShell) {
+/** 셸 · 프로젝트 API에 기획 문서 목록(고정 id)과 연결 대상(투영 흉내) · 개발 연결 API를 더해 답한다. 부른 요청 목록을 돌려준다 */
+export function stubPlanningHub(shell: FakeShell | null) {
   const projects = readProjects(fakeProjects());
   reviews = [];
-  stubShellApi(shell, (call) => {
+  return stubShellApi(shell, (call) => {
+    const dev = replyDevHub(call);
+    if (dev) {
+      return dev;
+    }
     if (LINK_REVIEWS.test(call.path)) {
       return replyLinkReviews(call.path, call.body);
     }

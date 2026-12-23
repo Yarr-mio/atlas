@@ -33,8 +33,10 @@ export const wsKeys = {
     [...scope(ws), 'links', projectId] as const,
   review: (ws: string, projectId: string) =>
     [...scope(ws), 'review', projectId] as const,
+  /** 모든 프로젝트의 개발 연결(담당 · 이은 개발 문서) */
+  allDevStatus: (ws: string) => [...scope(ws), 'dev-status'] as const,
   devStatus: (ws: string, projectId: string) =>
-    [...scope(ws), 'dev-status', projectId] as const,
+    [...wsKeys.allDevStatus(ws), projectId] as const,
   search: (ws: string) => [...scope(ws), 'search'] as const,
   /** 이슈 · 라벨(W13). SSE issue가 이 아래를 모두 무효화한다 */
   issues: (ws: string) => [...scope(ws), 'issues'] as const,

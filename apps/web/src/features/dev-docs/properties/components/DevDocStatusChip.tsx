@@ -1,4 +1,4 @@
-import { DEV_DOC_STATUS_LABEL } from '@/features/dev-docs/lib/status';
+import { DEV_DOC_STATUS_LABEL } from '@/shared/dev-doc-status';
 import { useDevDocProperties } from '@/features/dev-docs/properties/hooks/use-dev-doc-properties';
 import { Badge } from '@/ui';
 

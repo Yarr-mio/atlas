@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import type * as Y from 'yjs';
 import { routeEditorWrites, useBlockComments } from '@/editors/blocks';
 import type { FollowRequest } from '@/editors/links';
+import { DevLinksProvider } from '@/editors/links/panel';
 import { PrdInfoTable } from '@/editors/prd/components/PrdInfoTable';
 import { PrdSectionList } from '@/editors/prd/components/PrdSectionList';
 import { PrdToc } from '@/editors/prd/components/PrdToc';
@@ -44,7 +45,7 @@ export function PrdEditor({ doc, undoOrigin, assets, follow }: PrdEditorProps) {
     return null;
   }
   return (
-    <>
+    <DevLinksProvider doc={doc}>
       <DocumentSheet
         overlay={
           (comments?.focus ?? comments?.focusRow) && (
@@ -88,6 +89,6 @@ export function PrdEditor({ doc, undoOrigin, assets, follow }: PrdEditorProps) {
           onClose={requirement.clear}
         />
       )}
-    </>
+    </DevLinksProvider>
   );
 }
