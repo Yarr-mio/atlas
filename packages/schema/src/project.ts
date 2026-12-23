@@ -49,9 +49,15 @@ export const UpdateProjectInput = z
   });
 export type UpdateProjectInput = z.infer<typeof UpdateProjectInput>;
 
+/** 기획 담당(CD-1 · CD-2) */
+export const PlanningOwner = z.object({ id: z.uuid(), name: z.string() });
+export type PlanningOwner = z.infer<typeof PlanningOwner>;
+
 export const PlanningDocument = z.object({
   id: z.uuid(),
   kind: PlanningKind,
+  /** 문서마다 1명. 담당이 팀에서 빠지면 null */
+  owner: PlanningOwner.nullable(),
 });
 export type PlanningDocument = z.infer<typeof PlanningDocument>;
 
@@ -59,3 +65,12 @@ export const PlanningDocumentList = z.object({
   items: z.array(PlanningDocument),
 });
 export type PlanningDocumentList = z.infer<typeof PlanningDocumentList>;
+
+export const PlanningDocumentParam = ProjectParam.extend({
+  documentId: z.uuid(),
+});
+export type PlanningDocumentParam = z.infer<typeof PlanningDocumentParam>;
+
+/** 기획 담당 바꾸기(CD-2). 늘 1명이라 해제는 없다 */
+export const ChangePlanningOwnerInput = z.object({ userId: z.uuid() });
+export type ChangePlanningOwnerInput = z.infer<typeof ChangePlanningOwnerInput>;

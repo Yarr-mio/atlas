@@ -252,18 +252,30 @@ export class ChangeNoticeFixture extends NoticePlanning {
   }
 
   /** run이 도는 동안 받은함에 행을 넣으면 실패한다 */
-  async whileInboxFails<T>(run: () => Promise<T>): Promise<T> {
+  whileInboxFails<T>(run: () => Promise<T>): Promise<T> {
+    return this.whileWritesFail('inbox_item', run);
+  }
+
+  /** run이 도는 동안 문서 내용을 저장하면 실패한다 */
+  whileSaveFails<T>(run: () => Promise<T>): Promise<T> {
+    return this.whileWritesFail('document_content', run);
+  }
+
+  private async whileWritesFail<T>(
+    table: 'inbox_item' | 'document_content',
+    run: () => Promise<T>,
+  ): Promise<T> {
     await this.ddl(`
-      CREATE FUNCTION reject_inbox() RETURNS trigger LANGUAGE plpgsql AS
-      $$ BEGIN RAISE EXCEPTION 'inbox rejected'; END $$`);
+      CREATE FUNCTION reject_write() RETURNS trigger LANGUAGE plpgsql AS
+      $$ BEGIN RAISE EXCEPTION 'write rejected'; END $$`);
     await this.ddl(`
-      CREATE TRIGGER reject_inbox BEFORE INSERT ON inbox_item
-      FOR EACH ROW EXECUTE FUNCTION reject_inbox()`);
+      CREATE TRIGGER reject_write BEFORE INSERT OR UPDATE ON ${table}
+      FOR EACH ROW EXECUTE FUNCTION reject_write()`);
     try {
       return await run();
     } finally {
-      await this.ddl('DROP TRIGGER reject_inbox ON inbox_item');
-      await this.ddl('DROP FUNCTION reject_inbox()');
+      await this.ddl(`DROP TRIGGER reject_write ON ${table}`);
+      await this.ddl('DROP FUNCTION reject_write()');
     }
   }
 

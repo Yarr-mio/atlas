@@ -1,20 +1,41 @@
-import type { PlanningKind } from '@polaris/schema';
-import { documentHash } from '@/modules/document/document-hash.ts';
-import { documentContent } from '@/modules/version/state-content.ts';
-import type { OpenDocument } from '@/modules/document/live-documents.ts';
+import { HttpStatus, Logger } from '@nestjs/common';
+import { ErrorCode } from '@polaris/schema';
+import { AppError } from '@/common/errors/app-error.ts';
+import type { StoreTarget } from '@/modules/document/collab-context.ts';
+import type { StoreResult } from '@/modules/document/document-store.service.ts';
+import type { LiveDocuments } from '@/modules/document/live-documents.ts';
 
-/**
- * 저장을 기다리는 열린 문서의 내용이 저장된 내용과 다른지(태그에서 빠질 변경이 있는지).
- * 저장 차례가 없는 문서는 견주지 않는다: 불러오며 채운 칸은 저장되지 않아 내용이 달라도 기다릴 저장이 없다
- */
-export function hasPendingEdits(
-  open: OpenDocument | null,
-  kind: PlanningKind,
-  savedHash: string,
-): boolean {
-  if (!open?.saving) {
-    return false;
+const SAVE_FAILED =
+  '저장하지 못한 변경이 있어 태그를 달 수 없습니다. 잠시 뒤 다시 시도해 주세요.';
+
+const logger = new Logger('PendingEdits');
+
+async function save(
+  live: LiveDocuments,
+  target: StoreTarget,
+): Promise<StoreResult> {
+  try {
+    return await live.savePending(target);
+  } catch (error) {
+    logger.error(
+      `문서 ${target.documentId}를 태그 전에 저장하지 못했습니다`,
+      error,
+    );
+    return { ok: false, paths: [] };
   }
-  const content = documentContent(open.doc, kind);
-  return content !== null && documentHash(content) !== savedHash;
+}
+
+/** 태그에서 빠지는 편집이 없도록 입력 중인 편집을 지금 저장한다. 저장에 실패하면 409 */
+export async function savePendingEdits(
+  live: LiveDocuments,
+  target: StoreTarget,
+): Promise<void> {
+  const { ok } = await save(live, target);
+  if (!ok) {
+    throw new AppError(
+      ErrorCode.VersionSavePending,
+      HttpStatus.CONFLICT,
+      SAVE_FAILED,
+    );
+  }
 }

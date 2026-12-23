@@ -36,6 +36,8 @@ import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
 /** 겹친 upsert는 드물게 부딪혀(약 1%) 여러 항목에 되풀이한다 */
 const RACE_ITEMS = 40;
+/** 요청 240개라 혼자 돌아도 3초 넘게 걸린다. 전체 검사에서 기본 5초를 넘기지 않게 */
+const RACE_TIMEOUT_MS = 30_000;
 
 let testDb: TestDatabase;
 let auth: AuthApp;
@@ -187,32 +189,42 @@ describe('개발 담당 (CD-3 · CD-4)', () => {
     );
   });
 
-  it('처음 지정하는 요청이 겹쳐도 모두 성공하고 담당은 한 명이다', async () => {
-    const { key, prd } = await projectWithFr(f, 'AR');
-    const items = Array.from({ length: RACE_ITEMS }, (_, index) =>
-      addFr(prd, `FR ${index}`),
-    );
-    await prd.save();
-    for (const itemKey of items) {
-      const responses = await Promise.all(
-        [f.member, f.teammate, f.member, f.teammate, f.member, f.teammate].map(
-          ({ id }) =>
+  it(
+    '처음 지정하는 요청이 겹쳐도 모두 성공하고 담당은 한 명이다',
+    async () => {
+      const { key, prd } = await projectWithFr(f, 'AR');
+      const items = Array.from({ length: RACE_ITEMS }, (_, index) =>
+        addFr(prd, `FR ${index}`),
+      );
+      await prd.save();
+      for (const itemKey of items) {
+        const responses = await Promise.all(
+          [
+            f.member,
+            f.teammate,
+            f.member,
+            f.teammate,
+            f.member,
+            f.teammate,
+          ].map(({ id }) =>
             callAssign(f, key, {
               documentId: prd.documentId,
               itemKey,
               userId: id,
             }),
-        ),
+          ),
+        );
+        expect(new Set(responses.map(({ status }) => status))).toEqual(
+          new Set([NO_CONTENT]),
+        );
+      }
+      const rows = await devLinks(f, key, prd.documentId);
+      expect(rows.filter(({ assignee }) => assignee !== null)).toHaveLength(
+        RACE_ITEMS,
       );
-      expect(new Set(responses.map(({ status }) => status))).toEqual(
-        new Set([NO_CONTENT]),
-      );
-    }
-    const rows = await devLinks(f, key, prd.documentId);
-    expect(rows.filter(({ assignee }) => assignee !== null)).toHaveLength(
-      RACE_ITEMS,
-    );
-  });
+    },
+    RACE_TIMEOUT_MS,
+  );
 
   it('팀원이 아니면 400, 팀에서 빠지면 담당이 풀린다', async () => {
     const { key, prd, item } = await projectWithFr(f, 'M');
