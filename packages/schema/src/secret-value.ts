@@ -1,3 +1,5 @@
+import type { TextRange } from './private-key.ts';
+
 /** 서비스 키 · 토큰 · 개인 키의 알려진 모양 */
 const KEY_PATTERNS: readonly RegExp[] = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
@@ -22,14 +24,14 @@ const PASSWORD_PLACEHOLDER =
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 /** 낱말을 잇는 글자. 이것으로 나눈 조각이 길면 사람이 지은 이름이 아니다 */
-const WORD_BREAK = /[^A-Za-z0-9+/=]+|\/(?=[a-z]+(?:\/|$))/;
+const WORD_BREAK = /[^A-Za-z0-9+/=]+|\/(?=[a-z]+(?:\/|$))/g;
 const RANDOM_LENGTH = 20;
 const RANDOM_DISTINCT = 10;
 const HAS_LETTER = /[A-Za-z]/;
 const HAS_DIGIT = /\d/;
 
 /** 긴 난수처럼 보이는 조각인지 */
-export function looksRandom(part: string): boolean {
+function looksRandom(part: string): boolean {
   return (
     part.length >= RANDOM_LENGTH &&
     HAS_LETTER.test(part) &&
@@ -38,8 +40,15 @@ export function looksRandom(part: string): boolean {
   );
 }
 
-/** 낱말을 잇는 글자로 나눈 조각들 */
-export const wordsOf = (value: string): string[] => value.split(WORD_BREAK);
+/** 낱말을 잇는 글자로 나눈 조각 가운데 긴 난수의 자리 */
+export function randomWords(value: string): TextRange[] {
+  const breaks = [...value.matchAll(WORD_BREAK)];
+  const starts = [0, ...breaks.map(({ index, 0: b }) => index + b.length)];
+  return starts.flatMap((index, order) => {
+    const word = value.slice(index, breaks[order]?.index);
+    return looksRandom(word) ? [{ index, length: word.length }] : [];
+  });
+}
 
 export const isPasswordPlaceholder = (password: string): boolean =>
   PASSWORD_PLACEHOLDER.test(password);
@@ -56,6 +65,6 @@ export function looksLikeSecret(value: string): boolean {
     KEY_PATTERNS.some((pattern) => pattern.test(text)) ||
     hasUrlPassword(text) ||
     (UUID.test(text) && new Set(text).size >= RANDOM_DISTINCT) ||
-    wordsOf(text).some(looksRandom)
+    randomWords(text).length > 0
   );
 }

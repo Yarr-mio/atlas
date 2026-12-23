@@ -77,6 +77,20 @@ const PIECES: readonly string[] = [
   'TOKEN**  :  ',
   '://token:',
   'sha256:',
+  'API_KEY: https://a',
+  'API_KEY: a/2/',
+  'KEY=,',
+  'KEY: a,b',
+  ',;.)}]>',
+  '[({<*',
+  '](',
+  '|',
+  ',a=',
+  '**TOKEN:** ',
+  'api key: Bearer ',
+  '운영_',
+  `KEY=${RUN}`,
+  `KEY: ${RUN},`,
   '/a',
   'a/',
   'aB3',
@@ -98,7 +112,15 @@ describe('비밀 값 판정의 속도', () => {
   timeOf(fill(HEAD, SHORT_TEXT));
 
   it.each(PIECES)('60만 자: %j', (piece) => {
-    for (const head of ['', HEAD, `${HEAD}\n${RUN}\n`, '://a:']) {
+    for (const head of [
+      '',
+      HEAD,
+      `${HEAD}\n${RUN}\n`,
+      '://a:',
+      `KEY=${RUN}`,
+      `KEY: ${RUN}`,
+      'a_KEY: ',
+    ]) {
       expect(timeOf(`${head}${fill(piece, LONG_TEXT)}!`)).toBeLessThan(
         LONG_LIMIT_MS,
       );

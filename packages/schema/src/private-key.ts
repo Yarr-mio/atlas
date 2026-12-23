@@ -12,20 +12,22 @@ const TAIL_DISTANCE = 10_000;
 const RUN = /[A-Za-z0-9+/=]+/y;
 const RUNS = /[A-Za-z0-9+/=]+/g;
 const KEY_RUN_LENGTH = 16;
-/** 첫 글자 뒤의 대문자. 소문자뿐인 낱말 · 주소 경로와 가른다 */
-const INNER_UPPER = /.[A-Z]/;
+/** 대문자와 숫자가 함께 있어야 키 내용이다. 코드 이름(`DocumentStoreService`) · 주소 경로와 가른다 */
+const HAS_UPPER = /[A-Z]/;
+const HAS_DIGIT = /\d/;
 /** 줄 사이에 올 수 있는 것: 빈칸 · 기호 · 보이지 않는 글자. 다른 글(한글 등)이 나오면 키가 끝난 것이다 */
 const GAP = /[\s\p{P}\p{S}\p{Cf}]*/uy;
 /** 키 내용 앞의 `Proc-Type: 4,ENCRYPTED` · `Comment: …` 줄 */
 const HEADER = /[A-Za-z][A-Za-z-]{0,40}:[^\n\\]{0,200}/y;
-/** 줄 사이에 낀 짧은 글자(`<br>`의 br · `&#10;`의 10)를 건너뛰는 수 */
+/** 줄 사이에 낀 짧은 글자(`<br>`의 br · `&#10;`의 10)를 건너뛰는 수와 그 길이 */
 const SKIPPED_RUNS_MAX = 2;
+const SKIPPED_LENGTH_MAX = 2;
 /** 키의 짧은 마지막 줄. 글자만 있는 낱말은 아니다 */
 const LAST_LINE = /[0-9+/=]|[a-z][A-Z]/;
 const LINE_END = /^(?:$|[\r\n"'`\\])/;
 
 const looksLikeKey = (run: string): boolean =>
-  run.length >= KEY_RUN_LENGTH && INNER_UPPER.test(run);
+  run.length >= KEY_RUN_LENGTH && HAS_UPPER.test(run) && HAS_DIGIT.test(run);
 
 /** text의 at부터 맞는 글. 앞으로만 읽으므로 되짚지 않는다 */
 function readAt(pattern: RegExp, text: string, at: number): string {
@@ -66,8 +68,10 @@ function keyEnd(text: string): number {
       LINE_END.test(text.slice(at, at + 1))
     ) {
       return at;
-    } else {
+    } else if (run.length <= SKIPPED_LENGTH_MAX) {
       skipped += 1;
+    } else {
+      return end;
     }
   }
   return end;

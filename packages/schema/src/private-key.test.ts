@@ -59,7 +59,12 @@ describe('개인 키는 줄을 어떻게 이었든 통째로 지운다(AC-CM-07)
 
   it('끝글이 없는 키 뒤의 글은 남긴다', () => {
     const key = [HEAD, 'Proc-Type: 4,ENCRYPTED', '', LINE].join('\n');
-    for (const rest of ['\nok 10 분', '\n3시에 배포', '\n\nthen deploy it']) {
+    for (const rest of [
+      '\nok 10 분',
+      '\n3시에 배포',
+      '\n\nthen deploy it',
+      '\nnpm run deployProductionServer',
+    ]) {
       expect(maskSecrets(`${key}${rest}`)).toBe(`${MARK}${rest}`);
     }
   });
@@ -70,6 +75,11 @@ describe('개인 키는 줄을 어떻게 이었든 통째로 지운다(AC-CM-07)
     [HEAD, 'see https://docs.example.com/security/private/keys', TAIL].join(
       '\n',
     ),
+    [
+      HEAD,
+      'DocumentStoreService가 https://github.com/Yarr/AtlasServer 에서 읽는다',
+      TAIL,
+    ].join('\n'),
     `${HEAD} is the first line of the file`,
     HEAD,
   ])('키 내용이 없는 설명은 그대로 둔다: %s', (text) => {
