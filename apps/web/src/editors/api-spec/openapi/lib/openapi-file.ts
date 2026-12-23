@@ -7,6 +7,7 @@ import {
 import {
   OpenApiTextError,
   parseOpenApiText,
+  TextProblem,
 } from '@/editors/api-spec/openapi/lib/openapi-text';
 
 export const OPENAPI_ACCEPT = '.json,.yaml,.yml';
@@ -15,7 +16,12 @@ const BYTES_PER_MEBIBYTE = 1_048_576;
 export const OPENAPI_MAX_BYTES = MAX_MEBIBYTES * BYTES_PER_MEBIBYTE;
 
 const TOO_LARGE = `파일이 너무 큽니다. ${MAX_MEBIBYTES}MB 아래로 나눠 가져와 주세요.`;
-const UNREADABLE = 'JSON · YAML로 읽을 수 없는 파일입니다.';
+const TEXT_PROBLEM: Readonly<Record<TextProblem, (place: string) => string>> = {
+  unreadable: () => 'JSON · YAML로 읽을 수 없는 파일입니다.',
+  too_large: () => TOO_LARGE,
+  duplicate_key: (place) =>
+    `같은 이름이 한자리에 두 번 있습니다: ${place}. 하나만 남겨 주세요.`,
+};
 
 /** 받지 않는 이유. place는 문제가 된 버전 · 참조 · 이름 */
 const PROBLEM_TEXT: Readonly<
@@ -66,8 +72,11 @@ export async function pickOpenApi(file: File): Promise<OpenApiPick> {
   try {
     root = await parsed(file);
   } catch (cause) {
-    const tooLarge = cause instanceof OpenApiTextError && cause.tooLarge;
-    return { message: tooLarge ? TOO_LARGE : UNREADABLE };
+    const { problem, place } =
+      cause instanceof OpenApiTextError
+        ? cause
+        : { problem: TextProblem.Unreadable, place: '' };
+    return { message: TEXT_PROBLEM[problem](short(place)) };
   }
   const read = readOpenApi(root);
   return read.ok

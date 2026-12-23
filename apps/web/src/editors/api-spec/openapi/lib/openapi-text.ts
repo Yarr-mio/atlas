@@ -1,36 +1,60 @@
-import type { Document } from 'yaml';
+import type { Document, YAMLMap } from 'yaml';
 
 /** 별칭(`*이름`)은 하나를 풀 때마다 문서를 훑어, 많으면 몇 분씩 걸린다. OpenAPI 파일에는 거의 쓰이지 않는다 */
 const MAX_ALIASES = 100;
 const JSON_FILE = /\.json$/i;
 
-/** 파일의 글을 읽지 못했다. tooLarge는 풀기에 너무 큰 것 */
-export class OpenApiTextError extends Error {
-  readonly tooLarge: boolean;
+export const TextProblem = {
+  Unreadable: 'unreadable',
+  /** 풀기에 너무 크다 */
+  TooLarge: 'too_large',
+  /** 같은 이름의 키가 두 번. 어느 쪽이 맞는지 알 수 없어 받지 않는다 */
+  DuplicateKey: 'duplicate_key',
+} as const;
+export type TextProblem = (typeof TextProblem)[keyof typeof TextProblem];
 
-  constructor(tooLarge: boolean) {
-    super('OpenAPI 파일을 읽지 못함');
+/** 파일의 글을 읽지 못했다. place는 겹친 키 */
+export class OpenApiTextError extends Error {
+  readonly problem: TextProblem;
+  readonly place: string;
+
+  constructor(problem: TextProblem, place = '') {
+    super(`OpenAPI 파일을 읽지 못함: ${problem} ${place}`);
     this.name = 'OpenApiTextError';
-    this.tooLarge = tooLarge;
+    this.problem = problem;
+    this.place = place;
   }
 }
 
 type Yaml = typeof import('yaml');
 
-/** 값을 풀기 전에 막는다: 별칭이 지나치게 많은 것, 맵 · 목록을 키로 쓴 것(겹치면 1KB로도 몇 초씩 걸린다) */
-function rejectCostly({ visit, isScalar }: Yaml, document: Document): void {
+/** 라이브러리의 겹친 키 검사는 키 수의 제곱만큼 걸려 끄고, 여기서 한 번에 본다 */
+function rejectDuplicates(yaml: Yaml, map: YAMLMap): void {
+  const seen = new Set<string>();
+  for (const { key } of map.items) {
+    const name = String(yaml.isScalar(key) ? key.value : key);
+    if (seen.has(name)) {
+      throw new OpenApiTextError(TextProblem.DuplicateKey, name);
+    }
+    seen.add(name);
+  }
+}
+
+/** 값을 풀기 전에 막는다: 지나치게 많은 별칭, 맵 · 목록을 키로 쓴 것(겹치면 1KB로도 몇 초씩 걸린다), 겹친 키 */
+function rejectBadNodes(yaml: Yaml, document: Document): void {
   let aliases = 0;
-  visit(document, {
+  yaml.visit(document, {
     Alias: () => {
       aliases += 1;
       if (aliases > MAX_ALIASES) {
-        throw new OpenApiTextError(true);
+        throw new OpenApiTextError(TextProblem.TooLarge);
       }
     },
-    Pair: (_, { key }) => {
-      if (!isScalar(key)) {
-        throw new OpenApiTextError(false);
+    Map: (_, map) => {
+      if (!map.items.every(({ key }) => yaml.isScalar(key))) {
+        throw new OpenApiTextError(TextProblem.Unreadable);
       }
+      rejectDuplicates(yaml, map);
     },
   });
 }
@@ -38,7 +62,6 @@ function rejectCostly({ visit, isScalar }: Yaml, document: Document): void {
 /** YAML 라이브러리는 YAML 파일을 고를 때만 받는다 */
 async function parseYaml(text: string): Promise<unknown> {
   const yaml = await import('yaml');
-  // 같은 이름의 키 검사는 키 수의 제곱만큼 걸려 끈다. JSON처럼 뒤에 나온 것이 남는다
   const document = yaml.parseDocument(text, {
     uniqueKeys: false,
     merge: true,
@@ -46,9 +69,9 @@ async function parseYaml(text: string): Promise<unknown> {
     logLevel: 'error',
   });
   if (document.errors.length > 0) {
-    throw new OpenApiTextError(false);
+    throw new OpenApiTextError(TextProblem.Unreadable);
   }
-  rejectCostly(yaml, document);
+  rejectBadNodes(yaml, document);
   return document.toJS({ maxAliasCount: MAX_ALIASES });
 }
 
@@ -70,17 +93,20 @@ export async function parseOpenApiText(
     return json.value;
   }
   if (JSON_FILE.test(fileName)) {
-    throw new OpenApiTextError(false);
+    throw new OpenApiTextError(TextProblem.Unreadable);
   }
   try {
     return await parseYaml(text);
   } catch (cause) {
+    if (cause instanceof OpenApiTextError) {
+      throw cause;
+    }
     // yaml은 별칭이 지나치면 ReferenceError로 알린다
-    const tooLarge =
-      cause instanceof OpenApiTextError
-        ? cause.tooLarge
-        : cause instanceof ReferenceError;
-    throw new OpenApiTextError(tooLarge);
+    throw new OpenApiTextError(
+      cause instanceof ReferenceError
+        ? TextProblem.TooLarge
+        : TextProblem.Unreadable,
+    );
   }
 }
 

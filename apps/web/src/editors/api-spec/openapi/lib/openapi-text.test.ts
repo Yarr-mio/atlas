@@ -39,10 +39,10 @@ describe('OpenAPI 파일의 글 읽기', () => {
   });
 
   it.each([
-    ['깨진 YAML', 'a: [', false],
-    ['문서가 둘', 'a: 1\n---\nb: 2', false],
-    ['맵을 키로 쓴 것', `${'? '.repeat(400)}a`, false],
-    ['지나치게 겹친 것', '['.repeat(20_000), false],
+    ['깨진 YAML', 'a: [', 'unreadable'],
+    ['문서가 둘', 'a: 1\n---\nb: 2', 'unreadable'],
+    ['맵을 키로 쓴 것', `${'? '.repeat(400)}a`, 'unreadable'],
+    ['지나치게 겹친 것', '['.repeat(20_000), 'unreadable'],
     [
       '별칭 폭탄',
       [
@@ -52,19 +52,20 @@ describe('OpenAPI 파일의 글 읽기', () => {
           (_, n) => `a${n + 1}: &a${n + 1} [${`*a${n}, `.repeat(10)}]`,
         ),
       ].join('\n'),
-      true,
+      'too_large',
     ],
-    ['자기를 가리키는 합치기', 'a: &a\n  <<: *a\n  b: 1', true],
-  ])('%s: 거부한다', async (_name, text, tooLarge) => {
+    ['자기를 가리키는 합치기', 'a: &a\n  <<: *a\n  b: 1', 'too_large'],
+    ['겹친 키', 'a: 1\n"a": 2', 'duplicate_key'],
+  ])('%s: 거부한다', async (_name, text, problem) => {
     await expect(read(text)).rejects.toMatchObject({
       name: 'OpenApiTextError',
-      tooLarge,
+      problem,
     });
   });
 
   it('`.json` 파일은 JSON으로만 읽는다', async () => {
     await expect(read('a: 1', 'a.JSON')).rejects.toMatchObject({
-      tooLarge: false,
+      problem: 'unreadable',
     });
   });
 });
