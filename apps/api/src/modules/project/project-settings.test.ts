@@ -12,7 +12,7 @@ describe('readProjectSettings', () => {
     });
   });
 
-  it('기존 agentDirectEdit 값을 3단 정책으로 매핑한다', () => {
+  it('기존 agentDirectEdit 값을 4단 정책으로 매핑한다', () => {
     expect(readProjectSettings({ agentDirectEdit: true })).toEqual({
       agentPlanningWritePolicy: 'direct_all',
       agentDirectEdit: true,
@@ -37,6 +37,12 @@ describe('readProjectSettings', () => {
       readProjectSettings({ agentPlanningWritePolicy: 'direct_all' }),
     ).toEqual({
       agentPlanningWritePolicy: 'direct_all',
+      agentDirectEdit: true,
+    });
+    expect(
+      readProjectSettings({ agentPlanningWritePolicy: 'propose_creates' }),
+    ).toEqual({
+      agentPlanningWritePolicy: 'propose_creates',
       agentDirectEdit: true,
     });
   });
@@ -66,12 +72,24 @@ describe('effectivePlanningWritePolicy', () => {
     expect(
       effectivePlanningWritePolicy('propose_edits', new Set(['read'])),
     ).toBe('propose_all');
+    expect(
+      effectivePlanningWritePolicy(
+        'propose_creates',
+        new Set(['read', 'propose']),
+      ),
+    ).toBe('propose_all');
   });
 
   it('write 스코프가 있으면 프로젝트 정책을 따른다', () => {
     expect(
       effectivePlanningWritePolicy('direct_all', new Set(['read', 'write'])),
     ).toBe('direct_all');
+    expect(
+      effectivePlanningWritePolicy(
+        'propose_creates',
+        new Set(['read', 'write']),
+      ),
+    ).toBe('propose_creates');
     expect(
       effectivePlanningWritePolicy('propose_edits', new Set(['read', 'write'])),
     ).toBe('propose_edits');

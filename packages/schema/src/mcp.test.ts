@@ -43,7 +43,7 @@ describe('CreateAgentGrantInput', () => {
     ).toBe(false);
   });
 
-  it('스코프 6종과 기획 쓰기 정책 3단계를 정의한다', () => {
+  it('스코프 6종과 기획 쓰기 정책 4단계를 정의한다', () => {
     expect(AgentScope.options).toEqual([
       'read',
       'propose',
@@ -55,6 +55,7 @@ describe('CreateAgentGrantInput', () => {
     expect(PlanningWritePolicy.options).toEqual([
       'propose_all',
       'propose_edits',
+      'propose_creates',
       'direct_all',
     ]);
   });

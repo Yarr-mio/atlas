@@ -153,7 +153,9 @@ export class ProjectService {
           name: input.name,
           settings: {
             agentPlanningWritePolicy: nextPolicy,
-            agentDirectEdit: nextPolicy === PlanningWritePolicy.enum.direct_all,
+            agentDirectEdit:
+              nextPolicy === PlanningWritePolicy.enum.direct_all ||
+              nextPolicy === PlanningWritePolicy.enum.propose_creates,
           },
         },
       });

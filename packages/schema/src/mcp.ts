@@ -30,10 +30,11 @@ export const AgentScope = z.enum([
 ]);
 export type AgentScope = z.infer<typeof AgentScope>;
 
-/** 프로젝트별 기획 문서 AI 쓰기 정책 (3단 세그먼트) */
+/** 프로젝트별 기획 문서 AI 쓰기 정책 (4단 세그먼트) */
 export const PlanningWritePolicy = z.enum([
   'propose_all',
   'propose_edits',
+  'propose_creates',
   'direct_all',
 ]);
 export type PlanningWritePolicy = z.infer<typeof PlanningWritePolicy>;

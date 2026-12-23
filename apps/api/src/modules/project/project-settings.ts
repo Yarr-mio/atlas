@@ -24,7 +24,8 @@ export function readProjectSettings(value: unknown): ProjectSettings {
   return {
     agentPlanningWritePolicy,
     agentDirectEdit:
-      agentPlanningWritePolicy === PlanningWritePolicy.enum.direct_all,
+      agentPlanningWritePolicy === PlanningWritePolicy.enum.direct_all ||
+      agentPlanningWritePolicy === PlanningWritePolicy.enum.propose_creates,
   };
 }
 
