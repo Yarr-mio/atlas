@@ -8,6 +8,11 @@ import { ANCHOR_KIND_LABEL, targetKey, targetName } from '@/editors/links';
 
 const Reason = PlanningSuggestionReasonKind.enum;
 const KEY_SEPARATOR = ', ';
+/** 사람이 적은 제목 · 브랜치 이름에서 나온 근거 */
+const TYPED_REASONS: ReadonlySet<PlanningSuggestionReason['kind']> = new Set([
+  Reason.title,
+  Reason.branch_issue,
+]);
 
 /** 사람이 직접 켜고 끈 후보(suggestionKey마다) */
 export type SuggestionPicks = Readonly<
@@ -47,8 +52,8 @@ export function isPicked(
 }
 
 /**
- * 새로 온 후보 뒤에, 직접 켜고 끈 후보 가운데 빠진 것을 남긴다. 제목을 고쳐도 고른 것이 말없이 사라지지 않는다.
- * 남긴 후보는 지금 제목과 맞지 않으므로 "제목 일치" 근거는 뺀다
+ * 새로 온 후보 뒤에, 직접 켜고 끈 후보 가운데 빠진 것을 남긴다. 제목이나 새 폴더 이름을 고쳐도 고른 것이 말없이 사라지지 않는다.
+ * 남긴 후보는 지금 제목 · 이름과 맞지 않으므로 거기서 나온 근거는 뺀다
  */
 export function keepTouched(
   items: readonly PlanningSuggestion[],
@@ -60,7 +65,7 @@ export function keepTouched(
     .filter((suggestion) => !shown.has(suggestionKey(suggestion)))
     .map(({ target, reasons }) => ({
       target,
-      reasons: reasons.filter(({ kind }) => kind !== Reason.title),
+      reasons: reasons.filter(({ kind }) => !TYPED_REASONS.has(kind)),
     }));
   return [...items, ...kept];
 }

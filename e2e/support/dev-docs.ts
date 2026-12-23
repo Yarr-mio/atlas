@@ -32,3 +32,19 @@ export async function createDevDoc(
 
 export const devDocPath = ({ ws, key }: TestProject, id: string) =>
   `/w/${ws}/p/${key}/docs/${id}`;
+
+export type DevDocStatus = 'todo' | 'in_progress' | 'done';
+
+/** 개발 문서의 상태를 API로 바꾼다 */
+export async function setDevDocStatus(
+  request: APIRequestContext,
+  token: string,
+  { ws, key }: TestProject,
+  { id, status }: { id: string; status: DevDocStatus },
+): Promise<void> {
+  const response = await request.patch(
+    `${E2E.apiUrl}/workspaces/${ws}/projects/${key}/dev-docs/${id}/properties`,
+    { data: { status }, headers: { cookie: `${SESSION_COOKIE}=${token}` } },
+  );
+  expect(response.ok(), await response.text()).toBe(true);
+}

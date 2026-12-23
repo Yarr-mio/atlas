@@ -1,8 +1,10 @@
+import { addPrdRow } from '@polaris/doc-model';
 import { DevDocStatus, ErrorCode, type SseEvent } from '@polaris/schema';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { RealtimeBus } from '@/infra/realtime/index.ts';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
+import { connect, waitFor } from './support/collab-client.ts';
 import { newDoc } from './support/dev-doc-body.ts';
 import {
   callProject,
@@ -225,6 +227,26 @@ describe('개발 담당 (CD-3 · CD-4)', () => {
     },
     RACE_TIMEOUT_MS,
   );
+
+  it('방금 만들어 아직 저장되지 않은 FR에도 바로 지정된다', async () => {
+    const { key, prd } = await projectWithFr(f, 'NW');
+    const { documentId } = prd;
+    const client = await connect(auth.baseUrl, documentId, f.member.cookie);
+    try {
+      const itemKey = addPrdRow(client.doc, 'functional');
+      await waitFor(() => !client.provider.hasUnsyncedChanges);
+      const item = { documentId, itemKey, userId: f.teammate.id };
+      expect((await callAssign(f, key, item)).status).toBe(NO_CONTENT);
+      expect(await devLinks(f, key, documentId)).toContainEqual(
+        expect.objectContaining({
+          itemKey,
+          assignee: expect.objectContaining({ id: f.teammate.id }) as unknown,
+        }),
+      );
+    } finally {
+      client.close();
+    }
+  });
 
   it('팀원이 아니면 400, 팀에서 빠지면 담당이 풀린다', async () => {
     const { key, prd, item } = await projectWithFr(f, 'M');
