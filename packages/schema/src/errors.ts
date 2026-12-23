@@ -23,6 +23,7 @@ export const ErrorCode = {
   InviteEmailMismatch: 'invite.email_mismatch',
   ProjectKeyTaken: 'project.key_taken',
   ProjectApproverNotMember: 'project.approver_not_member',
+  PlanningOwnerNotMember: 'planning.owner_not_member',
   RepositoryTaken: 'repository.taken',
   RepositoryAliasTaken: 'repository.alias_taken',
   DevBranchTaken: 'dev_branch.taken',

@@ -375,6 +375,7 @@ model WorkspaceMember {
   devDocAssignments    DevDocAssignee[]
   issueAssignments     IssueAssignee[]
   issueClaims          IssueClaim[]
+  ownedDocuments       Document[]
 
   @@id([workspaceId, userId])
   @@index([userId])
@@ -448,6 +449,8 @@ model Document {
   parentId         String?          @map("parent_id") @db.Uuid
   sortKey          String?          @map("sort_key")
   createdBy        String?          @map("created_by") @db.Uuid
+  /// 기획 담당(CD-1 · CD-2). 기획 문서만. 담당이 팀에서 빠지면 비고, SET NULL의 칸 지정은 마이그레이션 SQL에 있다
+  ownerId          String?          @map("owner_id") @db.Uuid
   createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt        DateTime?        @map("deleted_at") @db.Timestamptz
@@ -464,6 +467,7 @@ model Document {
   versions       DocumentVersion[] @relation("DocumentVersions")
   children       Document[]        @relation("DocumentTree")
   creator        User?             @relation("DocumentCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  owner          WorkspaceMember?  @relation(fields: [workspaceId, ownerId], references: [workspaceId, userId], onDelete: SetNull)
   content        DocumentContent?
   anchors        Anchor[]
   changes        DocumentChange[]
@@ -476,6 +480,7 @@ model Document {
   @@unique([devDocId, variant])
   @@index([workspaceId, projectId, type], where: raw("deleted_at IS NULL"))
   @@index([workspaceId, parentId])
+  @@index([workspaceId, ownerId])
   @@map("document")
 }
 

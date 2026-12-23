@@ -154,7 +154,7 @@ export class VersionApprovalService {
       documentId: document.id,
       recipientIds: [
         version.createdBy,
-        ...(document.createdBy === null ? [] : [document.createdBy]),
+        ...(document.ownerId === null ? [] : [document.ownerId]),
       ],
       run: (write) => tenant.$transaction(write),
     };
