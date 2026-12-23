@@ -5,18 +5,11 @@ import {
   addApiResponse,
   addApiSchema,
   ensureSchemaVersion,
-  type FixedDocEdit,
   setApiEndpointError,
   setApiEndpointTag,
 } from '@polaris/doc-model';
 import * as Y from 'yjs';
-
-export function idOf(edit: FixedDocEdit): string {
-  if (!edit.ok) {
-    throw new Error(edit.reason);
-  }
-  return edit.id;
-}
+import { idOf } from '@/shared/testing/created-id';
 
 function addSchemas(doc: Y.Doc) {
   const add = (name: string, description = '') =>

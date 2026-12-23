@@ -5,7 +5,6 @@ import {
   addApiResponse,
   addApiSchema,
   ensureSchemaVersion,
-  type FixedDocEdit,
   selectApiSpec,
   setApiEndpointError,
   setApiEndpointTag,
@@ -14,13 +13,7 @@ import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { endpointGroups, NO_TAG } from '@/editors/api-spec/lib/endpoint-groups';
 import { errorCodeUsages, schemaUsage } from '@/editors/api-spec/lib/usages';
-
-function idOf(edit: FixedDocEdit): string {
-  if (!edit.ok) {
-    throw new Error(edit.reason);
-  }
-  return edit.id;
-}
+import { idOf } from '@/shared/testing/created-id';
 
 function newDoc() {
   const doc = new Y.Doc();

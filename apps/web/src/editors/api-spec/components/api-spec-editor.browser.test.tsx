@@ -9,7 +9,8 @@ import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import { ApiSpecPage } from '@/editors/api-spec/testing/api-spec-page';
-import { idOf, sampleSpec } from '@/editors/api-spec/testing/sample-spec';
+import { sampleSpec } from '@/editors/api-spec/testing/sample-spec';
+import { idOf } from '@/shared/testing/created-id';
 import { UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
 

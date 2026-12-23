@@ -19,7 +19,8 @@ import {
   updateItem,
 } from '@polaris/doc-model';
 import { describe, expect, it } from 'vitest';
-import { idOf, pair } from '@/shared/undo/testing/undo-pair';
+import { idOf } from '@/shared/testing/created-id';
+import { pair } from '@/shared/undo/testing/undo-pair';
 
 describe('createDocUndoManager (C-10)', () => {
   it('내 변경만 되돌리고 팀원 변경은 스택에 없다', () => {

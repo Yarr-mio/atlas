@@ -5,6 +5,7 @@ import {
   addApiResponse,
   addApiSchema,
   checkDocument,
+  deleteFixedItem,
   ensureSchemaVersion,
   fixedDocDependents,
   selectApiSpec,
@@ -12,7 +13,8 @@ import {
   updateApiEndpoint,
 } from '@polaris/doc-model';
 import { describe, expect, it } from 'vitest';
-import { idOf, pair } from '@/shared/undo/testing/undo-pair';
+import { idOf } from '@/shared/testing/created-id';
+import { pair } from '@/shared/undo/testing/undo-pair';
 
 describe('팀원이 고른 내 공용 스키마 · 에러 코드', () => {
   const catalogPair = () => {
@@ -70,6 +72,32 @@ describe('팀원이 고른 내 공용 스키마 · 에러 코드', () => {
     const spec = selectApiSpec(s.mine);
     expect(spec.endpoints[0]?.errors).toEqual([s.error]);
     expect(spec.schemas).toEqual([]);
+  });
+
+  it('팀원이 고른 내 스키마를 지웠다 되살려도 참조가 남고, 추가를 되돌려도 지워지지 않는다', () => {
+    const s = catalogPair();
+    s.undo.undo();
+    addApiResponse(s.theirs, {
+      parent: s.endpoint,
+      status: 200,
+      schema: s.schema,
+    });
+    s.sync();
+    s.undo.stopCapturing();
+    deleteFixedItem(s.mine, s.schema, s.origin);
+    const schemas = () => selectApiSpec(s.mine).schemas.map(({ id }) => id);
+    const used = () => selectApiSpec(s.mine).endpoints[0]?.responses[0]?.schema;
+    expect(schemas()).toEqual([]);
+
+    s.undo.undo();
+    expect([schemas(), used()]).toEqual([[s.schema], s.schema]);
+    s.undo.redo();
+    expect(schemas()).toEqual([]);
+    s.undo.undo();
+    s.undo.undo();
+    s.sync();
+    expect([schemas(), used()]).toEqual([[s.schema], s.schema]);
+    expect(checkDocument(s.theirs, 'api_spec').ok).toBe(true);
   });
 
   it('팀원이 골랐다가 뺐으면 추가를 되돌린다', () => {

@@ -8,9 +8,9 @@ import { describe, expect, inject, it } from 'vitest';
 import { render } from 'vitest-browser-react';
 import type * as Y from 'yjs';
 import { ApiSpecPage } from '@/editors/api-spec/testing/api-spec-page';
-import { idOf } from '@/editors/api-spec/testing/sample-spec';
 import { composeHangul } from '@/editors/markdown/testing/cdp-ime';
 import { useCollabDocument } from '@/shared/collab';
+import { idOf } from '@/shared/testing/created-id';
 import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1000, height: 1600 };

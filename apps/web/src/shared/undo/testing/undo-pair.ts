@@ -1,4 +1,3 @@
-import type { FixedDocEdit } from '@polaris/doc-model';
 import * as Y from 'yjs';
 import {
   createDocUndoManager,
@@ -18,12 +17,4 @@ export function pair(dependentsOf?: DependentsOf) {
     Y.applyUpdate(mine, Y.encodeStateAsUpdate(theirs), REMOTE);
   };
   return { mine, theirs, origin, undo, sync };
-}
-
-/** 성공한 명령이 만든 항목 id */
-export function idOf(edit: FixedDocEdit): string {
-  if (!edit.ok) {
-    throw new Error(edit.reason);
-  }
-  return edit.id;
 }
