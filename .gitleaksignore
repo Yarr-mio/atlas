@@ -3,3 +3,5 @@
 # 다음 커밋에서 실행할 때 조립하게 고쳤지만, CI가 PR의 커밋을 모두 훑어 옛 커밋이 계속 걸린다.
 fde67ce135f75ab85f46fbe2f767bacaa609bd0f:packages/schema/src/secret-text.test.ts:generic-api-key:22
 fde67ce135f75ab85f46fbe2f767bacaa609bd0f:packages/schema/src/secret-text.test.ts:stripe-access-token:61
+# PR #374: 비밀이 아닌 이름을 남기는지 보는 테스트의 지어낸 이미지 태그다(`api:` 뒤의 버전 글자). 다음 커밋에서 `api`가 없는 이름으로 바꿨다.
+f2ac7554a344a47acb84bec9015dcad07c7c43b2:packages/schema/src/url-safe-key.test.ts:generic-api-key:37

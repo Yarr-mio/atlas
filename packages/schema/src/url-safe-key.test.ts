@@ -34,7 +34,7 @@ const NAMES = [
   'my-Service-v2-prod-Seoul1',
   'Atlas-Production-Cluster-Seoul2026',
   'atlas-prod-db-secret-v2-ap-northeast-2',
-  'ghcr.io/yarr-mio/atlas-api:v1.24.3-alpine3.20',
+  'ghcr.io/yarr-mio/atlas-web:v1.24.3-alpine3.20',
   'atlas-api-20261223-5aa82066-linux-amd64',
   'feat/W11-2-04-architecture-environment',
   'feat/W11-2-04-Architecture-Environment',
