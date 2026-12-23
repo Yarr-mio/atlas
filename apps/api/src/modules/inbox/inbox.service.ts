@@ -16,10 +16,8 @@ import {
 } from '@/common/http/page-cursor.ts';
 import { Database } from '@/infra/prisma/index.ts';
 import { inboxItemChanged, RealtimeBus } from '@/infra/realtime/index.ts';
-import {
-  INBOX_ITEM_SELECT,
-  toInboxItem,
-} from '@/modules/inbox/inbox-item-view.ts';
+import { INBOX_ITEM_SELECT } from '@/modules/inbox/inbox-item-view.ts';
+import { toInboxItems } from '@/modules/inbox/read-inbox-items.ts';
 import { WorkspaceAccess } from '@/modules/workspace/workspace-access.service.ts';
 
 /** 커서 행 자신은 건너뛴다 */
@@ -53,7 +51,8 @@ export class InboxService {
     const { workspaceId } = await this.access.actorFor(ws, userId);
     const cursorId =
       query.cursor === undefined ? undefined : decodePageCursor(query.cursor);
-    const rows = await this.db.tenant(workspaceId).inboxItem.findMany({
+    const tenant = this.db.tenant(workspaceId);
+    const rows = await tenant.inboxItem.findMany({
       where: {
         recipientId: userId,
         resolvedAt: query.tab === InboxTab.enum.open ? null : { not: null },
@@ -69,7 +68,7 @@ export class InboxService {
     const page = rows.slice(0, query.limit);
     const last = page.at(-1);
     return {
-      items: page.map(toInboxItem),
+      items: await toInboxItems(tenant, page),
       nextCursor:
         rows.length > query.limit && last ? encodePageCursor(last.id) : null,
     };

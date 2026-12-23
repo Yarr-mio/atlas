@@ -5,21 +5,25 @@ import type {
 } from '@/modules/inbox-mail/inbox-mail-store.ts';
 import type { InboxMailTemplate } from '@/modules/inbox-mail/inbox-mail-templates.ts';
 
-/** 테스트용 가짜 kind: 메일을 보내지 않는 kind에 가짜 템플릿을 등록한다. 실제로 메일을 보내는 kind는 W12에서 생긴다 */
+/** 테스트용 가짜 kind: 메일을 보내지 않는 kind에 가짜 템플릿을 등록한다. */
 export const FAKE_KIND = InboxKind.enum.version_approved;
 /** 템플릿을 등록하지 않는 kind */
 export const UNREGISTERED_KIND = InboxKind.enum.version_approval_revoked;
 
-export const fakeTemplate: InboxMailTemplate = (item) => ({
-  subject: `가짜 알림 ${item.sourceId}`,
-  text: `가짜 알림 본문 ${item.sourceId}`,
+export const fakeContent = ({ sourceId }: PendingInboxMail) => ({
+  subject: `가짜 알림 ${sourceId}`,
+  text: `가짜 알림 본문 ${sourceId}`,
 });
+
+export const fakeTemplate: InboxMailTemplate = (item) =>
+  Promise.resolve(fakeContent(item));
 
 export function pendingMail(
   overrides: Partial<PendingInboxMail> = {},
 ): PendingInboxMail {
   return {
     id: 'item-1',
+    workspaceId: 'team-1',
     recipientId: 'user-1',
     to: 'user-1@example.com',
     kind: FAKE_KIND,
@@ -31,7 +35,6 @@ export function pendingMail(
 }
 
 interface FakeRow extends PendingInboxMail {
-  workspaceId: string;
   sentAt: Date | null;
   error: string | null;
 }

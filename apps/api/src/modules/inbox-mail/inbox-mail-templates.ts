@@ -8,9 +8,12 @@ export interface InboxMailContent {
   text: string;
 }
 
-export type InboxMailTemplate = (item: PendingInboxMail) => InboxMailContent;
+/** 원천을 읽어 메일을 만든다. 원천이 없으면 null, 실패하면 던진다. 둘 다 그 행을 나중에 다시 시도한다 */
+export type InboxMailTemplate = (
+  item: PendingInboxMail,
+) => Promise<InboxMailContent | null>;
 
-/** 받은함 kind별 메일 템플릿 등록표. 메일을 보내는 kind의 모듈(W12)이 등록한다 */
+/** 받은함 kind별 메일 템플릿 등록표. 메일을 보내는 kind의 모듈(change-notice)이 등록한다 */
 @Injectable()
 export class InboxMailTemplates {
   private readonly templates = new Map<InboxKind, InboxMailTemplate>();
@@ -23,7 +26,7 @@ export class InboxMailTemplates {
   }
 
   /** 등록되지 않은 kind면 null */
-  compose(item: PendingInboxMail): InboxMailContent | null {
-    return this.templates.get(item.kind)?.(item) ?? null;
+  async compose(item: PendingInboxMail): Promise<InboxMailContent | null> {
+    return (await this.templates.get(item.kind)?.(item)) ?? null;
   }
 }

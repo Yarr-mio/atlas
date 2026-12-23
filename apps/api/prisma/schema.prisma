@@ -623,7 +623,8 @@ model ChangeNotice {
 
   workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   version     DocumentVersion  @relation("NoticeVersion", fields: [workspaceId, versionId], references: [workspaceId, id], onDelete: Cascade)
-  fromVersion DocumentVersion? @relation("NoticeFromVersion", fields: [workspaceId, fromVersionId], references: [workspaceId, id], onDelete: NoAction)
+  /// 마이그레이션에서 ON DELETE SET NULL (from_version_id)로 고쳐 쓴다
+  fromVersion DocumentVersion? @relation("NoticeFromVersion", fields: [workspaceId, fromVersionId], references: [workspaceId, id], onDelete: SetNull)
   recipient   User             @relation(fields: [recipientId], references: [id], onDelete: Restrict)
   inboxItems  InboxItem[]
 
