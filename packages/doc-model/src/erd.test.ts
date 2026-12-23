@@ -6,15 +6,12 @@ import {
   addErdRelation,
   addErdTable,
   updateErdColumn,
+  updateErdRelation,
   updateErdTable,
 } from './erd-commands.ts';
 import { selectErd } from './erd-view.ts';
 import { deleteFixedItem, moveFixedItem } from './fixed-doc-commands.ts';
-import {
-  diffFixedDoc,
-  fixedDocDuplicates,
-  projectFixedDoc,
-} from './fixed-doc-projection.ts';
+import { diffFixedDoc, fixedDocDuplicates } from './fixed-doc-projection.ts';
 import {
   contentOf,
   idOf,
@@ -22,6 +19,7 @@ import {
   newDoc,
   ORIGIN,
   peerOf,
+  projected,
   undoOf,
 } from './fixed-doc-test-fixture.ts';
 
@@ -33,13 +31,13 @@ function setup() {
   const userId = idOf(addErdColumn(doc, { parent: user, name: 'id' }));
   const saved = idOf(addErdTable(doc, { name: 'saved_posting' }, AT));
   const savedUser = idOf(addErdColumn(doc, { parent: saved, name: 'user_id' }));
-  const relation = idOf(addErdRelation(doc, { from: savedUser, to: userId }));
+  const relation = idOf(addErdRelation(doc, { from: userId, to: savedUser }));
   return { doc, user, userId, saved, savedUser, relation };
 }
 
 const erd = (doc: Y.Doc) => contentOf(doc, 'erd');
 const anchor = (doc: Y.Doc, id: string) =>
-  projectFixedDoc(erd(doc), 'erd').find((a) => a.itemKey === id);
+  projected(erd(doc), 'erd').find((a) => a.itemKey === id);
 
 describe('ERD 명령', () => {
   it('테이블은 캔버스 자리와 함께 만들고 ⌘Z 한 번에 사라진다', () => {
@@ -153,6 +151,28 @@ describe('ERD 투영 · 이력', () => {
     deleteFixedItem(doc, relation);
     expect(anchor(doc, savedUser)?.content).not.toBe(column);
     expect(anchor(doc, saved)?.content).not.toBe(before);
+  });
+
+  it('관계선은 외래키(to)가 있는 테이블의 계약이다. 가리켜지는 테이블은 그대로다', () => {
+    const { doc, user, saved, savedUser, relation } = setup();
+    const referenced = anchor(doc, user)?.content;
+    const seen = [anchor(doc, saved)?.content];
+    const changes = () => {
+      const now = anchor(doc, saved)?.content;
+      expect(seen).not.toContain(now);
+      seen.push(now);
+      expect(anchor(doc, user)?.content).toBe(referenced);
+    };
+    updateErdRelation(doc, relation, { onDelete: 'cascade' });
+    changes();
+    updateErdRelation(doc, relation, { cardinality: 'many_to_many' });
+    changes();
+    const before = erd(doc);
+    deleteFixedItem(doc, relation);
+    changes();
+    expect(diffFixedDoc(before, erd(doc), 'erd')).toMatchObject([
+      { itemKey: savedUser, fields: ['relations'] },
+    ]);
   });
 
   it('테이블을 지우면 컬럼 anchor도 deleted고, 이력은 테이블 한 줄이다(AC-CM-09)', () => {

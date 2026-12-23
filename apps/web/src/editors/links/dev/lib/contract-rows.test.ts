@@ -39,6 +39,7 @@ const review = (itemKey: string): LinkReview => ({
     label: 'POST /saves',
     devDocId: DOC.devDocId,
   },
+  contentHash: 'new-hash',
 });
 
 describe('이은 엔드포인트 · 테이블 줄', () => {

@@ -1,6 +1,7 @@
 import {
   type CsvReview,
   type LinkReview,
+  type LinkReviewAcknowledge,
   LinkReviewReason,
 } from '@polaris/schema';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -39,13 +40,21 @@ export interface ReviewAcknowledge {
   pending: string | null;
 }
 
+/** 화면이 보여 준 배지까지만 확인한다. API · 테이블은 본 해시를 함께 보낸다 */
+function seenOf(review: LinkReview): LinkReviewAcknowledge {
+  const { linkIds } = review;
+  return review.reason === LinkReviewReason.enum.contract_changed
+    ? { reason: review.reason, linkIds, contentHash: review.contentHash }
+    : { reason: review.reason, linkIds };
+}
+
 /** 배지의 `확인함` */
 export function useAcknowledgeReview(scope: LinkScope): ReviewAcknowledge {
   const { ws, projectKey } = scope;
   const client = useQueryClient();
   const mutation = useMutation({
     mutationFn: (review: LinkReview) =>
-      linkReviewApi.acknowledge(ws, projectKey, review.linkIds),
+      linkReviewApi.acknowledge(ws, projectKey, seenOf(review)),
     onSettled: () => client.invalidateQueries({ queryKey: reviewsKey(scope) }),
   });
   return {

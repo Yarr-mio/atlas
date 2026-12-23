@@ -21,7 +21,7 @@ export function environmentAnchors(items: FixedDocItems): FixedAnchor[] {
       name: cells.name,
       deleted,
       cells,
-      contract: contractCells(EnvironmentCells, cells, NOT_CONTRACT),
+      contract: () => contractCells(EnvironmentCells, cells, NOT_CONTRACT),
     })),
     ...envVars.map(({ id, deleted, ...cells }): FixedAnchor => ({
       itemKey: id,
@@ -29,7 +29,7 @@ export function environmentAnchors(items: FixedDocItems): FixedAnchor[] {
       name: cells.name,
       deleted,
       cells,
-      contract: contractCells(EnvVarCells, cells, NOT_CONTRACT),
+      contract: () => contractCells(EnvVarCells, cells, NOT_CONTRACT),
       uniqueName: [cells.repoAlias ?? '', cells.name].join(REPO_SEPARATOR),
     })),
   ];

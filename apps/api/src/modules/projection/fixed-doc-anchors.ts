@@ -1,5 +1,3 @@
-import { projectFixedDoc } from '@polaris/doc-model';
-import type { FixedDevDocKind } from '@polaris/schema';
 import type {
   StoreStepInput,
   StoreTx,
@@ -43,8 +41,7 @@ async function keepOldNames(
  */
 export async function syncFixedDocAnchors(
   tx: StoreTx,
-  { target, content }: StoreStepInput,
-  kind: FixedDevDocKind,
+  { target, fixedAnchors }: StoreStepInput,
 ): Promise<boolean> {
   const before = await tx.anchor.findMany({
     where: { documentId: target.documentId },
@@ -56,7 +53,7 @@ export async function syncFixedDocAnchors(
       pendingNames: true,
     },
   });
-  const after = await syncAnchors(tx, target, projectFixedDoc(content, kind));
+  const after = await syncAnchors(tx, target, fixedAnchors);
   const names = new Map(
     [...after.values()].map(({ itemKey, label }) => [itemKey, label]),
   );

@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { checkDocument } from '@polaris/doc-model';
+import { checkDocument, projectFixedDoc } from '@polaris/doc-model';
 import { setTimeout as sleep } from 'node:timers/promises';
 import * as Y from 'yjs';
 import { Database } from '@/infra/prisma/index.ts';
@@ -14,6 +14,7 @@ import {
   type StoreTx,
 } from '@/modules/document/document-store-steps.ts';
 import { repairDocument } from '@/modules/document/repair-document.ts';
+import { contentHash } from '@/modules/projection/content-hash.ts';
 import { ChangeAuthors } from '@/modules/history/change-authors.ts';
 
 /** Hocuspocus는 저장 실패를 다시 시도하지 않는다(저장 노트 "서버 측 쓰기 · 저장 규칙") */
@@ -76,6 +77,9 @@ export class DocumentStoreService {
     const input: StoreInput = {
       target,
       content: check.content,
+      fixedAnchors: target.fixedKind
+        ? projectFixedDoc(check.content, target.fixedKind, contentHash)
+        : [],
       state: new Uint8Array(Y.encodeStateAsUpdate(doc)),
       authors: this.authors.take(target.documentId),
     };
@@ -111,18 +115,18 @@ export class DocumentStoreService {
 
   private commit(input: StoreInput, record?: StoreRecord): Promise<void> {
     const { workspaceId, documentId } = input.target;
+    const row = {
+      state: input.state,
+      contentHash: documentHash(input.content),
+      schemaVersion: input.content.meta.schemaVersion,
+      size: input.state.byteLength,
+      markdown: input.content.markdown ?? null,
+    };
     return this.db.tenant(workspaceId).$transaction(async (tx) => {
       const previous = await tx.documentContent.findUnique({
         where: { documentId },
         select: { state: true },
       });
-      const row = {
-        state: input.state,
-        contentHash: documentHash(input.content),
-        schemaVersion: input.content.meta.schemaVersion,
-        size: input.state.byteLength,
-        markdown: input.content.markdown ?? null,
-      };
       await tx.documentContent.upsert({
         where: { documentId },
         create: { workspaceId, documentId, ...row },

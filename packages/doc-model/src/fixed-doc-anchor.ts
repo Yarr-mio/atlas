@@ -1,5 +1,8 @@
 import type { FixedDocItemKind } from '@polaris/schema';
 
+/** 해시 입력 글 → 짧은 해시. 저장하는 쪽(API)이 content_hash와 같은 함수를 준다 */
+export type ContractDigest = (content: string) => string;
+
 /** 고정 문서의 anchor 항목 하나(CM-4). 투영 · 이력 · 위키링크 · 겹침 판정이 같은 것을 본다 */
 export interface FixedAnchor {
   readonly itemKey: string;
@@ -9,8 +12,13 @@ export interface FixedAnchor {
   readonly deleted: boolean;
   /** 이력에 이름이 나오는 칸 → 값(CM-6). 순서 · 카드 위치는 없다 */
   readonly cells: Readonly<Record<string, unknown>>;
-  /** content_hash 입력(contractCells): 계약에 드는 칸만, 기본값은 빼고 */
-  readonly contract: Readonly<Record<string, unknown>>;
+  /**
+   * content_hash 입력(contractCells): 계약에 드는 칸만, 기본값은 빼고. 투영만 쓰므로 부를 때 만든다.
+   * 다른 항목의 계약까지 담을 때는 digest로 줄여 담는다
+   */
+  readonly contract: (
+    digest: ContractDigest,
+  ) => Readonly<Record<string, unknown>>;
   /** 이 값이 같으면 겹친 항목. 없으면 name */
   readonly uniqueName?: string;
   /** 담고 있는 anchor(컬럼 → 테이블). 테이블째 추가 · 삭제하면 이력은 테이블 한 줄만 남긴다 */

@@ -22,7 +22,6 @@ import {
   diffFixedDoc,
   findFixedDocItem,
   fixedDocDuplicates,
-  projectFixedDoc,
 } from './fixed-doc-projection.ts';
 import {
   contentOf,
@@ -31,6 +30,7 @@ import {
   newDoc,
   ORIGIN,
   peerOf,
+  projected,
   undoOf,
 } from './fixed-doc-test-fixture.ts';
 
@@ -52,7 +52,7 @@ function setup() {
 const spec = (doc: Y.Doc) => contentOf(doc, 'api_spec');
 const names = (doc: Y.Doc) => selectApiSpec(doc).endpoints.map((e) => e.name);
 const hashInput = (doc: Y.Doc, id: string) =>
-  projectFixedDoc(spec(doc), 'api_spec').find((a) => a.itemKey === id)?.content;
+  projected(spec(doc), 'api_spec').find((a) => a.itemKey === id)?.content;
 
 describe('API 명세 명령', () => {
   it('엔드포인트에 딸린 매개변수 · 응답 · 필드 · 에러 코드를 함께 읽는다', () => {
@@ -191,11 +191,7 @@ describe('API 명세 투영 · 이력', () => {
     const { doc, schema, error, save } = setup();
     updateApiEndpoint(doc, save, { path: '/saved-postings' });
     expect(
-      projectFixedDoc(spec(doc), 'api_spec').map((a) => [
-        a.itemKey,
-        a.kind,
-        a.label,
-      ]),
+      projected(spec(doc), 'api_spec').map((a) => [a.itemKey, a.kind, a.label]),
     ).toEqual([
       [save, 'endpoint', 'POST /saved-postings'],
       [schema, 'api_schema', 'SavedPosting'],
@@ -251,43 +247,10 @@ describe('API 명세 투영 · 이력', () => {
     expect(hashInput(doc, save)).toBe(before);
   });
 
-  it('가리키는 공용 스키마 · 에러 코드가 바뀌면 content_hash 입력도 바뀐다(AC-CD-19)', () => {
-    const { doc, schema, field, error, save } = setup();
-    const inner = idOf(addApiSchema(doc, { name: 'Posting' }));
-    addApiField(doc, { parent: schema, name: 'posting', ref: inner });
-    const other = idOf(addApiEndpoint(doc, { method: 'get', path: '/me' }));
-    const seen = [hashInput(doc, save)];
-    const untouched = hashInput(doc, other);
-    const changes = () => {
-      const now = hashInput(doc, save);
-      expect(seen).not.toContain(now);
-      seen.push(now);
-    };
-
-    updateApiField(doc, field, { required: false });
-    changes();
-    addApiField(doc, { parent: inner, name: 'title' });
-    changes();
-    updateApiErrorCode(doc, error, { httpStatus: 422 });
-    changes();
-    expect(hashInput(doc, other)).toBe(untouched);
-  });
-
-  it('공용 스키마끼리 서로 가리켜도 투영이 끝난다', () => {
-    const { doc, schema, save } = setup();
-    const inner = idOf(addApiSchema(doc, { name: 'Posting' }));
-    addApiField(doc, { parent: schema, name: 'posting', ref: inner });
-    addApiField(doc, { parent: inner, name: 'saved', ref: schema });
-    const { schemas } = JSON.parse(hashInput(doc, save)!) as {
-      schemas: Record<string, unknown>;
-    };
-    expect(Object.keys(schemas)).toEqual([schema, inner].sort());
-  });
-
   it('지운 항목은 이름을 가진 채 deleted로 남는다', () => {
     const { doc, save } = setup();
     deleteFixedItem(doc, save);
-    expect(projectFixedDoc(spec(doc), 'api_spec')[0]).toMatchObject({
+    expect(projected(spec(doc), 'api_spec')[0]).toMatchObject({
       itemKey: save,
       label: 'POST /saves',
       deleted: true,

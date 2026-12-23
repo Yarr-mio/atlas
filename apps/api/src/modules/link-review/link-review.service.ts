@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  type ContractReview,
   type LinkReview,
   type LinkReviewAcknowledge,
   type LinkReviewList,
@@ -75,14 +76,18 @@ function csvReview(link: LinkRow): LinkReview | null {
 }
 
 /** 이은 엔드포인트 · 테이블의 계약이 바뀐 연결(TR-7 ③ · CD-9)의 배지. 아니면 null */
-function contractReview(link: LinkRow): LinkReview | null {
+function contractReview(link: LinkRow): ContractReview | null {
   const changed = link.target && toContractTarget(link.target);
-  return changed && needsContractReview(link, link.source, link.target)
+  const contentHash = link.target?.contentHash;
+  return changed &&
+    contentHash &&
+    needsContractReview(link, link.source, link.target)
     ? {
         linkIds: [link.id],
         itemKey: link.source.itemKey,
         reason: LinkReviewReason.enum.contract_changed,
         changed,
+        contentHash,
       }
     : null;
 }
@@ -113,15 +118,16 @@ function reviewsOf(links: readonly LinkRow[], documentId: string) {
   return [...reviews.values()];
 }
 
-/** `확인함`이 적을 확인값: 정책 행의 덮어쓰기 표시, 또는 엔드포인트 · 테이블의 지금 계약 해시 */
-function acknowledgement({ source, target }: LinkRow) {
-  const pair = target && csvReviewPair(source, target);
-  if (pair) {
-    return { acknowledgedMark: pair.policy.reviewMark };
+/**
+ * `확인함`이 적을 확인값: 정책 행의 덮어쓰기 표시, 또는 화면이 보여 준 엔드포인트 · 테이블의 계약 해시.
+ * 그 사이 또 바뀌었으면 지금 해시와 달라 배지가 남고, 팀원이 이미 지금 것을 확인했으면 옛 해시로 되돌리지 않는다
+ */
+function acknowledgement(link: LinkRow, seen: LinkReviewAcknowledge) {
+  if (seen.reason === LinkReviewReason.enum.contract_changed) {
+    return contractReview(link) ? { acknowledgedHash: seen.contentHash } : null;
   }
-  return target && toContractTarget(target)
-    ? { acknowledgedHash: target.contentHash }
-    : null;
+  const pair = link.target && csvReviewPair(link.source, link.target);
+  return pair && { acknowledgedMark: pair.policy.reviewMark };
 }
 
 /**
@@ -169,23 +175,23 @@ export class LinkReviewService {
     return { items: reviewsOf(rows, documentId) };
   }
 
-  /** `확인함`: 연결마다 지금 대상의 상태를 확인값으로 적는다. 다른 프로젝트 연결은 건드리지 않는다 */
+  /** `확인함`: 연결마다 확인값을 적는다. 다른 프로젝트 연결은 건드리지 않는다 */
   async acknowledge(
     userId: string,
     ws: string,
     key: string,
-    { linkIds }: LinkReviewAcknowledge,
+    seen: LinkReviewAcknowledge,
   ): Promise<void> {
     const { links, project } = await this.scope(userId, ws, key);
     const rows = await links.findMany({
       where: {
-        id: { in: linkIds },
+        id: { in: seen.linkIds },
         source: { document: { projectId: project.id } },
       },
       select: LINK_SELECT,
     });
     for (const link of rows) {
-      const data = acknowledgement(link);
+      const data = acknowledgement(link, seen);
       if (data) {
         await links.update({ where: { id: link.id }, data });
       }

@@ -37,6 +37,7 @@ vi.mock('@hocuspocus/provider', async (importOriginal) => {
 const VIEWPORT = { width: 1440, height: 900 };
 const BASE = '/w/polaris/p/ATLAS';
 const PRD = `${BASE}/planning/prd?anchor=${FR_1}`;
+const NEW_HASH = 'new-hash';
 const LINK_ID = '00000000-0000-4000-8000-0000000000dd';
 
 const API = {
@@ -79,6 +80,7 @@ const changed = (itemKey: string, contract: Contract): ContractReview => ({
   itemKey,
   reason: 'contract_changed',
   changed: contract,
+  contentHash: NEW_HASH,
 });
 
 let ids: HubIds;
@@ -183,7 +185,11 @@ describe('FR의 API · 테이블 연결 (C01-1 · CD-8 · CD-9)', () => {
     expect(
       calls.findLast(({ path }) => path.endsWith('/link-reviews/acknowledge'))
         ?.body,
-    ).toEqual({ linkIds: [LINK_ID] });
+    ).toEqual({
+      reason: 'contract_changed',
+      linkIds: [LINK_ID],
+      contentHash: NEW_HASH,
+    });
     await expect
       .element(linked.getByRole('link', { name: API.label }))
       .toBeVisible();

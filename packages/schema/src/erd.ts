@@ -60,7 +60,7 @@ export const ColumnCells = z.object({
 });
 export type ColumnCells = z.infer<typeof ColumnCells>;
 
-/** 관계선: 컬럼 → 컬럼 */
+/** 관계선: 컬럼 → 컬럼. 1:N이면 from이 1(가리켜지는 키), to가 N(외래키)이고 on_delete는 to 쪽 규칙이다 */
 export const RelationCells = z.object({
   from: ItemRef,
   to: ItemRef,
