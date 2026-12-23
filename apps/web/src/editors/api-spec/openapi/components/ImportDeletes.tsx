@@ -10,10 +10,15 @@ export function ImportDeletes({ plan }: { plan: ApiImportPlan }) {
         지울 항목 {lines.length}
       </h3>
       <ul className="flex flex-col gap-1">
-        {lines.map(({ name, what }, index) => (
+        {lines.map(({ name, what, users }, index) => (
           <li key={index} className="flex min-w-0 gap-2 text-body-sm">
             <span className="min-w-0 font-mono break-all">{name}</span>
             <span className="shrink-0 text-text-tertiary">{what}</span>
+            {users > 0 && (
+              <span className="shrink-0 text-text-danger">
+                쓰는 곳 {users}곳의 연결이 끊김
+              </span>
+            )}
           </li>
         ))}
       </ul>

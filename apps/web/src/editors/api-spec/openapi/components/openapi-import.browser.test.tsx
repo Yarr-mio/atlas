@@ -1,6 +1,7 @@
 import {
   addApiEndpoint,
   addApiResponse,
+  addApiSchema,
   ensureSchemaVersion,
   selectApiSpec,
   writeOpenApi,
@@ -112,6 +113,18 @@ describe('OpenAPI 가져오기(CM-9)', () => {
     await expect.element(deletes.getByText('DELETE /old/0')).toBeInViewport();
   });
 
+  it('쓰는 곳이 남는 스키마를 지우게 되면 몇 곳인지 알린다', async () => {
+    const doc = newDoc();
+    const used = idOf(addApiSchema(doc, { name: 'Used' }));
+    addApiEndpoint(doc, { method: 'get', path: '/a', requestSchema: used });
+    const { upload, dialog } = await open(doc);
+    const components = { schemas: { Other: { type: 'object' } } };
+    await upload(fileOf(JSON.stringify({ openapi: '3.1.0', components })));
+    await expect
+      .element(dialog.getByRole('region', { name: '지울 항목' }))
+      .toMatchTextContent(/Used공용 스키마쓰는 곳 1곳의 연결이 끊김$/);
+  });
+
   it('내보낸 JSON · YAML을 다시 가져오면 바뀌는 것이 없다', async () => {
     const { doc } = sampleSpec();
     const files: Blob[] = [];
@@ -157,6 +170,11 @@ describe('OpenAPI 가져오기(CM-9)', () => {
       '같은 경로가 두 번',
       'openapi: 3.1.0\npaths:\n  /a: {}\n  /a: {}',
       /같은 이름이 한자리에 두 번 있습니다: \/a/,
+    ],
+    [
+      'NUL 글자',
+      '{"openapi":"3.1.0","paths":{"/a":{"get":{"summary":"앞\\u0000뒤"}}}}',
+      /저장할 수 없는 글자\(NUL\)가 있습니다: 앞␀뒤/,
     ],
     ['지나친 별칭', manyAliases, /파일이 너무 큽니다/],
     ['너무 큰 파일', 'x'.repeat(OPENAPI_MAX_BYTES + 1), /파일이 너무 큽니다/],

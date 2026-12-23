@@ -68,6 +68,24 @@ describe('OpenAPI 가져오기가 지우는 것', () => {
     });
   });
 
+  it('지울 스키마를 쓰는 남는 항목의 수를 알린다. 함께 지워지는 곳은 세지 않는다', () => {
+    const { doc, kept, gone, response, schema } = opened();
+    addApiField(doc, { parent: response, name: 'one', ref: schema });
+    addApiField(doc, { parent: kept, name: 'two', ref: schema });
+    addApiField(doc, { parent: gone, name: 'three', ref: schema });
+    addApiField(doc, { parent: schema, name: 'self', ref: schema });
+    const plan = planApiImport(doc, draft);
+    expect(plan.schema).toMatchObject([{ name: 'Old', users: 1 }]);
+    const onlySchemas = read({
+      openapi: '3.1.0',
+      components: { schemas: { Other: { type: 'object' } } },
+    });
+    expect(planApiImport(doc, onlySchemas.draft).schema).toMatchObject([
+      { name: 'Other', users: 0 },
+      { name: 'Old', users: 2 },
+    ]);
+  });
+
   it('미리보기를 연 뒤에 생긴 항목은 지우지 않고, 그때 있던 것만 지운다', () => {
     const { doc, kept, known } = opened();
     const before = planApiImport(doc, draft, known);

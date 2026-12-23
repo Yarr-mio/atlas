@@ -37,6 +37,7 @@ const CHILD_FIELD: Readonly<Partial<Record<ApiItemType, string>>> = {
 };
 const REQUEST_FIELDS = 'requestFields';
 const FIELDS = 'fields';
+const MAX_OWNER_DEPTH = 2;
 
 /** 남는 항목에서 지워지는 매개변수 · 응답 · 필드. path는 그 항목 안의 자리(`200` → `memo`) */
 export interface ApiImportRemoval {
@@ -52,6 +53,8 @@ export interface ApiImportChange {
   readonly fields: readonly string[];
   /** updated일 때 그 안에서 지워지는 것 */
   readonly removals: readonly ApiImportRemoval[];
+  /** deleted일 때, 남는 항목(엔드포인트 · 공용 스키마) 가운데 이것을 쓰는 수. 그곳의 연결이 끊긴다 */
+  readonly users: number;
 }
 
 export type ApiImportPlan = Readonly<
@@ -147,10 +150,37 @@ function removalsOf(changes: readonly SpecChange[]): ApiImportRemoval[] {
   });
 }
 
-function previewOf(change: SpecChange): ApiImportChange {
+/** 항목이 들어 있는 최상위 항목. 필드 → 응답 → 엔드포인트가 가장 깊다 */
+function ownerOf(doc: Y.Doc, id: string, depth = MAX_OWNER_DEPTH): string {
+  const parent = liveItem(doc, id)?.get('parent');
+  return typeof parent === 'string' && depth > 0
+    ? ownerOf(doc, parent, depth - 1)
+    : id;
+}
+
+/** 지울 항목마다, 남는 항목 가운데 그것을 쓰는 수 */
+function userCounter(doc: Y.Doc, changes: SpecChanges): (id: string) => number {
+  const dependents = fixedDocDependents(doc);
+  const gone = new Set(
+    API_IMPORT_TYPES.flatMap((type) =>
+      changes[type].flatMap((each) => (each.kind === deleted ? each.id : [])),
+    ),
+  );
+  return (id) => {
+    const owners = (dependents.get(id) ?? []).map((each) => ownerOf(doc, each));
+    // 자기 필드의 주인은 자기라 gone에 있다
+    return new Set(owners.filter((owner) => !gone.has(owner))).size;
+  };
+}
+
+function previewOf(
+  change: SpecChange,
+  usersOf: (id: string) => number,
+): ApiImportChange {
   const { kind, node } = change;
   if (change.kind !== updated) {
-    return { kind, name: node.key, fields: [], removals: [] };
+    const users = change.kind === deleted ? usersOf(change.id) : 0;
+    return { kind, name: node.key, fields: [], removals: [], users };
   }
   const fields = [
     ...change.cells,
@@ -162,6 +192,7 @@ function previewOf(change: SpecChange): ApiImportChange {
     name: node.key,
     fields: [...new Set(fields)].sort(),
     removals: removalsOf(change.children),
+    users: 0,
   };
 }
 
@@ -172,9 +203,12 @@ export function planApiImport(
   known?: ReadonlySet<string>,
 ): ApiImportPlan {
   const changes = specChanges(doc, draft, known);
+  const usersOf = userCounter(doc, changes);
+  const preview = (type: ApiImportType) =>
+    changes[type].map((change) => previewOf(change, usersOf));
   return {
-    endpoint: changes.endpoint.map(previewOf),
-    schema: changes.schema.map(previewOf),
-    error_code: changes.error_code.map(previewOf),
+    endpoint: preview(endpoint),
+    schema: preview(schema),
+    error_code: preview(error_code),
   };
 }

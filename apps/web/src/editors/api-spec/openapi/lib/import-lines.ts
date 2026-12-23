@@ -23,12 +23,15 @@ const INSIDE = ' › ';
 export interface DeleteLine {
   readonly name: string;
   readonly what: string;
+  /** 이것을 쓰는 남는 항목의 수 */
+  readonly users: number;
 }
 
 function removalLines({ name, removals }: ApiImportChange): DeleteLine[] {
   return removals.map(({ type, path }) => ({
     name: [name, ...path].join(INSIDE),
     what: TYPE_LABEL[type],
+    users: 0,
   }));
 }
 
@@ -37,7 +40,7 @@ export function deleteLines(plan: ApiImportPlan): DeleteLine[] {
   const whole = API_IMPORT_TYPES.flatMap((type) =>
     plan[type]
       .filter(({ kind }) => kind === deleted)
-      .map(({ name }) => ({ name, what: TYPE_LABEL[type] })),
+      .map(({ name, users }) => ({ name, what: TYPE_LABEL[type], users })),
   );
   const inside = API_IMPORT_TYPES.flatMap((type) =>
     plan[type].flatMap(removalLines),
