@@ -52,6 +52,7 @@ export class PrismaInboxMailStore implements InboxMailStore {
     });
     return rows.map((row) => ({
       id: row.id,
+      workspaceId,
       recipientId: row.recipientId,
       to: row.recipient.user.email,
       kind: row.kind,

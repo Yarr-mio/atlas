@@ -1,5 +1,6 @@
 import { addPolicyTable, deletePrdRow, selectLinks } from '@polaris/doc-model';
 import { ErrorCode } from '@polaris/schema';
+import type * as Y from 'yjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
 import { connect, waitFor } from './support/collab-client.ts';
@@ -25,6 +26,10 @@ import {
   type TestDatabase,
 } from './support/test-database.ts';
 import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
+
+const CONFLICT = 409;
+/** 글자 칸에 넣어 저장 검증에 걸리게 하는 값 */
+const BROKEN_TITLE = 0;
 
 let testDb: TestDatabase;
 let auth: AuthApp;
@@ -143,4 +148,58 @@ describe('개발 문서 쪽 연결 · 해제', () => {
     expect((await call('DELETE')).status).toBe(NO_CONTENT);
     expect(await planningLinks(f, key, doc.id)).toEqual([]);
   });
+
+  it('열린 문서에서 방금 지운 FR에는 저장 전이라도 이을 수 없다', async () => {
+    const { key, prd, itemKey, item } = await projectWithFr(f, 'GJ');
+    const doc = await newDoc(f, key, '저장 API');
+    const client = await connect(auth.baseUrl, prd.documentId, f.owner.cookie);
+    try {
+      deletePrdRow(client.doc, itemKey);
+      await waitFor(() => !client.provider.hasUnsyncedChanges);
+      const refused = await callPlanningLinks(f, key, doc.id, {
+        method: 'POST',
+        body: item,
+      });
+      expect(refused.status).toBe(NOT_FOUND);
+      expect(selectLinks(client.doc)).toEqual([]);
+    } finally {
+      client.close();
+    }
+  });
+
+  it(
+    '저장이 거절되면 열린 문서에도 연결이 남지 않고, 문서를 고친 뒤에도 저장되지 않는다',
+    async () => {
+      const { key, prd, itemKey, item } = await projectWithFr(f, 'GR');
+      const doc = await newDoc(f, key, '저장 API');
+      const client = await connect(
+        auth.baseUrl,
+        prd.documentId,
+        f.owner.cookie,
+      );
+      const row = () => client.doc.getMap<Y.Map<unknown>>('items').get(itemKey);
+      try {
+        row()?.set('title', BROKEN_TITLE);
+        await waitFor(() => !client.provider.hasUnsyncedChanges);
+        const refused = await callPlanningLinks(f, key, doc.id, {
+          method: 'POST',
+          body: item,
+        });
+        expect(refused.status).toBe(CONFLICT);
+        await expect.poll(() => selectLinks(client.doc)).toEqual([]);
+
+        row()?.set('title', '고친 제목');
+        await waitFor(async () => {
+          const anchor = await tenant().anchor.findFirst({
+            where: { itemKey, label: '고친 제목' },
+          });
+          return anchor !== null;
+        });
+        expect(await planningLinks(f, key, doc.id)).toEqual([]);
+      } finally {
+        client.close();
+      }
+    },
+    STORE_TIMEOUT_MS,
+  );
 });

@@ -48,6 +48,27 @@ function isTopFrame(item: DocItem, items: Items): boolean {
   );
 }
 
+/**
+ * 항목이 든 화면(최상위 프레임) id. 화면이면 자신, 디스크립션이면 붙은 노드의 화면이다.
+ * 프레임 밖에 놓인 요소와 없는 항목은 null
+ */
+export function containingScreen(items: Items, itemKey: string): string | null {
+  const own = items[itemKey];
+  let id =
+    own?.[ScreenKey.Type] === SCREEN_DESCRIPTION_TYPE
+      ? textOf(own, ScreenDescriptionKey.Target)
+      : itemKey;
+  const seen = new Set<string>();
+  for (let item = items[id]; item && !seen.has(id); item = items[id]) {
+    if (isTopLevel(item, items)) {
+      return isTopFrame(item, items) ? id : null;
+    }
+    seen.add(id);
+    id = textOf(item, ScreenKey.Parent);
+  }
+  return null;
+}
+
 function contentOf(item: DocItem): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(item).filter(([key]) => !NOT_CONTENT.has(key)),

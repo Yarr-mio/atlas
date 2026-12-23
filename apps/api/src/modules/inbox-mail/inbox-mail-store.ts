@@ -3,6 +3,7 @@ import type { InboxKind } from '@polaris/schema';
 /** 메일을 보내야 하는데 아직 안 보낸 받은함 행 하나 */
 export interface PendingInboxMail {
   id: string;
+  workspaceId: string;
   recipientId: string;
   /** 받는 사람 주소. 로그에 남기지 않는다 */
   to: string;

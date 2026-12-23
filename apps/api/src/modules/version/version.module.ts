@@ -11,6 +11,7 @@ import {
 } from '@/modules/version/version-judge.ts';
 import { VersionRestoreService } from '@/modules/version/version-restore.service.ts';
 import { VersionScope } from '@/modules/version/version-scope.ts';
+import { VersionTagService } from '@/modules/version/version-tag.service.ts';
 import { VersionService } from '@/modules/version/version.service.ts';
 import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
 
@@ -21,9 +22,11 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
   providers: [
     VersionScope,
     VersionService,
+    VersionTagService,
     VersionRestoreService,
     VersionApprovalService,
     { provide: VERSION_JUDGE, useValue: tagsVersions },
   ],
+  exports: [VersionScope],
 })
 export class VersionModule {}
