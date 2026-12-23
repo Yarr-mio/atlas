@@ -31,7 +31,12 @@ function head(kind: FixedDevDocKind, documentId: string): DevDocHead {
 }
 
 const API_SPEC: FixedDevDocKind = 'api_spec';
-const PLACEHOLDERS = FIXED_DEV_DOC_KINDS.filter((kind) => kind !== API_SPEC);
+/** 편집기가 자리를 차지했는지 알려 주는 글. 아직 없는 편집기는 준비 중 안내를 보인다 */
+const PLACEHOLDER = '이 편집기는 준비 중입니다';
+const SHOWN: Partial<Record<FixedDevDocKind, string>> = {
+  erd: '아직 테이블이 없습니다',
+};
+const SHOWN_KINDS = FIXED_DEV_DOC_KINDS.filter((kind) => kind !== API_SPEC);
 
 function renderBody(kind: FixedDevDocKind) {
   const documentId = crypto.randomUUID();
@@ -74,12 +79,12 @@ describe('고정 문서 본문(W11-2)', () => {
       .toBeVisible();
   });
 
-  it.each(PLACEHOLDERS)(
+  it.each(SHOWN_KINDS)(
     '%s: 구조화 본문을 협업 연결로 열고 종류별 편집기 자리를 그린다',
     async (kind) => {
       const screen = await renderBody(kind);
       await expect
-        .element(screen.getByText('이 편집기는 준비 중입니다'))
+        .element(screen.getByText(SHOWN[kind] ?? PLACEHOLDER))
         .toBeVisible();
       await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
     },

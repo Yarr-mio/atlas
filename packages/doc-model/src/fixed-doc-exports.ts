@@ -37,6 +37,13 @@ export {
 } from './environment-view.ts';
 export { erdColumnName } from './erd-anchors.ts';
 export * from './erd-commands.ts';
+export * from './erd-import.ts';
+export * from './erd-import-plan.ts';
+export {
+  ERD_ORDER_FIELD,
+  type ErdImportChange,
+  ErdImportChangeKind,
+} from './erd-import-changes.ts';
 export {
   type ErdColumnView,
   type ErdRelationView,
