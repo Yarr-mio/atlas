@@ -10,6 +10,7 @@ export type TrashClient = Pick<
   | 'trashItem'
   | 'auditLog'
   | 'devDoc'
+  | 'anchor'
   | 'issue'
   | '$queryRaw'
 >;

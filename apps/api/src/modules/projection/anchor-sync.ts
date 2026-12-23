@@ -6,6 +6,7 @@ import { diffRows, rowsByKey } from '@/modules/projection/row-diff.ts';
 
 export interface DocumentRef {
   workspaceId: string;
+  projectId: string;
   documentId: string;
 }
 
@@ -14,7 +15,8 @@ export interface AnchorRow {
   itemKey: string;
   kind: AnchorKind;
   label: string;
-  contentHash: string;
+  /** 개발 문서 anchor는 null */
+  contentHash: string | null;
   reviewMark: string | null;
   deleted: boolean;
 }

@@ -76,6 +76,8 @@ function toItem(row: VersionRow, currentVersionId: string | null): VersionItem {
     noteEditedBy: row.noteEditor,
     noteEditedAt: row.noteEditedAt?.toISOString() ?? null,
     approval: toApproval(row.approvals[0]),
+    // 알림을 보내고 세는 일은 W12-03
+    notices: [],
   };
 }
 

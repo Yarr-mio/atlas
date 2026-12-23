@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 /**
  * 투영한 anchor 종류(저장 S-3). 항목은 기획 문서 종류마다 하나, section은 PRD 절(W04-03).
- * 화면 설계는 화면(최상위 프레임) · 화면 요소 · 설명 핀으로 나눈다(W08-01 TR-1). 개발 문서는 W12에서 더한다
+ * 화면 설계는 화면(최상위 프레임) · 화면 요소 · 설명 핀으로 나눈다(W08-01 TR-1).
+ * dev_doc은 개발 문서 자체(문서마다 하나)이고 Y.Doc이 아니라 RDB에서 만든다(알림 노트 6절)
  */
 export const AnchorKind = z.enum([
   'requirement',
@@ -13,6 +14,7 @@ export const AnchorKind = z.enum([
   'section',
   'screen_element',
   'description_pin',
+  'dev_doc',
 ]);
 export type AnchorKind = z.infer<typeof AnchorKind>;
 

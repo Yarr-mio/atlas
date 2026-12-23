@@ -47,8 +47,9 @@ function reviewsOf(links: readonly LinkRow[], documentId: string) {
   const reviews = new Map<string, LinkReview>();
   for (const link of links) {
     const pair = link.target ? csvReviewPair(link.source, link.target) : null;
+    const changed = pair && toTarget(pair.policy);
     if (
-      !pair ||
+      !changed ||
       pair.item.documentId !== documentId ||
       !needsCsvReview(link, link.source, link.target)
     ) {
@@ -60,7 +61,7 @@ function reviewsOf(links: readonly LinkRow[], documentId: string) {
       linkIds: [...(found?.linkIds ?? []), link.id],
       itemKey: pair.item.itemKey,
       reason: LinkReviewReason.enum.csv_overwrite,
-      changed: toTarget(pair.policy),
+      changed,
     });
   }
   return [...reviews.values()];

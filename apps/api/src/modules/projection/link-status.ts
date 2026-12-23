@@ -5,7 +5,8 @@ export interface LinkReviewInput {
 }
 
 export interface LinkTargetState {
-  contentHash: string;
+  /** 개발 문서는 null. 내용이 바뀌어도 재검토가 뜨지 않는다(알림 노트 6절) */
+  contentHash: string | null;
   deleted: boolean;
 }
 
@@ -20,7 +21,8 @@ export function linkStatus(
   if (target === null || target.deleted) {
     return LinkStatus.enum.broken;
   }
-  return link.acknowledgedHash === target.contentHash
+  return target.contentHash === null ||
+    link.acknowledgedHash === target.contentHash
     ? LinkStatus.enum.ok
     : LinkStatus.enum.needs_review;
 }

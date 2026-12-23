@@ -32,6 +32,7 @@ export {
   type TraceLinkInput,
   unlinkItems,
 } from './link-commands.ts';
+export { devDocIdOf, devDocTarget } from './dev-doc-links.ts';
 export {
   ANCHOR_KIND_OF,
   AnchorField,

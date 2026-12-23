@@ -1,7 +1,7 @@
 import { type InboxItem, InboxTargetType, PlanningKind } from '@polaris/schema';
 
 /**
- * 항목이 가리키는 곳(알림 노트 2절): 승인 → 그 문서의 버전 목록(C13, `?versions=true`),
+ * 항목이 가리키는 곳(알림 노트 2절): 승인 · 기획 변경 → 그 문서의 버전 목록(C13, `?versions=true`),
  * 멘션 → 그 대화의 댓글 창(`?thread=<id>`, CM-6). 개발 문서 본문의 멘션은 그 개발 문서(docs/:devDocId, W11-07).
  * 휴지통 문서는 볼 수 없음 안내.
  * 이슈 담당 지정 · 인계 → 그 이슈(issues/ATLAS-21, W13. 휴지통 이슈는 볼 수 없음 안내). 이슈 댓글 멘션은
@@ -10,7 +10,10 @@ import { type InboxItem, InboxTargetType, PlanningKind } from '@polaris/schema';
 export function inboxTarget(ws: string, item: InboxItem) {
   const { target } = item;
   const { projectKey } = target;
-  if (target.type === InboxTargetType.Version) {
+  if (
+    target.type === InboxTargetType.Version ||
+    target.type === InboxTargetType.PlanChange
+  ) {
     return {
       to: '/w/$ws/p/$projectKey/planning/$kind',
       params: { ws, projectKey, kind: target.documentKind },

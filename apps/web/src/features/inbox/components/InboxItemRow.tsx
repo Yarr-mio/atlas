@@ -1,9 +1,11 @@
 import { type InboxItem, InboxKind } from '@polaris/schema';
 import {
   ArrowRightLeft,
+  CalendarClock,
   ChevronRight,
   CircleCheck,
   CircleX,
+  FilePen,
   MessageSquare,
   UserCheck,
 } from 'lucide-react';
@@ -25,6 +27,8 @@ const KIND_ICON: Readonly<Record<InboxKind, ReactNode>> = {
   [InboxKind.enum.issue_assigned]: <UserCheck aria-hidden />,
   [InboxKind.enum.issue_handoff]: <ArrowRightLeft aria-hidden />,
   [InboxKind.enum.qa_case_assigned]: <UserCheck aria-hidden />,
+  [InboxKind.enum.plan_change]: <FilePen aria-hidden />,
+  [InboxKind.enum.schedule_impact]: <CalendarClock aria-hidden />,
 };
 
 /** 아이콘 바탕(C17): 승인은 주황 바탕, 멘션은 파랑 바탕 */
