@@ -6,6 +6,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   fakeBranch,
+  fakeCommonDocs,
   fakeDoc,
   type FakeDevDocs,
   replyDevDocs,
@@ -119,6 +120,7 @@ describe('개발 문서 오른쪽 패널 이력 탭(D02)', () => {
           at: new Date().toISOString(),
           variant: 'human',
           actors: [ME],
+          items: [],
           sections: [
             { title: '의도', kind: 'updated' },
             { title: '결정', kind: 'added' },
@@ -129,6 +131,7 @@ describe('개발 문서 오른쪽 패널 이력 탭(D02)', () => {
           at: new Date().toISOString(),
           variant: 'agent',
           actors: [ME],
+          items: [],
           sections: [{ title: '컨텍스트', kind: 'deleted' }],
         },
       ],
@@ -147,6 +150,43 @@ describe('개발 문서 오른쪽 패널 이력 탭(D02)', () => {
     const second = saves.nth(1);
     await expect.element(second.getByText('AI용')).toBeVisible();
     await expect.element(second.getByText('삭제')).toBeVisible();
+  });
+
+  it('고정 문서는 바뀐 항목의 이름과 바뀐 칸이 보인다(CM-6)', async () => {
+    const devDocs = { ...store(), common: fakeCommonDocs() };
+    stubHistory(devDocs, {
+      current: {
+        items: [
+          {
+            id: crypto.randomUUID(),
+            at: new Date().toISOString(),
+            variant: 'structured',
+            actors: [ME],
+            items: [
+              {
+                itemKey: crypto.randomUUID(),
+                kind: 'updated',
+                label: 'POST /saves',
+                code: null,
+                fields: ['path', 'responses'],
+              },
+            ],
+            sections: [{ title: '배포 절차', kind: 'added' }],
+          },
+        ],
+      },
+    });
+    const doc = devDocs.common[0];
+    const { screen } = await renderAt(`${DOCS_PATH}/${doc?.id ?? ''}`);
+
+    await screen.getByRole('tab', { name: '이력' }).click();
+    const save = screen
+      .getByRole('tabpanel', { name: '이력' })
+      .getByRole('listitem', { name: /^저장 / });
+    await expect.element(save.getByText('POST /saves')).toBeVisible();
+    await expect.element(save.getByText('경로 · 응답')).toBeVisible();
+    await expect.element(save.getByText('배포 절차')).toBeVisible();
+    await expect.element(save.getByText('설명', { exact: true })).toBeVisible();
   });
 
   it('속성 탭이 먼저 열리고, 패널을 접었다 다시 연다', async () => {

@@ -234,8 +234,8 @@ describe('개발 문서 트리', () => {
       .element(screen.getByRole('heading', { name: 'API 명세', level: 1 }))
       .toBeVisible();
     await expect
-      .element(screen.getByText('이 편집기는 준비 중입니다'))
-      .toBeVisible();
+      .element(screen.getByRole('region', { name: '본문' }))
+      .toBeInTheDocument();
     await expect
       .poll(() => topBarCrumbs(screen))
       .toEqual(['개발 문서', '공통 문서']);
