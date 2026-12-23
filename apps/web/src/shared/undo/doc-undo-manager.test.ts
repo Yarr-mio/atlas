@@ -5,7 +5,9 @@ import {
   addErdColumn,
   addErdRelation,
   addErdTable,
+  checkDocument,
   deleteFixedItem,
+  ensureSchemaVersion,
   type FixedDocEdit,
   fixedDocDependents,
   insertItem,
@@ -13,6 +15,8 @@ import {
   selectErd,
   selectItem,
   setApiEndpointTag,
+  updateApiEndpoint,
+  updateErdTable,
   updateItem,
 } from '@polaris/doc-model';
 import { describe, expect, it } from 'vitest';
@@ -158,6 +162,59 @@ describe('팀원의 항목이 딸린 내 항목(고정 문서)', () => {
     s.undo.undo();
     s.undo.undo();
     expect(selectErd(s.mine).relations).toHaveLength(1);
+  });
+
+  it('이름을 고친 내 테이블도 두 번 되돌리기 · 다시 실행에서 팀원의 컬럼과 함께 남는다', () => {
+    const s = fixedPair();
+    ensureSchemaVersion(s.mine);
+    updateErdTable(s.mine, s.table, { name: 'renamed' }, s.origin);
+    s.sync();
+    addErdColumn(s.theirs, { parent: s.table, name: 'id' });
+    s.sync();
+    const seen = () => {
+      s.sync();
+      expect(checkDocument(s.theirs, 'erd').ok).toBe(true);
+      return selectErd(s.theirs).tables.map(({ name, columns }) => [
+        name,
+        columns.length,
+      ]);
+    };
+    s.undo.undo();
+    expect(seen()).toEqual([['posting', 1]]);
+    s.undo.undo();
+    expect(seen()).toEqual([['posting', 1]]);
+    s.undo.redo();
+    expect(seen()).toEqual([['renamed', 1]]);
+    s.undo.undo();
+    s.undo.undo();
+    expect(seen()).toEqual([['posting', 1]]);
+  });
+
+  it('경로를 고친 내 엔드포인트도 두 번 되돌리기 · 다시 실행에서 팀원의 응답과 함께 남는다', () => {
+    const s = pair(fixedDocDependents);
+    ensureSchemaVersion(s.mine);
+    const id = idOf(
+      addApiEndpoint(s.mine, { method: 'get', path: '/me' }, {}, s.origin),
+    );
+    s.undo.stopCapturing();
+    s.sync();
+    addApiResponse(s.theirs, { parent: id, status: 200 });
+    s.sync();
+    updateApiEndpoint(s.mine, id, { path: '/users/me' }, s.origin);
+    const seen = () => {
+      s.sync();
+      expect(checkDocument(s.theirs, 'api_spec').ok).toBe(true);
+      return selectApiSpec(s.theirs).endpoints.map(({ name, responses }) => [
+        name,
+        responses.length,
+      ]);
+    };
+    s.undo.undo();
+    expect(seen()).toEqual([['GET /me', 1]]);
+    s.undo.undo();
+    expect(seen()).toEqual([['GET /me', 1]]);
+    s.undo.redo();
+    expect(seen()).toEqual([['GET /users/me', 1]]);
   });
 
   it('딸린 항목이 내 것뿐이거나 팀원이 지웠으면 추가를 되돌린다', () => {

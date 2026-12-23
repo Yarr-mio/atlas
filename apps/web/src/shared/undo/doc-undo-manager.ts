@@ -79,6 +79,7 @@ function holdsTeammateItems(
 
 /** 어느 단계를 되돌리는지 아는 UndoManager. Yjs의 deleteFilter는 항목만 받는다 */
 class StepUndoManager extends Y.UndoManager {
+  /** 되돌리기 직전의 스택. 꺼낸 단계는 스택에 남지 않아 따로 둔다 */
   private steps: Y.UndoManager['undoStack'] = [];
 
   override undo() {
@@ -91,12 +92,11 @@ class StepUndoManager extends Y.UndoManager {
     return super.redo();
   }
 
-  /** 두 Item이 되돌리는 같은 단계에서 만들어졌는지 */
-  addedTogether(a: Y.Item, b: Y.Item): boolean {
-    return this.steps.some(
-      ({ insertions }) =>
-        Y.isDeleted(insertions, a.id) && Y.isDeleted(insertions, b.id),
-    );
+  /** 지금 되돌리는 단계가 이 항목을 만들었는지(deleteFilter 안에서만 부른다) */
+  isUndoingCreationOf(entry: Y.Item): boolean {
+    const rest = this.undoing ? this.undoStack : this.redoStack;
+    const current = this.steps[rest.length];
+    return current !== undefined && Y.isDeleted(current.insertions, entry.id);
   }
 }
 
@@ -111,13 +111,16 @@ export function createDocUndoManager(
   dependentsOf = NO_DEPENDENTS,
 ): Y.UndoManager {
   const me = doc.clientID;
-  /** 항목을 만든 단계를 되돌릴 때만 막는다. 그 뒤에 고친 칸이나 삭제는 되돌아간다 */
+  /**
+   * 항목을 만든 단계를 되돌릴 때만, 그 항목의 칸을 모두 막는다. 그 뒤에 고친 칸이나 삭제는 되돌아간다.
+   * 칸마다 정하면 안 된다: 고친 칸을 한 번 되돌리면 옛 값이 새 Item이 되어 만든 단계에 없다
+   */
   const keepsTeammateItems = (item: Y.Item): boolean => {
     const entry = enclosingEntry(item);
     return (
       entry !== null &&
       entry.id.client === me &&
-      manager.addedTogether(item, entry) &&
+      manager.isUndoingCreationOf(entry) &&
       holdsTeammateItems(entry, me, (id) => dependentsOf(doc, id))
     );
   };
