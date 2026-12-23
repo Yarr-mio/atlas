@@ -1,3 +1,4 @@
+import { AFTER_SAVE } from '@/support/after-save.ts';
 import { createDevDoc, devDocPath } from '@/support/dev-docs.ts';
 import { expect, test } from '@/support/fixtures.ts';
 import {
@@ -43,7 +44,7 @@ async function linkIssue(
     .click();
   await expect(
     page.getByRole('list', { name: '연결', exact: true }),
-  ).toContainText(requirement);
+  ).toContainText(requirement, AFTER_SAVE);
 }
 
 /** W12-04(#341)를 실제 서버로: 후보 근거 → 고른 것만 연결 → 기획 쪽에서도 보임 */
@@ -53,6 +54,7 @@ test('새 문서 창이 폴더 · 제목 · 브랜치 이슈로 기획 항목을
   user,
   project,
 }) => {
+  test.slow();
   const issue = await createIssue(request, user.token, project, '채팅');
   const doc = await createDevDoc(request, user.token, project, FOLDER_DOC);
   await openPlanning(page, project, PlanningKind.Prd);
@@ -63,7 +65,7 @@ test('새 문서 창이 폴더 · 제목 · 브랜치 이슈로 기획 항목을
   await page.goto(devDocPath(project, doc.id));
   await expect(
     planningLinks(page).getByRole('link', { name: `PRD ${SEND}` }),
-  ).toBeVisible();
+  ).toBeVisible(AFTER_SAVE);
   await linkIssue(page, project, issue, '채팅 보내기');
 
   await page.goto(newDocPath(project));
@@ -99,7 +101,7 @@ test('새 문서 창이 폴더 · 제목 · 브랜치 이슈로 기획 항목을
   await suggestion(LIST).check();
   await dialog.getByRole('button', { name: '만들기' }).click();
 
-  await expect(dialog).toBeHidden();
+  await expect(dialog).toBeHidden(AFTER_SAVE);
   const links = planningLinks(page);
   await expect(links.getByRole('link', { name: `PRD ${SEND}` })).toBeVisible();
   await expect(links.getByRole('link', { name: `PRD ${LIST}` })).toBeVisible();

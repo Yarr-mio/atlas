@@ -1,3 +1,4 @@
+import { AFTER_SAVE } from '@/support/after-save.ts';
 import type { Page } from '@playwright/test';
 import {
   addEndpoint,
@@ -35,9 +36,6 @@ Table ${FOREIGN} {
 }
 `;
 
-/** 상대가 고친 것은 서버가 문서를 저장한 뒤에 온다. 오면 바로 넘어가고, 느린 기계에서만 더 기다린다 */
-const AFTER_SAVE = { timeout: 20_000 };
-
 const contracts = (page: Page) =>
   linkPanel(page).getByRole('list', { name: '연결된 API · 테이블' });
 
@@ -59,7 +57,7 @@ const linkContract = (page: Page, name: string) =>
 async function acknowledge(page: Page, name: string, badge: string) {
   const row = contract(page, name);
   await row.getByRole('button', { name: `${name} 바뀜 확인함` }).click();
-  await expect(row.getByText(badge)).toBeHidden();
+  await expect(row.getByText(badge)).toBeHidden(AFTER_SAVE);
 }
 
 /** W12-02(#343)를 실제 서버로: 기획자는 PRD, 개발자는 공통 문서를 연 채로 주고받는다 */
