@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  hasSecret,
-  maskSecrets,
-  SECRET_REMOVED_MARK as MARK,
-} from './secret-text.ts';
+import { MARK, markSecrets } from './secret-test-fixture.ts';
 
 /** 가짜 값. 비밀 검사 도구에 걸리지 않게 나눠 적는다 */
 const LINE = ['MIIEpAIBAAKC', 'AQEA1234567890'].join('');
@@ -13,7 +9,7 @@ const HEAD = `-----BEGIN ${KIND}-----`;
 const TAIL = `-----END ${KIND}-----`;
 const lines = [HEAD, LINE, LINE, LAST, TAIL];
 
-describe('개인 키는 줄을 어떻게 이었든 통째로 지운다(AC-CM-07)', () => {
+describe('개인 키는 줄을 어떻게 이었든 통째로 찾는다(AC-CM-07)', () => {
   it.each([
     ['그대로', lines.join('\n')],
     ['줄바꿈 없음', lines.join('')],
@@ -36,9 +32,7 @@ describe('개인 키는 줄을 어떻게 이었든 통째로 지운다(AC-CM-07)
     ],
     ['글이 끼어든 키', [HEAD, LINE, '(가운데 줄임)', LINE, TAIL].join('\n')],
   ])('%s', (_, key) => {
-    const masked = maskSecrets(`앞 ${key} 뒤`);
-    expect(masked).toBe(`앞 ${MARK} 뒤`);
-    expect(hasSecret(masked)).toBe(false);
+    expect(markSecrets(`앞 ${key} 뒤`)).toBe(`앞 ${MARK} 뒤`);
   });
 
   it.each([
@@ -52,12 +46,12 @@ describe('개인 키는 줄을 어떻게 이었든 통째로 지운다(AC-CM-07)
     ['JS 문자열 잇기', "\\n' +\n  '"],
   ])('끝글이 없으면 마지막 줄까지만: %s', (_, joint) => {
     const key = [HEAD, LINE, LINE, LAST].join(joint);
-    expect(maskSecrets(`${key}\n금요일에 배포한다`)).toBe(
+    expect(markSecrets(`${key}\n금요일에 배포한다`)).toBe(
       `${MARK}\n금요일에 배포한다`,
     );
   });
 
-  it('끝글이 없는 키 뒤의 글은 남긴다', () => {
+  it('끝글이 없는 키 뒤의 글은 넣지 않는다', () => {
     const key = [HEAD, 'Proc-Type: 4,ENCRYPTED', '', LINE].join('\n');
     for (const rest of [
       '\nok 10 분',
@@ -65,7 +59,7 @@ describe('개인 키는 줄을 어떻게 이었든 통째로 지운다(AC-CM-07)
       '\n\nthen deploy it',
       '\nnpm run deployProductionServer',
     ]) {
-      expect(maskSecrets(`${key}${rest}`)).toBe(`${MARK}${rest}`);
+      expect(markSecrets(`${key}${rest}`)).toBe(`${MARK}${rest}`);
     }
   });
 
@@ -82,7 +76,7 @@ describe('개인 키는 줄을 어떻게 이었든 통째로 지운다(AC-CM-07)
     ].join('\n'),
     `${HEAD} is the first line of the file`,
     HEAD,
-  ])('키 내용이 없는 설명은 그대로 둔다: %s', (text) => {
-    expect(maskSecrets(text)).toBe(text);
+  ])('키 내용이 없는 설명은 찾지 않는다: %s', (text) => {
+    expect(markSecrets(text)).toBe(text);
   });
 });

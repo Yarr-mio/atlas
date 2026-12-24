@@ -32,6 +32,11 @@ const renderNode = (id: string) => <ArchitectureNodeCard nodeId={id} />;
 
 type Editing = ReturnType<typeof useArchitectureEditing>;
 
+export interface ArchitectureDiagramProps extends ArchitectureEditingInput {
+  /** 링크로 열어 보일 노드 */
+  focusItemId: string | null;
+}
+
 /** 도구 모음(D14): 데이터베이스 · 외부 시스템 · 큐 추가 · 화살표 잇기 | 서비스 추가 */
 function useToolbar({
   addNode,
@@ -69,12 +74,12 @@ function useToolbar({
 
 function DiagramCanvas({
   editor,
+  selection,
   focusItemId,
-}: {
+}: Pick<ArchitectureDiagramProps, 'selection' | 'focusItemId'> & {
   editor: Editing;
-  focusItemId: string | null;
 }) {
-  const { context, selection, viewRef } = editor;
+  const { context, viewRef } = editor;
   const { doc, undoOrigin, view } = context;
   const toolbar = useToolbar(editor);
   return (
@@ -101,8 +106,11 @@ function DiagramCanvas({
 }
 
 /** 구성도(D14 위쪽): 공통 캔버스 위 노드와 화살표, 고른 것의 속성 패널, PNG 내보내기 */
-export function ArchitectureDiagram(props: ArchitectureEditingInput) {
-  const editor = useArchitectureEditing(props);
+export function ArchitectureDiagram({
+  focusItemId,
+  ...editing
+}: ArchitectureDiagramProps) {
+  const editor = useArchitectureEditing(editing);
   const { context } = editor;
   const { capture, register } = useCanvasCaptureState();
   const png = useCanvasPng(FILE_NAME, capture);
@@ -111,7 +119,11 @@ export function ArchitectureDiagram(props: ArchitectureEditingInput) {
     <ArchitectureEditorContext value={context}>
       <CanvasCaptureContext value={register}>
         <div className="architecture-canvas relative h-full">
-          <DiagramCanvas editor={editor} focusItemId={props.focusItemId} />
+          <DiagramCanvas
+            editor={editor}
+            selection={editing.selection}
+            focusItemId={focusItemId}
+          />
           {context.linking && <CanvasHint>{context.linking.hint}</CanvasHint>}
           {empty ? (
             !context.linking && <CanvasHint>{EMPTY}</CanvasHint>
