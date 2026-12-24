@@ -52,6 +52,7 @@ describe('PlanningWriteTools', () => {
       'edit_policy',
       'edit_flow',
       'edit_screen_specs',
+      'edit_screen_canvas',
     ]);
 
     const editPrdName = 'edit_prd';

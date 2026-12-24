@@ -49,3 +49,7 @@ export function newProjectLink(ws: string): LinkProps {
 export function projectHomeLink(params: ProjectParams): LinkProps {
   return { to: '/w/$ws/p/$projectKey', params };
 }
+
+export function aiConnectLink(): LinkProps {
+  return { to: '/me/settings', search: { tab: 'apps' } };
+}

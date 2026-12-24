@@ -1,4 +1,5 @@
 import type { GitHubConnectResult } from '@polaris/schema';
+import { useNavigate } from '@tanstack/react-router';
 import { Settings } from 'lucide-react';
 import { RepositoriesSection } from '@/features/dev-docs';
 import { AgentSection } from '@/features/project/components/AgentSection';
@@ -59,6 +60,7 @@ export function ProjectSettingsPage({
   onConnectResultDismiss,
 }: ProjectSettingsPageProps) {
   const { data: project, error } = useProject(ws, projectKey);
+  const navigate = useNavigate();
   const invalidate = useInvalidate();
   const reload = () => invalidate(wsKeys.projects(ws));
 
@@ -79,7 +81,14 @@ export function ProjectSettingsPage({
               project={project}
               onSaved={reload}
             />
-            <AgentSection ws={ws} project={project} onSaved={reload} />
+            <AgentSection
+              ws={ws}
+              project={project}
+              onSaved={reload}
+              onConnectAi={() =>
+                void navigate({ to: '/me/settings', search: { tab: 'apps' } })
+              }
+            />
             <PlanningApproversSection ws={ws} project={project} />
             <RepositoriesSection
               ws={ws}

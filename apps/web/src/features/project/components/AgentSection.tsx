@@ -1,7 +1,7 @@
 import type { PlanningWritePolicy, Project } from '@polaris/schema';
 import { projectApi } from '@/features/project/api/api';
 import { useAction } from '@/shared/use-action';
-import { Card, cx } from '@/ui';
+import { Button, Card, cx } from '@/ui';
 import { FOCUS_RING } from '@/ui/focus';
 
 interface PolicyOption {
@@ -88,10 +88,16 @@ export interface AgentSectionProps {
   ws: string;
   project: Project;
   onSaved: () => void;
+  onConnectAi?: () => void;
 }
 
 /** F08 에이전트: 기획 문서 AI 반영 정책 4단 세그먼트. 바꾸면 바로 저장한다 */
-export function AgentSection({ ws, project, onSaved }: AgentSectionProps) {
+export function AgentSection({
+  ws,
+  project,
+  onSaved,
+  onConnectAi,
+}: AgentSectionProps) {
   const action = useAction(onSaved);
   const currentPolicy = project.agentPlanningWritePolicy;
   const currentOption =
@@ -120,6 +126,16 @@ export function AgentSection({ ws, project, onSaved }: AgentSectionProps) {
         </p>
         <p className="text-caption text-text-tertiary">{RECOVERY_CAPTION}</p>
       </div>
+      {onConnectAi && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-border-subtle bg-surface-subtle px-3 py-2.5">
+          <p className="text-caption text-text-secondary">
+            이 프로젝트의 정책은 연결된 AI 도구(OAuth · PAT)에 즉시 적용됩니다.
+          </p>
+          <Button variant="secondary" size="sm" onClick={onConnectAi}>
+            내 AI 도구 연결하기
+          </Button>
+        </div>
+      )}
       {action.message && (
         <p role="alert" className="text-caption text-text-danger">
           {action.message}

@@ -37,9 +37,10 @@ interface TabBodyProps {
   me: Me;
   linkError?: LoginRejection;
   onChanged: () => void;
+  onTabChange: (tab: SettingsTab) => void;
 }
 
-function TabBody({ tab, me, linkError, onChanged }: TabBodyProps) {
+function TabBody({ tab, me, linkError, onChanged, onTabChange }: TabBodyProps) {
   const bodies: Record<SettingsTab, () => ReactNode> = {
     profile: () => <ProfileSection key={me.name} me={me} onSaved={onChanged} />,
     login: () => (
@@ -51,7 +52,7 @@ function TabBody({ tab, me, linkError, onChanged }: TabBodyProps) {
     ),
     apps: () => (
       <Suspense fallback={null}>
-        <ConnectedAppsSection />
+        <ConnectedAppsSection onOpenPat={() => onTabChange('pat')} />
       </Suspense>
     ),
     pat: () => (
@@ -116,6 +117,7 @@ export function AccountSettingsPage({
           me={me.data}
           linkError={linkError}
           onChanged={() => invalidate(meKeys.profile)}
+          onTabChange={onTabChange}
         />
       </section>
     </div>
