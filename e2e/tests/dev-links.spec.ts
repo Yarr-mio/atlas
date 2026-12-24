@@ -1,3 +1,4 @@
+import { AFTER_SAVE } from '@/support/after-save.ts';
 import { expect, test } from '@/support/fixtures.ts';
 import {
   createDevDoc,
@@ -37,7 +38,7 @@ test.describe('개발 연결 (CD-3 · CD-6)', () => {
     await devDoc.goto(devDocPath(project, doc.id));
     const links = devDoc.getByRole('region', { name: '연결' });
     const requirement = links.getByRole('link', { name: REQUIREMENT });
-    await expect(requirement).toBeVisible();
+    await expect(requirement).toBeVisible(AFTER_SAVE);
 
     await owner.getByRole('button', { name: '개발 담당 변경' }).click();
     await page.getByRole('option', { name: new RegExp(user.name) }).click();
@@ -47,14 +48,14 @@ test.describe('개발 연결 (CD-3 · CD-6)', () => {
       .getByRole('button', { name: `${REQUIREMENT} 연결 해제` })
       .click();
     await expect(requirement).toBeHidden();
-    await expect(linked).toBeHidden();
+    await expect(linked).toBeHidden(AFTER_SAVE);
 
     await links.getByRole('button', { name: '연결 추가' }).click();
     await links
       .getByRole('list', { name: '연결 후보' })
       .getByRole('button', { name: /회원 가입/ })
       .click();
-    await expect(requirement).toBeVisible();
+    await expect(requirement).toBeVisible(AFTER_SAVE);
     await expect(linked.getByRole('link', { name: DOC_TITLE })).toBeVisible();
 
     await page.reload();

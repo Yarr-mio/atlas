@@ -139,11 +139,14 @@ export class ContextSearchLinkTools implements McpToolGroup {
           return resolved;
         }
       }
+      const allowedProjectIds =
+        principal.projectIds.size > 0 ? [...principal.projectIds] : undefined;
       const [result, allowedKeys] = await Promise.all([
         this.searchService.search(
           principal.actor.userId,
           principal.actor.slug,
           { q: input.q, project: input.projectKey },
+          { allowedProjectIds },
         ),
         this.guard.allowedProjectKeys(principal),
       ]);

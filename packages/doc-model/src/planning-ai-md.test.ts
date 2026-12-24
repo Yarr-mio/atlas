@@ -127,4 +127,125 @@ describe('renderPlanningAiMd', () => {
     expect(result.markdown).toContain(`<!-- anchor: ${first} -->`);
     expect(result.markdown).toContain(`<!-- anchor: ${second} -->`);
   });
+
+  it('pos 정렬은 로케일과 무관하게 코드 포인트 순(Z < a)으로 고정한다', () => {
+    const upper = '00000000-0000-4000-8000-000000000201';
+    const lower = '00000000-0000-4000-8000-000000000202';
+    const content = baseContent({
+      items: {
+        [lower]: { type: 'ia_node', pos: 'a', title: '소문자' },
+        [upper]: { type: 'ia_node', pos: 'Z', title: '대문자' },
+      },
+    });
+    const result = renderPlanningAiMd(content, PlanningKind.enum.ia);
+    expect(result.sections.map((s) => s.itemKey)).toEqual([upper, lower]);
+  });
+
+  it('policy 문서의 tableId · columnId 요약과 행별 tableId를 포함한다', () => {
+    const tableId = '00000000-0000-4000-8000-000000000301';
+    const colId = '00000000-0000-4000-8000-000000000302';
+    const rowId = '00000000-0000-4000-8000-000000000303';
+    const content = baseContent({
+      items: {
+        [tableId]: {
+          type: 'policy_table',
+          pos: 'a',
+          title: '결제 정책',
+          x: 0,
+          y: 0,
+        },
+        [colId]: {
+          type: 'policy_column',
+          pos: 'a',
+          table: tableId,
+          title: '정책명',
+          role: 'name',
+        },
+        [rowId]: {
+          type: 'policy_row',
+          pos: 'a',
+          table: tableId,
+          [`cell:${colId}`]: '환불 기준',
+        },
+      },
+    });
+    const result = renderPlanningAiMd(content, PlanningKind.enum.policy);
+    expect(result.markdown).toContain(`- tableId: ${tableId} (결제 정책)`);
+    expect(result.markdown).toContain(`- columnId: ${colId} (정책명 [name])`);
+    expect(result.markdown).toContain(`- tableId: ${tableId}\n`);
+  });
+
+  it('flow · ia 문서의 flowId/edgeId/linkId 요약과 단계별 flowId를 포함한다', () => {
+    const flowId = '00000000-0000-4000-8000-000000000401';
+    const stepA = '00000000-0000-4000-8000-000000000402';
+    const stepB = '00000000-0000-4000-8000-000000000403';
+    const edgeId = '00000000-0000-4000-8000-000000000404';
+    const flowResult = renderPlanningAiMd(
+      baseContent({
+        items: {
+          [flowId]: { type: 'flow', pos: 'a', title: '가입 흐름' },
+          [stepA]: {
+            type: 'flow_step',
+            pos: 'a',
+            flow: flowId,
+            x: 0,
+            y: 0,
+            stepType: 'start',
+            title: '시작',
+            width: 100,
+            height: 40,
+          },
+          [stepB]: {
+            type: 'flow_step',
+            pos: 'b',
+            flow: flowId,
+            x: 100,
+            y: 0,
+            stepType: 'end',
+            title: '완료',
+            width: 100,
+            height: 40,
+          },
+          [edgeId]: {
+            type: 'flow_edge',
+            pos: 'a',
+            flow: flowId,
+            from: stepA,
+            to: stepB,
+            title: '다음',
+          },
+        },
+      }),
+      PlanningKind.enum.flow,
+    );
+    expect(flowResult.markdown).toContain(`- flowId: ${flowId} (가입 흐름)`);
+    expect(flowResult.markdown).toContain(
+      `- edgeId: ${edgeId} flow=${flowId} ${stepA} -> ${stepB} (다음)`,
+    );
+    expect(flowResult.markdown).toContain(`- flowId: ${flowId}\n`);
+
+    const nodeA = '00000000-0000-4000-8000-000000000501';
+    const nodeB = '00000000-0000-4000-8000-000000000502';
+    const linkId = '00000000-0000-4000-8000-000000000503';
+    const iaResult = renderPlanningAiMd(
+      baseContent({
+        items: {
+          [nodeA]: { type: 'ia_node', pos: 'a', title: '홈' },
+          [nodeB]: { type: 'ia_node', pos: 'b', title: '상세' },
+          [linkId]: {
+            type: 'ia_link',
+            pos: 'a',
+            from: nodeA,
+            to: nodeB,
+            title: '이동',
+            direction: 'one_way',
+          },
+        },
+      }),
+      PlanningKind.enum.ia,
+    );
+    expect(iaResult.markdown).toContain(
+      `- linkId: ${linkId} (one_way) ${nodeA} -> ${nodeB} (이동)`,
+    );
+  });
 });

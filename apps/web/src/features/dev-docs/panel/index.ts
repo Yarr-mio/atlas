@@ -1,3 +1,4 @@
+export { DevDocPanelArea } from '@/features/dev-docs/panel/components/DevDocPanelArea';
 export { DevDocSidePanel } from '@/features/dev-docs/panel/components/DevDocSidePanel';
 export {
   CommentsSlotProvider,

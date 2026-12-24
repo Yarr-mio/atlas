@@ -13,6 +13,7 @@ import {
 } from '@polaris/schema';
 import { HttpStatus } from '@/shared/api-client';
 import type { FakeDevDocs } from '@/shared/testing/fake-dev-docs';
+import { commonProperties } from '@/shared/testing/fake-common-docs';
 import {
   type ApiCall,
   type ApiReply,
@@ -70,6 +71,10 @@ export function replyProperties(
   id: string,
 ): ApiReply {
   const found = findDoc(store, id);
+  const common = store.common.find((doc) => doc.id === id);
+  if (common) {
+    return { body: commonProperties(common) };
+  }
   if (!found) {
     return NOT_FOUND;
   }

@@ -1,5 +1,11 @@
+import { markdownTextOf, selectMarkdown } from '@polaris/doc-model';
 import { ErrorCode } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
+import {
+  pickEditableChild,
+  replaceMarkdown,
+} from '@/modules/dev-doc/dev-doc-agent-write-helpers.ts';
 import {
   applyMarkdownEdit,
   applyMarkdownInverse,
@@ -84,5 +90,77 @@ describe('markdown-edit', () => {
     expect(() => applyMarkdownInverse(modifiedAgain, inverseOp)).toThrow(
       expect.objectContaining({ code: ErrorCode.DocumentRevertConflict }),
     );
+  });
+
+  it('삭제 되돌리기는 다른 절 중복·문맥 손상에도 제자리에 복구하거나 충돌을 낸다 (#5)', () => {
+    const doc = '## A\nDo not delete me.\n\n## B\nDo not touch.\n';
+    const delWord = applyMarkdownEdit(doc, {
+      op: 'str_replace',
+      sectionTitle: 'A',
+      oldStr: 'not ',
+      newStr: '',
+    });
+    expect(delWord.nextMarkdown).toBe(
+      '## A\nDo delete me.\n\n## B\nDo not touch.\n',
+    );
+    expect(applyMarkdownInverse(delWord.nextMarkdown, delWord.inverseOp)).toBe(
+      doc,
+    );
+
+    const brokenContext = delWord.nextMarkdown.replace('Do delete', 'Edited');
+    expect(() =>
+      applyMarkdownInverse(brokenContext, delWord.inverseOp),
+    ).toThrow(
+      expect.objectContaining({ code: ErrorCode.DocumentRevertConflict }),
+    );
+
+    const delFirst = applyMarkdownEdit(doc, {
+      op: 'delete_section',
+      sectionTitle: 'A',
+    });
+    expect(delFirst.nextMarkdown).toBe('## B\nDo not touch.\n');
+    expect(
+      applyMarkdownInverse(delFirst.nextMarkdown, delFirst.inverseOp),
+    ).toBe(doc);
+
+    expect(() =>
+      applyMarkdownInverse(delFirst.nextMarkdown, {
+        kind: 'markdown_replace',
+        before: '## A\n없는 문맥',
+        after: '',
+      }),
+    ).toThrow(
+      expect.objectContaining({ code: ErrorCode.DocumentRevertConflict }),
+    );
+  });
+
+  it('replaceMarkdown은 바뀐 구간만 고쳐 다른 위치의 상대 커서를 유지한다 (#3)', () => {
+    const ydoc = new Y.Doc();
+    const text = markdownTextOf(ydoc);
+    text.insert(0, '## A\nalpha\n\n## B\nbravo\n');
+    const bravoStart = selectMarkdown(ydoc).indexOf('bravo');
+    const startPos = Y.createRelativePositionFromTypeIndex(text, bravoStart);
+    const endPos = Y.createRelativePositionFromTypeIndex(text, bravoStart + 5);
+
+    replaceMarkdown(ydoc, '## A\nalpha!\n\n## B\nbravo\n');
+    const absStart = Y.createAbsolutePositionFromRelativePosition(
+      startPos,
+      ydoc,
+    );
+    const absEnd = Y.createAbsolutePositionFromRelativePosition(endPos, ydoc);
+    expect(absStart).not.toBeNull();
+    expect(absEnd).not.toBeNull();
+    expect(selectMarkdown(ydoc).slice(absStart!.index, absEnd!.index)).toBe(
+      'bravo',
+    );
+  });
+
+  it('기본 편집 variant는 read_dev_doc과 같게 agent를 우선한다 (#13)', () => {
+    const docs = [
+      { id: 'h', variant: 'human' as const },
+      { id: 'a', variant: 'agent' as const },
+    ];
+    expect(pickEditableChild(docs).id).toBe('a');
+    expect(pickEditableChild(docs, 'human').id).toBe('h');
   });
 });

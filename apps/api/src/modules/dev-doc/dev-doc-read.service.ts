@@ -10,7 +10,6 @@ import {
   isFixedDevDocKind,
   type MarkdownVariant,
 } from '@polaris/schema';
-import { sha256Hex } from '@/common/crypto/token.ts';
 import { notFoundError } from '@/common/errors/app-error.ts';
 import { devDocFrontmatter } from '@/modules/dev-doc/dev-doc-frontmatter.ts';
 import { toProperties } from '@/modules/dev-doc/dev-doc-properties.service.ts';
@@ -24,6 +23,7 @@ import {
   toDevDocHead,
 } from '@/modules/dev-doc/dev-doc-view.ts';
 import { FixedDocReadService } from '@/modules/dev-doc/fixed-doc-read.service.ts';
+import { documentHash } from '@/modules/document/document-hash.ts';
 import { LiveDocuments } from '@/modules/document/live-documents.ts';
 
 const VARIANT_NOT_FOUND = '이 문서에는 고른 본문이 없습니다.';
@@ -80,15 +80,24 @@ function docUpdatedAt(doc: ChildDoc | undefined): string | null {
   return value ? value.toISOString() : null;
 }
 
-function liveMarkdownOf(live: LiveDocuments, child: ChildDoc): string {
+function resolveChildMarkdown(
+  live: LiveDocuments,
+  child: ChildDoc,
+): { markdown: string; rev: string | null } {
   const openDoc = live.open(child.id);
   const checked = openDoc
     ? checkDocument(openDoc, DEV_DOC_DOCUMENT_TYPE)
     : null;
   if (checked?.ok && checked.content.markdown !== undefined) {
-    return checked.content.markdown;
+    return {
+      markdown: checked.content.markdown,
+      rev: documentHash(checked.content),
+    };
   }
-  return child.content?.markdown ?? '';
+  return {
+    markdown: child.content?.markdown ?? '',
+    rev: child.content?.contentHash ?? null,
+  };
 }
 
 function pickMarkdownChild(
@@ -201,8 +210,7 @@ export class DevDocReadService {
   ): DevDocReading {
     const head = toDevDocHead(row);
     const child = pickMarkdownChild(row.documents, requestedVariant);
-    const markdown = liveMarkdownOf(this.live, child);
-    const rev = child.content?.contentHash ?? sha256Hex(markdown);
+    const { markdown, rev } = resolveChildMarkdown(this.live, child);
     const sections = markdownSections(markdown).map((section, index) => ({
       index,
       title: section.title,

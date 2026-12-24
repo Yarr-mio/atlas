@@ -36,21 +36,29 @@ function createFakeDb(initial?: Record<string, Record<string, unknown>>) {
 }
 
 const CIMD_URL = 'https://claude.example.com/oauth/client.json';
+const PUBLIC_DNS = () =>
+  Promise.resolve([{ address: '93.184.216.34', family: 4 }]);
 
 describe('OAuthClientService', () => {
-  it('DCR로 클라이언트를 등록하고 unverified로 저장한다', async () => {
+  it('DCR로 클라이언트를 등록하고 unverified · 화이트리스트 메타 · 만료시각으로 저장한다', async () => {
     const { db, oAuthClient } = createFakeDb();
     const service = new OAuthClientService(db);
     const created = await service.registerDcr({
       client_name: 'My CLI',
       redirect_uris: ['http://127.0.0.1/callback'],
+      junk_payload: 'x'.repeat(1000),
     });
     expect(created.client_id.startsWith('dcr_')).toBe(true);
     expect(created.client_name).toBe('My CLI');
     expect(oAuthClient.create).toHaveBeenCalledOnce();
+    const saved = oAuthClient.create.mock.calls[0]?.[0] as {
+      data: { metadataJson: Record<string, unknown>; expiresAt: Date | null };
+    };
+    expect(saved.data.metadataJson['junk_payload']).toBeUndefined();
+    expect(saved.data.expiresAt).toBeInstanceOf(Date);
   });
 
-  it('CIMD 문서를 가져와 verified로 캐시하고 재호출 시 fetch를 생략한다', async () => {
+  it('CIMD 문서를 가져와 verified=false로 캐시하고 재호출 시 fetch를 생략한다', async () => {
     const { db } = createFakeDb();
     const fetcher = vi.fn<typeof fetch>(() =>
       Promise.resolve(
@@ -64,10 +72,10 @@ describe('OAuthClientService', () => {
         ),
       ),
     );
-    const service = new OAuthClientService(db, fetcher);
+    const service = new OAuthClientService(db, fetcher, PUBLIC_DNS);
 
     const first = await service.resolveClient(CIMD_URL);
-    expect(first.verified).toBe(true);
+    expect(first.verified).toBe(false);
     expect(first.kind).toBe('cimd');
     expect(first.clientName).toBe('Claude Code');
 
@@ -76,7 +84,7 @@ describe('OAuthClientService', () => {
     expect(fetcher).toHaveBeenCalledOnce();
   });
 
-  it('CIMD 문서의 client_id 불일치와 사설 URL을 거부한다', async () => {
+  it('CIMD 문서의 client_id 불일치 · 사설 URL · 사설 DNS IP를 거부한다', async () => {
     const { db } = createFakeDb();
     const fetcher = vi.fn<typeof fetch>(() =>
       Promise.resolve(
@@ -90,7 +98,7 @@ describe('OAuthClientService', () => {
         ),
       ),
     );
-    const service = new OAuthClientService(db, fetcher);
+    const service = new OAuthClientService(db, fetcher, PUBLIC_DNS);
 
     await expect(service.resolveClient(CIMD_URL)).rejects.toThrow(
       OAuthProtocolError,
@@ -98,5 +106,38 @@ describe('OAuthClientService', () => {
     await expect(
       service.resolveClient('https://127.0.0.1/client.json'),
     ).rejects.toThrow(OAuthProtocolError);
+
+    const imdsLookup = vi.fn(() =>
+      Promise.resolve([{ address: '169.254.169.254', family: 4 }]),
+    );
+    const ssrfFetcher = vi.fn<typeof fetch>();
+    const ssrfService = new OAuthClientService(db, ssrfFetcher, imdsLookup);
+    await expect(ssrfService.resolveClient(CIMD_URL)).rejects.toThrow(
+      OAuthProtocolError,
+    );
+    expect(ssrfFetcher).not.toHaveBeenCalled();
+  });
+
+  it('CIMD 스트림 응답이 64KB를 넘으면 끝까지 읽지 않고 중단한다', async () => {
+    const { db } = createFakeDb();
+    let pulled = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += 1;
+        controller.enqueue(new Uint8Array(40_000));
+        if (pulled >= 10) {
+          controller.close();
+        }
+      },
+    });
+    const fetcher = vi.fn<typeof fetch>(() =>
+      Promise.resolve(new Response(stream, { status: 200 })),
+    );
+    const service = new OAuthClientService(db, fetcher, PUBLIC_DNS);
+
+    await expect(service.resolveClient(CIMD_URL)).rejects.toThrow(
+      OAuthProtocolError,
+    );
+    expect(pulled).toBeLessThan(4);
   });
 });

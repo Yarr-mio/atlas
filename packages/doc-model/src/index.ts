@@ -21,6 +21,8 @@ export {
   moveItem,
   updateItem,
 } from './commands.ts';
+export { type CellTextChange, onCellTextChange } from './cell-text-changes.ts';
+export { jsonWithoutNul, textWithoutNul } from './nul-text.ts';
 export { checkDocument, type ContentCheck, toDocumentJson } from './json.ts';
 export {
   addLink,
