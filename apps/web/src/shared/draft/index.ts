@@ -1,3 +1,8 @@
+export {
+  cellName,
+  type CellSelection,
+  focusCell,
+} from '@/shared/draft/cell-focus';
 export { DraftField, type DraftFieldProps } from '@/shared/draft/DraftField';
 export {
   DraftTextArea,

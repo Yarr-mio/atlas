@@ -10,7 +10,9 @@ import {
   type EnvironmentContextValue,
 } from '@/editors/environment/hooks/environment-context';
 import { MarkdownEditor, type MarkdownEditorProps } from '@/editors/markdown';
+import { SecretWarning, useSecretWarning } from '@/editors/secret-warning';
 import { useDocSelector } from '@/shared/collab';
+import { focusCell } from '@/shared/draft';
 import { Button } from '@/ui';
 
 export interface EnvironmentEditorProps
@@ -78,6 +80,11 @@ export function EnvironmentEditor({
 }: EnvironmentEditorProps) {
   const view = useDocSelector(doc, selectEnvironment);
   const duplicates = useDocSelector(doc, selectDuplicates);
+  const { textWatch, ...warning } = useSecretWarning({
+    doc,
+    undoOrigin,
+    revealCell: focusCell,
+  });
   const context = useMemo(
     () => ({
       doc,
@@ -102,8 +109,10 @@ export function EnvironmentEditor({
           label={RUNBOOK}
           wikilinks={wikilinks}
           revealAt={revealAt}
+          extension={textWatch}
         />
       </Section>
+      <SecretWarning {...warning} />
     </EnvironmentContext>
   );
 }

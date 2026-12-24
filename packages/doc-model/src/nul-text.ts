@@ -11,13 +11,6 @@ export function textWithoutNul(text: string): string {
   return rest.trim() === '' ? REPLACEMENT : rest;
 }
 
-/** NUL을 뺀 글의 자리(index) → 원래 글의 자리 */
-export function indexesWithoutNul(text: string): number[] {
-  return Array.from(text.split(''), (char, index) =>
-    char === NUL ? [] : [index],
-  ).flat();
-}
-
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return (
     typeof value === 'object' &&

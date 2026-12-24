@@ -14,6 +14,7 @@ import { OwnersCell } from '@/editors/environment/components/OwnersCell';
 import { TextCell } from '@/editors/environment/components/TextCell';
 import { useEnvironmentContext } from '@/editors/environment/hooks/environment-context';
 import { editMessage } from '@/editors/environment/lib/edit-message';
+import { cellName } from '@/shared/draft';
 import { asUndoStep } from '@/shared/undo';
 
 const TYPE = EnvironmentItemType.enum.environment;
@@ -35,7 +36,6 @@ function EnvironmentRow({ row }: { row: EnvironmentRowView }) {
       editMessage(
         TYPE,
         updateEnvironment(doc, id, { [field]: text }, undoOrigin),
-        text,
       );
   return (
     <DocTableRow
@@ -49,6 +49,7 @@ function EnvironmentRow({ row }: { row: EnvironmentRowView }) {
         label={`${name} 이름`}
         value={name}
         commit={save('name')}
+        cell={cellName(id, 'name')}
         mono
         suggestions={ENVIRONMENT_NAMES}
         note={duplicates.has(id) ? DUPLICATE_NOTE : undefined}
@@ -57,12 +58,14 @@ function EnvironmentRow({ row }: { row: EnvironmentRowView }) {
         label={`${name} URL`}
         value={url}
         commit={save('url')}
+        cell={cellName(id, 'url')}
         placeholder={URL_HINT}
       />
       <TextCell
         label={`${name} 배포 방식`}
         value={deployMethod}
         commit={save('deployMethod')}
+        cell={cellName(id, 'deployMethod')}
       />
       <OwnersCell
         label={`${name} 담당`}
@@ -103,7 +106,6 @@ export function EnvironmentTable({ adding, onAdded }: AddingTableProps) {
                 asUndoStep(undoOrigin, () =>
                   addEnvironment(doc, { name }, {}, undoOrigin),
                 ),
-                name,
               )
             }
             onDone={onAdded}

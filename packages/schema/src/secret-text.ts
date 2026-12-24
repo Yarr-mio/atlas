@@ -1,9 +1,6 @@
 import { assignedSecretRanges } from './assigned-secret.ts';
 import { privateKeyRanges, type TextRange } from './private-key.ts';
-import { isPasswordPlaceholder } from './secret-value.ts';
-
-/** 글 안에서 비밀 부분을 지운 자리 */
-export const SECRET_REMOVED_MARK = '[비밀 값 지움]';
+import { isPlaceholder, isTokenPlaceholder } from './secret-placeholder.ts';
 
 /** 글 안의 비밀 부분 */
 export type SecretRange = TextRange;
@@ -21,8 +18,6 @@ const TOKENS: readonly RegExp[] = [
   /(?<![\w-])eyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]+)?/g,
   /(?<![A-Za-z0-9])whsec_\w{16,}/g,
 ];
-/** 자리만 보여 주려고 적은 키(`sk_live_xxxxxxxx` · `ghp_your_token_here`) */
-const TOKEN_PLACEHOLDER = /x{6,}|your[-_]|example/i;
 /** 숫자 · 대문자가 없으면 이름이다: `pk_test_mode_enabled` */
 const PLAIN_NAME = /^[a-z_-]+$/;
 
@@ -31,12 +26,8 @@ const URL_PASSWORD =
   /(:\/\/[^\s:@/]*:)([^\s/]+)@(?!sha256:|(?:localhost|127\.0\.0\.1|\[::1\])(?![\w-]|\.\w))/g;
 /** `localhost:3000?email=a@b.com`의 포트 */
 const PORT_AND_QUERY = /^\d{1,5}\?[^\s=]+=/;
-/** 글에 자리만 적은 비밀번호. 예시 칸은 더 좁게 본다(isPasswordPlaceholder) */
-const TEXT_PLACEHOLDER = /^(?:\{.*\}|\[.*\]|\.+|…|your[-_].*|비밀번호)$/i;
-const isTextPassword = (value: string): boolean =>
-  !PORT_AND_QUERY.test(value) &&
-  !TEXT_PLACEHOLDER.test(value) &&
-  !isPasswordPlaceholder(value);
+const isUrlPassword = (value: string): boolean =>
+  !PORT_AND_QUERY.test(value) && !isPlaceholder(value);
 
 const rangeOf = (index: number, value: string): SecretRange => ({
   index,
@@ -47,7 +38,7 @@ function tokenRanges(text: string): SecretRange[] {
   return TOKENS.flatMap((pattern) =>
     [...text.matchAll(pattern)]
       .filter(
-        ([token]) => !TOKEN_PLACEHOLDER.test(token) && !PLAIN_NAME.test(token),
+        ([token]) => !isTokenPlaceholder(token) && !PLAIN_NAME.test(token),
       )
       .map(({ index, 0: token }) => rangeOf(index, token)),
   );
@@ -85,31 +76,25 @@ function merged(ranges: readonly SecretRange[]): SecretRange[] {
 }
 
 /**
- * 글 속 비밀 부분을 앞에서부터 찾는다(공통 문서 설계 4절, AC-CM-07): 알려진 키 모양 · 주소 안의 비밀번호 ·
- * `…KEY/SECRET/TOKEN/PASSWORD=` 뒤의 긴 난수. 글에는 커밋 해시 · 이미지 해시가 흔해서
- * 예시 칸(looksLikeSecret)보다 좁게 본다. 이름 없이 적은 난수는 찾지 못한다
+ * 글에서 비밀 값으로 보이는 자리를 앞에서부터 찾는다(공통 문서 설계 4절, AC-CM-07): 알려진 키 모양 · 주소 안의 비밀번호 ·
+ * 이름 뒤(`=` · `:`)의 값. 글은 바꾸지 않고, 넣은 사람에게 경고할 때만 쓴다. 이름 없이 적은 난수는 찾지 못한다
  */
 export function secretRanges(text: string): SecretRange[] {
   return merged([
     ...privateKeyRanges(text),
     ...tokenRanges(text),
-    ...valueRanges(text, URL_PASSWORD, isTextPassword),
+    ...valueRanges(text, URL_PASSWORD, isUrlPassword),
     ...assignedSecretRanges(text),
   ]);
 }
 
-/** 글에 비밀 부분이 있는지 */
-export function hasSecret(text: string): boolean {
-  return secretRanges(text).length > 0;
-}
-
-/** 비밀 부분만 mark로 바꾼 글. 비밀이 많아도 글을 한 번만 이어 붙인다 */
-export function maskSecrets(text: string, mark = SECRET_REMOVED_MARK): string {
-  const parts: string[] = [];
-  let from = 0;
-  for (const { index, length } of secretRanges(text)) {
-    parts.push(text.slice(from, index), mark);
-    from = index + length;
-  }
-  return [...parts, text.slice(from)].join('');
+/** 환경 변수의 예시 칸에서 비밀 값으로 보이는 자리. 변수 이름 뒤에 적은 값으로 본다 */
+export function exampleSecretRanges(
+  name: string,
+  example: string,
+): SecretRange[] {
+  const before = `${name}=`;
+  return secretRanges(before + example).flatMap(({ index, length }) =>
+    index >= before.length ? [{ index: index - before.length, length }] : [],
+  );
 }

@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  hasSecret,
-  maskSecrets,
-  SECRET_REMOVED_MARK as MARK,
-  secretRanges,
-} from './secret-text.ts';
+import { MARK, markSecrets } from './secret-test-fixture.ts';
+import { exampleSecretRanges, secretRanges } from './secret-text.ts';
 
 /** 가짜 값. 비밀 검사 도구에 걸리지 않게 나눠 적는다 */
 const STRIPE = ['sk', 'live', 'a1b2c3d4e5'].join('_');
@@ -20,7 +16,7 @@ const keyBlock = (kind: string, body: string) =>
   [keyHead(kind), body, `-----END ${kind}-----`].join('\n');
 const HEAD = keyHead('PRIVATE KEY');
 
-describe('글에서 비밀 부분만 지운다(AC-CM-07)', () => {
+describe('글에서 비밀 값으로 보이는 자리를 찾는다(AC-CM-07)', () => {
   it.each([
     [`결제 키는 ${STRIPE} 이다.`, `결제 키는 ${MARK} 이다.`],
     [`\`${GITHUB}\`를 넣는다`, `\`${MARK}\`를 넣는다`],
@@ -62,14 +58,13 @@ describe('글에서 비밀 부분만 지운다(AC-CM-07)', () => {
       'postgres://u:hunter42@localhost.evil.com postgres://u:hunter42@localhost-x',
       `postgres://u:${MARK}@localhost.evil.com postgres://u:${MARK}@localhost-x`,
     ],
-  ])('%j', (text, masked) => {
-    expect(maskSecrets(text)).toBe(masked);
-    expect(hasSecret(masked)).toBe(false);
+  ])('%j', (text, marked) => {
+    expect(markSecrets(text)).toBe(marked);
   });
 
-  it('여러 개를 모두 지우고, 겹친 것은 한 번만 바꾼다', () => {
+  it('여러 개를 모두 찾고, 겹친 것은 하나로 센다', () => {
     const text = `API_TOKEN=${GITHUB} 그리고 ${STRIPE}`;
-    expect(maskSecrets(text)).toBe(`API_TOKEN=${MARK} 그리고 ${MARK}`);
+    expect(markSecrets(text)).toBe(`API_TOKEN=${MARK} 그리고 ${MARK}`);
     expect(secretRanges(text)).toHaveLength(2);
   });
 
@@ -101,8 +96,8 @@ describe('글에서 비밀 부분만 지운다(AC-CM-07)', () => {
     `${STRIPE_PLACE} 자리에 키를 넣는다`,
     'ghp_your_token_goes_here_please',
     `\`${HEAD}\`로 시작하는 파일`,
-  ])('평범한 글은 그대로 둔다: %s', (text) => {
-    expect(maskSecrets(text)).toBe(text);
+  ])('평범한 글에서는 찾지 않는다: %s', (text) => {
+    expect(markSecrets(text)).toBe(text);
   });
 
   it.each([
@@ -119,9 +114,8 @@ describe('글에서 비밀 부분만 지운다(AC-CM-07)', () => {
     [`DB_PASSWORD: '${RANDOM}'`, `DB_PASSWORD: '${MARK}'`],
     [`API_TOKEN: ${GITHUB}`, `API_TOKEN: ${MARK}`],
     [`CACHE_KEY: ${HASH}`, `CACHE_KEY: ${MARK}`],
-  ])('콜론으로 적은 비밀: %j', (text, masked) => {
-    expect(maskSecrets(text)).toBe(masked);
-    expect(hasSecret(masked)).toBe(false);
+  ])('콜론으로 적은 비밀: %j', (text, marked) => {
+    expect(markSecrets(text)).toBe(marked);
   });
 
   it.each([
@@ -143,13 +137,35 @@ describe('글에서 비밀 부분만 지운다(AC-CM-07)', () => {
     'API_KEY: 콘솔 > 설정 > 키 관리에서 복사한다',
     'API_KEY: string',
     'apiKey: readKey()',
-  ])('콜론 뒤가 비밀이 아니면 그대로 둔다: %s', (text) => {
-    expect(maskSecrets(text)).toBe(text);
+  ])('콜론 뒤가 비밀이 아니면 찾지 않는다: %s', (text) => {
+    expect(markSecrets(text)).toBe(text);
   });
 
-  it('주소의 사용자 이름이 token이어도 비밀번호만 지운다', () => {
-    expect(maskSecrets(`https://token:${RANDOM}@git.example.com/a`)).toBe(
+  it('주소의 사용자 이름이 token이어도 비밀번호만 찾는다', () => {
+    expect(markSecrets(`https://token:${RANDOM}@git.example.com/a`)).toBe(
       `https://token:${MARK}@git.example.com/a`,
     );
+  });
+
+  it.each([
+    ['API_KEY', RANDOM, true],
+    ['PUBLIC_KEY', RANDOM, false],
+    ['DB_PASSWORD', 'hunter42', true],
+    ['MAX_TOKEN', '4096', false],
+    ['DATABASE_URL', 'postgres://atlas:hunter42@db.internal/atlas', true],
+    ['DATABASE_URL', 'postgres://atlas:hunter42@localhost/atlas', false],
+    ['STRIPE', STRIPE, true],
+    ['COMMIT', HASH, false],
+  ])(
+    '예시 칸은 변수 이름 뒤의 값으로 본다: %s=%s → %s',
+    (name, example, found) => {
+      expect(exampleSecretRanges(name, example).length > 0).toBe(found);
+    },
+  );
+
+  it('예시 칸에서 찾은 자리는 예시 글의 자리다', () => {
+    expect(exampleSecretRanges('DB_PASSWORD', 'hunter42')).toEqual([
+      { index: 0, length: 'hunter42'.length },
+    ]);
   });
 });
