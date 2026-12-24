@@ -109,6 +109,22 @@ describe('버그 리포트 작성 모달', () => {
       .toHaveValue('저장 목록');
   });
 
+  it('개선 제안은 심각도를 바꿀 수 없고 버그에는 Improvement가 없다', async () => {
+    const screen = await renderDialog();
+    const severity = screen.getByRole('combobox', { name: '심각도' });
+    await severity.click();
+    await expect
+      .element(screen.getByRole('option', { name: 'Major' }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole('option', { name: 'Improvement' }))
+      .not.toBeInTheDocument();
+    await screen.getByRole('option', { name: 'Major' }).click();
+    await screen.getByRole('radio', { name: '개선 제안' }).click();
+    await expect.element(severity).toHaveTextContent('Improvement');
+    await expect.element(severity).toBeDisabled();
+  });
+
   it('종류와 재현 빈도 고르기는 248px이고 누르면 바로 선택된다', async () => {
     const screen = await renderDialog();
     const kind = screen.getByRole('radiogroup', { name: '종류' }).element();

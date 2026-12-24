@@ -12,7 +12,11 @@ import { QaBugKindFields } from '@/features/qa/components/QaBugKindFields';
 import { QaBugLinkField } from '@/features/qa/components/QaBugLinkField';
 import { QaBugSegment } from '@/features/qa/components/QaBugSegment';
 import { useQaTargetSearch } from '@/features/qa/hooks/use-qa-target-search';
-import { switchBugKind, type QaBugForm } from '@/features/qa/lib/bug-form';
+import {
+  bugSeverity,
+  switchBugKind,
+  type QaBugForm,
+} from '@/features/qa/lib/bug-form';
 import {
   QA_BUG_ENV_LABEL,
   QA_BUG_KIND_LABEL,
@@ -48,6 +52,8 @@ export interface QaBugReportFormProps {
   onChange: (patch: Partial<QaBugForm>) => void;
   onKind: (kind: QaBugForm['kind']) => void;
   onSubmit: () => void;
+  /** 올린 리포트의 본문 보완, 종류와 담당 개발자가 기록할 조치 제외 */
+  supplement?: boolean;
 }
 
 /** 작성 모달 본문 칸 */
@@ -62,6 +68,7 @@ export function QaBugReportForm({
   onChange,
   onKind,
   onSubmit,
+  supplement = false,
 }: QaBugReportFormProps) {
   const areas = useQaTargetSearch({
     ws,
@@ -105,6 +112,7 @@ export function QaBugReportForm({
         areasReady={!areas.isPending}
         onChange={onChange}
         onKind={onKind}
+        supplement={supplement}
       />
     </form>
   );
@@ -120,6 +128,7 @@ function FormFields({
   areasReady,
   onChange,
   onKind,
+  supplement,
 }: {
   ws: string;
   projectKey: string;
@@ -130,22 +139,11 @@ function FormFields({
   areasReady: boolean;
   onChange: (patch: Partial<QaBugForm>) => void;
   onKind: (kind: QaBugForm['kind']) => void;
+  supplement: boolean;
 }) {
   return (
     <>
-      <div className="flex flex-col gap-1.5">
-        <span className="text-body-sm font-medium text-text">종류</span>
-        <QaBugSegment
-          label="종류"
-          value={form.kind}
-          options={QaBugKind.options.map((kind) => ({
-            value: kind,
-            label: QA_BUG_KIND_LABEL[kind],
-          }))}
-          onChange={onKind}
-          className="w-62"
-        />
-      </div>
+      {!supplement && <KindField value={form.kind} onChange={onKind} />}
       <Input
         label="제목"
         value={form.title}
@@ -157,7 +155,11 @@ function FormFields({
         areas={areas}
         areasReady={areasReady}
       />
-      <QaBugKindFields form={form} change={onChange} />
+      <QaBugKindFields
+        form={form}
+        change={onChange}
+        withActions={!supplement}
+      />
       <FormExtras
         ws={ws}
         projectKey={projectKey}
@@ -167,6 +169,30 @@ function FormFields({
         onChange={onChange}
       />
     </>
+  );
+}
+
+function KindField({
+  value,
+  onChange,
+}: {
+  value: QaBugForm['kind'];
+  onChange: (kind: QaBugForm['kind']) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-body-sm font-medium text-text">종류</span>
+      <QaBugSegment
+        label="종류"
+        value={value}
+        options={QaBugKind.options.map((kind) => ({
+          value: kind,
+          label: QA_BUG_KIND_LABEL[kind],
+        }))}
+        onChange={onChange}
+        className="w-62"
+      />
+    </div>
   );
 }
 
@@ -211,6 +237,17 @@ function FormExtras({
   );
 }
 
+/** 개선 제안 전용 Improvement */
+function severityOptions(kind: QaBugForm['kind']) {
+  return QaBugSeverity.options
+    .filter(
+      (value) =>
+        (value === QaBugSeverity.enum.improvement) ===
+        (kind === QaBugKind.enum.improvement),
+    )
+    .map((value) => ({ value, label: QA_BUG_SEVERITY_LABEL[value] }));
+}
+
 function CommonSelects({
   form,
   change,
@@ -233,12 +270,10 @@ function CommonSelects({
       <Select
         label="심각도"
         className="w-fit"
-        value={form.severity}
+        value={bugSeverity(form)}
         placeholder="선택"
-        options={QaBugSeverity.options.map((value) => ({
-          value,
-          label: QA_BUG_SEVERITY_LABEL[value],
-        }))}
+        disabled={form.kind === QaBugKind.enum.improvement}
+        options={severityOptions(form.kind)}
         onChange={(severity) => change({ severity })}
       />
       <Select
