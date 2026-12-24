@@ -26,7 +26,7 @@ description: Polaris Atlas의 기획 문서 5종(PRD · IA · 정책 정의표 �
   - `edit_screen_specs`: 디스크립션 · 번호 핀 · 연결 명세 텍스트 단위 `ops[]`
   - `edit_screen_canvas`: 화면 설계 캔버스 프레임 · 그룹 · 도형 · 텍스트 · 선 노드 생성 · 수정 · 이동 · 삭제 및 클릭 화면 전환 · 시작 화면 설정(`ref`/`parentRef`/`clickTargetRef` 지원)
 - 연결 · 메타:
-  - `link_items` (`propose` / `write` / `qa:write`): 출발 `anchor` → 대상 `anchor` 추적 링크 생성
+  - `link_items` (`write` / `qa:write`): 출발 `anchor` → 대상 `anchor` 추적 링크 생성
   - `write_change_note_draft` (`write`): 다음 버전 변경 노트 **초안** 저장(태그 생성 · 확정 불가)
   - `revert_change` (`write`): 바로 반영된 에이전트 변경의 `changeId`를 역연산으로 되돌리기
 

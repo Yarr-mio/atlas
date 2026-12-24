@@ -17,12 +17,15 @@ description: Polaris Atlas의 QA 건(QA-{seq})과 Y.Doc 기반 TC 통합 문서�
 - `list_qa_cases` (`read`): 상태 · 담당자 조건으로 QA 건 목록을 조회합니다.
 - `get_qa_case` (`read`): QA 건 상세와 TC 통합 문서 메타를 조회합니다(통합 문서 미생성 시 `workbook: null`).
 - `read_qa_tc` (`read`): TC 통합 문서의 시트 · 열 · 행을 분할 조회합니다(`hasMore` · `nextOffset` · `truncatedBySize` 확인).
+- `list_qa_bug_reports` (`read`): QA 건 · TC 행 · 상태 · 담당자 · `open`/`all` 필터로 버그 리포트(`BUG-{seq}`) 목록을 분할 조회합니다.
+- `get_qa_bug_report` (`read`): `bugId`, `seq` 또는 `bugKey`(예: `BUG-1`)로 버그 리포트 상세와 활동 기록을 조회합니다.
 - `edit_qa_tc` (`qa:write`): TC 통합 문서에 새 시트(`add_sheet`)와 그 시트의 셀(`set_cell`) 초안을 추가합니다. `requestId`로 멱등 재시도가 가능하며 `updatedViaGrantId`가 이력에 남습니다.
+- `create_qa_bug_report_draft` (`qa:write`): 버그(`bug`) · 개선 제안(`improvement`) · 장애(`incident`) 리포트의 **초안(`drafting`)만** 생성합니다. 정식 등록(`submit`)은 QA 담당자가 웹에서 검토 후 수행합니다.
 - `update_qa_case` (`qa:write`): 빌드 · 참조 · 테스트 대상 · 진행 상태 등 보조 정보를 수정합니다.
-- `link_items` (`propose` / `write` / `qa:write`): 기획 항목 간 추적 링크를 연결합니다.
+- `link_items` (`write` / `qa:write`): 기획 항목 간 추적 링크를 연결합니다.
 
 ## 현재 제약 · 금지선
 
 - **기존 시트 수정 불가**: 현재 서버 제약상 `edit_qa_tc`는 같은 요청에서 새로 추가한 시트(`add_sheet`)와 그 시트의 셀(`set_cell`) 입력만 허용합니다. 기존 시트 셀을 수정하려 하면 거절됩니다.
 - **완료 처리 금지**: `update_qa_case`로 `status: 'done'`을 요청하면 서버 하드 금지선(`agent.action_forbidden`)으로 차단됩니다. 테스트 최종 결과(Pass/Fail) 확정과 완료 처리는 QA 담당자가 직접 수행합니다.
-- **버그 리포트 도구**: `list_qa_bug_reports` · `create_qa_bug_report_draft`는 백엔드 버그 리포트 모델 구현 이후 후속 지원 예정입니다.
+- **버그 리포트 초안 전용**: `create_qa_bug_report_draft`는 `intent: 'submit'`을 허용하지 않으며 항상 `drafting` 상태로만 생성됩니다. 정식 등록 · 담당 지정 · 상태 전이 · 완료 처리는 웹에서 진행합니다.

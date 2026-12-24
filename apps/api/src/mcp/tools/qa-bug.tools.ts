@@ -1,0 +1,213 @@
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  AgentScope,
+  type QaBugDetail,
+  type QaBugListQuery,
+} from '@polaris/schema';
+import type { McpPrincipal } from '@/mcp/core/mcp-principal.ts';
+import type {
+  McpToolDefinition,
+  McpToolGroup,
+  McpToolResult,
+} from '@/mcp/core/mcp-tool.ts';
+import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
+import {
+  CreateQaBugDraftToolInput,
+  GetQaBugReportInput,
+  ListQaBugReportsInput,
+  toCreateQaBugDraftPayload,
+} from '@/mcp/core/qa-bug-tool-schemas.ts';
+import { resolveBugTargetSeq, sliceBugReports } from '@/mcp/core/qa-format.ts';
+import { QaBugDetailService } from '@/modules/qa-case/qa-bug-detail.service.ts';
+import { QaBugService } from '@/modules/qa-case/qa-bug.service.ts';
+
+function toListQuery(input: ListQaBugReportsInput): QaBugListQuery {
+  return {
+    ...(input.qaCaseId === undefined ? {} : { qaCaseId: input.qaCaseId }),
+    ...(input.status === undefined ? {} : { status: input.status }),
+    ...(input.filter === undefined ? {} : { filter: input.filter }),
+    ...(input.assigneeId === undefined ? {} : { assigneeId: input.assigneeId }),
+    ...(input.tcRowId === undefined ? {} : { tcRowId: input.tcRowId }),
+  };
+}
+
+/** QA 버그 리포트 목록/상세 조회 및 초안(drafting) 생성 MCP 도구 묶음(W14-10) */
+@Injectable()
+export class QaBugTools implements McpToolGroup {
+  private readonly guard: McpToolGuard;
+  private readonly qaBugs: QaBugService;
+  private readonly qaBugDetails: QaBugDetailService;
+
+  constructor(
+    @Inject(McpToolGuard) guard: McpToolGuard,
+    @Inject(QaBugService) qaBugs: QaBugService,
+    @Inject(QaBugDetailService) qaBugDetails: QaBugDetailService,
+  ) {
+    this.guard = guard;
+    this.qaBugs = qaBugs;
+    this.qaBugDetails = qaBugDetails;
+  }
+
+  definitions(): readonly McpToolDefinition[] {
+    return [
+      {
+        name: 'list_qa_bug_reports',
+        title: 'QA 버그 리포트 목록 조회',
+        description:
+          '프로젝트 내 QA 버그 리포트(BUG-{seq}) 목록을 QA 건 · TC 행 · 상태 · 담당자 · open/all 필터로 분할 조회합니다(응답 약 2만 토큰 제한).',
+        inputSchema: ListQaBugReportsInput,
+        readOnly: true,
+        execute: (principal, args) => this.runListQaBugReports(principal, args),
+      },
+      {
+        name: 'get_qa_bug_report',
+        title: 'QA 버그 리포트 상세 조회',
+        description:
+          'bugId, seq 또는 bugKey(예: BUG-1)로 버그 리포트 상세(재현 정보 · 연결 · 해결 회차 · 활동 기록)를 조회합니다.',
+        inputSchema: GetQaBugReportInput,
+        readOnly: true,
+        execute: (principal, args) => this.runGetQaBugReport(principal, args),
+      },
+      {
+        name: 'create_qa_bug_report_draft',
+        title: 'QA 버그 리포트 초안 생성',
+        description:
+          'qa:write 권한으로 버그(bug) · 개선 제안(improvement) · 장애(incident) 리포트의 초안(drafting)만 생성합니다. 정식 등록(submit)은 QA 담당자가 웹에서 검토 후 수행합니다.',
+        inputSchema: CreateQaBugDraftToolInput,
+        readOnly: false,
+        execute: (principal, args) =>
+          this.runCreateQaBugReportDraft(principal, args),
+      },
+    ];
+  }
+
+  async runListQaBugReports(
+    principal: McpPrincipal,
+    rawArgs: unknown,
+  ): Promise<McpToolResult<unknown>> {
+    const denied = await this.guard.checkRead(principal);
+    if (denied) {
+      return denied;
+    }
+    return this.guard.run(async () => {
+      const input = ListQaBugReportsInput.parse(rawArgs);
+      const resolved = await this.guard.resolveProject(
+        principal,
+        input.projectKey,
+      );
+      if (!resolved.ok) {
+        return resolved;
+      }
+      const allItems = await this.qaBugs.list(
+        principal.actor.userId,
+        principal.actor.slug,
+        resolved.project.key,
+        toListQuery(input),
+      );
+      const page = sliceBugReports(allItems, input.offset, input.limit);
+      const guidance = page.hasMore
+        ? [`다음 리포트는 offset=${page.nextOffset}으로 다시 호출하세요.`]
+        : ['상세 기록은 get_qa_bug_report(bugKey 또는 bugId)로 조회하세요.'];
+      return {
+        ok: true,
+        data: { projectKey: resolved.project.key, ...page, guidance },
+      };
+    });
+  }
+
+  async runGetQaBugReport(
+    principal: McpPrincipal,
+    rawArgs: unknown,
+  ): Promise<McpToolResult<unknown>> {
+    const denied = await this.guard.checkRead(principal);
+    if (denied) {
+      return denied;
+    }
+    return this.guard.run(async () => {
+      const input = GetQaBugReportInput.parse(rawArgs);
+      const resolved = await this.guard.resolveProject(
+        principal,
+        input.projectKey,
+      );
+      if (!resolved.ok) {
+        return resolved;
+      }
+      const report = await this.loadBugDetail(
+        principal,
+        resolved.project.key,
+        input,
+      );
+      if (!report) {
+        return {
+          ok: false,
+          code: 'agent.invalid_input',
+          message: 'bugId, seq 또는 bugKey(예: BUG-1) 중 하나가 필요합니다.',
+        };
+      }
+      return {
+        ok: true,
+        data: {
+          report,
+          guidance: [
+            '버그 리포트의 정식 등록 · 상태 전이 · 완료 처리는 웹에서 QA 담당자와 개발자가 수행합니다.',
+          ],
+        },
+      };
+    });
+  }
+
+  async runCreateQaBugReportDraft(
+    principal: McpPrincipal,
+    rawArgs: unknown,
+  ): Promise<McpToolResult<unknown>> {
+    const denied = await this.guard.checkWrite(
+      principal,
+      AgentScope.enum['qa:write'],
+    );
+    if (denied) {
+      return denied;
+    }
+    return this.guard.run(async () => {
+      const input = CreateQaBugDraftToolInput.parse(rawArgs);
+      const resolved = await this.guard.resolveProject(
+        principal,
+        input.projectKey,
+      );
+      if (!resolved.ok) {
+        return resolved;
+      }
+      const payload = toCreateQaBugDraftPayload(input);
+      const report = await this.qaBugs.create(
+        principal.actor.userId,
+        principal.actor.slug,
+        resolved.project.key,
+        payload,
+      );
+      return {
+        ok: true,
+        data: {
+          report,
+          guidance: [
+            '버그 리포트 초안(drafting)이 생성되었습니다. QA 담당자가 웹에서 검토한 뒤 정식으로 등록(submit)하세요.',
+          ],
+        },
+      };
+    });
+  }
+
+  private async loadBugDetail(
+    principal: McpPrincipal,
+    projectKey: string,
+    input: GetQaBugReportInput,
+  ): Promise<QaBugDetail | null> {
+    const { userId, slug } = principal.actor;
+    if (input.bugId) {
+      return this.qaBugDetails.get(userId, slug, projectKey, input.bugId);
+    }
+    const seq = resolveBugTargetSeq(input);
+    if (seq === null) {
+      return null;
+    }
+    return this.qaBugDetails.getBySeq(userId, slug, projectKey, seq);
+  }
+}
