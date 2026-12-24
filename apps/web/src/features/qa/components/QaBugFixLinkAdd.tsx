@@ -48,7 +48,7 @@ export function QaBugFixLinkAdd({
   const [pr, setPr] = useState('');
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-body-sm font-medium text-text">연결</p>
+      <p className="text-caption text-text-secondary">연결</p>
       <div className="flex flex-wrap items-center gap-2">
         {links.map((link) => (
           <span
@@ -61,7 +61,7 @@ export function QaBugFixLinkAdd({
         <Popover
           label="연결 추가"
           trigger={(props) => (
-            <Button variant="secondary" size="sm" {...props}>
+            <Button variant="ghost" size="sm" {...props}>
               <Plus aria-hidden />
               추가
             </Button>
