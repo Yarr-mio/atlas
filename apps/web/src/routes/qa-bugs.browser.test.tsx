@@ -127,6 +127,13 @@ describe('QA 버그 리포트 자리', () => {
     await expect
       .element(bugs.screen.getByRole('dialog', { name: '버그 리포트' }))
       .toBeVisible();
+    const kinds = bugs.screen.getByRole('radiogroup', { name: '종류' });
+    expect(
+      kinds
+        .getByRole('radio')
+        .elements()
+        .map((radio) => radio.textContent),
+    ).toEqual(['버그', '개선 제안']);
     await bugs.screen.unmount();
     const report = await renderAt(`${PROJECT_PATH}/qa/bugs/BUG-12`);
     await expect

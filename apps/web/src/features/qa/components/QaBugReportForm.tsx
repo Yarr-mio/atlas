@@ -27,6 +27,8 @@ import {
 import { Input, Select } from '@/ui';
 
 const ENTER = 'Enter';
+/** 작성할 수 있는 종류, 장애는 장애 리포트 메뉴에서 작성 */
+const WRITABLE_KINDS = [QaBugKind.enum.bug, QaBugKind.enum.improvement];
 
 export const QA_BUG_FORM_ID = 'qa-bug-report';
 
@@ -187,7 +189,7 @@ function KindField({
       <QaBugSegment
         label="종류"
         value={value}
-        options={QaBugKind.options.map((kind) => ({
+        options={WRITABLE_KINDS.map((kind) => ({
           value: kind,
           label: QA_BUG_KIND_LABEL[kind],
         }))}
