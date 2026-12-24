@@ -7,13 +7,15 @@ import {
 } from '@nestjs/common';
 import type { McpPrincipal } from '@/mcp/core/mcp-principal.ts';
 import {
-  GET_CONTEXT_TOOL_NAME,
-  GetContextTool,
-} from '@/mcp/tools/get-context.tool.ts';
+  MCP_TOOL_GROUPS,
+  type McpToolDefinition,
+  type McpToolGroup,
+} from '@/mcp/core/mcp-tool.ts';
 
 const SERVER_INSTRUCTIONS = [
   'Polaris Atlas 원격 MCP 서버입니다.',
   '작업 시작 시 먼저 get_context를 호출해 권한, 허용 프로젝트, effectivePlanningWritePolicy, 팀 에이전트 지침을 확인하세요.',
+  '브랜치나 이슈 작업 맥락은 get_work_context로 조회하고, 기획/개발 문서는 read_document · read_dev_doc · get_api_spec으로 읽으세요.',
   '기획 문서는 전체 덮어쓰기를 할 수 없으며 anchor 기반 부분 연산만 허용됩니다.',
 ].join('\n');
 
@@ -24,11 +26,20 @@ function extractPrincipal(
   return candidate ? (candidate as McpPrincipal) : null;
 }
 
-function errorContent(code: string, message: string) {
+function errorContent(
+  code: string,
+  message: string,
+  details?: Record<string, unknown>,
+) {
   return {
     isError: true,
     content: [
-      { type: 'text' as const, text: JSON.stringify({ code, message }) },
+      {
+        type: 'text' as const,
+        text: JSON.stringify(
+          details ? { code, message, details } : { code, message },
+        ),
+      },
     ],
   };
 }
@@ -37,11 +48,11 @@ function errorContent(code: string, message: string) {
 @Injectable()
 export class McpServerFactory implements OnModuleDestroy {
   private readonly logger = new Logger(McpServerFactory.name);
-  private readonly getContext: GetContextTool;
+  private readonly tools: readonly McpToolDefinition[];
   readonly handler: ReturnType<typeof createMcpHandler>;
 
-  constructor(@Inject(GetContextTool) getContext: GetContextTool) {
-    this.getContext = getContext;
+  constructor(@Inject(MCP_TOOL_GROUPS) toolGroups: readonly McpToolGroup[]) {
+    this.tools = toolGroups.flatMap((group) => group.definitions());
     this.handler = createMcpHandler(
       (ctx) => this.createServer(extractPrincipal(ctx.authInfo?.extra)),
       {
@@ -57,28 +68,32 @@ export class McpServerFactory implements OnModuleDestroy {
       { name: 'polaris-atlas', version: '0.1.0' },
       { instructions: SERVER_INSTRUCTIONS },
     );
-    this.registerGetContextTool(server, principal);
+    for (const tool of this.tools) {
+      this.registerTool(server, principal, tool);
+    }
     return server;
   }
 
-  private registerGetContextTool(
+  private registerTool(
     server: McpServer,
     principal: McpPrincipal | null,
+    tool: McpToolDefinition,
   ): void {
     server.registerTool(
-      GET_CONTEXT_TOOL_NAME,
+      tool.name,
       {
-        title: '팀 맥락 및 에이전트 지침 조회',
-        description:
-          '현재 연결된 사용자·팀·토큰 스코프·허용 프로젝트·effectivePlanningWritePolicy·팀 에이전트 지침을 반환합니다.',
+        title: tool.title,
+        description: tool.description,
+        ...(tool.inputSchema ? { inputSchema: tool.inputSchema } : {}),
+        annotations: { readOnlyHint: tool.readOnly },
       },
-      async () => {
+      async (args: unknown) => {
         if (!principal) {
           return errorContent('agent.token_invalid', '인증 정보가 없습니다.');
         }
-        const result = await this.getContext.run(principal);
+        const result = await tool.execute(principal, args);
         if (!result.ok) {
-          return errorContent(result.code, result.message);
+          return errorContent(result.code, result.message, result.details);
         }
         return {
           content: [

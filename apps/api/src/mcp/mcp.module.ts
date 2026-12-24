@@ -2,24 +2,68 @@ import { Module } from '@nestjs/common';
 import { McpBearerGuard } from '@/mcp/auth/mcp-bearer.guard.ts';
 import { McpOriginGuard } from '@/mcp/auth/mcp-origin.guard.ts';
 import { DocWriteMutex } from '@/mcp/core/doc-write-mutex.ts';
+import { MCP_TOOL_GROUPS, type McpToolGroup } from '@/mcp/core/mcp-tool.ts';
+import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
 import { InMemoryTokenBucket, RATE_LIMITER } from '@/mcp/core/rate-limiter.ts';
 import { McpController } from '@/mcp/mcp.controller.ts';
 import { McpServerFactory } from '@/mcp/mcp.server.ts';
 import { OAuthMetadataController } from '@/mcp/oauth-metadata.controller.ts';
+import { CommentTools } from '@/mcp/tools/comment.tools.ts';
+import { ContextSearchLinkTools } from '@/mcp/tools/context-search-link.tools.ts';
+import { DevDocReadTools } from '@/mcp/tools/dev-doc-read.tools.ts';
 import { GetContextTool } from '@/mcp/tools/get-context.tool.ts';
+import { IssueDetailTool } from '@/mcp/tools/issue-detail.tool.ts';
+import { IssueReadTools } from '@/mcp/tools/issue-read.tools.ts';
+import { IssueWriteTools } from '@/mcp/tools/issue-write.tools.ts';
+import { PlanningReadTools } from '@/mcp/tools/planning-read.tools.ts';
 import { AgentGrantModule } from '@/modules/agent-grant/agent-grant.module.ts';
+import { CommentModule } from '@/modules/comment/comment.module.ts';
+import { DevDocModule } from '@/modules/dev-doc/dev-doc.module.ts';
+import { DocumentModule } from '@/modules/document/document.module.ts';
+import { IssueModule } from '@/modules/issue/issue.module.ts';
+import { LinkTargetModule } from '@/modules/link-target/link-target.module.ts';
 import { ProjectModule } from '@/modules/project/project.module.ts';
+import { SearchModule } from '@/modules/search/search.module.ts';
+import { VersionModule } from '@/modules/version/version.module.ts';
 import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
 
+const TOOL_GROUP_CLASSES = [
+  GetContextTool,
+  ContextSearchLinkTools,
+  PlanningReadTools,
+  DevDocReadTools,
+  IssueReadTools,
+  IssueDetailTool,
+  IssueWriteTools,
+  CommentTools,
+] as const;
+
 @Module({
-  imports: [AgentGrantModule, WorkspaceModule, ProjectModule],
+  imports: [
+    AgentGrantModule,
+    WorkspaceModule,
+    ProjectModule,
+    SearchModule,
+    LinkTargetModule,
+    DocumentModule,
+    VersionModule,
+    DevDocModule,
+    IssueModule,
+    CommentModule,
+  ],
   controllers: [McpController, OAuthMetadataController],
   providers: [
     McpOriginGuard,
     McpBearerGuard,
     DocWriteMutex,
     { provide: RATE_LIMITER, useClass: InMemoryTokenBucket },
-    GetContextTool,
+    McpToolGuard,
+    ...TOOL_GROUP_CLASSES,
+    {
+      provide: MCP_TOOL_GROUPS,
+      useFactory: (...groups: McpToolGroup[]) => groups,
+      inject: [...TOOL_GROUP_CLASSES],
+    },
     McpServerFactory,
   ],
   exports: [DocWriteMutex, RATE_LIMITER],

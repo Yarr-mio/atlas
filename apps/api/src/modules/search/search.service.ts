@@ -34,16 +34,22 @@ export class SearchService {
     userId: string,
     ws: string,
     { q, project }: SearchQuery,
+    options?: { allowedProjectIds?: readonly string[] },
   ): Promise<SearchResult> {
     const actor = await this.access.actorFor(ws, userId);
+    const allowedProjectIds = options?.allowedProjectIds;
+    if (allowedProjectIds && allowedProjectIds.length === 0) {
+      return { current: [], others: [] };
+    }
     const input = {
       workspaceId: actor.workspaceId,
       query: q,
       currentProjectKey: project ?? null,
       limit: SEARCH_GROUP_LIMIT,
+      allowedProjectIds,
     };
     const [documents, devDocs, anchors] = await Promise.all([
-      this.planningDocuments(actor, q),
+      this.planningDocuments(actor, q, allowedProjectIds),
       this.db.searchDevDocs(input),
       this.db.searchAnchors(input),
     ]);
@@ -53,6 +59,7 @@ export class SearchService {
   private async planningDocuments(
     actor: WorkspaceActor,
     query: string,
+    allowedProjectIds?: readonly string[],
   ): Promise<DocumentSearchRow[]> {
     const kinds = matchingPlanningKinds(query);
     if (kinds.length === 0) {
@@ -63,6 +70,9 @@ export class SearchService {
         type: { in: kinds },
         deletedAt: null,
         project: { deletedAt: null },
+        ...(allowedProjectIds
+          ? { projectId: { in: [...allowedProjectIds] } }
+          : {}),
       },
       orderBy: [{ project: { key: 'asc' } }, { type: 'asc' }],
       select: {

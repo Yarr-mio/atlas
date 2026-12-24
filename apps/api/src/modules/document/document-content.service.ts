@@ -1,12 +1,14 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { ensureSchemaVersion } from '@polaris/doc-model';
-import { ErrorCode } from '@polaris/schema';
+import { checkDocument, ensureSchemaVersion } from '@polaris/doc-model';
+import { type DocumentContent, ErrorCode, PlanningKind } from '@polaris/schema';
 import * as Y from 'yjs';
 import { AppError } from '@/common/errors/app-error.ts';
 import { Database } from '@/infra/prisma/index.ts';
 import type { StoreTarget } from '@/modules/document/collab-context.ts';
 import { DocumentSeedService } from '@/modules/document/document-seed.service.ts';
 import { DocumentStoreService } from '@/modules/document/document-store.service.ts';
+
+const INITIAL_SEED_ORIGIN = 'initial-seed';
 
 /** document_content 읽기(문서를 메모리에 올릴 때) */
 @Injectable()
@@ -49,6 +51,31 @@ export class DocumentContentService {
     ensureSchemaVersion(document, origin);
     if (await this.seed.seed(target, document, origin, state === null)) {
       await this.saveSeeded(target, document);
+    }
+  }
+
+  /** 저장 상태가 없는 기획 문서에 첫 틀을 채워 저장하고 JSON을 반환한다 */
+  async ensureInitialPlanningContent(
+    target: StoreTarget,
+  ): Promise<DocumentContent | null> {
+    const kind = PlanningKind.safeParse(target.documentType);
+    if (!kind.success) {
+      return null;
+    }
+    const doc = new Y.Doc();
+    try {
+      const state = await this.load(target);
+      if (state !== null) {
+        Y.applyUpdate(doc, state);
+      } else {
+        ensureSchemaVersion(doc, INITIAL_SEED_ORIGIN);
+        await this.seed.seed(target, doc, INITIAL_SEED_ORIGIN, true);
+        await this.saveSeeded(target, doc);
+      }
+      const checked = checkDocument(doc, kind.data);
+      return checked.ok ? checked.content : null;
+    } finally {
+      doc.destroy();
     }
   }
 

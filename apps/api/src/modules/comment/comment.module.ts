@@ -28,5 +28,6 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     IssueCommentTimeline,
     IssueCommentService,
   ],
+  exports: [CommentService, IssueCommentService],
 })
 export class CommentModule {}

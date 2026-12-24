@@ -27,6 +27,6 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     VersionApprovalService,
     { provide: VERSION_JUDGE, useValue: tagsVersions },
   ],
-  exports: [VersionScope],
+  exports: [VersionScope, VersionService],
 })
 export class VersionModule {}

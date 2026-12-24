@@ -8,5 +8,6 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
   imports: [AuthModule, WorkspaceModule],
   controllers: [SearchController],
   providers: [SearchService],
+  exports: [SearchService],
 })
 export class SearchModule {}
