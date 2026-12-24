@@ -1,6 +1,6 @@
 import type { QaBugAssigneeOption } from '@polaris/schema';
 import { UserRound } from 'lucide-react';
-import { Avatar, Button, Popover } from '@/ui';
+import { Avatar, Button, type ButtonProps, Popover } from '@/ui';
 
 function optionLabel(item: QaBugAssigneeOption): string {
   return item.fixCount > 0
@@ -12,22 +12,21 @@ function optionLabel(item: QaBugAssigneeOption): string {
 export function QaBugAssignMenu({
   items,
   onPick,
+  label = '지정',
+  button = { size: 'sm', leadingIcon: <UserRound aria-hidden /> },
 }: {
   items: readonly QaBugAssigneeOption[];
   onPick: (userId: string) => void;
+  label?: string;
+  button?: Pick<ButtonProps, 'size' | 'leadingIcon' | 'className' | 'disabled'>;
 }) {
   return (
     <Popover
       role="menu"
       label="담당 개발자"
       trigger={(props) => (
-        <Button
-          variant="secondary"
-          size="sm"
-          leadingIcon={<UserRound aria-hidden />}
-          {...props}
-        >
-          지정
+        <Button variant="secondary" {...button} {...props}>
+          {label}
         </Button>
       )}
     >

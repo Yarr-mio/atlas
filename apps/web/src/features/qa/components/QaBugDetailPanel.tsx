@@ -1,5 +1,7 @@
 import type { QaBugDetail } from '@polaris/schema';
 import { QaBugDetailProps } from '@/features/qa/components/QaBugDetailProps';
+import { QaBugAssignerPanel } from '@/features/qa/components/QaBugAssignerPanel';
+import { QaBugReassignMenu } from '@/features/qa/components/QaBugReassignMenu';
 import { QaBugWorkPanel } from '@/features/qa/components/QaBugWorkPanel';
 import { Button, TextArea } from '@/ui';
 
@@ -40,10 +42,12 @@ export function QaBugDetailPanel({
   onFix,
   onReverify,
 }: QaBugDetailPanelProps) {
+  const assigner = { item, ws, projectKey, projectId, userId, pending };
   return (
     <aside className="flex w-80 shrink-0 flex-col border-l border-border-subtle bg-surface">
-      <header className="border-b border-border-subtle px-5 py-4">
+      <header className="flex min-h-15 items-center justify-between gap-2 border-b border-border-subtle px-5 py-3">
         <h2 className="text-body font-semibold text-text">속성</h2>
+        <QaBugReassignMenu {...assigner} />
       </header>
       <QaBugDetailProps
         item={item}
@@ -61,6 +65,7 @@ export function QaBugDetailPanel({
         onFix={onFix}
         onReverify={onReverify}
       />
+      <QaBugAssignerPanel {...assigner} />
       <CommentBox
         comment={comment}
         pending={pending}
