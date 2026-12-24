@@ -120,6 +120,8 @@ describe('버전 복원 (W09-04 · CD-16 ~ CD-19)', () => {
       maxLabel: LABELS.newer,
       saved: true,
       currentApproved: false,
+      draftChangeSummary: null,
+      draftChangeReason: null,
     });
     expect(await savedJson(owner)).toEqual(await versionJson(owner, older.id));
     const items = await list(owner);
