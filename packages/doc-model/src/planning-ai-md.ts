@@ -10,6 +10,11 @@ import {
 } from '@polaris/schema';
 import { anchorComment, oneLine } from './fixed-doc-markdown.ts';
 import {
+  compareCodePoint,
+  itemStructureLines,
+  structureSummarySection,
+} from './planning-ai-md-structure.ts';
+import {
   fieldLabel,
   fieldText,
   isShownField,
@@ -76,7 +81,9 @@ function sortItems(
         return orderDiff;
       }
     }
-    return a.pos.localeCompare(b.pos) || a.itemKey.localeCompare(b.itemKey);
+    return (
+      compareCodePoint(a.pos, b.pos) || compareCodePoint(a.itemKey, b.itemKey)
+    );
   });
 }
 
@@ -129,6 +136,7 @@ function renderItemSection(
   const lines = [
     heading,
     `- kind: ${item.kind}`,
+    ...itemStructureLines(item.itemKey, content, documentType),
     ...fieldLines(item, content, documentType),
     ...linkLines(allLinks, item.itemKey),
   ];
@@ -149,6 +157,7 @@ export function renderPlanningAiMd(
   const header = headingOf(documentType);
   const info =
     documentType === PlanningKind.enum.prd ? prdInfoSection(content) : null;
+  const structure = structureSummarySection(content, documentType);
   const active = [
     ...versionCompareItems(content, documentType).values(),
   ].filter((item) => !item.deleted);
@@ -157,7 +166,7 @@ export function renderPlanningAiMd(
   const sections = sorted.map((item) =>
     renderItemSection(item, content, documentType, allLinks),
   );
-  if (info === null && sections.length === 0) {
+  if (info === null && structure === null && sections.length === 0) {
     return {
       markdown: `${header}\n${EMPTY_TEXT}\n`,
       sections: [],
@@ -165,7 +174,7 @@ export function renderPlanningAiMd(
   }
   const body = sections.map((section) => section.markdown).join('');
   return {
-    markdown: `${header}${info ?? ''}${body}`,
+    markdown: `${header}${info ?? ''}${structure ?? ''}${body}`,
     sections,
   };
 }

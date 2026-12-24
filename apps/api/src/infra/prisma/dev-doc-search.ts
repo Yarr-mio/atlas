@@ -2,7 +2,7 @@ import {
   type AnchorSearchInput,
   containsPattern,
 } from '@/infra/prisma/anchor-search.ts';
-import type { Prisma } from '@/infra/prisma/generated/client.ts';
+import { Prisma } from '@/infra/prisma/generated/client.ts';
 
 export type DevDocSearchInput = AnchorSearchInput;
 
@@ -22,8 +22,21 @@ export interface DevDocSearchRow {
  */
 export function searchDevDocs(
   client: Pick<Prisma.TransactionClient, '$queryRaw'>,
-  { workspaceId, query, currentProjectKey, limit }: DevDocSearchInput,
+  {
+    workspaceId,
+    query,
+    currentProjectKey,
+    limit,
+    allowedProjectIds,
+  }: DevDocSearchInput,
 ): Promise<DevDocSearchRow[]> {
+  if (allowedProjectIds && allowedProjectIds.length === 0) {
+    return Promise.resolve([]);
+  }
+  const projectFilter =
+    allowedProjectIds && allowedProjectIds.length > 0
+      ? Prisma.sql`AND p.id = ANY(${[...allowedProjectIds]}::uuid[])`
+      : Prisma.empty;
   const pattern = containsPattern(query);
   return client.$queryRaw<DevDocSearchRow[]>`
     WITH hits AS (
@@ -41,6 +54,7 @@ export function searchDevDocs(
       WHERE dd.workspace_id = ${workspaceId}::uuid
         AND dd.deleted_at IS NULL
         AND p.deleted_at IS NULL
+        ${projectFilter}
         AND (
           dd.title ILIKE ${pattern}
           OR dd.file_name ILIKE ${pattern}
