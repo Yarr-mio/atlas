@@ -24,6 +24,9 @@ function listQuery(query: QaBugListQuery): string {
   if (query.qaCaseId) {
     params.set('qaCaseId', query.qaCaseId);
   }
+  if (query.assigneeId) {
+    params.set('assigneeId', query.assigneeId);
+  }
   if (query.status) {
     params.set('status', query.status);
   }

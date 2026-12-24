@@ -92,6 +92,7 @@ export const QaBugListQuery = z.object({
   qaCaseId: z.uuid().optional(),
   status: QaBugStatus.optional(),
   filter: QaBugListFilter.optional(),
+  assigneeId: z.uuid().optional(),
 });
 export type QaBugListQuery = z.infer<typeof QaBugListQuery>;
 

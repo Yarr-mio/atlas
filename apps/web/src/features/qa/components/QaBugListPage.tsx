@@ -15,8 +15,13 @@ import { QaBugReportDialog } from '@/features/qa/components/QaBugReportDialog';
 import { useCanCreateQa } from '@/features/qa/hooks/use-can-create-qa';
 import { useQaBug, useQaBugs } from '@/features/qa/hooks/use-qa-bugs';
 import { emptyBugForm, formFromReport } from '@/features/qa/lib/bug-form';
+import {
+  QA_ASSIGNEE_FILTER_ALL,
+  type QaAssigneeFilter,
+} from '@/features/qa/lib/filter';
 import { useProject } from '@/features/project';
 import { UnviewableDocument } from '@/features/unviewable-document';
+import { useMembers } from '@/features/workspace-settings';
 import { ApiError, HttpStatus } from '@/shared/api-client';
 import { meQuery } from '@/shared/query/me-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -28,14 +33,19 @@ export interface QaBugListPageProps {
   embedded?: boolean;
 }
 
-function listQuery(filter: StatusFilter, qaCaseId: string | undefined) {
+function listQuery(
+  filter: StatusFilter,
+  assignee: QaAssigneeFilter,
+  qaCaseId: string | undefined,
+) {
+  const assigneeId = assignee === QA_ASSIGNEE_FILTER_ALL ? undefined : assignee;
   if (filter === QaBugListFilter.enum.open) {
-    return { filter: QaBugListFilter.enum.open, qaCaseId };
+    return { filter: QaBugListFilter.enum.open, qaCaseId, assigneeId };
   }
   if (filter === QaBugListFilter.enum.all) {
-    return { filter: QaBugListFilter.enum.all, qaCaseId };
+    return { filter: QaBugListFilter.enum.all, qaCaseId, assigneeId };
   }
-  return { status: filter, qaCaseId };
+  return { status: filter, qaCaseId, assigneeId };
 }
 
 function useBugListState(
@@ -46,11 +56,18 @@ function useBugListState(
   const project = useProject(ws, projectKey);
   const me = useQuery(meQuery);
   const [filter, setFilter] = useState<StatusFilter>(QaBugListFilter.enum.open);
+  const [assignee, setAssignee] = useState<QaAssigneeFilter>(
+    QA_ASSIGNEE_FILTER_ALL,
+  );
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string>();
   const navigate = useNavigate();
-  const query = useMemo(() => listQuery(filter, qaCaseId), [filter, qaCaseId]);
+  const query = useMemo(
+    () => listQuery(filter, assignee, qaCaseId),
+    [filter, assignee, qaCaseId],
+  );
   const list = useQaBugs(ws, projectKey, project.data?.id, query);
+  const members = useMembers(ws);
   const editing = useQaBug(ws, projectKey, project.data?.id, editingId);
   const initial = useMemo(
     () =>
@@ -64,6 +81,9 @@ function useBugListState(
     me,
     filter,
     setFilter,
+    assignee,
+    setAssignee,
+    members,
     open,
     setOpen,
     editingId,
@@ -153,6 +173,9 @@ function ListView({
         canCreate={canCreate}
         filter={state.filter}
         onFilter={state.setFilter}
+        assignee={state.assignee}
+        members={state.members.data?.items ?? []}
+        onAssignee={state.setAssignee}
         onCreate={() => {
           state.setEditingId(undefined);
           state.setOpen(true);

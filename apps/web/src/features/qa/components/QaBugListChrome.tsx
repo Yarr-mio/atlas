@@ -1,4 +1,5 @@
 import {
+  type Member,
   QaBugListFilter,
   QaBugStatus,
   type QaBugReport,
@@ -6,6 +7,10 @@ import {
 import { Plus } from 'lucide-react';
 import { QaBugTable } from '@/features/qa/components/QaBugTable';
 import { QA_BUG_STATUS_LABEL } from '@/features/qa/lib/bug-labels';
+import {
+  QA_ASSIGNEE_FILTER_ALL,
+  type QaAssigneeFilter,
+} from '@/features/qa/lib/filter';
 import { errorMessage } from '@/shared/api-client';
 import { Button, Select, Skeleton } from '@/ui';
 
@@ -36,6 +41,33 @@ export function FilterSelect({
         ...QaBugStatus.options.map((status) => ({
           value: status,
           label: `상태: ${QA_BUG_STATUS_LABEL[status]}`,
+        })),
+      ]}
+      onChange={onChange}
+    />
+  );
+}
+
+export function AssigneeSelect({
+  assignee,
+  members,
+  onChange,
+}: {
+  assignee: QaAssigneeFilter;
+  members: readonly Member[];
+  onChange: (value: QaAssigneeFilter) => void;
+}) {
+  return (
+    <Select
+      label="담당"
+      hideLabel
+      className="w-fit"
+      value={assignee}
+      options={[
+        { value: QA_ASSIGNEE_FILTER_ALL, label: '담당: 전체' },
+        ...members.map((member) => ({
+          value: member.userId,
+          label: `담당: ${member.name}`,
         })),
       ]}
       onChange={onChange}
@@ -91,12 +123,18 @@ export function ListChrome({
   canCreate,
   filter,
   onFilter,
+  assignee,
+  members,
+  onAssignee,
   onCreate,
 }: {
   embedded: boolean;
   canCreate: boolean;
   filter: StatusFilter;
   onFilter: (value: StatusFilter) => void;
+  assignee: QaAssigneeFilter;
+  members: readonly Member[];
+  onAssignee: (value: QaAssigneeFilter) => void;
   onCreate: () => void;
 }) {
   const createButton = canCreate ? (
@@ -104,10 +142,20 @@ export function ListChrome({
       새 리포트
     </Button>
   ) : null;
+  const filters = (
+    <>
+      <FilterSelect filter={filter} onChange={onFilter} />
+      <AssigneeSelect
+        assignee={assignee}
+        members={members}
+        onChange={onAssignee}
+      />
+    </>
+  );
   if (embedded) {
     return (
       <div className="flex justify-end gap-3">
-        <FilterSelect filter={filter} onChange={onFilter} />
+        {filters}
         {createButton}
       </div>
     );
@@ -117,7 +165,7 @@ export function ListChrome({
       <h1 className="min-w-0 flex-1 text-h1 font-semibold text-text">
         버그 리포트
       </h1>
-      <FilterSelect filter={filter} onChange={onFilter} />
+      {filters}
       {createButton}
     </header>
   );

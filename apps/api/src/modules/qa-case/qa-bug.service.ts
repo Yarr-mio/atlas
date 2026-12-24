@@ -47,6 +47,7 @@ function listWhere(projectId: string, userId: string, query: QaBugListQuery) {
   return {
     projectId,
     ...(query.qaCaseId === undefined ? {} : { qaCaseId: query.qaCaseId }),
+    ...(query.assigneeId === undefined ? {} : { assigneeId: query.assigneeId }),
     ...(query.status === undefined ? {} : { status: query.status }),
     ...(query.filter === QaBugListFilter.enum.open && query.status === undefined
       ? { status: { notIn: [...QA_BUG_OPEN_EXCLUDED] } }

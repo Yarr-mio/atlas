@@ -23,6 +23,15 @@ const TEAM = {
   role: 'owner' as const,
 };
 
+const BUGS_PATH = '/workspaces/polaris/projects/ATLAS/qa-bugs';
+const SEOYEON = {
+  userId: '0193f6b0-0000-7000-8000-000000000002',
+  name: '서연',
+  email: 'seoyeon@example.com',
+  avatarUrl: null,
+  role: 'member' as const,
+};
+
 function qaShellApi() {
   const projects = readProjects(fakeProjects());
   return (call: ApiCall): ApiReply => {
@@ -30,7 +39,7 @@ function qaShellApi() {
       return { body: TEAM };
     }
     if (call.path === MEMBERS_PATH) {
-      return { body: { items: [] } };
+      return { body: { items: [SEOYEON] } };
     }
     if (call.path.endsWith('/qa-bugs/assignee-options')) {
       return { body: { items: [] } };
@@ -82,15 +91,17 @@ function qaShellApi() {
         },
       };
     }
-    if (call.path.startsWith('/workspaces/polaris/projects/ATLAS/qa-bugs')) {
+    if (call.path.startsWith(BUGS_PATH)) {
       return { body: { items: [] } };
     }
     return projects(call);
   };
 }
 
+let calls: ApiCall[];
+
 beforeEach(() => {
-  stubShellApi(SHELL, qaShellApi());
+  calls = stubShellApi(SHELL, qaShellApi());
 });
 
 afterEach(() => {
@@ -132,5 +143,35 @@ describe('QA 버그 리포트 자리', () => {
     await expect
       .element(report.screen.getByRole('menu', { name: '담당 개발자' }))
       .toBeVisible();
+  });
+
+  it('담당 필터는 팀원 목록에서 고르고 전체로 되돌린다', async () => {
+    const { screen } = await renderAt(`${PROJECT_PATH}/qa/bugs`);
+    const assignee = screen.getByRole('combobox', { name: '담당' });
+    const lastList = () =>
+      calls.filter((call) => call.path.startsWith(`${BUGS_PATH}?`)).at(-1)
+        ?.path;
+    await expect.element(assignee).toHaveTextContent('담당: 전체');
+    await expect.poll(lastList).toBe(`${BUGS_PATH}?filter=open`);
+
+    await assignee.click();
+    await screen.getByRole('option', { name: '담당: 서연' }).click();
+    await expect.element(assignee).toHaveTextContent('담당: 서연');
+    await expect
+      .poll(lastList)
+      .toBe(`${BUGS_PATH}?assigneeId=${SEOYEON.userId}&filter=open`);
+
+    await screen.getByRole('combobox', { name: '상태' }).click();
+    await screen.getByRole('option', { name: '상태: 전체' }).click();
+    await expect
+      .poll(lastList)
+      .toBe(`${BUGS_PATH}?assigneeId=${SEOYEON.userId}&filter=all`);
+
+    await assignee.click();
+    await screen.getByRole('option', { name: '담당: 전체' }).click();
+    await expect.poll(lastList).toBe(`${BUGS_PATH}?filter=all`);
+    expect(calls.map((call) => call.path)).not.toContain(
+      `${BUGS_PATH}/assignee-options`,
+    );
   });
 });
