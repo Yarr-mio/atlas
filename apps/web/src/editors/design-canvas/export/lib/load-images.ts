@@ -1,6 +1,6 @@
 import type { ExportImages } from '@/editors/design-canvas/export/lib/draw-boxes';
 import type { SceneItem } from '@/editors/design-canvas/export/lib/export-scene';
-import { loadAssetImages } from '@/shared/export';
+import { loadAssetImages } from '@/shared/export/make-file';
 
 /** 파일 id → 보여 줄 주소(image-url-context의 ImageUrlResolver) */
 export type ResolveImageUrl = (assetId: string) => Promise<string>;
@@ -27,8 +27,6 @@ export async function loadExportImages(
   resolve: ResolveImageUrl | null,
 ): Promise<ExportImages> {
   return resolve
-    ? loadAssetImages(assetsOf(items), resolve, (image) =>
-        createImageBitmap(image),
-      )
+    ? loadAssetImages(assetsOf(items), resolve, (image) => image)
     : new Map();
 }

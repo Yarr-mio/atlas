@@ -1,3 +1,4 @@
+/** 화면이 쓰는 것. 파일을 만드는 코드는 첫 묶음에 들지 않게 make-file.ts로 따로 낸다 */
 export { downloadFile, fileNameOf } from '@/shared/export/lib/download-file';
 export { missingImagesMessage } from '@/shared/export/lib/export-messages';
 export {
@@ -11,21 +12,6 @@ export {
   type ExportTableRow,
   LINE_BREAK,
 } from '@/shared/export/lib/export-doc';
-export {
-  type ExportImages,
-  type ExportImageUrl,
-  loadExportImages,
-} from '@/shared/export/lib/export-images';
-export { loadAssetImages } from '@/shared/export/lib/load-asset-images';
-export { canvasPng, canvasScale } from '@/shared/export/lib/canvas-size';
-export { captureElement } from '@/shared/export/lib/capture-element';
-export {
-  blankPage,
-  type ExportPage,
-  pdfFromPages,
-} from '@/shared/export/lib/pdf-pages';
-export { writeDocx } from '@/shared/export/lib/write-docx';
-export { writeDocPdf } from '@/shared/export/lib/write-doc-pdf';
 export {
   type CanvasCapture,
   CanvasCaptureContext,

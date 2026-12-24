@@ -21,7 +21,7 @@ import { useDocumentExport } from '@/features/planning-document/hooks/use-docume
 import { useVersionListRequest } from '@/features/planning-document/hooks/use-version-list-request';
 import { useLinkScopeValue } from '@/features/link-scope';
 import { PLANNING_EDITORS } from '@/features/planning-document/lib/planning-editors';
-import { canExport } from '@/features/planning-document/lib/planning-export';
+import { canExport } from '@/features/planning-document/lib/can-export';
 import {
   useVersionDialogs,
   useVersionStatus,

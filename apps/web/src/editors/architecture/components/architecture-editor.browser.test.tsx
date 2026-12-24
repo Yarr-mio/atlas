@@ -12,8 +12,11 @@ import {
   renderArchitecture,
   seedArchitecture,
 } from '@/editors/architecture/testing/architecture-fixture';
+import { loadWebFont } from '@/shared/fonts';
+import { catchDownloadNames } from '@/shared/testing/catch-downloads';
 import { UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
+import { shortenExportLimit, stickFonts } from '@/shared/testing/stuck-fonts';
 import {
   FILE_EXPORT_TEST_MS,
   FILE_EXPORT_WAIT_MS,
@@ -24,6 +27,7 @@ vi.setConfig({ testTimeout: FILE_EXPORT_TEST_MS });
 const DRAG_STEPS = 10;
 /** 가짜 키. 비밀 검사 도구에 걸리지 않게 나눠 적는다 */
 const FAKE_KEY = ['sk', 'live', 'a1b2c3d4e5'].join('_');
+const JUA_FILES = '*jua*.woff*';
 
 const nodeOf = (doc: Y.Doc, id: string) =>
   selectArchitecture(doc).nodes.find((node) => node.id === id);
@@ -217,6 +221,42 @@ describe('아키텍처 개요 편집기(D14)', () => {
     } finally {
       url.mockRestore();
       click.mockRestore();
+    }
+  });
+
+  it('글꼴 요청이 응답하지 않으면 캔버스 · 단추를 되돌리고 알린 뒤, 다시 누르면 내보낸다', async () => {
+    await loadWebFont('jua');
+    const fonts = await stickFonts(JUA_FILES);
+    const restoreLimit = shortenExportLimit();
+    const names = catchDownloadNames();
+    try {
+      const screen = await renderArchitecture(seedArchitecture().doc);
+      const button = screen.getByRole('button', { name: 'PNG 내보내기' });
+      const exportPng = async () => {
+        await expect.element(button).toBeEnabled();
+        await button.click();
+      };
+      const canvas = document.querySelector<HTMLElement>('.react-flow')!;
+      const style = canvas.style.cssText;
+      await exportPng();
+      await expect
+        .element(screen.getByRole('alert'))
+        .toHaveTextContent('PNG로 내보내지 못했습니다. 다시 시도해 주세요.');
+      expect(canvas.style.cssText).toBe(style);
+      expect(names).toEqual([]);
+
+      fonts.recover();
+      restoreLimit();
+      await exportPng();
+      await vi.waitFor(() => expect(names).toEqual(['아키텍처 개요.png']), {
+        timeout: FILE_EXPORT_WAIT_MS,
+      });
+      expect(canvas.style.cssText).toBe(style);
+      expect(screen.getByRole('alert').query()).toBeNull();
+    } finally {
+      restoreLimit();
+      await fonts.stop();
+      vi.restoreAllMocks();
     }
   });
 });
