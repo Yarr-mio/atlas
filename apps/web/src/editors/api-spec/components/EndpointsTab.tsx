@@ -8,6 +8,7 @@ import { EndpointMeta } from '@/editors/api-spec/components/EndpointMeta';
 import { ListItem } from '@/editors/api-spec/components/ListItem';
 import { EmptyDetail, ListPane } from '@/editors/api-spec/components/ListPane';
 import { MethodBadge } from '@/editors/api-spec/components/MethodBadge';
+import { PlanningSection } from '@/editors/api-spec/components/PlanningSection';
 import { ParamsSection } from '@/editors/api-spec/components/ParamsSection';
 import { RequestSection } from '@/editors/api-spec/components/RequestSection';
 import { ResponsesSection } from '@/editors/api-spec/components/ResponsesSection';
@@ -17,6 +18,7 @@ import {
   type EndpointGroup,
   endpointGroups,
 } from '@/editors/api-spec/lib/endpoint-groups';
+import { LinkSource } from '@/editors/links';
 import { cx, Select } from '@/ui';
 
 export interface ItemsTabProps {
@@ -58,14 +60,17 @@ function EndpointList({
 
 function EndpointDetail({ endpoint }: { endpoint: ApiEndpointView }) {
   return (
-    <article aria-label={endpoint.name} className="flex flex-col gap-5">
-      <DuplicateNotice id={endpoint.id} />
-      <EndpointHeader endpoint={endpoint} />
-      <EndpointMeta endpoint={endpoint} />
-      <ParamsSection endpoint={endpoint} />
-      <RequestSection endpoint={endpoint} />
-      <ResponsesSection endpoint={endpoint} />
-    </article>
+    <LinkSource itemId={endpoint.id}>
+      <article aria-label={endpoint.name} className="flex flex-col gap-5">
+        <DuplicateNotice id={endpoint.id} />
+        <EndpointHeader endpoint={endpoint} />
+        <EndpointMeta endpoint={endpoint} />
+        <ParamsSection endpoint={endpoint} />
+        <RequestSection endpoint={endpoint} />
+        <ResponsesSection endpoint={endpoint} />
+        <PlanningSection endpointId={endpoint.id} />
+      </article>
+    </LinkSource>
   );
 }
 

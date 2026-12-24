@@ -152,6 +152,8 @@ describe('글에서 비밀 값으로 보이는 자리를 찾는다(AC-CM-07)', (
     ['PUBLIC_KEY', RANDOM, false],
     ['DB_PASSWORD', 'hunter42', true],
     ['MAX_TOKEN', '4096', false],
+    ['JWT_SECRET', 'openssl rand -hex 32', false],
+    ['DB_PASSWORD', '/atlas/prod/db-password', false],
     ['DATABASE_URL', 'postgres://atlas:hunter42@db.internal/atlas', true],
     ['DATABASE_URL', 'postgres://atlas:hunter42@localhost/atlas', false],
     ['STRIPE', STRIPE, true],

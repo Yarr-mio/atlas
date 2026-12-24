@@ -19,7 +19,7 @@ import { useDocumentReady } from '@/features/planning-document/hooks/use-documen
 import { useFollowRequest } from '@/features/planning-document/hooks/use-follow-request';
 import { useDocumentExport } from '@/features/planning-document/hooks/use-document-export';
 import { useVersionListRequest } from '@/features/planning-document/hooks/use-version-list-request';
-import { useLinkScopeValue } from '@/features/planning-document/hooks/use-link-scope-value';
+import { useLinkScopeValue } from '@/features/link-scope';
 import { PLANNING_EDITORS } from '@/features/planning-document/lib/planning-editors';
 import { canExport } from '@/features/planning-document/lib/can-export';
 import {
@@ -96,7 +96,7 @@ export function PlanningDocumentPage({
   const pageRef = useRef<HTMLDivElement>(null);
   const undoOrigin = useDocUndo(doc, pageRef);
   const ready = useDocumentReady(connection);
-  const follow = useFollowRequest(doc, ready);
+  const follow = useFollowRequest(doc, connection.loaded);
   const linkScope = useLinkScopeValue(documentId);
   const editor = usePlanningEditor(kind);
   const version = useVersionStatus(documentId);
