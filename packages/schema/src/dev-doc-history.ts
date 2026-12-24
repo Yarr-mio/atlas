@@ -50,15 +50,20 @@ export const DocumentInverseOp = z.discriminatedUnion('kind', [
     before: z.string(),
     after: z.string(),
     sectionTitle: z.string().optional(),
+    sectionIndex: z.number().int().min(0).optional(),
+    contextBefore: z.string().optional(),
+    contextAfter: z.string().optional(),
   }),
   z.object({
     kind: z.literal('ydoc_item_delete'),
     itemId: z.uuid(),
+    afterFields: z.record(z.string(), z.unknown()).optional(),
   }),
   z.object({
     kind: z.literal('ydoc_item_restore'),
     itemId: z.uuid(),
     previousFields: z.record(z.string(), z.unknown()),
+    afterFields: z.record(z.string(), z.unknown()).optional(),
   }),
 ]);
 export type DocumentInverseOp = z.infer<typeof DocumentInverseOp>;

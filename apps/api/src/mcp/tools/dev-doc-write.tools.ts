@@ -113,6 +113,9 @@ export class DevDocWriteTools implements McpToolGroup {
     }
     return this.guard.run<unknown>(async () => {
       const input = CreateDevDocToolInput.parse(rawArgs);
+      if (input.common && input.variant === MarkdownVariant.enum.agent) {
+        return invalidInput('공통 문서는 human 본문만 지원합니다.');
+      }
       const resolved = await this.guard.resolveProject(
         principal,
         input.projectKey,
@@ -143,14 +146,41 @@ export class DevDocWriteTools implements McpToolGroup {
           },
         };
       }
+      return this.writeInitialOrDiscard(principal, {
+        projectParams,
+        devDoc,
+        markdown: input.markdown,
+        variant: input.variant,
+      });
+    });
+  }
+
+  private async writeInitialOrDiscard(
+    principal: McpPrincipal,
+    req: {
+      projectParams: { ws: string; projectKey: string };
+      devDoc: { id: string };
+      markdown: string;
+      variant?: MarkdownVariant;
+    },
+  ): Promise<McpToolResult<unknown>> {
+    try {
       const written = await this.agentWrite.writeInitialMarkdown(
         principal.actor.userId,
-        { ...projectParams, devDocId: devDoc.id },
-        { markdown: input.markdown, variant: input.variant },
+        { ...req.projectParams, devDocId: req.devDoc.id },
+        { markdown: req.markdown, variant: req.variant },
         principal.grantId,
       );
-      return { ok: true, data: { devDoc, ...written } };
-    });
+      return { ok: true, data: { devDoc: req.devDoc, ...written } };
+    } catch (error) {
+      await this.agentWrite
+        .discardDraftDoc(principal.actor.userId, {
+          ...req.projectParams,
+          devDocId: req.devDoc.id,
+        })
+        .catch(() => undefined);
+      throw error;
+    }
   }
 
   async runEditDevDoc(

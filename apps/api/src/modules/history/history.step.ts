@@ -7,10 +7,11 @@ import {
   selectMarkdown,
   textWithoutNul,
 } from '@polaris/doc-model';
-import type {
-  DocumentChangeSummary,
-  DocumentContent,
-  FixedDevDocKind,
+import {
+  AgentGrantType,
+  type DocumentChangeSummary,
+  type DocumentContent,
+  type FixedDevDocKind,
 } from '@polaris/schema';
 import * as Y from 'yjs';
 import type { Prisma } from '@/infra/prisma/index.ts';
@@ -29,6 +30,37 @@ import {
 interface CombinedActor {
   userId: string;
   viaGrantId: string | null;
+}
+
+function viaNameOf(grant: {
+  grantType: AgentGrantType;
+  clientName: string | null;
+  name: string;
+}): string {
+  return grant.grantType === AgentGrantType.enum.pat
+    ? grant.name
+    : (grant.clientName ?? grant.name);
+}
+
+async function resolveViaNames(
+  tx: StoreTx,
+  actors: readonly CombinedActor[],
+): Promise<Map<string, string>> {
+  const grantIds = [
+    ...new Set(
+      actors
+        .map((actor) => actor.viaGrantId)
+        .filter((id): id is string => id !== null),
+    ),
+  ];
+  if (grantIds.length === 0) {
+    return new Map();
+  }
+  const grants = await tx.agentGrant.findMany({
+    where: { id: { in: grantIds } },
+    select: { id: true, grantType: true, name: true, clientName: true },
+  });
+  return new Map(grants.map((grant) => [grant.id, viaNameOf(grant)]));
 }
 
 function combineActors(input: StoreStepInput): CombinedActor[] {
@@ -143,12 +175,16 @@ export class HistoryStep implements DocumentStoreStep {
       data: { workspaceId, documentId, summary },
     });
     if (actors.length > 0) {
+      const viaNames = await resolveViaNames(tx, actors);
       await tx.documentChangeActor.createMany({
         data: actors.map((actor) => ({
           workspaceId,
           changeId: change.id,
           userId: actor.userId,
           viaGrantId: actor.viaGrantId,
+          viaClientName: actor.viaGrantId
+            ? (viaNames.get(actor.viaGrantId) ?? null)
+            : null,
         })),
       });
     }

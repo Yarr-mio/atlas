@@ -1,10 +1,10 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
+  canonicalJson,
   checkDocument,
   deleteItem,
   DocShare,
   ensureSchemaVersion,
-  markdownTextOf,
   selectMarkdown,
 } from '@polaris/doc-model';
 import {
@@ -19,6 +19,7 @@ import {
 import * as Y from 'yjs';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import { Database, type TenantClient } from '@/infra/prisma/index.ts';
+import { replaceMarkdown } from '@/modules/dev-doc/dev-doc-agent-write-helpers.ts';
 import { applyMarkdownInverse } from '@/modules/dev-doc/markdown-edit.ts';
 import { DocWriteMutex } from '@/modules/document/doc-write-mutex.ts';
 import { documentHash } from '@/modules/document/document-hash.ts';
@@ -52,17 +53,25 @@ interface RevertTarget {
   documentId: string;
   docType: StoredDocumentType;
   fixedKind?: FixedDevDocKind;
-  dbState: Uint8Array | null;
   ops: readonly DocumentInverseOp[];
 }
 
-function replaceMarkdownText(doc: Y.Doc, nextMarkdown: string): void {
-  const text = markdownTextOf(doc);
-  if (text.length > 0) {
-    text.delete(0, text.length);
+function assertMatchesAfterFields(
+  doc: Y.Doc,
+  itemId: string,
+  afterFields: Record<string, unknown> | undefined,
+): void {
+  if (afterFields === undefined) {
+    return;
   }
-  if (nextMarkdown.length > 0) {
-    text.insert(0, nextMarkdown);
+  const item = doc.getMap<Y.Map<unknown>>(DocShare.Items).get(itemId);
+  const current = item ? { ...item.toJSON() } : {};
+  if (canonicalJson(current) !== canonicalJson(afterFields)) {
+    throw new AppError(
+      ErrorCode.DocumentRevertConflict,
+      HttpStatus.CONFLICT,
+      REVERT_CONFLICT,
+    );
   }
 }
 
@@ -91,10 +100,12 @@ function applyInverseOps(doc: Y.Doc, ops: readonly DocumentInverseOp[]): void {
   for (let i = ops.length - 1; i >= 0; i -= 1) {
     const op = ops[i]!;
     if (op.kind === InverseOpKind.MarkdownReplace) {
-      replaceMarkdownText(doc, applyMarkdownInverse(selectMarkdown(doc), op));
+      replaceMarkdown(doc, applyMarkdownInverse(selectMarkdown(doc), op));
     } else if (op.kind === InverseOpKind.YdocItemDelete) {
+      assertMatchesAfterFields(doc, op.itemId, op.afterFields);
       deleteItem(doc, op.itemId);
     } else {
+      assertMatchesAfterFields(doc, op.itemId, op.afterFields);
       restoreYdocItem(doc, op.itemId, op.previousFields);
     }
   }
@@ -154,7 +165,6 @@ async function loadRevertTarget(
           devDocId: true,
           deletedAt: true,
           devDoc: { select: { kind: true } },
-          content: { select: { state: true } },
         },
       },
     },
@@ -167,9 +177,29 @@ async function loadRevertTarget(
     documentId: inverse.documentId,
     docType: StoredDocumentType.parse(inverse.document.type),
     fixedKind: devKind && isFixedDevDocKind(devKind) ? devKind : undefined,
-    dbState: inverse.document.content?.state ?? null,
     ops: DocumentInversePayload.parse(inverse.inverseOpsJson).ops,
   };
+}
+
+function assertRevertValid(
+  doc: Y.Doc,
+  schemaKind: FixedDevDocKind | StoredDocumentType,
+): string {
+  const check = checkDocument(doc, schemaKind);
+  if (!check.ok) {
+    throw new AppError(
+      ErrorCode.DocumentRevertConflict,
+      HttpStatus.CONFLICT,
+      REVERT_CONFLICT,
+      {
+        errors: check.paths.map((path) => ({
+          path,
+          message: REVERT_CONFLICT,
+        })),
+      },
+    );
+  }
+  return documentHash(check.content);
 }
 
 /** 바로 반영된 에이전트 변경의 역연산 복구 서비스(기획·개발 문서 공용, W14-04) */
@@ -217,7 +247,6 @@ export class DocumentRevertService {
     viaGrantId: string | null,
   ): Promise<RevertDocumentChangeResult> {
     const schemaKind = target.fixedKind ?? target.docType;
-    this.validateClone(target, schemaKind);
     const revertedAt = new Date();
     let newChangeId: string | null = null;
     let rev = '';
@@ -232,9 +261,9 @@ export class DocumentRevertService {
       userId: actor.userId,
       keepUndo: true,
       write: (doc) => {
+        ensureSchemaVersion(doc);
         applyInverseOps(doc, target.ops);
-        const check = checkDocument(doc, schemaKind);
-        if (check.ok) rev = documentHash(check.content);
+        rev = assertRevertValid(doc, schemaKind);
       },
       meta: {
         actor: { userId: actor.userId, viaGrantId },
@@ -279,38 +308,6 @@ export class DocumentRevertService {
         HttpStatus.CONFLICT,
         ALREADY_REVERTED,
       );
-    }
-  }
-
-  private validateClone(
-    target: RevertTarget,
-    schemaKind: FixedDevDocKind | StoredDocumentType,
-  ): void {
-    const clone = new Y.Doc({ gc: true });
-    try {
-      const openDoc = this.live.open(target.documentId);
-      const state = openDoc ? Y.encodeStateAsUpdate(openDoc) : target.dbState;
-      if (state) {
-        Y.applyUpdate(clone, state);
-      }
-      ensureSchemaVersion(clone);
-      applyInverseOps(clone, target.ops);
-      const check = checkDocument(clone, schemaKind);
-      if (!check.ok) {
-        throw new AppError(
-          ErrorCode.DocumentRevertConflict,
-          HttpStatus.CONFLICT,
-          REVERT_CONFLICT,
-          {
-            errors: check.paths.map((path) => ({
-              path,
-              message: REVERT_CONFLICT,
-            })),
-          },
-        );
-      }
-    } finally {
-      clone.destroy();
     }
   }
 }
