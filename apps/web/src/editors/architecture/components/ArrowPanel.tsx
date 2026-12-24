@@ -7,7 +7,7 @@ import { ArrowUpDown, Trash2 } from 'lucide-react';
 import { useArchitectureEditor } from '@/editors/architecture/hooks/architecture-context';
 import { editMessage } from '@/editors/architecture/lib/edit-message';
 import { PANEL_SECTION } from '@/editors/canvas';
-import { DraftField } from '@/shared/draft';
+import { cellName, DraftField } from '@/shared/draft';
 import { RightPanel } from '@/shared/right-panel';
 import { asUndoStep } from '@/shared/undo';
 import { Button } from '@/ui';
@@ -32,7 +32,8 @@ export function ArrowPanel({ arrow, onClose }: ArrowPanelProps) {
           label="라벨"
           value={label}
           placeholder={LABEL_HINT}
-          commit={(text) => editMessage(update({ label: text }), text)}
+          commit={(text) => editMessage(update({ label: text }))}
+          cell={cellName(id, 'label')}
         />
         <p className="text-body-sm break-words text-text-secondary">
           {nodes.get(from)?.name} → {nodes.get(to)?.name}

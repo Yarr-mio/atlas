@@ -14,9 +14,12 @@ export interface DraftInput {
   onDone?: () => void;
   /** 여러 줄 칸: Enter는 줄바꿈이고 다른 곳을 누르면 저장한다 */
   multiline?: boolean;
+  /** 칸을 찾는 이름(cellName). 비밀 값 경고의 `보기`가 이 칸으로 온다 */
+  cell?: string;
 }
 
 type DraftElement = HTMLInputElement | HTMLTextAreaElement;
+type DraftChange = { currentTarget: { value: string } };
 
 /**
  * 검사를 거쳐 저장하는 칸: Enter · 다른 곳 누르기로 저장, Esc로 취소. 거부되면 쓰던 글을 남기고 까닭을 보인다.
@@ -27,6 +30,7 @@ export function useDraft({
   commit,
   onDone,
   multiline = false,
+  cell,
 }: DraftInput) {
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -72,9 +76,9 @@ export function useDraft({
   return {
     error,
     field: {
+      'data-cell': cell,
       value: draft ?? value,
-      onChange: (event: { currentTarget: { value: string } }) =>
-        setDraft(event.currentTarget.value),
+      onChange: (event: DraftChange) => setDraft(event.currentTarget.value),
       onBlur: () => {
         if (!saved.current) {
           save();

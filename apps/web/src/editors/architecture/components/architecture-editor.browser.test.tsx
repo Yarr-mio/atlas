@@ -24,7 +24,6 @@ vi.setConfig({ testTimeout: FILE_EXPORT_TEST_MS });
 const DRAG_STEPS = 10;
 /** 가짜 키. 비밀 검사 도구에 걸리지 않게 나눠 적는다 */
 const FAKE_KEY = ['sk', 'live', 'a1b2c3d4e5'].join('_');
-const REFUSED = '값은 저장하지 않습니다';
 
 const nodeOf = (doc: Y.Doc, id: string) =>
   selectArchitecture(doc).nodes.find((node) => node.id === id);
@@ -122,7 +121,7 @@ describe('아키텍처 개요 편집기(D14)', () => {
     await vi.waitFor(() => expect(arrowsOf(doc)).toContainEqual([db, s3, '']));
   });
 
-  it('패널에서 종류 · 레포 · 설명을 고친다. 비밀이 든 글은 거부한다(AC-CM-07)', async () => {
+  it('패널에서 종류 · 레포 · 설명을 고친다', async () => {
     const { doc, db } = seedArchitecture();
     const screen = await renderArchitecture(doc);
     await screen.getByText('PostgreSQL').click();
@@ -132,10 +131,6 @@ describe('아키텍처 개요 편집기(D14)', () => {
     await panel.getByRole('combobox', { name: /레포/ }).click();
     await screen.getByRole('option', { name: 'BE' }).click();
     const description = panel.getByRole('textbox', { name: '설명' });
-    await description.fill(`키 ${FAKE_KEY}`);
-    await panel.getByRole('heading', { name: '노드 속성' }).click();
-    await expect.element(panel.getByText(REFUSED)).toBeVisible();
-    await expect.element(description).toHaveValue(`키 ${FAKE_KEY}`);
     await description.fill('주 저장소\n백업은 매일');
     await panel.getByRole('heading', { name: '노드 속성' }).click();
     expect(nodeOf(doc, db)).toMatchObject({
@@ -143,6 +138,26 @@ describe('아키텍처 개요 편집기(D14)', () => {
       repoAlias: 'BE',
       description: '주 저장소\n백업은 매일',
     });
+  });
+
+  it('노드 · 화살표 칸의 비밀을 알리고, `보기`가 그 항목을 골라 칸으로 간다(AC-CM-07)', async () => {
+    const { doc, db } = seedArchitecture();
+    const screen = await renderArchitecture(doc);
+    await screen.getByText('PostgreSQL').click();
+    const panel = screen.getByRole('complementary', { name: '노드 속성' });
+    const description = panel.getByRole('textbox', { name: '설명' });
+    await description.fill(`키 ${FAKE_KEY}`);
+    await panel.getByRole('heading', { name: '노드 속성' }).click();
+    await expect
+      .element(screen.getByRole('alert'))
+      .toMatchTextContent(/비밀 값으로 보이는 글이 1곳 있습니다/);
+    expect(nodeOf(doc, db)?.description).toBe(`키 ${FAKE_KEY}`);
+
+    await panel.getByRole('button', { name: '패널 닫기' }).click();
+    await expect.element(panel).not.toBeInTheDocument();
+    await screen.getByRole('button', { name: '보기', exact: true }).click();
+    await expect.element(description).toHaveFocus();
+    expect(getSelection()?.toString()).toBe(FAKE_KEY);
   });
 
   it('레포 칩을 누르면 그 레포로 거르기를 알리고, 노드 패널은 열지 않는다', async () => {

@@ -24,14 +24,12 @@ const SECRET_EXAMPLE: FixedDocEdit = {
 const environments = fixedItemCommands({
   type: EnvironmentItemType.enum.environment,
   cells: EnvironmentCells,
-  refusesSecrets: true,
   nameOf: ({ name }) => name,
 });
 /** 레포가 다르면 같은 이름의 변수를 따로 둘 수 있다 */
 const envVars = fixedItemCommands({
   type: EnvironmentItemType.enum.env_var,
   cells: EnvVarCells,
-  refusesSecrets: true,
   nameOf: ({ name, repoAlias }) => [repoAlias ?? '', name].join(NAME_SEPARATOR),
 });
 
@@ -51,7 +49,7 @@ export function setEnvironmentOwner(
   return setFixedMember(doc, id, member, origin);
 }
 
-/** 비밀처럼 보이는 예시, 비밀 변수의 예시는 거부한다(fields에 example) */
+/** 비밀 변수의 예시는 거부한다(fields에 example) */
 export const addEnvVar: EnvVarAdd = (doc, input, options, origin) =>
   hidesSecretExample({
     secret: input.secret ?? false,

@@ -1,28 +1,5 @@
 import type { TextRange } from './private-key.ts';
 
-/** 서비스 키 · 토큰 · 개인 키의 알려진 모양 */
-const KEY_PATTERNS: readonly RegExp[] = [
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
-  /\b(?:sk|pk|rk)[-_](?:live|test|ant|proj)[-_]\w+/,
-  /\bsk-[A-Za-z0-9]{16,}/,
-  /\bgh[opsru]_\w{16,}/,
-  /\bgithub_pat_\w{16,}/,
-  /\bglpat-[\w-]{16,}/,
-  /\b(?:AKIA|ASIA)[A-Z0-9]{12,}/,
-  /\bAIza[\w-]{20,}/,
-  /\bxox[abeoprs]-[\w-]{8,}/,
-  // `-eyJ…`가 되풀이되는 긴 글에서 자리마다 끝까지 훑지 않게 낱말 첫머리만 본다
-  /(?<![\w-])eyJ[\w-]{8,}\.[\w-]{8,}/,
-  /\bwhsec_\w{16,}/,
-];
-
-/** 주소 안의 비밀번호: `postgres://user:<비밀번호>@host` */
-const URL_PASSWORD = /:\/\/[^\s:@/]*:([^\s@/]+)@/;
-/** 예시로 쓰는 자리 글자 */
-const PASSWORD_PLACEHOLDER =
-  /^(?:<.*>|\$\{?.*\}?|\*+|x+|pass(?:word)?|pw|secret|changeme|example)$/i;
-
-const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 /** 낱말을 잇는 글자. 이것으로 나눈 조각이 길면 사람이 지은 이름이 아니다 */
 const WORD_BREAK = /[^A-Za-z0-9+/=]+|\/(?=[a-z]+(?:\/|$))/g;
 const RANDOM_LENGTH = 20;
@@ -32,13 +9,28 @@ const HAS_LOWER = /[a-z]/;
 const HAS_UPPER = /[A-Z]/;
 const HAS_DIGIT = /\d/;
 
+/** `ProductionServerName` → Production · Server · Name */
+const CAMEL_WORD = /[A-Z]?[a-z]+|[A-Z]+(?![a-z])/g;
+/** 이름의 낱말은 평균 5 ~ 6글자, 대소문자가 고르게 섞인 난수는 2 ~ 3글자에서 끊긴다 */
+const CAMEL_WORD_AVERAGE = 4;
+
+/** 글자로만 된 조각이 낱말을 이은 이름이 아닌지. 대소문자가 섞인 것만 가릴 수 있다 */
+function looksShuffled(part: string): boolean {
+  const words = part.match(CAMEL_WORD) ?? [];
+  return (
+    HAS_LOWER.test(part) &&
+    HAS_UPPER.test(part) &&
+    part.length / words.length < CAMEL_WORD_AVERAGE
+  );
+}
+
 /** 긴 난수처럼 보이는 조각인지 */
 function looksRandom(part: string): boolean {
   return (
     part.length >= RANDOM_LENGTH &&
     HAS_LETTER.test(part) &&
-    HAS_DIGIT.test(part) &&
-    new Set(part).size >= RANDOM_DISTINCT
+    new Set(part).size >= RANDOM_DISTINCT &&
+    (HAS_DIGIT.test(part) || looksShuffled(part))
   );
 }
 
@@ -82,22 +74,3 @@ export const randomRanges = (value: string): TextRange[] => [
   ...randomWords(value),
   ...urlSafeKeys(value),
 ];
-
-export const isPasswordPlaceholder = (password: string): boolean =>
-  PASSWORD_PLACEHOLDER.test(password);
-
-function hasUrlPassword(value: string): boolean {
-  const password = URL_PASSWORD.exec(value)?.[1];
-  return password !== undefined && !isPasswordPlaceholder(password);
-}
-
-/** 비밀처럼 보이는 값(키 모양 · 긴 난수 · 주소 안 비밀번호)인지. 환경 변수 예시 저장을 막는다(AC-CM-07) */
-export function looksLikeSecret(value: string): boolean {
-  const text = value.trim();
-  return (
-    KEY_PATTERNS.some((pattern) => pattern.test(text)) ||
-    hasUrlPassword(text) ||
-    (UUID.test(text) && new Set(text).size >= RANDOM_DISTINCT) ||
-    randomRanges(text).length > 0
-  );
-}
