@@ -58,6 +58,7 @@ function qaShellApi() {
           ownerPart: 'frontend',
           status: 'awaiting_fix',
           reopened: false,
+          urgent: false,
           qaCaseId: null,
           qaCaseKey: null,
           deviceInfo: 'iPhone',
