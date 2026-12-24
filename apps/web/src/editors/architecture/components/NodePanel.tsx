@@ -9,7 +9,7 @@ import { useArchitectureEditor } from '@/editors/architecture/hooks/architecture
 import { editMessage } from '@/editors/architecture/lib/edit-message';
 import { NODE_KIND_LABEL } from '@/editors/architecture/lib/node-kinds';
 import { PANEL_SECTION } from '@/editors/canvas';
-import { DraftField, DraftTextArea } from '@/shared/draft';
+import { cellName, DraftField, DraftTextArea } from '@/shared/draft';
 import { RightPanel } from '@/shared/right-panel';
 import { asUndoStep } from '@/shared/undo';
 import { Button, Select } from '@/ui';
@@ -48,12 +48,15 @@ export function NodePanel({ node, onClose }: NodePanelProps) {
   const repoOptions = useRepoOptions(node.repoAlias);
   const update = (patch: Parameters<typeof updateArchitectureNode>[2]) =>
     updateArchitectureNode(doc, node.id, patch, undoOrigin);
-  const save = (field: 'name' | 'description') => (text: string) =>
-    editMessage(update({ [field]: text }), text);
+  const textCell = (key: 'name' | 'description') => ({
+    value: node[key],
+    commit: (text: string) => editMessage(update({ [key]: text })),
+    cell: cellName(node.id, key),
+  });
   return (
     <RightPanel title="노드 속성" onClose={onClose}>
       <section className={PANEL_SECTION}>
-        <DraftField label="이름" value={node.name} commit={save('name')} />
+        <DraftField label="이름" {...textCell('name')} />
         {duplicates.has(node.id) && (
           <p className="text-caption text-status-warning-fg">
             {DUPLICATE_NOTE}
@@ -73,11 +76,7 @@ export function NodePanel({ node, onClose }: NodePanelProps) {
             update({ repoAlias: alias === NO_REPO ? null : alias })
           }
         />
-        <DraftTextArea
-          label="설명"
-          value={node.description}
-          commit={save('description')}
-        />
+        <DraftTextArea label="설명" {...textCell('description')} />
       </section>
       <section className={PANEL_SECTION}>
         <Button

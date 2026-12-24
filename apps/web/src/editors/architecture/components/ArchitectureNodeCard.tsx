@@ -47,7 +47,6 @@ function NodeName({ node }: { node: ArchitectureNodeView }) {
         commit={(text) =>
           editMessage(
             updateArchitectureNode(doc, id, { name: text }, undoOrigin),
-            text,
           )
         }
         onDone={() => rename(null)}

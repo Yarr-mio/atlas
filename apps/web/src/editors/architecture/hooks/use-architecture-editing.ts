@@ -9,7 +9,7 @@ import { useArrows } from '@/editors/architecture/hooks/use-arrows';
 import { useNewNode } from '@/editors/architecture/hooks/use-new-node';
 import {
   type LinkHints,
-  useFocusedSelection,
+  type useFocusedSelection,
   useLinkPicking,
 } from '@/editors/canvas';
 import { useDocSelector } from '@/shared/collab';
@@ -24,7 +24,8 @@ const selectDuplicates = (doc: Y.Doc) =>
   fixedDocDuplicates(doc, 'architecture');
 
 export interface ArchitectureEditingInput extends ArchitectureSource {
-  focusItemId: string | null;
+  /** 고른 노드 · 화살표 */
+  selection: ReturnType<typeof useFocusedSelection>;
 }
 
 /** 구성도 편집 상태: 노드 · 화살표 · 고르기 · 이름 고치기 · 새 노드 · 잇기 */
@@ -33,7 +34,7 @@ export function useArchitectureEditing({
   undoOrigin,
   repos,
   onRepoToggle,
-  focusItemId,
+  selection,
 }: ArchitectureEditingInput) {
   const view = useDocSelector(doc, selectArchitecture);
   const duplicates = useDocSelector(doc, selectDuplicates);
@@ -42,7 +43,6 @@ export function useArchitectureEditing({
     [view],
   );
   const [renamingId, rename] = useState<string | null>(null);
-  const selection = useFocusedSelection(focusItemId);
   const select = selection.setSelectedId;
   const base = { doc, undoOrigin, select };
   const newNode = useNewNode({ ...base, rename });
@@ -79,7 +79,6 @@ export function useArchitectureEditing({
   );
   return {
     context,
-    selection,
     ...newNode,
     canvas: arrows.canvas,
     toggleLinking: toggle,
