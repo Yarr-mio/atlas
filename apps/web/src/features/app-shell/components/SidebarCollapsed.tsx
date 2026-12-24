@@ -1,4 +1,5 @@
 import {
+  Bot,
   CircleCheck,
   FileText,
   LayoutGrid,
@@ -11,6 +12,7 @@ import { APP_AREAS, AREA_TITLE } from '@/features/app-shell/lib/areas';
 import type { AppArea } from '@/features/app-shell/lib/areas';
 import { IconNavItem } from '@/features/app-shell/components/NavItem';
 import {
+  aiConnectLink,
   areaLink,
   projectSettingsLink,
   trashLink,
@@ -102,6 +104,11 @@ export function SidebarCollapsed({
       ) : (
         <div className="flex-1" />
       )}
+      <IconNavItem
+        link={aiConnectLink()}
+        icon={<Bot aria-hidden />}
+        label="AI 연결"
+      />
       <Divider />
       <Avatar name={me.name} size={24} />
       <IconButton
