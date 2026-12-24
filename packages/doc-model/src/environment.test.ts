@@ -20,7 +20,6 @@ import {
   undoOf,
 } from './fixed-doc-test-fixture.ts';
 import { checkDocument } from './json.ts';
-import { removeSecrets } from './remove-secrets.ts';
 import { itemsOf } from './structure.ts';
 
 const content = (doc: ReturnType<typeof newDoc>) =>
@@ -36,19 +35,17 @@ function setup() {
 }
 
 describe('환경 · 배포 명령', () => {
-  it('비밀처럼 보이는 예시와 비밀 변수의 예시를 거부한다(AC-CM-07)', () => {
+  it('비밀처럼 보이는 예시도 적은 그대로 받고, 비밀 변수의 예시만 거부한다(AC-CM-07)', () => {
     const { doc, port } = setup();
-    expect(addEnvVar(doc, { name: 'API_KEY', example: FAKE_KEY })).toEqual(
-      REFUSED,
-    );
+    expect(updateEnvVar(doc, port, { example: FAKE_KEY }).ok).toBe(true);
+    expect(selectEnvironment(doc).envVars[0]?.example).toBe(FAKE_KEY);
     expect(
       addEnvVar(doc, { name: 'API_KEY', secret: true, example: 'local' }),
     ).toEqual(REFUSED);
-    expect(updateEnvVar(doc, port, { example: FAKE_KEY })).toEqual(REFUSED);
     const key = idOf(addEnvVar(doc, { name: 'API_KEY', secret: true }));
     expect(updateEnvVar(doc, key, { example: 'local' })).toEqual(REFUSED);
-    expect(updateEnvVar(doc, key, { description: '결제' }).ok).toBe(true);
-    expect(JSON.stringify(content(doc))).not.toContain(FAKE_KEY);
+    expect(updateEnvVar(doc, key, { description: FAKE_KEY }).ok).toBe(true);
+    expect(checkDocument(doc, 'environment').ok).toBe(true);
   });
 
   it('비밀로 바꾸면 예시가 함께 지워지고, ⌘Z 한 번에 둘 다 돌아온다', () => {
@@ -66,7 +63,7 @@ describe('환경 · 배포 명령', () => {
     });
   });
 
-  it('비밀로 바꾸는 동안 다른 사람이 예시를 넣었으면 합친 뒤 예시만 비운다', () => {
+  it('비밀로 바꾸는 동안 다른 사람이 예시를 넣어도 저장되고, 예시는 읽히지 않는다', () => {
     const { doc, port } = setup();
     const peer = peerOf(doc);
     expect(updateEnvVar(doc, port, { secret: true }).ok).toBe(true);
@@ -75,14 +72,12 @@ describe('환경 · 배포 명령', () => {
     merge(doc, peer);
     // 어느 쪽 예시가 남는지는 Yjs가 정한다. 어긋난 경우를 확실히 만든다
     itemsOf(doc).get(port)!.set('example', 'local');
-    expect(checkDocument(doc, 'environment').ok).toBe(false);
 
-    removeSecrets(doc);
+    expect(checkDocument(doc, 'environment').ok).toBe(true);
     const examples = Object.fromEntries(
       selectEnvironment(doc).envVars.map(({ id, example }) => [id, example]),
     );
     expect(examples).toEqual({ [port]: '', [plain]: 'local' });
-    expect(checkDocument(doc, 'environment').ok).toBe(true);
   });
 
   it('같은 환경 이름, 같은 레포의 같은 변수 이름은 거부한다. 레포가 다르면 된다', () => {

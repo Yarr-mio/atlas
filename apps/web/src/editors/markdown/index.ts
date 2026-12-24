@@ -6,6 +6,7 @@ export {
   MarkdownPreview,
   type MarkdownPreviewProps,
 } from '@/editors/markdown/components/MarkdownPreview';
+export { isSyncedChange } from '@/editors/markdown/lib/markdown-sync';
 export type {
   WikilinkSource,
   WikilinkTarget,

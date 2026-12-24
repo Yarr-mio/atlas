@@ -16,6 +16,7 @@ import { TextCell } from '@/editors/environment/components/TextCell';
 import { ToggleCell } from '@/editors/environment/components/ToggleCell';
 import { useEnvironmentContext } from '@/editors/environment/hooks/environment-context';
 import { editMessage } from '@/editors/environment/lib/edit-message';
+import { cellName } from '@/shared/draft';
 import { asUndoStep } from '@/shared/undo';
 import { Badge } from '@/ui';
 
@@ -37,9 +38,14 @@ type EnvVarPatch = Parameters<typeof updateEnvVar>[2];
 
 function EnvVarRow({ row }: { row: EnvVarView }) {
   const { doc, undoOrigin, duplicates, focusItemId } = useEnvironmentContext();
-  const { id, name, description, repoAlias, required, secret, example } = row;
-  const save = (patch: EnvVarPatch, text?: string) =>
-    editMessage(TYPE, updateEnvVar(doc, id, patch, undoOrigin), text);
+  const { id, name, repoAlias, required, secret } = row;
+  const save = (patch: EnvVarPatch) =>
+    editMessage(TYPE, updateEnvVar(doc, id, patch, undoOrigin));
+  const textCell = (key: 'name' | 'description' | 'example') => ({
+    value: row[key],
+    commit: (text: string) => save({ [key]: text }),
+    cell: cellName(id, key),
+  });
   return (
     <DocTableRow
       name={name}
@@ -50,16 +56,11 @@ function EnvVarRow({ row }: { row: EnvVarView }) {
     >
       <TextCell
         label={`${name} 이름`}
-        value={name}
-        commit={(text) => save({ name: text })}
+        {...textCell('name')}
         mono
         note={duplicates.has(id) ? DUPLICATE_NOTE : undefined}
       />
-      <TextCell
-        label={`${name} 설명`}
-        value={description}
-        commit={(text) => save({ description: text }, text)}
-      />
+      <TextCell label={`${name} 설명`} {...textCell('description')} />
       <RepoCell
         label={`${name} 레포`}
         value={repoAlias}
@@ -86,11 +87,7 @@ function EnvVarRow({ row }: { row: EnvVarView }) {
           </span>
         </td>
       ) : (
-        <TextCell
-          label={`${name} 예시`}
-          value={example}
-          commit={(text) => save({ example: text }, text)}
-        />
+        <TextCell label={`${name} 예시`} {...textCell('example')} />
       )}
     </DocTableRow>
   );
@@ -117,7 +114,6 @@ export function EnvVarTable({ adding, onAdded }: AddingTableProps) {
                 asUndoStep(undoOrigin, () =>
                   addEnvVar(doc, { name }, {}, undoOrigin),
                 ),
-                name,
               )
             }
             onDone={onAdded}
