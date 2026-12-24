@@ -1,6 +1,6 @@
 # MCP · AI 에이전트
 
-> 상태: **서버 본체 · 인증 · 웹 UI · 플러그인 배포물 구현 완료** (PR 스택 `W14-01` ~ `W14-07`). QA 버그 리포트 도구와 `qa-tc-agent-operations.ts` 확장, `AnchorKind.tc_row` 투영은 후속 작업으로 보류되어 있습니다.
+> 상태: **서버 본체 · 인증 · 웹 UI · 플러그인 배포물 구현 완료** (PR 스택 `W14-01` ~ `W14-10`). `qa-tc-agent-operations.ts` 확장과 `AnchorKind.tc_row` 투영은 후속 작업으로 보류되어 있습니다.
 
 ## 한 줄 요약
 
@@ -60,7 +60,7 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 - 행위 추적: `AuditLog.viaClient` · `DocumentChangeActor.viaGrantId` (`<사용자명> (via <clientName>)`)
 - 사용량 제한(`InMemoryTokenBucket`): 토큰당 분당 읽기 `120` / 쓰기 `30`, 팀당 분당 쓰기 `300`, 응답 약 `20,000` 토큰(`40,000`자) 초과 시 분할
 
-## 구현된 MCP 도구 38종
+## 구현된 MCP 도구 41종
 
 | 묶음 (개수)            | 도구                                                                                                                                                                                                                                     |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -70,7 +70,7 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 | 개발 · 공통 문서 (7)   | `list_dev_docs`, `read_dev_doc`, `get_api_spec`, `create_dev_doc`, `edit_dev_doc`, `upsert_endpoint`, `upsert_schema`                                                                                                                    |
 | 이슈 · 인계 (6)        | `list_issues`, `get_issue`, `get_team_status`, `create_issue`, `update_issue`, `post_status_update`                                                                                                                                      |
 | 댓글 (2)               | `list_comments`, `create_comment`                                                                                                                                                                                                        |
-| QA (5)                 | `list_qa_cases`, `get_qa_case`, `read_qa_tc`, `edit_qa_tc`, `update_qa_case`                                                                                                                                                             |
+| QA (8)                 | `list_qa_cases`, `get_qa_case`, `read_qa_tc`, `edit_qa_tc`, `update_qa_case`, `list_qa_bug_reports`, `get_qa_bug_report`, `create_qa_bug_report_draft`                                                                                   |
 
 ## 웹 UI
 
@@ -85,10 +85,9 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 - **Claude Code 플러그인**: [`plugins/polaris-atlas/`](../plugins/polaris-atlas/README.md) — `.claude-plugin/plugin.json`, `.mcp.json`(`type: "http"`), 스킬 5종(`polaris-status`, `polaris-dev-docs`, `polaris-common-docs`, `polaris-planning-edit`, `polaris-qa`), 타 클라이언트용 `templates/AGENTS.md`
 - **테스트**:
   - 단위/통합: `apps/api/src/mcp/**`, `apps/api/test/mcp-server.test.ts`, `mcp-oauth.test.ts`, `mcp-tools.test.ts`, `mcp-dev-doc-write.test.ts`, `mcp-planning-write.test.ts`, `mcp-qa-tools.test.ts`
-  - 브라우저 E2E: `e2e/tests/mcp-oauth-flow.spec.ts` (401 챌린지 → RFC 9728/8414 탐색 → DCR → PKCE + `J03` 동의 → 토큰 교환 → `/mcp` 38개 도구 · `get_context` → 리프레시 로테이션 → 폐기)
+  - 브라우저 E2E: `e2e/tests/mcp-oauth-flow.spec.ts` (401 챌린지 → RFC 9728/8414 탐색 → DCR → PKCE + `J03` 동의 → 토큰 교환 → `/mcp` 41개 도구 · `get_context` → 리프레시 로테이션 → 폐기)
 
 ## 보류 · 후속 항목
 
-- **QA 버그 리포트 도구 2종**(`list_qa_bug_reports`, `create_qa_bug_report_draft`): 백엔드 버그 리포트 모델/모듈 구현 후 추가
 - **`apps/api/src/modules/qa-case/qa-tc-agent-operations.ts` 확장**: QA 담당자 확인 전까지 새 시트 추가 + 해당 시트 셀 입력만 허용
 - **`AnchorKind.tc_row` 투영**: 기획 항목 ↔ TC 행 역참조 연동

@@ -7,6 +7,7 @@ import {
 } from '@polaris/schema';
 import type { TenantClient } from '@/infra/prisma/index.ts';
 import { liveTcLabel } from '@/modules/qa-case/qa-bug-links.ts';
+import type { QaTcWorkbookCache } from '@/modules/qa-case/qa-bug-tc-cache.ts';
 
 const PERSON = { select: { id: true, name: true } } as const;
 
@@ -147,8 +148,9 @@ async function toTcLink(
   tx: ViewTx,
   projectId: string,
   link: QaBugRow['links'][number],
+  tcCache?: QaTcWorkbookCache,
 ): Promise<QaBugReport['links'][number]> {
-  const live = await liveTcLabel(tx, projectId, link);
+  const live = await liveTcLabel(tx, projectId, link, tcCache);
   return {
     kind: QaBugLinkKind.enum.tc,
     id: link.id,
@@ -197,9 +199,10 @@ async function toLink(
   tx: ViewTx,
   projectId: string,
   link: QaBugRow['links'][number],
+  tcCache?: QaTcWorkbookCache,
 ): Promise<QaBugReport['links'][number]> {
   if (link.kind === QaBugLinkKind.enum.tc) {
-    return toTcLink(tx, projectId, link);
+    return toTcLink(tx, projectId, link, tcCache);
   }
   if (link.kind === QaBugLinkKind.enum.planning) {
     return toPlanningLink(tx, projectId, link);
@@ -212,10 +215,11 @@ export async function toQaBugReport(
   tx: ViewTx,
   projectId: string,
   row: QaBugRow,
+  tcCache?: QaTcWorkbookCache,
 ): Promise<QaBugReport> {
   const links = [];
   for (const link of row.links) {
-    links.push(await toLink(tx, projectId, link));
+    links.push(await toLink(tx, projectId, link, tcCache));
   }
   return {
     id: row.id,

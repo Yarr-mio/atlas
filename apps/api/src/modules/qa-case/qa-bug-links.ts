@@ -13,6 +13,10 @@ import {
 } from '@polaris/schema';
 import { AppError } from '@/common/errors/app-error.ts';
 import type { TenantClient } from '@/infra/prisma/index.ts';
+import {
+  loadCachedTcWorkbook,
+  type QaTcWorkbookCache,
+} from '@/modules/qa-case/qa-bug-tc-cache.ts';
 import { storedQaTcDoc } from '@/modules/qa-case/qa-tc-state.ts';
 
 const LINK_INVALID = '같은 프로젝트의 연결만 붙일 수 있습니다.';
@@ -266,6 +270,7 @@ export async function liveTcLabel(
     tcName: string | null;
     label: string;
   },
+  cache?: QaTcWorkbookCache,
 ): Promise<{
   label: string;
   deleted: boolean;
@@ -275,19 +280,18 @@ export async function liveTcLabel(
   if (!link.qaCaseId || !link.sheetId || !link.rowId) {
     return snapshotTc(link);
   }
-  const qaCase = await tx.qaCase.findFirst({
-    where: { id: link.qaCaseId, projectId },
-    select: { seq: true },
-  });
-  const workbook = await tx.qaTcWorkbook.findFirst({
-    where: { qaCaseId: link.qaCaseId },
-  });
-  if (!qaCase || !workbook) {
+  const cached = await loadCachedTcWorkbook(
+    tx,
+    projectId,
+    link.qaCaseId,
+    cache,
+  );
+  if (!cached) {
     return snapshotTc(link);
   }
-  return liveFromWorkbook(
-    qaCase.seq,
-    QaTcContent.parse(projectQaTc(storedQaTcDoc(workbook))),
-    { ...link, sheetId: link.sheetId, rowId: link.rowId },
-  );
+  return liveFromWorkbook(cached.seq, cached.content, {
+    ...link,
+    sheetId: link.sheetId,
+    rowId: link.rowId,
+  });
 }
