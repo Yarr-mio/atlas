@@ -12,31 +12,28 @@ import {
   type ScreenSpecEditOp,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
+import { attachAfterFieldSnapshots } from '@/modules/document/ydoc-item-snapshot.ts';
+import { buildProposalChangeSummaries } from '@/modules/planning-proposal/planning-change-summary.ts';
 import type { PlanningOpApplyResult } from '@/modules/planning-proposal/planning-ops-common.ts';
 import {
   applyFlowOps,
   flowTargetAnchorIds,
-  summarizeFlowOps,
 } from '@/modules/planning-proposal/planning-ops-flow.ts';
 import {
   applyIaOps,
   iaTargetAnchorIds,
-  summarizeIaOps,
 } from '@/modules/planning-proposal/planning-ops-ia.ts';
 import {
   applyPolicyOps,
   policyTargetAnchorIds,
-  summarizePolicyOps,
 } from '@/modules/planning-proposal/planning-ops-policy.ts';
 import {
   applyPrdOps,
   prdTargetAnchorIds,
-  summarizePrdOps,
 } from '@/modules/planning-proposal/planning-ops-prd.ts';
 import {
   applyScreenSpecOps,
   screenSpecTargetAnchorIds,
-  summarizeScreenSpecOps,
 } from '@/modules/planning-proposal/planning-ops-screens.ts';
 
 export type AnyPlanningOp =
@@ -89,18 +86,28 @@ export function applyPlanningPayload(
   doc: Y.Doc,
   payload: DocumentProposalOpsPayload,
 ): PlanningOpApplyResult {
+  let result: PlanningOpApplyResult;
   switch (payload.kind) {
     case PlanningKind.enum.prd:
-      return applyPrdOps(doc, payload.ops);
+      result = applyPrdOps(doc, payload.ops);
+      break;
     case PlanningKind.enum.ia:
-      return applyIaOps(doc, payload.ops);
+      result = applyIaOps(doc, payload.ops);
+      break;
     case PlanningKind.enum.policy:
-      return applyPolicyOps(doc, payload.ops);
+      result = applyPolicyOps(doc, payload.ops);
+      break;
     case PlanningKind.enum.flow:
-      return applyFlowOps(doc, payload.ops);
+      result = applyFlowOps(doc, payload.ops);
+      break;
     case PlanningKind.enum.screens:
-      return applyScreenSpecOps(doc, payload.ops);
+      result = applyScreenSpecOps(doc, payload.ops);
+      break;
   }
+  return {
+    createdIds: result.createdIds,
+    inverseOps: attachAfterFieldSnapshots(doc, result.inverseOps),
+  };
 }
 
 export function planningTargetAnchorIds(
@@ -123,17 +130,7 @@ export function planningTargetAnchorIds(
 
 export function summarizePlanningPayload(
   payload: DocumentProposalOpsPayload,
+  doc?: Y.Doc,
 ): DocumentProposalChangeSummary[] {
-  switch (payload.kind) {
-    case PlanningKind.enum.prd:
-      return summarizePrdOps(payload.ops);
-    case PlanningKind.enum.ia:
-      return summarizeIaOps(payload.ops);
-    case PlanningKind.enum.policy:
-      return summarizePolicyOps(payload.ops);
-    case PlanningKind.enum.flow:
-      return summarizeFlowOps(payload.ops);
-    case PlanningKind.enum.screens:
-      return summarizeScreenSpecOps(payload.ops);
-  }
+  return buildProposalChangeSummaries(payload, doc);
 }

@@ -79,17 +79,20 @@ export const DocumentInverseOp = z.discriminatedUnion('kind', [
     kind: z.literal('prd_info_restore'),
     field: PrdInfoField,
     previousValue: z.string(),
+    afterValue: z.string().optional(),
   }),
   z.object({
     kind: z.literal('prd_section_restore'),
     sectionId: z.uuid(),
     previousBlocks: z.array(z.unknown()),
+    afterBlocks: z.array(z.unknown()).optional(),
   }),
   z.object({
     kind: z.literal('policy_cell_restore'),
     rowId: z.uuid(),
     columnId: z.uuid(),
     previousText: z.string(),
+    afterText: z.string().optional(),
   }),
 ]);
 export type DocumentInverseOp = z.infer<typeof DocumentInverseOp>;

@@ -1,3 +1,4 @@
+import { setPrdCell } from '@polaris/doc-model';
 import {
   DOCUMENT_PROPOSAL_OPEN_LIMIT,
   type DocumentProposalList,
@@ -6,6 +7,7 @@ import {
   type VersionStatus,
 } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
 import {
   createMember,
@@ -134,9 +136,21 @@ describe('W14-05 기획 문서 5종 쓰기 · 제안 엔진 · 혼합 분리 통
       false,
     );
 
-    await tenant.anchor.updateMany({
-      where: { documentId: seed.prdDocId, itemKey: seed.prdRowId },
-      data: { contentHash: 'hash-mutated' },
+    const beforeMutate = await tenant.documentContent.findUniqueOrThrow({
+      where: { documentId: seed.prdDocId },
+    });
+    const mutateDoc = new Y.Doc();
+    Y.applyUpdate(mutateDoc, beforeMutate.state);
+    setPrdCell(
+      mutateDoc,
+      { rowId: seed.prdRowId, column: 'title' },
+      '사람이 먼저 수정',
+    );
+    const mutatedState = new Uint8Array(Y.encodeStateAsUpdate(mutateDoc));
+    mutateDoc.destroy();
+    await tenant.documentContent.update({
+      where: { documentId: seed.prdDocId },
+      data: { state: mutatedState, size: mutatedState.byteLength },
     });
     const listAfter = await call<DocumentProposalList>(
       rwToken,

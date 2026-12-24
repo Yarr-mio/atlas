@@ -37,7 +37,6 @@ const WriteNoteDraftToolInput = WriteChangeNoteDraftInput.extend({
 });
 
 const LINK_SCOPES = [
-  AgentScope.enum.propose,
   AgentScope.enum.write,
   AgentScope.enum['qa:write'],
 ] as const;
@@ -77,7 +76,7 @@ export class PlanningProposalMetaTools implements McpToolGroup {
         name: 'link_items',
         title: '문서 항목 간 추적 링크 연결',
         description:
-          '출발 문서 항목에서 대상 문서 항목으로 추적 링크(trace)를 연결합니다 (propose · write · qa:write 중 하나 필요).',
+          '출발 기획 문서 항목에서 대상 문서 항목으로 추적 링크(trace)를 연결합니다 (write · qa:write 중 하나 필요).',
         inputSchema: LinkItemsInput,
         readOnly: false,
         execute: (principal, args) => this.runLinkItems(principal, args),

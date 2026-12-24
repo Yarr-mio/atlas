@@ -31,6 +31,9 @@ export type DocumentProposalChangeParam = z.infer<
 export const DocumentProposalChangeSummary = z.object({
   opKind: ProposalOpKind,
   label: z.string(),
+  targetLabel: z.string().optional(),
+  before: z.string().optional(),
+  after: z.string().optional(),
 });
 export type DocumentProposalChangeSummary = z.infer<
   typeof DocumentProposalChangeSummary
