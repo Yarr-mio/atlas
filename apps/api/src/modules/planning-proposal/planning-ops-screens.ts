@@ -14,6 +14,7 @@ import {
 import {
   classifyPlanningOpKind,
   type DocumentProposalChangeSummary,
+  ProposalOpKind,
   type ScreenEditOp,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
@@ -180,6 +181,7 @@ export function applyScreenSpecOps(
 }
 
 const CanvasTargetOp = {
+  AddNode: 'add_node',
   UpdateNode: 'update_node',
   MoveNode: 'move_node',
   SetClickAction: 'set_click_action',
@@ -262,6 +264,10 @@ export function summarizeScreenSpecOps(
     const labelFn = SCREEN_SUMMARY_LABEL[op.op] as (
       item: ScreenEditOp,
     ) => string;
-    return makeSummary(classifyPlanningOpKind(op.op), labelFn(op));
+    const isStartAdd = op.op === CanvasTargetOp.AddNode && op.start === true;
+    return makeSummary(
+      isStartAdd ? ProposalOpKind.enum.edit : classifyPlanningOpKind(op.op),
+      labelFn(op),
+    );
   });
 }

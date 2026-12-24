@@ -4,7 +4,10 @@ import { IaLinkDirection, IaNodeKind } from './ia.ts';
 import { PrdInfoField } from './prd.ts';
 import { PrdTableKey } from './prd-table.ts';
 import { PlanningKind } from './project.ts';
-import { ScreenCanvasEditOp } from './screen-canvas-ops.ts';
+import {
+  refineScreenCanvasOp,
+  ScreenCanvasEditOpOptions,
+} from './screen-canvas-ops.ts';
 import {
   AcceptanceFields,
   FeatureSpecFields,
@@ -239,10 +242,12 @@ export const ScreenSpecEditOp = z.discriminatedUnion('op', [
 ]);
 export type ScreenSpecEditOp = z.infer<typeof ScreenSpecEditOp>;
 
-export const ScreenEditOp = z.discriminatedUnion('op', [
-  ...ScreenSpecEditOp.options,
-  ...ScreenCanvasEditOp.options,
-]);
+export const ScreenEditOp = z
+  .discriminatedUnion('op', [
+    ...ScreenSpecEditOp.options,
+    ...ScreenCanvasEditOpOptions,
+  ])
+  .superRefine(refineScreenCanvasOp);
 export type ScreenEditOp = z.infer<typeof ScreenEditOp>;
 
 export const DocumentProposalOpsPayload = z.discriminatedUnion('kind', [

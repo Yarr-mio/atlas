@@ -10,6 +10,7 @@ import {
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { snapshotYdocItemFields } from '@/modules/document/ydoc-item-snapshot.ts';
+import { SCREEN_CANVAS_SUMMARIES } from '@/modules/planning-proposal/planning-screen-summary.ts';
 
 const MAX_SNIPPET_LEN = 120;
 const SHORT_ID_LEN = 8;
@@ -280,31 +281,5 @@ export const SCREEN_SUMMARIES: SummaryBuilder<ScreenEditOp> = {
     mk(op.op, '인수 기준 삭제', {
       targetLabel: itemLabelOf(doc, op.acceptanceId),
     }),
-  add_node: (op) =>
-    mk(op.op, `캔버스 노드 추가 (${op.type})`, {
-      after: clipSummary(op.name ?? op.text ?? op.screenId),
-    }),
-  update_node: (op, doc) =>
-    mk(op.op, '캔버스 노드 수정', {
-      targetLabel: itemLabelOf(doc, op.nodeId),
-      after: clipSummary(op.patch?.name ?? op.patch?.text),
-    }),
-  move_node: (op, doc) =>
-    mk(op.op, '캔버스 노드 이동', {
-      targetLabel: itemLabelOf(doc, op.nodeId),
-      after: op.parent ? itemLabelOf(doc, op.parent) : 'root',
-    }),
-  set_click_action: (op, doc) =>
-    mk(op.op, '클릭 동작 설정', {
-      targetLabel: itemLabelOf(doc, op.nodeId),
-      after: op.action,
-    }),
-  set_start_screen: (op, doc) =>
-    mk(op.op, '시작 화면 설정', {
-      after: op.frameId ? itemLabelOf(doc, op.frameId) : '해제',
-    }),
-  delete_nodes: (op, doc) =>
-    mk(op.op, `캔버스 노드 ${op.nodeIds.length}건 삭제`, {
-      targetLabel: op.nodeIds.map((id) => itemLabelOf(doc, id)).join(', '),
-    }),
+  ...SCREEN_CANVAS_SUMMARIES,
 };

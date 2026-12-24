@@ -2,7 +2,6 @@ import {
   addScreenNode,
   deleteScreenNodes,
   moveScreenNode,
-  type ScreenClick,
   setScreenClickAction,
   setScreenNodeParent,
   setScreenNodeRect,
@@ -21,9 +20,23 @@ import {
   recordItemRestore,
 } from '@/modules/planning-proposal/planning-ops-common.ts';
 import {
+  assertTopLevelFrame,
+  canvasBadRequest,
+  createCanvasBatchContext,
+  getLiveScreenItem,
+  resolveCanvasParent,
+  runCanvasValidation,
+  scaledStrokePoints,
+  type ScreenCanvasBatchContext,
+  toScreenClick,
+} from '@/modules/planning-proposal/planning-ops-screen-canvas-helpers.ts';
+import {
   collectDeleteClosure,
+  currentStartFrameId,
   snapshotStartFrames,
 } from '@/modules/planning-proposal/planning-ops-screen-closure.ts';
+
+export { createCanvasBatchContext, type ScreenCanvasBatchContext };
 
 const CanvasOp = {
   AddNode: 'add_node',
@@ -34,51 +47,62 @@ const CanvasOp = {
   DeleteNodes: 'delete_nodes',
 } as const;
 
-export interface PendingCanvasClick {
-  readonly nodeId: string;
-  readonly action: ScreenClickAction;
-  readonly target?: string;
-  readonly targetRef?: string;
-}
-export interface ScreenCanvasBatchContext {
-  readonly refMap: Map<string, string>;
-  readonly pendingClicks: PendingCanvasClick[];
-}
-export const createCanvasBatchContext = (): ScreenCanvasBatchContext => ({
-  refMap: new Map(),
-  pendingClicks: [],
-});
+type AddNodeOp = Extract<ScreenCanvasEditOp, { op: typeof CanvasOp.AddNode }>;
 
-function resolveParent(
-  op: Extract<ScreenCanvasEditOp, { op: typeof CanvasOp.AddNode }>,
+function validateAddNodePreconditions(
+  op: AddNodeOp,
   ctx: ScreenCanvasBatchContext,
 ): string | null {
-  if (op.parentRef !== undefined) {
-    const mapped = ctx.refMap.get(op.parentRef);
-    assertFound(mapped, `parentRef를 찾을 수 없습니다(${op.parentRef}).`);
-    return mapped;
+  if (op.ref !== undefined && ctx.refMap.has(op.ref)) {
+    throw canvasBadRequest(`중복된 ref입니다(${op.ref}).`);
   }
-  return op.parent ?? null;
+  if (op.clickTarget !== undefined && op.clickTargetRef !== undefined) {
+    throw canvasBadRequest(
+      'clickTarget과 clickTargetRef는 함께 지정할 수 없습니다.',
+    );
+  }
+  const parent = resolveCanvasParent(op, ctx);
+  if (op.start === true && parent !== null) {
+    throw canvasBadRequest('최상위 프레임만 시작 화면으로 지정할 수 있습니다.');
+  }
+  return parent;
 }
 
-function toScreenClick(
-  action: ScreenClickAction,
-  target: string | undefined,
-): ScreenClick {
-  if (action === ScreenClickAction.enum.navigate) {
-    assertFound(target, 'navigate 동작에는 이동 대상 프레임이 필요합니다.');
-    return { action, target };
+function finalizeAddedNode(
+  doc: Y.Doc,
+  id: string,
+  op: AddNodeOp,
+  state: { out: PlanningOpApplyResult; ctx: ScreenCanvasBatchContext },
+): void {
+  const { out, ctx } = state;
+  if (op.design && Object.keys(op.design).length > 0) {
+    runCanvasValidation(
+      () => updateScreenNode(doc, id, op.design!),
+      `캔버스 디자인 속성을 적용하지 못했습니다(${id}).`,
+    );
   }
-  return { action };
+  if (op.start === true) {
+    assertTopLevelFrame(doc, id);
+    snapshotStartFrames(doc, out);
+    assertFound(setStartScreen(doc, id), `시작 화면 지정 실패(${id}).`);
+  }
+  if (op.clickAction && op.clickAction !== ScreenClickAction.enum.none) {
+    ctx.pendingClicks.push({
+      nodeId: id,
+      action: op.clickAction,
+      target: op.clickTarget,
+      targetRef: op.clickTargetRef,
+    });
+  }
 }
 
 function applyAddNode(
   doc: Y.Doc,
-  op: Extract<ScreenCanvasEditOp, { op: typeof CanvasOp.AddNode }>,
+  op: AddNodeOp,
   out: PlanningOpApplyResult,
   ctx: ScreenCanvasBatchContext,
 ): void {
-  const parent = resolveParent(op, ctx);
+  const parent = validateAddNodePreconditions(op, ctx);
   const id = addScreenNode(doc, {
     type: op.type,
     parent,
@@ -96,27 +120,7 @@ function applyAddNode(
   }
   out.createdIds.push(id);
   out.inverseOps.push({ kind: 'ydoc_item_delete', itemId: id });
-  if (op.design && Object.keys(op.design).length > 0) {
-    assertFound(
-      updateScreenNode(doc, id, op.design),
-      `캔버스 디자인 속성을 적용하지 못했습니다(${id}).`,
-    );
-  }
-  if (op.start === true) {
-    snapshotStartFrames(doc, out);
-    assertFound(
-      setStartScreen(doc, id),
-      `최상위 프레임만 시작 화면으로 지정할 수 있습니다(${id}).`,
-    );
-  }
-  if (op.clickAction && op.clickAction !== ScreenClickAction.enum.none) {
-    ctx.pendingClicks.push({
-      nodeId: id,
-      action: op.clickAction,
-      target: op.clickTarget,
-      targetRef: op.clickTargetRef,
-    });
-  }
+  finalizeAddedNode(doc, id, op, { out, ctx });
 }
 
 export function flushPendingCanvasClicks(
@@ -147,16 +151,25 @@ function applyUpdateNode(
   op: Extract<ScreenCanvasEditOp, { op: typeof CanvasOp.UpdateNode }>,
   out: PlanningOpApplyResult,
 ): void {
+  const item = getLiveScreenItem(doc, op.nodeId);
+  assertFound(item, `캔버스 노드를 찾을 수 없습니다(${op.nodeId}).`);
+  const scaledPoints =
+    op.rect && op.patch?.points === undefined
+      ? scaledStrokePoints(item, op.rect)
+      : undefined;
   recordItemRestore(doc, op.nodeId, out.inverseOps);
   if (op.rect) {
-    assertFound(
-      setScreenNodeRect(doc, op.nodeId, op.rect),
+    runCanvasValidation(
+      () => setScreenNodeRect(doc, op.nodeId, op.rect!),
       `캔버스 노드를 찾을 수 없습니다(${op.nodeId}).`,
     );
   }
-  if (op.patch && Object.keys(op.patch).length > 0) {
-    assertFound(
-      updateScreenNode(doc, op.nodeId, op.patch),
+  const mergedPatch = scaledPoints
+    ? { ...(op.patch ?? {}), points: scaledPoints }
+    : op.patch;
+  if (mergedPatch && Object.keys(mergedPatch).length > 0) {
+    runCanvasValidation(
+      () => updateScreenNode(doc, op.nodeId, mergedPatch),
       `캔버스 노드를 찾을 수 없습니다(${op.nodeId}).`,
     );
   }
@@ -167,6 +180,10 @@ function applyMoveNode(
   op: Extract<ScreenCanvasEditOp, { op: typeof CanvasOp.MoveNode }>,
   out: PlanningOpApplyResult,
 ): void {
+  assertFound(
+    getLiveScreenItem(doc, op.nodeId),
+    `캔버스 노드를 찾을 수 없습니다(${op.nodeId}).`,
+  );
   recordItemRestore(doc, op.nodeId, out.inverseOps);
   const moved =
     op.index !== undefined
@@ -180,8 +197,12 @@ function applySetStartScreen(
   op: Extract<ScreenCanvasEditOp, { op: typeof CanvasOp.SetStartScreen }>,
   out: PlanningOpApplyResult,
 ): void {
-  snapshotStartFrames(doc, out);
   if (op.frameId !== null) {
+    assertTopLevelFrame(doc, op.frameId);
+  }
+  const prevStart = currentStartFrameId(doc);
+  snapshotStartFrames(doc, out);
+  if (op.frameId !== null && op.frameId !== prevStart) {
     recordItemRestore(doc, op.frameId, out.inverseOps);
   }
   assertFound(
@@ -195,8 +216,13 @@ function applyDeleteNodes(
   op: Extract<ScreenCanvasEditOp, { op: typeof CanvasOp.DeleteNodes }>,
   out: PlanningOpApplyResult,
 ): void {
-  const closure = collectDeleteClosure(doc, op.nodeIds);
-  for (const id of closure) {
+  const missing = op.nodeIds.filter((id) => !getLiveScreenItem(doc, id));
+  if (missing.length > 0) {
+    throw canvasBadRequest(
+      `삭제할 캔버스 노드를 찾을 수 없습니다: ${missing.join(', ')}`,
+    );
+  }
+  for (const id of collectDeleteClosure(doc, op.nodeIds)) {
     recordItemRestore(doc, id, out.inverseOps);
   }
   assertFound(
@@ -223,6 +249,10 @@ export function applyScreenCanvasOp(
       applyMoveNode(doc, op, out);
       return true;
     case CanvasOp.SetClickAction: {
+      assertFound(
+        getLiveScreenItem(doc, op.nodeId),
+        `캔버스 노드를 찾을 수 없습니다(${op.nodeId}).`,
+      );
       recordItemRestore(doc, op.nodeId, out.inverseOps);
       const click = toScreenClick(op.action, op.target);
       assertFound(

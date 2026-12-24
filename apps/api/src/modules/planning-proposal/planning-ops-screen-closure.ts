@@ -17,17 +17,32 @@ const [DELETED_KEY, PARENT_KEY, START_KEY, TARGET_KEY, TYPE_KEY] = [
 const isLiveYItem = (item: Y.Map<unknown>) => item.get(DELETED_KEY) !== true;
 const itemsMapOf = (doc: Y.Doc) => doc.getMap<Y.Map<unknown>>(DocShare.Items);
 
+const isTopLevelFrame = (item: Y.Map<unknown>): boolean => {
+  const parent = item.get(PARENT_KEY);
+  return (
+    isLiveYItem(item) &&
+    item.get(TYPE_KEY) === ScreenNodeType.enum.frame &&
+    (parent === null || parent === undefined)
+  );
+};
+
+/** 현재 start=true인 최상위 프레임 ID를 돌려준다(없으면 null) */
+export function currentStartFrameId(doc: Y.Doc): string | null {
+  for (const [id, item] of itemsMapOf(doc).entries()) {
+    if (isTopLevelFrame(item) && item.get(START_KEY) === true) {
+      return id;
+    }
+  }
+  return null;
+}
+
 /** 현재 start=true인 최상위 프레임을 역연산에 기록한다 */
 export function snapshotStartFrames(
   doc: Y.Doc,
   out: PlanningOpApplyResult,
 ): void {
   for (const [id, item] of itemsMapOf(doc).entries()) {
-    const isStartFrame =
-      isLiveYItem(item) &&
-      item.get(TYPE_KEY) === ScreenNodeType.enum.frame &&
-      item.get(START_KEY) === true;
-    if (isStartFrame) {
+    if (isTopLevelFrame(item) && item.get(START_KEY) === true) {
       recordItemRestore(doc, id, out.inverseOps);
     }
   }

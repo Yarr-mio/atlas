@@ -18,9 +18,14 @@ import {
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { snapshotYdocItemFields } from '@/modules/document/ydoc-item-snapshot.ts';
+import {
+  collectDeleteClosure,
+  currentStartFrameId,
+} from '@/modules/planning-proposal/planning-ops-screen-closure.ts';
 import { contentHash } from '@/modules/projection/content-hash.ts';
 
 const MISSING_SENTINEL = '__MISSING__';
+const START_FRAME_HASH_KEY = 'screens:start';
 
 type HashEntry = [string, string];
 type HashMap<Op extends { op: string }> = {
@@ -142,13 +147,33 @@ const SCREEN_HASHERS: HashMap<ScreenEditOp> = {
   add_acceptance: none,
   update_acceptance: (doc, op) => [hashItem(doc, op.acceptanceId)],
   delete_acceptance: (doc, op) => [hashItem(doc, op.acceptanceId)],
-  add_node: none,
+  add_node: (doc, op) =>
+    op.start === true
+      ? [
+          [
+            START_FRAME_HASH_KEY,
+            hashValue(currentStartFrameId(doc) ?? MISSING_SENTINEL),
+          ],
+        ]
+      : [],
   update_node: (doc, op) => [hashItem(doc, op.nodeId)],
   move_node: (doc, op) => [hashItem(doc, op.nodeId)],
   set_click_action: (doc, op) => [hashItem(doc, op.nodeId)],
-  set_start_screen: (doc, op) =>
-    op.frameId ? [hashItem(doc, op.frameId)] : [],
-  delete_nodes: (doc, op) => op.nodeIds.map((id) => hashItem(doc, id)),
+  set_start_screen: (doc, op) => [
+    [
+      START_FRAME_HASH_KEY,
+      hashValue(currentStartFrameId(doc) ?? MISSING_SENTINEL),
+    ],
+    ...(op.frameId ? [hashItem(doc, op.frameId)] : []),
+  ],
+  delete_nodes: (doc, op) => {
+    const closure = [...collectDeleteClosure(doc, op.nodeIds)].sort();
+    const seedKey = [...op.nodeIds].sort().join(',');
+    return [
+      [`screens:delete-closure:${seedKey}`, hashValue(closure)],
+      ...closure.map((id) => hashItem(doc, id)),
+    ];
+  },
 };
 
 /** Y.Doc에서 제안의 모든 수정·삭제 대상(non-anchor 포함) 해시를 직접 계산한다 (W14-05 #8) */
