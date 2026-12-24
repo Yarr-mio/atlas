@@ -10,6 +10,7 @@ import {
   applyDevDocFilterChange,
   DEFAULT_DEV_DOC_FILTER,
   devDocDate,
+  ErrorCode,
 } from '@polaris/schema';
 import { HttpStatus } from '@/shared/api-client';
 import type { FakeDevDocs } from '@/shared/testing/fake-dev-docs';
@@ -90,7 +91,42 @@ export function replyProperties(
   return { body: properties(store, found.branch, found.doc) };
 }
 
-/** 폴더 보관 · 담당. 담당은 이름을 알 수 없어 id를 이름으로 쓴다 */
+const DEV_BRANCH_TAKEN: ApiReply = {
+  status: HttpStatus.Conflict,
+  body: {
+    code: ErrorCode.DevBranchTaken,
+    detail: '이 레포에 같은 브랜치 폴더가 이미 있습니다.',
+  },
+};
+
+/** 준 칸만 바꾼다. 옮길 레포에 같은 이름 폴더가 있으면 409이고 아무것도 안 바꾼다 */
+function updateBranch(
+  store: FakeDevDocs,
+  branch: DevDocTreeBranch,
+  { status, repositoryId }: UpdateDevBranchInput,
+): ApiReply {
+  if (repositoryId !== undefined) {
+    const repository = store.repositories.find(({ id }) => id === repositoryId);
+    if (!repository) {
+      return NOT_FOUND;
+    }
+    const taken = store.branches.some(
+      (other) =>
+        other !== branch &&
+        other.slug === branch.slug &&
+        other.repository?.id === repositoryId,
+    );
+    if (taken) {
+      return DEV_BRANCH_TAKEN;
+    }
+    const { id, alias, fullName } = repository;
+    branch.repository = { id, alias, fullName };
+  }
+  branch.status = status ?? branch.status;
+  return { body: branch };
+}
+
+/** 폴더 보관 · 레포 · 담당. 담당은 이름을 알 수 없어 id를 이름으로 쓴다 */
 export function replyBranch(
   store: FakeDevDocs,
   call: ApiCall,
@@ -102,8 +138,7 @@ export function replyBranch(
     return NOT_FOUND;
   }
   if (call.method === HttpMethod.Patch) {
-    branch.status = (call.body as UpdateDevBranchInput).status;
-    return { body: branch };
+    return updateBranch(store, branch, call.body as UpdateDevBranchInput);
   }
   if (userId !== undefined && call.method === HttpMethod.Delete) {
     branch.assignees = branch.assignees.filter(

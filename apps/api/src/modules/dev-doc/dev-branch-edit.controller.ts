@@ -20,7 +20,7 @@ import {
   UpdateDevBranchDto,
 } from '@/modules/dev-doc/dto.ts';
 
-/** D08 브랜치 폴더: 보관 · 되살리기 · 담당 */
+/** 브랜치 폴더: 보관 · 되살리기 · 담당(D08) · 레포 바꾸기(D01 속성 패널) */
 @Controller('workspaces/:ws/projects/:projectKey/dev-branches/:branchId')
 @UseGuards(SessionGuard)
 export class DevBranchEditController {

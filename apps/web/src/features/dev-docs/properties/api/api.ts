@@ -1,4 +1,5 @@
 import {
+  DevBranch,
   DevDocProperties,
   LinkedIssueList,
   type PlanningLinkInput,
@@ -68,6 +69,18 @@ export const propertiesApi = {
     apiRequest(assigneePath(ws, projectKey, devDocId, userId), NoContent, {
       method: 'DELETE',
     }),
+  /** 시스템 속성 `레포` 줄(D-7): 브랜치 폴더째 옮긴다 */
+  moveBranch: (
+    ws: string,
+    projectKey: string,
+    branchId: string,
+    repositoryId: string,
+  ) =>
+    apiRequest(
+      `${projectPath(ws, projectKey)}/dev-branches/${encodeURIComponent(branchId)}`,
+      DevBranch,
+      { method: 'PATCH', body: JSON.stringify({ repositoryId }) },
+    ),
   /** 연결 묶음 `기획` 줄(CD-3): 이 문서를 가리키는 FR · 화면. 원본은 기획 문서 Y.Doc이라 서버가 그 문서에 넣고 뺀다 */
   planningLinks: (ws: string, projectKey: string, devDocId: string) =>
     apiRequest(planningLinksPath(ws, projectKey, devDocId), PlanningLinkList),
