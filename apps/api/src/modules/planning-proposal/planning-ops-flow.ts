@@ -5,6 +5,7 @@ import {
   addFlowStep,
   deleteFlow,
   deleteFlowItems,
+  DocShare,
   selectFlowCanvas,
   setFlowLabel,
   updateFlowInfo,
@@ -13,6 +14,7 @@ import {
   classifyPlanningOpKind,
   type DocumentProposalChangeSummary,
   type FlowEditOp,
+  FlowItemType,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import {
@@ -40,6 +42,43 @@ const STEP_Y_BASE = 140;
 function nextStepPoint(doc: Y.Doc, flowId: string): { x: number; y: number } {
   const count = selectFlowCanvas(doc, flowId).steps.length;
   return { x: count * STEP_X_GAP, y: STEP_Y_BASE };
+}
+
+function recordFlowChildren(
+  doc: Y.Doc,
+  flowId: string,
+  out: PlanningOpApplyResult,
+): void {
+  const items = doc.getMap<Y.Map<unknown>>(DocShare.Items);
+  for (const [id, item] of items.entries()) {
+    if (item.get('deleted') !== true && item.get('flow') === flowId) {
+      recordItemRestore(doc, id, out.inverseOps);
+    }
+  }
+  recordItemRestore(doc, flowId, out.inverseOps);
+}
+
+function recordFlowItemsAndEdges(
+  doc: Y.Doc,
+  itemIds: readonly string[],
+  out: PlanningOpApplyResult,
+): void {
+  const targetSet = new Set(itemIds);
+  const allIds = new Set(itemIds);
+  const items = doc.getMap<Y.Map<unknown>>(DocShare.Items);
+  for (const [id, item] of items.entries()) {
+    if (
+      item.get('deleted') !== true &&
+      item.get('type') === FlowItemType.enum.flow_edge &&
+      (targetSet.has(String(item.get('from'))) ||
+        targetSet.has(String(item.get('to'))))
+    ) {
+      allIds.add(id);
+    }
+  }
+  for (const id of allIds) {
+    recordItemRestore(doc, id, out.inverseOps);
+  }
 }
 
 function applyFlowStructureOp(
@@ -70,7 +109,7 @@ function applyFlowStructureOp(
       );
       return true;
     case FlowOp.DeleteFlow:
-      recordItemRestore(doc, op.flowId, out.inverseOps);
+      recordFlowChildren(doc, op.flowId, out);
       assertFound(
         deleteFlow(doc, op.flowId),
         `흐름을 찾을 수 없습니다(${op.flowId}).`,
@@ -140,9 +179,7 @@ function applyFlowItemOp(
       `흐름 항목을 찾을 수 없습니다(${op.itemId}).`,
     );
   } else if (op.op === FlowOp.DeleteItems) {
-    for (const id of op.itemIds) {
-      recordItemRestore(doc, id, out.inverseOps);
-    }
+    recordFlowItemsAndEdges(doc, op.itemIds, out);
     deleteFlowItems(doc, op.itemIds);
   }
 }

@@ -1,5 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { AgentScope, type Project } from '@polaris/schema';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { AgentScope, ErrorCode, type Project } from '@polaris/schema';
 import { ZodError } from 'zod';
 import { AppError } from '@/common/errors/app-error.ts';
 import {
@@ -21,7 +21,9 @@ function hasDetails(extensions: object): boolean {
   return Object.keys(extensions).length > 0;
 }
 
-function formatError(error: unknown): McpToolFailure {
+const INTERNAL_ERROR_MESSAGE = '요청을 처리하는 중 서버 오류가 발생했습니다.';
+
+function formatError(error: unknown, logger: Logger): McpToolFailure {
   if (error instanceof AppError) {
     return {
       ok: false,
@@ -45,12 +47,20 @@ function formatError(error: unknown): McpToolFailure {
       },
     };
   }
-  throw error;
+  logger.error(
+    error instanceof Error ? (error.stack ?? error.message) : String(error),
+  );
+  return {
+    ok: false,
+    code: ErrorCode.ServerInternal,
+    message: INTERNAL_ERROR_MESSAGE,
+  };
 }
 
 /** MCP 도구 공통 검사: 스코프 · 속도 제한 · 프로젝트 범위 교집합 · 에러 변환 */
 @Injectable()
 export class McpToolGuard {
+  private readonly logger = new Logger(McpToolGuard.name);
   private readonly rateLimiter: RateLimiter;
   private readonly projects: ProjectService;
 
@@ -145,7 +155,7 @@ export class McpToolGuard {
     try {
       return await fn();
     } catch (error) {
-      return formatError(error);
+      return formatError(error, this.logger);
     }
   }
 

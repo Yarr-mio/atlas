@@ -7,20 +7,11 @@ import {
 } from '@polaris/doc-model';
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { createDocUndoManager } from '@/shared/undo/doc-undo-manager';
-
-const REMOTE = 'remote';
+import { pair } from '@/shared/undo/testing/undo-pair';
 
 /** 내가 만든 항목 a · b가 팀원에게도 있는 두 문서. mine · theirs는 고친 뒤 서로 주고받는다 */
 function sharedItems() {
-  const doc = new Y.Doc();
-  const theirDoc = new Y.Doc();
-  const origin = {};
-  const undo = createDocUndoManager(doc, origin);
-  const sync = () => {
-    Y.applyUpdate(theirDoc, Y.encodeStateAsUpdate(doc), REMOTE);
-    Y.applyUpdate(doc, Y.encodeStateAsUpdate(theirDoc), REMOTE);
-  };
+  const { mine: doc, theirs: theirDoc, origin, undo, sync } = pair();
   const mine = (edit: (doc: Y.Doc, origin: object) => void) => {
     edit(doc, origin);
     undo.stopCapturing();

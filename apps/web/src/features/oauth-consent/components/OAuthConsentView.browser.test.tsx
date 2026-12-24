@@ -9,7 +9,7 @@ const CONTEXT: OAuthConsentContext = {
     clientName: 'Claude Code',
     clientUri: 'https://claude.example.com',
     logoUri: null,
-    verified: true,
+    verified: false,
     kind: 'cimd',
   },
   user: {
@@ -51,7 +51,9 @@ describe('J03 OAuthConsentView', () => {
       />,
     );
 
-    await expect.element(screen.getByText('확인된 앱')).toBeVisible();
+    await expect.element(screen.getByText('외부 메타데이터 앱')).toBeVisible();
+    await expect.element(screen.getByText('claude.example.com')).toBeVisible();
+    await expect.element(screen.getByText('127.0.0.1:4321')).toBeVisible();
     await expect.element(screen.getByText('김효찬')).toBeVisible();
     await expect.element(screen.getByText('QA 쓰기')).toBeVisible();
 

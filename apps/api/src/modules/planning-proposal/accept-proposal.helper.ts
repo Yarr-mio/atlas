@@ -1,4 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
+import { checkDocument, ensureSchemaVersion } from '@polaris/doc-model';
 import {
   AgentGrantType,
   type DocumentProposalItem,
@@ -9,20 +10,17 @@ import {
   PlanningKind,
   SseOp,
 } from '@polaris/schema';
+import type * as Y from 'yjs';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import type { TenantClient } from '@/infra/prisma/index.ts';
 import { documentProposalChanged } from '@/infra/realtime/index.ts';
 import type { StoreMeta } from '@/modules/document/document-store-steps.ts';
 import {
-  detectAnchorConflicts,
-  loadWorkingStateDoc,
-  validatePlanningClone,
-} from '@/modules/planning-proposal/planning-doc-helpers.ts';
-import {
   applyPlanningPayload,
   summarizePlanningPayload,
 } from '@/modules/planning-proposal/planning-ops-dispatcher.ts';
 import type { PlanningLive } from '@/modules/planning-proposal/planning-runtime.ts';
+import { detectProposalConflicts } from '@/modules/planning-proposal/planning-target-hashes.ts';
 
 const PROPOSAL_NOT_FOUND = '제안을 찾을 수 없습니다.';
 const PROPOSAL_NOT_OPEN = '이미 처리된 제안입니다.';
@@ -86,6 +84,7 @@ function viaOf(row: ProposalRow): string | null {
 export function toProposalItem(
   row: ProposalRow,
   conflictAnchors: string[],
+  workDoc?: Y.Doc,
 ): DocumentProposalItem {
   const payload = DocumentProposalOpsPayload.parse(row.opsJson);
   const conflicted =
@@ -102,7 +101,7 @@ export function toProposalItem(
     intent: row.intent,
     baseRev: row.baseRev,
     opsCount: payload.ops.length,
-    changes: summarizePlanningPayload(payload),
+    changes: summarizePlanningPayload(payload, workDoc),
     author: { userId: row.author.id, name: row.author.name, via: viaOf(row) },
     conflicted,
     conflictAnchors,
@@ -129,16 +128,7 @@ export async function loadOpenProposal(
       documentId: params.documentId,
       document: { projectId, deletedAt: null },
     },
-    select: {
-      ...PROPOSAL_SELECT,
-      document: {
-        select: {
-          type: true,
-          projectId: true,
-          content: { select: { state: true, contentHash: true } },
-        },
-      },
-    },
+    select: PROPOSAL_SELECT,
   })) as unknown as ProposalRow | null;
   if (!row) throw notFoundError(PROPOSAL_NOT_FOUND);
   if (row.status !== DocumentProposalStatus.enum.open) {
@@ -146,23 +136,6 @@ export async function loadOpenProposal(
       ErrorCode.ProposalNotOpen,
       HttpStatus.CONFLICT,
       PROPOSAL_NOT_OPEN,
-    );
-  }
-  const conflicts = await detectAnchorConflicts(
-    tenant,
-    row.documentId,
-    row.baseAnchorHashes,
-  );
-  if (conflicts.length > 0) {
-    await tenant.documentProposal.update({
-      where: { id: row.id },
-      data: { status: DocumentProposalStatus.enum.conflicted },
-    });
-    throw new AppError(
-      ErrorCode.ProposalConflict,
-      HttpStatus.CONFLICT,
-      PROPOSAL_CONFLICT,
-      { current: { conflictAnchors: conflicts } },
     );
   }
   return {
@@ -196,46 +169,99 @@ async function markProposalAccepted(
   }
 }
 
-async function validateAcceptedClone(
-  runtime: PlanningLive,
-  actor: { workspaceId: string },
-  projectId: string,
+function applyAcceptedInDoc(
+  doc: Y.Doc,
   loaded: {
     row: ProposalRow;
     payload: DocumentProposalOpsPayload;
     kind: PlanningKind;
   },
-): Promise<void> {
-  const work = await loadWorkingStateDoc(
-    { live: runtime.live, seed: runtime.seed },
-    {
-      id: loaded.row.documentId,
-      projectId,
-      workspaceId: actor.workspaceId,
-      kind: loaded.kind,
-      dbState: loaded.row.document.content?.state ?? null,
-      dbHash: loaded.row.document.content?.contentHash ?? null,
-    },
+  meta: StoreMeta,
+): void {
+  ensureSchemaVersion(doc);
+  const conflicts = detectProposalConflicts(
+    doc,
+    loaded.payload,
+    loaded.row.baseAnchorHashes,
   );
+  if (conflicts.length > 0) {
+    throw new AppError(
+      ErrorCode.ProposalConflict,
+      HttpStatus.CONFLICT,
+      PROPOSAL_CONFLICT,
+      { current: { conflictAnchors: conflicts } },
+    );
+  }
+  const applied = applyPlanningPayload(doc, loaded.payload);
+  if (applied.inverseOps.length > 0) {
+    meta.inverseOps = { version: 1, ops: applied.inverseOps };
+  }
+  if (!checkDocument(doc, loaded.kind).ok) {
+    throw new AppError(
+      ErrorCode.DocumentValidationFailed,
+      HttpStatus.BAD_REQUEST,
+      VALIDATION_ERROR,
+    );
+  }
+}
+
+async function runAcceptReplace(
+  ctx: {
+    tenant: TenantClient;
+    runtime: PlanningLive;
+    actor: { workspaceId: string; userId: string };
+    projectId: string;
+  },
+  loaded: {
+    row: ProposalRow;
+    payload: DocumentProposalOpsPayload;
+    kind: PlanningKind;
+  },
+  meta: StoreMeta,
+) {
+  const { row, kind } = loaded;
   try {
-    validatePlanningClone(work.state, loaded.payload);
-  } finally {
-    work.doc.destroy();
+    return await ctx.runtime.live.replace({
+      target: {
+        workspaceId: ctx.actor.workspaceId,
+        projectId: ctx.projectId,
+        documentId: row.documentId,
+        documentType: kind,
+      },
+      userId: ctx.actor.userId,
+      keepUndo: true,
+      write: (doc) => applyAcceptedInDoc(doc, loaded, meta),
+      meta,
+      record: (tx) => markProposalAccepted(tx, row.id, ctx.actor.userId),
+    });
+  } catch (error) {
+    if (
+      error instanceof AppError &&
+      error.code === ErrorCode.ProposalConflict
+    ) {
+      await ctx.tenant.documentProposal.update({
+        where: { id: row.id },
+        data: { status: DocumentProposalStatus.enum.conflicted },
+      });
+    }
+    throw error;
   }
 }
 
 export async function commitAcceptedProposal(
-  runtime: PlanningLive,
-  actor: { workspaceId: string; userId: string },
-  projectId: string,
+  ctx: {
+    tenant: TenantClient;
+    runtime: PlanningLive;
+    actor: { workspaceId: string; userId: string };
+    projectId: string;
+  },
   loaded: {
     row: ProposalRow;
     payload: DocumentProposalOpsPayload;
     kind: PlanningKind;
   },
 ) {
-  const { row, payload, kind } = loaded;
-  await validateAcceptedClone(runtime, actor, projectId, loaded);
+  const { row } = loaded;
   let changeId: string | null = null;
   const meta: StoreMeta = {
     actor: { userId: row.userId, viaGrantId: row.grantId },
@@ -243,24 +269,7 @@ export async function commitAcceptedProposal(
       changeId = id;
     },
   };
-  const stored = await runtime.live.replace({
-    target: {
-      workspaceId: actor.workspaceId,
-      projectId,
-      documentId: row.documentId,
-      documentType: kind,
-    },
-    userId: actor.userId,
-    keepUndo: true,
-    write: (doc) => {
-      const applied = applyPlanningPayload(doc, payload);
-      if (applied.inverseOps.length > 0) {
-        meta.inverseOps = { version: 1, ops: applied.inverseOps };
-      }
-    },
-    meta,
-    record: (tx) => markProposalAccepted(tx, row.id, actor.userId),
-  });
+  const stored = await runAcceptReplace(ctx, loaded, meta);
   if (!stored.ok) {
     throw new AppError(
       ErrorCode.DocumentValidationFailed,
@@ -268,10 +277,10 @@ export async function commitAcceptedProposal(
       VALIDATION_ERROR,
     );
   }
-  runtime.bus.publish(
-    actor.workspaceId,
+  ctx.runtime.bus.publish(
+    ctx.actor.workspaceId,
     documentProposalChanged(
-      projectId,
+      ctx.projectId,
       row.documentId,
       row.id,
       SseOp.enum.updated,

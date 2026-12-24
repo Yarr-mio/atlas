@@ -1,11 +1,12 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   type DocumentProposalList,
+  DocumentProposalOpsPayload,
   type DocumentProposalParam,
   DocumentProposalStatus,
   ErrorCode,
   type PlanningDocumentParam,
-  type PlanningKind,
+  PlanningKind,
   type ProjectParam,
   PROPOSAL_LIST_LIMIT,
   SseOp,
@@ -19,14 +20,23 @@ import {
   type ProposalRow,
   toProposalItem,
 } from '@/modules/planning-proposal/accept-proposal.helper.ts';
-import { detectAnchorConflicts } from '@/modules/planning-proposal/planning-doc-helpers.ts';
+import { loadFreshWorkingStateDoc } from '@/modules/planning-proposal/planning-doc-helpers.ts';
 import {
   PlanningLive,
   PlanningScope,
 } from '@/modules/planning-proposal/planning-runtime.ts';
+import { detectProposalConflicts } from '@/modules/planning-proposal/planning-target-hashes.ts';
 
 const DOCUMENT_NOT_FOUND = '기획 문서를 찾을 수 없습니다.';
 const PROPOSAL_NOT_OPEN = '이미 처리된 제안입니다.';
+const ACTIVE_STATUSES: readonly DocumentProposalStatus[] = [
+  DocumentProposalStatus.enum.open,
+  DocumentProposalStatus.enum.conflicted,
+];
+const RESOLVED_STATUSES: readonly DocumentProposalStatus[] = [
+  DocumentProposalStatus.enum.accepted,
+  DocumentProposalStatus.enum.rejected,
+];
 
 /** 기획 문서 에이전트 제안 조회 · 수락 · 거절 서비스 (W14-05) */
 @Injectable()
@@ -73,34 +83,57 @@ export class DocumentProposalService {
     const tenant = this.scope.db.tenant(actor.workspaceId);
     const doc = await tenant.document.findFirst({
       where: { id: params.documentId, projectId: project.id, deletedAt: null },
-      select: { id: true },
+      select: { id: true, type: true },
     });
     if (!doc) throw notFoundError(DOCUMENT_NOT_FOUND);
-    const rows = (await tenant.documentProposal.findMany({
-      where: { documentId: doc.id },
-      orderBy: [{ createdAt: 'desc' }],
-      take: PROPOSAL_LIST_LIMIT,
-      select: PROPOSAL_SELECT,
-    })) as unknown as ProposalRow[];
-    const items = await Promise.all(
-      rows.map(async (row) => {
+    // 열린/충돌 제안은 개수 제한 없이 모두 가져오고 처리된 제안만 최근 것 기준으로 자른다 (#25)
+    const [activeRows, resolvedRows] = await Promise.all([
+      tenant.documentProposal.findMany({
+        where: { documentId: doc.id, status: { in: [...ACTIVE_STATUSES] } },
+        orderBy: [{ createdAt: 'desc' }],
+        select: PROPOSAL_SELECT,
+      }) as unknown as Promise<ProposalRow[]>,
+      tenant.documentProposal.findMany({
+        where: { documentId: doc.id, status: { in: [...RESOLVED_STATUSES] } },
+        orderBy: [{ createdAt: 'desc' }],
+        take: PROPOSAL_LIST_LIMIT,
+        select: PROPOSAL_SELECT,
+      }) as unknown as Promise<ProposalRow[]>,
+    ]);
+    const rows = [...activeRows, ...resolvedRows];
+    const work = await loadFreshWorkingStateDoc(
+      tenant,
+      { live: this.runtime.live, seed: this.runtime.seed },
+      {
+        id: doc.id,
+        projectId: project.id,
+        workspaceId: actor.workspaceId,
+        kind: PlanningKind.parse(doc.type),
+        dbState: null,
+        dbHash: null,
+      },
+    );
+    try {
+      const items = rows.map((row) => {
         const conflicts =
           row.status === DocumentProposalStatus.enum.open
-            ? await detectAnchorConflicts(
-                tenant,
-                row.documentId,
+            ? detectProposalConflicts(
+                work.doc,
+                DocumentProposalOpsPayload.parse(row.opsJson),
                 row.baseAnchorHashes,
               )
             : [];
-        return toProposalItem(row, conflicts);
-      }),
-    );
-    const openCount = items.filter(
-      (i) =>
-        i.status === DocumentProposalStatus.enum.open ||
-        i.status === DocumentProposalStatus.enum.conflicted,
-    ).length;
-    return { items, openCount };
+        return toProposalItem(row, conflicts, work.doc);
+      });
+      const openCount = items.filter(
+        (i) =>
+          i.status === DocumentProposalStatus.enum.open ||
+          i.status === DocumentProposalStatus.enum.conflicted,
+      ).length;
+      return { items, openCount };
+    } finally {
+      work.doc.destroy();
+    }
   }
 
   async accept(
@@ -120,7 +153,10 @@ export class DocumentProposalService {
     const tenant = this.scope.db.tenant(actor.workspaceId);
     return this.runtime.mutex.run(params.documentId, async () => {
       const loaded = await loadOpenProposal(tenant, project.id, params);
-      return commitAcceptedProposal(this.runtime, actor, project.id, loaded);
+      return commitAcceptedProposal(
+        { tenant, runtime: this.runtime, actor, projectId: project.id },
+        loaded,
+      );
     });
   }
 
@@ -140,12 +176,7 @@ export class DocumentProposalService {
         id: params.proposalId,
         documentId: params.documentId,
         document: { projectId: project.id, deletedAt: null },
-        status: {
-          in: [
-            DocumentProposalStatus.enum.open,
-            DocumentProposalStatus.enum.conflicted,
-          ],
-        },
+        status: { in: [...ACTIVE_STATUSES] },
       },
       data: {
         status: DocumentProposalStatus.enum.rejected,

@@ -13,14 +13,11 @@ import type {
   ProjectRepository,
 } from '@polaris/schema';
 import {
-  commonDevDocPath,
   devBranchSlug,
   devDocBaseFileName,
-  devDocDate,
   devDocPath,
   FIXED_DEV_DOC_KINDS,
   FIXED_DEV_DOC_NAME,
-  isFixedDevDocKind,
 } from '@polaris/schema';
 import {
   NOT_FOUND,
@@ -29,13 +26,16 @@ import {
   replyProperties,
 } from '@/shared/testing/fake-dev-doc-edits';
 import {
+  commonHead,
+  CREATED_AT,
+  NEW_HEAD,
+  TODAY,
+} from '@/shared/testing/fake-common-docs';
+import {
   type ApiCall,
   type ApiReply,
   HttpMethod,
 } from '@/shared/testing/stub-api';
-
-const CREATED_AT = '2026-12-20T00:00:00.000Z';
-const NEW_HEAD = { createdAt: CREATED_AT, linksPending: false };
 
 export function fakeRepository(
   alias: string,
@@ -109,8 +109,6 @@ export function fakeBranch(
 
 const DEV_PATH =
   /^\/workspaces\/[^/]+\/projects\/[^/]+\/(repositories|dev-branches|dev-docs|dev-doc-filter)(?:\/([^/?]+))?(?:\/(properties|assignees)(?:\/([^/?]+))?)?$/;
-/** 앱이 새 문서에 붙이는 오늘 날짜와 같다 */
-const TODAY = devDocDate(new Date());
 const RESOURCE = {
   repositories: 'repositories',
   branches: 'dev-branches',
@@ -128,6 +126,8 @@ const NOT_HANDLED = undefined;
 export interface FakeDevDocs {
   /** 고정 4종 → 자유 문서(fakeCommonDocs로 채운다) */
   common: DevDocCommonDoc[];
+  /** 공통 문서 id → 본문 문서 id. 없으면 물을 때마다 새로 만든다 */
+  bodies?: Record<string, string>;
   repositories: ProjectRepository[];
   branches: DevDocTreeBranch[];
   /** 저장한 트리 필터(없으면 기본값). PATCH로 바뀐다 */
@@ -200,28 +200,6 @@ export function fakeCommonDocs(): DevDocCommonDoc[] {
   }));
 }
 
-function commonHead(doc: DevDocCommonDoc): DevDocHead {
-  const fixed = isFixedDevDocKind(doc.kind);
-  const body = crypto.randomUUID();
-  return {
-    id: doc.id,
-    kind: doc.kind,
-    title: doc.title,
-    fileName: doc.fileName,
-    path: commonDevDocPath(doc.fileName),
-    category: null,
-    date: fixed ? null : TODAY,
-    branch: null,
-    repository: null,
-    documents: {
-      human: fixed ? null : body,
-      agent: null,
-      structured: fixed ? body : null,
-    },
-    ...NEW_HEAD,
-  };
-}
-
 function addCommonDoc(
   store: FakeDevDocs,
   body: CreateCommonDevDocInput,
@@ -253,7 +231,7 @@ function addDoc(store: FakeDevDocs, body: CreateDevDocInput): DevDocHead {
 function findHead(store: FakeDevDocs, devDocId: string): DevDocHead | null {
   const common = store.common.find(({ id }) => id === devDocId);
   if (common) {
-    return commonHead(common);
+    return commonHead(common, store.bodies?.[common.id]);
   }
   for (const branch of store.branches) {
     const doc = branch.docs.find(({ id }) => id === devDocId);

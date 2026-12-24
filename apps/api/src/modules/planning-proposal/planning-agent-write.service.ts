@@ -11,6 +11,7 @@ import {
   type ProjectParam,
   SseOp,
 } from '@polaris/schema';
+import * as Y from 'yjs';
 import { AppError } from '@/common/errors/app-error.ts';
 import type { Prisma, TenantClient } from '@/infra/prisma/index.ts';
 import { documentProposalChanged } from '@/infra/realtime/index.ts';
@@ -18,10 +19,10 @@ import { documentHash } from '@/modules/document/document-hash.ts';
 import type { StoreMeta } from '@/modules/document/document-store-steps.ts';
 import {
   assertPlanningBaseRev,
-  loadWorkingStateDoc,
+  assertProposalOpenQuota,
+  loadFreshWorkingStateDoc,
   type ResolvedPlanningDoc,
   resolvePlanningDoc,
-  snapshotAnchorHashes,
   validatePlanningClone,
 } from '@/modules/planning-proposal/planning-doc-helpers.ts';
 import {
@@ -29,20 +30,19 @@ import {
   applyPlanningPayload,
   buildOpsPayload,
   partitionPlanningOps,
-  planningTargetAnchorIds,
   summarizePlanningPayload,
 } from '@/modules/planning-proposal/planning-ops-dispatcher.ts';
 import {
   PlanningLive,
   PlanningScope,
 } from '@/modules/planning-proposal/planning-runtime.ts';
+import { computeProposalTargetHashes } from '@/modules/planning-proposal/planning-target-hashes.ts';
 import {
   effectivePlanningWritePolicy,
   readProjectSettings,
 } from '@/modules/project/project-settings.ts';
 
 const VALIDATION_ERROR = '문서 검증에 실패했습니다.';
-const LIMIT_EXCEEDED = `문서당 열린 제안은 최대 ${DOCUMENT_PROPOSAL_OPEN_LIMIT}개까지 가능합니다.`;
 
 export interface PlanningEditInput {
   kind: PlanningKind;
@@ -65,7 +65,7 @@ interface ProposalCreateReq {
   payload: DocumentProposalOpsPayload;
 }
 
-/** 기획 문서 5종 에이전트 쓰기(4단 정책 판정 · 혼합 요청 분리 · 사본 검증 · 역연산/제안 저장, W14-05) */
+/** 기획 문서 5종 에이전트 쓰기(4단 정책 판정 · 혼합 요청 사전 검증 · 사본 검증 · 역연산/제안 저장, W14-05) */
 @Injectable()
 export class PlanningAgentWriteService {
   private readonly scope: PlanningScope;
@@ -113,6 +113,41 @@ export class PlanningAgentWriteService {
     );
   }
 
+  private async preparePayloads(
+    tenant: TenantClient,
+    docInfo: ResolvedPlanningDoc,
+    workState: Uint8Array,
+    req: {
+      input: PlanningEditInput;
+      directOps: AnyPlanningOp[];
+      proposedOps: AnyPlanningOp[];
+    },
+  ) {
+    const directPayload =
+      req.directOps.length > 0
+        ? buildOpsPayload(req.input.kind, req.directOps)
+        : null;
+    const proposedPayload =
+      req.proposedOps.length > 0
+        ? buildOpsPayload(req.input.kind, req.proposedOps)
+        : null;
+    const directChecked = directPayload
+      ? validatePlanningClone(workState, directPayload)
+      : null;
+    if (proposedPayload) {
+      await assertProposalOpenQuota(
+        tenant,
+        docInfo.id,
+        DOCUMENT_PROPOSAL_OPEN_LIMIT,
+      );
+      validatePlanningClone(
+        directChecked ? directChecked.nextState : workState,
+        proposedPayload,
+      );
+    }
+    return { directPayload, proposedPayload };
+  }
+
   private async executeEditUnderMutex(
     tenant: TenantClient,
     docInfo: ResolvedPlanningDoc,
@@ -124,35 +159,38 @@ export class PlanningAgentWriteService {
     },
     actor: { userId: string; grant: AgentGrantContext },
   ): Promise<PlanningAgentEditResult> {
-    const work = await loadWorkingStateDoc(
+    const work = await loadFreshWorkingStateDoc(
+      tenant,
       { live: this.runtime.live, seed: this.runtime.seed },
       docInfo,
     );
     try {
       assertPlanningBaseRev(req.input.baseRev, work.rev);
-      const applied =
-        req.directOps.length > 0
-          ? await this.commitDirectOps(
-              docInfo,
-              work.state,
-              buildOpsPayload(req.input.kind, req.directOps),
-              { userId: actor.userId, grantId: actor.grant.grantId },
-            )
-          : null;
-      const proposal =
-        req.proposedOps.length > 0
-          ? await this.createProposalRow(
-              tenant,
-              docInfo,
-              {
-                baseState: applied ? applied.nextState : work.state,
-                baseRev: applied?.rev ?? work.rev ?? '',
-                intent: req.input.intent,
-                payload: buildOpsPayload(req.input.kind, req.proposedOps),
-              },
-              actor,
-            )
-          : null;
+      const { directPayload, proposedPayload } = await this.preparePayloads(
+        tenant,
+        docInfo,
+        work.state,
+        req,
+      );
+      const applied = directPayload
+        ? await this.commitDirectOps(docInfo, directPayload, {
+            userId: actor.userId,
+            grantId: actor.grant.grantId,
+          })
+        : null;
+      const proposal = proposedPayload
+        ? await this.persistProposalRow(
+            tenant,
+            docInfo,
+            {
+              baseState: applied ? applied.nextState : work.state,
+              baseRev: applied?.rev ?? work.rev ?? '',
+              intent: req.input.intent,
+              payload: proposedPayload,
+            },
+            actor,
+          )
+        : null;
       return {
         documentId: docInfo.id,
         kind: docInfo.kind,
@@ -167,14 +205,13 @@ export class PlanningAgentWriteService {
 
   private async commitDirectOps(
     docInfo: ResolvedPlanningDoc,
-    baseState: Uint8Array,
     payload: DocumentProposalOpsPayload,
     actor: { userId: string; grantId: string },
   ) {
-    const checked = validatePlanningClone(baseState, payload);
     let changeId: string | null = null;
-    let rev = checked.nextRev;
+    let rev = '';
     let createdIds: string[] = [];
+    let postDirectState: Uint8Array = new Uint8Array();
     const meta: StoreMeta = {
       actor: { userId: actor.userId, viaGrantId: actor.grantId },
       onChangeCreated: (id) => {
@@ -197,7 +234,15 @@ export class PlanningAgentWriteService {
           meta.inverseOps = { version: 1, ops: applied.inverseOps };
         }
         const check = checkDocument(doc, docInfo.kind);
-        if (check.ok) rev = documentHash(check.content);
+        if (!check.ok) {
+          throw new AppError(
+            ErrorCode.DocumentValidationFailed,
+            HttpStatus.BAD_REQUEST,
+            VALIDATION_ERROR,
+          );
+        }
+        rev = documentHash(check.content);
+        postDirectState = Y.encodeStateAsUpdate(doc);
       },
       meta,
     });
@@ -209,95 +254,55 @@ export class PlanningAgentWriteService {
       );
     }
     return {
-      nextState: checked.nextState,
+      nextState: postDirectState,
       rev,
       summary: { opsCount: payload.ops.length, changeId, rev, createdIds },
     };
-  }
-
-  private async createProposalRow(
-    tenant: TenantClient,
-    docInfo: ResolvedPlanningDoc,
-    req: ProposalCreateReq,
-    actor: { userId: string; grant: AgentGrantContext },
-  ) {
-    const openCount = await tenant.documentProposal.count({
-      where: {
-        documentId: docInfo.id,
-        status: DocumentProposalStatus.enum.open,
-      },
-    });
-    if (openCount >= DOCUMENT_PROPOSAL_OPEN_LIMIT) {
-      throw new AppError(
-        ErrorCode.ProposalLimitExceeded,
-        HttpStatus.CONFLICT,
-        LIMIT_EXCEEDED,
-      );
-    }
-    validatePlanningClone(req.baseState, req.payload);
-    const baseAnchorHashes = await this.collectAnchorHashes(
-      tenant,
-      docInfo,
-      req,
-    );
-    return this.persistProposalRow(tenant, docInfo, req, {
-      actor,
-      baseAnchorHashes,
-    });
-  }
-
-  private async collectAnchorHashes(
-    tenant: TenantClient,
-    docInfo: ResolvedPlanningDoc,
-    req: ProposalCreateReq,
-  ) {
-    const temp = await loadWorkingStateDoc(
-      { live: this.runtime.live, seed: this.runtime.seed },
-      { ...docInfo, dbState: req.baseState },
-    );
-    const targetIds = planningTargetAnchorIds(temp.doc, req.payload);
-    temp.doc.destroy();
-    return snapshotAnchorHashes(tenant, docInfo.id, targetIds);
   }
 
   private async persistProposalRow(
     tenant: TenantClient,
     docInfo: ResolvedPlanningDoc,
     req: ProposalCreateReq,
-    extra: {
-      actor: { userId: string; grant: AgentGrantContext };
-      baseAnchorHashes: Record<string, string>;
-    },
+    actor: { userId: string; grant: AgentGrantContext },
   ) {
-    const row = await tenant.documentProposal.create({
-      data: {
-        workspaceId: docInfo.workspaceId,
-        documentId: docInfo.id,
-        grantId: extra.actor.grant.grantId,
-        userId: extra.actor.userId,
-        clientName: extra.actor.grant.clientName,
-        baseRev: req.baseRev,
-        baseAnchorHashes: extra.baseAnchorHashes as Prisma.InputJsonValue,
-        intent: req.intent,
-        opsJson: req.payload as Prisma.InputJsonValue,
-        status: DocumentProposalStatus.enum.open,
-      },
-      select: { id: true, status: true },
-    });
-    this.runtime.bus.publish(
-      docInfo.workspaceId,
-      documentProposalChanged(
-        docInfo.projectId,
-        docInfo.id,
-        row.id,
-        SseOp.enum.created,
-      ),
-    );
-    return {
-      id: row.id,
-      status: DocumentProposalStatus.parse(row.status),
-      opsCount: req.payload.ops.length,
-      changes: summarizePlanningPayload(req.payload),
-    };
+    const temp = new Y.Doc();
+    try {
+      Y.applyUpdate(temp, req.baseState);
+      const baseAnchorHashes = computeProposalTargetHashes(temp, req.payload);
+      const changes = summarizePlanningPayload(req.payload, temp);
+      const row = await tenant.documentProposal.create({
+        data: {
+          workspaceId: docInfo.workspaceId,
+          documentId: docInfo.id,
+          grantId: actor.grant.grantId,
+          userId: actor.userId,
+          clientName: actor.grant.clientName,
+          baseRev: req.baseRev,
+          baseAnchorHashes: baseAnchorHashes as Prisma.InputJsonValue,
+          intent: req.intent,
+          opsJson: req.payload as Prisma.InputJsonValue,
+          status: DocumentProposalStatus.enum.open,
+        },
+        select: { id: true, status: true },
+      });
+      this.runtime.bus.publish(
+        docInfo.workspaceId,
+        documentProposalChanged(
+          docInfo.projectId,
+          docInfo.id,
+          row.id,
+          SseOp.enum.created,
+        ),
+      );
+      return {
+        id: row.id,
+        status: DocumentProposalStatus.parse(row.status),
+        opsCount: req.payload.ops.length,
+        changes,
+      };
+    } finally {
+      temp.destroy();
+    }
   }
 }

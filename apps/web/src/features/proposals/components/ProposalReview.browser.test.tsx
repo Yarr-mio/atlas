@@ -55,7 +55,15 @@ beforeEach(() => {
         intent: '충돌된 수정 제안',
         baseRev: 'rev-1',
         opsCount: 1,
-        changes: [{ opKind: 'edit', label: 'PRD 표 행 수정' }],
+        changes: [
+          {
+            opKind: 'edit',
+            label: 'PRD 표 행 수정',
+            targetLabel: 'FR-01 결제',
+            before: '기존 요구사항',
+            after: '변경된 요구사항',
+          },
+        ],
         author: { userId: USER_ID, name: '효찬', via: 'Claude Code' },
         conflicted: true,
         conflictAnchors: ['FR-01'],
@@ -182,6 +190,9 @@ describe('에이전트 제안 검토 UI (C14 · C14-1 · C20)', () => {
     await dialog.getByRole('button', { name: '제안 수락' }).click();
 
     await expect.element(dialog.getByText('충돌 항목: FR-01')).toBeVisible();
+    await expect.element(dialog.getByText('· FR-01 결제')).toBeVisible();
+    await expect.element(dialog.getByText('기존 요구사항')).toBeVisible();
+    await expect.element(dialog.getByText('변경된 요구사항')).toBeVisible();
     await expect
       .element(dialog.getByRole('button', { name: '제안 수락' }))
       .toBeDisabled();

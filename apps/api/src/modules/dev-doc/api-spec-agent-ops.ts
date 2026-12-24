@@ -11,8 +11,6 @@ import {
   DocShare,
   type FixedDocEdit,
   selectApiSpec,
-  setApiEndpointError,
-  setApiEndpointTag,
   updateApiEndpoint,
   updateApiSchema,
 } from '@polaris/doc-model';
@@ -27,6 +25,10 @@ import {
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { AppError } from '@/common/errors/app-error.ts';
+import {
+  attachAfterFields,
+  syncEndpointSetCells,
+} from '@/modules/dev-doc/api-spec-inverse.ts';
 
 const EditReason = {
   Duplicate: 'duplicate',
@@ -165,36 +167,6 @@ function addEndpointChildren(
   }
 }
 
-function syncSetCells(
-  doc: Y.Doc,
-  endpointId: string,
-  current: { tags: readonly string[]; errors: readonly string[] },
-  input: UpsertEndpointInput,
-): void {
-  if (input.tags) {
-    const next = new Set(input.tags.map((t) => t.trim()).filter(Boolean));
-    for (const tag of current.tags) {
-      if (!next.has(tag)) {
-        setApiEndpointTag(doc, endpointId, { tag, on: false });
-      }
-    }
-    for (const tag of next) {
-      setApiEndpointTag(doc, endpointId, { tag, on: true });
-    }
-  }
-  if (input.errors) {
-    const next = new Set(input.errors);
-    for (const code of current.errors) {
-      if (!next.has(code)) {
-        setApiEndpointError(doc, endpointId, { errorCode: code, on: false });
-      }
-    }
-    for (const errorCode of next) {
-      setApiEndpointError(doc, endpointId, { errorCode, on: true });
-    }
-  }
-}
-
 function pickDefined<T extends object>(obj: T): Partial<T> {
   return Object.fromEntries(
     Object.entries(obj).filter(([, value]) => value !== undefined),
@@ -264,17 +236,25 @@ export function applyUpsertEndpoint(
   if (!existing) {
     const endpointId = assertEdit(addApiEndpoint(doc, patch));
     ops.push({ kind: 'ydoc_item_delete', itemId: endpointId });
-    syncSetCells(doc, endpointId, { tags: [], errors: [] }, input);
+    syncEndpointSetCells(doc, endpointId, { tags: [], errors: [] }, input);
     addEndpointChildren(doc, endpointId, input, ops);
-    return { mode: 'created', endpointId, inverseOps: ops };
+    return {
+      mode: 'created',
+      endpointId,
+      inverseOps: attachAfterFields(doc, ops),
+    };
   }
 
   recordRestore(doc, existing.id, ops);
   assertEdit(updateApiEndpoint(doc, existing.id, patch));
-  syncSetCells(doc, existing.id, existing, input);
+  syncEndpointSetCells(doc, existing.id, existing, input);
   replaceEndpointChildren(doc, existing, input, ops);
   addEndpointChildren(doc, existing.id, input, ops);
-  return { mode: 'updated', endpointId: existing.id, inverseOps: ops };
+  return {
+    mode: 'updated',
+    endpointId: existing.id,
+    inverseOps: attachAfterFields(doc, ops),
+  };
 }
 
 /** API 명세 공용 스키마 추가/수정 + 역연산 생성 */
@@ -305,7 +285,11 @@ export function applyUpsertSchema(
     if (input.fields) {
       addFields(doc, schemaId, input.fields, ops);
     }
-    return { mode: 'created', schemaId, inverseOps: ops };
+    return {
+      mode: 'created',
+      schemaId,
+      inverseOps: attachAfterFields(doc, ops),
+    };
   }
 
   recordRestore(doc, existing.id, ops);
@@ -318,5 +302,9 @@ export function applyUpsertSchema(
     );
     addFields(doc, existing.id, input.fields, ops);
   }
-  return { mode: 'updated', schemaId: existing.id, inverseOps: ops };
+  return {
+    mode: 'updated',
+    schemaId: existing.id,
+    inverseOps: attachAfterFields(doc, ops),
+  };
 }

@@ -11,6 +11,16 @@ export {
   apiEndpointName,
   selectApiSpec,
 } from './api-spec-view.ts';
+export {
+  API_IMPORT_TYPES,
+  type ApiImportChange,
+  type ApiImportPlan,
+  type ApiImportRemoval,
+  type ApiImportType,
+  liveItemIds,
+  planApiImport,
+} from './api-spec-import-plan.ts';
+export { type ApiImportOptions, importApiSpec } from './api-spec-import.ts';
 export * from './architecture-commands.ts';
 export {
   type ArchitectureArrowView,
@@ -27,6 +37,13 @@ export {
 } from './environment-view.ts';
 export { erdColumnName } from './erd-anchors.ts';
 export * from './erd-commands.ts';
+export * from './erd-import.ts';
+export * from './erd-import-plan.ts';
+export {
+  ERD_ORDER_FIELD,
+  type ErdImportChange,
+  ErdImportChangeKind,
+} from './erd-import-changes.ts';
 export {
   type ErdColumnView,
   type ErdRelationView,
@@ -53,3 +70,11 @@ export {
   readFixedDocRender,
   renderFixedDoc,
 } from './fixed-doc-render.ts';
+export {
+  type OpenApiNote,
+  OpenApiNoteKind,
+  OpenApiProblem,
+} from './openapi-context.ts';
+export { type OpenApiRead, readOpenApi } from './openapi-read.ts';
+export { API_DATA_TYPES } from './openapi-types.ts';
+export { ERROR_BODY_SCHEMA, writeOpenApi } from './openapi-write.ts';

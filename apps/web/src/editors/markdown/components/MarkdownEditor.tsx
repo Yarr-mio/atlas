@@ -1,4 +1,5 @@
 import { markdownTextOf } from '@polaris/doc-model';
+import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { useEffect, useMemo, useRef } from 'react';
 import type * as Y from 'yjs';
@@ -27,7 +28,11 @@ export interface MarkdownEditorProps {
   wikilinks?: WikilinkSource;
   /** 이 위치(원문 offset)로 커서를 옮기고 화면에 보인다(`[[문서#제목]]`으로 열 때) */
   revealAt?: number | null;
+  /** 편집기 밖 기능이 더하는 확장. 바뀌면 편집기를 다시 만들므로 고정해 넘긴다 */
+  extension?: Extension;
 }
+
+const NO_EXTENSION: Extension = [];
 
 /** Markdown 개발 문서 편집기: CodeMirror 6 + 실시간 미리보기 + 공동 편집 + 본문 댓글 강조(W11-07) */
 export function MarkdownEditor({
@@ -38,16 +43,18 @@ export function MarkdownEditor({
   readOnly = false,
   wikilinks,
   revealAt = null,
+  extension = NO_EXTENSION,
 }: MarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const text = useMemo(() => markdownTextOf(doc), [doc]);
   const wikilinkBox = useMemo(() => new WikilinkSourceBox(), []);
   useEffect(() => wikilinkBox.set(wikilinks ?? null), [wikilinkBox, wikilinks]);
   const comments = useCommentRanges(doc, text);
+  const extra = useMemo(() => [comments, extension], [comments, extension]);
   const view = useMarkdownView(
     host,
     { text, undoOrigin, remoteHold, label, readOnly, wikilinkBox },
-    comments,
+    extra,
   );
   useEffect(() => {
     const current = view.current;

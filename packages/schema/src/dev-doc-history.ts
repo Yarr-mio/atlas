@@ -51,15 +51,20 @@ export const DocumentInverseOp = z.discriminatedUnion('kind', [
     before: z.string(),
     after: z.string(),
     sectionTitle: z.string().optional(),
+    sectionIndex: z.number().int().min(0).optional(),
+    contextBefore: z.string().optional(),
+    contextAfter: z.string().optional(),
   }),
   z.object({
     kind: z.literal('ydoc_item_delete'),
     itemId: z.uuid(),
+    afterFields: z.record(z.string(), z.unknown()).optional(),
   }),
   z.object({
     kind: z.literal('ydoc_item_restore'),
     itemId: z.uuid(),
     previousFields: z.record(z.string(), z.unknown()),
+    afterFields: z.record(z.string(), z.unknown()).optional(),
   }),
   z.object({
     kind: z.literal('ydoc_link_delete'),
@@ -74,17 +79,20 @@ export const DocumentInverseOp = z.discriminatedUnion('kind', [
     kind: z.literal('prd_info_restore'),
     field: PrdInfoField,
     previousValue: z.string(),
+    afterValue: z.string().optional(),
   }),
   z.object({
     kind: z.literal('prd_section_restore'),
     sectionId: z.uuid(),
     previousBlocks: z.array(z.unknown()),
+    afterBlocks: z.array(z.unknown()).optional(),
   }),
   z.object({
     kind: z.literal('policy_cell_restore'),
     rowId: z.uuid(),
     columnId: z.uuid(),
     previousText: z.string(),
+    afterText: z.string().optional(),
   }),
 ]);
 export type DocumentInverseOp = z.infer<typeof DocumentInverseOp>;

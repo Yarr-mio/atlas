@@ -220,6 +220,11 @@ export function seedStores(): HubIds {
   };
 }
 
+/** 기획 문서가 아닌 문서(공통 문서)의 저장본을 넣는다 */
+export function seedStore(documentId: string, doc: Y.Doc): void {
+  stores.set(documentId, doc);
+}
+
 /** 저장된 그 종류 문서 */
 export function store(kind: PlanningKind): Y.Doc {
   const doc = stores.get(DOC[kind]);

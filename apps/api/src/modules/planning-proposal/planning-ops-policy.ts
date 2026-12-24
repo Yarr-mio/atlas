@@ -7,22 +7,18 @@ import {
   deletePolicyRelation,
   deletePolicyRows,
   deletePolicyTable,
+  DocShare,
   renamePolicyColumn,
   selectPolicyTable,
   selectPolicyTableTitles,
   setPolicyCell,
   updatePolicyTable,
 } from '@polaris/doc-model';
-import {
-  classifyPlanningOpKind,
-  type DocumentProposalChangeSummary,
-  type PolicyEditOp,
-} from '@polaris/schema';
+import { type PolicyEditOp, PolicyItemType } from '@polaris/schema';
 import type * as Y from 'yjs';
 import {
   assertFound,
   createApplyResult,
-  makeSummary,
   type PlanningOpApplyResult,
   recordItemRestore,
 } from '@/modules/planning-proposal/planning-ops-common.ts';
@@ -86,24 +82,69 @@ function applyNewRowCells(
   }
 }
 
+function recordTableChildren(
+  doc: Y.Doc,
+  tableId: string,
+  out: PlanningOpApplyResult,
+): void {
+  const items = doc.getMap<Y.Map<unknown>>(DocShare.Items);
+  for (const [id, item] of items.entries()) {
+    if (item.get('deleted') !== true && item.get('table') === tableId) {
+      recordItemRestore(doc, id, out.inverseOps);
+    }
+  }
+  recordItemRestore(doc, tableId, out.inverseOps);
+}
+
+function recordMergesTouching(
+  doc: Y.Doc,
+  edge: {
+    fields: readonly ['columnFrom' | 'rowFrom', 'columnTo' | 'rowTo'];
+    targetId: string;
+  },
+  out: PlanningOpApplyResult,
+): void {
+  const [fieldA, fieldB] = edge.fields;
+  const items = doc.getMap<Y.Map<unknown>>(DocShare.Items);
+  for (const [id, item] of items.entries()) {
+    if (
+      item.get('deleted') !== true &&
+      item.get('type') === PolicyItemType.enum.policy_merge &&
+      (item.get(fieldA) === edge.targetId || item.get(fieldB) === edge.targetId)
+    ) {
+      recordItemRestore(doc, id, out.inverseOps);
+    }
+  }
+}
+
+function applyAddTable(
+  doc: Y.Doc,
+  op: Extract<PolicyEditOp, { op: 'add_table' }>,
+  out: PlanningOpApplyResult,
+): void {
+  const added = addPolicyTable(doc, {
+    title: op.title,
+    at: op.at ?? nextTablePoint(doc),
+  });
+  out.createdIds.push(added.tableId);
+  out.inverseOps.push({ kind: 'ydoc_item_delete', itemId: added.tableId });
+  for (const col of selectPolicyTable(doc, added.tableId)?.columns ?? []) {
+    out.inverseOps.push({ kind: 'ydoc_item_delete', itemId: col.id });
+  }
+  if (added.rowId) {
+    out.inverseOps.push({ kind: 'ydoc_item_delete', itemId: added.rowId });
+  }
+}
+
 function applyPolicyTableOp(
   doc: Y.Doc,
   op: PolicyEditOp,
   out: PlanningOpApplyResult,
 ): boolean {
   switch (op.op) {
-    case PolicyOp.AddTable: {
-      const added = addPolicyTable(doc, {
-        title: op.title,
-        at: op.at ?? nextTablePoint(doc),
-      });
-      out.createdIds.push(added.tableId);
-      out.inverseOps.push({ kind: 'ydoc_item_delete', itemId: added.tableId });
-      if (added.rowId) {
-        out.inverseOps.push({ kind: 'ydoc_item_delete', itemId: added.rowId });
-      }
+    case PolicyOp.AddTable:
+      applyAddTable(doc, op, out);
       return true;
-    }
     case PolicyOp.UpdateTable:
       recordItemRestore(doc, op.tableId, out.inverseOps);
       assertFound(
@@ -112,7 +153,7 @@ function applyPolicyTableOp(
       );
       return true;
     case PolicyOp.DeleteTable:
-      recordItemRestore(doc, op.tableId, out.inverseOps);
+      recordTableChildren(doc, op.tableId, out);
       assertFound(
         deletePolicyTable(doc, op.tableId),
         `정책 표를 찾을 수 없습니다(${op.tableId}).`,
@@ -135,6 +176,11 @@ function applyPolicyTableOp(
     case PolicyOp.DeleteColumn: {
       const tableId = findTableIdForColumn(doc, op.columnId);
       assertFound(tableId, `정책 열을 찾을 수 없습니다(${op.columnId}).`);
+      recordMergesTouching(
+        doc,
+        { fields: ['columnFrom', 'columnTo'], targetId: op.columnId },
+        out,
+      );
       recordItemRestore(doc, op.columnId, out.inverseOps);
       assertFound(
         deletePolicyColumns(doc, tableId, [op.columnId]),
@@ -145,6 +191,25 @@ function applyPolicyTableOp(
     default:
       return false;
   }
+}
+
+function applySetCell(
+  doc: Y.Doc,
+  op: Extract<PolicyEditOp, { op: 'set_cell' }>,
+  out: PlanningOpApplyResult,
+): void {
+  const previousText = findCellText(doc, op.rowId, op.columnId);
+  assertFound(
+    setPolicyCell(doc, { rowId: op.rowId, columnId: op.columnId }, op.value),
+    `정책 행을 찾을 수 없습니다(${op.rowId}).`,
+  );
+  out.inverseOps.push({
+    kind: 'policy_cell_restore',
+    rowId: op.rowId,
+    columnId: op.columnId,
+    previousText,
+    afterText: op.value,
+  });
 }
 
 function applyPolicyRowOp(
@@ -163,25 +228,15 @@ function applyPolicyRowOp(
       }
       break;
     }
-    case PolicyOp.SetCell: {
-      const previousText = findCellText(doc, op.rowId, op.columnId);
-      assertFound(
-        setPolicyCell(
-          doc,
-          { rowId: op.rowId, columnId: op.columnId },
-          op.value,
-        ),
-        `정책 행을 찾을 수 없습니다(${op.rowId}).`,
-      );
-      out.inverseOps.push({
-        kind: 'policy_cell_restore',
-        rowId: op.rowId,
-        columnId: op.columnId,
-        previousText,
-      });
+    case PolicyOp.SetCell:
+      applySetCell(doc, op, out);
       break;
-    }
     case PolicyOp.DeleteRow:
+      recordMergesTouching(
+        doc,
+        { fields: ['rowFrom', 'rowTo'], targetId: op.rowId },
+        out,
+      );
       recordItemRestore(doc, op.rowId, out.inverseOps);
       deletePolicyRows(doc, [op.rowId]);
       break;
@@ -233,31 +288,4 @@ export function policyTargetAnchorIds(ops: readonly PolicyEditOp[]): string[] {
     }
   }
   return [...ids];
-}
-
-const POLICY_SUMMARY_LABEL: {
-  [K in PolicyEditOp['op']]: (op: Extract<PolicyEditOp, { op: K }>) => string;
-} = {
-  add_table: (op) => `정책 표 추가 (${op.title})`,
-  update_table: () => '정책 표 수정',
-  delete_table: () => '정책 표 삭제',
-  add_column: (op) => `정책 열 추가 (${op.title})`,
-  rename_column: (op) => `정책 열 이름 변경 (${op.title})`,
-  delete_column: () => '정책 열 삭제',
-  add_row: () => '정책 행 추가',
-  set_cell: () => '정책 셀 수정',
-  delete_row: () => '정책 행 삭제',
-  add_relation: (op) => `정책 관계선 추가${op.label ? ` (${op.label})` : ''}`,
-  delete_relation: () => '정책 관계선 삭제',
-};
-
-export function summarizePolicyOps(
-  ops: readonly PolicyEditOp[],
-): DocumentProposalChangeSummary[] {
-  return ops.map((op) => {
-    const labelFn = POLICY_SUMMARY_LABEL[op.op] as (
-      item: PolicyEditOp,
-    ) => string;
-    return makeSummary(classifyPlanningOpKind(op.op), labelFn(op));
-  });
 }

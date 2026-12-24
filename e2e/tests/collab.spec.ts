@@ -1,3 +1,4 @@
+import { AFTER_SAVE } from '@/support/after-save.ts';
 import { settledBox } from '@/support/canvas.ts';
 import { expect, test } from '@/support/fixtures.ts';
 import { canvasPath } from '@/support/project.ts';
@@ -115,7 +116,7 @@ test.describe('함께 편집 (C-13 · CM · C-10 · LB-6)', () => {
     await sendComment(page, dialog, '확인 부탁', '개발');
     await expect(
       dialog.getByRole('article', { name: '기획자 B의 댓글' }),
-    ).toContainText(`확인 부탁 @${teammate.user.name}`);
+    ).toContainText(`확인 부탁 @${teammate.user.name}`, AFTER_SAVE);
 
     const bell = c.getByRole('button', { name: `${INBOX} 1건` });
     await bell.click();
@@ -127,7 +128,7 @@ test.describe('함께 편집 (C-13 · CM · C-10 · LB-6)', () => {
     await expect(opened).toContainText('확인 부탁');
     await expect(
       c.getByRole('button', { name: INBOX, exact: true }),
-    ).toBeVisible();
+    ).toBeVisible(AFTER_SAVE);
 
     await sendComment(c, opened, '확인했습니다');
     await dialog.getByRole('button', { name: '답글 1개' }).click();
@@ -169,7 +170,7 @@ test.describe('함께 편집 (C-13 · CM · C-10 · LB-6)', () => {
     await expect(dialog).toContainText('버튼 문구 확인');
     await expect(page.getByTestId(COMMENT_TOOL)).toBeHidden();
     const pin = page.getByTestId(PIN);
-    await expect(pin).toHaveAccessibleName('기획자 B의 댓글');
+    await expect(pin).toHaveAccessibleName('기획자 B의 댓글', AFTER_SAVE);
     await dialog.getByRole('button', { name: '닫기' }).click();
 
     const c = teammate.page;
@@ -201,17 +202,19 @@ test.describe('함께 편집 (C-13 · CM · C-10 · LB-6)', () => {
     await sendComment(page, dialog, '이 문단 확인');
     await dialog.getByRole('button', { name: '닫기' }).click();
     const count = overview(page).getByRole('button', { name: '댓글 1개' });
-    await expect(count).toBeVisible();
+    await expect(count).toBeVisible(AFTER_SAVE);
 
     await count.click();
     await dialog.getByRole('button', { name: '해결' }).click();
     await expect(dialog.getByRole('heading')).toHaveText(
       '1. 개요 블록 댓글 · 0',
+      AFTER_SAVE,
     );
     await dialog.getByRole('button', { name: '해결된 댓글 1개 보기' }).click();
     await dialog.getByRole('button', { name: '다시 열기' }).click();
     await expect(dialog.getByRole('heading')).toHaveText(
       '1. 개요 블록 댓글 · 1',
+      AFTER_SAVE,
     );
     await dialog.getByRole('button', { name: '닫기' }).click();
     await expect(count).toBeVisible();

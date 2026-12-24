@@ -1,3 +1,4 @@
+import { AFTER_SAVE } from '@/support/after-save.ts';
 import { expect, test } from '@/support/fixtures.ts';
 import { createIssue, issueBoardPath } from '@/support/issues.ts';
 
@@ -31,7 +32,7 @@ test.describe('이슈 보드 (E01)', () => {
       page
         .getByRole('list', { name: 'in_review 카드' })
         .getByRole('listitem', { name: new RegExp(`^${first.key} `) }),
-    ).toBeVisible();
+    ).toBeVisible(AFTER_SAVE);
     await expect(
       page.getByRole('list', { name: 'todo 카드' }).getByRole('listitem'),
     ).toHaveCount(1);

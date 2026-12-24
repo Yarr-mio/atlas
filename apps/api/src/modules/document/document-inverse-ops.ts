@@ -1,11 +1,16 @@
+import { HttpStatus } from '@nestjs/common';
 import {
   addLink,
+  canonicalJson,
   deleteItem,
   DocShare,
-  markdownTextOf,
+  prdBodyJson,
   prdSectionBody,
   removeLink,
   selectMarkdown,
+  selectPolicyTable,
+  selectPolicyTableTitles,
+  selectPrdInfo,
   setPolicyCell,
   setPrdInfo,
 } from '@polaris/doc-model';
@@ -14,10 +19,20 @@ import {
   DocumentInversePayload,
   type DocLink,
   type DocumentInverseOp,
+  ErrorCode,
   type RevertiblePlanningChangeItem,
 } from '@polaris/schema';
 import * as Y from 'yjs';
+import { AppError } from '@/common/errors/app-error.ts';
+import { replaceMarkdown } from '@/modules/dev-doc/dev-doc-agent-write-helpers.ts';
 import { applyMarkdownInverse } from '@/modules/dev-doc/markdown-edit.ts';
+import {
+  isXmlBlocksWrapper,
+  snapshotYdocItemFields,
+  XML_BLOCKS_KEY,
+} from '@/modules/document/ydoc-item-snapshot.ts';
+
+const REVERT_CONFLICT = '현재 문서 상태와 충돌해 되돌릴 수 없습니다.';
 
 const InverseOp = {
   MarkdownReplace: 'markdown_replace',
@@ -32,34 +47,20 @@ const InverseOp = {
 
 const NodeType = { Text: 'text' } as const;
 
-function replaceMarkdownText(doc: Y.Doc, nextMarkdown: string): void {
-  const text = markdownTextOf(doc);
-  if (text.length > 0) {
-    text.delete(0, text.length);
-  }
-  if (nextMarkdown.length > 0) {
-    text.insert(0, nextMarkdown);
-  }
+function revertConflict(): AppError {
+  return new AppError(
+    ErrorCode.DocumentRevertConflict,
+    HttpStatus.CONFLICT,
+    REVERT_CONFLICT,
+  );
 }
 
-function restoreYdocItem(
-  doc: Y.Doc,
-  itemId: string,
-  previousFields: Record<string, unknown>,
-): void {
-  const items = doc.getMap<Y.Map<unknown>>(DocShare.Items);
-  let item = items.get(itemId);
-  if (!item) {
-    item = new Y.Map<unknown>();
-    items.set(itemId, item);
+function assertEqualCanonical(actual: unknown, expected: unknown): void {
+  if (expected === undefined) {
+    return;
   }
-  for (const key of [...item.keys()]) {
-    if (!(key in previousFields)) {
-      item.delete(key);
-    }
-  }
-  for (const [key, value] of Object.entries(previousFields)) {
-    item.set(key, value);
+  if (canonicalJson(actual) !== canonicalJson(expected)) {
+    throw revertConflict();
   }
 }
 
@@ -115,15 +116,64 @@ function buildXmlNodes(
   return result;
 }
 
+function restoreYdocItem(
+  doc: Y.Doc,
+  itemId: string,
+  previousFields: Record<string, unknown>,
+): void {
+  const items = doc.getMap<Y.Map<unknown>>(DocShare.Items);
+  let item = items.get(itemId);
+  if (!item) {
+    item = new Y.Map<unknown>();
+    items.set(itemId, item);
+  }
+  for (const key of [...item.keys()]) {
+    if (!(key in previousFields)) {
+      item.delete(key);
+    }
+  }
+  for (const [key, value] of Object.entries(previousFields)) {
+    if (isXmlBlocksWrapper(value)) {
+      const fragment = new Y.XmlFragment();
+      const nodes = buildXmlNodes(value[XML_BLOCKS_KEY]);
+      if (nodes.length > 0) {
+        fragment.insert(0, nodes);
+      }
+      item.set(key, fragment);
+    } else {
+      item.set(key, value);
+    }
+  }
+}
+
+function currentPolicyCellText(
+  doc: Y.Doc,
+  rowId: string,
+  columnId: string,
+): string {
+  for (const { id } of selectPolicyTableTitles(doc)) {
+    const row = selectPolicyTable(doc, id)?.rows.find((r) => r.id === rowId);
+    if (row) {
+      return row.cells[columnId] ?? '';
+    }
+  }
+  return '';
+}
+
 function restorePrdSection(
   doc: Y.Doc,
   sectionId: string,
   previousBlocks: readonly unknown[],
+  afterBlocks: readonly unknown[] | undefined,
 ): void {
   const body = prdSectionBody(doc, sectionId);
   if (!body) {
+    if (afterBlocks !== undefined) {
+      throw revertConflict();
+    }
     return;
   }
+  assertEqualCanonical(prdBodyJson(body), afterBlocks);
   doc.transact(() => {
     if (body.length > 0) {
       body.delete(0, body.length);
@@ -138,12 +188,20 @@ function restorePrdSection(
 function applySingleInverseOp(doc: Y.Doc, op: DocumentInverseOp): void {
   switch (op.kind) {
     case InverseOp.MarkdownReplace:
-      replaceMarkdownText(doc, applyMarkdownInverse(selectMarkdown(doc), op));
+      replaceMarkdown(doc, applyMarkdownInverse(selectMarkdown(doc), op));
       return;
     case InverseOp.YdocItemDelete:
+      assertEqualCanonical(
+        snapshotYdocItemFields(doc, op.itemId),
+        op.afterFields,
+      );
       deleteItem(doc, op.itemId);
       return;
     case InverseOp.YdocItemRestore:
+      assertEqualCanonical(
+        snapshotYdocItemFields(doc, op.itemId),
+        op.afterFields,
+      );
       restoreYdocItem(doc, op.itemId, op.previousFields);
       return;
     case InverseOp.YdocLinkDelete:
@@ -154,12 +212,17 @@ function applySingleInverseOp(doc: Y.Doc, op: DocumentInverseOp): void {
       addLink(doc, { id: op.linkId, ...(op.previousFields as DocLink) });
       return;
     case InverseOp.PrdInfoRestore:
+      assertEqualCanonical(selectPrdInfo(doc)[op.field], op.afterValue);
       setPrdInfo(doc, op.field, op.previousValue);
       return;
     case InverseOp.PrdSectionRestore:
-      restorePrdSection(doc, op.sectionId, op.previousBlocks);
+      restorePrdSection(doc, op.sectionId, op.previousBlocks, op.afterBlocks);
       return;
     case InverseOp.PolicyCellRestore:
+      assertEqualCanonical(
+        currentPolicyCellText(doc, op.rowId, op.columnId),
+        op.afterText,
+      );
       setPolicyCell(
         doc,
         { rowId: op.rowId, columnId: op.columnId },
@@ -187,6 +250,7 @@ export interface RevertibleInverseRow {
   change: {
     actors: {
       user: { id: string; name: string };
+      viaClientName: string | null;
       viaGrant: {
         grantType: AgentGrantType;
         name: string;
@@ -205,14 +269,14 @@ export function mapRevertibleRow(
     at: row.createdAt.toISOString(),
     opsCount: parsed.success ? parsed.data.ops.length : 0,
     revertedAt: row.revertedAt?.toISOString() ?? null,
-    actors: row.change.actors.map(({ user, viaGrant }) => ({
+    actors: row.change.actors.map(({ user, viaClientName, viaGrant }) => ({
       userId: user.id,
       name: user.name,
       via: viaGrant
         ? viaGrant.grantType === AgentGrantType.enum.pat
           ? viaGrant.name
           : (viaGrant.clientName ?? viaGrant.name)
-        : null,
+        : viaClientName,
     })),
   };
 }

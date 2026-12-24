@@ -1,4 +1,8 @@
-import { findFixedDocItem, fixedDocDependents } from '@polaris/doc-model';
+import {
+  findFixedDocItem,
+  fixedDocDependents,
+  selectItem,
+} from '@polaris/doc-model';
 import type { DevDocHead, FixedDevDocKind } from '@polaris/schema';
 import { useMemo, useRef } from 'react';
 import { TopBarPresence } from '@/features/app-shell';
@@ -8,6 +12,7 @@ import {
   ConnectionNotices,
   PresenceAvatars,
 } from '@/features/document-presence';
+import { useReturnItem } from '@/features/link-scope';
 import { useCollabDocument } from '@/shared/collab';
 import { useDocUndo } from '@/shared/undo';
 
@@ -44,13 +49,17 @@ export function FixedDocBody({
   const scope = useRef<HTMLElement>(null);
   const undoOrigin = useDocUndo(doc, scope, fixedDocDependents);
   const { loaded } = connection;
-  const focusItemId = useMemo(
-    () =>
-      loaded && heading !== undefined
-        ? findFixedDocItem(doc, kind, heading)
-        : null,
-    [loaded, heading, doc, kind],
-  );
+  const [returnItem] = useReturnItem();
+  const focusItemId = useMemo(() => {
+    if (!loaded) {
+      return null;
+    }
+    // 기획 칩으로 떠났다가 돌아왔으면 그때 보던 항목이 주소의 이름보다 먼저다
+    if (returnItem !== undefined && selectItem(doc, returnItem)) {
+      return returnItem;
+    }
+    return heading === undefined ? null : findFixedDocItem(doc, kind, heading);
+  }, [loaded, returnItem, heading, doc, kind]);
   return (
     <section
       ref={scope}

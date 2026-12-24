@@ -48,6 +48,7 @@ export * from './repository.ts';
 export * from './screen-spec.ts';
 export * from './screens.ts';
 export * from './search.ts';
+export * from './secret-text.ts';
 export * from './trash.ts';
 export * from './version.ts';
 export * from './version-label.ts';

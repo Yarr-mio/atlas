@@ -18,7 +18,7 @@ import {
 import { useImportTarget } from '@/editors/policy/csv/hooks/use-import-target';
 import { useOverwriteChoices } from '@/editors/policy/csv/hooks/use-overwrite-choices';
 import { estimateTableSize } from '@/editors/policy/lib/table-placement';
-import type { TablePlacement } from '@/editors/policy/hooks/use-table-placement';
+import type { NodePlacement } from '@/editors/canvas';
 import { useDocSelector } from '@/shared/collab';
 import type { UndoOrigin } from '@/shared/undo';
 
@@ -44,7 +44,7 @@ const conflictIndexes = (statuses: readonly PolicyImportStatus[]) =>
 interface ApplyImportInput {
   doc: Y.Doc;
   undoOrigin: UndoOrigin;
-  placement: TablePlacement;
+  placement: NodePlacement;
   /** 가져올 표. 없으면 새 표 */
   tableId: string | undefined;
   title: string;
@@ -78,7 +78,7 @@ export function useCsvImportPlan(
   doc: Y.Doc,
   undoOrigin: UndoOrigin,
   csv: PickedCsv,
-  placement: TablePlacement,
+  placement: NodePlacement,
 ) {
   const [useHeader, setUseHeaderState] = useState(true);
   const { table, target, setTarget: setPickedTarget } = useImportTarget(doc);

@@ -24,7 +24,12 @@ import {
   zoomOf,
 } from '@/editors/design-canvas/testing/canvas-pointer';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
-import { UNDO_KEYS } from '@/shared/testing/keys';
+import {
+  COPY_KEYS,
+  CUT_KEYS,
+  PASTE_KEYS,
+  UNDO_KEYS,
+} from '@/shared/testing/keys';
 import { nextUndoStep } from '@/shared/testing/undo-step';
 import { useViewport } from '@/shared/testing/viewport';
 
@@ -97,12 +102,12 @@ describe('디자인 캔버스 편집 명령 (W06-07 · CV-20 · 21 · 22)', () =
     await vi.waitFor(() =>
       expect(viewOf(doc, seeded.a).parent).not.toBe(seeded.frame),
     );
-    await userEvent.keyboard('{Control>}c{/Control}');
+    await userEvent.keyboard(COPY_KEYS);
 
     const other = await renderCollabDesignCanvas(seedTarget, ['b']);
     const target = other.screen.getByTestId('b');
     await rowOf(target, TARGET_FRAME).click();
-    await userEvent.keyboard('{Control>}v{/Control}');
+    await userEvent.keyboard(PASTE_KEYS);
     const otherDoc = other.docs[0]!;
     await vi.waitFor(() => expect(named(otherDoc, 'A')).toHaveLength(1));
     const [a] = named(otherDoc, 'A');
@@ -161,7 +166,7 @@ describe('디자인 캔버스 편집 명령 (W06-07 · CV-20 · 21 · 22)', () =
     await userEvent.keyboard('{Delete}');
     await vi.waitFor(() => expect(named(doc, 'M')).toHaveLength(1));
     await rowOf(scope, 'M').click();
-    await userEvent.keyboard('{Control>}x{/Control}');
+    await userEvent.keyboard(CUT_KEYS);
     await vi.waitFor(() => expect(named(doc, 'M')).toHaveLength(0));
 
     await waitForNode(scope.element(), seeded.arrow);

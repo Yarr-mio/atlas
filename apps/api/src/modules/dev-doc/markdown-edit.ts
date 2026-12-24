@@ -37,9 +37,8 @@ const SECTION_HASH_MISMATCH =
   '대상 H2 섹션이 다른 변경으로 수정되었습니다. 문서를 다시 읽은 뒤 시도하세요.';
 const STR_MATCH_ERROR =
   'oldStr이 정확히 한 번 일치해야 합니다. 문서를 다시 읽고 범위를 좁혀주세요.';
-const REVERT_CONFLICT =
-  '해당 구간이 이후에 수정되어 자동으로 되돌릴 수 없습니다.';
 const SECTION_JOINER = '\n\n';
+const DELETE_CONTEXT_CHARS = 32;
 
 function sectionHash(body: string): string {
   return sha256Hex(body);
@@ -177,6 +176,12 @@ function applyDeleteSection(
   const title = op.sectionTitle ?? '';
   const target = findTargetSection(sections, title, op.sectionIndex);
   assertSectionHash(target.section, op.expectedSectionHash);
+  const contextBefore =
+    target.index > 0 ? sections[target.index - 1]!.body.trimEnd() : '';
+  const contextAfter =
+    target.index + 1 < sections.length
+      ? sections[target.index + 1]!.body.trimEnd()
+      : '';
   const remaining = sections
     .filter((_, i) => i !== target.index)
     .map((s) => s.body);
@@ -187,7 +192,25 @@ function applyDeleteSection(
       before: target.section.body.trimEnd(),
       after: '',
       sectionTitle: title,
+      sectionIndex: target.index,
+      contextBefore,
+      contextAfter,
     },
+  };
+}
+
+function deletionContext(
+  haystack: string,
+  needle: string,
+): { contextBefore: string; contextAfter: string } {
+  const idx = haystack.indexOf(needle);
+  const beforeStart = Math.max(0, idx - DELETE_CONTEXT_CHARS);
+  return {
+    contextBefore: haystack.slice(beforeStart, idx),
+    contextAfter: haystack.slice(
+      idx + needle.length,
+      idx + needle.length + DELETE_CONTEXT_CHARS,
+    ),
   };
 }
 
@@ -203,9 +226,15 @@ function applyStrReplace(
       code: ErrorCode.DocumentRevConflict,
       message: STR_MATCH_ERROR,
     });
+    const ctx = newStr === '' ? deletionContext(markdown, oldStr) : undefined;
     return {
       nextMarkdown,
-      inverseOp: { kind: 'markdown_replace', before: oldStr, after: newStr },
+      inverseOp: {
+        kind: 'markdown_replace',
+        before: oldStr,
+        after: newStr,
+        ...ctx,
+      },
     };
   }
   const target = findTargetSection(sections, op.sectionTitle, op.sectionIndex);
@@ -214,6 +243,8 @@ function applyStrReplace(
     code: ErrorCode.DocumentRevConflict,
     message: STR_MATCH_ERROR,
   });
+  const ctx =
+    newStr === '' ? deletionContext(target.section.body, oldStr) : undefined;
   const updated = sections.map((s, i) =>
     i === target.index ? nextBody : s.body,
   );
@@ -224,6 +255,7 @@ function applyStrReplace(
       before: oldStr,
       after: newStr,
       sectionTitle: op.sectionTitle,
+      ...ctx,
     },
   };
 }
@@ -246,45 +278,5 @@ export function applyMarkdownEdit(
   }
 }
 
-/** markdown_replace 역연산을 현재 문서에 적용해 이전 상태로 되돌린다 */
-export function applyMarkdownInverse(
-  markdown: string,
-  op: Extract<DocumentInverseOp, { kind: 'markdown_replace' }>,
-): string {
-  if (op.after === '') {
-    if (op.before === '' || markdown.includes(op.before)) {
-      return markdown;
-    }
-    const existing = markdownSections(markdown).map((s) => s.body);
-    return joinSections([...existing, op.before]);
-  }
-  if (op.sectionTitle) {
-    const sections = markdownSections(markdown);
-    const matching = sections.filter(
-      (s) => s.heading && s.title === op.sectionTitle,
-    );
-    if (matching.length === 1) {
-      const target = matching[0]!;
-      if (op.before === '' && target.body.trimEnd() === op.after.trimEnd()) {
-        const remaining = sections
-          .filter((s) => s !== target)
-          .map((s) => s.body);
-        return joinSections(remaining);
-      }
-      const nextBody = replaceSingle(target.body, op.after, op.before, {
-        code: ErrorCode.DocumentRevertConflict,
-        message: REVERT_CONFLICT,
-      });
-      return joinSections(
-        sections.map((s) => (s === target ? nextBody : s.body)),
-      );
-    }
-  }
-  const replaced = replaceSingle(markdown, op.after, op.before, {
-    code: ErrorCode.DocumentRevertConflict,
-    message: REVERT_CONFLICT,
-  });
-  return op.before === '' ? joinSections([replaced]) : replaced;
-}
-
+export { applyMarkdownInverse } from '@/modules/dev-doc/markdown-inverse.ts';
 export { sectionHash as markdownSectionHash };

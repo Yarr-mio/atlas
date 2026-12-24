@@ -5,15 +5,14 @@ import {
   ExportFormat,
   exportFileName,
 } from '@/features/planning-document/lib/export-file-name';
+import { type CanvasCapture, exportImageIds } from '@/shared/export';
 import {
-  type CanvasCapture,
   type ExportImageUrl,
-  exportImageIds,
   loadExportImages,
   pdfFromPages,
   writeDocPdf,
   writeDocx,
-} from '@/shared/export';
+} from '@/shared/export/make-file';
 
 export interface PlanningExportInput {
   readonly kind: PlanningKind;
@@ -81,19 +80,6 @@ const MAKE_FILE: Readonly<
   flow: canvasFile,
   screens: screensFile,
 };
-
-/** 화면의 캔버스를 그림으로 담는 문서(IA · 정책 정의표 · 사용자 흐름) */
-const CANVAS_KINDS: ReadonlySet<PlanningKind> = new Set([
-  PlanningKind.enum.ia,
-  PlanningKind.enum.policy,
-  PlanningKind.enum.flow,
-]);
-
-/** 지금 내보낼 수 있는지: 캔버스 문서는 캔버스가 담기 함수를 건 뒤 */
-export const canExport = (
-  kind: PlanningKind,
-  capture: CanvasCapture | null,
-): boolean => !CANVAS_KINDS.has(kind) || capture !== null;
 
 /** 지금 기획 문서를 파일로 만든다(PRD-14). 편집기 모듈은 내보낼 때 받는다 */
 export async function exportPlanningDocument(

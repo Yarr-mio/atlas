@@ -2,10 +2,14 @@ import { updateScreenNode } from '@polaris/doc-model';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Locator, page, userEvent } from 'vitest/browser';
 import type * as Y from 'yjs';
-import { missingImagesMessage } from '@/editors/design-canvas/export/hooks/use-png-export';
+import {
+  EXPORT_FAILED_MESSAGE,
+  missingImagesMessage,
+} from '@/editors/design-canvas/export/hooks/use-png-export';
 import { addNode } from '@/editors/design-canvas/testing/add-node';
 import { waitForNode } from '@/editors/design-canvas/testing/canvas-pointer';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
+import { loadWebFont } from '@/shared/fonts';
 import { stubApi } from '@/shared/testing/stub-api';
 import { useViewport } from '@/shared/testing/viewport';
 import {
@@ -13,7 +17,19 @@ import {
   ASSETS_PATH,
   downloadBody,
 } from '@/shared/testing/fake-assets';
+import {
+  holdExportLimits,
+  shortenExportLimit,
+  stickFonts,
+} from '@/shared/testing/stuck-fonts';
+import {
+  FILE_EXPORT_TEST_MS,
+  FILE_EXPORT_WAIT_MS,
+} from '@/shared/testing/wait-timeout';
 
+vi.setConfig({ testTimeout: FILE_EXPORT_TEST_MS });
+
+const BATANG_FILES = '*gowun-batang*.woff*';
 const VIEWPORT = { width: 1280, height: 1000 };
 /** 그림으로 못 읽는 파일 주소(CORS · 만료와 같은 결과) */
 const BROKEN_IMAGE_URL = 'data:image/png;base64,AAAA';
@@ -139,19 +155,37 @@ async function rightClick(
     .click({ button: 'right', position });
 }
 
-/** 이미지 파일 주소가 url인 화면 설계를 연다 */
-async function openWithImage(url: string) {
-  stubApi((call) =>
-    call.path === `${ASSETS_PATH}/${ASSET_ID}`
-      ? { body: downloadBody(url) }
-      : {},
-  );
-  const { screen, seeded } = await renderCollabDesignCanvas(seed, ['a'], {
+/** 프레임 안에 웹 글꼴로 쓴 글자를 더한다 */
+function seedWithWebFont(doc: Y.Doc) {
+  const seeded = seed(doc);
+  const text = addNode(doc, {
+    type: 'text',
+    parent: seeded.frame,
+    rect: INNER,
+    text: '저장',
+  });
+  updateScreenNode(doc, text, { font: 'gowun_batang' });
+  return seeded;
+}
+
+/** 화면 설계를 연다 */
+async function openCanvas(seedDoc = seed) {
+  const { screen, seeded } = await renderCollabDesignCanvas(seedDoc, ['a'], {
     assets: ASSETS,
   });
   const scope = screen.getByTestId('a');
   await waitForNode(scope.element(), seeded.frame);
   return { scope, seeded };
+}
+
+/** 이미지 파일 주소가 url인 화면 설계를 연다 */
+async function openWithImage(url: string, seedDoc?: typeof seed) {
+  stubApi((call) =>
+    call.path === `${ASSETS_PATH}/${ASSET_ID}`
+      ? { body: downloadBody(url) }
+      : {},
+  );
+  return openCanvas(seedDoc);
 }
 
 afterEach(() => {
@@ -175,7 +209,9 @@ describe('디자인 캔버스 PNG 내보내기 (CV-33 · AC-PE-35)', () => {
       .element(page.getByRole('menu', { name: '편집 메뉴' }))
       .not.toBeInTheDocument();
 
-    await vi.waitFor(() => expect(files).toHaveLength(1));
+    await vi.waitFor(() => expect(files).toHaveLength(1), {
+      timeout: FILE_EXPORT_WAIT_MS,
+    });
     const [file] = files;
     expect(file!.name).toBe('공고 목록.png');
     expect(file!.blob.type).toBe('image/png');
@@ -197,7 +233,9 @@ describe('디자인 캔버스 PNG 내보내기 (CV-33 · AC-PE-35)', () => {
     await rightClick(scope, seeded.frame, FRAME_EMPTY_SPOT);
     await exportItem().click();
 
-    await vi.waitFor(() => expect(files).toHaveLength(1));
+    await vi.waitFor(() => expect(files).toHaveLength(1), {
+      timeout: FILE_EXPORT_WAIT_MS,
+    });
     const notice = page.getByRole('alert');
     await expect.element(notice).toHaveTextContent(missingImagesMessage(1));
     const png = await pixelsOf(files[0]!.blob);
@@ -206,5 +244,66 @@ describe('디자인 캔버스 PNG 내보내기 (CV-33 · AC-PE-35)', () => {
     );
     await notice.getByRole('button').click();
     await expect.element(notice).not.toBeInTheDocument();
+  });
+
+  it('글꼴 요청이 응답하지 않으면 알리고, 다시 누르면 내보낸다', async () => {
+    await loadWebFont('gowun_batang');
+    const fonts = await stickFonts(BATANG_FILES);
+    const restoreLimit = shortenExportLimit();
+    const files = catchDownload();
+    try {
+      const { scope, seeded } = await openWithImage(
+        await blueImageUrl(),
+        seedWithWebFont,
+      );
+      const exportPng = async () => {
+        await rightClick(scope, seeded.frame, FRAME_EMPTY_SPOT);
+        await expect.element(exportItem()).toBeEnabled();
+        await exportItem().click();
+      };
+      await exportPng();
+      await expect
+        .element(page.getByRole('alert'))
+        .toHaveTextContent(EXPORT_FAILED_MESSAGE);
+      expect(files).toEqual([]);
+
+      fonts.recover();
+      restoreLimit();
+      await exportPng();
+      await vi.waitFor(() => expect(files).toHaveLength(1), {
+        timeout: FILE_EXPORT_WAIT_MS,
+      });
+      expect(page.getByRole('alert').elements()).toEqual([]);
+    } finally {
+      restoreLimit();
+      await fonts.stop();
+    }
+  });
+
+  it('이미지 주소 요청이 응답하지 않으면 자리 표시로 넣어 내려받고 알린다', async () => {
+    const requested = vi.fn(() => new Promise(() => undefined));
+    const files = catchDownload();
+    stubApi((call) =>
+      call.path === `${ASSETS_PATH}/${ASSET_ID}` ? requested() : {},
+    );
+    const { scope, seeded } = await openCanvas();
+    const limits = holdExportLimits();
+    try {
+      await rightClick(scope, seeded.frame, FRAME_EMPTY_SPOT);
+      await exportItem().click();
+      await vi.waitFor(() => {
+        expect(requested).toHaveBeenCalled();
+        expect(limits.waiting()).toBe(1);
+      });
+      limits.expire();
+      await vi.waitFor(() => expect(files).toHaveLength(1), {
+        timeout: FILE_EXPORT_WAIT_MS,
+      });
+      await expect
+        .element(page.getByRole('alert'))
+        .toHaveTextContent(missingImagesMessage(1));
+    } finally {
+      limits.restore();
+    }
   });
 });
