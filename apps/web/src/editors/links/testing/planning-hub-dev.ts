@@ -56,6 +56,8 @@ export const devHub = {
   rejection: null as ApiReply | null,
   /** 참이면 팀원 목록 · 기획 역연결 읽기를 실패시킨다 */
   readsFail: false,
+  /** 참이면 엔드포인트 · 테이블 목록 읽기만 실패시킨다 */
+  contractsFail: false,
 };
 
 export interface DevHubDocs {
@@ -89,6 +91,7 @@ export function resetDevHub(): DevHubDocs {
   devHub.deleted = new Map();
   devHub.rejection = null;
   devHub.readsFail = false;
+  devHub.contractsFail = false;
   assignHold = null;
   planningHold = null;
   devHub.docs = {
@@ -300,7 +303,9 @@ export function replyDevHub(
     return replyList(documentId);
   }
   if (CONTRACTS.test(call.path)) {
-    return { body: { docs: devHub.contracts } };
+    return devHub.contractsFail
+      ? { status: SERVER_ERROR }
+      : { body: { docs: devHub.contracts } };
   }
   const itemKey = ASSIGNEE.exec(call.path)?.[1];
   if (itemKey !== undefined) {

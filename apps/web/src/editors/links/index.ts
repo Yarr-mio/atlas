@@ -1,5 +1,7 @@
 export { FollowLink } from '@/editors/links/components/FollowLink';
 export type { FollowLinkProps } from '@/editors/links/components/FollowLink';
+export { LinkSource } from '@/editors/links/components/LinkSource';
+export type { LinkSourceProps } from '@/editors/links/components/LinkSource';
 export { LinkSourceSummary } from '@/editors/links/components/LinkSourceSummary';
 export type { LinkSourceSummaryProps } from '@/editors/links/components/LinkSourceSummary';
 export {

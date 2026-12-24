@@ -1,5 +1,5 @@
 import { AFTER_SAVE } from '@/support/after-save.ts';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import {
   addEndpoint,
   addLine,
@@ -23,6 +23,9 @@ const LIST = 'GET /saves';
 const SAVE = 'POST /saves';
 const REMOVE = 'DELETE /saves/{id}';
 const API_CHANGED = 'API가 바뀜';
+const REQUIREMENT = '공고 저장';
+const PLANNING_CHIP = `PRD FR-01 · ${REQUIREMENT}`;
+const LINKED_ONCE = 'FR · 화면 1곳에서 연결';
 
 const REFERENCED = 'member';
 const FOREIGN = 'saved_posting';
@@ -49,6 +52,15 @@ const requirement = (page: Page) => page.getByRole('row', { name: /FR-01/ });
 
 const rowBadges = (page: Page) =>
   requirement(page).getByRole('list', { name: '바뀐 API · 테이블' });
+
+/** API 명세 상세 · 테이블 속성에서 본, 이은 기획 항목 */
+const planningSource = (scope: Locator) =>
+  scope
+    .getByRole('region', { name: '기획 연결' })
+    .getByRole('link', { name: PLANNING_CHIP });
+
+const tablePanel = (page: Page) =>
+  page.getByRole('complementary', { name: '테이블 속성' });
 
 const linkContract = (page: Page, name: string) =>
   addLink(linkPanel(page), name, new RegExp(name));
@@ -91,7 +103,7 @@ test.describe('API · 테이블 연결과 "바뀜" 배지 (CD-8 · CD-9)', () =>
 
     await test.step('기획자가 요구사항에 두 엔드포인트를 잇는다. 마지막에 만든 것부터 이어 앞의 것이 모두 저장된 뒤다', async () => {
       await openPlanning(page, project, PlanningKind.Prd);
-      await addRequirement(page, '공고 저장');
+      await addRequirement(page, REQUIREMENT);
       await linkContract(page, REMOVE);
       await linkContract(page, SAVE);
       await expect(contracts(page).getByRole('link')).toHaveText([
@@ -99,6 +111,15 @@ test.describe('API · 테이블 연결과 "바뀜" 배지 (CD-8 · CD-9)', () =>
         SAVE,
       ]);
       await expect(contracts(page).getByText(API_CHANGED)).toHaveCount(0);
+    });
+
+    await test.step('개발자가 열어 둔 API 명세에 이은 요구사항 칩과 개수가 뜬다', async () => {
+      await expect(planningSource(apiItem(dev, REMOVE))).toBeVisible(
+        AFTER_SAVE,
+      );
+      await expect(
+        dev.getByRole('region', { name: '연결' }).getByText(LINKED_ONCE),
+      ).toBeVisible();
     });
 
     await test.step('스키마에 필드를 더하면 열린 PRD의 칩과 FR 행에 배지가 뜬다', async () => {
@@ -122,11 +143,15 @@ test.describe('API · 테이블 연결과 "바뀜" 배지 (CD-8 · CD-9)', () =>
       ).toHaveText('POST/saves');
     });
 
-    await test.step('돌아와 `확인함`을 누르면 배지가 사라진다', async () => {
+    await test.step('뒤로 한 번에 보던 요구사항의 연결 패널로 돌아오고, 새로고침해도 그대로다', async () => {
       await page.goBack();
-      await requirement(page)
-        .getByRole('button', { name: '연결', exact: true })
-        .click();
+      await expect(contract(page, SAVE)).toBeVisible();
+      await expect(requirement(page)).toBeInViewport();
+      await page.reload();
+      await expect(contract(page, SAVE)).toBeVisible();
+    });
+
+    await test.step('거기서 바로 `확인함`을 누르면 배지가 사라진다', async () => {
       await acknowledge(page, SAVE, API_CHANGED);
       await expect(rowBadges(page)).toBeHidden();
     });
@@ -142,6 +167,13 @@ test.describe('API · 테이블 연결과 "바뀜" 배지 (CD-8 · CD-9)', () =>
       );
       await expect(contract(page, SAVE).getByText(API_CHANGED)).toBeHidden();
     });
+
+    await test.step('API 명세에서 요구사항 칩을 누르면 그 요구사항이 열리고, 뒤로 오면 보던 엔드포인트다', async () => {
+      await planningSource(apiItem(dev, REMOVE)).click();
+      await expect(contract(dev, REMOVE)).toBeVisible();
+      await dev.goBack();
+      await expect(planningSource(apiItem(dev, REMOVE))).toBeVisible();
+    });
   });
 
   test('외래키를 만들고 고치면 외래키가 있는 테이블에만 배지가 뜨고, 칩은 그 테이블을 연다', async ({
@@ -156,7 +188,7 @@ test.describe('API · 테이블 연결과 "바뀜" 배지 (CD-8 · CD-9)', () =>
       await openCommonDoc(dev, project, 'ERD');
       await importDbml(dev, DBML);
       await openPlanning(page, project, PlanningKind.Prd);
-      await addRequirement(page, '공고 저장');
+      await addRequirement(page, REQUIREMENT);
       await linkContract(page, REFERENCED);
       await linkContract(page, FOREIGN);
       await expect(contracts(page).getByRole('link')).toHaveText([
@@ -194,10 +226,14 @@ test.describe('API · 테이블 연결과 "바뀜" 배지 (CD-8 · CD-9)', () =>
         .getByRole('link', { name: FOREIGN })
         .click();
       await expect(
-        page
-          .getByRole('complementary', { name: '테이블 속성' })
-          .getByRole('textbox', { name: '테이블 이름' }),
+        tablePanel(page).getByRole('textbox', { name: '테이블 이름' }),
       ).toHaveValue(FOREIGN);
+    });
+
+    await test.step('테이블 속성의 요구사항 칩을 누르면 그 요구사항으로 돌아간다', async () => {
+      await expect(tablePanel(page).getByText(LINKED_ONCE)).toBeVisible();
+      await planningSource(tablePanel(page)).click();
+      await expect(contract(page, FOREIGN)).toBeVisible();
     });
   });
 });
