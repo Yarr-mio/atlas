@@ -6,6 +6,7 @@ import {
   QaTcRowLinkKind,
   type QaTcRowLink,
 } from '@polaris/schema';
+import { useNavigate } from '@tanstack/react-router';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { QaBugReportDialog } from '@/features/qa/components/QaBugReportDialog';
@@ -69,7 +70,18 @@ function rowLinks(input: {
   return items;
 }
 
-/** 실패 행에서 버그 리포트 작성 모달을 염 */
+interface QaTcBugReportButtonProps {
+  ws: string;
+  projectKey: string;
+  qaCaseId: string;
+  qaCaseSeq?: number;
+  sheetId: string;
+  rowId: string;
+  rowIndex: number;
+  links: readonly QaTcRowLink[];
+}
+
+/** 실패 행에서 버그 리포트 작성 모달을 열고, 올리면 버그 리포트 목록으로 이동 */
 export function QaTcBugReportButton({
   ws,
   projectKey,
@@ -79,17 +91,9 @@ export function QaTcBugReportButton({
   rowId,
   rowIndex,
   links,
-}: {
-  ws: string;
-  projectKey: string;
-  qaCaseId: string;
-  qaCaseSeq?: number;
-  sheetId: string;
-  rowId: string;
-  rowIndex: number;
-  links: readonly QaTcRowLink[];
-}) {
+}: QaTcBugReportButtonProps) {
   const project = useProject(ws, projectKey);
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const initial = {
     ...emptyBugForm(QaBugKind.enum.bug, qaCaseId),
@@ -121,6 +125,12 @@ export function QaTcBugReportButton({
           open={open}
           initial={initial}
           onClose={() => setOpen(false)}
+          onSubmitted={() =>
+            void navigate({
+              to: '/w/$ws/p/$projectKey/qa/bugs',
+              params: { ws, projectKey },
+            })
+          }
         />
       )}
     </div>
