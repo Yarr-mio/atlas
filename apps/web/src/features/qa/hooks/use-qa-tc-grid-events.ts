@@ -41,7 +41,9 @@ import { isComposingKey } from '@/shared/composing-key';
 import type { UndoOrigin } from '@/shared/undo';
 import { managerOf } from '@/shared/undo/undo-steps';
 
-const MENTION_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Enter', 'Escape']);
+const LIST_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Enter', 'Escape']);
+
+const OPEN_LIST = '[data-qa-tc-mention-open], [data-qa-tc-slash-open]';
 
 export interface LatestState extends QaTcKeyState {
   content: QaTcContent;
@@ -186,11 +188,11 @@ export function useQaTcGridEvents(options: EventOptions) {
   return gridEvents(options);
 }
 
-function mentionListHandles(event: KeyboardEvent): boolean {
+function openListHandles(event: KeyboardEvent): boolean {
   return (
     event.target instanceof Element &&
-    event.target.closest('[data-qa-tc-mention-open]') !== null &&
-    MENTION_KEYS.has(event.key)
+    event.target.closest(OPEN_LIST) !== null &&
+    LIST_KEYS.has(event.key)
   );
 }
 
@@ -232,7 +234,7 @@ function gridEvents(options: EventOptions) {
   const { latest, keyActions, origin, apply } = options;
 
   const onKeyDownCapture = (event: KeyboardEvent) => {
-    if (isComposingKey(event) || mentionListHandles(event)) {
+    if (isComposingKey(event) || openListHandles(event)) {
       return;
     }
     const undo = undoShortcut(event);
