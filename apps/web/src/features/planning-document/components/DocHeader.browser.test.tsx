@@ -13,6 +13,8 @@ const TAGGED: VersionStatus = {
   maxLabel: '1.1.0',
   saved: true,
   currentApproved: false,
+  draftChangeSummary: null,
+  draftChangeReason: null,
 };
 
 const MORE = '문서 더보기';
@@ -80,6 +82,8 @@ describe('문서 머리 버전 표시 · `새 버전` (C-4 · CD-11 · CD-12)', 
           maxLabel: null,
           saved: true,
           currentApproved: false,
+          draftChangeSummary: null,
+          draftChangeReason: null,
         }}
       />,
     );

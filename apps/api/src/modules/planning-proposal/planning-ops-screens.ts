@@ -1,0 +1,226 @@
+import {
+  addAcceptance,
+  addFeatureSpec,
+  addScreenDescription,
+  addScreenState,
+  deleteAcceptance,
+  deleteScreenDescription,
+  deleteScreenState,
+  updateAcceptance,
+  updateFeatureSpec,
+  updateScreenDescription,
+  updateScreenState,
+} from '@polaris/doc-model';
+import {
+  classifyPlanningOpKind,
+  type DocumentProposalChangeSummary,
+  type ScreenSpecEditOp,
+} from '@polaris/schema';
+import type * as Y from 'yjs';
+import {
+  assertFound,
+  createApplyResult,
+  makeSummary,
+  type PlanningOpApplyResult,
+  recordItemRestore,
+} from '@/modules/planning-proposal/planning-ops-common.ts';
+
+const ScreenOp = {
+  AddDescription: 'add_description',
+  UpdateDescription: 'update_description',
+  DeleteDescription: 'delete_description',
+  AddState: 'add_state',
+  UpdateState: 'update_state',
+  DeleteState: 'delete_state',
+  AddFeature: 'add_feature',
+  UpdateFeature: 'update_feature',
+  AddAcceptance: 'add_acceptance',
+  UpdateAcceptance: 'update_acceptance',
+  DeleteAcceptance: 'delete_acceptance',
+} as const;
+
+function applyDescriptionOp(
+  doc: Y.Doc,
+  op: ScreenSpecEditOp,
+  out: PlanningOpApplyResult,
+): boolean {
+  if (op.op === ScreenOp.AddDescription) {
+    const id = addScreenDescription(doc, op.targetNodeId, {
+      title: op.title,
+      body: op.body,
+    });
+    assertFound(id, `화면 노드를 찾을 수 없습니다(${op.targetNodeId}).`);
+    out.createdIds.push(id);
+    out.inverseOps.push({ kind: 'ydoc_item_delete', itemId: id });
+    return true;
+  }
+  if (op.op === ScreenOp.UpdateDescription) {
+    recordItemRestore(doc, op.descriptionId, out.inverseOps);
+    assertFound(
+      updateScreenDescription(doc, op.descriptionId, {
+        title: op.title,
+        body: op.body,
+      }),
+      `디스크립션을 찾을 수 없습니다(${op.descriptionId}).`,
+    );
+    return true;
+  }
+  if (op.op === ScreenOp.DeleteDescription) {
+    recordItemRestore(doc, op.descriptionId, out.inverseOps);
+    assertFound(
+      deleteScreenDescription(doc, op.descriptionId),
+      `디스크립션을 찾을 수 없습니다(${op.descriptionId}).`,
+    );
+    return true;
+  }
+  return false;
+}
+
+function applyStateOp(
+  doc: Y.Doc,
+  op: ScreenSpecEditOp,
+  out: PlanningOpApplyResult,
+): boolean {
+  if (op.op === ScreenOp.AddState) {
+    const id = addScreenState(doc, op.ownerNodeId, {
+      name: op.name,
+      kind: op.kind,
+    });
+    assertFound(id, `화면 노드를 찾을 수 없습니다(${op.ownerNodeId}).`);
+    out.createdIds.push(id);
+    out.inverseOps.push({ kind: 'ydoc_item_delete', itemId: id });
+    return true;
+  }
+  if (op.op === ScreenOp.UpdateState) {
+    recordItemRestore(doc, op.stateId, out.inverseOps);
+    assertFound(
+      updateScreenState(doc, op.stateId, { name: op.name, kind: op.kind }),
+      `화면 상태를 찾을 수 없습니다(${op.stateId}).`,
+    );
+    return true;
+  }
+  if (op.op === ScreenOp.DeleteState) {
+    recordItemRestore(doc, op.stateId, out.inverseOps);
+    assertFound(
+      deleteScreenState(doc, op.stateId),
+      `화면 상태를 찾을 수 없습니다(${op.stateId}).`,
+    );
+    return true;
+  }
+  return false;
+}
+
+function applyFeatureAndAcceptanceOp(
+  doc: Y.Doc,
+  op: ScreenSpecEditOp,
+  out: PlanningOpApplyResult,
+): void {
+  switch (op.op) {
+    case ScreenOp.AddFeature: {
+      const id = addFeatureSpec(doc, op.targetId, op.fields);
+      assertFound(id, `대상 항목을 찾을 수 없습니다(${op.targetId}).`);
+      out.createdIds.push(id);
+      out.inverseOps.push({ kind: 'ydoc_item_delete', itemId: id });
+      break;
+    }
+    case ScreenOp.UpdateFeature:
+      recordItemRestore(doc, op.featureId, out.inverseOps);
+      assertFound(
+        updateFeatureSpec(doc, op.featureId, op.fields),
+        `기능 명세를 찾을 수 없습니다(${op.featureId}).`,
+      );
+      break;
+    case ScreenOp.AddAcceptance: {
+      const id = addAcceptance(doc, op.featureId, op.fields);
+      assertFound(id, `기능 명세를 찾을 수 없습니다(${op.featureId}).`);
+      out.createdIds.push(id);
+      out.inverseOps.push({ kind: 'ydoc_item_delete', itemId: id });
+      break;
+    }
+    case ScreenOp.UpdateAcceptance:
+      recordItemRestore(doc, op.acceptanceId, out.inverseOps);
+      assertFound(
+        updateAcceptance(doc, op.acceptanceId, op.fields),
+        `인수 기준을 찾을 수 없습니다(${op.acceptanceId}).`,
+      );
+      break;
+    case ScreenOp.DeleteAcceptance:
+      recordItemRestore(doc, op.acceptanceId, out.inverseOps);
+      assertFound(
+        deleteAcceptance(doc, op.acceptanceId),
+        `인수 기준을 찾을 수 없습니다(${op.acceptanceId}).`,
+      );
+      break;
+  }
+}
+
+/** 화면 명세 텍스트 · 핀 · 연결 명세만 수정한다(도형 · 좌표 편집 제외) */
+export function applyScreenSpecOps(
+  doc: Y.Doc,
+  ops: readonly ScreenSpecEditOp[],
+): PlanningOpApplyResult {
+  const out = createApplyResult();
+  for (const op of ops) {
+    if (!applyDescriptionOp(doc, op, out) && !applyStateOp(doc, op, out)) {
+      applyFeatureAndAcceptanceOp(doc, op, out);
+    }
+  }
+  return out;
+}
+
+export function screenSpecTargetAnchorIds(
+  ops: readonly ScreenSpecEditOp[],
+): string[] {
+  const ids = new Set<string>();
+  for (const op of ops) {
+    if (
+      op.op === ScreenOp.UpdateDescription ||
+      op.op === ScreenOp.DeleteDescription
+    ) {
+      ids.add(op.descriptionId);
+    } else if (
+      op.op === ScreenOp.UpdateState ||
+      op.op === ScreenOp.DeleteState
+    ) {
+      ids.add(op.stateId);
+    } else if (op.op === ScreenOp.UpdateFeature) {
+      ids.add(op.featureId);
+    } else if (
+      op.op === ScreenOp.UpdateAcceptance ||
+      op.op === ScreenOp.DeleteAcceptance
+    ) {
+      ids.add(op.acceptanceId);
+    }
+  }
+  return [...ids];
+}
+
+const SCREEN_SUMMARY_LABEL: {
+  [K in ScreenSpecEditOp['op']]: (
+    op: Extract<ScreenSpecEditOp, { op: K }>,
+  ) => string;
+} = {
+  add_description: (op) => `디스크립션 추가 (${op.title})`,
+  update_description: () => '디스크립션 수정',
+  delete_description: () => '디스크립션 삭제',
+  add_state: (op) => `화면 상태 추가 (${op.name})`,
+  update_state: () => '화면 상태 수정',
+  delete_state: () => '화면 상태 삭제',
+  add_feature: (op) =>
+    `기능 명세 추가${op.fields.name ? ` (${op.fields.name})` : ''}`,
+  update_feature: () => '기능 명세 수정',
+  add_acceptance: () => '인수 기준 추가',
+  update_acceptance: () => '인수 기준 수정',
+  delete_acceptance: () => '인수 기준 삭제',
+};
+
+export function summarizeScreenSpecOps(
+  ops: readonly ScreenSpecEditOp[],
+): DocumentProposalChangeSummary[] {
+  return ops.map((op) => {
+    const labelFn = SCREEN_SUMMARY_LABEL[op.op] as (
+      item: ScreenSpecEditOp,
+    ) => string;
+    return makeSummary(classifyPlanningOpKind(op.op), labelFn(op));
+  });
+}

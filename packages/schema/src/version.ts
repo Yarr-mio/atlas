@@ -44,6 +44,9 @@ export const VersionStatus = z.object({
   saved: z.boolean(),
   /** 현재 버전이 승인됐는지(CD-30 머리 배지). 태그가 없으면 false */
   currentApproved: z.boolean(),
+  /** 에이전트가 채운 다음 버전 변경 노트 초안(W14-05) */
+  draftChangeSummary: z.string().nullable().default(null),
+  draftChangeReason: z.string().nullable().default(null),
 });
 export type VersionStatus = z.infer<typeof VersionStatus>;
 
@@ -104,6 +107,15 @@ export const UpdateVersionNoteInput = z.strictObject({
   changeReason: VersionNote,
 });
 export type UpdateVersionNoteInput = z.infer<typeof UpdateVersionNoteInput>;
+
+/** 에이전트 변경 노트 초안 저장(W14-05). 버전 태그 생성/승인은 불가 */
+export const WriteChangeNoteDraftInput = z.strictObject({
+  changeSummary: VersionNote,
+  changeReason: VersionNote,
+});
+export type WriteChangeNoteDraftInput = z.infer<
+  typeof WriteChangeNoteDraftInput
+>;
 
 export const RESTORE_REASON_MAX_LENGTH = 200;
 

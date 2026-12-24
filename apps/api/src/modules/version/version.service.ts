@@ -7,6 +7,7 @@ import {
   type VersionList,
   type VersionParam,
   type VersionStatus,
+  type WriteChangeNoteDraftInput,
 } from '@polaris/schema';
 import { compareVersions } from '@polaris/doc-model';
 import { canApprove } from '@polaris/policy';
@@ -124,5 +125,43 @@ export class VersionService {
       actor.workspaceId,
       documentVersionUpdated(project.id, document.id, versionId),
     );
+  }
+
+  /** 에이전트가 다음 버전 변경 노트 초안만 채운다(W14-05). 태그 생성/승인은 불가 */
+  async writeChangeNoteDraft(
+    userId: string,
+    params: DocumentVersionParam,
+    input: WriteChangeNoteDraftInput,
+  ): Promise<{
+    documentId: string;
+    draftChangeSummary: string;
+    draftChangeReason: string;
+    updatedAt: string;
+  }> {
+    const { actor, project, tenant, document } = await this.scope.resolve(
+      userId,
+      params,
+      'document.edit',
+    );
+    assertVersioned(this.judge, document);
+    const updatedAt = new Date();
+    await tenant.document.update({
+      where: { id: document.id },
+      data: {
+        draftChangeSummary: input.changeSummary,
+        draftChangeReason: input.changeReason,
+        draftChangeNoteUpdatedAt: updatedAt,
+      },
+    });
+    this.bus.publish(
+      actor.workspaceId,
+      documentVersionUpdated(project.id, document.id, document.id),
+    );
+    return {
+      documentId: document.id,
+      draftChangeSummary: input.changeSummary,
+      draftChangeReason: input.changeReason,
+      updatedAt: updatedAt.toISOString(),
+    };
   }
 }

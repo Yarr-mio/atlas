@@ -238,6 +238,8 @@ model User {
   approvalsRevoked           VersionApproval[]     @relation("VersionApprovalRevokedBy")
   documentChanges            DocumentChangeActor[]
   revertedDocumentChanges    DocumentChangeInverse[] @relation("DocumentChangeInverseReverter")
+  proposalsCreated           DocumentProposal[]      @relation("DocumentProposalAuthor")
+  proposalsResolved          DocumentProposal[]      @relation("DocumentProposalResolver")
   trashedItems               TrashItem[]
   qaCasesCreated             QaCase[]              @relation("QaCaseCreatedBy")
   qaTcWorkbooksUpdated       QaTcWorkbook[]        @relation("QaTcWorkbookUpdatedBy")
@@ -376,8 +378,9 @@ model Workspace {
   issueBranches       IssueBranch[]
   issueLinks          IssueLink[]
   agentGrants         AgentGrant[]
-  oauthAuthCodes      OAuthAuthCode[]
+  oauthAuthCodes         OAuthAuthCode[]
   documentChangeInverses DocumentChangeInverse[]
+  documentProposals      DocumentProposal[]
 
   @@map("workspace")
 }
@@ -484,7 +487,11 @@ model Document {
   updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt        DateTime?        @map("deleted_at") @db.Timestamptz
   /// 현재 버전(저장 L3 · CD-16): 태그를 달면 새 태그로, 복원하면 고른 태그로 옮긴다. 기획 문서만
-  currentVersionId String?          @map("current_version_id") @db.Uuid
+  currentVersionId         String?          @map("current_version_id") @db.Uuid
+  /// 에이전트가 채운 다음 버전 변경 노트 초안(W14-05). 태그 생성 시 비워진다
+  draftChangeSummary       String?          @map("draft_change_summary")
+  draftChangeReason        String?          @map("draft_change_reason")
+  draftChangeNoteUpdatedAt DateTime?        @map("draft_change_note_updated_at") @db.Timestamptz
   /// 개발 문서 본문만(type = dev_doc): 속한 개발 문서와 버전. CHECK는 마이그레이션 SQL
   devDocId         String?          @map("dev_doc_id") @db.Uuid
   variant          DocumentVariant?
@@ -501,6 +508,7 @@ model Document {
   anchors        Anchor[]
   changes        DocumentChange[]
   changeInverses DocumentChangeInverse[]
+  proposals      DocumentProposal[]
   assets         DocumentAsset[]
   commentThreads CommentThread[]
   devDocLinks    DevDocLink[]
@@ -1673,6 +1681,7 @@ model AgentGrant {
   workspace       Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   member          WorkspaceMember       @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
   documentChanges DocumentChangeActor[]
+  proposals       DocumentProposal[]
 
   @@unique([workspaceId, id])
   @@index([workspaceId, userId])
@@ -1731,4 +1740,43 @@ model OAuthAuthCode {
   @@index([workspaceId, userId])
   @@index([expiresAt])
   @@map("oauth_auth_code")
+}
+
+/// 기획 문서 에이전트 제안 상태 (W14-05)
+enum DocumentProposalStatus {
+  open
+  accepted
+  rejected
+  conflicted
+
+  @@map("document_proposal_status")
+}
+
+/// 기획 문서 에이전트 제안 (W14-05). 문서당 열린 제안 최대 20개, 충돌 판정 후 통째로 수락/거절
+model DocumentProposal {
+  id               String                 @id @default(uuid(7)) @db.Uuid
+  workspaceId      String                 @map("workspace_id") @db.Uuid
+  documentId       String                 @map("document_id") @db.Uuid
+  grantId          String?                @map("grant_id") @db.Uuid
+  userId           String                 @map("user_id") @db.Uuid
+  clientName       String?                @map("client_name")
+  baseRev          String                 @map("base_rev")
+  baseAnchorHashes Json                   @default("{}") @map("base_anchor_hashes")
+  intent           String
+  opsJson          Json                   @map("ops_json")
+  status           DocumentProposalStatus @default(open)
+  resolvedBy       String?                @map("resolved_by") @db.Uuid
+  resolvedAt       DateTime?              @map("resolved_at") @db.Timestamptz
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime               @updatedAt @map("updated_at") @db.Timestamptz
+
+  workspace Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  document  Document    @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
+  grant     AgentGrant? @relation(fields: [grantId], references: [id], onDelete: SetNull)
+  author    User        @relation("DocumentProposalAuthor", fields: [userId], references: [id], onDelete: Restrict)
+  resolver  User?       @relation("DocumentProposalResolver", fields: [resolvedBy], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, documentId, status])
+  @@map("document_proposal")
 }

@@ -14,6 +14,7 @@ export {
   commentChanged,
   devDocChanged,
   devDocHistoryAdded,
+  documentProposalChanged,
   documentVersionTagged,
   documentVersionUpdated,
   inboxItemChanged,

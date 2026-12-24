@@ -28,6 +28,11 @@ export const EXPECTED_MCP_TOOLS = [
   'create_dev_doc',
   'create_issue',
   'edit_dev_doc',
+  'edit_flow',
+  'edit_ia',
+  'edit_policy',
+  'edit_prd',
+  'edit_screen_specs',
   'get_api_spec',
   'get_changes_since_version',
   'get_context',
@@ -35,10 +40,12 @@ export const EXPECTED_MCP_TOOLS = [
   'get_links',
   'get_team_status',
   'get_work_context',
+  'link_items',
   'list_comments',
   'list_dev_docs',
   'list_documents',
   'list_issues',
+  'list_proposals',
   'list_versions',
   'post_status_update',
   'read_dev_doc',
@@ -48,6 +55,7 @@ export const EXPECTED_MCP_TOOLS = [
   'update_issue',
   'upsert_endpoint',
   'upsert_schema',
+  'write_change_note_draft',
 ];
 
 interface ToolCallEnvelope {

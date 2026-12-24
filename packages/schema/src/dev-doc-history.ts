@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { DevDocParam, DevDocPerson, DocumentVariant } from './dev-doc.ts';
 import { ItemChange, SectionChange } from './history.ts';
+import { PrdInfoField } from './prd.ts';
 
 /** Markdown 본문 버전(D-9): 사람용 · AI용. 구조화(고정 문서)는 Markdown이 아니다 */
 export const MarkdownVariant = DocumentVariant.exclude(['structured']);
@@ -43,7 +44,7 @@ export type RevertDocumentChangeResult = z.infer<
   typeof RevertDocumentChangeResult
 >;
 
-/** 역연산 종류(W14-04: Markdown 교체 · Y.Doc 항목 삭제/복원) */
+/** 역연산 종류(W14-04/W14-05: Markdown · Y.Doc 항목/링크 · PRD 정보/절 · 정책 셀) */
 export const DocumentInverseOp = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('markdown_replace'),
@@ -59,6 +60,31 @@ export const DocumentInverseOp = z.discriminatedUnion('kind', [
     kind: z.literal('ydoc_item_restore'),
     itemId: z.uuid(),
     previousFields: z.record(z.string(), z.unknown()),
+  }),
+  z.object({
+    kind: z.literal('ydoc_link_delete'),
+    linkId: z.uuid(),
+  }),
+  z.object({
+    kind: z.literal('ydoc_link_restore'),
+    linkId: z.uuid(),
+    previousFields: z.record(z.string(), z.unknown()),
+  }),
+  z.object({
+    kind: z.literal('prd_info_restore'),
+    field: PrdInfoField,
+    previousValue: z.string(),
+  }),
+  z.object({
+    kind: z.literal('prd_section_restore'),
+    sectionId: z.uuid(),
+    previousBlocks: z.array(z.unknown()),
+  }),
+  z.object({
+    kind: z.literal('policy_cell_restore'),
+    rowId: z.uuid(),
+    columnId: z.uuid(),
+    previousText: z.string(),
   }),
 ]);
 export type DocumentInverseOp = z.infer<typeof DocumentInverseOp>;

@@ -11,31 +11,37 @@ import {
   tagFormReady,
 } from '@/features/versions/lib/tag-form';
 import { versionLabelText } from '@/features/versions/lib/version-display';
-import { Button, Dialog } from '@/ui';
+import { Badge, Button, Dialog } from '@/ui';
 
 const FIRST_VERSION = '첫 버전';
 const TAG_NOTICE: NoticeRecipientsQuery = { event: 'tag' };
 const OPTIONAL_NOTE = '첫 버전은 비워도 됩니다';
+const DRAFT_APPLIED_LABEL = '에이전트 변경 노트 초안 적용됨';
 
 function NoteSection({
   form,
   optional,
+  draftApplied,
   onChange,
 }: {
   form: TagForm;
   optional: boolean;
+  draftApplied: boolean;
   onChange: (next: TagForm) => void;
 }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-body-sm font-semibold text-text">
-        변경 노트
-        {optional && (
-          <span className="ml-2 font-normal text-text-tertiary">
-            {OPTIONAL_NOTE}
-          </span>
-        )}
-      </h3>
+      <div className="flex items-center gap-2">
+        <h3 className="text-body-sm font-semibold text-text">
+          변경 노트
+          {optional && (
+            <span className="ml-2 font-normal text-text-tertiary">
+              {OPTIONAL_NOTE}
+            </span>
+          )}
+        </h3>
+        {draftApplied && <Badge tone="info">{DRAFT_APPLIED_LABEL}</Badge>}
+      </div>
       <NoteFields
         value={form}
         onChange={(notes) => onChange({ ...form, ...notes })}
@@ -82,6 +88,14 @@ export interface NewVersionDialogProps {
  * 새 버전 창(C13-1 · CD-12 ~ CD-15): 번호 + 제안, 변경 노트 두 칸, 알림 받을 사람(CD-25). 연 동안만 그려 열 때마다 입력을 새로 채운다.
  * 저장 지연 안의 편집이 있거나 저장된 내용이 없으면 안내를 보이고 `태그 달기`를 꺼 둔다
  */
+function initialTagForm(status: VersionStatus): TagForm {
+  return {
+    label: initialLabel(status),
+    changeSummary: status.draftChangeSummary ?? '',
+    changeReason: status.draftChangeReason ?? '',
+  };
+}
+
 export function NewVersionDialog({
   documentId,
   documentName,
@@ -89,11 +103,10 @@ export function NewVersionDialog({
   unsaved,
   onClose,
 }: NewVersionDialogProps) {
-  const [form, setForm] = useState<TagForm>(() => ({
-    label: initialLabel(status),
-    changeSummary: '',
-    changeReason: '',
-  }));
+  const draftApplied = Boolean(
+    status.draftChangeSummary || status.draftChangeReason,
+  );
+  const [form, setForm] = useState<TagForm>(() => initialTagForm(status));
   const tag = useTagVersion(documentId, onClose);
   const blocker = tagBlocker(status, unsaved);
   const ready = tagFormReady(form, status) && blocker === null && !tag.busy;
@@ -129,7 +142,12 @@ export function NewVersionDialog({
           max={status.maxLabel}
           onChange={(label) => setForm({ ...form, label })}
         />
-        <NoteSection form={form} optional={!status.tagged} onChange={setForm} />
+        <NoteSection
+          form={form}
+          optional={!status.tagged}
+          draftApplied={draftApplied}
+          onChange={setForm}
+        />
         <NoticeRecipientsLine documentId={documentId} query={TAG_NOTICE} />
         <TagNotices blocker={blocker} failure={tag.message} />
       </div>
