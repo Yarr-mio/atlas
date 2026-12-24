@@ -1,9 +1,11 @@
-import type { QaBugList, QaBugReport } from '@polaris/schema';
+import type { QaBugList, QaBugReport, QaTcWorkbook } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
 import { jsonRequest } from './support/json-request.ts';
 import {
   BAD_REQUEST,
+  callQa,
+  createQaCase,
   CREATED,
   OK,
   PROJECT_KEY,
@@ -97,5 +99,51 @@ describe('버그 리포트 담당 필터', () => {
 
   it('담당 값이 사용자 id 형식이 아니면 거절한다', async () => {
     expect((await callBugs('?assigneeId=all')).status).toBe(BAD_REQUEST);
+  });
+});
+
+describe('버그 리포트 TC 필터', () => {
+  it('그 TC 행이 연결된 리포트만 상태와 상관없이 남긴다', async () => {
+    const qaCase = await createQaCase(f, f.member.cookie, {
+      name: 'TC 필터',
+      assigneeIds: [f.member.id],
+    });
+    const opened = await callQa(
+      f,
+      `/${qaCase.id}/tc-workbook`,
+      f.member.cookie,
+      { method: 'POST' },
+    );
+    const workbook = (await opened.json()) as QaTcWorkbook;
+    const sheet = workbook.content.sheets[0]!;
+    const rowId = sheet.rows[0]!.id;
+    const linked = async (title: string): Promise<string> => {
+      const created = await callBugs('', {
+        method: 'POST',
+        body: {
+          kind: 'bug',
+          intent: 'submit',
+          title,
+          featureArea: '홈',
+          severity: 'major',
+          links: [
+            { kind: 'tc', qaCaseId: qaCase.id, sheetId: sheet.id, rowId },
+          ],
+        },
+      });
+      expect(created.status).toBe(CREATED);
+      return ((await created.json()) as QaBugReport).id;
+    };
+    const first = await linked('첫 리포트');
+    const done = await linked('완료된 리포트');
+    await submitBug('연결 없음');
+    await testDb.db.tenant(f.workspaceId).qaBugReport.update({
+      where: { id: done },
+      data: { status: 'done' },
+    });
+
+    expect(await listedIds(`?tcRowId=${rowId}`)).toEqual([done, first]);
+    expect(await listedIds(`?tcRowId=${qaCase.id}`)).toEqual([]);
+    expect((await callBugs('?tcRowId=TC-01')).status).toBe(BAD_REQUEST);
   });
 });
