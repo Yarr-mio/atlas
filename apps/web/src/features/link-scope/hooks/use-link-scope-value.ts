@@ -1,7 +1,10 @@
 import { useNavigate, useParams, useRouter } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import type { LinkDestination, LinkScope } from '@/editors/links';
-import { keepReturnItem } from '@/features/link-scope/lib/return-item';
+import {
+  dropReturnItem,
+  keepReturnItem,
+} from '@/features/link-scope/lib/return-item';
 import { useProject } from '@/features/project';
 
 /**
@@ -44,12 +47,7 @@ export function useLinkScopeValue(documentId: string): LinkScope {
         }
         void navigate(location(destination));
       },
-      settle: (itemId) => {
-        const { returnItem } = router.history.location.state;
-        if (returnItem !== undefined && returnItem !== itemId) {
-          keepReturnItem(router.history, itemId);
-        }
-      },
+      forget: (itemId) => dropReturnItem(router.history, itemId),
     };
   }, [ws, projectKey, projectId, documentId, router, navigate]);
 }

@@ -21,13 +21,13 @@ export interface FollowState {
  * 항목이 살아 있으면 요청, 없으면 안내를 띄운 뒤 주소에서 빼고 방문 기록에만 남긴다(스펙 요청 `?spec=`처럼 한 번만 한다).
  * 그 기록으로 다시 오면 같은 요청으로 연다. 그사이 지워진 항목이면 문서만 연다
  */
-export function useFollowRequest(doc: Y.Doc, ready: boolean): FollowState {
+export function useFollowRequest(doc: Y.Doc, loaded: boolean): FollowState {
   const { anchor } = useSearch({ strict: false });
   const navigate = useNavigate();
   const [seen, setSeen] = useState<string | null>(null);
   const [request, setRequest] = useState<FollowRequest>();
   const [missing, setMissing] = useExpiringState<true>(DELETED_NOTICE_MS);
-  const pending = ready && anchor ? anchor : null;
+  const pending = loaded && anchor ? anchor : null;
   if (pending !== seen) {
     setSeen(pending);
     if (pending && selectItem(doc, pending)) {
@@ -37,7 +37,7 @@ export function useFollowRequest(doc: Y.Doc, ready: boolean): FollowState {
     }
   }
   const [returnItem, setReturnItem] = useReturnItem();
-  if (ready && returnItem !== undefined) {
+  if (loaded && returnItem !== undefined) {
     setReturnItem(undefined);
     if (selectItem(doc, returnItem)) {
       setRequest({ itemId: returnItem });

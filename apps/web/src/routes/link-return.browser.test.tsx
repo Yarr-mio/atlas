@@ -72,6 +72,32 @@ async function leaveRequirement() {
   return opened;
 }
 
+type Opened = Awaited<ReturnType<typeof renderAt>>;
+
+async function closeRequirement({ screen }: Opened) {
+  const panel = requirementPanel(screen);
+  await expect.element(panel.getByText(FR_NAME)).toBeVisible();
+  await panel.getByRole('button', { name: '패널 닫기' }).click();
+  await expect.element(panel).not.toBeInTheDocument();
+}
+
+/** 칩이 아닌 길(사이드바)로 IA에 갔다가 뒤로 온다 */
+async function visitIaAndBack({ screen, router }: Opened) {
+  await screen.getByRole('link', { name: 'IA', exact: true }).click();
+  await expect.poll(() => router.state.location.pathname).toBe(`${BASE}/ia`);
+  await expect
+    .element(screen.getByRole('table', { name: '기능 요구사항' }))
+    .not.toBeInTheDocument();
+  router.history.back();
+}
+
+async function expectClosed({ screen }: Opened) {
+  await expect
+    .element(screen.getByRole('table', { name: '기능 요구사항' }))
+    .toBeVisible();
+  await expect.element(requirementPanel(screen)).not.toBeInTheDocument();
+}
+
 interface PanelCase {
   kind: PlanningKind;
   item: () => string;
@@ -136,29 +162,34 @@ describe('연결 칩으로 떠났다가 뒤로 오기 (W14-fix3)', () => {
       .not.toBeInTheDocument();
   });
 
-  it('돌아온 뒤 다른 항목을 열었으면 다음에 돌아올 때 그 항목을 연다', async () => {
-    linkToFr('policy', ids.policyRow);
-    const { screen, router } = await renderAt(
-      `${BASE}/policy?anchor=${ids.policyRow}`,
-    );
-    await expect
-      .element(relatedPanel(screen).getByText(ROW_NAME))
-      .toBeVisible();
+  it('주소로 연 패널을 닫고 다른 문서에 다녀오면 닫힌 채로 있다', async () => {
+    const opened = await renderAt(`${BASE}/prd?anchor=${FR_1}`);
+    await closeRequirement(opened);
+    await visitIaAndBack(opened);
+    await expectClosed(opened);
+  });
+
+  it('칩에서 돌아온 패널을 닫고 다른 문서에 다녀오면 닫힌 채로 있다', async () => {
+    const opened = await leaveRequirement();
+    opened.router.history.back();
+    await closeRequirement(opened);
+    await visitIaAndBack(opened);
+    await expectClosed(opened);
+  });
+
+  it('돌아온 뒤 다른 항목을 열고 다른 문서에 다녀오면 앞 항목을 다시 열지 않는다', async () => {
+    const opened = await renderAt(`${BASE}/policy?anchor=${ids.policyRow}`);
+    const { screen, router } = opened;
+    const panel = relatedPanel(screen);
+    await expect.element(panel.getByText(ROW_NAME)).toBeVisible();
     await screen.getByRole('button', { name: '2행 연결 편집' }).click();
+    await expect.element(panel.getByText('P-2 · 탈퇴 보관')).toBeVisible();
+    expect(router.history.location.state.returnItem).toBeUndefined();
+    await visitIaAndBack(opened);
     await expect
-      .element(relatedPanel(screen).getByText('P-2 · 탈퇴 보관'))
+      .element(screen.getByRole('button', { name: '2행 연결 편집' }))
       .toBeVisible();
-    await router.navigate({
-      to: '/w/$ws/p/$projectKey/planning/$kind',
-      params: { ws: 'polaris', projectKey: 'ATLAS', kind: 'prd' },
-    });
-    await expect
-      .element(screen.getByText('제품 요구사항 명세서'))
-      .toBeVisible();
-    router.history.back();
-    await expect
-      .element(relatedPanel(screen).getByText('P-2 · 탈퇴 보관'))
-      .toBeVisible();
+    await expect.element(panel).not.toBeInTheDocument();
   });
 
   it.each(PANELS)(
