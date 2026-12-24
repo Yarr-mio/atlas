@@ -1,10 +1,19 @@
-import { Annotation, type ChangeSpec, type Extension } from '@codemirror/state';
+import {
+  Annotation,
+  type ChangeSpec,
+  type Extension,
+  type Transaction,
+} from '@codemirror/state';
 import { EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import type * as Y from 'yjs';
 import type { UndoOrigin } from '@/shared/undo';
 
 /** Y.Text에서 온 변경을 화면에 옮긴 트랜잭션. 다시 Y.Text로 쓰지 않는다 */
 const fromYText = Annotation.define<boolean>();
+
+/** 내가 편집기에 쓴 것이 아니라 문서에서 온 변경(팀원 · ⌘Z · 명령)인지 */
+export const isSyncedChange = (transaction: Transaction): boolean =>
+  transaction.annotation(fromYText) === true;
 
 function changesOf(delta: Y.YTextEvent['delta']): ChangeSpec[] {
   const changes: ChangeSpec[] = [];
@@ -42,10 +51,7 @@ export function markdownSync(text: Y.Text, undoOrigin: UndoOrigin): Extension {
     text.observe(observer);
     return {
       update(update: ViewUpdate) {
-        if (
-          !update.docChanged ||
-          update.transactions.some((tr) => tr.annotation(fromYText))
-        ) {
+        if (!update.docChanged || update.transactions.some(isSyncedChange)) {
           return;
         }
         text.doc!.transact((transaction) => {

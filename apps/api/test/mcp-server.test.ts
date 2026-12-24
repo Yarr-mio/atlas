@@ -245,4 +245,25 @@ describe('/mcp 가드 · 인증 · get_context 도구', () => {
     );
     expect(afterRemove.status).toBe(UNAUTHORIZED);
   });
+
+  it('120KB가 넘는 한글 /mcp 본문도 413 없이 JSON-RPC로 처리한다', async () => {
+    const pat = await createPat(auth, teamA, memberA.cookie, {
+      name: 'Large Payload PAT',
+      scopes: ['read'],
+    });
+    const largeText = '가'.repeat(40_000);
+    const res = await mcpCall(
+      auth,
+      {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'get_context', arguments: { note: largeText } },
+      },
+      { authorization: `Bearer ${pat.token}` },
+    );
+    expect(res.status).toBe(OK);
+    const body = (await parseMcpJson(res)) as { result?: unknown };
+    expect(body.result).toBeDefined();
+  });
 });

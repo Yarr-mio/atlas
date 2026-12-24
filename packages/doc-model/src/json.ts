@@ -9,6 +9,7 @@ import {
 } from '@polaris/schema';
 import * as Y from 'yjs';
 import { MARKDOWN_SHARE, selectMarkdown } from './markdown.ts';
+import { jsonWithoutNul } from './nul-text.ts';
 import { hasPrd, prdBodyJson, prdJson } from './prd.ts';
 import { itemsOf, linksOf, metaOf, storedItem } from './structure.ts';
 
@@ -30,15 +31,15 @@ export function itemsJson(doc: Y.Doc): Record<string, Record<string, unknown>> {
   );
 }
 
-/** Y.Doc → JSON. 저장 검증 · 투영의 입력이다 */
+/** Y.Doc → JSON. 저장 검증 · 투영의 입력이다. 어느 길로 들어왔든 DB가 받지 않는 NUL은 여기서 뺀다 */
 export function toDocumentJson(doc: Y.Doc): unknown {
-  return {
+  return jsonWithoutNul({
     meta: metaOf(doc).toJSON(),
     items: itemsJson(doc),
     links: linksOf(doc).toJSON(),
     ...(hasPrd(doc) ? { prd: prdJson(doc) } : {}),
     ...(doc.share.has(MARKDOWN_SHARE) ? { markdown: selectMarkdown(doc) } : {}),
-  };
+  });
 }
 
 function contentSchema(kind: string | undefined) {

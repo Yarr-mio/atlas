@@ -1,3 +1,4 @@
+import { AFTER_SAVE } from '@/support/after-save.ts';
 import { expect, test } from '@/support/fixtures.ts';
 import { expectInboxCount, openInbox } from '@/support/inbox.ts';
 import {
@@ -49,7 +50,7 @@ test.describe('기획 담당 · 승인자', () => {
       .click();
     await expect(
       other.getByRole('button', { name: `담당 ${teammate.user.name}` }),
-    ).toBeVisible();
+    ).toBeVisible(AFTER_SAVE);
 
     await addRequirement(other, '회원 가입');
     await assignDev(other, user.name);
@@ -81,7 +82,7 @@ test.describe('기획 담당 · 승인자', () => {
     await openPlanning(approver, project, PlanningKind.Prd);
     const row = versionRow(await openVersions(approver), 'v1.0.0');
     await row.getByRole('button', { name: 'v1.0.0 승인' }).click();
-    await expect(mine).toContainText('승인됨');
+    await expect(mine).toContainText('승인됨', AFTER_SAVE);
     await expect(mine).toContainText(teammate.user.name);
 
     await row.getByRole('button', { name: 'v1.0.0 승인 취소' }).click();
@@ -94,7 +95,7 @@ test.describe('기획 담당 · 승인자', () => {
       .getByRole('textbox', { name: '취소 이유' })
       .fill(REVOKE_REASON);
     await submit.click();
-    await expect(revoke).toBeHidden();
+    await expect(revoke).toBeHidden(AFTER_SAVE);
     await expect(mine).toContainText('승인 전');
     await expect(mine).toContainText(REVOKE_REASON);
 

@@ -13,7 +13,6 @@ import {
   type StoreStepInput,
   type StoreTx,
 } from '@/modules/document/document-store-steps.ts';
-import { repairDocument } from '@/modules/document/repair-document.ts';
 import { contentHash } from '@/modules/projection/content-hash.ts';
 import { ChangeAuthors } from '@/modules/history/change-authors.ts';
 
@@ -69,7 +68,6 @@ export class DocumentStoreService {
     doc: Y.Doc,
     record?: StoreRecord,
   ): Promise<StoreResult> {
-    repairDocument(target, doc);
     const check = checkDocument(doc, target.fixedKind ?? target.documentType);
     if (!check.ok) {
       return check;
