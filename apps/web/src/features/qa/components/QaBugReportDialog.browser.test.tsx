@@ -22,27 +22,32 @@ const SHELL = {
   workspaces: [{ slug: WS, name: 'Polaris 팀', role: 'owner' as const }],
 };
 
-function stubDialog(onSave?: (call: ApiCall) => ApiReply) {
+const IA_HOME: ApiReply = {
+  body: {
+    items: [
+      {
+        documentId: '0193f6b0-0000-7000-8000-0000000000d1',
+        itemKey: '0193f6b0-0000-7000-8000-0000000000d2',
+        documentKind: 'ia',
+        kind: 'ia_node',
+        label: '홈',
+        code: null,
+        deleted: false,
+      },
+    ],
+  },
+};
+
+function stubDialog(
+  onSave?: (call: ApiCall) => ApiReply,
+  areas: ApiReply = IA_HOME,
+) {
   const projects = readProjects(fakeProjects());
   stubShellApi(SHELL, (call: ApiCall): ApiReply => {
     if (
       call.path.startsWith(`/workspaces/${WS}/projects/${KEY}/link-targets`)
     ) {
-      return {
-        body: {
-          items: [
-            {
-              documentId: '0193f6b0-0000-7000-8000-0000000000d1',
-              itemKey: '0193f6b0-0000-7000-8000-0000000000d2',
-              documentKind: 'ia',
-              kind: 'ia_node',
-              label: '홈',
-              code: null,
-              deleted: false,
-            },
-          ],
-        },
-      };
+      return areas;
     }
     if (
       call.method === HttpMethod.Post &&
@@ -54,8 +59,11 @@ function stubDialog(onSave?: (call: ApiCall) => ApiReply) {
   });
 }
 
-async function renderDialog() {
-  stubDialog();
+async function renderDialog(
+  onSave?: (call: ApiCall) => ApiReply,
+  areas?: ApiReply,
+) {
+  stubDialog(onSave, areas);
   return render(
     <QueryClientProvider client={createQueryClient()}>
       <QaBugReportDialog
@@ -193,5 +201,40 @@ describe('버그 리포트 작성 모달', () => {
       );
     await userEvent.keyboard('{Enter}');
     expect(saves).toHaveLength(0);
+  });
+
+  it.each([
+    ['비어 있으면', { body: { items: [] } }],
+    ['실패하면', { status: 403, body: { detail: '조회 실패' } }],
+  ])('기능 영역 목록이 %s 직접 입력해 올린다', async (_, areas) => {
+    const saves: ApiCall[] = [];
+    const screen = await renderDialog((call) => {
+      saves.push(call);
+      return { status: 500, body: { detail: '저장 실패' } };
+    }, areas);
+    await screen.getByLabelText('제목').fill('동의 풀림');
+    await screen.getByRole('textbox', { name: '기능 영역' }).fill('로그인');
+    await screen.getByRole('combobox', { name: '심각도' }).click();
+    await screen.getByRole('option', { name: 'Major' }).click();
+    await screen.getByRole('button', { name: '올리기' }).click();
+    await expect.poll(() => saves.length).toBe(1);
+    expect(saves[0]?.body).toMatchObject({ featureArea: '로그인' });
+  });
+
+  it('목록에 없는 기능 영역은 직접 입력하고 목록으로 돌아온다', async () => {
+    const screen = await renderDialog();
+    const select = screen.getByRole('combobox', { name: '기능 영역' });
+    await select.click();
+    await expect
+      .element(screen.getByRole('option', { name: '홈' }))
+      .toBeVisible();
+    await screen.getByRole('option', { name: '직접 입력' }).click();
+    const input = screen.getByRole('textbox', { name: '기능 영역' });
+    await input.fill('로그인');
+    await expect.element(input).toHaveValue('로그인');
+    await screen.getByRole('button', { name: '목록에서 선택' }).click();
+    await select.click();
+    await screen.getByRole('option', { name: '홈' }).click();
+    await expect.element(select).toHaveTextContent('홈');
   });
 });

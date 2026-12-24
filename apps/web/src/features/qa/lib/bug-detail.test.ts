@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { parseQaBugKey, QA_BUG_KEY_KIND } from '@/features/qa/lib/bug-key';
-import { bugWorkKind, QA_BUG_WORK } from '@/features/qa/lib/bug-work';
+import {
+  bugAssignable,
+  bugHoldKind,
+  bugReassignable,
+  bugWorkKind,
+  QA_BUG_HOLD,
+  QA_BUG_WORK,
+} from '@/features/qa/lib/bug-work';
 
 const ME = 'user-me';
 const OTHER = 'user-other';
@@ -58,6 +65,52 @@ describe('버그 상세 작업 표시', () => {
         reporterId: ME,
       }),
     ).toBe(QA_BUG_WORK.none);
+  });
+
+  it('보류와 다시 열기는 지정한 사람에게만 연다', () => {
+    const mine = { userId: ME, assignerId: ME };
+    expect(bugHoldKind({ ...mine, status: 'needs_repro' })).toBe(
+      QA_BUG_HOLD.hold,
+    );
+    expect(bugHoldKind({ ...mine, status: 'on_hold' })).toBe(
+      QA_BUG_HOLD.reopen,
+    );
+    expect(bugHoldKind({ ...mine, status: 'drafting' })).toBe(QA_BUG_HOLD.none);
+    expect(
+      bugHoldKind({ status: 'fixing', userId: OTHER, assignerId: ME }),
+    ).toBe(QA_BUG_HOLD.none);
+    expect(
+      bugHoldKind({ status: 'on_hold', userId: OTHER, assignerId: ME }),
+    ).toBe(QA_BUG_HOLD.none);
+  });
+
+  it('지정 전이면 팀원 누구나 보류하고 다시 연다', () => {
+    const unassigned = { userId: OTHER, assignerId: null };
+    expect(bugHoldKind({ ...unassigned, status: 'awaiting_fix' })).toBe(
+      QA_BUG_HOLD.hold,
+    );
+    expect(bugHoldKind({ ...unassigned, status: 'on_hold' })).toBe(
+      QA_BUG_HOLD.reopen,
+    );
+  });
+
+  it('작성 중, 완료, 보류에서는 담당을 고르지 않는다', () => {
+    expect(bugAssignable('needs_repro')).toBe(true);
+    expect(bugAssignable('drafting')).toBe(false);
+    expect(bugAssignable('done')).toBe(false);
+    expect(bugAssignable('on_hold')).toBe(false);
+  });
+
+  it('담당 바꾸기는 담당이 있을 때 지정한 사람에게만 연다', () => {
+    const mine = { userId: ME, assignerId: ME, assigneeId: OTHER };
+    expect(bugReassignable({ ...mine, status: 'fixing' })).toBe(true);
+    expect(bugReassignable({ ...mine, status: 'on_hold' })).toBe(false);
+    expect(
+      bugReassignable({ ...mine, status: 'fixing', assigneeId: null }),
+    ).toBe(false);
+    expect(bugReassignable({ ...mine, status: 'fixing', userId: OTHER })).toBe(
+      false,
+    );
   });
 
   it('BUG 번호만 상세 주소로 받는다', () => {

@@ -1,0 +1,45 @@
+/** 서버가 돌려준 버그 리포트 한 건 */
+export function savedBug(status: string, extra: Record<string, unknown> = {}) {
+  const empty = Object.fromEntries(
+    [
+      'environment',
+      'ownerPart',
+      'qaCaseId',
+      'qaCaseKey',
+      'deviceInfo',
+      'repro',
+      'reproSteps',
+      'expectedResult',
+      'actualResult',
+      'currentUi',
+      'expectedAfter',
+      'wantedChange',
+      'requestReason',
+      'keepImpact',
+      'symptom',
+      'impactScope',
+      'followUp',
+      'urgentAction',
+      'rootAction',
+      'assignee',
+    ].map((key) => [key, null]),
+  );
+  return {
+    ...empty,
+    id: '0193f6b0-0000-7000-8000-0000000000b1',
+    seq: 1,
+    key: 'BUG-1',
+    kind: 'bug',
+    title: '동의 풀림',
+    featureArea: '로그인',
+    severity: 'major',
+    status,
+    reopened: false,
+    links: [],
+    attachments: [],
+    createdBy: { userId: '0193f6b0-0000-7000-8000-000000000001', name: '하늘' },
+    createdAt: '2026-12-10T00:00:00.000Z',
+    updatedAt: '2026-12-10T00:00:00.000Z',
+    ...extra,
+  };
+}
