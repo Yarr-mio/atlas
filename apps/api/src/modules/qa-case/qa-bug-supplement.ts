@@ -46,14 +46,16 @@ function writeInput(
   current: QaBugDetailRow,
 ): CreateQaBugInput {
   const intent = QaBugIntent.enum.submit;
+  const urgent = input.urgent ?? current.urgent;
   return input.kind === QaBugKind.enum.incident
     ? {
         ...input,
         intent,
+        urgent,
         urgentAction: current.urgentAction,
         rootAction: current.rootAction,
       }
-    : { ...input, intent };
+    : { ...input, intent, urgent };
 }
 
 type FieldValues = Partial<Record<QaBugChangeField, string | null>>;
@@ -71,12 +73,15 @@ function changedFields(before: FieldValues, after: FieldValues): QaBugChange[] {
 type BodyValues = ReturnType<typeof commonFields> &
   ReturnType<typeof kindFields>;
 
+const URGENT = 'urgent';
+
 /** 저장 칸을 기록의 칸 이름으로 바꿈 */
 function bodyValues(row: BodyValues): FieldValues {
   return {
     title: row.title,
     feature_area: row.featureArea,
     severity: row.severity,
+    urgent: row.urgent ? URGENT : null,
     environment: row.environment,
     owner_part: row.ownerPart,
     device_info: row.deviceInfo,

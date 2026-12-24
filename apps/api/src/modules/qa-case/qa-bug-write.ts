@@ -7,6 +7,7 @@ import {
   qaBugSeverityOf,
   QaBugStatus,
   qaBugSubmitReady,
+  qaBugUrgentOf,
 } from '@polaris/schema';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import type { TenantClient } from '@/infra/prisma/index.ts';
@@ -76,7 +77,13 @@ export function assertSubmitReady(input: CreateQaBugInput): void {
 export function commonFields(
   input: Pick<
     CreateQaBugInput,
-    'kind' | 'title' | 'featureArea' | 'severity' | 'environment' | 'ownerPart'
+    | 'kind'
+    | 'title'
+    | 'featureArea'
+    | 'severity'
+    | 'environment'
+    | 'ownerPart'
+    | 'urgent'
   >,
 ) {
   return {
@@ -86,6 +93,7 @@ export function commonFields(
     severity: qaBugSeverityOf(input),
     environment: input.environment ?? null,
     ownerPart: input.ownerPart ?? null,
+    urgent: qaBugUrgentOf(input),
   };
 }
 

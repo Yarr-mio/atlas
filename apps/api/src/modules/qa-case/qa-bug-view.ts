@@ -41,6 +41,7 @@ export type QaBugRow = {
   ownerPart: QaBugReport['ownerPart'];
   status: QaBugReport['status'];
   reopened: boolean;
+  urgent: boolean;
   qaCaseId: string | null;
   qaCaseSeq: number | null;
   deviceInfo: string | null;
@@ -228,6 +229,7 @@ export async function toQaBugReport(
     ownerPart: row.ownerPart,
     status: row.status,
     reopened: row.reopened,
+    urgent: row.urgent,
     qaCaseId: row.qaCaseId,
     qaCaseKey: row.qaCaseSeq === null ? null : qaCaseKey(row.qaCaseSeq),
     deviceInfo: row.deviceInfo,
