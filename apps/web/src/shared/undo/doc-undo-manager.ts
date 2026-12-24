@@ -79,6 +79,22 @@ function holdsTeammateItems(
   });
 }
 
+/**
+ * 쓴 것이 있는지. 캔버스는 노드 크기만 재도 origin을 단 빈 트랜잭션을 여는데, Yjs는 이것도 새 편집으로 보고
+ * 빈 단계를 쌓으며 다시 실행을 비운다
+ */
+function wroteSomething({
+  doc,
+  beforeState,
+  afterState,
+  deleteSet,
+}: Y.Transaction): boolean {
+  return (
+    deleteSet.clients.size > 0 ||
+    beforeState.get(doc.clientID) !== afterState.get(doc.clientID)
+  );
+}
+
 type Steps = Y.UndoManager['undoStack'];
 
 /**
@@ -266,6 +282,7 @@ export function createDocUndoManager(
 ): Y.UndoManager {
   const manager: StepUndoManager = new StepUndoManager(doc, dependentsOf, {
     trackedOrigins: new Set([origin]),
+    captureTransaction: wroteSomething,
     deleteFilter: (item) =>
       !manager.isTeammates(item) &&
       !manager.leavesUnknownCell(item) &&
