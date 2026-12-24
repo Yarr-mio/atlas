@@ -14,6 +14,8 @@ function entry(at: string): DevDocHistoryEntry {
     actors: [],
     items: [],
     sections: [{ title: '의도', kind: 'updated' }],
+    revertible: false,
+    revertedAt: null,
   };
 }
 

@@ -26,7 +26,7 @@ const CONTENT_REPLACED: CollabSignal = {
 async function writeAndStore(
   document: Document,
   store: DocumentStoreService,
-  { target, userId, write, record, keepUndo = false }: ContentReplacement,
+  { target, userId, write, record, meta, keepUndo = false }: ContentReplacement,
 ): Promise<StoreResult> {
   // connection.transact와 같은 origin. 되돌릴 변경을 가려내려고 직접 만든다
   const origin = { source: 'local', context: { ...target, userId } } as const;
@@ -38,7 +38,7 @@ async function writeAndStore(
     if (!keepUndo) {
       document.broadcastStateless(JSON.stringify(CONTENT_REPLACED));
     }
-    const result = await store.store(target, document, record);
+    const result = await store.store(target, document, record, meta);
     if (!result.ok) {
       undo.undo();
     }

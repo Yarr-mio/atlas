@@ -1,0 +1,265 @@
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  AgentScope,
+  DevBranchName,
+  DevDocCategory,
+  DevDocTitle,
+  MarkdownVariant,
+  ProjectKey,
+} from '@polaris/schema';
+import { z } from 'zod';
+import type { McpPrincipal } from '@/mcp/core/mcp-principal.ts';
+import type {
+  McpToolDefinition,
+  McpToolGroup,
+  McpToolResult,
+} from '@/mcp/core/mcp-tool.ts';
+import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
+import { CommonDevDocService } from '@/modules/dev-doc/common-dev-doc.service.ts';
+import { DevDocAgentWriteService } from '@/modules/dev-doc/dev-doc-agent-write.service.ts';
+import { DevDocService } from '@/modules/dev-doc/dev-doc.service.ts';
+
+const CreateDevDocToolInput = z.object({
+  projectKey: ProjectKey,
+  title: DevDocTitle,
+  common: z.boolean().default(false),
+  branchId: z.uuid().optional(),
+  branchName: DevBranchName.optional(),
+  repositoryId: z.uuid().nullable().optional(),
+  category: DevDocCategory.optional(),
+  markdown: z.string().optional(),
+  variant: MarkdownVariant.optional(),
+});
+
+const EditDevDocOp = z.enum([
+  'replace_section',
+  'append_section',
+  'delete_section',
+  'str_replace',
+]);
+
+const EditDevDocToolInput = z.object({
+  projectKey: ProjectKey,
+  devDocId: z.uuid(),
+  op: EditDevDocOp,
+  variant: MarkdownVariant.optional(),
+  baseRev: z.string().min(1).optional(),
+  sectionTitle: z.string().min(1).optional(),
+  sectionIndex: z.number().int().min(0).optional(),
+  expectedSectionHash: z.string().min(1).optional(),
+  content: z.string().optional(),
+  appendToExisting: z.boolean().optional(),
+  oldStr: z.string().optional(),
+  newStr: z.string().optional(),
+});
+
+function invalidInput(message: string): McpToolResult<never> {
+  return { ok: false, code: 'agent.invalid_input', message };
+}
+
+/** 개발 · 공통 문서 생성 및 H2 섹션 단위 수정 MCP 도구 묶음 */
+@Injectable()
+export class DevDocWriteTools implements McpToolGroup {
+  private readonly guard: McpToolGuard;
+  private readonly devDocs: DevDocService;
+  private readonly commonDocs: CommonDevDocService;
+  private readonly agentWrite: DevDocAgentWriteService;
+
+  constructor(
+    @Inject(McpToolGuard) guard: McpToolGuard,
+    @Inject(DevDocService) devDocs: DevDocService,
+    @Inject(CommonDevDocService) commonDocs: CommonDevDocService,
+    @Inject(DevDocAgentWriteService) agentWrite: DevDocAgentWriteService,
+  ) {
+    this.guard = guard;
+    this.devDocs = devDocs;
+    this.commonDocs = commonDocs;
+    this.agentWrite = agentWrite;
+  }
+
+  definitions(): readonly McpToolDefinition[] {
+    return [
+      {
+        name: 'create_dev_doc',
+        title: '개발·공통 문서 생성',
+        description:
+          '새 브랜치 개발 문서 또는 공통 자유 문서를 생성하고 선택적으로 초기 Markdown을 저장합니다 (write 스코프 필요, 역연산 저장).',
+        inputSchema: CreateDevDocToolInput,
+        readOnly: false,
+        execute: (principal, args) => this.runCreateDevDoc(principal, args),
+      },
+      {
+        name: 'edit_dev_doc',
+        title: '개발·공통 문서 수정',
+        description:
+          'H2 섹션 단위(replace_section · append_section · delete_section) 또는 str_replace로 개발/공통 문서를 수정합니다 (write 스코프 필요, H2 섹션 해시 잠금 및 역연산 저장).',
+        inputSchema: EditDevDocToolInput,
+        readOnly: false,
+        execute: (principal, args) => this.runEditDevDoc(principal, args),
+      },
+    ];
+  }
+
+  async runCreateDevDoc(
+    principal: McpPrincipal,
+    rawArgs: unknown,
+  ): Promise<McpToolResult<unknown>> {
+    const denied = await this.guard.checkWrite(
+      principal,
+      AgentScope.enum.write,
+    );
+    if (denied) {
+      return denied;
+    }
+    return this.guard.run<unknown>(async () => {
+      const input = CreateDevDocToolInput.parse(rawArgs);
+      if (input.common && input.variant === MarkdownVariant.enum.agent) {
+        return invalidInput('공통 문서는 human 본문만 지원합니다.');
+      }
+      const resolved = await this.guard.resolveProject(
+        principal,
+        input.projectKey,
+      );
+      if (!resolved.ok) {
+        return resolved;
+      }
+      const projectParams = {
+        ws: principal.actor.slug,
+        projectKey: resolved.project.key,
+      };
+      const devDoc = input.common
+        ? await this.commonDocs.create(principal.actor.userId, projectParams, {
+            title: input.title,
+          })
+        : await this.createBranchDoc(principal, projectParams, input);
+      if (isFailure(devDoc)) {
+        return devDoc;
+      }
+      if (input.markdown === undefined) {
+        return {
+          ok: true,
+          data: {
+            devDoc,
+            documentId: devDoc.documents.human,
+            changeId: null,
+            rev: null,
+          },
+        };
+      }
+      return this.writeInitialOrDiscard(principal, {
+        projectParams,
+        devDoc,
+        markdown: input.markdown,
+        variant: input.variant,
+      });
+    });
+  }
+
+  private async writeInitialOrDiscard(
+    principal: McpPrincipal,
+    req: {
+      projectParams: { ws: string; projectKey: string };
+      devDoc: { id: string };
+      markdown: string;
+      variant?: MarkdownVariant;
+    },
+  ): Promise<McpToolResult<unknown>> {
+    try {
+      const written = await this.agentWrite.writeInitialMarkdown(
+        principal.actor.userId,
+        { ...req.projectParams, devDocId: req.devDoc.id },
+        { markdown: req.markdown, variant: req.variant },
+        principal.grantId,
+      );
+      return { ok: true, data: { devDoc: req.devDoc, ...written } };
+    } catch (error) {
+      await this.agentWrite
+        .discardDraftDoc(principal.actor.userId, {
+          ...req.projectParams,
+          devDocId: req.devDoc.id,
+        })
+        .catch(() => undefined);
+      throw error;
+    }
+  }
+
+  async runEditDevDoc(
+    principal: McpPrincipal,
+    rawArgs: unknown,
+  ): Promise<McpToolResult<unknown>> {
+    const denied = await this.guard.checkWrite(
+      principal,
+      AgentScope.enum.write,
+    );
+    if (denied) {
+      return denied;
+    }
+    return this.guard.run(async () => {
+      const input = EditDevDocToolInput.parse(rawArgs);
+      const validation = validateEditInput(input);
+      if (validation) {
+        return validation;
+      }
+      const resolved = await this.guard.resolveProject(
+        principal,
+        input.projectKey,
+      );
+      if (!resolved.ok) {
+        return resolved;
+      }
+      const data = await this.agentWrite.editMarkdown(
+        principal.actor.userId,
+        {
+          ws: principal.actor.slug,
+          projectKey: resolved.project.key,
+          devDocId: input.devDocId,
+        },
+        input,
+        principal.grantId,
+      );
+      return { ok: true, data };
+    });
+  }
+
+  private async createBranchDoc(
+    principal: McpPrincipal,
+    projectParams: { ws: string; projectKey: string },
+    input: z.infer<typeof CreateDevDocToolInput>,
+  ) {
+    if (!input.category) {
+      return invalidInput('브랜치 개발 문서에는 category가 필요합니다.');
+    }
+    if ((input.branchId === undefined) === (input.branchName === undefined)) {
+      return invalidInput('branchId 또는 branchName 중 하나만 필요합니다.');
+    }
+    return this.devDocs.create(principal.actor.userId, projectParams, {
+      branchId: input.branchId,
+      branchName: input.branchName,
+      repositoryId: input.repositoryId,
+      category: input.category,
+      title: input.title,
+    });
+  }
+}
+
+function isFailure(value: unknown): value is McpToolResult<never> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'ok' in value &&
+    (value as { ok?: unknown }).ok === false
+  );
+}
+
+function validateEditInput(
+  input: z.infer<typeof EditDevDocToolInput>,
+): McpToolResult<never> | null {
+  if (input.op === EditDevDocOp.enum.str_replace) {
+    return input.oldStr !== undefined && input.newStr !== undefined
+      ? null
+      : invalidInput('str_replace에는 oldStr과 newStr이 필요합니다.');
+  }
+  return input.sectionTitle
+    ? null
+    : invalidInput(`${input.op}에는 sectionTitle이 필요합니다.`);
+}

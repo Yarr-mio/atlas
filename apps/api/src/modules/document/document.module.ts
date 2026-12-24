@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { Database } from '@/infra/prisma/index.ts';
 import { AuthModule } from '@/modules/auth/auth.module.ts';
+import { DocWriteMutex } from '@/modules/document/doc-write-mutex.ts';
 import { DocumentAccessService } from '@/modules/document/document-access.service.ts';
 import { DocumentContentService } from '@/modules/document/document-content.service.ts';
 import {
@@ -8,6 +9,7 @@ import {
   type DocumentReadAccess,
   DocumentReadService,
 } from '@/modules/document/document-read.service.ts';
+import { DocumentRevertService } from '@/modules/document/document-revert.service.ts';
 import { DocumentSeedService } from '@/modules/document/document-seed.service.ts';
 import {
   DOCUMENT_STORE_STEPS,
@@ -37,6 +39,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     HistoryModule,
   ],
   providers: [
+    DocWriteMutex,
     DocumentAccessService,
     DocumentContentService,
     {
@@ -49,6 +52,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
       inject: [Database, WorkspaceAccess, ProjectService],
     },
     DocumentReadService,
+    DocumentRevertService,
     DocumentSeedService,
     DocumentStoreService,
     ItemLinkRenameStep,
@@ -69,18 +73,11 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     },
   ],
   exports: [
+    DocWriteMutex,
     DocumentAccessService,
     DocumentContentService,
-    {
-      provide: DOCUMENT_READ_ACCESS,
-      useFactory: (
-        db: Database,
-        access: WorkspaceAccess,
-        projects: ProjectService,
-      ): DocumentReadAccess => ({ db, access, projects }),
-      inject: [Database, WorkspaceAccess, ProjectService],
-    },
     DocumentReadService,
+    DocumentRevertService,
     DocumentSeedService,
     DocumentStoreService,
     LiveDocuments,

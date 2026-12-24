@@ -5,6 +5,7 @@ import { CommonDevDocService } from '@/modules/dev-doc/common-dev-doc.service.ts
 import { DevBranchController } from '@/modules/dev-doc/dev-branch.controller.ts';
 import { DevBranchEditController } from '@/modules/dev-doc/dev-branch-edit.controller.ts';
 import { DevBranchEditService } from '@/modules/dev-doc/dev-branch-edit.service.ts';
+import { DevDocAgentWriteService } from '@/modules/dev-doc/dev-doc-agent-write.service.ts';
 import { DevDocFilterController } from '@/modules/dev-doc/dev-doc-filter.controller.ts';
 import { DevDocFilterService } from '@/modules/dev-doc/dev-doc-filter.service.ts';
 import { DevDocPropertiesController } from '@/modules/dev-doc/dev-doc-properties.controller.ts';
@@ -55,6 +56,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
   ],
   providers: [
     DevDocScope,
+    DevDocAgentWriteService,
     DevBranchService,
     DevDocService,
     DevDocTreeService,
@@ -75,6 +77,8 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
   ],
   exports: [
     DevDocScope,
+    DevDocAgentWriteService,
+    CommonDevDocService,
     DevBranchService,
     DevDocService,
     DevDocTreeService,

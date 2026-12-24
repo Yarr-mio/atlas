@@ -68,6 +68,10 @@ export const ErrorCode = {
   AgentTokenRevoked: 'agent.token_revoked',
   AgentScopeInsufficient: 'agent.scope_insufficient',
   AgentRateLimited: 'agent.rate_limited',
+  DocumentRevConflict: 'document.rev_conflict',
+  DocumentRevertConflict: 'document.revert_conflict',
+  DocumentAlreadyReverted: 'document.already_reverted',
+  DocumentValidationFailed: 'document.validation_failed',
   TenantWorkspaceMismatch: 'tenant.workspace_mismatch',
   ServerInternal: 'server.internal',
 } as const;

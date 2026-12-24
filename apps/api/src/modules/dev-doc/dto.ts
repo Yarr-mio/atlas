@@ -8,6 +8,7 @@ import {
   DevBranchParam,
   DevDocAssigneeParam,
   DevDocExportQuery,
+  DevDocHistoryChangeParam,
   DevDocParam,
   ProjectParam,
   RenameDevDocInput,
@@ -44,3 +45,6 @@ export class UpdateDevDocFilterDto extends createZodDto(
   UpdateDevDocFilterInput,
 ) {}
 export class DevDocExportQueryDto extends createZodDto(DevDocExportQuery) {}
+export class DevDocHistoryChangeParamDto extends createZodDto(
+  DevDocHistoryChangeParam,
+) {}

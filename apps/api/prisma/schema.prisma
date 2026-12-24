@@ -237,6 +237,7 @@ model User {
   versionApprovals           VersionApproval[]     @relation("VersionApprovedBy")
   approvalsRevoked           VersionApproval[]     @relation("VersionApprovalRevokedBy")
   documentChanges            DocumentChangeActor[]
+  revertedDocumentChanges    DocumentChangeInverse[] @relation("DocumentChangeInverseReverter")
   trashedItems               TrashItem[]
   qaCasesCreated             QaCase[]              @relation("QaCaseCreatedBy")
   qaTcWorkbooksUpdated       QaTcWorkbook[]        @relation("QaTcWorkbookUpdatedBy")
@@ -376,6 +377,7 @@ model Workspace {
   issueLinks          IssueLink[]
   agentGrants         AgentGrant[]
   oauthAuthCodes      OAuthAuthCode[]
+  documentChangeInverses DocumentChangeInverse[]
 
   @@map("workspace")
 }
@@ -498,6 +500,7 @@ model Document {
   content        DocumentContent?
   anchors        Anchor[]
   changes        DocumentChange[]
+  changeInverses DocumentChangeInverse[]
   assets         DocumentAsset[]
   commentThreads CommentThread[]
   devDocLinks    DevDocLink[]
@@ -821,10 +824,31 @@ model DocumentChange {
   workspace Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   document  Document              @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
   actors    DocumentChangeActor[]
+  inverse   DocumentChangeInverse?
 
   @@unique([workspaceId, id])
   @@index([documentId, createdAt(sort: Desc)])
   @@map("document_change")
+}
+
+/// 바로 반영된 에이전트 변경의 역연산(W14-04, 기획·개발 문서 공용)
+model DocumentChangeInverse {
+  changeId       String    @id @map("change_id") @db.Uuid
+  workspaceId    String    @map("workspace_id") @db.Uuid
+  documentId     String    @map("document_id") @db.Uuid
+  inverseOpsJson Json      @map("inverse_ops_json")
+  revertedBy     String?   @map("reverted_by") @db.Uuid
+  revertedAt     DateTime? @map("reverted_at") @db.Timestamptz
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  change    DocumentChange @relation(fields: [workspaceId, changeId], references: [workspaceId, id], onDelete: Cascade)
+  document  Document       @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
+  reverter  User?          @relation("DocumentChangeInverseReverter", fields: [revertedBy], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, changeId])
+  @@index([workspaceId, documentId])
+  @@map("document_change_inverse")
 }
 
 /// 변경 이력 작성자(ERD E-10). 사용자는 실제 삭제하지 않으므로 RESTRICT(E-7)

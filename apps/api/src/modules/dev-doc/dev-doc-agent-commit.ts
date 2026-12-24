@@ -1,0 +1,217 @@
+import { HttpStatus } from '@nestjs/common';
+import {
+  checkDocument,
+  ensureSchemaVersion,
+  selectMarkdown,
+} from '@polaris/doc-model';
+import {
+  DEV_DOC_DOCUMENT_TYPE,
+  DevDocKind,
+  type DocumentInverseOp,
+  ErrorCode,
+  type FixedDevDocKind,
+} from '@polaris/schema';
+import type * as Y from 'yjs';
+import { AppError } from '@/common/errors/app-error.ts';
+import {
+  assertBaseRev,
+  replaceMarkdown,
+  VALIDATION_ERROR,
+} from '@/modules/dev-doc/dev-doc-agent-write-helpers.ts';
+import {
+  applyMarkdownEdit,
+  type MarkdownEditOp,
+} from '@/modules/dev-doc/markdown-edit.ts';
+import { documentHash } from '@/modules/document/document-hash.ts';
+import type { StoreMeta } from '@/modules/document/document-store-steps.ts';
+import type { LiveDocuments } from '@/modules/document/live-documents.ts';
+
+function assertValid(
+  doc: Y.Doc,
+  kind: typeof DEV_DOC_DOCUMENT_TYPE | FixedDevDocKind,
+): string {
+  const check = checkDocument(doc, kind);
+  if (!check.ok) {
+    throw new AppError(
+      ErrorCode.DocumentValidationFailed,
+      HttpStatus.BAD_REQUEST,
+      VALIDATION_ERROR,
+      {
+        errors: check.paths.map((path) => ({
+          path,
+          message: VALIDATION_ERROR,
+        })),
+      },
+    );
+  }
+  return documentHash(check.content);
+}
+
+function revInDoc(
+  doc: Y.Doc,
+  kind: typeof DEV_DOC_DOCUMENT_TYPE | FixedDevDocKind,
+): string | null {
+  const check = checkDocument(doc, kind);
+  return check.ok ? documentHash(check.content) : null;
+}
+
+export interface MarkdownCommitRequest {
+  workspaceId: string;
+  projectId: string;
+  documentId: string;
+  userId: string;
+  viaGrantId: string;
+  nextMarkdown: string;
+  inverseOp: DocumentInverseOp;
+}
+
+export async function commitMarkdownToLive(
+  live: LiveDocuments,
+  req: MarkdownCommitRequest,
+) {
+  let changeId: string | null = null;
+  let rev = '';
+  const stored = await live.replace({
+    target: {
+      workspaceId: req.workspaceId,
+      projectId: req.projectId,
+      documentId: req.documentId,
+      documentType: DEV_DOC_DOCUMENT_TYPE,
+    },
+    userId: req.userId,
+    keepUndo: true,
+    write: (doc) => {
+      ensureSchemaVersion(doc);
+      replaceMarkdown(doc, req.nextMarkdown);
+      rev = assertValid(doc, DEV_DOC_DOCUMENT_TYPE);
+    },
+    meta: {
+      actor: { userId: req.userId, viaGrantId: req.viaGrantId },
+      inverseOps: { version: 1, ops: [req.inverseOp] },
+      onChangeCreated: (id) => {
+        changeId = id;
+      },
+    },
+  });
+  if (!stored.ok) {
+    throw new AppError(
+      ErrorCode.DocumentValidationFailed,
+      HttpStatus.BAD_REQUEST,
+      VALIDATION_ERROR,
+    );
+  }
+  return { changeId, rev };
+}
+
+export interface MarkdownEditCommitRequest {
+  workspaceId: string;
+  projectId: string;
+  documentId: string;
+  userId: string;
+  viaGrantId: string;
+  baseRev?: string;
+  op: MarkdownEditOp;
+}
+
+export async function commitMarkdownEditToLive(
+  live: LiveDocuments,
+  req: MarkdownEditCommitRequest,
+) {
+  let changeId: string | null = null;
+  let rev = '';
+  let nextMarkdown = '';
+  const meta: StoreMeta = {
+    actor: { userId: req.userId, viaGrantId: req.viaGrantId },
+    onChangeCreated: (id) => {
+      changeId = id;
+    },
+  };
+  const stored = await live.replace({
+    target: {
+      workspaceId: req.workspaceId,
+      projectId: req.projectId,
+      documentId: req.documentId,
+      documentType: DEV_DOC_DOCUMENT_TYPE,
+    },
+    userId: req.userId,
+    keepUndo: true,
+    write: (doc) => {
+      ensureSchemaVersion(doc);
+      assertBaseRev(req.baseRev, revInDoc(doc, DEV_DOC_DOCUMENT_TYPE));
+      const edited = applyMarkdownEdit(selectMarkdown(doc), req.op);
+      nextMarkdown = edited.nextMarkdown;
+      meta.inverseOps = { version: 1, ops: [edited.inverseOp] };
+      replaceMarkdown(doc, edited.nextMarkdown);
+      rev = assertValid(doc, DEV_DOC_DOCUMENT_TYPE);
+    },
+    meta,
+  });
+  if (!stored.ok) {
+    throw new AppError(
+      ErrorCode.DocumentValidationFailed,
+      HttpStatus.BAD_REQUEST,
+      VALIDATION_ERROR,
+    );
+  }
+  return { changeId, rev, nextMarkdown };
+}
+
+export interface ApiSpecCommitRequest {
+  workspaceId: string;
+  projectId: string;
+  documentId: string;
+  userId: string;
+  viaGrantId: string;
+  baseRev: string | undefined;
+}
+
+export async function commitApiSpecToLive<T extends object>(
+  live: LiveDocuments,
+  req: ApiSpecCommitRequest,
+  mutate: (doc: Y.Doc) => { payload: T; inverseOps: DocumentInverseOp[] },
+) {
+  let outcome: { payload: T; inverseOps: DocumentInverseOp[] } | null = null;
+  let changeId: string | null = null;
+  let rev = '';
+  const meta: StoreMeta = {
+    actor: { userId: req.userId, viaGrantId: req.viaGrantId },
+    onChangeCreated: (id) => {
+      changeId = id;
+    },
+  };
+  const stored = await live.replace({
+    target: {
+      workspaceId: req.workspaceId,
+      projectId: req.projectId,
+      documentId: req.documentId,
+      documentType: DEV_DOC_DOCUMENT_TYPE,
+      fixedKind: DevDocKind.enum.api_spec,
+    },
+    userId: req.userId,
+    keepUndo: true,
+    write: (doc) => {
+      ensureSchemaVersion(doc);
+      assertBaseRev(req.baseRev, revInDoc(doc, DevDocKind.enum.api_spec));
+      const result = mutate(doc);
+      outcome = result;
+      if (result.inverseOps.length > 0) {
+        meta.inverseOps = { version: 1, ops: result.inverseOps };
+      }
+      rev = assertValid(doc, DevDocKind.enum.api_spec);
+    },
+    meta,
+  });
+  if (!stored.ok || !outcome) {
+    throw new AppError(
+      ErrorCode.DocumentValidationFailed,
+      HttpStatus.BAD_REQUEST,
+      VALIDATION_ERROR,
+    );
+  }
+  return {
+    ...(outcome as { payload: T }).payload,
+    documentId: req.documentId,
+    changeId,
+    rev,
+  };
+}
