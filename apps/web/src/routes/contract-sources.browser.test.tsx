@@ -17,7 +17,11 @@ import {
   seedApi,
   seedErd,
 } from '@/editors/links/testing/planning-hub-contracts';
-import { devHub, resetDevHub } from '@/editors/links/testing/planning-hub-dev';
+import {
+  devHub,
+  devLink,
+  resetDevHub,
+} from '@/editors/links/testing/planning-hub-dev';
 import { OWNER_SHELL, renderAt } from '@/routes/testing/render-route';
 import type { ApiCall } from '@/shared/testing/stub-api';
 import { useViewport } from '@/shared/testing/viewport';
@@ -40,8 +44,11 @@ const SAVE = 'POST /saves';
 const TABLE = 'saved_posting';
 const FR_CHIP = 'PRD FR-01 · 공고 저장';
 const SCREEN_CHIP = '화면 AL-02 · 공고 상세';
+/** 문서 패널에 바로 이은 항목의 이름 */
+const DIRECT_SCREEN = '화면 설계 AL-02 · 공고 상세';
 const INCOMING = '/link-targets/incoming';
 const MANY = 60;
+const SOURCES_FAILED = '이어진 기획 항목을 불러오지 못했습니다.';
 
 let ids: HubIds;
 let calls: ApiCall[];
@@ -57,8 +64,11 @@ beforeEach(() => {
   calls = stubPlanningHub(OWNER_SHELL);
 });
 
+const devDocIdFor = (kind: FixedDevDocKind) =>
+  devHub.docs.common.find((doc) => doc.kind === kind)?.id ?? '';
+
 function openDoc(kind: FixedDevDocKind, heading?: string) {
-  const id = devHub.docs.common.find((doc) => doc.kind === kind)?.id ?? '';
+  const id = devDocIdFor(kind);
   const search = heading ? `?heading=${encodeURIComponent(heading)}` : '';
   return renderAt(`${BASE}/docs/${id}${search}`);
 }
@@ -143,6 +153,57 @@ describe('API 명세의 기획 연결 (D12)', () => {
       .toBeVisible();
   });
 
+  it('엔드포인트 쪽 연결을 읽지 못하면 그 자리에만 실패가 보이고, 바로 이은 항목은 남아 풀 수 있다', async () => {
+    seedApi([LIST, SAVE]);
+    link('prd', FR_1, SAVE);
+    linkItems(store('screens'), devLink(ids.detail, devDocIdFor('api_spec')));
+    devHub.contractsFail = true;
+    const { screen } = await openDoc('api_spec', SAVE);
+    const row = planningRow(screen);
+    const section = screen
+      .getByRole('article', { name: SAVE })
+      .getByRole('region', { name: '기획 연결' });
+    await expect.element(row.getByText(SOURCES_FAILED)).toBeVisible();
+    await expect.element(section.getByText(SOURCES_FAILED)).toBeVisible();
+    await row
+      .getByRole('button', { name: `${DIRECT_SCREEN} 연결 해제` })
+      .click();
+    await expect
+      .element(row.getByRole('link', { name: DIRECT_SCREEN }))
+      .not.toBeInTheDocument();
+
+    devHub.contractsFail = false;
+    await section.getByRole('button', { name: '다시 시도' }).click();
+    await expect
+      .element(section.getByRole('link', { name: FR_CHIP }))
+      .toBeVisible();
+    await expect.element(row.getByText('FR · 화면 1곳에서 연결')).toBeVisible();
+  });
+
+  it('칩에서 뒤로 온 뒤 같은 문서의 다른 엔드포인트 주소를 열면 그 엔드포인트다', async () => {
+    seedApi([LIST, SAVE]);
+    link('prd', FR_1, SAVE);
+    const { screen, router } = await openDoc('api_spec', SAVE);
+    const saved = screen.getByRole('article', { name: SAVE });
+    await chips(saved).getByRole('link', { name: FR_CHIP }).click();
+    await expect.element(requirementPanel(screen)).toBeVisible();
+    router.history.back();
+    await expect.element(saved).toBeVisible();
+
+    await router.navigate({
+      to: '/w/$ws/p/$projectKey/docs/$devDocId',
+      params: {
+        ws: 'polaris',
+        projectKey: 'ATLAS',
+        devDocId: devDocIdFor('api_spec'),
+      },
+      search: { heading: LIST },
+    });
+    await expect
+      .element(screen.getByRole('article', { name: LIST }))
+      .toBeVisible();
+  });
+
   it('엔드포인트가 많아도, 다른 것을 골라도 연결은 한 번만 묻는다', async () => {
     seedApi([
       LIST,
@@ -192,6 +253,19 @@ describe('ERD의 기획 연결 (D13)', () => {
     router.history.back();
     await expect
       .element(section.getByRole('link', { name: FR_CHIP }))
+      .toBeVisible();
+  });
+
+  it('연결을 읽지 못하면 테이블 속성에 실패를 보여 "연결 없음"과 구별된다', async () => {
+    seedErd([TABLE]);
+    devHub.contractsFail = true;
+    const { screen } = await openDoc('erd', TABLE);
+    await expect
+      .element(
+        screen
+          .getByRole('complementary', { name: '테이블 속성' })
+          .getByText(SOURCES_FAILED),
+      )
       .toBeVisible();
   });
 

@@ -15,6 +15,7 @@ export { DevSection } from '@/editors/links/dev/components/DevSection';
 export { OwnerPicker } from '@/editors/links/dev/components/OwnerPicker';
 export type { OwnerPickerProps } from '@/editors/links/dev/components/OwnerPicker';
 export { SourceChips } from '@/editors/links/dev/components/SourceChips';
+export { SourcesFailed } from '@/editors/links/dev/components/SourcesFailed';
 export {
   useContractSources,
   useItemSources,

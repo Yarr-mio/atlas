@@ -2,13 +2,14 @@ import type { LinkTarget } from '@polaris/schema';
 import { PLANNING_KIND_LABEL } from '@polaris/schema';
 import { Link } from '@tanstack/react-router';
 import { SquareArrowOutUpRight, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { targetKey, targetName } from '@/editors/links';
 import {
   linkedFrom,
   LinkPicker,
   liveCount,
   type Picking,
+  SourcesFailed,
   useContractSources,
 } from '@/editors/links/panel';
 import { PanelRow } from '@/features/dev-docs/properties/components/PanelRow';
@@ -58,52 +59,56 @@ function PlanningName({
   );
 }
 
-/**
- * `기획` 줄의 값: 받기 전이면 자리만, 받은 목록이 비었을 때만 "없음". API 명세 · ERD는 엔드포인트 · 테이블에 이어진
- * 것까지 센 개수를 먼저 보인다(D12 · D13)
- */
-function PlanningNames({
+/** 문서에 바로 이은 기획 항목과 연결 해제 */
+function DirectLinks({
   target,
   items,
-  sources,
   onUnlink,
 }: {
   target: PlanningLinkTarget;
-  items: readonly LinkTarget[] | undefined;
-  /** 엔드포인트 · 테이블에 이어진 기획 항목 */
-  sources: readonly LinkTarget[] | undefined;
+  items: readonly LinkTarget[];
   onUnlink: (item: LinkTarget) => void;
 }) {
-  if (!items || !sources) {
+  return (
+    <ul aria-label="연결된 기획 항목" className="flex flex-col">
+      {items.map((item) => (
+        <li
+          key={targetKey(item.documentId, item.itemKey)}
+          className="flex items-center gap-1"
+        >
+          <PlanningName target={target} item={item} />
+          <IconButton
+            label={`${nameOf(item)} 연결 해제`}
+            icon={<X aria-hidden />}
+            variant="ghost"
+            size="sm"
+            onClick={() => onUnlink(item)}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * API 명세 · ERD는 엔드포인트 · 테이블에 이어진 것까지 센 개수를 보인다(D12 · D13). 그쪽 연결만 읽지 못하면 이
+ * 자리에만 실패를 보인다. 바로 이은 것(items)까지 하나도 없을 때만 "없음"
+ */
+function LinkCount({ items }: { items: readonly LinkTarget[] }) {
+  const { sources, failed } = useContractSources();
+  if (failed) {
+    return <SourcesFailed />;
+  }
+  if (!sources) {
     return <Skeleton className="h-5 w-24" />;
   }
-  const count = sources.length === 0 ? 0 : liveCount([...items, ...sources]);
-  if (items.length === 0 && count === 0) {
-    return <span className="text-text-tertiary">{NONE}</span>;
+  const linked = [...sources.values()].flat();
+  const count = linked.length === 0 ? 0 : liveCount([...items, ...linked]);
+  if (count > 0) {
+    return <p className="text-body-sm">{linkedFrom(count)}</p>;
   }
-  return (
-    <>
-      {count > 0 && <p className="text-body-sm">{linkedFrom(count)}</p>}
-      {items.length > 0 && (
-        <ul aria-label="연결된 기획 항목" className="flex flex-col">
-          {items.map((item) => (
-            <li
-              key={targetKey(item.documentId, item.itemKey)}
-              className="flex items-center gap-1"
-            >
-              <PlanningName target={target} item={item} />
-              <IconButton
-                label={`${nameOf(item)} 연결 해제`}
-                icon={<X aria-hidden />}
-                variant="ghost"
-                size="sm"
-                onClick={() => onUnlink(item)}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
+  return items.length > 0 ? null : (
+    <span className="text-text-tertiary">{NONE}</span>
   );
 }
 
@@ -112,26 +117,18 @@ export function PlanningLinks(target: PlanningLinkTarget) {
   const [picking, setPicking] = useState<Picking>(null);
   const { linkProject, items, failed, reload, error, link, unlink } =
     usePlanningLinks(target);
-  const contracts = useContractSources();
-  const sources = useMemo(
-    () => contracts.sources && [...contracts.sources.values()].flat(),
-    [contracts.sources],
-  );
   return (
     <>
       <PanelRow label="기획">
-        {failed || contracts.failed ? (
-          <LoadFailed
-            message={LOAD_FAILED}
-            onRetry={failed ? reload : contracts.reload}
-          />
-        ) : (
-          <PlanningNames
-            target={target}
-            items={items}
-            sources={sources}
-            onUnlink={unlink}
-          />
+        {failed && <LoadFailed message={LOAD_FAILED} onRetry={reload} />}
+        {!failed && !items && <Skeleton className="h-5 w-24" />}
+        {!failed && items && (
+          <>
+            <LinkCount items={items} />
+            {items.length > 0 && (
+              <DirectLinks target={target} items={items} onUnlink={unlink} />
+            )}
+          </>
         )}
       </PanelRow>
       {error && (
