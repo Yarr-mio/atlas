@@ -25,6 +25,7 @@ export function notifyQaBug(
     workspaceId: notice.workspaceId,
     kind: notice.kind,
     sourceId: notice.bugReportId,
+    column: 'bugReportId',
     actorId: notice.actorId,
     candidateIds: notice.candidateIds,
     repeat: InboxRepeat.Reopen,
@@ -38,4 +39,6 @@ export const QA_BUG_INBOX = {
   reopened: InboxKind.enum.qa_bug_reopened,
   needsAssign: InboxKind.enum.qa_bug_needs_assign,
   onHold: InboxKind.enum.qa_bug_on_hold,
+  reproSupplied: InboxKind.enum.qa_bug_repro_supplied,
+  mention: InboxKind.enum.mention,
 } as const;

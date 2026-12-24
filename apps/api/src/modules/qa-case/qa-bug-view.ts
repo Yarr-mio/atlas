@@ -1,4 +1,5 @@
 import {
+  PlanningKind,
   qaBugKey,
   qaCaseKey,
   type QaBugReport,
@@ -21,7 +22,7 @@ export const BUG_DETAIL_INCLUDE = {
   assigner: PERSON,
   fixes: {
     orderBy: { round: 'asc' as const },
-    include: { creator: PERSON, failActor: PERSON },
+    include: { creator: PERSON, failActor: PERSON, verifier: PERSON },
   },
   activities: {
     orderBy: { createdAt: 'asc' as const },
@@ -89,21 +90,6 @@ async function linkDeleted(
   projectId: string,
   link: QaBugRow['links'][number],
 ): Promise<boolean> {
-  if (link.kind === QaBugLinkKind.enum.planning) {
-    if (!link.documentId || !link.itemKey) {
-      return true;
-    }
-    const row = await tx.anchor.findFirst({
-      where: {
-        documentId: link.documentId,
-        itemKey: link.itemKey,
-        deleted: false,
-        document: { projectId, deletedAt: null },
-      },
-      select: { id: true },
-    });
-    return row === null;
-  }
   if (link.kind === QaBugLinkKind.enum.dev_doc) {
     if (!link.devDocId) {
       return true;
@@ -125,6 +111,35 @@ async function linkDeleted(
     return row === null;
   }
   return false;
+}
+
+/** 항목이 남아 있으면 이동할 문서 종류, 없으면 지워진 대상 */
+async function toPlanningLink(
+  tx: ViewTx,
+  projectId: string,
+  link: QaBugRow['links'][number],
+): Promise<QaBugReport['links'][number]> {
+  const row =
+    link.documentId && link.itemKey
+      ? await tx.anchor.findFirst({
+          where: {
+            documentId: link.documentId,
+            itemKey: link.itemKey,
+            deleted: false,
+            document: { projectId, deletedAt: null },
+          },
+          select: { document: { select: { type: true } } },
+        })
+      : null;
+  return {
+    kind: QaBugLinkKind.enum.planning,
+    id: link.id,
+    deleted: row === null,
+    label: link.label,
+    documentId: link.documentId ?? '',
+    itemKey: link.itemKey ?? '',
+    documentKind: PlanningKind.safeParse(row?.document?.type).data ?? null,
+  };
 }
 
 async function toTcLink(
@@ -150,16 +165,6 @@ function storedLink(
   link: QaBugRow['links'][number],
   deleted: boolean,
 ): QaBugReport['links'][number] {
-  if (link.kind === QaBugLinkKind.enum.planning) {
-    return {
-      kind: link.kind,
-      id: link.id,
-      deleted,
-      label: link.label,
-      documentId: link.documentId ?? '',
-      itemKey: link.itemKey ?? '',
-    };
-  }
   if (link.kind === QaBugLinkKind.enum.dev_doc) {
     return {
       kind: link.kind,
@@ -194,6 +199,9 @@ async function toLink(
 ): Promise<QaBugReport['links'][number]> {
   if (link.kind === QaBugLinkKind.enum.tc) {
     return toTcLink(tx, projectId, link);
+  }
+  if (link.kind === QaBugLinkKind.enum.planning) {
+    return toPlanningLink(tx, projectId, link);
   }
   return storedLink(link, await linkDeleted(tx, projectId, link));
 }

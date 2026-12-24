@@ -4,6 +4,9 @@ import {
   ErrorCode,
   QaBugIntent,
   QaBugKind,
+  qaBugSeverityOf,
+  QaBugStatus,
+  qaBugSubmitReady,
 } from '@polaris/schema';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import type { TenantClient } from '@/infra/prisma/index.ts';
@@ -12,6 +15,7 @@ import {
   type ResolvedBugLink,
 } from '@/modules/qa-case/qa-bug-links.ts';
 
+const SUBMIT_INVALID = '제목, 기능 영역, 심각도를 입력해 주세요.';
 const CASE_INVALID = '같은 프로젝트의 QA 건만 연결할 수 있습니다.';
 const ASSET_INVALID = '업로드가 확인된 같은 프로젝트 파일만 붙일 수 있습니다.';
 
@@ -42,10 +46,47 @@ export function blank(value: string | null | undefined): string | null {
   return trimmed === '' ? null : trimmed;
 }
 
+/** 긴급 조치를 적은 장애는 올리면 수정 중 */
 export function writeStatus(
-  intent: CreateQaBugInput['intent'],
-): 'awaiting_fix' | 'drafting' {
-  return intent === QaBugIntent.enum.submit ? 'awaiting_fix' : 'drafting';
+  input: CreateQaBugInput,
+): 'awaiting_fix' | 'fixing' | 'drafting' {
+  if (input.intent !== QaBugIntent.enum.submit) {
+    return QaBugStatus.enum.drafting;
+  }
+  return input.kind === QaBugKind.enum.incident && blank(input.urgentAction)
+    ? QaBugStatus.enum.fixing
+    : QaBugStatus.enum.awaiting_fix;
+}
+
+/** 올릴 때 필요한 칸 확인, 임시 저장은 통과 */
+export function assertSubmitReady(input: CreateQaBugInput): void {
+  if (
+    input.intent === QaBugIntent.enum.submit &&
+    !qaBugSubmitReady({ ...input, severity: qaBugSeverityOf(input) })
+  ) {
+    throw new AppError(
+      ErrorCode.QaBugSubmitInvalid,
+      HttpStatus.BAD_REQUEST,
+      SUBMIT_INVALID,
+    );
+  }
+}
+
+/** 종류와 상관없이 같은 칸의 저장 값 */
+export function commonFields(
+  input: Pick<
+    CreateQaBugInput,
+    'kind' | 'title' | 'featureArea' | 'severity' | 'environment' | 'ownerPart'
+  >,
+) {
+  return {
+    kind: input.kind,
+    title: input.title,
+    featureArea: blank(input.featureArea),
+    severity: qaBugSeverityOf(input),
+    environment: input.environment ?? null,
+    ownerPart: input.ownerPart ?? null,
+  };
 }
 
 export function kindFields(input: CreateQaBugInput) {

@@ -6,6 +6,7 @@ import {
 import { writeBugActivity } from '@/modules/qa-case/qa-bug-activity.ts';
 import type { QaBugDetailRow } from '@/modules/qa-case/qa-bug-detail-view.ts';
 import {
+  assignedStatus,
   type FlowActor,
   type FlowTx,
   loadOpen,
@@ -19,7 +20,7 @@ import {
 } from '@/modules/qa-case/qa-bug-guard.ts';
 import { notifyQaBug, QA_BUG_INBOX } from '@/modules/qa-case/qa-bug-inbox.ts';
 
-/** 담당 바꾸기, 재검증 대기는 상태 유지, 나머지는 새 담당의 수정 대기로 전환 */
+/** 담당 바꾸기, 재검증 대기는 상태 유지, 긴급 조치를 기록한 장애는 수정 중 유지, 나머지는 수정 대기로 전환 */
 export async function reassignBug(
   tx: FlowTx,
   actor: FlowActor,
@@ -41,7 +42,7 @@ export async function reassignBug(
       status:
         current.status === QaBugStatus.enum.awaiting_reverify
           ? current.status
-          : QaBugStatus.enum.awaiting_fix,
+          : assignedStatus(current),
     },
   });
   await writeBugActivity(tx, {

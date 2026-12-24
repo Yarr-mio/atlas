@@ -2,7 +2,7 @@ import { type CreateQaBugInput, QaBugIntent } from '@polaris/schema';
 import { afterSubmit } from '@/modules/qa-case/qa-bug-flow.ts';
 import { BUG_INCLUDE } from '@/modules/qa-case/qa-bug-view.ts';
 import {
-  blank,
+  commonFields,
   kindFields,
   missingProject,
   prepareWrite,
@@ -69,13 +69,8 @@ function createData(
     workspaceId: args.actor.workspaceId,
     projectId: args.projectId,
     seq,
-    kind: input.kind,
-    title: input.title,
-    featureArea: blank(input.featureArea),
-    severity: input.severity ?? null,
-    environment: input.environment ?? null,
-    ownerPart: input.ownerPart ?? null,
-    status: writeStatus(input.intent),
+    ...commonFields(input),
+    status: writeStatus(input),
     qaCaseId: input.qaCaseId ?? null,
     qaCaseSeq,
     createdBy: args.userId,

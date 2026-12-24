@@ -6,6 +6,9 @@ export const BUG_NOT_FOUND = '버그 리포트를 찾을 수 없습니다.';
 const STATUS_CONFLICT = '리포트 상태가 이미 바뀌었습니다.';
 const ACTION_FORBIDDEN = '이 작업을 할 수 없습니다.';
 const ASSIGNEE_INVALID = '같은 팀 팀원만 담당으로 지정할 수 있습니다.';
+const CAUSE_MISSING = '원인을 입력해 주세요.';
+const SUPPLEMENT_MISSING = '보완한 내용이 없습니다.';
+const KIND_FIXED = '리포트 종류는 바꿀 수 없습니다.';
 
 export function bugNotFound(): AppError {
   return notFoundError(BUG_NOT_FOUND);
@@ -35,6 +38,30 @@ export function assigneeInvalid(): AppError {
   );
 }
 
+export function causeMissing(): AppError {
+  return new AppError(
+    ErrorCode.QaBugFixInvalid,
+    HttpStatus.BAD_REQUEST,
+    CAUSE_MISSING,
+  );
+}
+
+export function supplementMissing(): AppError {
+  return new AppError(
+    ErrorCode.QaBugSupplementMissing,
+    HttpStatus.BAD_REQUEST,
+    SUPPLEMENT_MISSING,
+  );
+}
+
+export function kindFixed(): AppError {
+  return new AppError(
+    ErrorCode.QaBugSubmitInvalid,
+    HttpStatus.BAD_REQUEST,
+    KIND_FIXED,
+  );
+}
+
 export function assertStatus(
   current: Status,
   allowed: readonly Status[],
@@ -46,6 +73,16 @@ export function assertStatus(
 
 export function assertActor(userId: string, expected: string | null): void {
   if (expected === null || userId !== expected) {
+    throw actionForbidden();
+  }
+}
+
+/** 2차 테스트 기록, 요청 대상이 아닌 담당 개발자만 거절 */
+export function assertTester(
+  userId: string,
+  { assigneeId, verifierId }: { assigneeId: string | null; verifierId: string },
+): void {
+  if (userId === assigneeId && userId !== verifierId) {
     throw actionForbidden();
   }
 }
