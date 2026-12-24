@@ -47,3 +47,6 @@ ALTER TABLE "agent_grant" ADD CONSTRAINT "agent_grant_workspace_id_fkey" FOREIGN
 -- AddForeignKey
 ALTER TABLE "agent_grant" ADD CONSTRAINT "agent_grant_workspace_id_user_id_fkey" FOREIGN KEY ("workspace_id", "user_id") REFERENCES "workspace_member"("workspace_id", "user_id") ON DELETE CASCADE ON UPDATE CASCADE;
 
+-- AlterTable
+ALTER TABLE "document_change_actor" ADD COLUMN "via_client_name" TEXT;
+
