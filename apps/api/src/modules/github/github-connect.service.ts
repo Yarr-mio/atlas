@@ -25,6 +25,8 @@ import { RepositoryConnector } from '@/modules/github/repository-connector.servi
 const APP_DISABLED_DETAIL = '이 서버에는 GitHub App이 설정되어 있지 않습니다.';
 /** GitHub가 Setup URL에 싣는 값: 조직 관리자의 승인을 기다린다 */
 const SETUP_ACTION_REQUEST = 'request';
+/** 웹 첫 화면. state를 확인하지 못하면 어느 프로젝트인지 몰라 여기로 보낸다 */
+const HOME_PATH = '/';
 
 export interface SetupQuery {
   state?: string;
@@ -85,11 +87,18 @@ export class GitHubConnectService {
     query: SetupQuery,
   ): Promise<string> {
     const client = this.client();
-    const { target } = await this.returned(session, query.state, [
+    const returned = await this.returned(session, query.state, [
       GitHubConnectStep.install,
     ]);
+    if (!returned) {
+      return resultPath(HOME_PATH, GitHubConnectResult.enum.expired);
+    }
+    const { target } = returned;
     if (query.setup_action === SETUP_ACTION_REQUEST) {
-      return resultPath(target, GitHubConnectResult.enum.requested);
+      return resultPath(
+        target.settingsPath,
+        GitHubConnectResult.enum.requested,
+      );
     }
     return client.authorizeUrl(
       await this.issue(session, target, GitHubConnectStep.verify),
@@ -106,9 +115,15 @@ export class GitHubConnectService {
       GitHubConnectStep.authorize,
       GitHubConnectStep.verify,
     ]);
+    if (!returned) {
+      return resultPath(HOME_PATH, GitHubConnectResult.enum.expired);
+    }
     const { target } = returned;
     if (!query.code) {
-      return resultPath(target, GitHubConnectResult.enum.cancelled);
+      return resultPath(
+        target.settingsPath,
+        GitHubConnectResult.enum.cancelled,
+      );
     }
     try {
       return await this.withUserToken(client, query.code, (token) =>
@@ -119,7 +134,7 @@ export class GitHubConnectService {
         throw error;
       }
       this.logger.warn(`GitHub 연결 실패: ${error.message}`);
-      return resultPath(target, GitHubConnectResult.enum.failed);
+      return resultPath(target.settingsPath, GitHubConnectResult.enum.failed);
     }
   }
 
@@ -131,7 +146,10 @@ export class GitHubConnectService {
     const installationId = await client.repositoryInstallation(target.fullName);
     if (installationId === null) {
       return step === GitHubConnectStep.verify
-        ? resultPath(target, GitHubConnectResult.enum.not_installed)
+        ? resultPath(
+            target.settingsPath,
+            GitHubConnectResult.enum.not_installed,
+          )
         : client.installUrl(
             await this.issue(session, target, GitHubConnectStep.install),
           );
@@ -141,7 +159,10 @@ export class GitHubConnectService {
       installationId,
     );
     if (!repositories.some(({ fullName }) => fullName === target.fullName)) {
-      return resultPath(target, GitHubConnectResult.enum.no_access);
+      return resultPath(
+        target.settingsPath,
+        GitHubConnectResult.enum.no_access,
+      );
     }
     await this.connector.connect({
       workspaceId: target.workspaceId,
@@ -149,7 +170,7 @@ export class GitHubConnectService {
       installationId,
       repositories,
     });
-    return resultPath(target, GitHubConnectResult.enum.connected);
+    return resultPath(target.settingsPath, GitHubConnectResult.enum.connected);
   }
 
   /** 그 사람의 토큰은 접근 확인에만 쓰고 바로 버린다 */
@@ -168,16 +189,17 @@ export class GitHubConnectService {
     }
   }
 
+  /** state를 확인하고 써 버린다. 확인되지 않으면 null */
   private async returned(
     session: ActiveSession,
     state: string | undefined,
     steps: readonly GitHubConnectStep[],
-  ): Promise<ReturnedRequest> {
-    const { step, ...ref } = await this.states.consume(
-      state,
-      session.sessionId,
-      steps,
-    );
+  ): Promise<ReturnedRequest | null> {
+    const request = await this.states.consume(state, session.sessionId, steps);
+    if (!request) {
+      return null;
+    }
+    const { step, ...ref } = request;
     const target = await this.scope.recheck(session.userId, ref);
     return { session, step, target };
   }
@@ -202,9 +224,6 @@ export class GitHubConnectService {
   }
 }
 
-function resultPath(
-  { settingsPath }: ConnectTarget,
-  result: GitHubConnectResult,
-): string {
-  return `${settingsPath}?${GITHUB_CONNECT_RESULT_PARAM}=${result}`;
+function resultPath(path: string, result: GitHubConnectResult): string {
+  return `${path}?${GITHUB_CONNECT_RESULT_PARAM}=${result}`;
 }

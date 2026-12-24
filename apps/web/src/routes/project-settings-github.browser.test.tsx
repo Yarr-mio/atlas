@@ -152,4 +152,15 @@ describe('F09 GitHub App', () => {
     await expect.element(notice).not.toBeInTheDocument();
     expect(router.state.location.search).toEqual({});
   });
+
+  it('연결 요청이 만료돼 첫 화면으로 돌아오면 누르던 설정 화면에서 알린다', async () => {
+    stubSettings({ repositories: [manual()], githubApp: APP });
+    const { screen, router } = await renderAt(SETTINGS);
+    await expect.element(screen.getByText('수동 등록')).toBeVisible();
+    await router.navigate({ to: '/', search: { github: 'expired' } });
+    await expect
+      .element(screen.getByText('연결 요청을 확인하지 못해', { exact: false }))
+      .toBeVisible();
+    expect(router.state.location.pathname).toBe(SETTINGS);
+  });
 });

@@ -27,7 +27,6 @@ export const ErrorCode = {
   RepositoryTaken: 'repository.taken',
   RepositoryAliasTaken: 'repository.alias_taken',
   GitHubAppDisabled: 'github.app_disabled',
-  GitHubStateInvalid: 'github.state_invalid',
   GitHubSignatureInvalid: 'github.signature_invalid',
   GitHubPayloadInvalid: 'github.payload_invalid',
   DevBranchTaken: 'dev_branch.taken',

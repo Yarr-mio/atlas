@@ -1,10 +1,10 @@
 import { AuditAction } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { APP_ORIGIN } from './support/auth-app.ts';
 import {
   addRepository,
   callProject,
   freshProject,
-  problemOf,
 } from './support/dev-doc-fixture.ts';
 import { waitFor } from './support/collab-client.ts';
 import {
@@ -25,11 +25,11 @@ import {
   uniqueId,
   uniqueRepository,
 } from './support/github-fixture.ts';
-import { BAD_REQUEST, NOT_FOUND } from './support/qa-case-fixture.ts';
+import { NOT_FOUND } from './support/qa-case-fixture.ts';
 import { signedInUser } from './support/signed-in-user.ts';
 import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
-const STATE_INVALID = 'github.state_invalid';
+const EXPIRED_LOCATION = `${APP_ORIGIN}/?github=expired`;
 
 let g: GitHubFixture;
 
@@ -189,14 +189,14 @@ describe('GitHub App 연결', () => {
   });
 });
 
-describe('state', () => {
-  it('state가 없거나 지어낸 값이면 거부한다', async () => {
+describe('state를 확인하지 못하면 잇지 않고 웹 첫 화면으로 돌려보낸다', () => {
+  it('state가 없거나 지어낸 값', async () => {
     const code = g.github.codeFor(LOGIN);
     for (const path of ['setup', 'callback'] as const) {
       const none = await returnFromGitHub(g, path, { code });
-      expect((await problemOf(none, BAD_REQUEST)).code).toBe(STATE_INVALID);
+      expect(locationOf(none)).toBe(EXPIRED_LOCATION);
       const forged = await returnFromGitHub(g, path, { code, state: 'forged' });
-      expect((await problemOf(forged, BAD_REQUEST)).code).toBe(STATE_INVALID);
+      expect(locationOf(forged)).toBe(EXPIRED_LOCATION);
     }
   });
 
@@ -204,11 +204,13 @@ describe('state', () => {
     const { key, id } = await registered('GH');
     const state = await startConnect(g, key, id);
     const responses = await Promise.all([callback(state), callback(state)]);
-    expect(responses.map(({ status }) => status).sort()).toEqual([302, 400]);
-    expect((await callback(state)).status).toBe(BAD_REQUEST);
+    expect(
+      responses.map(locationOf).filter((to) => to === EXPIRED_LOCATION),
+    ).toHaveLength(1);
+    expect(locationOf(await callback(state))).toBe(EXPIRED_LOCATION);
   });
 
-  it('다른 세션의 state는 거부하고, 원래 세션은 그대로 쓸 수 있다', async () => {
+  it('다른 세션의 state. 원래 세션은 그대로 쓸 수 있다', async () => {
     const { key, id } = await registered('GI');
     const state = await startConnect(g, key, id);
     const stolen = await returnFromGitHub(
@@ -217,22 +219,23 @@ describe('state', () => {
       { code: g.github.codeFor(LOGIN), state },
       g.f.teammate.cookie,
     );
-    expect(stolen.status).toBe(BAD_REQUEST);
+    expect(locationOf(stolen)).toBe(EXPIRED_LOCATION);
     expect(await sourceOf(key)).toBe('manual');
     expect(resultOf(await callback(state))).toBe('connected');
   });
 
-  it('인가용 state를 설치 자리에 쓰거나 기한이 지나면 거부한다', async () => {
+  it('인가용 state를 설치 자리에 쓰거나 기한이 지난 것', async () => {
     const { key, id } = await registered('GJ');
     const wrongStep = await returnFromGitHub(g, 'setup', {
       state: await startConnect(g, key, id),
     });
-    expect(wrongStep.status).toBe(BAD_REQUEST);
+    expect(locationOf(wrongStep)).toBe(EXPIRED_LOCATION);
     const state = await startConnect(g, key, id);
     await tenant().gitHubConnectRequest.updateMany({
       data: { expiresAt: new Date(0) },
     });
-    expect((await callback(state)).status).toBe(BAD_REQUEST);
+    expect(locationOf(await callback(state))).toBe(EXPIRED_LOCATION);
+    expect(await sourceOf(key)).toBe('manual');
   });
 });
 

@@ -16,6 +16,8 @@ export const GitHubConnectResult = z.enum([
   'requested',
   /** GitHub와 통신하지 못했다 */
   'failed',
+  /** 연결 요청이 만료됐거나 확인되지 않는다. 어느 레포인지 몰라 첫 화면(`/`)으로 돌아온다 */
+  'expired',
 ]);
 export type GitHubConnectResult = z.infer<typeof GitHubConnectResult>;
 

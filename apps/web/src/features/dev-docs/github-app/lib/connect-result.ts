@@ -11,5 +11,7 @@ export const CONNECT_RESULT_MESSAGE: Readonly<
   cancelled: 'GitHub에서 취소해 연결하지 않았습니다.',
   requested:
     'GitHub 조직 관리자에게 설치를 요청했습니다. 승인되면 다시 눌러 주세요.',
+  expired:
+    'GitHub 연결 요청을 확인하지 못해 연결하지 않았습니다. 연결할 레포에서 App 설치를 다시 눌러 주세요.',
   failed: 'GitHub에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
 };
