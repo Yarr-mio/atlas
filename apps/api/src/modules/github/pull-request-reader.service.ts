@@ -46,22 +46,40 @@ export class PullRequestReader {
     this.client = client;
   }
 
-  /** 읽지 못한 PR은 빈 채로 둔다(링크를 다는 일까지 실패시키지 않는다) */
-  async fill({ workspaceId, projectId, urls }: PullRequestFill): Promise<void> {
+  /** 요청을 기다리게 하지 않고 뒤에서 채운다. 하나라도 채웠으면 화면에 알리게 onFilled를 부른다 */
+  fillLater(input: PullRequestFill, onFilled: () => void): void {
+    this.fill(input)
+      .then((filled) => {
+        if (filled > 0) {
+          onFilled();
+        }
+      })
+      .catch(() => this.logger.warn('PR 상태를 채우지 못했습니다'));
+  }
+
+  /** 채운 PR 수를 준다. 읽지 못한 PR은 빈 채로 둔다 */
+  private async fill({
+    workspaceId,
+    projectId,
+    urls,
+  }: PullRequestFill): Promise<number> {
     const { client } = this;
     if (!client || urls.length === 0) {
-      return;
+      return 0;
     }
+    let filled = 0;
     const tenant = this.db.tenant(workspaceId);
     for (const target of await this.readable(tenant, projectId, urls)) {
       try {
         await this.read(client, tenant, workspaceId, target);
+        filled += 1;
       } catch (error) {
         this.logger.warn(
           `PR 상태를 읽지 못했습니다: ${error instanceof GitHubRequestError ? error.message : '저장 실패'}`,
         );
       }
     }
+    return filled;
   }
 
   private async readable(

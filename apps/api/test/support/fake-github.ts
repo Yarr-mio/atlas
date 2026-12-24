@@ -5,12 +5,14 @@ import {
   type ServerResponse,
 } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { generateKeyPairSync, randomUUID, verify } from 'node:crypto';
+import { generateKeyPairSync, randomUUID } from 'node:crypto';
 import { vi } from 'vitest';
 import {
   GITHUB_ENDPOINTS,
   type GitHubEndpoints,
 } from '@/modules/github/github-app.client.ts';
+import { isSignedBy } from './fake-github-jwt.ts';
+import { json, pageOf, readJson } from './fake-github-http.ts';
 
 const OK = 200;
 const NO_CONTENT = 204;
@@ -58,26 +60,15 @@ interface Incoming {
   found: string[];
 }
 
-function json(response: ServerResponse, status: number, body: unknown): void {
-  response.writeHead(status, { 'content-type': 'application/json' });
-  response.end(JSON.stringify(body));
-}
-
-async function readJson(
-  request: IncomingMessage,
-): Promise<Record<string, unknown>> {
-  let text = '';
-  for await (const chunk of request) {
-    text += String(chunk);
-  }
-  return text === '' ? {} : (JSON.parse(text) as Record<string, unknown>);
-}
-
 /** 실제 GitHub처럼 App 서명 · 토큰을 확인하는 가짜 서버. 앱을 시작하기 전에 start()한다 */
 export class FakeGitHub {
   readonly revokedTokens: string[] = [];
   /** true면 모든 요청에 500 */
   down = false;
+  /** true면 열린 PR 목록만 500 */
+  pullRequestListDown = false;
+  /** PR 하나를 묻는 요청은 이것이 끝난 뒤에 답한다 */
+  pullRequestGate: Promise<void> = Promise.resolve();
   private readonly keys = generateKeyPairSync('rsa', { modulusLength: 2048 });
   private readonly installations = new Map<number, FakeInstallation>();
   private readonly codes = new Map<string, string>();
@@ -177,8 +168,16 @@ export class FakeGitHub {
     ],
     [
       /^GET \/repos\/([^/]+\/[^/]+)\/pulls\/(\d+)$/,
-      ({ response, token, found: [name, number] }) =>
-        this.pullRequest(response, `${name}#${number}`, token),
+      ({ response, token, found: [name, number] }) => {
+        void this.pullRequestGate.then(() =>
+          this.pullRequest(response, `${name}#${number}`, token),
+        );
+      },
+    ],
+    [
+      /^GET \/repos\/([^/]+\/[^/]+)\/pulls$/,
+      ({ response, url, token, found: [name = ''] }) =>
+        this.openPullRequests(response, url, name, token),
     ],
     [
       /^GET \/user\/installations\/(\d+)\/repositories$/,
@@ -243,24 +242,7 @@ export class FakeGitHub {
   }
 
   private isApp(token: string | undefined): boolean {
-    const [header = '', payload = '', signature = ''] = (token ?? '').split(
-      '.',
-    );
-    if (signature === '') {
-      return false;
-    }
-    const claims = JSON.parse(
-      Buffer.from(payload, 'base64url').toString(),
-    ) as Record<string, unknown>;
-    return (
-      claims['iss'] === APP_ID &&
-      verify(
-        'RSA-SHA256',
-        Buffer.from(`${header}.${payload}`),
-        this.keys.publicKey,
-        Buffer.from(signature, 'base64url'),
-      )
-    );
+    return isSignedBy(this.keys.publicKey, APP_ID, token);
   }
 
   private installationToken(
@@ -301,14 +283,34 @@ export class FakeGitHub {
       json(response, NOT_FOUND, {});
       return;
     }
-    const size = Number(url.searchParams.get('per_page'));
-    const start = (Number(url.searchParams.get('page')) - 1) * size;
     json(response, OK, {
       total_count: repositories.length,
-      repositories: repositories
-        .slice(start, start + size)
-        .map(({ id, fullName }) => ({ id, full_name: fullName })),
+      repositories: pageOf(repositories, url).map(({ id, fullName }) => ({
+        id,
+        full_name: fullName,
+      })),
     });
+  }
+
+  private openPullRequests(
+    response: ServerResponse,
+    url: URL,
+    fullName: string,
+    token: string | undefined,
+  ): void {
+    if (this.pullRequestListDown) {
+      json(response, SERVER_ERROR, {});
+      return;
+    }
+    if (!this.installationTokens.has(token ?? '')) {
+      json(response, NOT_FOUND, {});
+      return;
+    }
+    const open = [...this.pullRequests]
+      .filter(([key]) => key.startsWith(`${fullName}#`))
+      .map(([, pullRequest]) => pullRequest)
+      .filter(({ state }) => state === url.searchParams.get('state'));
+    json(response, OK, pageOf(open, url));
   }
 
   private pullRequest(

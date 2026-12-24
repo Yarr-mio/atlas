@@ -135,11 +135,14 @@ export class IssueLinkService {
       const data = await linkData(tenant, project.id, input);
       linkId = await this.insert(scope, data);
       if ('url' in data) {
-        await this.pullRequests.fill({
-          workspaceId: actor.workspaceId,
-          projectId: project.id,
-          urls: [data.url],
-        });
+        this.pullRequests.fillLater(
+          {
+            workspaceId: actor.workspaceId,
+            projectId: project.id,
+            urls: [data.url],
+          },
+          () => this.publish(scope),
+        );
       }
     }
     this.publish(scope);

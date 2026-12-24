@@ -200,12 +200,15 @@ export class DevDocLinkService {
       },
       select: EXTERNAL_SELECT,
     });
-    await this.pullRequests.fill({
-      workspaceId: actor.workspaceId,
-      projectId: project.id,
-      urls: [row.url],
-    });
     this.publish(context, doc.id);
+    this.pullRequests.fillLater(
+      {
+        workspaceId: actor.workspaceId,
+        projectId: project.id,
+        urls: [row.url],
+      },
+      () => this.publish(context, doc.id),
+    );
     return toExternalLink(
       row,
       doc,

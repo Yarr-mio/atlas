@@ -6,6 +6,7 @@ import {
   callProject,
   freshProject,
 } from './support/dev-doc-fixture.ts';
+import { waitFor } from './support/collab-client.ts';
 import {
   at,
   connectedRepository,
@@ -155,15 +156,29 @@ describe('PR 상태', () => {
     });
   });
 
-  it('PR을 붙일 때 이미 있는 PR의 상태를 읽어 채운다', async () => {
+  it('PR을 붙일 때 GitHub를 기다리지 않고, 이미 있는 PR의 상태는 뒤에서 채운다', async () => {
     const { key, connected } = await setup('WD');
     g.github.putPullRequest(
       connected.github.fullName,
-      pullRequest(connected, { number: 4, title: '이미 연 PR' }),
+      pullRequest(connected, {
+        number: 4,
+        title: '이미 머지한 PR',
+        state: 'closed',
+        merged_at: at(0),
+      }),
     );
     const url = pullUrl(connected, 4);
-    const { link } = await docWithPullRequest(g, key, url);
-    expect(link.pullRequest).toEqual({ state: 'open', title: '이미 연 PR' });
+    let answer = () => {};
+    g.github.pullRequestGate = new Promise((resolve) => {
+      answer = resolve;
+    });
+    const { docId, link } = await docWithPullRequest(g, key, url);
+    expect(link.pullRequest).toBeNull();
+    answer();
+    expect(await waitFor(() => docPullRequest(g, key, docId))).toEqual({
+      state: 'merged',
+      title: '이미 머지한 PR',
+    });
   });
 
   it('GitHub에서 읽지 못해도 PR은 붙고 상태만 빈다', async () => {
