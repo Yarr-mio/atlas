@@ -11,6 +11,7 @@ export interface QaTcEditorProps {
   ws?: string;
   projectKey?: string;
   qaCaseId: string;
+  qaCaseSeq?: number;
   readOnly: boolean;
   collabUrl?: string;
   /** 빈 상태에서 고른 xlsx 가져오기 */
@@ -93,6 +94,8 @@ export function QaTcEditor(props: QaTcEditorProps) {
           onClosePanel={panel.close}
           ws={ws}
           projectKey={props.projectKey}
+          qaCaseId={qaCaseId}
+          qaCaseSeq={props.qaCaseSeq}
         />
       </QaTcMentionProvider>
     </div>

@@ -19,6 +19,7 @@ describe('kind ↔ 원천 칸 (알림 노트 5절)', () => {
     expect(INBOX_SOURCE[InboxKind.enum.issue_assigned]).toBe('issueId');
     expect(INBOX_SOURCE[InboxKind.enum.issue_handoff]).toBe('statusUpdateId');
     expect(INBOX_SOURCE[InboxKind.enum.qa_case_assigned]).toBe('qaCaseId');
+    expect(INBOX_SOURCE[InboxKind.enum.qa_bug_assigned]).toBe('bugReportId');
   });
 
   it('기획 변경 · 일정 영향은 change_notice를 가리킨다', () => {

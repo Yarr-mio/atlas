@@ -1,6 +1,10 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '@/modules/auth/auth.module.ts';
 import { ProjectModule } from '@/modules/project/project.module.ts';
+import { QaBugController } from '@/modules/qa-case/qa-bug.controller.ts';
+import { QaBugDetailService } from '@/modules/qa-case/qa-bug-detail.service.ts';
+import { QaBugDetailSupport } from '@/modules/qa-case/qa-bug-detail-support.ts';
+import { QaBugService } from '@/modules/qa-case/qa-bug.service.ts';
 import { QaCaseController } from '@/modules/qa-case/qa-case.controller.ts';
 import { QaCaseService } from '@/modules/qa-case/qa-case.service.ts';
 import { QaTcController } from '@/modules/qa-case/qa-tc.controller.ts';
@@ -19,9 +23,17 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
 
 @Module({
   imports: [AuthModule, WorkspaceModule, ProjectModule],
-  controllers: [QaCaseController, QaTcController, QaTcRejectedController],
+  controllers: [
+    QaCaseController,
+    QaBugController,
+    QaTcController,
+    QaTcRejectedController,
+  ],
   providers: [
     QaCaseService,
+    QaBugService,
+    QaBugDetailService,
+    QaBugDetailSupport,
     QaTcAccess,
     QaTcService,
     QaTcCollabAccess,
@@ -33,6 +45,8 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
   ],
   exports: [
     QaCaseService,
+    QaBugService,
+    QaBugDetailService,
     QaTcService,
     QaTcCollabAccess,
     QaTcCollabServices,

@@ -8,6 +8,7 @@ export const QA_DETAIL_TAB_LABEL: Record<QaDetailTab, string> = {
 };
 
 export const QA_DETAIL_TAB_DEFAULT: QaDetailTab = 'cases';
+export const QA_DETAIL_TAB_BUGS: QaDetailTab = 'bugs';
 
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

@@ -1,0 +1,202 @@
+import {
+  QaBugEnvironment,
+  QaBugReverifyResult,
+  type QaBugDetail,
+} from '@polaris/schema';
+import { Check } from 'lucide-react';
+import { useState } from 'react';
+import { QA_BUG_ENV_LABEL } from '@/features/qa/lib/bug-labels';
+import {
+  bugWorkKind,
+  QA_BUG_WORK,
+  type QaBugWork,
+} from '@/features/qa/lib/bug-work';
+import { Button, Select, TextArea } from '@/ui';
+
+type ReverifyInput = {
+  result: 'pass' | 'fail';
+  environment: (typeof QaBugEnvironment.options)[number];
+  memo: string;
+};
+
+export function QaBugWorkPanel({
+  item,
+  userId,
+  pending,
+  onNeedsRepro,
+  onStartFix,
+  onFix,
+  onReverify,
+}: {
+  item: QaBugDetail;
+  userId: string;
+  pending: boolean;
+  onNeedsRepro: () => void;
+  onStartFix: () => void;
+  onFix: () => void;
+  onReverify: (input: ReverifyInput) => void;
+}) {
+  const kind = bugWorkKind({
+    status: item.status,
+    userId,
+    assigneeId: item.assignee?.userId ?? null,
+    reporterId: item.createdBy.userId,
+  });
+  if (kind === QA_BUG_WORK.none) {
+    return null;
+  }
+  if (kind === QA_BUG_WORK.reverify) {
+    return (
+      <ReverifyForm
+        pending={pending}
+        defaultEnv={item.environment ?? QaBugEnvironment.enum.stg}
+        onReverify={onReverify}
+      />
+    );
+  }
+  return (
+    <AssigneeActions
+      kind={kind}
+      pending={pending}
+      title={workTitle(item)}
+      onNeedsRepro={onNeedsRepro}
+      onStartFix={onStartFix}
+      onFix={onFix}
+    />
+  );
+}
+
+function workTitle(item: QaBugDetail): string {
+  return item.reopened ? `${item.fixRound + 1}차 해결` : '내 작업';
+}
+
+function AssigneeActions({
+  kind,
+  pending,
+  title,
+  onNeedsRepro,
+  onStartFix,
+  onFix,
+}: {
+  kind: QaBugWork;
+  pending: boolean;
+  title: string;
+  onNeedsRepro: () => void;
+  onStartFix: () => void;
+  onFix: () => void;
+}) {
+  return (
+    <section className="flex flex-col gap-2 border-t border-border-subtle px-5 py-4">
+      <h2 className="text-body-sm font-semibold text-text">{title}</h2>
+      <div className="flex gap-2">
+        {kind !== QA_BUG_WORK.assigneeRepro && (
+          <Button
+            variant="secondary"
+            className="flex-1"
+            disabled={pending}
+            onClick={onNeedsRepro}
+          >
+            재현 필요
+          </Button>
+        )}
+        {kind === QA_BUG_WORK.assigneeFixing ? (
+          <Button className="flex-1" disabled={pending} onClick={onFix}>
+            수정함
+          </Button>
+        ) : (
+          <Button className="flex-1" disabled={pending} onClick={onStartFix}>
+            수정 시작
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ReverifyForm({
+  pending,
+  defaultEnv,
+  onReverify,
+}: {
+  pending: boolean;
+  defaultEnv: (typeof QaBugEnvironment.options)[number];
+  onReverify: (input: ReverifyInput) => void;
+}) {
+  const [environment, setEnvironment] = useState(defaultEnv);
+  const [memo, setMemo] = useState('');
+  return (
+    <section className="flex flex-col gap-3 border-t border-border-subtle px-5 py-4">
+      <div className="flex items-center gap-2">
+        <h2 className="text-body-sm font-semibold text-text">2차 재검증</h2>
+        <Select
+          label="재검증 환경"
+          hideLabel
+          size="sm"
+          value={environment}
+          options={QaBugEnvironment.options.map((value) => ({
+            value,
+            label: QA_BUG_ENV_LABEL[value],
+          }))}
+          onChange={setEnvironment}
+        />
+      </div>
+      <TextArea
+        label="메모"
+        placeholder="메모"
+        value={memo}
+        onChange={(event) => setMemo(event.currentTarget.value)}
+      />
+      <ReverifyButtons
+        pending={pending}
+        failReady={memo.trim() !== ''}
+        onFail={() =>
+          onReverify({
+            result: QaBugReverifyResult.enum.fail,
+            environment,
+            memo,
+          })
+        }
+        onPass={() =>
+          onReverify({
+            result: QaBugReverifyResult.enum.pass,
+            environment,
+            memo,
+          })
+        }
+      />
+    </section>
+  );
+}
+
+function ReverifyButtons({
+  pending,
+  failReady,
+  onFail,
+  onPass,
+}: {
+  pending: boolean;
+  failReady: boolean;
+  onFail: () => void;
+  onPass: () => void;
+}) {
+  return (
+    <div className="flex gap-2">
+      <Button
+        variant="secondary"
+        className="flex-1"
+        disabled={pending || !failReady}
+        onClick={onFail}
+      >
+        재검증 실패
+      </Button>
+      <Button
+        className="flex-1"
+        disabled={pending}
+        leadingIcon={<Check aria-hidden />}
+        onClick={onPass}
+      >
+        재검증 통과
+      </Button>
+    </div>
+  );
+}

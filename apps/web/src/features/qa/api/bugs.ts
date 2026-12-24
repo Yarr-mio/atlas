@@ -1,0 +1,135 @@
+import {
+  type AssignQaBugInput,
+  type CommentQaBugInput,
+  type CreateQaBugInput,
+  type FixQaBugInput,
+  type NeedsReproQaBugInput,
+  QaBugAssigneeOptions,
+  QaBugDetail,
+  QaBugList,
+  QaBugReport,
+  type QaBugListQuery,
+  type ReverifyQaBugInput,
+  type StartFixQaBugInput,
+  type UpdateQaBugInput,
+} from '@polaris/schema';
+import { apiRequest } from '@/shared/api-client';
+
+function bugsPath(ws: string, projectKey: string): string {
+  return `/workspaces/${encodeURIComponent(ws)}/projects/${encodeURIComponent(projectKey)}/qa-bugs`;
+}
+
+function listQuery(query: QaBugListQuery): string {
+  const params = new URLSearchParams();
+  if (query.qaCaseId) {
+    params.set('qaCaseId', query.qaCaseId);
+  }
+  if (query.assigneeId) {
+    params.set('assigneeId', query.assigneeId);
+  }
+  if (query.status) {
+    params.set('status', query.status);
+  }
+  if (query.filter) {
+    params.set('filter', query.filter);
+  }
+  const text = params.toString();
+  return text === '' ? '' : `?${text}`;
+}
+
+export const qaBugApi = {
+  list: (ws: string, projectKey: string, query: QaBugListQuery = {}) =>
+    apiRequest(`${bugsPath(ws, projectKey)}${listQuery(query)}`, QaBugList),
+  get: (ws: string, projectKey: string, bugId: string) =>
+    apiRequest(
+      `${bugsPath(ws, projectKey)}/${encodeURIComponent(bugId)}`,
+      QaBugDetail,
+    ),
+  getBySeq: (ws: string, projectKey: string, seq: number) =>
+    apiRequest(`${bugsPath(ws, projectKey)}/by-seq/${seq}`, QaBugDetail),
+  assigneeOptions: (ws: string, projectKey: string) =>
+    apiRequest(
+      `${bugsPath(ws, projectKey)}/assignee-options`,
+      QaBugAssigneeOptions,
+    ),
+  assign: (
+    ws: string,
+    projectKey: string,
+    bugId: string,
+    input: AssignQaBugInput,
+  ) =>
+    apiRequest(
+      `${bugsPath(ws, projectKey)}/${encodeURIComponent(bugId)}/assign`,
+      QaBugDetail,
+      { method: 'POST', body: JSON.stringify(input) },
+    ),
+  needsRepro: (
+    ws: string,
+    projectKey: string,
+    bugId: string,
+    input: NeedsReproQaBugInput,
+  ) =>
+    apiRequest(
+      `${bugsPath(ws, projectKey)}/${encodeURIComponent(bugId)}/needs-repro`,
+      QaBugDetail,
+      { method: 'POST', body: JSON.stringify(input) },
+    ),
+  startFix: (
+    ws: string,
+    projectKey: string,
+    bugId: string,
+    input: StartFixQaBugInput = {},
+  ) =>
+    apiRequest(
+      `${bugsPath(ws, projectKey)}/${encodeURIComponent(bugId)}/start-fix`,
+      QaBugDetail,
+      { method: 'POST', body: JSON.stringify(input) },
+    ),
+  fix: (ws: string, projectKey: string, bugId: string, input: FixQaBugInput) =>
+    apiRequest(
+      `${bugsPath(ws, projectKey)}/${encodeURIComponent(bugId)}/fix`,
+      QaBugDetail,
+      { method: 'POST', body: JSON.stringify(input) },
+    ),
+  reverify: (
+    ws: string,
+    projectKey: string,
+    bugId: string,
+    input: ReverifyQaBugInput,
+  ) =>
+    apiRequest(
+      `${bugsPath(ws, projectKey)}/${encodeURIComponent(bugId)}/reverify`,
+      QaBugDetail,
+      { method: 'POST', body: JSON.stringify(input) },
+    ),
+  comment: (
+    ws: string,
+    projectKey: string,
+    bugId: string,
+    input: CommentQaBugInput,
+  ) =>
+    apiRequest(
+      `${bugsPath(ws, projectKey)}/${encodeURIComponent(bugId)}/comments`,
+      QaBugDetail,
+      { method: 'POST', body: JSON.stringify(input) },
+    ),
+  create: (ws: string, projectKey: string, input: CreateQaBugInput) =>
+    apiRequest(bugsPath(ws, projectKey), QaBugReport, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  update: (
+    ws: string,
+    projectKey: string,
+    bugId: string,
+    input: UpdateQaBugInput,
+  ) =>
+    apiRequest(
+      `${bugsPath(ws, projectKey)}/${encodeURIComponent(bugId)}`,
+      QaBugReport,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+      },
+    ),
+};

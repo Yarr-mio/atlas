@@ -24,6 +24,11 @@ export const InboxKind = z.enum([
   'qa_case_assigned',
   'plan_change',
   'schedule_impact',
+  'qa_bug_assigned',
+  'qa_bug_needs_repro',
+  'qa_bug_reverify',
+  'qa_bug_reopened',
+  'qa_bug_needs_assign',
 ]);
 export type InboxKind = z.infer<typeof InboxKind>;
 
@@ -40,6 +45,11 @@ export const INBOX_RESOLVES_ON_OPEN: Readonly<Record<InboxKind, boolean>> = {
   qa_case_assigned: true,
   plan_change: false,
   schedule_impact: true,
+  qa_bug_assigned: true,
+  qa_bug_needs_repro: true,
+  qa_bug_reverify: true,
+  qa_bug_reopened: true,
+  qa_bug_needs_assign: true,
 };
 
 /** 팝오버 탭: 미해결 · 해결됨 */
@@ -68,6 +78,7 @@ export const InboxTargetType = {
   Issue: 'issue',
   QaCase: 'qa_case',
   PlanChange: 'plan_change',
+  QaBug: 'qa_bug',
 } as const;
 
 /** 항목을 누르면 가는 곳(알림 노트 2절): 승인 → 그 문서의 버전 목록(C13), 멘션 → 그 대화의 댓글 창 */
@@ -114,6 +125,14 @@ export const InboxTarget = z.discriminatedUnion('type', [
     seq: z.number().int().positive(),
     qaCaseKey: z.string(),
     name: z.string(),
+  }),
+  z.object({
+    type: z.literal(InboxTargetType.QaBug),
+    projectKey: z.string(),
+    bugReportId: z.uuid(),
+    seq: z.number().int().positive(),
+    bugKey: z.string(),
+    title: z.string(),
   }),
   /** plan_change(받은 사람) · schedule_impact(보낸 사람)가 함께 쓰는 대상 */
   z.object({

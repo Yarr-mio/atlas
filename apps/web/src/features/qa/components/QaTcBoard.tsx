@@ -33,6 +33,8 @@ export interface QaTcBoardProps {
   onClosePanel: () => void;
   ws?: string;
   projectKey?: string;
+  qaCaseId?: string;
+  qaCaseSeq?: number;
 }
 
 function useBoardDeletion() {
@@ -153,6 +155,8 @@ export function QaTcBoard(props: QaTcBoardProps) {
       onClosePanel={state.closePanel}
       ws={props.ws}
       projectKey={props.projectKey}
+      qaCaseId={props.qaCaseId}
+      qaCaseSeq={props.qaCaseSeq}
       onCancelDelete={() => state.deletion.setDeleting(null)}
       onConfirmDelete={() => state.deletion.confirm(state.actions, sheet)}
     />

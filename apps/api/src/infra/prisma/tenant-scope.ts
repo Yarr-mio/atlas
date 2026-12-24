@@ -49,6 +49,15 @@ const TENANT_SCALARS: Readonly<Record<string, ReadonlySet<string>>> = {
   QaCase: new Set(Object.values(Prisma.QaCaseScalarFieldEnum)),
   QaCaseAssignee: new Set(Object.values(Prisma.QaCaseAssigneeScalarFieldEnum)),
   QaCaseTarget: new Set(Object.values(Prisma.QaCaseTargetScalarFieldEnum)),
+  QaBugReport: new Set(Object.values(Prisma.QaBugReportScalarFieldEnum)),
+  QaBugReportLink: new Set(
+    Object.values(Prisma.QaBugReportLinkScalarFieldEnum),
+  ),
+  QaBugReportAttachment: new Set(
+    Object.values(Prisma.QaBugReportAttachmentScalarFieldEnum),
+  ),
+  QaBugFix: new Set(Object.values(Prisma.QaBugFixScalarFieldEnum)),
+  QaBugActivity: new Set(Object.values(Prisma.QaBugActivityScalarFieldEnum)),
   QaTcWorkbook: new Set(Object.values(Prisma.QaTcWorkbookScalarFieldEnum)),
   QaTcLock: new Set(Object.values(Prisma.QaTcLockScalarFieldEnum)),
   QaTcRequest: new Set(Object.values(Prisma.QaTcRequestScalarFieldEnum)),

@@ -22,6 +22,7 @@ export {
   projectRepositoryChanged,
   projectionUpdated,
   issueChanged,
+  qaBugChanged,
   qaCaseChanged,
   userPreferenceChanged,
   versionApprovalChanged,

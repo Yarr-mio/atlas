@@ -1,9 +1,20 @@
 import {
+  CreateQaBugInput,
   CreateQaCaseInput,
   ProjectParam,
+  QaBugListQuery,
+  QaBugParam,
+  QaBugSeqParam,
   QaCaseListQuery,
   QaCaseParam,
   QaCaseSeqParam,
+  AssignQaBugInput,
+  CommentQaBugInput,
+  FixQaBugInput,
+  NeedsReproQaBugInput,
+  ReverifyQaBugInput,
+  StartFixQaBugInput,
+  UpdateQaBugInput,
   UpdateQaCaseInput,
   QaTcHistoryQuery,
   QaTcWorkbookParam,
@@ -18,3 +29,23 @@ export class CreateQaCaseDto extends createZodDto(CreateQaCaseInput) {}
 export class UpdateQaCaseDto extends createZodDto(UpdateQaCaseInput) {}
 export class QaTcWorkbookParamDto extends createZodDto(QaTcWorkbookParam) {}
 export class QaTcHistoryQueryDto extends createZodDto(QaTcHistoryQuery) {}
+export class QaBugProjectParamDto extends createZodDto(ProjectParam) {}
+export class QaBugParamDto extends createZodDto(QaBugParam) {}
+export class QaBugSeqParamDto extends createZodDto(QaBugSeqParam) {}
+export class QaBugListQueryDto extends createZodDto(QaBugListQuery) {}
+/** 종류별 쓰기 값, 판별 유니온이라 createZodDto를 쓰지 않음 */
+export class CreateQaBugDto {
+  static readonly schema = CreateQaBugInput;
+}
+export class UpdateQaBugDto {
+  static readonly schema = UpdateQaBugInput;
+}
+export class AssignQaBugDto extends createZodDto(AssignQaBugInput) {}
+export class NeedsReproQaBugDto extends createZodDto(NeedsReproQaBugInput) {}
+export class StartFixQaBugDto extends createZodDto(StartFixQaBugInput) {}
+export class FixQaBugDto extends createZodDto(FixQaBugInput) {}
+export class CommentQaBugDto extends createZodDto(CommentQaBugInput) {}
+/** 재검증 실패 메모 검사, superRefine이라 createZodDto를 쓰지 않음 */
+export class ReverifyQaBugDto {
+  static readonly schema = ReverifyQaBugInput;
+}

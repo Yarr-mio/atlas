@@ -55,6 +55,12 @@ export function inboxTarget(ws: string, item: InboxItem) {
       params: { ws, projectKey, qaKey: target.qaCaseKey },
     } as const;
   }
+  if (target.type === InboxTargetType.QaBug) {
+    return {
+      to: '/w/$ws/p/$projectKey/qa/bugs/$bugKey',
+      params: { ws, projectKey, bugKey: target.bugKey },
+    } as const;
+  }
   const search = { thread: target.threadId };
   const kind = PlanningKind.safeParse(target.documentKind);
   if (kind.success) {

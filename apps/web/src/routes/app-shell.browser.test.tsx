@@ -72,12 +72,11 @@ describe('앱 틀', () => {
       .toBeVisible();
   });
 
-  it('QA 버그 리포트 상세 주소에 준비 중 안내가 뜬다', async () => {
+  it('QA 버그 리포트 상세 주소는 QA 영역에서 열린다', async () => {
     const { screen } = await renderAt(`${PROJECT_PATH}/qa/bugs/BUG-12`);
     await expect
-      .element(screen.getByRole('heading', { name: 'BUG-12' }))
-      .toBeVisible();
-    await expect.element(screen.getByText('준비 중')).toBeVisible();
+      .element(screen.getByRole('alert'))
+      .toHaveTextContent('버그 리포트를 불러오지 못했습니다.');
     await expect
       .element(
         screen

@@ -14,6 +14,7 @@ export interface QaTcTabProps {
   projectKey: string;
   projectId: string | undefined;
   qaCaseId: string;
+  qaCaseSeq?: number;
   collabUrl?: string;
   /** 테스트에서 읽기 전용 지정 */
   readOnly?: boolean;
@@ -33,6 +34,7 @@ export function QaTcTab({
   projectKey,
   projectId,
   qaCaseId,
+  qaCaseSeq,
   collabUrl,
   readOnly,
   panelSheet,
@@ -63,6 +65,7 @@ export function QaTcTab({
       ws={ws}
       projectKey={projectKey}
       qaCaseId={qaCaseId}
+      qaCaseSeq={qaCaseSeq}
       readOnly={!editable}
       collabUrl={collabUrl}
       pendingImport={pendingImport}

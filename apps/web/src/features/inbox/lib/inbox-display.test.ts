@@ -173,4 +173,21 @@ describe('종 배지 · 탭', () => {
     expect(inboxTitle(assigned)).toBe('QA-3 로그인 흐름 · 담당 지정');
     expect(inboxExcerpt(assigned)).toBeNull();
   });
+
+  it('버그 담당: 번호 · 제목 · 담당 지정', () => {
+    const assigned: InboxItem = {
+      ...ITEM,
+      kind: 'qa_bug_assigned',
+      target: {
+        type: 'qa_bug',
+        projectKey: 'ATLAS',
+        bugReportId: '0193f6b0-0000-7000-8000-000000000011',
+        seq: 12,
+        bugKey: 'BUG-12',
+        title: '동의 풀림',
+      },
+    };
+    expect(inboxTitle(assigned)).toBe('BUG-12 동의 풀림 · 담당 지정');
+    expect(inboxExcerpt(assigned)).toBeNull();
+  });
 });

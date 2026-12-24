@@ -1,0 +1,199 @@
+import type { QaBugDetail } from '@polaris/schema';
+import { QaBugDetailBody } from '@/features/qa/components/QaBugDetailBody';
+import { QaBugDetailPanel } from '@/features/qa/components/QaBugDetailPanel';
+import { QaBugFixDialog } from '@/features/qa/components/QaBugFixDialog';
+import { QaBugNeedsReproDialog } from '@/features/qa/components/QaBugNeedsReproDialog';
+import { useQaBugActions } from '@/features/qa/hooks/use-qa-bug-actions';
+import { useQaBugBySeq } from '@/features/qa/hooks/use-qa-bug-detail';
+import { useProject } from '@/features/project';
+import { UnviewableDocument } from '@/features/unviewable-document';
+import { ApiError, errorMessage, HttpStatus } from '@/shared/api-client';
+import { meQuery } from '@/shared/query/me-query';
+import { useQuery } from '@tanstack/react-query';
+import { Skeleton } from '@/ui';
+
+const LOAD_FAILED = '버그 리포트를 불러오지 못했습니다.';
+
+export interface QaBugDetailPageProps {
+  ws: string;
+  projectKey: string;
+  seq: number;
+}
+
+function isNotFound(error: unknown): boolean {
+  return error instanceof ApiError && error.status === HttpStatus.NotFound;
+}
+
+export function QaBugDetailPage({ ws, projectKey, seq }: QaBugDetailPageProps) {
+  const project = useProject(ws, projectKey);
+  const detail = useQaBugBySeq(ws, projectKey, project.data?.id, seq);
+  if (isNotFound(project.error) || isNotFound(detail.error)) {
+    return <UnviewableDocument />;
+  }
+  if (detail.error) {
+    return (
+      <p role="alert" className="px-8 py-6 text-body-sm text-text-danger">
+        {errorMessage(detail.error, LOAD_FAILED)}
+      </p>
+    );
+  }
+  if (!detail.data || !project.data) {
+    return (
+      <div className="px-8 py-6">
+        <Skeleton className="h-8 w-80 rounded-card" />
+      </div>
+    );
+  }
+  return (
+    <DetailReady
+      ws={ws}
+      projectKey={projectKey}
+      projectId={project.data.id}
+      item={detail.data}
+      refetch={() => void detail.refetch()}
+    />
+  );
+}
+
+function DetailReady({
+  ws,
+  projectKey,
+  projectId,
+  item,
+  refetch,
+}: {
+  ws: string;
+  projectKey: string;
+  projectId: string;
+  item: QaBugDetail;
+  refetch: () => void;
+}) {
+  const me = useQuery(meQuery);
+  const actions = useQaBugActions({
+    ws,
+    projectKey,
+    projectId,
+    item,
+    refetch,
+  });
+  if (!me.data) {
+    return null;
+  }
+  return (
+    <div className="flex h-full min-h-0 bg-surface">
+      <QaBugDetailBody item={item} ws={ws} projectKey={projectKey} />
+      <ReadyPanel
+        ws={ws}
+        projectKey={projectKey}
+        projectId={projectId}
+        item={item}
+        userId={me.data.id}
+        actions={actions}
+      />
+      <ReadyDialogs
+        ws={ws}
+        projectKey={projectKey}
+        item={item}
+        actions={actions}
+      />
+    </div>
+  );
+}
+
+function ReadyPanel({
+  ws,
+  projectKey,
+  projectId,
+  item,
+  userId,
+  actions,
+}: {
+  ws: string;
+  projectKey: string;
+  projectId: string;
+  item: QaBugDetail;
+  userId: string;
+  actions: ReturnType<typeof useQaBugActions>;
+}) {
+  return (
+    <QaBugDetailPanel
+      item={item}
+      ws={ws}
+      projectKey={projectKey}
+      projectId={projectId}
+      userId={userId}
+      pending={actions.pending}
+      comment={actions.comment}
+      onComment={actions.setComment}
+      onCommentSubmit={() =>
+        actions.write.mutate(
+          { body: actions.comment.trim() },
+          { onSuccess: () => actions.setComment(''), onError: actions.onError },
+        )
+      }
+      onAssign={(assigneeId) =>
+        actions.assign.mutate({ assigneeId }, { onError: actions.onError })
+      }
+      onNeedsRepro={() => actions.setReproOpen(true)}
+      onStartFix={() =>
+        actions.start.mutate(undefined, { onError: actions.onError })
+      }
+      onFix={() => actions.setFixOpen(true)}
+      onReverify={(input) =>
+        actions.reverify.mutate(
+          {
+            result: input.result,
+            environment: input.environment,
+            memo: input.memo.trim() || null,
+          },
+          { onError: actions.onError },
+        )
+      }
+    />
+  );
+}
+
+function ReadyDialogs({
+  ws,
+  projectKey,
+  item,
+  actions,
+}: {
+  ws: string;
+  projectKey: string;
+  item: QaBugDetail;
+  actions: ReturnType<typeof useQaBugActions>;
+}) {
+  return (
+    <>
+      <QaBugNeedsReproDialog
+        open={actions.reproOpen}
+        pending={actions.needsPending}
+        onClose={() => actions.setReproOpen(false)}
+        onSubmit={(memo) =>
+          actions.needs.mutate(
+            { memo },
+            {
+              onSuccess: () => actions.setReproOpen(false),
+              onError: actions.onError,
+            },
+          )
+        }
+      />
+      <QaBugFixDialog
+        open={actions.fixOpen}
+        pending={actions.fixPending}
+        round={item.fixRound + 1}
+        ws={ws}
+        projectKey={projectKey}
+        onClose={() => actions.setFixOpen(false)}
+        onSubmit={(input) =>
+          actions.fix.mutate(input, {
+            onSuccess: () => actions.setFixOpen(false),
+            onError: actions.onError,
+          })
+        }
+      />
+    </>
+  );
+}

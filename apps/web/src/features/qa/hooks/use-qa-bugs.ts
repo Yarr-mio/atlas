@@ -1,0 +1,60 @@
+import {
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import type { CreateQaBugInput, QaBugListQuery } from '@polaris/schema';
+import { qaBugApi } from '@/features/qa/api/bugs';
+import { wsKeys } from '@/shared/query/keys';
+
+export function useQaBugs(
+  ws: string,
+  projectKey: string,
+  projectId: string | undefined,
+  query: QaBugListQuery,
+) {
+  return useQuery({
+    queryKey: [...wsKeys.qaBugs(ws, projectId ?? ''), query] as const,
+    queryFn:
+      projectId === undefined
+        ? skipToken
+        : () => qaBugApi.list(ws, projectKey, query),
+  });
+}
+
+export function useQaBug(
+  ws: string,
+  projectKey: string,
+  projectId: string | undefined,
+  bugId: string | undefined,
+) {
+  return useQuery({
+    queryKey: [...wsKeys.qaBugs(ws, projectId ?? ''), bugId ?? ''] as const,
+    queryFn:
+      projectId === undefined || bugId === undefined
+        ? skipToken
+        : () => qaBugApi.get(ws, projectKey, bugId),
+  });
+}
+
+export function useSaveQaBug(
+  ws: string,
+  projectKey: string,
+  projectId: string | undefined,
+) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { bugId?: string; body: CreateQaBugInput }) =>
+      input.bugId
+        ? qaBugApi.update(ws, projectKey, input.bugId, input.body)
+        : qaBugApi.create(ws, projectKey, input.body),
+    onSuccess: async () => {
+      if (projectId) {
+        await client.invalidateQueries({
+          queryKey: wsKeys.qaBugs(ws, projectId),
+        });
+      }
+    },
+  });
+}

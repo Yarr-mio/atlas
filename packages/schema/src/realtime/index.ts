@@ -18,6 +18,7 @@ export const SseEntity = z.enum([
   'version_approval',
   'planning_approver',
   'qa_case',
+  'qa_bug',
   'inbox_item',
   'comment',
   'project_repository',

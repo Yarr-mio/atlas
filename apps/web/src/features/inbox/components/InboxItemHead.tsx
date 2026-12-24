@@ -31,6 +31,11 @@ const KIND_ICON: Readonly<Record<InboxKind, ReactNode>> = {
   [InboxKind.enum.qa_case_assigned]: <UserCheck aria-hidden />,
   [InboxKind.enum.plan_change]: <FileText aria-hidden />,
   [InboxKind.enum.schedule_impact]: <TriangleAlert aria-hidden />,
+  [InboxKind.enum.qa_bug_assigned]: <UserCheck aria-hidden />,
+  [InboxKind.enum.qa_bug_needs_repro]: <MessageSquare aria-hidden />,
+  [InboxKind.enum.qa_bug_reverify]: <CircleCheck aria-hidden />,
+  [InboxKind.enum.qa_bug_reopened]: <CircleX aria-hidden />,
+  [InboxKind.enum.qa_bug_needs_assign]: <UserCheck aria-hidden />,
 };
 
 /** 아이콘 바탕(C17): 승인 · 기획 변경 · 일정 영향은 주황 바탕, 멘션은 파랑 바탕 */
