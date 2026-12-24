@@ -23,8 +23,8 @@ export interface LinkScope extends LinkProject {
   hrefOf: (destination: LinkDestination) => string;
   /** 대상 문서로 가서 그 항목을 고른다. 보던 항목(from)이 있으면 뒤로 왔을 때 그 항목을 다시 연다 */
   open: (destination: LinkDestination, from: string | null) => void;
-  /** 다른 항목의 패널을 열었다. 뒤로 왔을 때 열 항목이 적힌 기록이면 이 항목으로 맞춘다 */
-  settle?: (itemId: string) => void;
+  /** 항목의 패널이 닫혔다. 지금 방문 기록이 이 항목을 다시 열게 되어 있으면 그만두게 한다 */
+  forget?: (itemId: string) => void;
   /** 보기만 하는 화면이면 연결 · 개발 담당을 고칠 수 없다 */
   readOnly?: boolean;
 }
