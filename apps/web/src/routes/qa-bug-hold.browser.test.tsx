@@ -35,6 +35,7 @@ function bugDetail(extra: Partial<QaBugDetail>): QaBugDetail {
     ownerPart: 'frontend',
     status: 'needs_repro',
     reopened: false,
+    urgent: false,
     qaCaseId: null,
     qaCaseKey: null,
     deviceInfo: null,
@@ -165,6 +166,23 @@ describe('버그 리포트 보류', () => {
     await expect
       .element(menu.getByRole('menuitem', { name: '민석' }))
       .toBeVisible();
+  });
+
+  it('담당을 지정하면 보류가 속성 머리의 담당 바꾸기 옆에 있다', async () => {
+    stubBug();
+    const { screen } = await renderAt(`${PROJECT_PATH}/qa/bugs/BUG-12`);
+    const hold = screen.getByRole('button', { name: '보류' });
+    const reassign = screen.getByRole('button', { name: '담당 바꾸기' });
+    await expect.element(hold).toBeVisible();
+    await expect.element(reassign).toBeVisible();
+    const holdBox = hold.element().getBoundingClientRect();
+    const reassignBox = reassign.element().getBoundingClientRect();
+    expect(holdBox.top).toBe(reassignBox.top);
+    expect(holdBox.right).toBeLessThan(reassignBox.left);
+    expect(reassignBox.right).toBeLessThanOrEqual(window.innerWidth);
+    await expect
+      .element(screen.getByText('담당 지정 전'))
+      .not.toBeInTheDocument();
   });
 
   it('지정 전에는 팀원이 바로 보류할 수 있고 보류 중에는 지정이 없다', async () => {
