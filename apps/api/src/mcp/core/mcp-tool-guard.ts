@@ -91,11 +91,18 @@ export class McpToolGuard {
     principal: McpPrincipal,
     scope: AgentScope,
   ): Promise<McpToolFailure | null> {
-    if (!hasScope(principal, scope)) {
+    return this.checkWriteAny(principal, [scope]);
+  }
+
+  async checkWriteAny(
+    principal: McpPrincipal,
+    scopes: readonly AgentScope[],
+  ): Promise<McpToolFailure | null> {
+    if (!scopes.some((scope) => hasScope(principal, scope))) {
       return {
         ok: false,
         code: 'agent.scope_insufficient',
-        message: `${scope} 스코프가 필요합니다.`,
+        message: `${scopes.join(' 또는 ')} 스코프가 필요합니다.`,
       };
     }
     const tokenLimit = await this.rateLimiter.consume(

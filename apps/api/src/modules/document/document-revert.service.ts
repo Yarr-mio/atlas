@@ -1,36 +1,29 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import {
-  canonicalJson,
-  checkDocument,
-  deleteItem,
-  DocShare,
-  ensureSchemaVersion,
-  selectMarkdown,
-} from '@polaris/doc-model';
+import { checkDocument, ensureSchemaVersion } from '@polaris/doc-model';
 import {
   type DocumentInverseOp,
   DocumentInversePayload,
   ErrorCode,
   type FixedDevDocKind,
   isFixedDevDocKind,
+  type PlanningDocumentParam,
   type RevertDocumentChangeResult,
+  type RevertiblePlanningChangeList,
   StoredDocumentType,
 } from '@polaris/schema';
 import * as Y from 'yjs';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import { Database, type TenantClient } from '@/infra/prisma/index.ts';
-import { replaceMarkdown } from '@/modules/dev-doc/dev-doc-agent-write-helpers.ts';
-import { applyMarkdownInverse } from '@/modules/dev-doc/markdown-edit.ts';
 import { DocWriteMutex } from '@/modules/document/doc-write-mutex.ts';
 import { documentHash } from '@/modules/document/document-hash.ts';
+import {
+  applyInverseOps,
+  mapRevertibleRow,
+} from '@/modules/document/document-inverse-ops.ts';
 import { LiveDocuments } from '@/modules/document/live-documents.ts';
 import { WorkspaceAccess } from '@/modules/workspace/workspace-access.service.ts';
 
-const InverseOpKind = {
-  MarkdownReplace: 'markdown_replace',
-  YdocItemDelete: 'ydoc_item_delete',
-} as const;
-
+const REVERTIBLE_LIMIT = 20;
 const PROJECT_NOT_FOUND = '프로젝트를 찾을 수 없습니다.';
 const CHANGE_NOT_FOUND = '되돌릴 수 있는 변경 이력을 찾을 수 없습니다.';
 const ALREADY_REVERTED = '이미 되돌린 변경입니다.';
@@ -41,6 +34,7 @@ export interface RevertChangeParams {
   projectKey: string;
   changeId: string;
   devDocId?: string;
+  documentId?: string;
 }
 
 export interface RevertChangeOptions {
@@ -56,78 +50,27 @@ interface RevertTarget {
   ops: readonly DocumentInverseOp[];
 }
 
-function assertMatchesAfterFields(
-  doc: Y.Doc,
-  itemId: string,
-  afterFields: Record<string, unknown> | undefined,
-): void {
-  if (afterFields === undefined) {
-    return;
-  }
-  const item = doc.getMap<Y.Map<unknown>>(DocShare.Items).get(itemId);
-  const current = item ? { ...item.toJSON() } : {};
-  if (canonicalJson(current) !== canonicalJson(afterFields)) {
-    throw new AppError(
-      ErrorCode.DocumentRevertConflict,
-      HttpStatus.CONFLICT,
-      REVERT_CONFLICT,
-    );
-  }
-}
-
-function restoreYdocItem(
-  doc: Y.Doc,
-  itemId: string,
-  previousFields: Record<string, unknown>,
-): void {
-  const items = doc.getMap<Y.Map<unknown>>(DocShare.Items);
-  let item = items.get(itemId);
-  if (!item) {
-    item = new Y.Map<unknown>();
-    items.set(itemId, item);
-  }
-  for (const key of [...item.keys()]) {
-    if (!(key in previousFields)) {
-      item.delete(key);
-    }
-  }
-  for (const [key, value] of Object.entries(previousFields)) {
-    item.set(key, value);
-  }
-}
-
-function applyInverseOps(doc: Y.Doc, ops: readonly DocumentInverseOp[]): void {
-  for (let i = ops.length - 1; i >= 0; i -= 1) {
-    const op = ops[i]!;
-    if (op.kind === InverseOpKind.MarkdownReplace) {
-      replaceMarkdown(doc, applyMarkdownInverse(selectMarkdown(doc), op));
-    } else if (op.kind === InverseOpKind.YdocItemDelete) {
-      assertMatchesAfterFields(doc, op.itemId, op.afterFields);
-      deleteItem(doc, op.itemId);
-    } else {
-      assertMatchesAfterFields(doc, op.itemId, op.afterFields);
-      restoreYdocItem(doc, op.itemId, op.previousFields);
-    }
-  }
-}
-
 function assertInverseExists(
   inverse: {
     revertedAt: Date | null;
     document: {
+      id: string;
       projectId: string;
       devDocId: string | null;
       deletedAt: Date | null;
     };
   } | null,
   projectId: string,
-  devDocId: string | undefined,
+  params: { devDocId?: string; documentId?: string },
 ): asserts inverse is NonNullable<typeof inverse> {
   const wrongScope =
     !inverse ||
     inverse.document.projectId !== projectId ||
     inverse.document.deletedAt !== null ||
-    (devDocId !== undefined && inverse.document.devDocId !== devDocId);
+    (params.devDocId !== undefined &&
+      inverse.document.devDocId !== params.devDocId) ||
+    (params.documentId !== undefined &&
+      inverse.document.id !== params.documentId);
   if (wrongScope) {
     throw notFoundError(CHANGE_NOT_FOUND);
   }
@@ -160,6 +103,7 @@ async function loadRevertTarget(
       revertedAt: true,
       document: {
         select: {
+          id: true,
           type: true,
           projectId: true,
           devDocId: true,
@@ -169,7 +113,7 @@ async function loadRevertTarget(
       },
     },
   });
-  assertInverseExists(inverse, project.id, params.devDocId);
+  assertInverseExists(inverse, project.id, params);
   const devKind = inverse.document.devDoc?.kind;
   return {
     projectId: project.id,
@@ -220,6 +164,49 @@ export class DocumentRevertService {
     this.access = access;
     this.live = live;
     this.mutex = mutex;
+  }
+
+  async listRevertibleChanges(
+    userId: string,
+    params: PlanningDocumentParam,
+  ): Promise<RevertiblePlanningChangeList> {
+    const actor = await this.access.actorFor(params.ws, userId);
+    const tenant = this.db.tenant(actor.workspaceId);
+    const project = await tenant.project.findFirst({
+      where: { key: params.projectKey, deletedAt: null },
+      select: { id: true },
+    });
+    if (!project) {
+      throw notFoundError(PROJECT_NOT_FOUND);
+    }
+    const rows = await tenant.documentChangeInverse.findMany({
+      where: {
+        documentId: params.documentId,
+        document: { projectId: project.id, deletedAt: null },
+      },
+      orderBy: [{ createdAt: 'desc' }],
+      take: REVERTIBLE_LIMIT,
+      select: {
+        changeId: true,
+        inverseOpsJson: true,
+        revertedAt: true,
+        createdAt: true,
+        change: {
+          select: {
+            actors: {
+              select: {
+                user: { select: { id: true, name: true } },
+                viaClientName: true,
+                viaGrant: {
+                  select: { grantType: true, name: true, clientName: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    return { items: rows.map(mapRevertibleRow) };
   }
 
   async revertChange(

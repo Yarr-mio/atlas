@@ -72,6 +72,9 @@ export const ErrorCode = {
   DocumentRevertConflict: 'document.revert_conflict',
   DocumentAlreadyReverted: 'document.already_reverted',
   DocumentValidationFailed: 'document.validation_failed',
+  ProposalLimitExceeded: 'proposal.limit_exceeded',
+  ProposalConflict: 'proposal.conflict',
+  ProposalNotOpen: 'proposal.not_open',
   TenantWorkspaceMismatch: 'tenant.workspace_mismatch',
   ServerInternal: 'server.internal',
 } as const;

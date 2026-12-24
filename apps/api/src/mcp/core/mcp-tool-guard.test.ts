@@ -149,4 +149,24 @@ describe('McpToolGuard', () => {
       code: 'agent.rate_limited',
     });
   });
+
+  it('checkWriteAny는 허용 스코프 중 하나라도 있으면 통과한다', async () => {
+    const guard = new McpToolGuard(
+      new InMemoryTokenBucket(),
+      {} as ProjectService,
+    );
+    const proposeOnly = makePrincipal({ scopes: new Set(['propose']) });
+    expect(
+      await guard.checkWriteAny(proposeOnly, [
+        AgentScope.enum.propose,
+        AgentScope.enum.write,
+      ]),
+    ).toBeNull();
+    expect(
+      await guard.checkWriteAny(proposeOnly, [
+        AgentScope.enum.write,
+        AgentScope.enum['issue:write'],
+      ]),
+    ).toMatchObject({ ok: false, code: 'agent.scope_insufficient' });
+  });
 });

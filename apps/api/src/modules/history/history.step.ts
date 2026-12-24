@@ -161,15 +161,25 @@ export class HistoryStep implements DocumentStoreStep {
   }
 
   async run(input: StoreStepInput, tx: StoreTx): Promise<void> {
-    const { target } = input;
-    if (!this.judge(target)) {
+    const isHistoryDoc = this.judge(input.target);
+    if (!isHistoryDoc && input.meta?.inverseOps === undefined) {
       return;
     }
-    const summary = summaryOf(input);
+    const summary = isHistoryDoc
+      ? summaryOf(input)
+      : (summaryOf(input) ?? { items: [], sections: [] });
     if (summary === null) {
       return;
     }
-    const { workspaceId, documentId } = target;
+    await this.writeChangeRecord(input, summary, tx);
+  }
+
+  private async writeChangeRecord(
+    input: StoreStepInput,
+    summary: DocumentChangeSummary,
+    tx: StoreTx,
+  ): Promise<void> {
+    const { workspaceId, documentId } = input.target;
     const actors = combineActors(input);
     const change = await tx.documentChange.create({
       data: { workspaceId, documentId, summary },

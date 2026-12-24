@@ -17,7 +17,8 @@ const SERVER_INSTRUCTIONS = [
   '작업 시작 시 먼저 get_context를 호출해 권한, 허용 프로젝트, effectivePlanningWritePolicy, 팀 에이전트 지침을 확인하세요.',
   '브랜치나 이슈 작업 맥락은 get_work_context로 조회하고, 기획/개발 문서는 read_document · read_dev_doc · get_api_spec으로 읽으세요.',
   '개발/공통 문서는 create_dev_doc · edit_dev_doc · upsert_endpoint · upsert_schema로 바로 반영되며, 되돌릴 때는 revert_change(changeId)를 사용하세요.',
-  '기획 문서는 전체 덮어쓰기를 할 수 없으며 anchor 기반 부분 연산만 허용됩니다.',
+  '기획 문서는 전체 덮어쓰기를 할 수 없으며 edit_prd · edit_ia · edit_policy · edit_flow · edit_screen_specs로 anchor 기반 부분 연산만 허용됩니다. 정책에 따라 바로 반영 또는 제안(list_proposals)으로 분리됩니다.',
+  '항목 연결은 link_items, 다음 버전 변경 노트 초안은 write_change_note_draft를 사용하세요.',
 ].join('\n');
 
 function extractPrincipal(

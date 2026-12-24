@@ -70,4 +70,6 @@ export const INVALIDATION: Record<SseEntity, Invalidation> = {
   /** 이름 · 상태 · 휴지통이 바뀌면 기획 항목에 이은 개발 문서도 다시 읽는다(CD-6) */
   dev_doc: (_event, ws) => [wsKeys.devDocs(ws), wsKeys.allDevStatus(ws)],
   dev_doc_history: (_event, ws) => [wsKeys.devDocHistories(ws)],
+  document_proposal: ({ docId }, ws) =>
+    docId === undefined ? [] : [wsKeys.proposals(ws, docId)],
 };

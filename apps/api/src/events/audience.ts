@@ -28,6 +28,7 @@ const AUDIENCE: Record<SseEntity, Audience> = {
   [SseEntity.enum.project_repository]: Audience.Team,
   [SseEntity.enum.dev_doc]: Audience.Team,
   [SseEntity.enum.dev_doc_history]: Audience.Team,
+  [SseEntity.enum.document_proposal]: Audience.Team,
   [SseEntity.enum.issue]: Audience.Team,
 };
 

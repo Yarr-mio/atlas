@@ -1,0 +1,162 @@
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  AgentScope,
+  FlowEditOp,
+  IaEditOp,
+  PLANNING_OPS_MAX,
+  PlanningKind,
+  PolicyEditOp,
+  PrdEditOp,
+  ProjectKey,
+  PROPOSAL_INTENT_MAX,
+  ScreenSpecEditOp,
+} from '@polaris/schema';
+import { z } from 'zod';
+import type { McpPrincipal } from '@/mcp/core/mcp-principal.ts';
+import type {
+  McpToolDefinition,
+  McpToolGroup,
+  McpToolResult,
+} from '@/mcp/core/mcp-tool.ts';
+import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
+import { PlanningAgentWriteService } from '@/modules/planning-proposal/planning-agent-write.service.ts';
+import type { AnyPlanningOp } from '@/modules/planning-proposal/planning-ops-dispatcher.ts';
+
+function makeEditInput<T extends z.ZodTypeAny>(opSchema: T) {
+  return z.object({
+    projectKey: ProjectKey,
+    documentId: z.uuid().optional(),
+    baseRev: z.string().min(1).optional(),
+    intent: z.string().trim().min(1).max(PROPOSAL_INTENT_MAX),
+    ops: z.array(opSchema).min(1).max(PLANNING_OPS_MAX),
+  });
+}
+
+const EditPrdInput = makeEditInput(PrdEditOp);
+const EditIaInput = makeEditInput(IaEditOp);
+const EditPolicyInput = makeEditInput(PolicyEditOp);
+const EditFlowInput = makeEditInput(FlowEditOp);
+const EditScreenSpecsInput = makeEditInput(ScreenSpecEditOp);
+
+const PLANNING_WRITE_SCOPES = [
+  AgentScope.enum.propose,
+  AgentScope.enum.write,
+] as const;
+
+interface ToolSpec {
+  name: string;
+  title: string;
+  description: string;
+  kind: PlanningKind;
+  schema: ReturnType<typeof makeEditInput>;
+}
+
+const TOOL_SPECS: readonly ToolSpec[] = [
+  {
+    name: 'edit_prd',
+    title: 'PRD 부분 편집 · 제안',
+    description:
+      'PRD 문서의 문서 정보 · 절 본문 · 표 행을 ops[] 단위로 편집합니다. 프로젝트 정책과 스코프 교집합에 따라 바로 반영되거나 제안으로 분리 저장됩니다.',
+    kind: PlanningKind.enum.prd,
+    schema: EditPrdInput,
+  },
+  {
+    name: 'edit_ia',
+    title: 'IA 부분 편집 · 제안',
+    description:
+      'IA 문서의 노드 · 이동 연결을 ops[] 단위로 편집합니다. 정책에 따라 생성/수정·삭제가 바로 반영 또는 제안으로 분리됩니다.',
+    kind: PlanningKind.enum.ia,
+    schema: EditIaInput,
+  },
+  {
+    name: 'edit_policy',
+    title: '정책 정의표 부분 편집 · 제안',
+    description:
+      '정책 정의표의 표 · 열 · 행 · 셀 · 관계선을 ops[] 단위로 편집합니다. 정책에 따라 바로 반영 또는 제안으로 분리됩니다.',
+    kind: PlanningKind.enum.policy,
+    schema: EditPolicyInput,
+  },
+  {
+    name: 'edit_flow',
+    title: '사용자 흐름 부분 편집 · 제안',
+    description:
+      '사용자 흐름의 흐름 · 단계 · 연결선 · 텍스트/메모를 ops[] 단위로 편집합니다. 정책에 따라 바로 반영 또는 제안으로 분리됩니다.',
+    kind: PlanningKind.enum.flow,
+    schema: EditFlowInput,
+  },
+  {
+    name: 'edit_screen_specs',
+    title: '화면 명세 텍스트 부분 편집 · 제안',
+    description:
+      '화면 설계 문서의 디스크립션 · 화면 상태 · 기능 명세 · 인수 기준만 ops[] 단위로 편집합니다(도형 · 좌표 편집 제외).',
+    kind: PlanningKind.enum.screens,
+    schema: EditScreenSpecsInput,
+  },
+];
+
+/** 기획 문서 5종 쓰기 · 제안 MCP 도구 묶음(W14-05) */
+@Injectable()
+export class PlanningWriteTools implements McpToolGroup {
+  private readonly guard: McpToolGuard;
+  private readonly writer: PlanningAgentWriteService;
+
+  constructor(
+    @Inject(McpToolGuard) guard: McpToolGuard,
+    @Inject(PlanningAgentWriteService) writer: PlanningAgentWriteService,
+  ) {
+    this.guard = guard;
+    this.writer = writer;
+  }
+
+  definitions(): readonly McpToolDefinition[] {
+    return TOOL_SPECS.map((spec) => ({
+      name: spec.name,
+      title: spec.title,
+      description: spec.description,
+      inputSchema: spec.schema,
+      readOnly: false,
+      execute: (principal, args) => this.execute(principal, spec, args),
+    }));
+  }
+
+  async execute(
+    principal: McpPrincipal,
+    spec: ToolSpec,
+    rawArgs: unknown,
+  ): Promise<McpToolResult<unknown>> {
+    const denied = await this.guard.checkWriteAny(
+      principal,
+      PLANNING_WRITE_SCOPES,
+    );
+    if (denied) {
+      return denied;
+    }
+    return this.guard.run(async () => {
+      const parsed = spec.schema.parse(rawArgs);
+      const resolved = await this.guard.resolveProject(
+        principal,
+        parsed.projectKey,
+      );
+      if (!resolved.ok) {
+        return resolved;
+      }
+      const data = await this.writer.applyEdit(
+        principal.actor.userId,
+        { ws: principal.actor.slug, projectKey: resolved.project.key },
+        {
+          kind: spec.kind,
+          documentId: parsed.documentId,
+          baseRev: parsed.baseRev,
+          intent: parsed.intent,
+          ops: parsed.ops as AnyPlanningOp[],
+        },
+        {
+          grantId: principal.grantId,
+          clientName: principal.clientName,
+          scopes: principal.scopes,
+        },
+      );
+      return { ok: true, data };
+    });
+  }
+}

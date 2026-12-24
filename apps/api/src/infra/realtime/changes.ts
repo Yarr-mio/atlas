@@ -165,3 +165,19 @@ export function userPreferenceChanged(userId: string): Change {
 export function issueChanged(projectId: string, id: string, op: SseOp): Change {
   return { entity: SseEntity.enum.issue, op, id, projectId };
 }
+
+/** 기획 문서 에이전트 제안이 생기거나 처리됨(W14-05). 받는 쪽은 그 문서의 제안 목록을 무효화한다 */
+export function documentProposalChanged(
+  projectId: string,
+  documentId: string,
+  proposalId: string,
+  op: SseOp,
+): Change {
+  return {
+    entity: SseEntity.enum.document_proposal,
+    op,
+    id: proposalId,
+    projectId,
+    docId: documentId,
+  };
+}

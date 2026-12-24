@@ -14,6 +14,8 @@ const DOCUMENT_SELECT = {
   /** 기획 담당(CD-1 · CD-2). 담당이 팀에서 빠졌으면 null */
   ownerId: true,
   currentVersionId: true,
+  draftChangeSummary: true,
+  draftChangeReason: true,
   currentVersion: {
     select: {
       label: true,

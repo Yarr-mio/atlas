@@ -81,6 +81,8 @@ function statusOf(server: FakeVersions): VersionStatus {
     maxLabel: maxVersionLabel(labels),
     saved: server.saved,
     currentApproved: isApproved(current?.approval ?? null),
+    draftChangeSummary: null,
+    draftChangeReason: null,
   };
 }
 

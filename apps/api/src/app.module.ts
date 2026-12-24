@@ -30,6 +30,7 @@ import { DevLinkModule } from '@/modules/dev-link/dev-link.module.ts';
 import { InboxMailModule } from '@/modules/inbox-mail/inbox-mail.module.ts';
 import { InboxModule } from '@/modules/inbox/inbox.module.ts';
 import { CommentModule } from '@/modules/comment/comment.module.ts';
+import { PlanningProposalModule } from '@/modules/planning-proposal/planning-proposal.module.ts';
 import { McpModule } from '@/mcp/mcp.module.ts';
 
 @Module({
@@ -62,6 +63,7 @@ import { McpModule } from '@/mcp/mcp.module.ts';
     InboxMailModule,
     AgentGrantModule,
     OAuthModule,
+    PlanningProposalModule,
     McpModule,
   ],
   providers: [

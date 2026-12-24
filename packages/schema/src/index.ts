@@ -37,6 +37,7 @@ export * from './prd.ts';
 export * from './prd-table.ts';
 export * from './planning-approver.ts';
 export * from './project.ts';
+export * from './proposal.ts';
 export * from './qa.ts';
 export * from './qa-tc.ts';
 export * from './qa-tc-column.ts';

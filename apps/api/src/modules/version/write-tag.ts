@@ -86,7 +86,12 @@ export async function writeTag(
   });
   await tx.document.update({
     where: { id: documentId },
-    data: { currentVersionId: version.id },
+    data: {
+      currentVersionId: version.id,
+      draftChangeSummary: null,
+      draftChangeReason: null,
+      draftChangeNoteUpdatedAt: null,
+    },
   });
   if (saved.contentHash === null) {
     await tx.documentContent.update({
