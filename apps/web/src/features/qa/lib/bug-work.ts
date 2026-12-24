@@ -1,4 +1,8 @@
-import { QaBugStatus, type QaBugStatus as Status } from '@polaris/schema';
+import {
+  QA_BUG_ASSIGNABLE,
+  QaBugStatus,
+  type QaBugStatus as Status,
+} from '@polaris/schema';
 
 export const QA_BUG_WORK = {
   none: 'none',
@@ -35,4 +39,47 @@ export function bugWorkKind(input: {
     return QA_BUG_WORK.reverify;
   }
   return QA_BUG_WORK.none;
+}
+
+export const QA_BUG_HOLD = {
+  none: 'none',
+  hold: 'hold',
+  reopen: 'reopen',
+} as const;
+
+export type QaBugHold = (typeof QA_BUG_HOLD)[keyof typeof QA_BUG_HOLD];
+
+/** 담당을 지정하거나 바꿀 수 있는 상태 */
+export function bugAssignable(status: Status): boolean {
+  return QA_BUG_ASSIGNABLE.includes(status);
+}
+
+/** 담당 바꾸기 표시, 담당이 있을 때 지정한 사람에게만 */
+export function bugReassignable(input: {
+  status: Status;
+  userId: string;
+  assigneeId: string | null;
+  assignerId: string | null;
+}): boolean {
+  return (
+    input.assigneeId !== null &&
+    (input.assignerId === null || input.userId === input.assignerId) &&
+    bugAssignable(input.status)
+  );
+}
+
+/** 지정한 사람에게만 보류 또는 재오픈 표시, 지정 전이면 팀원 누구나 */
+export function bugHoldKind(input: {
+  status: Status;
+  userId: string;
+  assignerId: string | null;
+}): QaBugHold {
+  const allowed =
+    input.assignerId === null || input.userId === input.assignerId;
+  if (!allowed || input.status === QaBugStatus.enum.drafting) {
+    return QA_BUG_HOLD.none;
+  }
+  return input.status === QaBugStatus.enum.on_hold
+    ? QA_BUG_HOLD.reopen
+    : QA_BUG_HOLD.hold;
 }
