@@ -95,4 +95,19 @@ describe('개발 문서 트리 모양', () => {
       names(devDocTreeView(tree, { repositoryIds: [crypto.randomUUID()] })),
     ).toEqual(['feat/fe', 'feat/be']);
   });
+
+  it('주소로 고른 폴더는 보관되거나 레포 필터에 걸려도 보인다', () => {
+    const old = fakeBranch('feat/old', { repository: BE, archived: true });
+    const tree = {
+      common: [],
+      repositories: [FE, BE],
+      branches: [fakeBranch('feat/1-a', { repository: FE }), old],
+    };
+    const shown = (focusedBranchId?: string) =>
+      devDocTreeView(tree, { repositoryIds: [FE.id], focusedBranchId })
+        .groups.flatMap(({ branches }) => branches)
+        .map(({ branch }) => branch.name);
+    expect(shown()).toEqual(['feat/1-a']);
+    expect(shown(old.id)).toEqual(['feat/1-a', 'feat/old']);
+  });
 });

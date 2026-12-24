@@ -91,4 +91,14 @@ describe('트리 필터', () => {
       ),
     ).toBe(false);
   });
+
+  it('주소로 고른 폴더는 내 담당과 상태 필터에 걸려도 남긴다', () => {
+    const all = tree();
+    const result = filterDevDocTree(all, {
+      filter: { ...DEFAULT_DEV_DOC_FILTER, mine: true, statuses: ['done'] },
+      meId: ME.userId,
+      focusedBranchId: all.branches[1]?.id,
+    });
+    expect(names(result)).toEqual(['feat/mine', 'feat/other']);
+  });
 });

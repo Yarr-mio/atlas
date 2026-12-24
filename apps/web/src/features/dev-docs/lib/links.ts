@@ -10,6 +10,31 @@ export function devDocsLink(params: DevDocsParams): LinkProps {
   return { to: '/w/$ws/p/$projectKey/docs', params };
 }
 
+export interface DevDocsSearch {
+  /** 사이드바에서 펼쳐 보일 브랜치 폴더 */
+  branchId?: string;
+}
+
+export function parseDevDocsSearch(
+  search: Record<string, unknown>,
+): DevDocsSearch {
+  return typeof search.branchId === 'string' && search.branchId !== ''
+    ? { branchId: search.branchId }
+    : {};
+}
+
+/** 브랜치 폴더 하나를 펼친 개발 문서 첫 화면 */
+export function devBranchLink(
+  params: DevDocsParams,
+  branchId: string,
+): LinkProps {
+  return {
+    to: '/w/$ws/p/$projectKey/docs',
+    params,
+    search: { branchId },
+  };
+}
+
 /** 새 문서 창을 공통 문서 위치로 여는 검색 값 `?at=common` */
 const COMMON_AT = 'common';
 

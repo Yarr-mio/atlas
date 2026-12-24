@@ -3,7 +3,7 @@ import type {
   DevDocTree,
   UpdateDevDocFilterInput,
 } from '@polaris/schema';
-import { Link, useParams } from '@tanstack/react-router';
+import { Link, useParams, useSearch } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -18,6 +18,7 @@ import { LazyCreateBranchDialog } from '@/features/dev-docs/components/LazyPanel
 import {
   DevDocFilterBar,
   filterDevDocTree,
+  type TreeFilterContext,
   useDevDocFilter,
   useMyUserId,
 } from '@/features/dev-docs/filters';
@@ -47,15 +48,25 @@ function useTreeExpansion(
   tree: DevDocTree | undefined,
   filter: DevDocFilter,
   changeFilter: (change: UpdateDevDocFilterInput) => void,
+  focusedBranchId: string | undefined,
 ): FolderExpansion {
   const { devDocId } = useParams({ strict: false });
   const open = tree ? openDocPlace(tree, devDocId) : null;
   return {
-    ...treeExpansion(filter, open),
+    ...treeExpansion(filter, open, focusedBranchId),
+    focusedBranchId,
     toggleFolder: (branchId) => changeFilter(folderToggle(filter, branchId)),
     toggleCategory: (branchId, category) =>
       changeFilter(categoryToggle(filter, branchId, category)),
   };
+}
+
+/** 필터를 건 트리 모양, 주소로 고른 폴더는 남김 */
+function shownTree(tree: DevDocTree, context: TreeFilterContext) {
+  return devDocTreeView(filterDevDocTree(tree, context), {
+    ...context.filter,
+    focusedBranchId: context.focusedBranchId,
+  });
 }
 
 function BranchFoldersHead({ onCreate }: { onCreate: () => void }) {
@@ -85,9 +96,15 @@ export function DevDocsSidebar(params: DevDocsParams) {
     params.projectKey,
   );
   const meId = useMyUserId();
-  const expansion = useTreeExpansion(tree, filter, changeFilter);
+  const { branchId: focusedBranchId } = useSearch({ strict: false });
+  const expansion = useTreeExpansion(
+    tree,
+    filter,
+    changeFilter,
+    focusedBranchId,
+  );
   const view = tree
-    ? devDocTreeView(filterDevDocTree(tree, { filter, meId }), filter)
+    ? shownTree(tree, { filter, meId, focusedBranchId })
     : undefined;
   return (
     <>

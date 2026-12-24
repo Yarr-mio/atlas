@@ -16,6 +16,7 @@ import {
   NewDevDocDialog,
   opensAtCommon,
   parseDevDocSearch,
+  parseDevDocsSearch,
   parseNewDevDocSearch,
 } from '@/features/dev-docs';
 import {
@@ -123,6 +124,7 @@ function DevDocsIndexRoute() {
 export const devDocsIndexRoute = createRoute({
   getParentRoute: () => devDocsRoute,
   path: '/',
+  validateSearch: parseDevDocsSearch,
   component: DevDocsIndexRoute,
 });
 
