@@ -1,0 +1,29 @@
+# Polaris Atlas MCP 사용 지침 (클라이언트 템플릿)
+
+이 저장소에서 Polaris Atlas 원격 MCP 서버(`/mcp`)를 사용할 때 아래 규칙을 따르세요.
+
+## 시작
+
+- 작업 시작 시 `get_context`를 먼저 호출해 본인 권한, 허용 프로젝트, `effectivePlanningWritePolicy`, 팀 에이전트 지침(`agentGuide`)을 확인하세요.
+- 브랜치나 이슈 맥락은 `get_work_context`로 조회하고, 필요한 기획/개발/QA 문서는 `read_document` · `read_dev_doc` · `get_api_spec` · `read_qa_tc`로 읽으세요.
+
+## 도메인별 작업 규칙
+
+- **기획 문서 5종** (`edit_prd`, `edit_ia`, `edit_policy`, `edit_flow`, `edit_screen_specs`):
+  - 전체 덮어쓰기 금지. 최신 `rev`와 `anchor` ID 기반 부분 연산(`ops[]` 최대 50개)만 보내세요.
+  - 4단 정책(`propose_all` · `propose_edits` · `propose_creates` · `direct_all`)을 따르며, 혼합 요청은 허용분만 즉시 반영되고 나머지는 제안 큐(`list_proposals`)로 분리됩니다.
+  - 다음 버전 변경 노트 초안은 `write_change_note_draft`로만 저장합니다.
+- **개발 · 공통 문서** (`create_dev_doc`, `edit_dev_doc`, `upsert_endpoint`, `upsert_schema`):
+  - 바로 반영되며 역연산이 함께 저장됩니다. 잘못 반영 시 `revert_change(changeId)`로 되돌리세요.
+- **이슈 · 댓글** (`create_issue`, `update_issue`, `post_status_update`, `create_comment`):
+  - 진행 · 막힘 · 인계는 `post_status_update`로 남기세요.
+- **QA** (`list_qa_cases`, `get_qa_case`, `read_qa_tc`, `edit_qa_tc`, `update_qa_case`):
+  - `edit_qa_tc`는 현재 새 시트(`add_sheet`)와 그 시트의 셀(`set_cell`) 초안 추가만 허용됩니다.
+  - `update_qa_case`로 `status: 'done'` 완료 처리는 금지됩니다.
+
+## 하드 금지선
+
+- 기획 문서 버전 태그 생성 · 승인 · 복원 · 담당 지정 불가
+- 문서 · 이슈 · QA 데이터 영구 삭제 불가
+- QA 완료(`done`) 및 테스트 최종 결과 확정 불가
+- 팀 설정 · 멤버 · 프로젝트 삭제 · 토큰/OAuth 관리 불가

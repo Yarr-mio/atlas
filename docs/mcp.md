@@ -1,52 +1,94 @@
-# MCP · AI 에이전트 (현재 설계, 구현 전)
+# MCP · AI 에이전트
 
-> 상태: **설계만 있고 코드는 없다**(MCP · 인프라 담당이 구현 예정). 아래는 2026-12-15 기준 설계이고, MCP · 인프라 담당이 다듬을 수 있다. 바꾸면 이 문서도 함께 고친다.
+> 상태: **서버 본체 · 인증 · 웹 UI · 플러그인 배포물 구현 완료** (PR 스택 `W14-01` ~ `W14-07`). QA 버그 리포트 도구와 `qa-tc-agent-operations.ts` 확장, `AnchorKind.tc_row` 투영은 후속 작업으로 보류되어 있습니다.
 
 ## 한 줄 요약
 
-Atlas 안에는 LLM이 없다. 팀원이 **자기 AI 에이전트**(Claude Code · Codex · Cursor …)를 **자기 토큰**으로 Atlas의 **원격 MCP 서버 `/mcp`**에 연결한다. 커넥터와 같은 개념이다. 연결하면 에이전트는 **팀의 에이전트 지침**(팀 설정에서 쓰는 AGENTS.md 같은 글)과 문서를 받아, 그 팀의 규칙대로 기획 · 개발 · QA 문서를 읽고 쓴다.
+Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트**(Claude Code · Codex · Cursor · Gemini CLI · ChatGPT 등)를 **OAuth 2.1 또는 PAT**로 Atlas의 **원격 MCP 서버 `/mcp`**(Streamable HTTP)에 연결해, 팀의 에이전트 지침(`agentGuide`)과 권한 규칙 안에서 기획 · 개발 · 공통 문서 · 이슈 · 댓글 · QA 문서를 읽고 씁니다.
 
-## 핵심 결정
+## 아키텍처 · 모듈 경계
 
-| #   | 결정                                                                                                                                                                                                                                           | 이유                                                                     |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| M-1 | 원격 Streamable HTTP 하나(`/mcp`, NestJS 안 `McpModule`). REST와 같은 service · 같은 `can()`                                                                                                                                                   | 데이터가 서버에 있다. 경로가 하나면 권한 규칙도 하나다                   |
-| M-2 | 사람 로그인과 에이전트 인가를 나눈다. 1단계 **PAT**(개인 토큰), 2단계 **MCP OAuth**(Atlas가 인가 서버를 겸함)                                                                                                                                  | 스펙상 구글 · 깃허브 토큰을 MCP 토큰으로 쓸 수 없다. PAT로 빨리 시작한다 |
-| M-3 | 문서를 통째로 덮어쓰지 않는다. **anchor를 가리키는 구조 연산**(`upsert_row` · `add_node` · `replace_section` …)만 받는다. 요청당 최대 50개, 전부 되거나 전부 안 된다. `baseRev` 필수, anchor 단위 낙관적 잠금                                  | 통째로 쓰면 그사이 사람의 실시간 수정이 사라진다                         |
-| M-4 | **개발 문서는 바로 반영**한다. **기획 문서**는 새 항목 추가만 바로 반영하고, 기존 항목 수정 · 삭제가 하나라도 섞이면 요청 전체가 **제안**이 되어 사람이 수락해야 들어간다. 프로젝트 설정 "에이전트 직접 수정 허용"을 켜면 수정도 바로 반영된다 | 기획 문서는 팀 합의물이라 보호하고, 개발 문서는 속도를 우선한다          |
-| M-5 | Hocuspocus(같은 프로세스)에서 **사본에 먼저 적용 · Zod 검증** → 통과하면 실제 문서에 적용(origin `agent:<grantId>:<requestId>`) → 저장 · 투영 · 이력                                                                                           | 잘못된 연산이 열려 있는 편집 화면을 깨뜨리지 않게 한다                   |
-| M-6 | 지침 전달: 서버 안내문(짧은 전역 규칙) → 도구 설명 → 응답의 `guidance` · `warnings` + `get_context`가 돌려주는 **팀 에이전트 지침**                                                                                                            | 클라이언트마다 MCP prompts 지원이 달라, 응답에 싣는 쪽이 확실하다        |
-| M-7 | 배포는 Claude Code 플러그인(MCP 설정 + 스킬 4개: `polaris-status` · `polaris-dev-docs` · `polaris-common-docs` · `polaris-planning-edit`). 다른 클라이언트는 MCP URL + AGENTS.md 예시만 안내한다                                               | 설치 한 줄로 연결하고, 언제 어떤 도구를 부를지는 스킬이 가르친다         |
-| M-8 | 사용량 제한: 토큰당 분당 읽기 120 · 쓰기 30, 팀당 쓰기 300, 응답 약 2만 토큰 넘으면 분할. **인메모리 토큰 버킷**                                                                                                                               | 서버 1대를 보호한다. 서버를 늘리면 Redis로 옮긴다                        |
-| M-9 | 개발 · 공통 문서 되돌리기: 적용할 때 역연산을 함께 저장하고, 웹 `되돌리기` + `revert_change(changeId)`로 되돌린다                                                                                                                              | 바로 반영하는 문서에도 복구 수단이 필요하다                              |
+- **진입점**: `POST/GET/DELETE /mcp` (NestJS `McpModule`, `createMcpHandler` → `toNodeHandler`, `McpOriginGuard` + `McpBearerGuard`)
+- **어댑터 경계**: `apps/api/src/mcp/`는 `@prisma/client` · `@/infra/prisma`를 직접 import하지 않고 도메인 모듈 서비스만 호출합니다.
+- **인증 모듈**:
+  - `apps/api/src/modules/oauth/`: 자체 구현 OAuth 2.1 인가 서버(외부 `oidc-provider` 미사용). RFC 9728(`/.well-known/oauth-protected-resource` 및 `/mcp` 경로 별칭), RFC 8414(`/.well-known/oauth-authorization-server`), RFC 8707(`resource` 검증), RFC 7009(`/oauth/revoke`), PKCE `S256` 필수, CIMD 우선 + DCR 병행, Refresh Rotation(재사용 탐지 시 패밀리 전체 즉시 폐기).
+  - `apps/api/src/modules/agent-grant/`: OAuth · PAT 공통 `agent_grant` 저장(SHA-256 해시만 저장), 즉시 폐기(`RevocationBus`), 개인 통합 조회/해제(`/me/agent-grants`).
+- **제안 · 역연산**: `apps/api/src/modules/planning-proposal/` (`document_proposal` 큐, 4단 정책 분리, anchor 해시 충돌 판정, 수락/거절 API) + `document_change_inverse`(역연산 8종 복구).
+- **1:1 도구 테스트 규칙(T-2)**: `apps/api/src/mcp/tools/*.ts`마다 동명 `*.test.ts`를 유지합니다.
 
-## 권한
+## 권한 · 스코프 6종 · 4단 정책
 
-```
-에이전트가 할 수 있는 일 = 사람의 역할(can()) ∩ 토큰 범위 ∩ 토큰 프로젝트
-범위: read · comment · propose · write · issue:write (qa:write는 QA 설계 때 정함)
+```text
+최종 권한 = can(actor, action, resource) ∩ grant.scopes ∩ grant.projectIds
 ```
 
-- 토큰은 팀 단위로 발급하고(`agent_grant`), 해시만 저장한다. 만료 · 폐기 · 마지막 사용 시각을 남긴다.
-- 변경 이력에는 "강민석 (via Claude Code)"처럼 **사람 + 클라이언트**로 남는다.
-- 에이전트가 **못 하는 것**: 버전 태그 · 승인 · 복원 · 담당 지정 · QA 완료 확인. 변경 노트는 **초안 채우기**(`write_change_note_draft`)까지만 한다.
-- 에이전트는 접속자 목록에 보이지 않는다. 에이전트의 변경은 사람의 ⌘Z 대상이 아니다.
+| 스코프        | 허용 범위                                                                |
+| ------------- | ------------------------------------------------------------------------ |
+| `read`        | 맥락 · 검색 · 링크 · 버전 비교 · 전 도메인 읽기                          |
+| `propose`     | 기획 문서 **제안만** 생성(프로젝트 설정과 무관하게 항상 `propose_all`)   |
+| `write`       | 기획 문서 쓰기(정책 따름) · 개발/공통 문서 직접 쓰기 · 노트 초안 · 복구  |
+| `comment`     | 댓글 읽기 · 작성                                                         |
+| `issue:write` | 이슈 생성 · 수정 · 진행/막힘/인계 기록                                   |
+| `qa:write`    | QA 건 보조 수정 · TC 새 시트 초안 추가(`qa-tc-agent-*`) · 추적 링크 연결 |
 
-## 도구 (예정)
+### 기획 문서 4단 쓰기 정책 (`Project.settings.agentPlanningWritePolicy`)
 
-| 묶음             | 도구 예                                                                                                                      |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| 맥락             | `get_context`(나 · 팀 · 권한 · 직접/제안 정책 · 팀 지침), `get_work_context(branch)`(내 브랜치 이슈 · 진행 기록 · 관련 문서) |
-| 읽기             | `read_document(format: ai-md)` → AI용 Markdown + anchor + `rev`                                                              |
-| 기획 문서        | `edit_document(baseRev, intent, ops[])` → `{ mode: applied                                                                   | proposed }` |
-| 개발 · 공통 문서 | `create_dev_doc` · `edit_dev_doc` · `get_api_spec` · `upsert_endpoint` · `upsert_schema` · `revert_change`                   |
-| 이슈 · 변경 노트 | 이슈 도구, `get_changes_since_version` · `write_change_note_draft`                                                           |
+| UI 라벨            | Enum 값           | 추가만 포함 | 기존 수정 · 삭제 포함       |
+| ------------------ | ----------------- | ----------- | --------------------------- |
+| **모두 제안**      | `propose_all`     | 제안        | 제안                        |
+| **수정만 제안**    | `propose_edits`   | 바로 반영   | 제안                        |
+| **생성만 제안**    | `propose_creates` | 제안        | 바로 반영(역연산 저장 필수) |
+| **모두 바로 반영** | `direct_all`      | 바로 반영   | 바로 반영(역연산 저장 필수) |
 
-제안은 문서당 열린 것 20개까지, 만료 없음. 검토는 웹 집중 모드(C14 · C14-1 · C20)에서 **제안 단위로 통째로** 수락 · 거절한다. 제안 뒤 대상이 바뀌었으면 충돌로 표시하고 거절만 할 수 있다.
+- 기본값은 `propose_edits`입니다. 기존 `agentDirectEdit`는 하위 호환 매핑으로 유지됩니다(`direct_all` · `propose_creates` → `true`).
+- 한 요청에 생성과 수정·삭제가 섞이면 바로 반영 허용분은 즉시 적용하고 제안 대상만 `document_proposal` 큐에 분리 저장합니다(문서당 열린 제안 최대 20개).
+- `get_context`가 프로젝트별 `effectivePlanningWritePolicy`를 반환합니다.
 
-## 이미 있는 것 / 남은 것
+### 서버 하드 금지선 (모든 스코프 공통 불가)
 
-- 이미 있음: 로그인 3종 · 팀 역할 · `can()`(`packages/policy`), 팀 설정의 **에이전트 지침**(F06, 8,000자), 프로젝트 설정의 **에이전트 직접 수정 허용** 토글(F08), Hocuspocus 서버 측 적용 · 사본 검증 기술 검증, MCP SDK v2를 Nest 컨트롤러에 붙이는 기술 검증(`createMcpHandler` → `toNodeHandler`, Host/Origin 검사는 가드로 따로 둠).
-- 남음: `/mcp` · PAT · 토큰 화면, 읽기 · 맥락 도구, 개발 · 공통 문서 도구, 기획 문서 도구 + 제안, 이슈 · 변경 노트 도구, 제안 검토 화면, 플러그인 · 스킬. 그다음 MCP OAuth.
-- 확인할 것: 플러그인에 선언한 HTTP 서버에서 OAuth가 되는지 · `oidc-provider`가 CIMD를 지원하는지(안 되면 주요 클라이언트만 사전 등록 + PAT 유지), `str_replace` · 섹션 연산의 잠금 단위(개발 문서는 H2 섹션 단위로 정함).
-- 상세 설계 원본: 설계 vault `Design/2-핵심-기술/2026-11-23-agent-interface-mcp-design.md`, 쉬운 설명 `2026-12-11-mcp-agent-explainer.md`.
+- 기획 문서 버전 태그 생성(`version.tag`), 버전 승인(`approve`), 버전 복원(`version.restore`), 담당 지정
+- 문서 · 이슈 · QA 데이터 영구 삭제
+- QA 건 완료(`status: 'done'`) 처리, 테스트 최종 결과(Pass/Fail) 확정
+- 팀 설정, 멤버 초대 · 역할 변경, 프로젝트 삭제, 토큰/OAuth 관리
+- 접속자 목록(`awareness`) 미표시, 사람 `⌘Z`(`Y.UndoManager`) 대상 제외
+
+## 안전 쓰기 파이프라인 · 사용량 제한
+
+- `DocWriteMutex.run(documentId, ...)`으로 문서별 쓰기 직렬화
+- `baseRev` + `anchor` 해시 낙관적 잠금, 전체 덮어쓰기 금지, 요청당 `ops[]` 최대 50개 원자적 적용
+- 사본 `new Y.Doc({ gc: true })`에 먼저 적용 · Zod 검증 후 `try/finally`에서 `destroy()`, 통과 시 원본 적용(`origin: agent:<grantId>:<requestId>`) 및 역연산(`document_change_inverse`) 저장
+- 행위 추적: `AuditLog.viaClient` · `DocumentChangeActor.viaGrantId` (`<사용자명> (via <clientName>)`)
+- 사용량 제한(`InMemoryTokenBucket`): 토큰당 분당 읽기 `120` / 쓰기 `30`, 팀당 분당 쓰기 `300`, 응답 약 `20,000` 토큰(`40,000`자) 초과 시 분할
+
+## 구현된 MCP 도구 37종
+
+| 묶음 (개수)            | 도구                                                                                                                                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 맥락 · 검색 · 링크 (4) | `get_context`, `get_work_context`, `search`, `get_links`                                                                                                                                                           |
+| 기획 문서 (12)         | `list_documents`, `read_document`, `list_versions`, `get_changes_since_version`, `list_proposals`, `edit_prd`, `edit_ia`, `edit_policy`, `edit_flow`, `edit_screen_specs`, `link_items`, `write_change_note_draft` |
+| 공통 복구 (1)          | `revert_change` (기획 · 개발/공통 문서 공용, 역연산으로 바로 반영된 변경 복구)                                                                                                                                     |
+| 개발 · 공통 문서 (7)   | `list_dev_docs`, `read_dev_doc`, `get_api_spec`, `create_dev_doc`, `edit_dev_doc`, `upsert_endpoint`, `upsert_schema`                                                                                              |
+| 이슈 · 인계 (6)        | `list_issues`, `get_issue`, `get_team_status`, `create_issue`, `update_issue`, `post_status_update`                                                                                                                |
+| 댓글 (2)               | `list_comments`, `create_comment`                                                                                                                                                                                  |
+| QA (5)                 | `list_qa_cases`, `get_qa_case`, `read_qa_tc`, `edit_qa_tc`, `update_qa_case`                                                                                                                                       |
+
+## 웹 UI
+
+- **`J03` (`/oauth/consent`)**: OAuth 2.1 동의 화면(앱 검증 배지 · 계정 전환 · 팀 · 프로젝트 · 6종 스코프 승인/거부)
+- **`F01` · `F02` · `H02` · `H03`**: 개인 설정 5탭(연결된 앱 통합 조회/해제 · PAT 발급/폐기)
+- **`F08`**: 프로젝트 설정 기획 문서 AI 쓰기 정책 4단 세그먼트
+- **`D02`**: 개발 문서 이력 `되돌리기` 버튼
+- **`C14` · `C14-1` · `C20`**: 기획 문서 제안 검토 배너 · 모달(수락/거절 · 충돌 경고 · 바로 반영 역연산 되돌리기) 및 버전 다이얼로그 변경 노트 초안 프리필
+
+## 배포물 · 실연동 테스트
+
+- **Claude Code 플러그인**: [`plugins/polaris-atlas/`](../plugins/polaris-atlas/README.md) — `.claude-plugin/plugin.json`, `.mcp.json`(`type: "http"`), 스킬 5종(`polaris-status`, `polaris-dev-docs`, `polaris-common-docs`, `polaris-planning-edit`, `polaris-qa`), 타 클라이언트용 `templates/AGENTS.md`
+- **테스트**:
+  - 단위/통합: `apps/api/src/mcp/**`, `apps/api/test/mcp-server.test.ts`, `mcp-oauth.test.ts`, `mcp-tools.test.ts`, `mcp-dev-doc-write.test.ts`, `mcp-planning-write.test.ts`, `mcp-qa-tools.test.ts`
+  - 브라우저 E2E: `e2e/tests/mcp-oauth-flow.spec.ts` (401 챌린지 → RFC 9728/8414 탐색 → DCR → PKCE + `J03` 동의 → 토큰 교환 → `/mcp` 37개 도구 · `get_context` → 리프레시 로테이션 → 폐기)
+
+## 보류 · 후속 항목
+
+- **QA 버그 리포트 도구 2종**(`list_qa_bug_reports`, `create_qa_bug_report_draft`): 백엔드 버그 리포트 모델/모듈 구현 후 추가
+- **`apps/api/src/modules/qa-case/qa-tc-agent-operations.ts` 확장**: QA 담당자 확인 전까지 새 시트 추가 + 해당 시트 셀 입력만 허용
+- **`AnchorKind.tc_row` 투영**: 기획 항목 ↔ TC 행 역참조 연동

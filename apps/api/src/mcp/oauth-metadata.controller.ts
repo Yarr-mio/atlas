@@ -29,6 +29,12 @@ export class OAuthMetadataController {
     };
   }
 
+  /** RFC 9728 §3.1 경로 삽입 형태 별칭 */
+  @Get('oauth-protected-resource/mcp')
+  protectedResourceMcp() {
+    return this.protectedResource();
+  }
+
   @Get('oauth-authorization-server')
   authorizationServer() {
     return {
