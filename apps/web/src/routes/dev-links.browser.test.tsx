@@ -41,7 +41,8 @@ vi.mock('@hocuspocus/provider', async (importOriginal) => {
 
 const VIEWPORT = { width: 1440, height: 900 };
 const BASE = '/w/polaris/p/ATLAS';
-const PRD = `${BASE}/planning/prd?anchor=${FR_1}`;
+const PRD_TABLE = `${BASE}/planning/prd`;
+const PRD = `${PRD_TABLE}?anchor=${FR_1}`;
 const DOC_TITLE = '공고 저장 API 명세';
 const [OWNER, MEMBER] = MEMBERS_FAKE;
 const UNSUPPORTED = {
@@ -62,39 +63,39 @@ beforeEach(() => {
   calls = stubPlanningHub(OWNER_SHELL);
 });
 
-/** PRD 표에서 FR-01 행의 개발 칸 */
-const rowDev = (screen: Locator) =>
-  screen
-    .getByRole('row', { name: /FR-01/ })
-    .getByRole('group', { name: '개발', exact: true });
-
 const docList = (scope: Locator) =>
   scope.getByRole('list', { name: '연결된 개발 문서' });
-
-const chipTexts = (scope: Locator) =>
-  scope
-    .getByRole('list', { name: '개발 문서 상태' })
-    .getByRole('listitem')
-    .elements()
-    .map((chip) => chip.textContent);
 
 describe('FR 개발 담당 · 개발 문서 (C01-1 · CD-3)', () => {
   useViewport(VIEWPORT);
 
-  it('패널 `변경`으로 팀원을 지정하면 표 행에도 보이고, `담당 해제`로 "담당 없음"이 된다', async () => {
+  it('담당 · 개발 문서는 표 행에 없고, `연결`을 눌러 연 패널에서만 보인다 (PRD-9)', async () => {
+    devHub.assignees.set(FR_1, { id: OWNER.userId, name: OWNER.name });
+    linkItems(store('prd'), devLink(FR_1, docs.todo));
+    const { screen } = await renderAt(PRD_TABLE);
+    const row = screen.getByRole('row', { name: /FR-01/ });
+    await row.getByRole('button', { name: '연결', exact: true }).click();
+
+    const panel = requirementPanel(screen);
+    await expect
+      .element(
+        panel.getByRole('group', { name: '개발 담당' }).getByText(OWNER.name),
+      )
+      .toBeVisible();
+    await expect.element(docList(panel).getByText('할 일')).toBeVisible();
+    expect(row.getByText(OWNER.name).query()).toBeNull();
+    expect(row.getByText(/할 일/).query()).toBeNull();
+    expect(row.getByRole('list').query()).toBeNull();
+  });
+
+  it('패널 `변경`으로 팀원을 지정하고, `담당 해제`로 "담당 없음"이 된다', async () => {
     const { screen } = await renderAt(PRD);
     const panel = requirementPanel(screen);
     const owner = panel.getByRole('group', { name: '개발 담당' });
     await expect.element(owner.getByText('담당 없음')).toBeVisible();
-    await expect
-      .element(rowDev(screen.locator).getByText('개발 문서 없음'))
-      .toBeVisible();
 
     await assignTo(owner, '개발 담당', MEMBER.name);
     await expect.element(owner.getByText(MEMBER.name)).toBeVisible();
-    await expect
-      .element(rowDev(screen.locator).getByText(MEMBER.name))
-      .toBeVisible();
     expect(calls.findLast((call) => call.method === HttpMethod.Put)).toEqual({
       method: HttpMethod.Put,
       path: `/workspaces/polaris/projects/ATLAS/dev-links/${DOC.prd}/items/${FR_1}/assignee`,
@@ -102,10 +103,8 @@ describe('FR 개발 담당 · 개발 문서 (C01-1 · CD-3)', () => {
     });
 
     await assignTo(owner, '개발 담당', '담당 해제');
-    await expect
-      .element(rowDev(screen.locator).getByText('담당 없음'))
-      .toBeVisible();
-    expect(devHub.assignees.size).toBe(0);
+    await expect.element(owner.getByText('담당 없음')).toBeVisible();
+    await expect.poll(() => devHub.assignees.size).toBe(0);
   });
 
   it('팀원 찾기로 이름을 거르고, 지금 담당에 표시가 있다', async () => {
@@ -194,9 +193,7 @@ describe('FR 개발 담당 · 개발 문서 (C01-1 · CD-3)', () => {
     await expect
       .element(linked.getByText('feat-save/Plan/2026-12-22-inProgress'))
       .toBeVisible();
-    await expect
-      .element(rowDev(screen.locator).getByText('진행 중 1'))
-      .toBeVisible();
+    await expect.element(linked.getByText('진행 중')).toBeVisible();
     expect(selectLinks(store('prd'))).toMatchObject([
       devLink(FR_1, docs.inProgress),
     ]);
@@ -253,14 +250,26 @@ describe('FR 개발 담당 · 개발 문서 (C01-1 · CD-3)', () => {
     expect(searched().length).toBeLessThan('AL-02'.length);
   });
 
-  it('이은 문서 상태를 세어 할 일 1 · 완료 1 · 상태 없음 1 칩으로 보인다 (AC-CD-12)', async () => {
+  it('이은 문서마다 패널에 상태가 보인다 (AC-CD-12)', async () => {
     for (const devDocId of [docs.todo, docs.done, docs.noStatus]) {
       linkItems(store('prd'), devLink(FR_1, devDocId));
     }
     const { screen } = await renderAt(PRD);
-    await expect
-      .poll(() => chipTexts(rowDev(screen.locator)))
-      .toEqual(['할 일 1', '완료 1', '상태 없음 1']);
+    const linked = docList(requirementPanel(screen));
+    for (const [title, status] of [
+      ['저장 버튼 중복 입력 방지', '할 일'],
+      ['저장 테이블 설계', '완료'],
+      ['저장 회의 메모', '상태 없음'],
+    ] as const) {
+      await expect
+        .element(
+          linked
+            .getByRole('listitem')
+            .filter({ hasText: title })
+            .getByText(status, { exact: true }),
+        )
+        .toBeVisible();
+    }
   });
 
   it('지운 개발 문서는 "대상 삭제됨"과 마지막 제목으로 보이고, 풀 수 있다', async () => {
@@ -271,13 +280,8 @@ describe('FR 개발 담당 · 개발 문서 (C01-1 · CD-3)', () => {
     await expect.element(linked.getByText('대상 삭제됨')).toBeVisible();
     await expect.element(linked.getByText('저장 테이블 설계')).toBeVisible();
     expect(linked.getByRole('link').query()).toBeNull();
-    await expect
-      .poll(() => chipTexts(rowDev(screen.locator)))
-      .toEqual(['대상 삭제됨 1']);
     await linked.getByRole('button', { name: /연결 해제/ }).click();
-    await expect
-      .element(rowDev(screen.locator).getByText('개발 문서 없음'))
-      .toBeVisible();
+    await expect.element(linked).not.toBeInTheDocument();
   });
 
   it('이름이 남지 않은 지운 문서는 "대상 삭제됨"만 보이고, 풀 수 있다', async () => {

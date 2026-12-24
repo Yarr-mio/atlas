@@ -59,14 +59,14 @@ test.describe('개발 연결 (CD-3 · CD-6)', () => {
     await expect(linked.getByRole('link', { name: DOC_TITLE })).toBeVisible();
 
     await page.reload();
-    const row = page
-      .getByRole('row', { name: /FR-01/ })
-      .getByRole('group', { name: '개발', exact: true });
-    await expect(row).toContainText(user.name);
-    await expect(row.getByRole('listitem')).toHaveCount(1);
+    const row = page.getByRole('row', { name: /FR-01/ });
+    await row.getByRole('button', { name: '연결', exact: true }).click();
+    await expect(owner).toContainText(user.name);
+    await expect(linked.getByRole('listitem')).toHaveCount(1);
+    await expect(row).not.toContainText(user.name);
   });
 
-  test('이은 개발 문서의 상태가 바뀌면 열린 PRD의 칩이 바로 따라간다 (AC-CD-12)', async ({
+  test('이은 개발 문서의 상태가 바뀌면 열린 PRD 패널의 상태가 바로 따라간다 (AC-CD-12)', async ({
     page,
     request,
     user,
@@ -82,11 +82,11 @@ test.describe('개발 연결 (CD-3 · CD-6)', () => {
     for (const title of ['가입 API', '가입 화면', '가입 메일']) {
       await addLink(linkPanel(page), title, new RegExp(title));
     }
-    const chips = page
-      .getByRole('row', { name: /FR-01/ })
-      .getByRole('list', { name: '개발 문서 상태' })
+    const linked = linkPanel(page)
+      .getByRole('list', { name: '연결된 개발 문서' })
       .getByRole('listitem');
-    await expect(chips).toHaveText(['상태 없음 3']);
+    const linkedDoc = (title: string) => linked.filter({ hasText: title });
+    await expect(linked.getByText('상태 없음', { exact: true })).toHaveCount(3);
 
     const [api, screen] = docs;
     await setDevDocStatus(request, user.token, project, {
@@ -97,6 +97,14 @@ test.describe('개발 연결 (CD-3 · CD-6)', () => {
       id: screen!.id,
       status: 'done',
     });
-    await expect(chips).toHaveText(['할 일 1', '완료 1', '상태 없음 1']);
+    await expect(
+      linkedDoc('가입 API').getByText('할 일', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      linkedDoc('가입 화면').getByText('완료', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      linkedDoc('가입 메일').getByText('상태 없음', { exact: true }),
+    ).toBeVisible();
   });
 });

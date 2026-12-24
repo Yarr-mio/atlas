@@ -1,4 +1,4 @@
-import { selectLinks } from '@polaris/doc-model';
+import { linkItems, selectLinks } from '@polaris/doc-model';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Locator } from 'vitest/browser';
 import {
@@ -82,6 +82,20 @@ describe('화면 개발 절 (C05-1 · CD-4) · 스토리보드 개발 줄 (C06)'
           .getByText('담당 없음 · 개발 문서 없음'),
       )
       .toBeVisible();
+  });
+
+  it('이은 문서 상태를 세어 스토리보드 카드에 할 일 1 · 완료 1 · 상태 없음 1 칩으로 보인다 (AC-CD-12)', async () => {
+    for (const devDocId of [docs.todo, docs.done, docs.noStatus]) {
+      linkItems(store('screens'), devLink(ids.detail, devDocId));
+    }
+    const { screen } = await renderAt(`${BASE}/planning/screens`);
+    const chips = screen
+      .getByRole('article', { name: '공고 상세' })
+      .getByRole('list', { name: '개발 문서 상태' })
+      .getByRole('listitem');
+    await expect
+      .poll(() => chips.elements().map((chip) => chip.textContent))
+      .toEqual(['할 일 1', '완료 1', '상태 없음 1']);
   });
 
   it('요소를 고르면 개발 절이 없다', async () => {

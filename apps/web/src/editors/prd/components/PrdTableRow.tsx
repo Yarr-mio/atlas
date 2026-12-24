@@ -4,7 +4,7 @@ import { useRevealRow } from '@/editors/prd/hooks/use-reveal-row';
 import type * as Y from 'yjs';
 import { useBlockComments } from '@/editors/blocks';
 import type { FollowRequest } from '@/editors/links';
-import { DevCellSummary } from '@/editors/links/panel';
+import { ContractBadges } from '@/editors/links/panel';
 import { PrdCellInput } from '@/editors/prd/components/PrdCellInput';
 import { RowCommentButton } from '@/editors/prd/components/RowCommentButton';
 import { RowCommentPanel } from '@/editors/prd/components/RowCommentPanel';
@@ -20,7 +20,7 @@ import { FOCUS_RING } from '@/ui/focus';
 
 /** FR ID 칸: 자동 번호라 글자로만 보이고, 아래에 `연결` 버튼(PRD-11) */
 const CODE_COLUMN = 'code';
-/** 요구사항 `기능` 칸: 아래에 개발 담당 · 상태 칩(C01-1). 이 칸은 요구사항 표에만 있다 */
+/** 요구사항 `기능` 칸: 아래에 이은 API · 테이블이 바뀌었다는 배지(CD-9). 이 칸은 요구사항 표에만 있다 */
 const FEATURE_COLUMN = 'title';
 const CELL = cx(
   'border-r border-border px-3 py-2.5 align-top last:relative last:border-r-0',
@@ -151,7 +151,7 @@ export function PrdTableRow({
                 autoFocus={focusFirst && index === 0}
                 className={COLUMN_TEXT[column]}
               />
-              {column === FEATURE_COLUMN && <DevCellSummary itemKey={row.id} />}
+              {column === FEATURE_COLUMN && <ContractBadges itemKey={row.id} />}
               {last && (
                 <RowDeleteButton
                   label={cellLabel(number, '삭제')}
