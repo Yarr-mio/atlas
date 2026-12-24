@@ -25,6 +25,7 @@ import {
   AuthCookie,
   clearAuthCookie,
   cookieOptions,
+  isSafeOAuthReturn,
   readAuthCookie,
   SHORT_COOKIE_MS,
   useSecureCookies,
@@ -34,6 +35,7 @@ import {
   OAuthCallbackQueryDto,
   OAuthProviderParamDto,
 } from '@/modules/auth/dto.ts';
+import { LoginResultKind } from '@/modules/auth/login.service.ts';
 import { writeLoginResultCookies } from '@/modules/auth/login-result-cookies.ts';
 import { decodeNotice } from '@/modules/auth/login-notice-cookie.ts';
 import { encodeFlow, FlowMode } from '@/modules/auth/oauth-flow.ts';
@@ -100,6 +102,15 @@ export class AuthController {
       userAgent: headerOf(request, 'user-agent'),
     });
     writeLoginResultCookies(response, result, this.secure);
+    const oauthReturn = readAuthCookie(request, AuthCookie.OAuthReturn);
+    if (
+      result.kind === LoginResultKind.SignedIn &&
+      !result.next &&
+      isSafeOAuthReturn(oauthReturn)
+    ) {
+      clearAuthCookie(response, AuthCookie.OAuthReturn, this.secure);
+      return this.toWeb(oauthReturn);
+    }
     return this.toWeb(redirectPathOf(mode, result));
   }
 

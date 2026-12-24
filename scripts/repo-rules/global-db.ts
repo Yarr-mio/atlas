@@ -27,6 +27,7 @@ export const GLOBAL_DB_ALLOWLIST: Readonly<Record<string, string>> = {
     '초대 미리보기: 팀 이름 · 초대한 사람 이름',
   'apps/api/src/modules/workspace/email-invites.service.ts':
     '초대 메일: 초대한 사람 이름',
+  'apps/api/src/modules/oauth/oauth-client.service.ts': 'oauth_client',
 };
 
 function usesGlobal({ path, text }: SourceFile): boolean {

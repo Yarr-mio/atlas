@@ -18,11 +18,14 @@ import {
 } from '@/common/http/http-types.ts';
 import {
   AuthCookie,
+  clearAuthCookie,
+  isSafeOAuthReturn,
   readAuthCookie,
   useSecureCookies,
 } from '@/modules/auth/auth-cookies.ts';
 import { SendEmailCodeDto, VerifyEmailCodeDto } from '@/modules/auth/dto.ts';
 import { EmailLoginService } from '@/modules/auth/email-login.service.ts';
+import { LoginResultKind } from '@/modules/auth/login.service.ts';
 import { writeLoginResultCookies } from '@/modules/auth/login-result-cookies.ts';
 import { FlowMode } from '@/modules/auth/oauth-flow.ts';
 import { redirectPathOf } from '@/modules/auth/web-redirects.ts';
@@ -64,11 +67,17 @@ export class EmailLoginController {
       inviteToken: readAuthCookie(request, AuthCookie.Invite),
       userAgent: headerOf(request, 'user-agent'),
     });
-    writeLoginResultCookies(
-      response,
-      result,
-      useSecureCookies(this.env.NODE_ENV),
-    );
+    const secure = useSecureCookies(this.env.NODE_ENV);
+    writeLoginResultCookies(response, result, secure);
+    const oauthReturn = readAuthCookie(request, AuthCookie.OAuthReturn);
+    if (
+      result.kind === LoginResultKind.SignedIn &&
+      !result.next &&
+      isSafeOAuthReturn(oauthReturn)
+    ) {
+      clearAuthCookie(response, AuthCookie.OAuthReturn, secure);
+      return { redirectTo: oauthReturn };
+    }
     return { redirectTo: redirectPathOf(FlowMode.enum.login, result) };
   }
 }

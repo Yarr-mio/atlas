@@ -1,11 +1,22 @@
 import type { LoginRejection, Me } from '@polaris/schema';
 import { User } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { cx } from '@/ui';
 import { FOCUS_RING } from '@/ui/focus';
 import { DevicesSection } from '@/features/account-settings/components/DevicesSection';
 import { LoginMethodsSection } from '@/features/account-settings/components/LoginMethodsSection';
 import { ProfileSection } from '@/features/account-settings/components/ProfileSection';
+
+const ConnectedAppsSection = lazy(() =>
+  import('@/features/account-settings/components/ConnectedAppsSection').then(
+    (m) => ({ default: m.ConnectedAppsSection }),
+  ),
+);
+const PatSection = lazy(() =>
+  import('@/features/account-settings/components/PatSection').then((m) => ({
+    default: m.PatSection,
+  })),
+);
 import { useMe } from '@/features/account-settings/api/queries';
 import {
   SETTINGS_TAB_LABEL,
@@ -37,6 +48,16 @@ function TabBody({ tab, me, linkError, onChanged }: TabBodyProps) {
         linkError={linkError}
         onAccountChanged={onChanged}
       />
+    ),
+    apps: () => (
+      <Suspense fallback={null}>
+        <ConnectedAppsSection />
+      </Suspense>
+    ),
+    pat: () => (
+      <Suspense fallback={null}>
+        <PatSection />
+      </Suspense>
     ),
     devices: () => <DevicesSection />,
   };

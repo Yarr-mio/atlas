@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { accountApi } from '@/features/account-settings/api/api';
-import { meKeys } from '@/shared/query/keys';
+import { meKeys, wsKeys } from '@/shared/query/keys';
 import { meQuery } from '@/shared/query/me-query';
 
 /** 계정 설정은 열 때마다 /me를 다시 받는다(앱 틀은 캐시를 믿는다) */
@@ -19,4 +19,26 @@ export function useIdentities() {
 
 export function useDeviceSessions() {
   return useQuery({ queryKey: meKeys.sessions, queryFn: accountApi.sessions });
+}
+
+export function useMyAgentGrants() {
+  return useQuery({
+    queryKey: meKeys.agentGrants,
+    queryFn: accountApi.agentGrants,
+  });
+}
+
+export function useMyWorkspaces() {
+  return useQuery({
+    queryKey: meKeys.workspaces,
+    queryFn: accountApi.workspaces,
+  });
+}
+
+export function useWorkspaceProjects(ws: string | null) {
+  return useQuery({
+    queryKey: ws ? wsKeys.projects(ws) : ['ws-projects-none'],
+    queryFn: () => accountApi.workspaceProjects(ws ?? ''),
+    enabled: ws !== null && ws.length > 0,
+  });
 }

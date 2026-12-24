@@ -115,6 +115,7 @@ export const meKeys = {
   profile: [ME, 'profile'] as const,
   identities: [ME, 'identities'] as const,
   sessions: [ME, 'sessions'] as const,
+  agentGrants: [ME, 'agent-grants'] as const,
 };
 
 /** 보관한 초대(쿠키) 한 건 */
