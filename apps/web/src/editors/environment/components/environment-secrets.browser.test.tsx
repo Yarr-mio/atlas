@@ -125,6 +125,26 @@ describe('비밀 값 경고(AC-CM-07)', () => {
     await expect.element(warning).not.toBeInTheDocument();
   });
 
+  it('비밀과 같은 글이 칸에 또 있어도 `보기`가 비밀을 고르고, 비밀만 지우면 사라진다', async () => {
+    const { screen, warning, button } = await open();
+    const method = screen.getByRole('textbox', { name: 'prod 배포 방식' });
+    const line = `db 접속 ${['DB_PASSWORD', 'db'].join('=')}`;
+    await method.fill(line);
+    await userEvent.keyboard('{Enter}');
+    await expect.element(warning).toMatchTextContent(countText(1));
+
+    await button('보기').click();
+    await expect.element(method).toHaveFocus();
+    const input = method.element() as HTMLInputElement;
+    expect([input.selectionStart, input.selectionEnd]).toEqual([
+      line.length - 'db'.length,
+      line.length,
+    ]);
+    await method.fill('db 접속');
+    await userEvent.keyboard('{Enter}');
+    await expect.element(warning).not.toBeInTheDocument();
+  });
+
   it('팀원이 넣은 것과 열 때부터 있던 것에는 뜨지 않고, 내 화면에만 뜬다', async () => {
     const { doc, prod } = seedEnvironment();
     markdownTextOf(doc).insert(0, `전부터 ${PASSWORD_LINE}\n`);
