@@ -1,4 +1,5 @@
-/** QA TC 공개 이름, index.ts 줄 수 상한에 따른 분리 */
+/** QA TC와 장애 리포트 공개 이름, index.ts 줄 수 상한에 따른 분리 */
+export * from './qa-incident.ts';
 export * from './qa-tc-structure.ts';
 export * from './qa-tc-commands.ts';
 export * from './qa-tc-validation.ts';

@@ -96,6 +96,8 @@ describe('QA 목록 주소', () => {
     ['/qa', 'QA 건'],
     ['/qa/bugs', '버그 리포트'],
     ['/qa/bugs/BUG-3', '버그 리포트'],
+    ['/qa/incidents', '장애 리포트'],
+    ['/qa/incidents/INC-1', '장애 리포트'],
     ['/qa/mine', '내 할 일'],
     ['/qa/QA-3', 'QA 건'],
     ['/qa?new=1', '새 QA 건'],

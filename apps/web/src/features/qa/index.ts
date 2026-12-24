@@ -15,6 +15,8 @@ export { LazyQaBugListPage } from '@/features/qa/components/LazyQaBugListPage';
 export { LazyQaBugDetailPage } from '@/features/qa/components/LazyQaBugDetailPage';
 export type { QaBugDetailPageProps } from '@/features/qa/components/QaBugDetailPage';
 export { parseQaBugKey, QA_BUG_KEY_KIND } from '@/features/qa/lib/bug-key';
+export { LazyQaIncidentListPage } from '@/features/qa/components/LazyQaIncidentListPage';
+export { LazyQaIncidentDetailPage } from '@/features/qa/components/LazyQaIncidentDetailPage';
 export type { QaBugListPageProps } from '@/features/qa/components/QaBugListPage';
 export { QaPendingPage } from '@/features/qa/components/QaPendingPage';
 export type { QaPendingPageProps } from '@/features/qa/components/QaPendingPage';

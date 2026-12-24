@@ -68,6 +68,19 @@ export function qaBugChanged(
   };
 }
 
+/** 장애 리포트 생성, 받는 쪽은 그 프로젝트의 장애 리포트 무효화 */
+export function qaIncidentCreated(
+  projectId: string,
+  incidentId: string,
+): Change {
+  return {
+    entity: SseEntity.enum.qa_incident,
+    op: SseOp.enum.created,
+    id: incidentId,
+    projectId,
+  };
+}
+
 /** QA 건이 생기거나 바뀜. 받는 쪽은 그 프로젝트의 QA 목록 · 상세를 무효화한다 */
 export function qaCaseChanged(
   projectId: string,
