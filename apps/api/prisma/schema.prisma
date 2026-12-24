@@ -1525,6 +1525,8 @@ model ProjectRepository {
   installationId BigInt?          @map("installation_id")
   /// GitHub의 레포 id. 이름이 바뀌어도 웹훅을 이 레포로 찾는다
   githubRepositoryId BigInt?      @map("github_repository_id")
+  /// 이은 뒤 열린 PR 목록을 다 읽은 때. 비어 있으면 모르는 PR이 있을 수 있어 이슈를 done으로 옮기지 않는다
+  openPullsReadAt DateTime?       @map("open_pulls_read_at") @db.Timestamptz
   createdBy      String           @map("created_by") @db.Uuid
   createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz

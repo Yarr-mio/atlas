@@ -56,6 +56,19 @@ export function supersedes(
   return !ENDED_STATES.has(stored.state) || ENDED_STATES.has(next.state);
 }
 
+function toRow({ workspaceId, url, repository, snapshot }: PullRequestWrite) {
+  const { title, state, headRef, updatedAt: githubUpdatedAt } = snapshot;
+  return {
+    workspaceId,
+    url,
+    repository,
+    title,
+    state,
+    headRef,
+    githubUpdatedAt,
+  };
+}
+
 function findStored(
   tx: StoreTx,
   { workspaceId, url }: PullRequestWrite,
@@ -71,12 +84,10 @@ export async function savePullRequest(
   tx: StoreTx,
   write: PullRequestWrite,
 ): Promise<SavedPullRequest> {
-  const { workspaceId, repository, url, snapshot } = write;
+  const { workspaceId, url, snapshot } = write;
   const { title, state, headRef, updatedAt: githubUpdatedAt } = snapshot;
   const { count } = await tx.gitHubPullRequest.createMany({
-    data: [
-      { workspaceId, url, repository, title, state, headRef, githubUpdatedAt },
-    ],
+    data: [toRow(write)],
     skipDuplicates: true,
   });
   if (count > 0) {
@@ -97,4 +108,22 @@ export async function savePullRequest(
     current: state,
     changed: stored.state !== state || stored.title !== title,
   };
+}
+
+/** 여러 PR을 저장한다. 처음 보는 것은 한 번에 넣고, 이미 있던 것만 하나씩 견준다 */
+export async function savePullRequests(
+  tenant: Pick<TenantClient, 'gitHubPullRequest' | '$transaction'>,
+  writes: readonly PullRequestWrite[],
+): Promise<void> {
+  const inserted = await tenant.gitHubPullRequest.createManyAndReturn({
+    data: writes.map(toRow),
+    skipDuplicates: true,
+    select: { url: true },
+  });
+  const fresh = new Set(inserted.map(({ url }) => url));
+  for (const write of writes) {
+    if (!fresh.has(write.url)) {
+      await tenant.$transaction((tx) => savePullRequest(tx, write));
+    }
+  }
 }

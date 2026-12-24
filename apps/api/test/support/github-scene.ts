@@ -10,6 +10,7 @@ import {
   type GitHubFixture,
   pullUrl,
   sendWebhook,
+  uniqueRepository,
 } from './github-fixture.ts';
 import { addIssueLink, createIssue, readIssue } from './issue-fixture.ts';
 import { CREATED, NO_CONTENT } from './qa-case-fixture.ts';
@@ -21,15 +22,28 @@ export interface Scene {
   issue: IssueDetail;
 }
 
-export async function scene(g: GitHubFixture, prefix: string): Promise<Scene> {
+export interface UnconnectedScene extends Pick<Scene, 'key' | 'issue'> {
+  connected: Pick<ConnectedRepository, 'github'>;
+}
+
+export async function scene(
+  g: GitHubFixture,
+  prefix: string,
+  /** App을 잇기 전에 GitHub에 있던 PR들 */
+  beforeConnect: (scene: UnconnectedScene) => FakePullRequest[] = () => [],
+): Promise<Scene> {
   const key = await freshProject(g.f, prefix);
-  const connected = await connectedRepository(g, key);
   const issue = await createIssue(g.f, key, { title: '채팅 API 재연결' });
+  const github = uniqueRepository();
+  for (const existing of beforeConnect({ key, issue, connected: { github } })) {
+    g.github.putPullRequest(github.fullName, existing);
+  }
+  const connected = await connectedRepository(g, key, { github });
   return { key, connected, issue };
 }
 
 /** 이 레포에서 연 브랜치(이슈 키가 들었다) */
-export function headOf({ key, issue, connected }: Scene) {
+export function headOf({ key, issue, connected }: UnconnectedScene) {
   return {
     ref: `feat/${key.toLowerCase()}-${issue.number}-chat`,
     repo: { id: connected.github.id },

@@ -120,7 +120,10 @@ async function sourcesOf(
   };
 }
 
-/** 이슈에 이어진 PR들의 지금 상태. issuesOf와 같은 세 길로 찾고, 상태를 모르는 PR 링크는 null */
+/**
+ * 이슈에 이어진 PR들의 지금 상태. issuesOf와 같은 세 길로 찾고, 상태를 모르는 PR 링크는 null.
+ * 열린 PR을 아직 다 읽지 못한 레포가 있으면 브랜치 이름으로만 이어진 PR을 놓칠 수 있어 null을 하나 더한다
+ */
 export async function pullRequestStatesOf(
   tx: StateClient,
   project: IssueProject,
@@ -150,7 +153,9 @@ export async function pullRequestStatesOf(
       namesIssue(project.key, issue.number, row.headRef));
   const linked = stored.filter(isLinked);
   const known = new Set(linked.map(({ url }) => url));
+  const unread = [...connected.values()].some((repo) => !repo.openPullsRead);
   return [
+    ...(unread ? [null] : []),
     ...linked.map(({ state }) => state),
     ...urls.filter((url) => !known.has(url)).map(() => null),
   ];

@@ -8,6 +8,7 @@ import { GitHubConnectState } from '@/modules/github/github-connect-state.ts';
 import { GitHubWebhookController } from '@/modules/github/github-webhook.controller.ts';
 import { GitHubWebhookService } from '@/modules/github/github-webhook.service.ts';
 import { RepositoryConnector } from '@/modules/github/repository-connector.service.ts';
+import { WebhookApplier } from '@/modules/github/webhook-applier.service.ts';
 import { ProjectModule } from '@/modules/project/project.module.ts';
 import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
 
@@ -21,6 +22,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     GitHubConnectState,
     RepositoryConnector,
     GitHubWebhookService,
+    WebhookApplier,
   ],
 })
 export class GitHubModule {}

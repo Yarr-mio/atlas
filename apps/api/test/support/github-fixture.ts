@@ -163,9 +163,8 @@ export interface ConnectedRepository {
 export async function connectedRepository(
   g: GitHubFixture,
   projectKey: string,
-  alias = 'BE',
+  { alias = 'BE', github = uniqueRepository() } = {},
 ): Promise<ConnectedRepository> {
-  const github = uniqueRepository();
   const installationId = uniqueId();
   const repository = await addRepository(g.f, projectKey, {
     fullName: github.fullName,

@@ -2,8 +2,6 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { ErrorCode } from '@polaris/schema';
 import { z } from 'zod';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
-import { Database } from '@/infra/prisma/index.ts';
-import { type Change, RealtimeBus } from '@/infra/realtime/index.ts';
 import {
   GITHUB_APP_CONFIG,
   type GitHubAppConfig,
@@ -17,11 +15,13 @@ import {
   type DisconnectFilter,
   disconnectRepositories,
 } from '@/modules/github/repository-connection.ts';
-import { claimDelivery } from '@/modules/github/webhook-delivery.ts';
+import {
+  WebhookApplier,
+  type WebhookPlan,
+} from '@/modules/github/webhook-applier.service.ts';
 import {
   applyBranchCreated,
   applyPullRequest,
-  type WebhookTx,
 } from '@/modules/github/webhook-effects.ts';
 import {
   BRANCH_REF_TYPE,
@@ -45,15 +45,6 @@ export interface WebhookDelivery {
   signature: string | null;
   event: string | null;
   deliveryId: string | null;
-}
-
-/** 한 팀에 반영하는 일 */
-type Effect = (tx: WebhookTx, workspaceId: string) => Promise<Change[]>;
-
-/** 배달이 할 일. 다루지 않는 이벤트면 null */
-interface Plan {
-  installationId: bigint;
-  effect: Effect;
 }
 
 function payloadInvalid(): AppError {
@@ -81,24 +72,21 @@ function parseEvent<T extends z.ZodType>(schema: T, payload: unknown) {
 }
 
 /**
- * GitHub 웹훅: 서명을 확인한 뒤 그 설치로 이은 팀마다 한 트랜잭션으로 반영한다. 본문과 비밀값은 로그에 남기지 않는다.
+ * GitHub 웹훅: 서명을 확인하고, 배달이 할 일을 정해 반영하게 한다. 본문과 비밀값은 로그에 남기지 않는다.
  * 반영에 실패하면 5xx로 답해 GitHub의 배달 기록에서 다시 보낼 수 있게 한다
  */
 @Injectable()
 export class GitHubWebhookService {
-  private readonly db: Database;
-  private readonly events: RealtimeBus;
+  private readonly applier: WebhookApplier;
   private readonly config: GitHubAppConfig | null;
   private readonly app: GitHubAppClient | null;
 
   constructor(
-    @Inject(Database) db: Database,
-    @Inject(RealtimeBus) events: RealtimeBus,
+    @Inject(WebhookApplier) applier: WebhookApplier,
     @Inject(GITHUB_APP_CONFIG) config: GitHubAppConfig | null,
     @Inject(GITHUB_APP_CLIENT) app: GitHubAppClient | null,
   ) {
-    this.db = db;
-    this.events = events;
+    this.applier = applier;
     this.config = config;
     this.app = app;
   }
@@ -120,21 +108,23 @@ export class GitHubWebhookService {
     const deliveryId = parseEvent(z.uuid(), delivery.deliveryId);
     const plan = await this.plan(app, delivery.event, parseJson(delivery.body));
     if (plan) {
-      await this.apply(plan, deliveryId);
+      await this.applier.apply(plan, deliveryId);
     }
   }
 
+  /** 배달이 할 일. 다루지 않는 이벤트면 null */
   private async plan(
     app: GitHubAppClient,
     name: string | null,
     payload: unknown,
-  ): Promise<Plan | null> {
+  ): Promise<WebhookPlan | null> {
     switch (name) {
       case WebhookEventName.PullRequest: {
         const event = parseEvent(PullRequestEvent, payload);
         return {
           installationId: event.installation.id,
           effect: (tx, workspaceId) => applyPullRequest(tx, workspaceId, event),
+          needsOpenPullRequests: event.pull_request.merged_at !== null,
         };
       }
       case WebhookEventName.Create: {
@@ -166,7 +156,7 @@ export class GitHubWebhookService {
   private disconnection(
     installationId: bigint,
     filter?: DisconnectFilter,
-  ): Plan {
+  ): WebhookPlan {
     return {
       installationId,
       effect: async (tx, workspaceId) =>
@@ -184,7 +174,7 @@ export class GitHubWebhookService {
   private async removal(
     app: GitHubAppClient,
     event: InstallationRepositoriesEvent,
-  ): Promise<Plan | null> {
+  ): Promise<WebhookPlan | null> {
     if (event.action !== REPOSITORIES_REMOVED_ACTION) {
       return null;
     }
@@ -199,23 +189,5 @@ export class GitHubWebhookService {
     return this.disconnection(installationId, {
       githubRepositoryId: { notIn: kept.map(({ id }) => id) },
     });
-  }
-
-  private async apply(
-    { installationId, effect }: Plan,
-    deliveryId: string,
-  ): Promise<void> {
-    const workspaceIds =
-      await this.db.workspacesWithGitHubInstallation(installationId);
-    for (const workspaceId of workspaceIds) {
-      const changes = await this.db
-        .tenant(workspaceId)
-        .$transaction(async (tx) =>
-          (await claimDelivery(tx, workspaceId, deliveryId))
-            ? effect(tx, workspaceId)
-            : [],
-        );
-      this.events.publish(workspaceId, ...changes);
-    }
   }
 }

@@ -104,6 +104,7 @@ export async function connectRepositories(
         source: RepositorySource.github_app,
         installationId,
         githubRepositoryId,
+        openPullsReadAt: null,
       },
     });
     changes.push(

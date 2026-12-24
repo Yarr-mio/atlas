@@ -30,8 +30,9 @@ export const GITHUB_APP_CLIENT = Symbol('GITHUB_APP_CLIENT');
 /** App 설정의 Callback URL(docs/github-app.md) */
 const CALLBACK_PATH = '/api/github/callback';
 const PAGE_SIZE = 100;
-/** 한 설치의 레포를 훑는 상한(1만 개) */
+/** 목록 하나를 훑는 상한(1만 개) */
 const MAX_PAGES = 100;
+const OPEN_STATE = 'open';
 /** 볼 수 없는 것과 없는 것을 GitHub는 403 · 404로 답한다 */
 const NOT_VISIBLE_STATUSES: readonly (number | null)[] = [
   HttpStatus.FORBIDDEN,
@@ -44,6 +45,8 @@ const InstallationResponse = z.object({ id: GitHubId });
 const RepositoryPage = z.object({
   repositories: z.array(z.object({ id: GitHubId, full_name: z.string() })),
 });
+
+const OpenPullRequestPage = z.array(GitHubPullRequestData);
 
 export interface GitHubRepository {
   id: bigint;
@@ -70,6 +73,21 @@ async function visibleOrNull<T>(request: Promise<T>): Promise<T | null> {
     }
     throw error;
   }
+}
+
+const pageQuery = (page: number) => `per_page=${PAGE_SIZE}&page=${page}`;
+
+/** 덜 찬 쪽이 나올 때까지 읽어 모은다. 상한까지 다 차 있으면 빠진 것이 있으므로 실패로 본다 */
+async function allPages<T>(read: (page: number) => Promise<T[]>): Promise<T[]> {
+  const found: T[] = [];
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const items = await read(page);
+    found.push(...items);
+    if (items.length < PAGE_SIZE) {
+      return found;
+    }
+  }
+  throw new GitHubRequestError(null);
 }
 
 /** GitHub App으로 GitHub를 부른다. 읽기만 하고, 받은 토큰은 저장하지 않는다 */
@@ -200,28 +218,37 @@ export class GitHubAppClient {
     );
   }
 
-  private async repositoryPages(
+  /** 지금 열려 있는(초안 포함) PR 모두 */
+  openPullRequests(
+    token: string,
+    fullName: string,
+  ): Promise<GitHubPullRequestData[]> {
+    return allPages((page) =>
+      fetchGitHub(
+        this.api(
+          `/repos/${fullName}/pulls?state=${OPEN_STATE}&${pageQuery(page)}`,
+        ),
+        OpenPullRequestPage,
+        { headers: GitHubHeaders.bearer(token) },
+      ),
+    );
+  }
+
+  private repositoryPages(
     path: string,
     token: string,
   ): Promise<GitHubRepository[]> {
-    const found: GitHubRepository[] = [];
-    for (let page = 1; page <= MAX_PAGES; page += 1) {
+    return allPages(async (page) => {
       const { repositories } = await fetchGitHub(
-        this.api(`${path}?per_page=${PAGE_SIZE}&page=${page}`),
+        this.api(`${path}?${pageQuery(page)}`),
         RepositoryPage,
         { headers: GitHubHeaders.bearer(token) },
       );
-      found.push(
-        ...repositories.map(({ id, full_name: fullName }) => ({
-          id,
-          fullName: fullName.toLowerCase(),
-        })),
-      );
-      if (repositories.length < PAGE_SIZE) {
-        break;
-      }
-    }
-    return found;
+      return repositories.map(({ id, full_name: fullName }) => ({
+        id,
+        fullName: fullName.toLowerCase(),
+      }));
+    });
   }
 
   private get callbackUrl(): string {
