@@ -7,16 +7,21 @@ interface CellGuard {
   readonly step: Step;
   /** 팀원이 쓴 값이거나 팀원의 글이 든 값인지 */
   readonly holdsTeammateValue: (item: Y.Item) => boolean;
+  /** 되돌린 뒤 팀원이 고쳐서 그대로 둘 칸인지(다시 실행만) */
+  readonly keepsTouched?: ((item: Y.Item) => boolean) | undefined;
 }
 
 /** 이 칸의 지금 값에 팀원의 글이 있거나, 이 단계가 지운 더 나중 값이 있어서 옛 값을 되살리면 안 되는지 */
 function isProtected(
   item: Y.Item,
-  { step, holdsTeammateValue }: CellGuard,
+  { step, holdsTeammateValue, keepsTouched }: CellGuard,
 ): boolean {
   const cell = item.parentSub;
   if (cell === null) {
     return false;
+  }
+  if (keepsTouched?.(item)) {
+    return true;
   }
   const current = (item.parent as Y.AbstractType<unknown>)._map.get(cell);
   if (current && !current.deleted && holdsTeammateValue(current)) {

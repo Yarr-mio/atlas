@@ -2,6 +2,10 @@ import * as Y from 'yjs';
 import { ClockRanges } from '@/shared/undo/clock-ranges';
 import { hidesUnknownValue, recordLateEdits } from '@/shared/undo/late-edits';
 import { restorableDeletions } from '@/shared/undo/protected-cells';
+import {
+  keepsTouchedCells,
+  TeammateTouches,
+} from '@/shared/undo/teammate-touches';
 
 /** 내 편집 트랜잭션 표시. doc-model 명령의 origin으로 넘기면 ⌘Z 대상이 된다(C-10) */
 export type UndoOrigin = object;
@@ -114,6 +118,8 @@ class StepUndoManager extends Y.UndoManager {
   /** 이번 되돌리기에서 읽은 딸린 항목과 판정. 가져오기처럼 큰 단계도 문서를 한 번만 훑는다 */
   private dependents: Dependents | null = null;
   private readonly held = new Map<Y.Item, boolean>();
+  /** 다시 실행할 단계 → 되돌린 뒤 팀원이 고친 것 */
+  private readonly touches = new WeakMap<Steps[number], TeammateTouches>();
 
   constructor(
     doc: Y.Doc,
@@ -150,6 +156,11 @@ class StepUndoManager extends Y.UndoManager {
     if (!transaction.local) {
       const steps = [...this.undoStack, ...this.redoStack];
       recordLateEdits({ transaction, steps, me: this.doc.clientID });
+      for (const step of this.redoStack) {
+        const touches = this.touches.get(step) ?? new TeammateTouches();
+        touches.record(transaction);
+        this.touches.set(step, touches);
+      }
     }
   };
 
@@ -176,9 +187,11 @@ class StepUndoManager extends Y.UndoManager {
       (isTypeContent(item) && hasTeammateValue(item.content.type, isTeammates));
     this.doc.transact((transaction) => {
       for (const step of steps) {
+        const touches = this.touches.get(step);
         step.deletions = restorableDeletions(transaction, {
           step,
           holdsTeammateValue,
+          keepsTouched: touches && keepsTouchedCells(this.doc, touches),
         });
       }
     });
@@ -228,6 +241,7 @@ class StepUndoManager extends Y.UndoManager {
     this.dependents ??= this.dependentsOf(this.doc);
     const isTeammates = (item: Y.Item) => this.isTeammates(item);
     const held =
+      this.poppedTouches()?.hasType(type.content.type) ||
       hasTeammateValue(type.content.type, isTeammates) ||
       holdsTeammateItems(type, isTeammates, this.dependents);
     this.held.set(type, held);
@@ -261,6 +275,16 @@ class StepUndoManager extends Y.UndoManager {
     return false;
   }
 
+  /** 다시 쓰지 않기로 한 칸의 지금 값인지. deleteFilter 안에서만 부른다 */
+  leavesValue(item: Y.Item): boolean {
+    return this.poppedTouches()?.left.has(item) ?? false;
+  }
+
+  private poppedTouches(): TeammateTouches | undefined {
+    const step = this.steps[this.popping.length];
+    return step && this.touches.get(step);
+  }
+
   private isMine({ id }: Y.Item): boolean {
     return id.client === this.doc.clientID;
   }
@@ -273,6 +297,7 @@ class StepUndoManager extends Y.UndoManager {
 /**
  * 이번 편집 세션의 내 변경만 되돌리는 UndoManager(C-10).
  * 팀원이 그 뒤 고친 칸은 Yjs가 건너뛰고, 내가 만든 항목을 팀원이 고쳤으면 지우지 않는다(W01-05 2-14).
+ * 다시 실행도 되돌린 뒤 팀원이 고친 항목 · 칸은 건너뛴다.
  * dependentsOf를 넘기면, 내가 만든 항목에 팀원의 항목이 딸려 있을 때도 그 추가를 되돌리지 않는다
  */
 export function createDocUndoManager(
@@ -285,6 +310,7 @@ export function createDocUndoManager(
     captureTransaction: wroteSomething,
     deleteFilter: (item) =>
       !manager.isTeammates(item) &&
+      !manager.leavesValue(item) &&
       !manager.leavesUnknownCell(item) &&
       !enclosingTypes(item).some(
         (type) =>
