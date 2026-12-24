@@ -25,7 +25,9 @@ const OK = 200;
 
 export const EXPECTED_MCP_TOOLS = [
   'create_comment',
+  'create_dev_doc',
   'create_issue',
+  'edit_dev_doc',
   'get_api_spec',
   'get_changes_since_version',
   'get_context',
@@ -41,8 +43,11 @@ export const EXPECTED_MCP_TOOLS = [
   'post_status_update',
   'read_dev_doc',
   'read_document',
+  'revert_change',
   'search',
   'update_issue',
+  'upsert_endpoint',
+  'upsert_schema',
 ];
 
 interface ToolCallEnvelope {

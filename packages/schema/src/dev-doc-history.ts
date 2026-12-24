@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DevDocPerson, DocumentVariant } from './dev-doc.ts';
+import { DevDocParam, DevDocPerson, DocumentVariant } from './dev-doc.ts';
 import { ItemChange, SectionChange } from './history.ts';
 
 /** Markdown 본문 버전(D-9): 사람용 · AI용. 구조화(고정 문서)는 Markdown이 아니다 */
@@ -20,8 +20,54 @@ export const DevDocHistoryEntry = z.object({
   actors: z.array(DevDocHistoryActor),
   items: z.array(ItemChange),
   sections: z.array(SectionChange),
+  revertible: z.boolean().default(false),
+  revertedAt: z.iso.datetime().nullable().default(null),
 });
 export type DevDocHistoryEntry = z.infer<typeof DevDocHistoryEntry>;
+
+/** 이력 되돌리기 경로 파라미터(D02) */
+export const DevDocHistoryChangeParam = DevDocParam.extend({
+  changeId: z.uuid(),
+});
+export type DevDocHistoryChangeParam = z.infer<typeof DevDocHistoryChangeParam>;
+
+/** 되돌리기 결과(MCP revert_change · 웹 D02 공용) */
+export const RevertDocumentChangeResult = z.object({
+  changeId: z.uuid(),
+  documentId: z.uuid(),
+  revertedAt: z.iso.datetime(),
+  newChangeId: z.uuid().nullable(),
+  rev: z.string(),
+});
+export type RevertDocumentChangeResult = z.infer<
+  typeof RevertDocumentChangeResult
+>;
+
+/** 역연산 종류(W14-04: Markdown 교체 · Y.Doc 항목 삭제/복원) */
+export const DocumentInverseOp = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('markdown_replace'),
+    before: z.string(),
+    after: z.string(),
+    sectionTitle: z.string().optional(),
+  }),
+  z.object({
+    kind: z.literal('ydoc_item_delete'),
+    itemId: z.uuid(),
+  }),
+  z.object({
+    kind: z.literal('ydoc_item_restore'),
+    itemId: z.uuid(),
+    previousFields: z.record(z.string(), z.unknown()),
+  }),
+]);
+export type DocumentInverseOp = z.infer<typeof DocumentInverseOp>;
+
+export const DocumentInversePayload = z.object({
+  version: z.literal(1),
+  ops: z.array(DocumentInverseOp).min(1),
+});
+export type DocumentInversePayload = z.infer<typeof DocumentInversePayload>;
 
 /** 이력 탭이 한 번에 받는 최근 저장 묶음 수 */
 export const DEV_DOC_HISTORY_LIMIT = 100;

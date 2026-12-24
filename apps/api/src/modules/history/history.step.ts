@@ -12,6 +12,7 @@ import type {
   FixedDevDocKind,
 } from '@polaris/schema';
 import * as Y from 'yjs';
+import type { Prisma } from '@/infra/prisma/index.ts';
 import { devDocHistoryAdded, RealtimeBus } from '@/infra/realtime/index.ts';
 import type {
   DocumentStoreStep,
@@ -23,6 +24,27 @@ import {
   HISTORY_JUDGE,
   type HistoryJudge,
 } from '@/modules/history/records-history.ts';
+
+interface CombinedActor {
+  userId: string;
+  viaGrantId: string | null;
+}
+
+function combineActors(input: StoreStepInput): CombinedActor[] {
+  const byUser = new Map<string, CombinedActor>();
+  for (const userId of input.authors) {
+    byUser.set(userId, { userId, viaGrantId: null });
+  }
+  const metaActor = input.meta?.actor;
+  if (metaActor) {
+    const existing = byUser.get(metaActor.userId);
+    byUser.set(metaActor.userId, {
+      userId: metaActor.userId,
+      viaGrantId: metaActor.viaGrantId ?? existing?.viaGrantId ?? null,
+    });
+  }
+  return [...byUser.values()];
+}
 
 function decoded<T>(state: Uint8Array, read: (doc: Y.Doc) => T): T {
   const doc = new Y.Doc();
@@ -46,13 +68,16 @@ function contentOf(state: Uint8Array | null): DocumentContent | null {
  * 작성자 없는 첫 저장은 서버가 템플릿을 채운 시작점이라 이력으로 남기지 않는다(#268 덧붙임)
  */
 function markdownSummary(
-  { previousState, authors }: StoreStepInput,
+  input: StoreStepInput,
   markdown: string,
 ): DocumentChangeSummary | null {
-  if (previousState === null && authors.length === 0) {
+  const hasActor = input.authors.length > 0 || input.meta?.actor !== undefined;
+  if (input.previousState === null && !hasActor) {
     return null;
   }
-  const previous = previousState ? decoded(previousState, selectMarkdown) : '';
+  const previous = input.previousState
+    ? decoded(input.previousState, selectMarkdown)
+    : '';
   const sections = diffMarkdownSections(previous, markdown);
   return sections.length === 0 ? null : { items: [], sections };
 }
@@ -103,7 +128,7 @@ export class HistoryStep implements DocumentStoreStep {
   }
 
   async run(input: StoreStepInput, tx: StoreTx): Promise<void> {
-    const { target, authors } = input;
+    const { target } = input;
     if (!this.judge(target)) {
       return;
     }
@@ -112,16 +137,31 @@ export class HistoryStep implements DocumentStoreStep {
       return;
     }
     const { workspaceId, documentId } = target;
+    const actors = combineActors(input);
     const change = await tx.documentChange.create({
       data: { workspaceId, documentId, summary },
     });
-    await tx.documentChangeActor.createMany({
-      data: authors.map((userId) => ({
-        workspaceId,
-        changeId: change.id,
-        userId,
-      })),
-    });
+    if (actors.length > 0) {
+      await tx.documentChangeActor.createMany({
+        data: actors.map((actor) => ({
+          workspaceId,
+          changeId: change.id,
+          userId: actor.userId,
+          viaGrantId: actor.viaGrantId,
+        })),
+      });
+    }
+    if (input.meta?.inverseOps) {
+      await tx.documentChangeInverse.create({
+        data: {
+          workspaceId,
+          documentId,
+          changeId: change.id,
+          inverseOpsJson: input.meta.inverseOps as Prisma.InputJsonValue,
+        },
+      });
+    }
+    input.meta?.onChangeCreated?.(change.id);
   }
 
   /** 이력을 남기는 문서의 저장마다 알린다. 받는 쪽은 그 문서의 이력만 다시 읽는다 */

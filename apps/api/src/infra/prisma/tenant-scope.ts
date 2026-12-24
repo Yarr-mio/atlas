@@ -30,6 +30,9 @@ const TENANT_SCALARS: Readonly<Record<string, ReadonlySet<string>>> = {
   DocumentChangeActor: new Set(
     Object.values(Prisma.DocumentChangeActorScalarFieldEnum),
   ),
+  DocumentChangeInverse: new Set(
+    Object.values(Prisma.DocumentChangeInverseScalarFieldEnum),
+  ),
   DocumentVersion: new Set(
     Object.values(Prisma.DocumentVersionScalarFieldEnum),
   ),

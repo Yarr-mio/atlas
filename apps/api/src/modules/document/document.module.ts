@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '@/modules/auth/auth.module.ts';
+import { DocWriteMutex } from '@/modules/document/doc-write-mutex.ts';
 import { DocumentAccessService } from '@/modules/document/document-access.service.ts';
 import { DocumentContentService } from '@/modules/document/document-content.service.ts';
 import { DocumentReadService } from '@/modules/document/document-read.service.ts';
+import { DocumentRevertService } from '@/modules/document/document-revert.service.ts';
 import { DocumentSeedService } from '@/modules/document/document-seed.service.ts';
 import {
   DOCUMENT_STORE_STEPS,
@@ -30,9 +32,11 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     HistoryModule,
   ],
   providers: [
+    DocWriteMutex,
     DocumentAccessService,
     DocumentContentService,
     DocumentReadService,
+    DocumentRevertService,
     DocumentSeedService,
     DocumentStoreService,
     ItemLinkRenameStep,
@@ -53,9 +57,11 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     },
   ],
   exports: [
+    DocWriteMutex,
     DocumentAccessService,
     DocumentContentService,
     DocumentReadService,
+    DocumentRevertService,
     DocumentSeedService,
     DocumentStoreService,
     LiveDocuments,

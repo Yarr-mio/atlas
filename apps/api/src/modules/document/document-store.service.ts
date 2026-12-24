@@ -10,6 +10,7 @@ import {
   type DocumentStoreSteps,
   STORE_SLOTS,
   type StoreInput,
+  type StoreMeta,
   type StoreStepInput,
   type StoreTx,
 } from '@/modules/document/document-store-steps.ts';
@@ -68,6 +69,7 @@ export class DocumentStoreService {
     target: StoreTarget,
     doc: Y.Doc,
     record?: StoreRecord,
+    meta?: StoreMeta,
   ): Promise<StoreResult> {
     repairDocument(target, doc);
     const check = checkDocument(doc, target.fixedKind ?? target.documentType);
@@ -82,6 +84,7 @@ export class DocumentStoreService {
         : [],
       state: new Uint8Array(Y.encodeStateAsUpdate(doc)),
       authors: this.authors.take(target.documentId),
+      meta,
     };
     try {
       await this.withRetry(target, () => this.commit(input, record));

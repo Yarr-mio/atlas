@@ -1,16 +1,17 @@
 import { Module } from '@nestjs/common';
 import { McpBearerGuard } from '@/mcp/auth/mcp-bearer.guard.ts';
 import { McpOriginGuard } from '@/mcp/auth/mcp-origin.guard.ts';
-import { DocWriteMutex } from '@/mcp/core/doc-write-mutex.ts';
 import { MCP_TOOL_GROUPS, type McpToolGroup } from '@/mcp/core/mcp-tool.ts';
 import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
 import { InMemoryTokenBucket, RATE_LIMITER } from '@/mcp/core/rate-limiter.ts';
 import { McpController } from '@/mcp/mcp.controller.ts';
 import { McpServerFactory } from '@/mcp/mcp.server.ts';
 import { OAuthMetadataController } from '@/mcp/oauth-metadata.controller.ts';
+import { ApiSpecWriteTools } from '@/mcp/tools/api-spec-write.tools.ts';
 import { CommentTools } from '@/mcp/tools/comment.tools.ts';
 import { ContextSearchLinkTools } from '@/mcp/tools/context-search-link.tools.ts';
 import { DevDocReadTools } from '@/mcp/tools/dev-doc-read.tools.ts';
+import { DevDocWriteTools } from '@/mcp/tools/dev-doc-write.tools.ts';
 import { GetContextTool } from '@/mcp/tools/get-context.tool.ts';
 import { IssueDetailTool } from '@/mcp/tools/issue-detail.tool.ts';
 import { IssueReadTools } from '@/mcp/tools/issue-read.tools.ts';
@@ -32,6 +33,8 @@ const TOOL_GROUP_CLASSES = [
   ContextSearchLinkTools,
   PlanningReadTools,
   DevDocReadTools,
+  DevDocWriteTools,
+  ApiSpecWriteTools,
   IssueReadTools,
   IssueDetailTool,
   IssueWriteTools,
@@ -55,7 +58,6 @@ const TOOL_GROUP_CLASSES = [
   providers: [
     McpOriginGuard,
     McpBearerGuard,
-    DocWriteMutex,
     { provide: RATE_LIMITER, useClass: InMemoryTokenBucket },
     McpToolGuard,
     ...TOOL_GROUP_CLASSES,
@@ -66,6 +68,6 @@ const TOOL_GROUP_CLASSES = [
     },
     McpServerFactory,
   ],
-  exports: [DocWriteMutex, RATE_LIMITER],
+  exports: [RATE_LIMITER],
 })
 export class McpModule {}
