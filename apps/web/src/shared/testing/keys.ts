@@ -1,6 +1,9 @@
 /** userEvent.keyboard로 치는 되돌리기(Ctrl+Z) */
 export const UNDO_KEYS = '{Control>}z{/Control}';
 
+/** userEvent.keyboard로 치는 다시 실행(Ctrl+Shift+Z) */
+export const REDO_KEYS = '{Control>}{Shift>}z{/Shift}{/Control}';
+
 /** ProseMirror 본문의 되돌리기: Mac이면 ⌘Z, 아니면 Ctrl+Z */
 const MOD = /Mac/.test(navigator.platform) ? 'Meta' : 'Control';
 export const EDITOR_UNDO_KEYS = `{${MOD}>}z{/${MOD}}`;

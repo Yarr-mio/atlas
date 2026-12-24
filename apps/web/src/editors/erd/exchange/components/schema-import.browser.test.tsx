@@ -14,7 +14,7 @@ import {
   renderSeeded,
 } from '@/editors/erd/testing/erd-import-fixture';
 import { idOf, newErdDoc } from '@/editors/erd/testing/erd-seed';
-import { UNDO_KEYS } from '@/shared/testing/keys';
+import { REDO_KEYS, UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
 import {
   FILE_EXPORT_TEST_MS,
@@ -22,6 +22,13 @@ import {
 } from '@/shared/testing/wait-timeout';
 
 vi.setConfig({ testTimeout: FILE_EXPORT_TEST_MS });
+
+/** 바뀐 노드의 크기를 캔버스가 다시 잴 때까지(그린 다음 프레임) */
+async function nextFrames() {
+  for (let frame = 0; frame < 2; frame += 1) {
+    await new Promise(requestAnimationFrame);
+  }
+}
 
 describe('ERD 가져오기 · 내보내기', () => {
   useViewport({ width: 1280, height: 800 });
@@ -56,6 +63,35 @@ describe('ERD 가져오기 · 내보내기', () => {
     await userEvent.keyboard(UNDO_KEYS);
     await expect.element(screen.getByText('테이블 3 · 관계 2')).toBeVisible();
     expect(selectErd(doc)).toEqual(before);
+  });
+
+  it('지우는 항목이 든 가져오기를 ⌘Z · ⌘⇧Z로 여러 번 오간다', async () => {
+    const { doc, screen, pick } = await renderSeeded();
+    const before = selectErd(doc);
+    // 남는 테이블의 컬럼 수가 바뀌어 ⌘Z마다 노드 크기를 다시 잰다
+    await pick(file('schema.prisma', 'model user {\n  id String @id\n}\n'));
+    await screen
+      .getByRole('dialog')
+      .getByRole('button', { name: '반영' })
+      .click();
+    const imported = screen.getByText('테이블 1 · 관계 0');
+    await expect.element(imported).toBeVisible();
+    const after = selectErd(doc);
+    const node = () => screen.getByRole('table', { name: 'user 테이블' });
+    const heightOf = () => node().element().getBoundingClientRect().height;
+    const small = heightOf();
+
+    for (let round = 0; round < 2; round += 1) {
+      await userEvent.keyboard(UNDO_KEYS);
+      await expect.element(screen.getByText('테이블 3 · 관계 2')).toBeVisible();
+      await expect.poll(heightOf).toBeGreaterThan(small);
+      expect(selectErd(doc)).toEqual(before);
+      await nextFrames();
+      await userEvent.keyboard(REDO_KEYS);
+      await expect.element(imported).toBeVisible();
+      expect(selectErd(doc)).toEqual(after);
+      await nextFrames();
+    }
   });
 
   it('못 읽은 줄을 번호와 함께 알리고, 파일에 없는 것을 지우지 않는다', async () => {
