@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { AFTER_SAVE } from '@/support/after-save.ts';
 import { moreMenuItem } from '@/support/planning.ts';
 
 export interface VersionNotes {
@@ -33,7 +34,7 @@ export async function fillNotes(
 /** 새 버전 창에서 `태그 달기`를 누르고 창이 닫힐 때까지 기다린다 */
 export async function submitTag(dialog: Locator): Promise<void> {
   await dialog.getByRole('button', { name: '태그 달기' }).click();
-  await expect(dialog).toBeHidden();
+  await expect(dialog).toBeHidden(AFTER_SAVE);
 }
 
 /** 새 버전 · 복원 창의 "알림 받을 사람" 줄(CD-25) */

@@ -12,7 +12,6 @@ import {
   setFixedMember,
 } from './fixed-doc-commands.ts';
 import { selectItem } from './selectors.ts';
-import { itemsOf } from './structure.ts';
 
 const NAME_SEPARATOR = '\n';
 const NO_EXAMPLE = '';
@@ -50,7 +49,7 @@ export function setEnvironmentOwner(
   return setFixedMember(doc, id, member, origin);
 }
 
-/** 비밀처럼 보이는 예시, 비밀 변수의 예시는 거부한다(fields에 example) */
+/** 비밀 변수의 예시는 거부한다(fields에 example) */
 export const addEnvVar: EnvVarAdd = (doc, input, options, origin) =>
   hidesSecretExample({
     secret: input.secret ?? false,
@@ -69,23 +68,3 @@ export const updateEnvVar: EnvVarUpdate = (doc, id, patch, origin) => {
     ? envVars.update(doc, id, { ...patch, example: NO_EXAMPLE }, origin)
     : SECRET_EXAMPLE;
 };
-
-/**
- * 비밀 변수에 남은 예시를 비운다(지운 변수도). 한 사람이 비밀로 바꾸는 동안 다른 사람이 예시를 넣으면
- * 두 명령이 모두 성공한 뒤 합쳐져 생긴다. 비밀이 이긴다
- */
-export function clearSecretExamples(doc: Y.Doc, origin?: unknown): void {
-  const leaked = [...itemsOf(doc).values()].filter(
-    (item) =>
-      item.get('type') === EnvironmentItemType.enum.env_var &&
-      item.get('secret') === true &&
-      (item.get('example') ?? NO_EXAMPLE) !== NO_EXAMPLE,
-  );
-  if (leaked.length > 0) {
-    doc.transact(() => {
-      for (const item of leaked) {
-        item.set('example', NO_EXAMPLE);
-      }
-    }, origin);
-  }
-}

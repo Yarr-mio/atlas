@@ -1,5 +1,5 @@
 import type * as Y from 'yjs';
-import { targetName } from '@/editors/links';
+import { LinkSource, targetName } from '@/editors/links';
 import { ItemLinks } from '@/editors/links/panel';
 import { selectRequirements } from '@/editors/prd/lib/prd-table-config';
 import { useDocSelector } from '@/shared/collab';
@@ -26,14 +26,16 @@ export function RequirementLinksPanel({
     return null;
   }
   return (
-    <RightPanel title="연결된 항목" onClose={onClose}>
-      <div className="flex flex-col gap-1 border-b border-border-subtle px-4 py-3">
-        <p className="text-caption text-text-tertiary">PRD 요구사항</p>
-        <p className="text-body font-semibold">
-          {targetName({ code: row.cells.code, label: row.cells.title })}
-        </p>
-      </div>
-      <ItemLinks doc={doc} source={rowId} undoOrigin={undoOrigin} withDev />
-    </RightPanel>
+    <LinkSource itemId={rowId}>
+      <RightPanel title="연결된 항목" onClose={onClose}>
+        <div className="flex flex-col gap-1 border-b border-border-subtle px-4 py-3">
+          <p className="text-caption text-text-tertiary">PRD 요구사항</p>
+          <p className="text-body font-semibold">
+            {targetName({ code: row.cells.code, label: row.cells.title })}
+          </p>
+        </div>
+        <ItemLinks doc={doc} source={rowId} undoOrigin={undoOrigin} withDev />
+      </RightPanel>
+    </LinkSource>
   );
 }

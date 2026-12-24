@@ -3,7 +3,11 @@ import type * as Y from 'yjs';
 import { documentScene } from '@/editors/design-canvas/export/lib/export-scene';
 import type { ResolveImageUrl } from '@/editors/design-canvas/export/lib/load-images';
 import { renderScene } from '@/editors/design-canvas/export/lib/render-png';
-import { blankPage, canvasScale, type ExportPage } from '@/shared/export';
+import {
+  blankPage,
+  canvasScale,
+  type ExportPage,
+} from '@/shared/export/make-file';
 
 /** 문서 둘레 여백(px) */
 const DOCUMENT_MARGIN = 40;

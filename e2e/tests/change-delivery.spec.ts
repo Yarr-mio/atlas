@@ -1,3 +1,4 @@
+import { AFTER_SAVE } from '@/support/after-save.ts';
 import { createDevDoc } from '@/support/dev-docs.ts';
 import { expect, test } from '@/support/fixtures.ts';
 import { expectInboxCount, INBOX_EMPTY, openInbox } from '@/support/inbox.ts';
@@ -51,7 +52,7 @@ test.describe('기획 변경 전달 (5절 인수 사례)', () => {
       await addLink(linkPanel(page), DEV_DOC, new RegExp(DEV_DOC));
       await openPlanning(dev, project, PlanningKind.Prd);
       await expect(requirementName(dev, 1)).toHaveValue('회원 가입');
-      await expect(newVersionButton(page)).toBeEnabled();
+      await expect(newVersionButton(page)).toBeEnabled(AFTER_SAVE);
       await expect(versionLine(page)).toHaveCount(0);
       await submitTag(await openNewVersion(page));
       await expect(versionLine(page)).toHaveText('버전v1.0.0승인 전');
@@ -65,7 +66,7 @@ test.describe('기획 변경 전달 (5절 인수 사례)', () => {
         .getByRole('listitem', { name: 'PRD v1.0.0 · FR-01 회원 가입' })
         .getByRole('button', { name: '확인함' })
         .click();
-      await expect(inbox.getByText(INBOX_EMPTY)).toBeVisible();
+      await expect(inbox.getByText(INBOX_EMPTY)).toBeVisible(AFTER_SAVE);
       await dev.keyboard.press('Escape');
       await expectInboxCount(dev, 0);
     });
@@ -74,6 +75,7 @@ test.describe('기획 변경 전달 (5절 인수 사례)', () => {
       await requirementName(page, 1).fill('이메일 회원 가입');
       await expect(versionLine(page)).toHaveText(
         '버전v1.0.0에서 변경 중승인 전',
+        AFTER_SAVE,
       );
       await requirementName(dev, 1).fill('이메일 인증 회원 가입');
       await expect(requirementName(page, 1)).toHaveValue(
@@ -122,7 +124,7 @@ test.describe('기획 변경 전달 (5절 인수 사례)', () => {
       await inbox.getByRole('button', { name: '일정 영향 있음' }).click();
       await inbox.getByRole('textbox', { name: '일정 영향 메모' }).fill(IMPACT);
       await inbox.getByRole('button', { name: '보내기' }).click();
-      await expect(inbox.getByText(INBOX_EMPTY)).toBeVisible();
+      await expect(inbox.getByText(INBOX_EMPTY)).toBeVisible(AFTER_SAVE);
       await dev.keyboard.press('Escape');
     });
 
@@ -152,7 +154,10 @@ test.describe('기획 변경 전달 (5절 인수 사례)', () => {
 
     await test.step('변경 중에 v1.0.0으로 복원하면 경고 뒤 내용이 돌아가고 태그는 남는다 (AC-CD-10)', async () => {
       await requirementName(page, 1).fill('버릴 이름');
-      await expect(versionLine(page)).toContainText('v1.1.0에서 변경 중');
+      await expect(versionLine(page)).toContainText(
+        'v1.1.0에서 변경 중',
+        AFTER_SAVE,
+      );
       const versions = await openVersions(page);
       await versionRow(versions, 'v1.0.0')
         .getByRole('button', { name: 'v1.0.0으로 복원' })
@@ -168,7 +173,7 @@ test.describe('기획 변경 전달 (5절 인수 사례)', () => {
         .getByRole('textbox', { name: '복원 사유 (선택)' })
         .fill(RESTORE_REASON);
       await confirm.getByRole('button', { name: '복원', exact: true }).click();
-      await expect(confirm).toBeHidden();
+      await expect(confirm).toBeHidden(AFTER_SAVE);
       await expect(versionRow(versions, 'v1.0.0')).toContainText('현재');
       await expect(versionRow(versions, 'v1.1.0')).toBeVisible();
       await page.keyboard.press('Escape');
@@ -191,14 +196,17 @@ test.describe('기획 변경 전달 (5절 인수 사례)', () => {
       });
       await expect(count).toHaveText('복원 · 확인 0/1');
       await notice.getByRole('button', { name: '확인함' }).click();
-      await expect(count).toHaveText('복원 · 확인 1/1');
+      await expect(count).toHaveText('복원 · 확인 1/1', AFTER_SAVE);
       await page.keyboard.press('Escape');
       await expect(versions).toBeHidden();
     });
 
     await test.step('담당 없는 FR만 고치면 다음 번호를 1.1.1부터 제안하고 아무에게도 알리지 않는다 (AC-CD-11 · 13)', async () => {
       await addRequirement(page, '회원 탈퇴');
-      await expect(versionLine(page)).toContainText('v1.0.0에서 변경 중');
+      await expect(versionLine(page)).toContainText(
+        'v1.0.0에서 변경 중',
+        AFTER_SAVE,
+      );
       const dialog = await openNewVersion(page);
       await expect(
         dialog.getByRole('group', { name: '제안 번호' }).getByRole('button'),

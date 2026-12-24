@@ -829,12 +829,14 @@ model DocumentChange {
 
 /// 변경 이력 작성자(ERD E-10). 사용자는 실제 삭제하지 않으므로 RESTRICT(E-7)
 model DocumentChangeActor {
-  id          String  @id @default(uuid(7)) @db.Uuid
-  workspaceId String  @map("workspace_id") @db.Uuid
-  changeId    String  @map("change_id") @db.Uuid
-  userId      String  @map("user_id") @db.Uuid
+  id            String  @id @default(uuid(7)) @db.Uuid
+  workspaceId   String  @map("workspace_id") @db.Uuid
+  changeId      String  @map("change_id") @db.Uuid
+  userId        String  @map("user_id") @db.Uuid
   /// 에이전트 경유 표시(W14)
-  viaGrantId  String? @map("via_grant_id") @db.Uuid
+  viaGrantId    String? @map("via_grant_id") @db.Uuid
+  /// 멤버/토큰 삭제 후에도 이력의 via 표시를 유지하기 위한 스냅샷
+  viaClientName String? @map("via_client_name")
 
   workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   change    DocumentChange @relation(fields: [workspaceId, changeId], references: [workspaceId, id], onDelete: Cascade)

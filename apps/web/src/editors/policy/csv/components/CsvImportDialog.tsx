@@ -5,7 +5,7 @@ import { CsvImportSummary } from '@/editors/policy/csv/components/CsvImportSumma
 import { CsvPreviewTable } from '@/editors/policy/csv/components/CsvPreviewTable';
 import type { PickedCsv } from '@/editors/policy/csv/lib/read-csv-file';
 import { useCsvImportPlan } from '@/editors/policy/csv/hooks/use-csv-import-plan';
-import type { TablePlacement } from '@/editors/policy/hooks/use-table-placement';
+import type { NodePlacement } from '@/editors/canvas';
 import { formatCount } from '@/shared/number-format';
 import type { UndoOrigin } from '@/shared/undo';
 import { Button, Dialog } from '@/ui';
@@ -14,7 +14,7 @@ export interface CsvImportDialogProps {
   doc: Y.Doc;
   undoOrigin: UndoOrigin;
   csv: PickedCsv;
-  placement: TablePlacement;
+  placement: NodePlacement;
   onClose: () => void;
 }
 

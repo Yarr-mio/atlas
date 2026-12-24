@@ -7,12 +7,12 @@ import {
 } from '@/editors/canvas/lib/canvas-config';
 import { keepInCapture } from '@/editors/canvas/lib/capture-filter';
 import { boundsOf, canvasNodeBoxes } from '@/editors/canvas/lib/node-box';
+import { useProvideCanvasCapture } from '@/shared/export';
 import {
   blankPage,
   captureElement,
   type ExportPage,
-  useProvideCanvasCapture,
-} from '@/shared/export';
+} from '@/shared/export/make-file';
 
 /** 문서 그림 배율: 단순 상자(LOD) 배율보다 커서 노드 내용이 다 그려진다 */
 const CAPTURE_ZOOM = 1;
