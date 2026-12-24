@@ -27,6 +27,10 @@ import {
   trashRoute,
 } from '@/routes/project-areas';
 import { qaBugDetailRoute, qaBugsRoute } from '@/routes/qa-bug-routes';
+import {
+  qaIncidentDetailRoute,
+  qaIncidentsRoute,
+} from '@/routes/qa-incident-routes';
 import { qaMineRoute } from '@/routes/qa-mine-route';
 import { rootRoute } from '@/routes/root';
 import { shellRoute } from '@/routes/shell';
@@ -57,6 +61,8 @@ export const routeTree = rootRoute.addChildren([
           qaIndexRoute,
           qaBugsRoute,
           qaBugDetailRoute,
+          qaIncidentsRoute,
+          qaIncidentDetailRoute,
           qaMineRoute,
           qaDetailRoute,
           qaHoldRoute,
