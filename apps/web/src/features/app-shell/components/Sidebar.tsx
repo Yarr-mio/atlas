@@ -1,10 +1,11 @@
-import { PanelLeftClose, Settings, Trash } from 'lucide-react';
+import { Bot, PanelLeftClose, Settings, Trash } from 'lucide-react';
 import { AccountMenu } from '@/features/app-shell/components/AccountMenu';
 import type { AppArea } from '@/features/app-shell/lib/areas';
 import { AreaNav } from '@/features/app-shell/components/AreaNav';
 import { AreaSegment } from '@/features/app-shell/components/AreaSegment';
 import { NavItem } from '@/features/app-shell/components/NavItem';
 import {
+  aiConnectLink,
   projectSettingsLink,
   trashLink,
 } from '@/features/app-shell/lib/project-links';
@@ -52,6 +53,9 @@ export function Sidebar({ scope, area, onCollapse }: SidebarProps) {
         <div className="flex-1" />
       )}
       <div className="flex flex-col gap-0.5">
+        <NavItem link={aiConnectLink()} icon={<Bot aria-hidden />}>
+          AI 연결
+        </NavItem>
         {scope.project && <ProjectLinks params={scope.project} />}
         <div className="h-px bg-border-subtle" />
         <div className="flex items-center gap-2 pt-2">

@@ -322,4 +322,18 @@ describe('앱 틀 안의 B01 · 팀 설정 · 개인 설정', () => {
       .element(screen.getByRole('button', { name: /Polaris 팀/ }))
       .toBeVisible();
   });
+
+  it('사이드바 AI 연결과 계정 메뉴 연결된 앱이 연결된 앱 탭으로 이동한다', async () => {
+    const { screen, router } = await renderAt(`${PROJECT_PATH}/docs`);
+    const url = () => `${pathname(router)}${router.state.location.searchStr}`;
+    await screen.getByRole('link', { name: 'AI 연결' }).click();
+    await expect.poll(url).toBe('/me/settings?tab=apps');
+    await router.navigate({
+      to: '/w/$ws/p/$projectKey/docs',
+      params: { ws: 'polaris', projectKey: 'ATLAS' },
+    });
+    await screen.getByRole('button', { name: '민석' }).click();
+    await screen.getByRole('menuitem', { name: '연결된 앱' }).click();
+    await expect.poll(url).toBe('/me/settings?tab=apps');
+  });
 });

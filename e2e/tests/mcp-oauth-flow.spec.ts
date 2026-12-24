@@ -5,7 +5,7 @@ import type { APIRequestContext, APIResponse } from '@playwright/test';
 import { E2E } from '@/support/env.ts';
 import { expect, test } from '@/support/fixtures.ts';
 
-const EXPECTED_TOOL_COUNT = 37;
+const EXPECTED_TOOL_COUNT = 38;
 const PROTOCOL_VERSION = '2025-11-25';
 const CALLBACK_PATH = '/callback';
 
@@ -200,7 +200,7 @@ async function verifyMcpSession(
 }
 
 test.describe('MCP OAuth 2.1 · Streamable HTTP 실연동', () => {
-  test('401 탐색 · DCR · J03 동의 · PKCE 교환 · 37개 도구 · 로테이션 · 폐기', async ({
+  test('401 탐색 · DCR · J03 동의 · PKCE 교환 · 38개 도구 · 로테이션 · 폐기', async ({
     page,
     request,
     project,

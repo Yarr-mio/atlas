@@ -28,9 +28,15 @@ describe('F08 AgentSection 4단 세그먼트', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
     const onSaved = vi.fn();
+    const onConnectAi = vi.fn();
 
     const screen = await render(
-      <AgentSection ws="polaris" project={PROJECT} onSaved={onSaved} />,
+      <AgentSection
+        ws="polaris"
+        project={PROJECT}
+        onSaved={onSaved}
+        onConnectAi={onConnectAi}
+      />,
     );
 
     await expect
@@ -61,6 +67,8 @@ describe('F08 AgentSection 4단 세그먼트', () => {
     expect(JSON.parse(body)).toEqual({
       agentPlanningWritePolicy: 'propose_creates',
     });
+    await screen.getByRole('button', { name: '내 AI 도구 연결하기' }).click();
+    expect(onConnectAi).toHaveBeenCalledOnce();
     vi.unstubAllGlobals();
   });
 });
