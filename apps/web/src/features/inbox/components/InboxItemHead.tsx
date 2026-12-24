@@ -3,6 +3,7 @@ import {
   type InboxItem,
   InboxKind,
   InboxTargetType,
+  QA_BUG_URGENT_LABEL,
 } from '@polaris/schema';
 import {
   ArrowRightLeft,
@@ -19,6 +20,7 @@ import type { ReactNode } from 'react';
 import {
   INBOX_KIND_DISPLAY,
   inboxMeta,
+  inboxUrgent,
   type InboxTone,
 } from '@/features/inbox/lib/inbox-display';
 import { Badge, cx } from '@/ui';
@@ -71,7 +73,7 @@ export function InboxItemIcon({ item }: { item: InboxItem }) {
   );
 }
 
-/** C17 항목 첫 줄: 종류 칩 · 누가 · 언제 */
+/** C17 항목 첫 줄: 종류 칩 · 누가 · 언제, 긴급 버그 리포트는 시간 옆에 긴급 */
 export function InboxItemMeta({
   item,
   now,
@@ -87,6 +89,14 @@ export function InboxItemMeta({
       <Badge tone={display.tone}>{display.label}</Badge>
       <span className="truncate text-caption text-text-tertiary">
         {inboxMeta(item, now)}
+        {inboxUrgent(item) && (
+          <>
+            {' · '}
+            <span className="font-medium text-text-danger">
+              {QA_BUG_URGENT_LABEL}
+            </span>
+          </>
+        )}
       </span>
       {children}
     </span>
