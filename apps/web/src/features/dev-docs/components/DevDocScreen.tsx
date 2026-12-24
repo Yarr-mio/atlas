@@ -3,7 +3,7 @@ import {
   isFixedDevDocKind,
   showsRepositorySplit,
 } from '@polaris/schema';
-import { FixedDocBody } from '@/features/dev-docs/common';
+import { FixedDocBody, FixedDocLinkScope } from '@/features/dev-docs/common';
 import { DevDocBody } from '@/features/dev-docs/components/DevDocBody';
 import { DevDocHeader } from '@/features/dev-docs/components/DevDocHeader';
 import {
@@ -98,6 +98,7 @@ function DevDocArticle({
   const fixedKind = isFixedDevDocKind(head.kind) ? head.kind : null;
   const structuredId = head.documents.structured;
   const target = { ws, projectKey, devDocId };
+  const sidePanel = <DevDocSidePanel {...target} head={head} />;
   return (
     <article className="flex min-h-full flex-col bg-surface">
       <DevDocHeader
@@ -109,21 +110,25 @@ function DevDocArticle({
           )
         }
       />
-      <DevDocPanelArea panel={<DevDocSidePanel {...target} head={head} />}>
-        {fixedKind !== null && structuredId !== null ? (
-          <FixedDocBody
-            key={structuredId}
-            ws={ws}
-            projectKey={projectKey}
-            head={head}
-            kind={fixedKind}
-            documentId={structuredId}
-            heading={search?.heading}
-          />
-        ) : (
+      {fixedKind !== null && structuredId !== null ? (
+        <FixedDocLinkScope kind={fixedKind} documentId={structuredId}>
+          <DevDocPanelArea panel={sidePanel}>
+            <FixedDocBody
+              key={structuredId}
+              ws={ws}
+              projectKey={projectKey}
+              head={head}
+              kind={fixedKind}
+              documentId={structuredId}
+              heading={search?.heading}
+            />
+          </DevDocPanelArea>
+        </FixedDocLinkScope>
+      ) : (
+        <DevDocPanelArea panel={sidePanel}>
           <DevDocBody {...target} head={head} search={search} body={body} />
-        )}
-      </DevDocPanelArea>
+        </DevDocPanelArea>
+      )}
     </article>
   );
 }
