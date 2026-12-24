@@ -12,6 +12,7 @@ import {
   Canvas,
   type CanvasToolbarProps,
   type CanvasView,
+  SINGLE_CANVAS_PAGE,
 } from '@/editors/canvas';
 import type { FollowRequest } from '@/editors/links';
 import { AddTableDialog } from '@/editors/policy/components/AddTableDialog';
@@ -212,9 +213,9 @@ export function PolicyEditor({ doc, undoOrigin, follow }: PolicyEditorProps) {
   const { context, closeLinks, rowDelete, reveal } =
     usePolicyEditorState(state);
   const { inputRef: csvInput, choose: chooseCsv } = useCsvChooser();
+  const start = { onAddTable: openNaming, onImportCsv: chooseCsv };
   const toolbar = usePolicyToolbar({
-    onAddTable: openNaming,
-    onImportCsv: chooseCsv,
+    ...start,
     onLink: link.toggle,
     linking: link.linking !== null,
   });
@@ -229,8 +230,10 @@ export function PolicyEditor({ doc, undoOrigin, follow }: PolicyEditorProps) {
             renderNode={renderTable}
             count={countText(summary)}
             toolbar={empty ? undefined : toolbar}
+            panels={empty && <PolicyEmptyState {...start} />}
             origin={undoOrigin}
             viewRef={viewRef}
+            pointerPage={SINGLE_CANVAS_PAGE}
             keepSelectionVisible={context.linkRowId === null}
             {...canvas}
             selectedId={selection.selectedId}
@@ -243,9 +246,6 @@ export function PolicyEditor({ doc, undoOrigin, follow }: PolicyEditorProps) {
             />
           </Canvas>
           <RelationLinkHint linking={link.linking} notice={link.notice} />
-          {empty && (
-            <PolicyEmptyState onAddTable={openNaming} onImportCsv={chooseCsv} />
-          )}
         </div>
       </RelationLinkingContext>
       <DeleteRowsDialog confirm={rowDelete} />

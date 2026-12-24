@@ -42,7 +42,23 @@ export function othersOf(
   return [...byId.values()];
 }
 
-/** provider awareness를 외부 스토어(useSyncExternalStore)로 읽는다 */
+function samePeer(a: PresencePeer, b: PresencePeer | undefined): boolean {
+  return (
+    a.id === b?.id &&
+    a.name === b.name &&
+    a.color === b.color &&
+    a.editing === b.editing
+  );
+}
+
+function samePeers(a: PresencePeer[], b: PresencePeer[]): boolean {
+  return a.length === b.length && a.every((peer, at) => samePeer(peer, b[at]));
+}
+
+/**
+ * provider awareness를 외부 스토어(useSyncExternalStore)로 읽는다. 접속자가 그대로면 알리지 않는다:
+ * 글 커서 · 마우스 포인터도 같은 awareness로 오므로 움직일 때마다 문서 화면을 다시 그리지 않게 한다
+ */
 export class CollabPresenceStore {
   private awareness: Awareness | null = null;
   private state: CollabPresence = EMPTY;
@@ -69,7 +85,7 @@ export class CollabPresenceStore {
 
   /** 서버가 알려 준 내 정보를 awareness에 싣는다 */
   setSelf(user: PresenceUser): void {
-    this.state = { ...this.state, self: user };
+    this.update({ ...this.state, self: user });
     this.announce();
   }
 
@@ -84,14 +100,14 @@ export class CollabPresenceStore {
     if (!this.awareness) {
       return;
     }
-    this.update({
-      self: this.state.self,
-      others: othersOf(
-        this.awareness.getStates(),
-        this.awareness.clientID,
-        this.state.self?.id ?? null,
-      ),
-    });
+    const others = othersOf(
+      this.awareness.getStates(),
+      this.awareness.clientID,
+      this.state.self?.id ?? null,
+    );
+    if (!samePeers(this.state.others, others)) {
+      this.update({ ...this.state, others });
+    }
   };
 
   private update(next: CollabPresence): void {
