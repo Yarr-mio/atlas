@@ -1,13 +1,19 @@
 import { Copy, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import {
+  COPY_FAILED_MESSAGE,
+  copyToClipboard,
+} from '@/features/account-settings/lib/clipboard';
+import {
   buildClaudeCliCommand,
+  buildClaudePluginCommand,
   buildCursorDeeplink,
   buildOAuthMcpConfigJson,
   MCP_CLIENT_LABEL,
   MCP_CLIENTS,
   McpClient,
   type McpClientKind,
+  originFromMcpUrl,
   resolveMcpServerUrl,
 } from '@/features/account-settings/lib/mcp-snippets';
 import { Badge, Button, cx } from '@/ui';
@@ -53,6 +59,7 @@ interface PanelProps {
 
 function ClaudePanel({ mcpUrl, copied, onCopy }: PanelProps) {
   const command = buildClaudeCliCommand(mcpUrl);
+  const pluginCommand = buildClaudePluginCommand(originFromMcpUrl(mcpUrl));
   return (
     <div className="flex flex-col gap-2">
       <SnippetBox
@@ -62,11 +69,9 @@ function ClaudePanel({ mcpUrl, copied, onCopy }: PanelProps) {
         onCopy={() => onCopy(command)}
       />
       <p className="text-caption text-text-tertiary">
-        스킬 5종 플러그인으로 실행하려면{' '}
-        <code className="font-mono text-text-secondary">
-          claude --plugin-dir ./plugins/polaris-atlas
-        </code>
-        를 사용하세요.
+        스킬 5종 플러그인은 Atlas 저장소 루트에서{' '}
+        <code className="font-mono text-text-secondary">{pluginCommand}</code>를
+        실행하세요.
       </p>
     </div>
   );
@@ -102,20 +107,19 @@ function CursorPanel({ mcpUrl, copied, onCopy }: PanelProps) {
   );
 }
 
-function OtherPanel({ mcpUrl, copied, onCopy }: PanelProps) {
-  const configJson = buildOAuthMcpConfigJson(mcpUrl);
+function OtherPanel() {
   return (
-    <div className="flex flex-col gap-2">
-      <p className="text-caption text-text-secondary">
-        원격 MCP(Streamable HTTP)를 지원하는 클라이언트에서 위 서버 URL을
-        등록하면 OAuth 2.1 자동 탐색으로 연결됩니다.
+    <div className="flex flex-col gap-1.5 rounded-control border border-border-subtle bg-surface-subtle p-3 text-caption text-text-secondary">
+      <p>
+        ChatGPT 등 원격 MCP(Streamable HTTP) 지원 앱의 커넥터 설정에 위{' '}
+        <span className="font-medium text-text">서버 URL</span>을 그대로
+        등록하세요.
       </p>
-      <SnippetBox
-        value={configJson}
-        label="설정 복사"
-        copied={copied}
-        onCopy={() => onCopy(configJson)}
-      />
+      <p className="text-text-tertiary">
+        별도 JSON 없이 OAuth 2.1 자동 탐색으로 로그인과 권한 동의가 진행됩니다.
+        수동 헤더 설정이 필요한 CLI는 PAT 발급 후 형식에 맞는 스니펫을
+        사용하세요.
+      </p>
     </div>
   );
 }
@@ -132,7 +136,7 @@ function ClientPanel({
   if (client === McpClient.Cursor) {
     return <CursorPanel mcpUrl={mcpUrl} copied={copied} onCopy={onCopy} />;
   }
-  return <OtherPanel mcpUrl={mcpUrl} copied={copied} onCopy={onCopy} />;
+  return <OtherPanel />;
 }
 
 function ServerUrlRow({
@@ -214,7 +218,7 @@ function GuideFooter({ onOpenPat }: { onOpenPat?: () => void }) {
             FOCUS_RING,
           )}
         >
-          OAuth 미지원 도구? 고급 (PAT)에서 발급 →
+          CI · 헤드리스 또는 수동 토큰이 필요하신가요? 고급 (PAT) →
         </button>
       )}
     </div>
@@ -228,11 +232,13 @@ export function McpConnectGuideCard({
 }: McpConnectGuideCardProps) {
   const [client, setClient] = useState<McpClientKind>(McpClient.Claude);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
   const mcpUrl = serverUrl ?? resolveMcpServerUrl();
 
-  const handleCopy = (key: string, text: string) => {
-    void navigator.clipboard?.writeText(text);
-    setCopiedKey(key);
+  const handleCopy = async (key: string, text: string) => {
+    const ok = await copyToClipboard(text);
+    setCopyFailed(!ok);
+    setCopiedKey(ok ? key : null);
   };
 
   return (
@@ -255,21 +261,27 @@ export function McpConnectGuideCard({
       <ServerUrlRow
         mcpUrl={mcpUrl}
         copied={copiedKey === COPY_KEY_URL}
-        onCopy={() => handleCopy(COPY_KEY_URL, mcpUrl)}
+        onCopy={() => void handleCopy(COPY_KEY_URL, mcpUrl)}
       />
       <ClientTabs
         client={client}
         onSelect={(next) => {
           setClient(next);
           setCopiedKey(null);
+          setCopyFailed(false);
         }}
       />
       <ClientPanel
         client={client}
         mcpUrl={mcpUrl}
         copied={copiedKey === COPY_KEY_SNIPPET}
-        onCopy={(text) => handleCopy(COPY_KEY_SNIPPET, text)}
+        onCopy={(text) => void handleCopy(COPY_KEY_SNIPPET, text)}
       />
+      {copyFailed && (
+        <p role="alert" className="text-caption text-text-danger">
+          {COPY_FAILED_MESSAGE}
+        </p>
+      )}
       <GuideFooter onOpenPat={onOpenPat} />
     </section>
   );

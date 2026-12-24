@@ -167,32 +167,11 @@ describe('F01 연결된 앱 · F02 PAT · H02/H03 모달', () => {
     clientName: 'PAT',
   };
 
-  it('연결된 앱 목록 · 가이드 카드 · 연결 해제를 렌더링한다', async () => {
+  it('연결된 앱 목록과 연결 해제를 렌더링한다', async () => {
     const onRevoke = vi.fn();
-    const onOpenPat = vi.fn();
     const screen = await render(
-      <ConnectedAppsView
-        grants={[oauthGrant]}
-        now={now}
-        onRevoke={onRevoke}
-        onOpenPat={onOpenPat}
-      />,
+      <ConnectedAppsView grants={[oauthGrant]} now={now} onRevoke={onRevoke} />,
     );
-    await expect
-      .element(screen.getByText('AI 에이전트 연결하기'))
-      .toBeVisible();
-    await screen.getByRole('tab', { name: 'Cursor' }).click();
-    const cursorLink = screen.getByRole('link', { name: 'Cursor에 바로 추가' });
-    await expect.element(cursorLink).toBeVisible();
-    expect(cursorLink.element().getAttribute('href')).toContain(
-      'cursor://anysphere.cursor-deeplink/mcp/install',
-    );
-    await screen.getByRole('tab', { name: 'ChatGPT · 기타' }).click();
-    await expect
-      .element(screen.getByText(/OAuth 2\.1 자동 탐색/))
-      .toBeVisible();
-    await screen.getByRole('button', { name: /고급 \(PAT\)에서 발급/ }).click();
-    expect(onOpenPat).toHaveBeenCalledOnce();
     await expect
       .element(screen.getByRole('cell', { name: 'Claude Code' }))
       .toBeVisible();

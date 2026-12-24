@@ -17,16 +17,44 @@ export const MCP_CLIENT_LABEL: Record<McpClientKind, string> = {
   other: 'ChatGPT · 기타',
 };
 
+export const PatSnippetFormat = {
+  Json: 'json',
+  Toml: 'toml',
+} as const;
+
+export const PAT_SNIPPET_FORMATS = [
+  PatSnippetFormat.Json,
+  PatSnippetFormat.Toml,
+] as const;
+export type PatSnippetFormatKind = (typeof PAT_SNIPPET_FORMATS)[number];
+
+export const PAT_SNIPPET_LABEL: Record<PatSnippetFormatKind, string> = {
+  json: 'JSON (Cursor · Gemini CLI · 일반)',
+  toml: 'TOML (Codex config.toml)',
+};
+
 const JSON_INDENT = 2;
 
-export function resolveMcpServerUrl(origin?: string): string {
+export function resolveOrigin(origin?: string): string {
   const base =
     origin ?? (typeof window !== 'undefined' ? window.location.origin : '');
-  return `${base.replace(/\/$/, '')}/mcp`;
+  return base.replace(/\/$/, '');
+}
+
+export function resolveMcpServerUrl(origin?: string): string {
+  return `${resolveOrigin(origin)}/mcp`;
+}
+
+export function originFromMcpUrl(mcpUrl: string): string {
+  return mcpUrl.replace(/\/mcp\/?$/, '');
 }
 
 export function buildClaudeCliCommand(mcpUrl: string): string {
   return `claude mcp add --transport http polaris-atlas ${mcpUrl}`;
+}
+
+export function buildClaudePluginCommand(origin?: string): string {
+  return `POLARIS_ATLAS_URL=${resolveOrigin(origin)} claude --plugin-dir ./plugins/polaris-atlas`;
 }
 
 export function buildCursorDeeplink(mcpUrl: string): string {
@@ -65,4 +93,10 @@ export function buildPatMcpConfigJson(mcpUrl: string, token: string): string {
     null,
     JSON_INDENT,
   );
+}
+
+export function buildPatCodexToml(mcpUrl: string, token: string): string {
+  const url = JSON.stringify(mcpUrl);
+  const auth = JSON.stringify(`Bearer ${token}`);
+  return `[mcp_servers.polaris-atlas]\nurl = ${url}\nhttp_headers = { Authorization = ${auth} }`;
 }
