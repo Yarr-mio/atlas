@@ -37,6 +37,17 @@ export function qaBugSeverityOf(input: {
     : (input.severity ?? null);
 }
 
+/** 긴급 표시 화면 문구, 리포트와 받은함 공용 */
+export const QA_BUG_URGENT_LABEL = '긴급';
+
+/** 저장할 긴급 표시, 개선 제안은 제외 */
+export function qaBugUrgentOf(input: {
+  kind: QaBugKind;
+  urgent?: boolean;
+}): boolean {
+  return input.kind !== QaBugKind.enum.improvement && (input.urgent ?? false);
+}
+
 /** 화면 문구 작성 중, 재현 필요, 수정 대기, 수정 중, 재검증 대기, 완료, 보류 */
 export const QaBugStatus = z.enum([
   'drafting',
@@ -196,6 +207,8 @@ export const QaBugReport = z.object({
   ownerPart: QaBugOwnerPart.nullable(),
   status: QaBugStatus,
   reopened: z.boolean(),
+  /** 긴급 표시, 심각도와 별개 */
+  urgent: z.boolean(),
   qaCaseId: z.uuid().nullable(),
   qaCaseKey: z.string().nullable(),
   deviceInfo: z.string().nullable(),

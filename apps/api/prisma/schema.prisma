@@ -1219,6 +1219,8 @@ model QaBugReport {
   ownerPart      QaBugOwnerPart?   @map("owner_part")
   status         QaBugStatus       @default(drafting)
   reopened       Boolean           @default(false)
+  /// 긴급 표시, 심각도와 별개, 개선 제안은 항상 false
+  urgent         Boolean           @default(false)
   qaCaseId       String?           @map("qa_case_id") @db.Uuid
   qaCaseSeq      Int?              @map("qa_case_seq")
   deviceInfo     String?           @map("device_info")
