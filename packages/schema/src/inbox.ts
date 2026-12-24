@@ -137,6 +137,8 @@ export const InboxTarget = z.discriminatedUnion('type', [
     seq: z.number().int().positive(),
     bugKey: z.string(),
     title: z.string(),
+    /** 리포트의 현재 긴급 표시 */
+    urgent: z.boolean(),
   }),
   /** plan_change(받은 사람) · schedule_impact(보낸 사람)가 함께 쓰는 대상 */
   z.object({
