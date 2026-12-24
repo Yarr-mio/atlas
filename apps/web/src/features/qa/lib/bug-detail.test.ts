@@ -4,6 +4,7 @@ import {
   bugAssignable,
   bugHoldKind,
   bugReassignable,
+  bugSupplementable,
   bugWorkKind,
   QA_BUG_HOLD,
   QA_BUG_WORK,
@@ -65,6 +66,29 @@ describe('버그 상세 작업 표시', () => {
         reporterId: ME,
       }),
     ).toBe(QA_BUG_WORK.none);
+  });
+
+  it('2차 테스트는 요청 대상과 다른 팀원에게 열고 담당 개발자는 요청 대상일 때만 연다', () => {
+    const waiting = { status: 'awaiting_reverify', reporterId: OTHER } as const;
+    const dev = { ...waiting, userId: ME, assigneeId: ME };
+    expect(bugWorkKind({ ...waiting, userId: 'user-pm', assigneeId: ME })).toBe(
+      QA_BUG_WORK.reverify,
+    );
+    expect(bugWorkKind(dev)).toBe(QA_BUG_WORK.none);
+    expect(bugWorkKind({ ...dev, verifierId: ME })).toBe(QA_BUG_WORK.reverify);
+  });
+
+  it('보완은 재현 필요일 때 보고한 사람에게만 연다', () => {
+    const mine = { userId: ME, reporterId: ME };
+    expect(bugSupplementable({ ...mine, status: 'needs_repro' })).toBe(true);
+    expect(bugSupplementable({ ...mine, status: 'awaiting_fix' })).toBe(false);
+    expect(
+      bugSupplementable({
+        userId: OTHER,
+        reporterId: ME,
+        status: 'needs_repro',
+      }),
+    ).toBe(false);
   });
 
   it('보류와 다시 열기는 지정한 사람에게만 연다', () => {
