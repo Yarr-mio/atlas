@@ -26,6 +26,39 @@ export function shortenExportLimit(): () => void {
 }
 
 /**
+ * 내보내기 한도를 테스트가 쥔다. waiting은 아직 끝나지 않은 단계 수, expire는 그 단계들의 한도를 넘긴다.
+ * 멈춘 단계만 넘겨서, 글꼴 읽기 · PNG 변환이 느려도 내보내기가 성공해야 하는 테스트에 쓴다
+ */
+export function holdExportLimits() {
+  const original = globalThis.setTimeout.bind(globalThis);
+  const clear = globalThis.clearTimeout.bind(globalThis);
+  const waiting = new Map<unknown, () => void>();
+  const setSpy = vi
+    .spyOn(globalThis, 'setTimeout')
+    .mockImplementation((handler, delay, ...args: unknown[]) => {
+      const timer = original(handler, delay, ...args);
+      if (delay === EXPORT_LIMIT_MS) {
+        waiting.set(timer, () => handler(...args));
+      }
+      return timer;
+    });
+  const clearSpy = vi
+    .spyOn(globalThis, 'clearTimeout')
+    .mockImplementation((timer) => {
+      waiting.delete(timer);
+      clear(timer);
+    });
+  return {
+    waiting: () => waiting.size,
+    expire: () => waiting.forEach((run) => run()),
+    restore: () => {
+      setSpy.mockRestore();
+      clearSpy.mockRestore();
+    },
+  };
+}
+
+/**
  * 브라우저 네트워크 단에서 주소가 pattern(와일드카드 *)인 글꼴 요청에 응답하지 않는다.
  * recover 뒤에도 이미 멈춘 요청은 그대로 멈춰 있고 새 요청만 받아진다
  */

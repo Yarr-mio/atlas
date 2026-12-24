@@ -17,7 +17,11 @@ import {
   ASSETS_PATH,
   downloadBody,
 } from '@/shared/testing/fake-assets';
-import { shortenExportLimit, stickFonts } from '@/shared/testing/stuck-fonts';
+import {
+  holdExportLimits,
+  shortenExportLimit,
+  stickFonts,
+} from '@/shared/testing/stuck-fonts';
 import {
   FILE_EXPORT_TEST_MS,
   FILE_EXPORT_WAIT_MS,
@@ -277,17 +281,21 @@ describe('디자인 캔버스 PNG 내보내기 (CV-33 · AC-PE-35)', () => {
   });
 
   it('이미지 주소 요청이 응답하지 않으면 자리 표시로 넣어 내려받고 알린다', async () => {
-    const restoreLimit = shortenExportLimit();
+    const requested = vi.fn(() => new Promise(() => undefined));
     const files = catchDownload();
+    stubApi((call) =>
+      call.path === `${ASSETS_PATH}/${ASSET_ID}` ? requested() : {},
+    );
+    const { scope, seeded } = await openCanvas();
+    const limits = holdExportLimits();
     try {
-      stubApi((call) =>
-        call.path === `${ASSETS_PATH}/${ASSET_ID}`
-          ? new Promise(() => undefined)
-          : {},
-      );
-      const { scope, seeded } = await openCanvas();
       await rightClick(scope, seeded.frame, FRAME_EMPTY_SPOT);
       await exportItem().click();
+      await vi.waitFor(() => {
+        expect(requested).toHaveBeenCalled();
+        expect(limits.waiting()).toBe(1);
+      });
+      limits.expire();
       await vi.waitFor(() => expect(files).toHaveLength(1), {
         timeout: FILE_EXPORT_WAIT_MS,
       });
@@ -295,7 +303,7 @@ describe('디자인 캔버스 PNG 내보내기 (CV-33 · AC-PE-35)', () => {
         .element(page.getByRole('alert'))
         .toHaveTextContent(missingImagesMessage(1));
     } finally {
-      restoreLimit();
+      limits.restore();
     }
   });
 });
