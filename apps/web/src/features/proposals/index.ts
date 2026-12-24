@@ -1,2 +1,2 @@
-export { ProposalBanner } from '@/features/proposals/components/ProposalBanner';
-export { ProposalReviewModal } from '@/features/proposals/components/ProposalReviewModal';
+export { LazyProposalBanner as ProposalBanner } from '@/features/proposals/components/LazyProposalBanner';
+export type { ProposalBannerProps } from '@/features/proposals/components/ProposalBanner';

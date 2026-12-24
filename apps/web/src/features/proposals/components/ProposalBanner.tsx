@@ -56,8 +56,12 @@ function BannerBar({
   );
 }
 
+export interface ProposalBannerProps {
+  documentId: string;
+}
+
 /** 기획 문서 머리 아래 에이전트 제안 알림 바(C14). 열린 제안 · 되돌릴 변경이 없으면 숨긴다 */
-export function ProposalBanner({ documentId }: { documentId: string }) {
+export function ProposalBanner({ documentId }: ProposalBannerProps) {
   const [openTab, setOpenTab] = useState<ReviewTab | null>(null);
   const proposalsQuery = useDocumentProposals(documentId);
   const changesQuery = useRevertiblePlanningChanges(documentId);
