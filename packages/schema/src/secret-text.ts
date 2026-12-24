@@ -1,0 +1,100 @@
+import { assignedSecretRanges } from './assigned-secret.ts';
+import { privateKeyRanges, type TextRange } from './private-key.ts';
+import { isPlaceholder, isTokenPlaceholder } from './secret-placeholder.ts';
+
+/** 글 안의 비밀 부분 */
+export type SecretRange = TextRange;
+
+/** 키 · 토큰 전체. 앞에 밑줄이 붙어도(`_ghp_…_` · `my_ghp_…`) 본다 */
+const TOKENS: readonly RegExp[] = [
+  /(?<![A-Za-z0-9])(?:sk|pk|rk)[-_](?:live|test|ant|proj)[-_][\w-]{8,}/g,
+  /(?<![A-Za-z0-9])sk-[A-Za-z0-9]{16,}/g,
+  /(?<![A-Za-z0-9])gh[opsru]_\w{16,}/g,
+  /(?<![A-Za-z0-9])github_pat_\w{16,}/g,
+  /(?<![A-Za-z0-9])glpat-[\w-]{16,}/g,
+  /(?<![A-Za-z0-9])(?:AKIA|ASIA)[A-Z0-9]{12,}/g,
+  /(?<![A-Za-z0-9])AIza[\w-]{20,}/g,
+  /(?<![A-Za-z0-9])xox[abeoprs]-[\w-]{8,}/g,
+  /(?<![\w-])eyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]+)?/g,
+  /(?<![A-Za-z0-9])whsec_\w{16,}/g,
+];
+/** 숫자 · 대문자가 없으면 이름이다: `pk_test_mode_enabled` */
+const PLAIN_NAME = /^[a-z_-]+$/;
+
+/** 주소 안의 비밀번호. 내 컴퓨터(localhost) 주소와 이미지 digest는 비밀로 보지 않는다 */
+const URL_PASSWORD =
+  /(:\/\/[^\s:@/]*:)([^\s/]+)@(?!sha256:|(?:localhost|127\.0\.0\.1|\[::1\])(?![\w-]|\.\w))/g;
+/** `localhost:3000?email=a@b.com`의 포트 */
+const PORT_AND_QUERY = /^\d{1,5}\?[^\s=]+=/;
+const isUrlPassword = (value: string): boolean =>
+  !PORT_AND_QUERY.test(value) && !isPlaceholder(value);
+
+const rangeOf = (index: number, value: string): SecretRange => ({
+  index,
+  length: value.length,
+});
+
+function tokenRanges(text: string): SecretRange[] {
+  return TOKENS.flatMap((pattern) =>
+    [...text.matchAll(pattern)]
+      .filter(
+        ([token]) => !isTokenPlaceholder(token) && !PLAIN_NAME.test(token),
+      )
+      .map(({ index, 0: token }) => rangeOf(index, token)),
+  );
+}
+
+/** pattern의 둘째 묶음(값)이 비밀이면 그 부분만 */
+function valueRanges(
+  text: string,
+  pattern: RegExp,
+  isSecret: (value: string) => boolean,
+): SecretRange[] {
+  return [...text.matchAll(pattern)].flatMap(
+    ({ index, 1: before = '', 2: value = '' }) =>
+      isSecret(value) ? [rangeOf(index + before.length, value)] : [],
+  );
+}
+
+/** 겹치는 범위를 하나로 합친다 */
+function merged(ranges: readonly SecretRange[]): SecretRange[] {
+  const result: SecretRange[] = [];
+  for (const range of [...ranges].sort((a, b) => a.index - b.index)) {
+    const last = result.at(-1);
+    const lastEnd = last ? last.index + last.length : 0;
+    if (last && range.index < lastEnd) {
+      const end = Math.max(lastEnd, range.index + range.length);
+      result[result.length - 1] = {
+        index: last.index,
+        length: end - last.index,
+      };
+    } else {
+      result.push(range);
+    }
+  }
+  return result;
+}
+
+/**
+ * 글에서 비밀 값으로 보이는 자리를 앞에서부터 찾는다(공통 문서 설계 4절, AC-CM-07): 알려진 키 모양 · 주소 안의 비밀번호 ·
+ * 이름 뒤(`=` · `:`)의 값. 글은 바꾸지 않고, 넣은 사람에게 경고할 때만 쓴다. 이름 없이 적은 난수는 찾지 못한다
+ */
+export function secretRanges(text: string): SecretRange[] {
+  return merged([
+    ...privateKeyRanges(text),
+    ...tokenRanges(text),
+    ...valueRanges(text, URL_PASSWORD, isUrlPassword),
+    ...assignedSecretRanges(text),
+  ]);
+}
+
+/** 환경 변수의 예시 칸에서 비밀 값으로 보이는 자리. 변수 이름 뒤에 적은 값으로 본다 */
+export function exampleSecretRanges(
+  name: string,
+  example: string,
+): SecretRange[] {
+  const before = `${name}=`;
+  return secretRanges(before + example).flatMap(({ index, length }) =>
+    index >= before.length ? [{ index: index - before.length, length }] : [],
+  );
+}

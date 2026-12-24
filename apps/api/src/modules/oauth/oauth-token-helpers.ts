@@ -139,3 +139,32 @@ export async function revokeGrantFamily(
   await tx.agentGrant.updateMany({ where, data: { revokedAt: new Date() } });
   return rows.map((row) => row.id);
 }
+
+export interface RefreshCheckRow {
+  id: string;
+  userId: string;
+  clientId: string | null;
+  revokedAt: Date | null;
+  refreshConsumedAt: Date | null;
+  refreshFamilyId: string | null;
+  refreshExpiresAt: Date | null;
+}
+
+export function isReusedToken(row: RefreshCheckRow): boolean {
+  return (
+    row.refreshConsumedAt !== null ||
+    (row.revokedAt !== null && row.refreshFamilyId !== null)
+  );
+}
+
+export function assertRefreshActive(row: RefreshCheckRow, now: Date): void {
+  const expired =
+    row.refreshExpiresAt === null ||
+    row.refreshExpiresAt.getTime() <= now.getTime();
+  if (row.revokedAt !== null || expired) {
+    throw new OAuthProtocolError(
+      'invalid_grant',
+      '만료되었거나 폐기된 토큰입니다.',
+    );
+  }
+}

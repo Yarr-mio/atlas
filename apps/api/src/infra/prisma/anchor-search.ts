@@ -1,4 +1,4 @@
-import type { Prisma } from '@/infra/prisma/generated/client.ts';
+import { Prisma } from '@/infra/prisma/generated/client.ts';
 
 export interface AnchorSearchInput {
   workspaceId: string;
@@ -7,6 +7,8 @@ export interface AnchorSearchInput {
   currentProjectKey: string | null;
   /** 지금 프로젝트 · 다른 프로젝트 묶음마다 최대 개수 */
   limit: number;
+  /** 허용된 프로젝트 ID 목록. 없으면(null/undefined) 워크스페이스 전체 */
+  allowedProjectIds?: readonly string[] | null;
 }
 
 export interface AnchorSearchRow {
@@ -35,8 +37,21 @@ export function containsPattern(query: string): string {
  */
 export function searchAnchors(
   client: Pick<Prisma.TransactionClient, '$queryRaw'>,
-  { workspaceId, query, currentProjectKey, limit }: AnchorSearchInput,
+  {
+    workspaceId,
+    query,
+    currentProjectKey,
+    limit,
+    allowedProjectIds,
+  }: AnchorSearchInput,
 ): Promise<AnchorSearchRow[]> {
+  if (allowedProjectIds && allowedProjectIds.length === 0) {
+    return Promise.resolve([]);
+  }
+  const projectFilter =
+    allowedProjectIds && allowedProjectIds.length > 0
+      ? Prisma.sql`AND p.id = ANY(${[...allowedProjectIds]}::uuid[])`
+      : Prisma.empty;
   const pattern = containsPattern(query);
   return client.$queryRaw<AnchorSearchRow[]>`
     WITH hits AS (
@@ -59,6 +74,7 @@ export function searchAnchors(
         AND d.type <> 'dev_doc'
         AND d.deleted_at IS NULL
         AND p.deleted_at IS NULL
+        ${projectFilter}
         AND (a.label ILIKE ${pattern} OR a.code ILIKE ${pattern})
     ),
     ranked AS (

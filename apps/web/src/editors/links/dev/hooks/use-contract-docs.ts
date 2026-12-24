@@ -11,17 +11,24 @@ const selectDocs = ({ docs }: ContractDocList) => docs;
 
 /**
  * 프로젝트의 API 명세 · ERD와 그 엔드포인트 · 테이블(CD-8). 공통 문서가 저장되거나(projection) 담당이 바뀌면(dev_doc)
- * SSE가 wsKeys.devStatus 앞부분으로 무효화한다. 받기 전이면 undefined
+ * SSE가 wsKeys.devStatus 앞부분으로 무효화한다
  */
-export function useContractDocs(
+export function useContractDocsQuery(
   { ws, projectKey, projectId }: LinkProject,
   enabled = true,
-): readonly ContractDoc[] | undefined {
-  const { data } = useQuery({
+) {
+  return useQuery({
     queryKey: [...wsKeys.devStatus(ws, projectId ?? projectKey), CONTRACTS],
     queryFn: () => devLinkApi.contracts(ws, projectKey),
     select: selectDocs,
     enabled,
   });
-  return data;
+}
+
+/** 위 목록만. 받기 전이면 undefined */
+export function useContractDocs(
+  project: LinkProject,
+  enabled = true,
+): readonly ContractDoc[] | undefined {
+  return useContractDocsQuery(project, enabled).data;
 }

@@ -14,6 +14,7 @@ import { useIaEditor } from '@/editors/ia/hooks/ia-editor-context';
 import { IA_KIND_LABEL, IA_KIND_OPTIONS } from '@/editors/ia/lib/ia-kinds';
 import { IaNodeLinks } from '@/editors/ia/components/IaNodeLinks';
 import {
+  LinkSource,
   LinkSourceSummary,
   ScreenSlot,
   useFollow,
@@ -241,5 +242,9 @@ function NodeBody({ node }: { node: IaNodeView }) {
  * 입력은 즉시 반영되고 팀원이 고친 값도 바로 보인다(IA-13)
  */
 export function IaNodePanel({ node }: { node: IaNodeView }) {
-  return <NodeBody key={node.id} node={node} />;
+  return (
+    <LinkSource itemId={node.id}>
+      <NodeBody key={node.id} node={node} />
+    </LinkSource>
+  );
 }

@@ -2,16 +2,21 @@ import { HttpStatus, Inject, Injectable, Optional } from '@nestjs/common';
 import { OAuthClientKind } from '@polaris/schema';
 import { newRandomToken } from '@/common/crypto/token.ts';
 import { Database, type Prisma } from '@/infra/prisma/index.ts';
-import { OAuthProtocolError } from '@/modules/oauth/oauth-error.ts';
 import {
-  isSafeCimdUrl,
-  isValidRedirectUri,
-  UrlScheme,
-} from '@/modules/oauth/pkce.ts';
+  assertPublicCimdAddress,
+  CIMD_DNS_LOOKUP,
+  defaultDnsLookup,
+  type DnsLookupLike,
+  parseCimdJson,
+  readResponseTextWithLimit,
+} from '@/modules/oauth/cimd-net.ts';
+import { OAuthProtocolError } from '@/modules/oauth/oauth-error.ts';
+import { isValidRedirectUri, UrlScheme } from '@/modules/oauth/pkce.ts';
 
 export const CIMD_FETCHER = Symbol('CIMD_FETCHER');
 
 const DCR_PREFIX = 'dcr_';
+const DCR_UNUSED_TTL_MS = 86_400_000;
 const CIMD_CACHE_TTL_MS = 3_600_000;
 const CIMD_FETCH_TIMEOUT_MS = 5_000;
 const CIMD_MAX_BYTES = 65_536;
@@ -125,13 +130,16 @@ function toResolved(row: {
 export class OAuthClientService {
   private readonly db: Database;
   private readonly fetcher: FetchLike;
+  private readonly dnsLookup: DnsLookupLike;
 
   constructor(
     @Inject(Database) db: Database,
     @Optional() @Inject(CIMD_FETCHER) fetcher?: FetchLike,
+    @Optional() @Inject(CIMD_DNS_LOOKUP) dnsLookup?: DnsLookupLike,
   ) {
     this.db = db;
     this.fetcher = fetcher ?? globalThis.fetch;
+    this.dnsLookup = dnsLookup ?? defaultDnsLookup;
   }
 
   async registerDcr(rawBody: unknown): Promise<DcrClientResponse> {
@@ -141,7 +149,15 @@ export class OAuthClientService {
     const clientUri = asOptionalHttpsUrl(body['client_uri']);
     const logoUri = asOptionalHttpsUrl(body['logo_uri']);
     const clientId = `${DCR_PREFIX}${newRandomToken()}`;
-    const metadataJson = body as Prisma.InputJsonValue;
+    const metadata = {
+      client_name: clientName,
+      redirect_uris: redirectUris,
+      grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'],
+      token_endpoint_auth_method: 'none' as const,
+      ...(clientUri ? { client_uri: clientUri } : {}),
+      ...(logoUri ? { logo_uri: logoUri } : {}),
+    };
 
     await this.db.global.oAuthClient.create({
       data: {
@@ -151,21 +167,13 @@ export class OAuthClientService {
         clientUri,
         logoUri,
         redirectUris,
-        metadataJson,
+        metadataJson: metadata,
         verified: false,
+        expiresAt: new Date(Date.now() + DCR_UNUSED_TTL_MS),
       },
     });
 
-    return {
-      client_id: clientId,
-      client_name: clientName,
-      redirect_uris: redirectUris,
-      grant_types: ['authorization_code', 'refresh_token'],
-      response_types: ['code'],
-      token_endpoint_auth_method: 'none',
-      ...(clientUri ? { client_uri: clientUri } : {}),
-      ...(logoUri ? { logo_uri: logoUri } : {}),
-    };
+    return { client_id: clientId, ...metadata };
   }
 
   async resolveClient(clientId: string): Promise<ResolvedOAuthClient> {
@@ -188,24 +196,36 @@ export class OAuthClientService {
     );
   }
 
+  async markDcrUsed(clientId: string): Promise<void> {
+    if (!clientId.startsWith(DCR_PREFIX)) {
+      return;
+    }
+    await this.db.global.oAuthClient.updateMany({
+      where: { clientId, expiresAt: { not: null } },
+      data: { expiresAt: null },
+    });
+  }
+
   private async fetchAndCacheCimd(
     clientId: string,
   ): Promise<ResolvedOAuthClient> {
-    if (!isSafeCimdUrl(clientId)) {
-      throw new OAuthProtocolError(
-        'invalid_client_metadata',
-        '허용되지 않는 CIMD 클라이언트 주소입니다.',
-      );
-    }
+    await assertPublicCimdAddress(clientId, this.dnsLookup);
     const rawText = await this.readCimdText(clientId);
-    const body = this.parseCimdJson(rawText, clientId);
+    const body = parseCimdJson(rawText, clientId);
     const clientName = parseClientName(body['client_name']);
     const redirectUris = parseRedirectUris(body['redirect_uris']);
     const clientUri = asOptionalHttpsUrl(body['client_uri']);
     const logoUri = asOptionalHttpsUrl(body['logo_uri']);
     const expiresAt = new Date(Date.now() + CIMD_CACHE_TTL_MS);
-    const metadataJson = body as Prisma.InputJsonValue;
+    const metadataJson = {
+      client_id: clientId,
+      client_name: clientName,
+      redirect_uris: redirectUris,
+      ...(clientUri ? { client_uri: clientUri } : {}),
+      ...(logoUri ? { logo_uri: logoUri } : {}),
+    } as Prisma.InputJsonValue;
 
+    // CIMD는 도메인만 소유 증명이 되므로 직접 관리 허용 목록(static) 외에는 verified=false로 둔다
     const saved = await this.db.global.oAuthClient.upsert({
       where: { clientId },
       create: {
@@ -216,7 +236,7 @@ export class OAuthClientService {
         logoUri,
         redirectUris,
         metadataJson,
-        verified: true,
+        verified: false,
         expiresAt,
       },
       update: {
@@ -225,7 +245,7 @@ export class OAuthClientService {
         logoUri,
         redirectUris,
         metadataJson,
-        verified: true,
+        verified: false,
         expiresAt,
       },
     });
@@ -248,14 +268,9 @@ export class OAuthClientService {
           '클라이언트 메타데이터 문서를 가져오지 못했습니다.',
         );
       }
-      const text = await response.text();
-      if (Buffer.byteLength(text, 'utf8') > CIMD_MAX_BYTES) {
-        throw new OAuthProtocolError(
-          'invalid_client_metadata',
-          '클라이언트 메타데이터 크기가 제한을 초과했습니다.',
-        );
-      }
-      return text;
+      return await readResponseTextWithLimit(response, CIMD_MAX_BYTES, () =>
+        controller.abort(),
+      );
     } catch (error) {
       if (error instanceof OAuthProtocolError) {
         throw error;
@@ -267,28 +282,5 @@ export class OAuthClientService {
     } finally {
       clearTimeout(timer);
     }
-  }
-
-  private parseCimdJson(
-    rawText: string,
-    clientId: string,
-  ): Record<string, unknown> {
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(rawText);
-    } catch {
-      throw new OAuthProtocolError(
-        'invalid_client_metadata',
-        '클라이언트 메타데이터가 올바른 JSON이 아닙니다.',
-      );
-    }
-    const body = asRecord(parsed);
-    if (body['client_id'] !== clientId) {
-      throw new OAuthProtocolError(
-        'invalid_client_metadata',
-        '메타데이터의 client_id가 요청 주소와 일치하지 않습니다.',
-      );
-    }
-    return body;
   }
 }

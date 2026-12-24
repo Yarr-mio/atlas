@@ -1,5 +1,8 @@
 import { A4_HEIGHT, A4_WIDTH } from '@/shared/export/lib/a4-page';
-import { captureElement, fontCssOf } from '@/shared/export/lib/capture-element';
+import {
+  captureElement,
+  readFontCss,
+} from '@/shared/export/lib/capture-element';
 import {
   type ExportImageSources,
   exportDocElements,
@@ -9,6 +12,7 @@ import type { ExportDoc } from '@/shared/export/lib/export-doc';
 import type { ExportImages } from '@/shared/export/lib/export-images';
 import { paginate } from '@/shared/export/lib/paginate';
 import { type ExportPage, pdfFromPages } from '@/shared/export/lib/pdf-pages';
+import { loadingFontsDone, withFonts } from '@/shared/export/lib/with-fonts';
 
 const PAGE_WIDTH = A4_WIDTH;
 const PAGE_HEIGHT = A4_HEIGHT;
@@ -60,13 +64,18 @@ function imageSources(images: ExportImages): ExportImageSources {
   );
 }
 
+/** 높이를 재기 전에 글꼴 · 이미지가 다 그려지기를 기다린다 */
 async function settle(host: HTMLElement): Promise<void> {
-  await Promise.all([
-    document.fonts.ready,
-    ...[...host.querySelectorAll('img')].map((img) =>
+  await withFonts((receiving) => {
+    // 배치를 계산해야 브라우저가 쓰는 글꼴을 받기 시작한다
+    host.getBoundingClientRect();
+    return loadingFontsDone(receiving);
+  });
+  await Promise.all(
+    [...host.querySelectorAll('img')].map((img) =>
       img.decode().catch(() => undefined),
     ),
-  ]);
+  );
 }
 
 /** 블록 요소를 한 단에 그려 높이를 재고, 쪽마다 나눠 담는다 */
@@ -112,7 +121,7 @@ export async function writeDocPdf(
     host.append(column);
     await settle(host);
     const pages = layoutPages(host, doc, blocks);
-    const fontCss = await fontCssOf(host);
+    const fontCss = await readFontCss();
     const captured: ExportPage[] = [];
     for (const page of pages) {
       captured.push(

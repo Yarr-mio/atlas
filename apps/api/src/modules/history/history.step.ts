@@ -5,6 +5,7 @@ import {
   diffItems,
   diffMarkdownSections,
   selectMarkdown,
+  textWithoutNul,
 } from '@polaris/doc-model';
 import type {
   DocumentChangeSummary,
@@ -76,7 +77,7 @@ function markdownSummary(
     return null;
   }
   const previous = input.previousState
-    ? decoded(input.previousState, selectMarkdown)
+    ? textWithoutNul(decoded(input.previousState, selectMarkdown))
     : '';
   const sections = diffMarkdownSections(previous, markdown);
   return sections.length === 0 ? null : { items: [], sections };

@@ -1,11 +1,13 @@
 import 'reflect-metadata';
 import { randomBytes } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type { OAuthProvider } from '@polaris/schema';
 import { vi } from 'vitest';
 import { AppModule } from '@/app.module.ts';
 import { INVITE_LINK_KEY_BYTES } from '@/common/env/env.ts';
+import { configureHttpBodyLimits } from '@/common/http/body-limit.ts';
 import { MAILER, type Mailer, type MailMessage } from '@/infra/mail/index.ts';
 import type { StorageSettings } from './test-storage.ts';
 import {
@@ -116,10 +118,11 @@ export async function startAuthApp(
   const moduleRef = await (
     realMailer ? builder : builder.overrideProvider(MAILER).useValue(mailer)
   ).compile();
-  const app = moduleRef.createNestApplication({
+  const app = moduleRef.createNestApplication<NestExpressApplication>({
     logger: false,
     forceCloseConnections: true,
   });
+  configureHttpBodyLimits(app);
   await app.listen(0);
   return {
     app,

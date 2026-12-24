@@ -3,6 +3,7 @@ import {
   type LinkDestination,
   useLinkScope,
 } from '@/editors/links/hooks/link-scope';
+import { useLinkSource } from '@/editors/links/hooks/link-source';
 
 const PRIMARY_BUTTON = 0;
 
@@ -33,6 +34,7 @@ export function FollowLink({
   children,
 }: FollowLinkProps) {
   const scope = useLinkScope();
+  const source = useLinkSource();
   if (!scope) {
     return <span className={className}>{children}</span>;
   }
@@ -43,7 +45,7 @@ export function FollowLink({
       onClick={(event) => {
         if (!opensElsewhere(event)) {
           event.preventDefault();
-          scope.open(destination);
+          scope.open(destination, source);
         }
       }}
     >

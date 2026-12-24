@@ -8,6 +8,12 @@ import {
 } from '@/editors/design-canvas/testing/canvas-pointer';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import { useViewport } from '@/shared/testing/viewport';
+import {
+  FILE_EXPORT_TEST_MS,
+  FILE_EXPORT_WAIT_MS,
+} from '@/shared/testing/wait-timeout';
+
+vi.setConfig({ testTimeout: FILE_EXPORT_TEST_MS });
 
 const VIEWPORT = { width: 1440, height: 900 };
 const SHORT_VIEWPORT = { width: 1440, height: 600 };
@@ -87,7 +93,9 @@ describe('우클릭 메뉴 창 안 맞춤 (W08-fix1 · 결정 2)', () => {
 
       await item.click();
       await expect.element(menu()).not.toBeInTheDocument();
-      await vi.waitFor(() => expect(downloads).toHaveBeenCalled());
+      await vi.waitFor(() => expect(downloads).toHaveBeenCalled(), {
+        timeout: FILE_EXPORT_WAIT_MS,
+      });
     });
   });
 
@@ -102,7 +110,9 @@ describe('우클릭 메뉴 창 안 맞춤 (W08-fix1 · 결정 2)', () => {
       expect(element.scrollHeight).toBeGreaterThan(element.clientHeight);
 
       await exportItem().click();
-      await vi.waitFor(() => expect(downloads).toHaveBeenCalled());
+      await vi.waitFor(() => expect(downloads).toHaveBeenCalled(), {
+        timeout: FILE_EXPORT_WAIT_MS,
+      });
     });
   });
 });

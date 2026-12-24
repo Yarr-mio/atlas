@@ -8,6 +8,7 @@ import type * as Y from 'yjs';
 import {
   type FixedDocItems,
   fixedDocItems,
+  type FixedItem,
   itemsOfType,
   live,
 } from './fixed-doc-items.ts';
@@ -34,24 +35,36 @@ export interface ErdView {
   readonly relations: readonly ErdRelationView[];
 }
 
+/** 테이블 id → 그 컬럼들. 넘긴 순서를 지킨다 */
+function columnsByTable(
+  columns: readonly FixedItem<ColumnCells>[],
+): ReadonlyMap<string, FixedItem<ColumnCells>[]> {
+  const byTable = new Map<string, FixedItem<ColumnCells>[]>();
+  for (const column of columns) {
+    const siblings = byTable.get(column.cells.parent);
+    if (siblings) {
+      siblings.push(column);
+    } else {
+      byTable.set(column.cells.parent, [column]);
+    }
+  }
+  return byTable;
+}
+
 /** 지운 테이블 · 컬럼까지 담은 ERD(anchor 투영 · 이력 비교용). 테이블을 지우면 그 컬럼도 지운 것으로 본다 */
 export function erdOf(items: FixedDocItems): ErdView {
-  const columns = itemsOfType(items, ErdItemType.enum.column, ColumnCells);
+  const columns = columnsByTable(
+    itemsOfType(items, ErdItemType.enum.column, ColumnCells),
+  );
   const tables = itemsOfType(items, ErdItemType.enum.table, TableCells).map(
     ({ id, deleted, cells }): ErdTableView => ({
       id,
       deleted,
       ...cells,
-      columns: columns
-        .filter((column) => column.cells.parent === id)
-        .map((column) => {
-          const { parent: _parent, ...rest } = column.cells;
-          return {
-            id: column.id,
-            deleted: deleted || column.deleted,
-            ...rest,
-          };
-        }),
+      columns: (columns.get(id) ?? []).map((column) => {
+        const { parent: _parent, ...rest } = column.cells;
+        return { id: column.id, deleted: deleted || column.deleted, ...rest };
+      }),
     }),
   );
   const alive = new Set(
