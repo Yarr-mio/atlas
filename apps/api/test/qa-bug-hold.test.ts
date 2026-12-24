@@ -28,6 +28,7 @@ import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 const FORBIDDEN = 403;
 const CONFLICT = 409;
 const HOLD = { reason: 'not_reproducible', memo: '1.4.1 빌드에서 다시 확인' };
+const REPRO = { reason: 'missing_info', memo: '기기 확인' };
 const DRAFT = { kind: 'bug', intent: 'draft', title: '초안' };
 const HOLD_RECORD = '보류 · 재현 안 됨 · 1.4.1 빌드에서 다시 확인';
 const REOPEN_RECORD = '보류한 리포트를 다시 열었습니다';
@@ -122,9 +123,7 @@ async function moveTo(id: string, status: QaBugStatus) {
     return;
   }
   if (status === QaBugStatus.enum.needs_repro) {
-    await detailOf(
-      await post(`/${id}/needs-repro`, f.owner.cookie, { memo: '기기 확인' }),
-    );
+    await detailOf(await post(`/${id}/needs-repro`, f.owner.cookie, REPRO));
     return;
   }
   await detailOf(await post(`/${id}/start-fix`, f.owner.cookie, {}));
