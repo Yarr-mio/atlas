@@ -7,15 +7,25 @@ export interface MentionListProps {
   members: readonly MentionMember[];
   active: number;
   onPick: (member: MentionMember) => void;
+  /** 입력 칸 위쪽 표시, 화면 아래 끝에 붙은 입력 칸용 */
+  above?: boolean;
 }
 
 /** `@` 멘션 후보(CM+2): 아바타 · 이름 · 메일. 누르거나 Enter로 고른다(입력 칸 포커스는 그대로) */
-export function MentionList({ members, active, onPick }: MentionListProps) {
+export function MentionList({
+  members,
+  active,
+  onPick,
+  above = false,
+}: MentionListProps) {
   return (
     <ul
       role="listbox"
       aria-label={MENTION_LIST_LABEL}
-      className="absolute top-full left-2 z-comment-panel mt-1 flex w-56 flex-col rounded-control border border-border-subtle bg-surface p-1 shadow-popover"
+      className={cx(
+        'absolute left-2 z-comment-panel flex w-56 flex-col rounded-control border border-border-subtle bg-surface p-1 shadow-popover',
+        above ? 'bottom-full mb-1' : 'top-full mt-1',
+      )}
     >
       {members.map((member, index) => (
         <li
