@@ -46,13 +46,31 @@ function shownText(doc: Y.Doc, itemId: string, key: string): string {
   return hidden ? '' : textIn(item.fields[key]);
 }
 
-function secretsIn(fields: ItemFields, key: string, text: string): string[] {
+interface FoundText {
+  readonly text: string;
+  readonly from: number;
+  readonly to: number;
+}
+
+function secretsIn(fields: ItemFields, key: string, text: string): FoundText[] {
   const ranges =
     key === EXAMPLE
       ? exampleSecretRanges(textIn(fields['name']), text)
       : secretRanges(text);
-  return ranges.map(({ index, length }) => text.slice(index, index + length));
+  return ranges.map(({ index, length }) => ({
+    text: text.slice(index, index + length),
+    from: index,
+    to: index + length,
+  }));
 }
+
+/** 그 칸에 지금 있는 비밀. 같은 글이 비밀이 아닌 자리에도 있을 수 있어 글자로 찾지 않는다 */
+const secretsNow = (doc: Y.Doc, itemId: string, key: string): FoundText[] =>
+  secretsIn(
+    selectItem(doc, itemId)?.fields ?? {},
+    key,
+    shownText(doc, itemId, key),
+  );
 
 /** 바뀐 칸에 새로 들어온 비밀. 그 칸에 전부터 있던 것은 뺀다 */
 function added(
@@ -63,8 +81,8 @@ function added(
   if (!TEXT_CELLS[textIn(fields['type'])]?.includes(key)) {
     return [];
   }
-  const had = new Set(secretsIn(fields, key, before));
-  const now = new Set(secretsIn(fields, key, shownText(doc, itemId, key)));
+  const had = new Set(secretsIn(fields, key, before).map(({ text }) => text));
+  const now = new Set(secretsNow(doc, itemId, key).map(({ text }) => text));
   return [...now]
     .filter((text) => !had.has(text))
     .map((text) => ({ id: [itemId, key, text].join(), itemId, key, text }));
@@ -86,18 +104,21 @@ export function watchCellSecrets({
   reveal,
 }: CellWatch): () => void {
   let found: readonly CellSecret[] = [];
-  const spotted = ({ id, itemId, key, text }: CellSecret): SpottedSecret => ({
-    id,
-    text,
+  const locate = ({ itemId, key, text }: CellSecret): FoundText | undefined =>
+    secretsNow(doc, itemId, key).find((each) => each.text === text);
+  const spotted = (secret: CellSecret): SpottedSecret => ({
+    id: secret.id,
+    text: secret.text,
     reveal: () => {
-      const from = shownText(doc, itemId, key).indexOf(text);
-      reveal({ itemId, key, from, to: from + text.length });
+      const place = locate(secret);
+      if (place) {
+        const { itemId, key } = secret;
+        reveal({ itemId, key, from: place.from, to: place.to });
+      }
     },
   });
   const stop = onCellTextChange(doc, origin, (mine) => {
-    const kept = found.filter(({ itemId, key, text }) =>
-      shownText(doc, itemId, key).includes(text),
-    );
+    const kept = found.filter((secret) => locate(secret) !== undefined);
     const fresh = mine
       .flatMap((change) => added(doc, change))
       .filter(({ id }) => !kept.some((each) => each.id === id));
