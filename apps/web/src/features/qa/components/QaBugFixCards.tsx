@@ -1,5 +1,17 @@
-import type { QaBugFix } from '@polaris/schema';
-import { QA_BUG_ENV_LABEL } from '@/features/qa/lib/bug-labels';
+import {
+  QaBugKind,
+  qaBugRoundLabel,
+  type QaBugDetail,
+  type QaBugFix,
+} from '@polaris/schema';
+import {
+  QaBugRecordCard,
+  QaBugRecordLine,
+} from '@/features/qa/components/QaBugRecordCard';
+import {
+  QA_BUG_ENV_LABEL,
+  QA_BUG_FIX_LABEL,
+} from '@/features/qa/lib/bug-labels';
 import { bugRecentLabel } from '@/features/qa/lib/bug-time';
 
 function deployLine(fix: QaBugFix): string | null {
@@ -23,33 +35,42 @@ function fixMeta(fix: QaBugFix): string {
   return `${bugRecentLabel(fix.createdAt)} · ${fix.createdBy.name}${via}`;
 }
 
-/** 회차별 해결 카드, 추가 조치는 표시하지 않음 */
-export function QaBugFixCards({ fixes }: { fixes: readonly QaBugFix[] }) {
-  if (fixes.length === 0) {
+/** 회차별 기록 줄, 추가 조치는 개선 제안의 유지만 표시 */
+function fixLines(kind: QaBugKind, fix: QaBugFix): string[] {
+  const label = QA_BUG_FIX_LABEL[kind];
+  const deploy = deployLine(fix);
+  const keep = kind === QaBugKind.enum.improvement ? fix.extraAction : null;
+  return [
+    fix.cause && `원인: ${fix.cause}`,
+    `${label.action}: ${fix.action}`,
+    keep && `${label.extra}: ${keep}`,
+    deploy && `배포: ${deploy}`,
+    `2차 테스트 요청: ${fix.verifier.name}`,
+    failLine(fix),
+  ].filter((line): line is string => Boolean(line));
+}
+
+/** 회차별 해결 카드, 개선 제안은 반영 */
+export function QaBugFixCards({
+  item,
+}: {
+  item: Pick<QaBugDetail, 'kind' | 'fixes'>;
+}) {
+  if (item.fixes.length === 0) {
     return null;
   }
   return (
     <div className="flex flex-col gap-3">
-      {fixes.map((fix) => (
-        <article
+      {item.fixes.map((fix) => (
+        <QaBugRecordCard
           key={fix.id}
-          className="flex flex-col gap-2 rounded-card bg-surface-muted px-4 py-3"
+          title={qaBugRoundLabel(item.kind, fix.round)}
+          meta={fixMeta(fix)}
         >
-          <header className="flex flex-wrap items-baseline gap-2">
-            <h2 className="text-body-sm font-semibold text-text">
-              {fix.round}차 해결
-            </h2>
-            <p className="text-caption text-text-tertiary">{fixMeta(fix)}</p>
-          </header>
-          <p className="text-body-sm text-text">원인: {fix.cause}</p>
-          <p className="text-body-sm text-text">조치: {fix.action}</p>
-          {deployLine(fix) && (
-            <p className="text-body-sm text-text">배포: {deployLine(fix)}</p>
-          )}
-          {failLine(fix) && (
-            <p className="text-body-sm text-text">{failLine(fix)}</p>
-          )}
-        </article>
+          {fixLines(item.kind, fix).map((line) => (
+            <QaBugRecordLine key={line}>{line}</QaBugRecordLine>
+          ))}
+        </QaBugRecordCard>
       ))}
     </div>
   );
