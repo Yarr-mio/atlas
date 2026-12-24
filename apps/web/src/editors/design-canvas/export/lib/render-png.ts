@@ -1,4 +1,4 @@
-import { canvasPng } from '@/shared/export';
+import { canvasPng, withFonts } from '@/shared/export';
 import { drawScene } from '@/editors/design-canvas/export/lib/draw-scene';
 import { textFont } from '@/editors/design-canvas/export/lib/draw-text';
 import type { ExportScene } from '@/editors/design-canvas/export/lib/export-scene';
@@ -20,14 +20,16 @@ export interface RenderedPng {
 /** 그림 크기가 0이면 캔버스를 못 만든다 */
 const MIN_SIZE = 1;
 
-/** 글자에 쓸 글꼴이 다 받아질 때까지 기다린다(아직 화면에 안 그려진 글꼴도) */
+/** 글자에 쓸 글꼴이 다 받아질 때까지 기다린다(아직 화면에 안 그려진 글꼴도). 한도 시간을 넘기면 던진다 */
 async function loadFonts(scene: ExportScene, theme: ExportTheme) {
-  await Promise.all(
-    scene.items
-      .filter(({ node }) => node.text)
-      .map(({ node }) =>
-        document.fonts.load(textFont(node.design, theme), node.text),
-      ),
+  await withFonts(() =>
+    Promise.all(
+      scene.items
+        .filter(({ node }) => node.text)
+        .map(({ node }) =>
+          document.fonts.load(textFont(node.design, theme), node.text),
+        ),
+    ),
   );
 }
 

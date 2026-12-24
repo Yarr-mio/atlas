@@ -14,14 +14,19 @@ import {
   renderSeeded,
 } from '@/editors/erd/testing/erd-import-fixture';
 import { idOf, newErdDoc } from '@/editors/erd/testing/erd-seed';
+import { loadWebFont } from '@/shared/fonts';
+import { catchDownloadNames } from '@/shared/testing/catch-downloads';
 import { UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
+import { shortenExportLimit, stickFonts } from '@/shared/testing/stuck-fonts';
 import {
   FILE_EXPORT_TEST_MS,
   FILE_EXPORT_WAIT_MS,
 } from '@/shared/testing/wait-timeout';
 
 vi.setConfig({ testTimeout: FILE_EXPORT_TEST_MS });
+
+const JUA_FILES = '*jua*.woff*';
 
 describe('ERD 가져오기 · 내보내기', () => {
   useViewport({ width: 1280, height: 800 });
@@ -118,6 +123,43 @@ describe('ERD 가져오기 · 내보내기', () => {
     } finally {
       url.mockRestore();
       click.mockRestore();
+    }
+  });
+
+  it('글꼴 요청이 응답하지 않으면 캔버스 · 단추를 되돌리고 알린 뒤, 다시 누르면 내보낸다', async () => {
+    await loadWebFont('jua');
+    const fonts = await stickFonts(JUA_FILES);
+    const restoreLimit = shortenExportLimit();
+    const names = catchDownloadNames();
+    try {
+      const { screen } = await renderSeeded();
+      const exportPng = async () => {
+        await screen.getByRole('button', { name: '내보내기' }).click();
+        const item = screen.getByRole('menuitem', { name: 'PNG' });
+        await expect.element(item).toBeEnabled();
+        await item.click();
+      };
+      const canvas = document.querySelector<HTMLElement>('.react-flow')!;
+      const style = canvas.style.cssText;
+      await exportPng();
+      await expect
+        .element(screen.getByRole('alert'))
+        .toHaveTextContent('PNG로 내보내지 못했습니다. 다시 시도해 주세요.');
+      expect(canvas.style.cssText).toBe(style);
+      expect(names).toEqual([]);
+
+      fonts.recover();
+      restoreLimit();
+      await exportPng();
+      await vi.waitFor(() => expect(names).toEqual(['ERD.png']), {
+        timeout: FILE_EXPORT_WAIT_MS,
+      });
+      expect(canvas.style.cssText).toBe(style);
+      expect(screen.getByRole('alert').query()).toBeNull();
+    } finally {
+      restoreLimit();
+      await fonts.stop();
+      vi.restoreAllMocks();
     }
   });
 

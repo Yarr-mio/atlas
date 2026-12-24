@@ -19,6 +19,7 @@ export {
 export { loadAssetImages } from '@/shared/export/lib/load-asset-images';
 export { canvasPng, canvasScale } from '@/shared/export/lib/canvas-size';
 export { captureElement } from '@/shared/export/lib/capture-element';
+export { withFonts } from '@/shared/export/lib/with-fonts';
 export {
   blankPage,
   type ExportPage,
