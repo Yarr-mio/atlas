@@ -41,6 +41,7 @@ export * from './proposal.ts';
 export * from './qa.ts';
 export * from './qa-bug.ts';
 export * from './qa-bug-input.ts';
+export * from './qa-bug-activity.ts';
 export * from './qa-bug-detail.ts';
 export * from './qa-tc.ts';
 export * from './qa-tc-column.ts';

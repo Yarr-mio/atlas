@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bugSeverity,
+  bugSupplementInput,
   bugWriteInput,
   draftReady,
   emptyBugForm,
@@ -34,6 +36,38 @@ describe('버그 리포트 작성 값', () => {
     expect(input.kind).toBe('improvement');
     expect(input).not.toHaveProperty('deviceInfo');
     expect(input).toMatchObject({ wantedChange: '고를 수 있게' });
+  });
+
+  it('개선 제안은 Improvement로 고정하고 다른 종류로 바꾸면 이전 심각도로 돌아온다', () => {
+    const major = {
+      ...emptyBugForm('bug'),
+      title: '정렬',
+      featureArea: '홈',
+      severity: 'major' as const,
+    };
+    const improvement = switchBugKind(major, 'improvement');
+    expect(bugWriteInput(improvement, 'submit').severity).toBe('improvement');
+    expect(bugSeverity(switchBugKind(improvement, 'bug'))).toBe('major');
+    const fromImprovement = switchBugKind(emptyBugForm('improvement'), 'bug');
+    expect(bugSeverity(fromImprovement)).toBe('');
+    expect(submitReady({ ...fromImprovement, ...{ title: 'a' } })).toBe(false);
+  });
+
+  it('보완은 바꾼 연결과 첨부만 보낸다', () => {
+    const initial = {
+      ...emptyBugForm('bug'),
+      title: '동의 풀림',
+      attachments: [{ assetId: 'a', fileName: 'a.png' }],
+    };
+    const kept = bugSupplementInput({ ...initial, reproSteps: '1' }, initial);
+    expect(kept).toMatchObject({ kind: 'bug', reproSteps: '1' });
+    expect(kept).not.toHaveProperty('attachments');
+    expect(kept).not.toHaveProperty('links');
+    const removed = bugSupplementInput(
+      { ...initial, attachments: [] },
+      initial,
+    );
+    expect(removed.attachments).toEqual([]);
   });
 
   it('임시 저장은 제목만, 올리기는 기능 영역과 심각도도 본다', () => {

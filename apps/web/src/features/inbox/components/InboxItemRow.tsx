@@ -5,8 +5,8 @@ import {
   InboxItemMeta,
 } from '@/features/inbox/components/InboxItemHead';
 import {
-  INBOX_KIND_DISPLAY,
   inboxExcerpt,
+  inboxLink,
   inboxTitle,
 } from '@/features/inbox/lib/inbox-display';
 import { cx } from '@/ui';
@@ -43,7 +43,7 @@ export function InboxItemRow({ item, now, onOpen }: InboxItemRowProps) {
             </span>
           )}
           <span className="flex items-center gap-0.5 pt-0.5 text-caption font-medium text-text-accent [&_svg]:size-3.5">
-            {INBOX_KIND_DISPLAY[item.kind].link}
+            {inboxLink(item)}
             <ChevronRight aria-hidden />
           </span>
         </span>

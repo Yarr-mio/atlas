@@ -18,7 +18,6 @@ export function useQaBugActions(input: {
   refetch: () => void;
 }) {
   const { ws, projectKey, projectId, item, refetch } = input;
-  const [comment, setComment] = useState('');
   const [reproOpen, setReproOpen] = useState(false);
   const [fixOpen, setFixOpen] = useState(false);
   const assign = useAssignQaBug(ws, projectKey, projectId, item.id);
@@ -33,8 +32,6 @@ export function useQaBugActions(input: {
     }
   };
   return {
-    comment,
-    setComment,
     reproOpen,
     setReproOpen,
     fixOpen,

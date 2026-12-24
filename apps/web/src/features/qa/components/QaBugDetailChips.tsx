@@ -1,10 +1,15 @@
 import {
+  QaBugKind,
   QaBugLinkKind,
   QaBugStatus,
   type QaBugDetail,
   type QaBugLink,
 } from '@polaris/schema';
 import { Link } from '@tanstack/react-router';
+import {
+  BUG_CHIP_LINK_CLASS,
+  QaBugLinkChip,
+} from '@/features/qa/components/QaBugLinkChip';
 import {
   QA_BUG_REOPENED,
   QA_BUG_SEVERITY_LABEL,
@@ -15,40 +20,14 @@ import {
 import { qaCaseChipLabel, tcLinkOf } from '@/features/qa/lib/bug-tc-link';
 import { Badge } from '@/ui';
 
-function ChipLink({
-  ws,
-  projectKey,
-  link,
-}: {
-  ws: string;
-  projectKey: string;
-  link: QaBugLink;
-}) {
-  if (link.kind === QaBugLinkKind.enum.dev_doc) {
-    return (
-      <Link
-        to="/w/$ws/p/$projectKey/docs/$devDocId"
-        params={{ ws, projectKey, devDocId: link.devDocId }}
-        className="rounded-full bg-surface-muted px-2 py-0.5 text-caption text-text"
-      >
-        {link.label}
-      </Link>
-    );
-  }
-  if (link.kind === QaBugLinkKind.enum.github_pr) {
-    return (
-      <a
-        href={link.url}
-        className="rounded-full bg-surface-muted px-2 py-0.5 text-caption text-text"
-      >
-        {link.label}
-      </a>
-    );
-  }
+/** TC는 QA 건 칩에, 장애의 개발 문서는 후속 절차에 표시 */
+function shownInHead(item: QaBugDetail, link: QaBugLink): boolean {
   return (
-    <span className="rounded-full bg-surface-muted px-2 py-0.5 text-caption text-text">
-      {link.label}
-    </span>
+    link.kind !== QaBugLinkKind.enum.tc &&
+    !(
+      item.kind === QaBugKind.enum.incident &&
+      link.kind === QaBugLinkKind.enum.dev_doc
+    )
   );
 }
 
@@ -81,15 +60,20 @@ export function QaBugDetailChips({
           to="/w/$ws/p/$projectKey/qa/$qaKey"
           params={{ ws, projectKey, qaKey: item.qaCaseKey }}
           search={tc ? { sheet: tc.sheetId, row: tc.rowId } : {}}
-          className="rounded-full bg-surface-muted px-2 py-0.5 text-caption text-text"
+          className={BUG_CHIP_LINK_CLASS}
         >
           {qaLabel}
         </Link>
       )}
       {item.links
-        .filter((link) => link.kind !== QaBugLinkKind.enum.tc)
+        .filter((link) => shownInHead(item, link))
         .map((link) => (
-          <ChipLink key={link.id} ws={ws} projectKey={projectKey} link={link} />
+          <QaBugLinkChip
+            key={link.id}
+            ws={ws}
+            projectKey={projectKey}
+            link={link}
+          />
         ))}
     </div>
   );

@@ -6,6 +6,7 @@ import {
   type CreateQaBugInput,
   type QaBugLinkInput,
   type QaBugReport,
+  type SupplementQaBugInput,
 } from '@polaris/schema';
 
 export interface QaBugFormLink {
@@ -142,6 +143,17 @@ function linkInputOf(link: QaBugReport['links'][number]): QaBugLinkInput {
   return { kind: QaBugLinkKind.enum.github_pr, url: link.url };
 }
 
+/** 종류에 맞는 심각도, 개선 제안은 Improvement 고정, 나머지는 Improvement 제외 */
+export function bugSeverity(
+  form: Pick<QaBugForm, 'kind' | 'severity'>,
+): QaBugSeverity | '' {
+  const { improvement } = QaBugSeverity.enum;
+  if (form.kind === QaBugKind.enum.improvement) {
+    return improvement;
+  }
+  return form.severity === improvement ? '' : form.severity;
+}
+
 export function switchBugKind(form: QaBugForm, kind: QaBugKind): QaBugForm {
   const severity =
     kind === QaBugKind.enum.improvement && form.severity === ''
@@ -160,7 +172,7 @@ function commonPayload(form: QaBugForm) {
   return {
     title: form.title,
     featureArea: emptyToNull(form.featureArea),
-    severity: emptyToNull(form.severity),
+    severity: emptyToNull(bugSeverity(form)),
     environment: emptyToNull(form.environment),
     ownerPart: emptyToNull(form.ownerPart),
     qaCaseId: form.qaCaseId,
@@ -208,6 +220,28 @@ export function bugWriteInput(
   };
 }
 
+function sameValue(left: unknown, right: unknown): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+/** 보완 저장 값, 바꾸지 않은 연결과 첨부는 빼서 저장된 값 유지 */
+export function bugSupplementInput(
+  form: QaBugForm,
+  initial: QaBugForm,
+): SupplementQaBugInput {
+  const { links, attachments, ...input } = bugWriteInput(
+    form,
+    QaBugIntent.enum.submit,
+  );
+  return {
+    ...input,
+    ...(sameValue(form.links, initial.links) ? {} : { links }),
+    ...(sameValue(form.attachments, initial.attachments)
+      ? {}
+      : { attachments }),
+  };
+}
+
 export function draftReady(form: QaBugForm): boolean {
   return form.title.trim() !== '';
 }
@@ -216,6 +250,6 @@ export function submitReady(form: QaBugForm): boolean {
   return (
     form.title.trim() !== '' &&
     form.featureArea.trim() !== '' &&
-    form.severity !== ''
+    bugSeverity(form) !== ''
   );
 }

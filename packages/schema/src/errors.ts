@@ -52,6 +52,8 @@ export const ErrorCode = {
   QaBugStatusConflict: 'qa.bug_status_conflict',
   QaBugActionForbidden: 'qa.bug_action_forbidden',
   QaBugAssigneeInvalid: 'qa.bug_assignee_invalid',
+  QaBugFixInvalid: 'qa.bug_fix_invalid',
+  QaBugSupplementMissing: 'qa.bug_supplement_missing',
   QaStatusForbidden: 'qa.status_forbidden',
   IssueVersionConflict: 'issue.version_conflict',
   IssueParentInvalid: 'issue.parent_invalid',

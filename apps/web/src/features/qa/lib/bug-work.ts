@@ -14,12 +14,14 @@ export const QA_BUG_WORK = {
 
 export type QaBugWork = (typeof QA_BUG_WORK)[keyof typeof QA_BUG_WORK];
 
-/** 상태와 사람으로 오른쪽 작업 영역을 고름 */
+/** 상태와 사람으로 오른쪽 작업 영역을 고름, 2차 테스트는 요청 대상이 아닌 담당 개발자만 제외 */
 export function bugWorkKind(input: {
   status: Status;
   userId: string;
   assigneeId: string | null;
   reporterId: string;
+  /** 2차 테스트 요청 대상, 없으면 보고한 사람 */
+  verifierId?: string;
 }): QaBugWork {
   if (input.userId === input.assigneeId) {
     if (input.status === QaBugStatus.enum.awaiting_fix) {
@@ -33,12 +35,25 @@ export function bugWorkKind(input: {
     }
   }
   if (
-    input.userId === input.reporterId &&
-    input.status === QaBugStatus.enum.awaiting_reverify
+    input.status === QaBugStatus.enum.awaiting_reverify &&
+    (input.userId !== input.assigneeId ||
+      input.userId === (input.verifierId ?? input.reporterId))
   ) {
     return QA_BUG_WORK.reverify;
   }
   return QA_BUG_WORK.none;
+}
+
+/** 재현 필요 리포트의 보완 영역, 보고한 사람 전용 */
+export function bugSupplementable(input: {
+  status: Status;
+  userId: string;
+  reporterId: string;
+}): boolean {
+  return (
+    input.status === QaBugStatus.enum.needs_repro &&
+    input.userId === input.reporterId
+  );
 }
 
 export const QA_BUG_HOLD = {

@@ -1,10 +1,14 @@
 import {
   QaBugEnvironment,
+  QaBugKind,
   QaBugReverifyResult,
+  qaBugRoundLabel,
   type QaBugDetail,
 } from '@polaris/schema';
 import { Check } from 'lucide-react';
 import { useState } from 'react';
+import { QaBugUrgentAction } from '@/features/qa/components/QaBugUrgentAction';
+import type { QaBugScope } from '@/features/qa/hooks/use-qa-bug-kind-actions';
 import { QA_BUG_ENV_LABEL } from '@/features/qa/lib/bug-labels';
 import {
   bugWorkKind,
@@ -21,6 +25,7 @@ type ReverifyInput = {
 
 export function QaBugWorkPanel({
   item,
+  scope,
   userId,
   pending,
   onNeedsRepro,
@@ -29,6 +34,7 @@ export function QaBugWorkPanel({
   onReverify,
 }: {
   item: QaBugDetail;
+  scope: QaBugScope;
   userId: string;
   pending: boolean;
   onNeedsRepro: () => void;
@@ -36,11 +42,13 @@ export function QaBugWorkPanel({
   onFix: () => void;
   onReverify: (input: ReverifyInput) => void;
 }) {
+  const verifier = item.fixes.at(-1)?.verifier ?? item.createdBy;
   const kind = bugWorkKind({
     status: item.status,
     userId,
     assigneeId: item.assignee?.userId ?? null,
     reporterId: item.createdBy.userId,
+    verifierId: verifier.userId,
   });
   if (kind === QA_BUG_WORK.none) {
     return null;
@@ -49,6 +57,7 @@ export function QaBugWorkPanel({
     return (
       <ReverifyForm
         pending={pending}
+        verifierName={verifier.name}
         defaultEnv={item.environment ?? QaBugEnvironment.enum.stg}
         onReverify={onReverify}
       />
@@ -56,9 +65,10 @@ export function QaBugWorkPanel({
   }
   return (
     <AssigneeActions
+      item={item}
+      scope={scope}
       kind={kind}
       pending={pending}
-      title={workTitle(item)}
       onNeedsRepro={onNeedsRepro}
       onStartFix={onStartFix}
       onFix={onFix}
@@ -67,27 +77,39 @@ export function QaBugWorkPanel({
 }
 
 function workTitle(item: QaBugDetail): string {
-  return item.reopened ? `${item.fixRound + 1}차 해결` : '내 작업';
+  return item.reopened
+    ? qaBugRoundLabel(item.kind, item.fixRound + 1)
+    : '내 작업';
 }
 
 function AssigneeActions({
+  item,
+  scope,
   kind,
   pending,
-  title,
   onNeedsRepro,
   onStartFix,
   onFix,
 }: {
+  item: QaBugDetail;
+  scope: QaBugScope;
   kind: QaBugWork;
   pending: boolean;
-  title: string;
   onNeedsRepro: () => void;
   onStartFix: () => void;
   onFix: () => void;
 }) {
+  const incident = item.kind === QaBugKind.enum.incident;
   return (
     <section className="flex flex-col gap-2 border-t border-border-subtle px-5 py-4">
-      <h2 className="text-body-sm font-semibold text-text">{title}</h2>
+      <h2 className="text-body-sm font-semibold text-text">
+        {workTitle(item)}
+      </h2>
+      {incident && (
+        <div className="flex">
+          <QaBugUrgentAction item={item} scope={scope} pending={pending} />
+        </div>
+      )}
       <div className="flex gap-2">
         {kind !== QA_BUG_WORK.assigneeRepro && (
           <Button
@@ -101,7 +123,7 @@ function AssigneeActions({
         )}
         {kind === QA_BUG_WORK.assigneeFixing ? (
           <Button className="flex-1" disabled={pending} onClick={onFix}>
-            수정함
+            {incident ? '근본 조치 기록' : '수정함'}
           </Button>
         ) : (
           <Button className="flex-1" disabled={pending} onClick={onStartFix}>
@@ -115,10 +137,12 @@ function AssigneeActions({
 
 function ReverifyForm({
   pending,
+  verifierName,
   defaultEnv,
   onReverify,
 }: {
   pending: boolean;
+  verifierName: string;
   defaultEnv: (typeof QaBugEnvironment.options)[number];
   onReverify: (input: ReverifyInput) => void;
 }) {
@@ -140,6 +164,9 @@ function ReverifyForm({
           onChange={setEnvironment}
         />
       </div>
+      <p className="text-caption text-text-tertiary">
+        요청 대상: {verifierName}
+      </p>
       <TextArea
         label="메모"
         placeholder="메모"

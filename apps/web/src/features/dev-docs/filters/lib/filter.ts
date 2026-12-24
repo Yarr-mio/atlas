@@ -18,6 +18,8 @@ export function toggleChange(
 export interface TreeFilterContext {
   filter: DevDocFilter;
   meId: string | null;
+  /** 주소로 고른 브랜치 폴더, 필터와 상관없이 표시 */
+  focusedBranchId?: string | undefined;
 }
 
 /** 공통 문서 행(W11-04)도 같은 규칙으로 거를 수 있게 담당 · 상태만 본다 */
@@ -55,8 +57,11 @@ export function commonDocVisible(
 
 function filterBranch(
   branch: DevDocTreeBranch,
-  { filter, meId }: TreeFilterContext,
+  { filter, meId, focusedBranchId }: TreeFilterContext,
 ): DevDocTreeBranch | null {
+  if (branch.id === focusedBranchId) {
+    return branch;
+  }
   const assigneeIds = branch.assignees.map(({ userId }) => userId);
   if (filter.mine && !isMine(assigneeIds, meId)) {
     return null;

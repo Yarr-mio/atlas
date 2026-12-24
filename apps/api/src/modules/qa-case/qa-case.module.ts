@@ -4,6 +4,7 @@ import { ProjectModule } from '@/modules/project/project.module.ts';
 import { QaBugController } from '@/modules/qa-case/qa-bug.controller.ts';
 import { QaBugDetailService } from '@/modules/qa-case/qa-bug-detail.service.ts';
 import { QaBugDetailSupport } from '@/modules/qa-case/qa-bug-detail-support.ts';
+import { QaBugKindService } from '@/modules/qa-case/qa-bug-kind.service.ts';
 import { QaBugService } from '@/modules/qa-case/qa-bug.service.ts';
 import { QaCaseController } from '@/modules/qa-case/qa-case.controller.ts';
 import { QaCaseService } from '@/modules/qa-case/qa-case.service.ts';
@@ -34,6 +35,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     QaBugService,
     QaBugDetailService,
     QaBugDetailSupport,
+    QaBugKindService,
     QaTcAccess,
     QaTcService,
     QaTcCollabAccess,

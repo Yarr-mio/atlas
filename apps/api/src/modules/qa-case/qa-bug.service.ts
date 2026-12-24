@@ -10,7 +10,6 @@ import {
   type QaBugParam,
   type QaBugReport,
   QaBugStatus,
-  qaBugSubmitReady,
   SseOp,
   type UpdateQaBugInput,
 } from '@polaris/schema';
@@ -23,7 +22,8 @@ import { afterSubmit } from '@/modules/qa-case/qa-bug-flow.ts';
 import { inboxChanges } from '@/modules/qa-case/qa-bug-inbox.ts';
 import { BUG_INCLUDE, toQaBugReport } from '@/modules/qa-case/qa-bug-view.ts';
 import {
-  blank,
+  assertSubmitReady,
+  commonFields,
   kindFields,
   prepareWrite,
   replaceAttachments,
@@ -37,7 +37,6 @@ import {
 } from '@/modules/workspace/workspace-access.service.ts';
 
 const BUG_NOT_FOUND = '버그 리포트를 찾을 수 없습니다.';
-const SUBMIT_INVALID = '제목, 기능 영역, 심각도를 입력해 주세요.';
 const DRAFT_FORBIDDEN = '작성 중인 리포트는 작성자만 고칠 수 있습니다.';
 
 function bugNotFound(): AppError {
@@ -112,7 +111,7 @@ export class QaBugService {
   ): Promise<QaBugReport> {
     const actor = await this.access.authorize(ws, userId, 'qa.create');
     const project = await this.projects.find(actor, projectKey);
-    this.assertIntent(input);
+    assertSubmitReady(input);
     const tenant = this.tenant(actor);
     const written = await tenant.$transaction((tx) =>
       insertBug(tx, { actor, projectId: project.id, userId, input }),
@@ -129,7 +128,7 @@ export class QaBugService {
   ): Promise<QaBugReport> {
     const actor = await this.access.authorize(params.ws, userId, 'qa.edit');
     const project = await this.projects.find(actor, params.projectKey);
-    this.assertIntent(input);
+    assertSubmitReady(input);
     const tenant = this.tenant(actor);
     const written = await tenant.$transaction(async (tx) => {
       const row = await this.writeDraft(tx, {
@@ -185,13 +184,8 @@ export class QaBugService {
     await tx.qaBugReport.update({
       where: { id: current.id },
       data: {
-        kind: args.input.kind,
-        title: args.input.title,
-        featureArea: blank(args.input.featureArea),
-        severity: args.input.severity ?? null,
-        environment: args.input.environment ?? null,
-        ownerPart: args.input.ownerPart ?? null,
-        status: writeStatus(args.input.intent),
+        ...commonFields(args.input),
+        status: writeStatus(args.input),
         qaCaseId: args.input.qaCaseId ?? null,
         qaCaseSeq: prepared.seq,
         ...kindFields(args.input),
@@ -208,16 +202,6 @@ export class QaBugService {
       where: { id: current.id },
       include: BUG_INCLUDE,
     });
-  }
-
-  private assertIntent(input: CreateQaBugInput): void {
-    if (input.intent === QaBugIntent.enum.submit && !qaBugSubmitReady(input)) {
-      throw new AppError(
-        ErrorCode.QaBugSubmitInvalid,
-        HttpStatus.BAD_REQUEST,
-        SUBMIT_INVALID,
-      );
-    }
   }
 
   private async scope(userId: string, ws: string, projectKey: string) {

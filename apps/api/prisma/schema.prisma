@@ -199,6 +199,7 @@ enum InboxKind {
   qa_bug_reopened
   qa_bug_needs_assign
   qa_bug_on_hold
+  qa_bug_repro_supplied
 
   @@map("inbox_kind")
 }
@@ -253,6 +254,7 @@ model User {
   qaBugReportsAssignedBy     QaBugReport[]         @relation("QaBugReportAssignedBy")
   qaBugFixes                 QaBugFix[]            @relation("QaBugFixCreatedBy")
   qaBugFixesFailed           QaBugFix[]            @relation("QaBugFixFailedBy")
+  qaBugFixesToVerify         QaBugFix[]            @relation("QaBugFixVerifier")
   qaBugActivities            QaBugActivity[]       @relation("QaBugActivityActor")
   qaTcWorkbooksUpdated       QaTcWorkbook[]        @relation("QaTcWorkbookUpdatedBy")
   qaTcWorkbooksCreated       QaTcWorkbook[]        @relation("QaTcWorkbookCreatedBy")
@@ -1271,6 +1273,8 @@ model QaBugFix {
   deploy          String?
   links           Json     @default("[]")
   via             String?
+  /// 2차 테스트 요청 대상, 비어 있으면 보고한 사람
+  verifierId      String?  @map("verifier_id") @db.Uuid
   failMemo        String?  @map("fail_memo")
   failEnvironment String?  @map("fail_environment")
   failBy          String?  @map("fail_by") @db.Uuid
@@ -1281,6 +1285,7 @@ model QaBugFix {
   report    QaBugReport @relation(fields: [workspaceId, bugReportId], references: [workspaceId, id], onDelete: Cascade)
   creator   User        @relation("QaBugFixCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
   failActor User?       @relation("QaBugFixFailedBy", fields: [failBy], references: [id], onDelete: SetNull)
+  verifier  User?       @relation("QaBugFixVerifier", fields: [verifierId], references: [id], onDelete: SetNull)
 
   @@unique([workspaceId, id])
   @@unique([bugReportId, round])
@@ -1295,7 +1300,10 @@ model QaBugActivity {
   bugReportId String   @map("bug_report_id") @db.Uuid
   actorId     String   @map("actor_id") @db.Uuid
   via         String?
+  /// 멘션은 댓글과 같은 표기로 사용자 ID 포함
   body        String
+  /// 재현 요청 이유, 보완 전후 값, 긴급 조치 구분, 일반 기록은 빈 값
+  detail      Json?
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   workspace Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)

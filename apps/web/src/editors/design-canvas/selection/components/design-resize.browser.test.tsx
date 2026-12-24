@@ -151,6 +151,7 @@ describe('디자인 캔버스 끌기 동시 편집 (W06-05)', () => {
 
   it('두 provider: 끄는 동안 팀원 화면은 그대로, 놓으면 같아진다', async () => {
     const { docs, seeded, screen } = await openSelection(['a', 'b']);
+    await expect.poll(() => viewOf(docs[1]!, seeded.memo)).toBeDefined();
     const a = screen.getByTestId('a');
     const node = flowNode(a.element(), seeded.memo);
     const from = centerOf(node);

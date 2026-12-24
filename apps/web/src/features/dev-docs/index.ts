@@ -15,10 +15,12 @@ export {
 } from '@/features/dev-docs/hooks/use-dev-docs';
 export { useWikilinkReader } from '@/features/dev-docs/hooks/use-wikilink-reader';
 export {
+  devBranchLink,
   devDocLink,
   devDocsLink,
   newDevDocLink,
   opensAtCommon,
+  parseDevDocsSearch,
   parseNewDevDocSearch,
 } from '@/features/dev-docs/lib/links';
 export type { DevDocsParams } from '@/features/dev-docs/lib/links';

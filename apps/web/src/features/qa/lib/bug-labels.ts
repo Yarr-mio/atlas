@@ -1,3 +1,7 @@
+import {
+  QaBugChangeField,
+  type QaBugChangeField as ChangeField,
+} from '@polaris/schema';
 import type {
   QaBugEnvironment,
   QaBugKind,
@@ -57,6 +61,50 @@ export const QA_BUG_REPRO_LABEL: Record<QaBugRepro, string> = {
   once: '단 1회',
 };
 
+export const QA_BUG_CHANGE_LABEL: Record<ChangeField, string> = {
+  title: '제목',
+  feature_area: '기능 영역',
+  severity: '심각도',
+  environment: '발생 환경',
+  owner_part: '담당 파트',
+  device_info: '기기 정보',
+  repro: '재현 빈도',
+  repro_steps: '재현 절차',
+  expected_result: '기대 결과',
+  actual_result: '실제 결과',
+  current_ui: '기존 UI · 기능',
+  expected_after: '개선 후 기대 결과',
+  wanted_change: '개선 원하는 내용',
+  request_reason: '요청 사유',
+  keep_impact: '기존 유지 시 영향',
+  symptom: '증상',
+  impact_scope: '영향 범위',
+  follow_up: '후속 절차',
+  urgent_action: '긴급 조치',
+  root_action: '근본 조치',
+  links: '연결',
+  attachments: '첨부',
+};
+
+const CHANGE_VALUE_LABEL: Partial<
+  Record<ChangeField, Readonly<Record<string, string>>>
+> = {
+  [QaBugChangeField.enum.severity]: QA_BUG_SEVERITY_LABEL,
+  [QaBugChangeField.enum.environment]: QA_BUG_ENV_LABEL,
+  [QaBugChangeField.enum.owner_part]: QA_BUG_PART_LABEL,
+  [QaBugChangeField.enum.repro]: QA_BUG_REPRO_LABEL,
+};
+
+/** 기록에 남은 값의 화면 문구, 비어 있으면 없음 */
+export function bugChangeValue(
+  field: ChangeField,
+  value: string | null,
+): string {
+  return value === null
+    ? '없음'
+    : (CHANGE_VALUE_LABEL[field]?.[value] ?? value);
+}
+
 export const QA_BUG_KIND_TONE: Record<QaBugKind, BadgeTone> = {
   bug: 'danger',
   improvement: 'info',
@@ -78,6 +126,16 @@ export const QA_BUG_STATUS_TONE: Record<QaBugStatus, BadgeTone> = {
   awaiting_reverify: 'review',
   done: 'success',
   on_hold: 'review',
+};
+
+/** 수정 기록 칸 이름, 개선 제안과 장애는 전용 이름 */
+export const QA_BUG_FIX_LABEL: Record<
+  QaBugKind,
+  { action: string; extra: string }
+> = {
+  bug: { action: '조치', extra: '추가 조치' },
+  improvement: { action: '내용', extra: '유지' },
+  incident: { action: '근본 조치', extra: '추가 조치' },
 };
 
 export const QA_BUG_UNASSIGNED = '지정 안 됨';
