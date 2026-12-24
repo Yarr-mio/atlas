@@ -62,6 +62,7 @@ export function bugDetail(extra: Partial<QaBugDetail> = {}): QaBugDetail {
     ownerPart: 'frontend',
     status: 'needs_repro',
     reopened: false,
+    urgent: false,
     qaCaseId: null,
     qaCaseKey: null,
     links: [],

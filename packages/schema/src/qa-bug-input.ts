@@ -85,6 +85,8 @@ const ContentWrite = {
   severity: QaBugSeverity.nullable().optional(),
   environment: QaBugEnvironment.nullable().optional(),
   ownerPart: QaBugOwnerPart.nullable().optional(),
+  /** 긴급 표시, 보완에서 빠지면 저장된 값 유지 */
+  urgent: z.boolean().optional(),
   /** 보완에서 빠지면 저장된 연결 유지 */
   links: Links.optional(),
   /** 보완에서 빠지면 저장된 첨부 유지 */

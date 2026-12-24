@@ -122,7 +122,12 @@ function AssigneeActions({
           </Button>
         )}
         {kind === QA_BUG_WORK.assigneeFixing ? (
-          <Button className="flex-1" disabled={pending} onClick={onFix}>
+          <Button
+            className="flex-1"
+            disabled={pending}
+            leadingIcon={<Check aria-hidden />}
+            onClick={onFix}
+          >
             {incident ? '근본 조치 기록' : '수정함'}
           </Button>
         ) : (

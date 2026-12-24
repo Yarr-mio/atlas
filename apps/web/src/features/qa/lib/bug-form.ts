@@ -3,6 +3,7 @@ import {
   QaBugKind,
   QaBugLinkKind,
   QaBugSeverity,
+  qaBugUrgentOf,
   type CreateQaBugInput,
   type QaBugLinkInput,
   type QaBugReport,
@@ -25,6 +26,7 @@ export interface QaBugForm {
   title: string;
   featureArea: string;
   severity: QaBugSeverity | '';
+  urgent: boolean;
   environment: CreateQaBugInput['environment'] | '';
   ownerPart: CreateQaBugInput['ownerPart'] | '';
   qaCaseId: string | null;
@@ -61,6 +63,7 @@ export function emptyBugForm(
     featureArea: '',
     severity:
       kind === QaBugKind.enum.improvement ? QaBugSeverity.enum.improvement : '',
+    urgent: false,
     environment: '',
     ownerPart: '',
     qaCaseId,
@@ -90,6 +93,7 @@ export function formFromReport(report: QaBugReport): QaBugForm {
     title: report.title,
     featureArea: text(report.featureArea),
     severity: report.severity ?? '',
+    urgent: report.urgent,
     environment: report.environment ?? '',
     ownerPart: report.ownerPart ?? '',
     deviceInfo: text(report.deviceInfo),
@@ -173,6 +177,7 @@ function commonPayload(form: QaBugForm) {
     title: form.title,
     featureArea: emptyToNull(form.featureArea),
     severity: emptyToNull(bugSeverity(form)),
+    urgent: qaBugUrgentOf(form),
     environment: emptyToNull(form.environment),
     ownerPart: emptyToNull(form.ownerPart),
     qaCaseId: form.qaCaseId,

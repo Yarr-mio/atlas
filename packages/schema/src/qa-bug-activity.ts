@@ -16,6 +16,7 @@ export const QaBugChangeField = z.enum([
   'title',
   'feature_area',
   'severity',
+  'urgent',
   'environment',
   'owner_part',
   'device_info',

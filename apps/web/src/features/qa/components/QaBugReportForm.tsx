@@ -11,6 +11,7 @@ import { QaBugAttachField } from '@/features/qa/components/QaBugAttachField';
 import { QaBugKindFields } from '@/features/qa/components/QaBugKindFields';
 import { QaBugLinkField } from '@/features/qa/components/QaBugLinkField';
 import { QaBugSegment } from '@/features/qa/components/QaBugSegment';
+import { QaBugUrgentField } from '@/features/qa/components/QaBugUrgentField';
 import { useQaTargetSearch } from '@/features/qa/hooks/use-qa-target-search';
 import {
   bugSeverity,
@@ -149,6 +150,7 @@ function FormFields({
         value={form.title}
         onChange={(event) => onChange({ title: event.currentTarget.value })}
       />
+      <QaBugUrgentField form={form} change={onChange} />
       <CommonSelects
         form={form}
         change={onChange}

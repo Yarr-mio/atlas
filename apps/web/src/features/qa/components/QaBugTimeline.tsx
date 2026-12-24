@@ -61,7 +61,10 @@ export function QaBugTimeline({ items }: { items: readonly QaBugActivity[] }) {
               )}
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5 pb-4">
-              <span className="text-caption text-text-tertiary">{`${item.actor.name}${viaLabel(item.via)} · ${bugRecentLabel(item.createdAt)}`}</span>
+              <span className="text-caption text-text-tertiary">
+                <span className="font-medium text-text">{item.actor.name}</span>
+                {`${viaLabel(item.via)} · ${bugRecentLabel(item.createdAt)}`}
+              </span>
               <CommentBody body={item.body} />
               <Changes item={item} />
             </div>

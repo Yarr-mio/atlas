@@ -160,6 +160,16 @@ export async function reverifyBug(
   return failReverify(tx, actor, current, input);
 }
 
+/** 재검증 통과 기록, 메모는 입력했을 때만 추가 */
+function passBody(input: ReverifyQaBugInput): string {
+  const memo = blank(input.memo);
+  return [
+    '재검증을 통과했습니다',
+    `환경 ${input.environment.toUpperCase()}`,
+    ...(memo ? [memo] : []),
+  ].join(' · ');
+}
+
 async function passReverify(
   tx: FlowTx,
   actor: FlowActor,
@@ -175,7 +185,7 @@ async function passReverify(
     bugReportId: current.id,
     actorId: actor.userId,
     via: input.via,
-    body: `재검증을 통과했습니다 · 환경 ${input.environment.toUpperCase()}`,
+    body: passBody(input),
   });
   return { row: await reload(tx, current.id), recipients: [], passed: true };
 }

@@ -186,6 +186,7 @@ describe('종 배지 · 탭', () => {
         seq: 12,
         bugKey: 'BUG-12',
         title: '동의 풀림',
+        urgent: false,
       },
     };
     expect(inboxTitle(assigned)).toBe('BUG-12 동의 풀림 · 담당 지정');

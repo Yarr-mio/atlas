@@ -8,6 +8,7 @@ import {
   QaBugUrgentCard,
 } from '@/features/qa/components/QaBugStateCards';
 import { QaBugTimeline } from '@/features/qa/components/QaBugTimeline';
+import { QaBugUrgentBadge } from '@/features/qa/components/QaBugTitle';
 import {
   QA_BUG_KIND_LABEL,
   QA_BUG_KIND_TONE,
@@ -76,6 +77,7 @@ export function QaBugDetailBody({
           <Badge tone={QA_BUG_KIND_TONE[item.kind]}>
             {QA_BUG_KIND_LABEL[item.kind]}
           </Badge>
+          {item.urgent && <QaBugUrgentBadge />}
           <h1 className="text-h1 font-semibold text-text">{item.title}</h1>
         </div>
         <QaBugDetailChips item={item} ws={ws} projectKey={projectKey} />

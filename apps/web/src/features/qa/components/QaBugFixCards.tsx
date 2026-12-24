@@ -1,8 +1,8 @@
 import {
-  QaBugKind,
   qaBugRoundLabel,
   type QaBugDetail,
   type QaBugFix,
+  type QaBugKind,
 } from '@polaris/schema';
 import {
   QaBugRecordCard,
@@ -35,15 +35,14 @@ function fixMeta(fix: QaBugFix): string {
   return `${bugRecentLabel(fix.createdAt)} · ${fix.createdBy.name}${via}`;
 }
 
-/** 회차별 기록 줄, 추가 조치는 개선 제안의 유지만 표시 */
+/** 회차별 기록 줄, 추가 조치는 입력했을 때만 종류별 이름으로 표시 */
 function fixLines(kind: QaBugKind, fix: QaBugFix): string[] {
   const label = QA_BUG_FIX_LABEL[kind];
   const deploy = deployLine(fix);
-  const keep = kind === QaBugKind.enum.improvement ? fix.extraAction : null;
   return [
     fix.cause && `원인: ${fix.cause}`,
     `${label.action}: ${fix.action}`,
-    keep && `${label.extra}: ${keep}`,
+    fix.extraAction && `${label.extra}: ${fix.extraAction}`,
     deploy && `배포: ${deploy}`,
     `2차 테스트 요청: ${fix.verifier.name}`,
     failLine(fix),

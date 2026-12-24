@@ -199,6 +199,11 @@ export function inboxMeta(item: InboxItem, now: Date): string {
   return `${item.actor?.name ?? SYSTEM_ACTOR} · ${relativeTimeLabel(item.createdAt, now)}`;
 }
 
+/** 긴급 버그 리포트의 알림 여부 */
+export function inboxUrgent({ target }: InboxItem): boolean {
+  return target.type === InboxTargetType.QaBug && target.urgent;
+}
+
 /** 탭 문구: `미해결 n` · `해결됨` */
 export function inboxTabLabel(tab: InboxTab, open: number): string {
   return tab === InboxTab.enum.open ? `미해결 ${open}` : '해결됨';
