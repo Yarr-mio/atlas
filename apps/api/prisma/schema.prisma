@@ -252,6 +252,7 @@ model User {
   qaBugReportsCreated        QaBugReport[]         @relation("QaBugReportCreatedBy")
   qaBugReportsAssigned       QaBugReport[]         @relation("QaBugReportAssignee")
   qaBugReportsAssignedBy     QaBugReport[]         @relation("QaBugReportAssignedBy")
+  qaIncidentReportsCreated   QaIncidentReport[]    @relation("QaIncidentReportCreatedBy")
   qaBugFixes                 QaBugFix[]            @relation("QaBugFixCreatedBy")
   qaBugFixesFailed           QaBugFix[]            @relation("QaBugFixFailedBy")
   qaBugFixesToVerify         QaBugFix[]            @relation("QaBugFixVerifier")
@@ -370,6 +371,7 @@ model Workspace {
   qaCaseAssignees        QaCaseAssignee[]
   qaCaseTargets          QaCaseTarget[]
   qaBugReports           QaBugReport[]
+  qaIncidentReports      QaIncidentReport[]
   qaBugReportLinks       QaBugReportLink[]
   qaBugReportAttachments QaBugReportAttachment[]
   qaBugFixes             QaBugFix[]
@@ -470,6 +472,8 @@ model Project {
   qaSeq       Int       @default(0) @map("qa_seq")
   /// 버그 리포트 번호, 생성 때 increment로 올리고 그 값을 seq로 씀
   bugSeq      Int       @default(0) @map("bug_seq")
+  /// 장애 리포트 번호, 생성 때 increment로 올리고 그 값을 seq로 씀
+  incidentSeq Int       @default(0) @map("incident_seq")
   settings    Json      @default("{}")
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
@@ -482,6 +486,7 @@ model Project {
   planningApprovers ProjectPlanningApprover[]
   qaCases           QaCase[]
   qaBugReports      QaBugReport[]
+  qaIncidentReports QaIncidentReport[]
   repositories      ProjectRepository[]
   devBranches       DevBranch[]
   devDocs           DevDoc[]
@@ -1361,6 +1366,35 @@ model QaBugReportAttachment {
   @@unique([bugReportId, assetId])
   @@index([workspaceId, assetId])
   @@map("qa_bug_report_attachment")
+}
+
+enum QaIncidentType {
+  report
+  retrospective
+
+  @@map("qa_incident_type")
+}
+
+/// 장애 리포트, 목록 정보는 이 표이고 본문 원본은 state의 Y.Doc, 번호 seq는 프로젝트 incident_seq
+model QaIncidentReport {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  workspaceId String         @map("workspace_id") @db.Uuid
+  projectId   String         @map("project_id") @db.Uuid
+  seq         Int
+  type        QaIncidentType
+  title       String
+  state       Bytes
+  createdBy   String         @map("created_by") @db.Uuid
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project   @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+  creator   User      @relation("QaIncidentReportCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, projectId, seq])
+  @@map("qa_incident_report")
 }
 
 /// 나에게 온 요청(알림 노트 5절 · ERD E-2). 받는 사람마다 행 하나, 내용은 원천 테이블에 둔다.
