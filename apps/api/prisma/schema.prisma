@@ -198,6 +198,7 @@ enum InboxKind {
   qa_bug_reverify
   qa_bug_reopened
   qa_bug_needs_assign
+  qa_bug_on_hold
 
   @@map("inbox_kind")
 }
