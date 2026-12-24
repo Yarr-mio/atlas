@@ -20,6 +20,7 @@ import { useFollowRequest } from '@/features/planning-document/hooks/use-follow-
 import { useDocumentExport } from '@/features/planning-document/hooks/use-document-export';
 import { useVersionListRequest } from '@/features/planning-document/hooks/use-version-list-request';
 import { useLinkScopeValue } from '@/features/link-scope';
+import { ProposalBanner } from '@/features/proposals';
 import { PLANNING_EDITORS } from '@/features/planning-document/lib/planning-editors';
 import { canExport } from '@/features/planning-document/lib/can-export';
 import {
@@ -82,6 +83,36 @@ function usePlanningEditor(kind: PlanningKind) {
   return editor;
 }
 
+function DocumentHeaderSection({
+  kind,
+  documentId,
+  version,
+  dialogs,
+  onExport,
+}: {
+  kind: PlanningKind;
+  documentId: string;
+  version: ReturnType<typeof useVersionStatus>;
+  dialogs: ReturnType<typeof useVersionDialogs>;
+  onExport: ReturnType<typeof useDocumentExport>['start'] | undefined;
+}) {
+  return (
+    <>
+      <DocHeader
+        kind={kind}
+        version={version}
+        onNewVersion={dialogs.openTag}
+        onOpenVersions={dialogs.openList}
+        onExport={onExport}
+        owner={<DocOwner documentId={documentId} />}
+      >
+        {kind === PlanningKind.enum.screens && <ScreensViewTabs />}
+      </DocHeader>
+      <ProposalBanner documentId={documentId} />
+    </>
+  );
+}
+
 /**
  * 기획 문서 화면 공통 틀: 머리 · 본문(종류별 편집기 자리) · 오른쪽 패널 · ⌘Z · 문서 간 연결 범위.
  * 편집기는 문서 내용을 받은 뒤에 그린다. 그 전에는 빈 문서 안내 대신 빈 바탕 · 스켈레톤(C+10).
@@ -106,22 +137,21 @@ export function PlanningDocumentPage({
   useVersionListRequest(versionDialogs.openList);
   const canvas = useCanvasCaptureState();
   const exporter = useDocumentExport(kind, doc, canvas.capture);
-  const exportable =
-    ready && editor && !exporter.busy && canExport(kind, canvas.capture);
+  const onExport =
+    ready && editor && !exporter.busy && canExport(kind, canvas.capture)
+      ? exporter.start
+      : undefined;
   return (
     <LinkScopeProvider value={linkScope}>
       <CanvasCaptureContext value={canvas.register}>
         <div ref={pageRef} className="flex h-full flex-col">
-          <DocHeader
+          <DocumentHeaderSection
             kind={kind}
+            documentId={documentId}
             version={version}
-            onNewVersion={versionDialogs.openTag}
-            onOpenVersions={versionDialogs.openList}
-            onExport={exportable ? exporter.start : undefined}
-            owner={<DocOwner documentId={documentId} />}
-          >
-            {kind === PlanningKind.enum.screens && <ScreensViewTabs />}
-          </DocHeader>
+            dialogs={versionDialogs}
+            onExport={onExport}
+          />
           <DocumentComments documentId={documentId} doc={doc}>
             <DocumentLayout>
               <DocumentBody

@@ -13,6 +13,7 @@ function project(key: string, name: string): Project {
     key,
     name,
     agentDirectEdit: false,
+    agentPlanningWritePolicy: 'propose_edits',
     createdAt: CREATED_AT,
   };
 }

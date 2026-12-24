@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  AgentGrantType,
   DEV_DOC_HISTORY_LIMIT,
   type DevDocHistory,
   type DevDocHistoryEntry,
@@ -17,8 +18,13 @@ const CHANGE_SELECT = {
   createdAt: true,
   summary: true,
   document: { select: { variant: true } },
+  inverse: { select: { changeId: true, revertedAt: true } },
   actors: {
-    select: { user: { select: { id: true, name: true } } },
+    select: {
+      user: { select: { id: true, name: true } },
+      viaClientName: true,
+      viaGrant: { select: { grantType: true, clientName: true, name: true } },
+    },
     orderBy: { id: 'asc' },
   },
 } as const;
@@ -28,7 +34,16 @@ interface ChangeRow {
   createdAt: Date;
   summary: unknown;
   document: { variant: string | null };
-  actors: { user: { id: string; name: string } }[];
+  inverse: { changeId: string; revertedAt: Date | null } | null;
+  actors: {
+    user: { id: string; name: string };
+    viaClientName: string | null;
+    viaGrant: {
+      grantType: AgentGrantType;
+      clientName: string | null;
+      name: string;
+    } | null;
+  }[];
 }
 
 function toEntry(row: ChangeRow): DevDocHistoryEntry {
@@ -37,13 +52,19 @@ function toEntry(row: ChangeRow): DevDocHistoryEntry {
     id: row.id,
     at: row.createdAt.toISOString(),
     variant: DocumentVariant.parse(row.document.variant),
-    actors: row.actors.map(({ user }) => ({
+    actors: row.actors.map(({ user, viaClientName, viaGrant }) => ({
       userId: user.id,
       name: user.name,
-      via: null,
+      via: viaGrant
+        ? viaGrant.grantType === AgentGrantType.enum.pat
+          ? viaGrant.name
+          : (viaGrant.clientName ?? viaGrant.name)
+        : viaClientName,
     })),
     items,
     sections,
+    revertible: row.inverse !== null && row.inverse.revertedAt === null,
+    revertedAt: row.inverse?.revertedAt?.toISOString() ?? null,
   };
 }
 

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type * as Y from 'yjs';
 import type { StoreTarget } from '@/modules/document/collab-context.ts';
+import type { StoreMeta } from '@/modules/document/document-store-steps.ts';
 import type {
   StoreRecord,
   StoreResult,
@@ -20,6 +21,8 @@ export interface ContentReplacement {
   keepUndo?: boolean;
   /** 바꾼 내용의 저장과 같은 트랜잭션에 함께 쓸 일. 실패하면 내용도 남지 않는다 */
   record?: StoreRecord;
+  /** 이력 작성자(viaGrantId) · 역연산 · 생성된 changeId 콜백(W14-04) */
+  meta?: StoreMeta;
 }
 
 export type ContentReplacer = (

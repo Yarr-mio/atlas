@@ -9,9 +9,10 @@ export const RevocationKind = {
   Membership: 'membership',
   Session: 'session',
   OtherSessions: 'other_sessions',
+  AgentGrant: 'agent_grant',
 } as const;
 
-/** 권한이 사라져 열린 협업 · SSE 연결을 닫아야 하는 일 */
+/** 권한이 사라져 열린 협업 · SSE · MCP 연결을 닫아야 하는 일 */
 export type Revocation =
   | {
       kind: typeof RevocationKind.Membership;
@@ -23,6 +24,11 @@ export type Revocation =
       kind: typeof RevocationKind.OtherSessions;
       userId: string;
       keepSessionId: string;
+    }
+  | {
+      kind: typeof RevocationKind.AgentGrant;
+      workspaceId: string;
+      grantId: string;
     };
 
 export function revokes(
@@ -42,5 +48,7 @@ export function revokes(
         owner.userId === revocation.userId &&
         owner.sessionId !== revocation.keepSessionId
       );
+    case RevocationKind.AgentGrant:
+      return false;
   }
 }

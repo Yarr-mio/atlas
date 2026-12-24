@@ -1,7 +1,24 @@
 import type { AnchorProjection } from '@polaris/doc-model';
-import type { DocumentContent, FixedDocItemKind } from '@polaris/schema';
+import type {
+  DocumentContent,
+  DocumentInversePayload,
+  FixedDocItemKind,
+} from '@polaris/schema';
 import type { TenantClient } from '@/infra/prisma/index.ts';
 import type { StoreTarget } from '@/modules/document/collab-context.ts';
+
+/** 저장 시 추가로 남길 작성자(에이전트 경유 포함) */
+export interface StoreActor {
+  userId: string;
+  viaGrantId?: string | null;
+}
+
+/** 저장 트랜잭션에 함께 실어 보낼 이력/역연산 메타 */
+export interface StoreMeta {
+  actor?: StoreActor;
+  inverseOps?: DocumentInversePayload;
+  onChangeCreated?: (changeId: string) => void;
+}
 
 /** 저장 트랜잭션 안의 클라이언트 */
 export type StoreTx = Omit<
@@ -20,6 +37,8 @@ export interface StoreInput {
   state: Uint8Array<ArrayBuffer>;
   /** 직전 저장 뒤 업데이트를 보낸 사용자 ID(L2) */
   authors: readonly string[];
+  /** 에이전트 경유 작성자 · 역연산 · 생성된 changeId 콜백(W14-04) */
+  meta?: StoreMeta;
 }
 
 /** 트랜잭션 안 단계의 입력 */

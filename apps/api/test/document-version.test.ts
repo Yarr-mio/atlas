@@ -33,6 +33,8 @@ describe('버전 태그 (W09-01 · CD-11 ~ CD-15)', () => {
       maxLabel: null,
       saved: true,
       currentApproved: false,
+      draftChangeSummary: null,
+      draftChangeReason: null,
     });
 
     const tagged = await fx.tag(owner, { label: '1.0.0' });
@@ -43,6 +45,8 @@ describe('버전 태그 (W09-01 · CD-11 ~ CD-15)', () => {
       maxLabel: '1.0.0',
       saved: true,
       currentApproved: false,
+      draftChangeSummary: null,
+      draftChangeReason: null,
     };
     expect(tagged).toEqual(expected);
     expect(await fx.status(owner)).toEqual(expected);

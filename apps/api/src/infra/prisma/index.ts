@@ -18,6 +18,7 @@ export type { DevDocSearchRow } from '@/infra/prisma/dev-doc-search.ts';
 export { PrismaModule } from '@/infra/prisma/prisma.module.ts';
 export * from '@/infra/prisma/generated/enums.ts';
 export type {
+  AgentGrant,
   Anchor,
   Asset,
   AuditLog,

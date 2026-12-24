@@ -5,6 +5,7 @@ import { CommonDevDocService } from '@/modules/dev-doc/common-dev-doc.service.ts
 import { DevBranchController } from '@/modules/dev-doc/dev-branch.controller.ts';
 import { DevBranchEditController } from '@/modules/dev-doc/dev-branch-edit.controller.ts';
 import { DevBranchEditService } from '@/modules/dev-doc/dev-branch-edit.service.ts';
+import { DevDocAgentWriteService } from '@/modules/dev-doc/dev-doc-agent-write.service.ts';
 import { DevDocFilterController } from '@/modules/dev-doc/dev-doc-filter.controller.ts';
 import { DevDocFilterService } from '@/modules/dev-doc/dev-doc-filter.service.ts';
 import { DevDocPropertiesController } from '@/modules/dev-doc/dev-doc-properties.controller.ts';
@@ -22,6 +23,7 @@ import { WikilinkNamesController } from '@/modules/dev-doc/wikilink-names.contro
 import { WikilinkNamesService } from '@/modules/dev-doc/wikilink-names.service.ts';
 import { DevDocLinkService } from '@/modules/dev-doc/dev-doc-link.service.ts';
 import { DocumentModule } from '@/modules/document/document.module.ts';
+import { DevDocReadService } from '@/modules/dev-doc/dev-doc-read.service.ts';
 import { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
 import { DevDocRenameService } from '@/modules/dev-doc/dev-doc-rename.service.ts';
 import { DevDocService } from '@/modules/dev-doc/dev-doc.service.ts';
@@ -54,6 +56,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
   ],
   providers: [
     DevDocScope,
+    DevDocAgentWriteService,
     DevBranchService,
     DevDocService,
     DevDocTreeService,
@@ -67,15 +70,23 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     DevDocLinkService,
     DevDocLinkRenameService,
     DevDocPendingLinks,
+    DevDocReadService,
     DevDocTrashTarget,
     FixedDocReadService,
     WikilinkNamesService,
   ],
   exports: [
     DevDocScope,
+    DevDocAgentWriteService,
+    CommonDevDocService,
     DevBranchService,
     DevDocService,
+    DevDocTreeService,
+    DevDocExportService,
+    DevDocPropertiesService,
+    DevDocLinkService,
     DevDocLinkRenameService,
+    DevDocReadService,
     FixedDocReadService,
   ],
 })

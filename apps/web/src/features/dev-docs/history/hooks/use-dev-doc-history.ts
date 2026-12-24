@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { historyApi } from '@/features/dev-docs/history/api/api';
 import { wsKeys } from '@/shared/query/keys';
 
@@ -11,5 +11,22 @@ export function useDevDocHistory(
   return useQuery({
     queryKey: wsKeys.devDocHistory(ws, projectKey, devDocId),
     queryFn: () => historyApi.list(ws, projectKey, devDocId),
+  });
+}
+
+/** 바로 반영된 에이전트 변경을 역연산으로 되돌린다(D02) */
+export function useRevertDevDocChange(
+  ws: string,
+  projectKey: string,
+  devDocId: string,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (changeId: string) =>
+      historyApi.revert(ws, projectKey, devDocId, changeId),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: wsKeys.devDocHistory(ws, projectKey, devDocId),
+      }),
   });
 }

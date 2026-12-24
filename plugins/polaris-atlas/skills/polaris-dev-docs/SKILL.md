@@ -1,0 +1,25 @@
+---
+name: polaris-dev-docs
+description: Polaris Atlas의 브랜치 개발 문서를 조회·생성·부분 수정(H2 섹션 단위)하거나 잘못 반영된 변경을 역연산으로 되돌릴 때 사용합니다.
+---
+
+# Polaris Atlas · 개발 문서
+
+## 시작 순서
+
+1. `get_context`를 호출해 권한과 팀 에이전트 지침(`agentGuide`)을 확인하세요.
+2. `list_dev_docs`로 브랜치 폴더·카테고리별 문서 목록을 확인하고, 기존 문서가 있으면 `read_dev_doc`으로 최신 본문, 섹션 `anchor`, `rev`를 읽으세요.
+
+## 도구
+
+- `list_dev_docs` (`read`): 브랜치·카테고리별 개발/공통 문서 목록을 조회합니다.
+- `read_dev_doc` (`read`): AI용/사람용 본문과 섹션 `anchor`, `rev`를 반환합니다(약 2만 토큰 초과 시 `offset`/`limit` 분할).
+- `create_dev_doc` (`write`): 새 개발/공통 문서를 생성합니다(바로 반영).
+- `edit_dev_doc` (`write`): H2 섹션 단위 교체 또는 `str_replace`로 수정합니다(H2 섹션 잠금, 바로 반영 + 역연산 저장).
+- `revert_change` (`write`): 잘못 반영된 에이전트 변경의 `changeId`를 역연산으로 되돌립니다.
+
+## 원칙
+
+- 개발 문서는 바로 반영되므로 수정 전 `read_dev_doc`으로 섹션 구조를 확인하고 필요한 H2 섹션만 최소한으로 편집하세요.
+- 응답으로 받은 `changeId`는 사용자 보고 시 함께 남겨, 필요하면 웹 이력(D02) 또는 `revert_change`로 즉시 되돌릴 수 있게 하세요.
+- 영구 삭제, 팀 설정 변경 등 하드 금지 작업은 시도하지 마세요.

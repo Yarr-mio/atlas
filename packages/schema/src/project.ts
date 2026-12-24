@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PlanningWritePolicy } from './mcp.ts';
 import { WorkspaceSlugParam } from './workspace.ts';
 
 export const PROJECT_NAME_MAX = 80;
@@ -25,6 +26,7 @@ export const Project = z.object({
   key: ProjectKey,
   name: z.string(),
   agentDirectEdit: z.boolean(),
+  agentPlanningWritePolicy: PlanningWritePolicy,
   createdAt: z.iso.datetime(),
 });
 export type Project = z.infer<typeof Project>;
@@ -43,10 +45,18 @@ export const UpdateProjectInput = z
   .object({
     name: ProjectName.optional(),
     agentDirectEdit: z.boolean().optional(),
+    agentPlanningWritePolicy: PlanningWritePolicy.optional(),
   })
-  .refine((v) => v.name !== undefined || v.agentDirectEdit !== undefined, {
-    message: 'name · agentDirectEdit 중 하나는 있어야 한다',
-  });
+  .refine(
+    (v) =>
+      v.name !== undefined ||
+      v.agentDirectEdit !== undefined ||
+      v.agentPlanningWritePolicy !== undefined,
+    {
+      message:
+        'name · agentDirectEdit · agentPlanningWritePolicy 중 하나는 있어야 한다',
+    },
+  );
 export type UpdateProjectInput = z.infer<typeof UpdateProjectInput>;
 
 /** 기획 담당(CD-1 · CD-2) */

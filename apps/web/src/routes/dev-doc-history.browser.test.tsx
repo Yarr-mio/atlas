@@ -20,6 +20,7 @@ import { OWNER_SHELL, renderAt } from '@/routes/testing/render-route';
 const DOCS_PATH = '/w/polaris/p/ATLAS/docs';
 const HISTORY_SUFFIX = '/history';
 const EXPORT_PART = '/export?';
+const POST_METHOD = 'POST';
 const ME = { userId: crypto.randomUUID(), name: '민석', via: null };
 
 /** 앱 틀이 연 SSE. 테스트가 저장 알림을 흘려보낸다 */
@@ -43,6 +44,26 @@ function stubHistory(
 ) {
   const projects = readProjects(fakeProjects());
   return stubApi((call: ApiCall) => {
+    if (call.path.endsWith('/revert') && call.method === POST_METHOD) {
+      const targetId = call.path.split('/').at(-2);
+      const revertedAt = new Date().toISOString();
+      history.current = {
+        items: history.current.items.map((item) =>
+          item.id === targetId
+            ? { ...item, revertible: false, revertedAt }
+            : item,
+        ),
+      };
+      return {
+        body: {
+          changeId: targetId,
+          documentId: crypto.randomUUID(),
+          revertedAt,
+          newChangeId: crypto.randomUUID(),
+          rev: 'rev-reverted',
+        },
+      };
+    }
     if (call.path.endsWith(HISTORY_SUFFIX)) {
       return { body: history.current };
     }
@@ -125,6 +146,8 @@ describe('개발 문서 오른쪽 패널 이력 탭(D02)', () => {
             { title: '의도', kind: 'updated' },
             { title: '결정', kind: 'added' },
           ],
+          revertible: false,
+          revertedAt: null,
         },
         {
           id: crypto.randomUUID(),
@@ -133,6 +156,8 @@ describe('개발 문서 오른쪽 패널 이력 탭(D02)', () => {
           actors: [ME],
           items: [],
           sections: [{ title: '컨텍스트', kind: 'deleted' }],
+          revertible: false,
+          revertedAt: null,
         },
       ],
     };
@@ -172,6 +197,8 @@ describe('개발 문서 오른쪽 패널 이력 탭(D02)', () => {
               },
             ],
             sections: [{ title: '배포 절차', kind: 'added' }],
+            revertible: false,
+            revertedAt: null,
           },
         ],
       },
@@ -205,6 +232,48 @@ describe('개발 문서 오른쪽 패널 이력 탭(D02)', () => {
     await screen.getByRole('button', { name: '패널 열기' }).click();
     await expect
       .element(screen.getByRole('tabpanel', { name: '속성' }))
+      .toBeVisible();
+  });
+
+  it('에이전트 변경 카드에 되돌리기 버튼이 보이고 클릭 시 되돌림 배지로 바뀐다', async () => {
+    const devDocs = store();
+    const changeId = crypto.randomUUID();
+    const history: { current: DevDocHistory } = {
+      current: {
+        items: [
+          {
+            id: changeId,
+            at: new Date().toISOString(),
+            variant: 'human',
+            actors: [{ ...ME, via: 'Claude Code' }],
+            items: [],
+            sections: [{ title: '의도', kind: 'updated' }],
+            revertible: true,
+            revertedAt: null,
+          },
+        ],
+      },
+    };
+    const calls = stubHistory(devDocs, history);
+    const doc = devDocs.branches[0]?.docs[0];
+    const { screen } = await renderAt(`${DOCS_PATH}/${doc?.id ?? ''}`);
+
+    await screen.getByRole('tab', { name: '이력' }).click();
+    const panel = screen.getByRole('tabpanel', { name: '이력' });
+    await expect.element(panel.getByText('Claude Code')).toBeVisible();
+    await panel.getByRole('button', { name: '되돌리기' }).click();
+
+    await expect
+      .poll(() =>
+        calls.some(
+          (call) =>
+            call.method === POST_METHOD &&
+            call.path.endsWith(`/history/${changeId}/revert`),
+        ),
+      )
+      .toBe(true);
+    await expect
+      .element(panel.getByText('되돌림', { exact: true }))
       .toBeVisible();
   });
 });

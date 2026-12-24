@@ -1,8 +1,17 @@
-import type { DeviceSession, Identity } from '@polaris/schema';
+import type {
+  DeviceSession,
+  Identity,
+  MyAgentGrantSummary,
+  WorkspaceSummary,
+} from '@polaris/schema';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
+import { ConnectedAppsView } from '@/features/account-settings/components/ConnectedAppsView';
+import { CreatePatDialog } from '@/features/account-settings/components/CreatePatDialog';
 import { DevicesView } from '@/features/account-settings/components/DevicesView';
 import { LoginMethodsView } from '@/features/account-settings/components/LoginMethodsView';
+import { PatIssuedDialog } from '@/features/account-settings/components/PatIssuedDialog';
+import { PatView } from '@/features/account-settings/components/PatView';
 
 const GOOGLE: Identity = {
   id: '0193a000-0000-7000-8000-000000000001',
@@ -126,5 +135,106 @@ describe('F03 로그인 기기', () => {
       .getByRole('button', { name: '다른 모든 기기에서 로그아웃' })
       .click();
     expect(onRevokeOthers).toHaveBeenCalledOnce();
+  });
+});
+
+describe('F01 연결된 앱 · F02 PAT · H02/H03 모달', () => {
+  const now = new Date('2026-12-23T12:00:00Z');
+  const workspace: WorkspaceSummary = {
+    id: '0193a000-0000-7000-8000-000000000020',
+    slug: 'polaris',
+    name: 'Polaris',
+    role: 'owner',
+  };
+  const oauthGrant: MyAgentGrantSummary = {
+    id: '0193a000-0000-7000-8000-000000000030',
+    grantType: 'oauth',
+    name: 'Claude Code',
+    clientName: 'Claude Code',
+    scopes: ['read', 'qa:write'],
+    projectIds: [],
+    expiresAt: '2027-01-23T12:00:00Z',
+    lastUsedAt: '2026-12-23T11:55:00Z',
+    createdAt: '2026-12-23T10:00:00Z',
+    workspace: { id: workspace.id, slug: workspace.slug, name: workspace.name },
+    projects: [],
+  };
+  const patGrant: MyAgentGrantSummary = {
+    ...oauthGrant,
+    id: '0193a000-0000-7000-8000-000000000031',
+    grantType: 'pat',
+    name: 'CI CLI',
+    clientName: 'PAT',
+  };
+
+  it('연결된 앱 목록과 연결 해제를 렌더링한다', async () => {
+    const onRevoke = vi.fn();
+    const screen = await render(
+      <ConnectedAppsView grants={[oauthGrant]} now={now} onRevoke={onRevoke} />,
+    );
+    await expect.element(screen.getByText('Claude Code')).toBeVisible();
+    await expect.element(screen.getByText('Polaris · 전체')).toBeVisible();
+    await expect.element(screen.getByText('QA 쓰기')).toBeVisible();
+    await screen.getByRole('button', { name: '연결 해제' }).click();
+    expect(onRevoke).toHaveBeenCalledWith(oauthGrant.id);
+  });
+
+  it('PAT 목록과 폐기를 렌더링한다', async () => {
+    const onRevoke = vi.fn();
+    const onCreateClick = vi.fn();
+    const patScreen = await render(
+      <PatView
+        grants={[patGrant]}
+        now={now}
+        onCreateClick={onCreateClick}
+        onRevoke={onRevoke}
+      />,
+    );
+    await expect.element(patScreen.getByText('CI CLI')).toBeVisible();
+    await patScreen.getByRole('button', { name: '토큰 만들기' }).click();
+    expect(onCreateClick).toHaveBeenCalledOnce();
+    await patScreen.getByRole('button', { name: '폐기' }).click();
+    expect(onRevoke).toHaveBeenCalledWith(patGrant.id);
+  });
+
+  it('H02 토큰 만들기 모달에서 QA 쓰기 포함 스코프를 선택한다', async () => {
+    const onSubmit = vi.fn();
+    const dialogScreen = await render(
+      <CreatePatDialog
+        open
+        workspaces={[workspace]}
+        projects={[]}
+        selectedWs="polaris"
+        onWsChange={vi.fn()}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    );
+    await dialogScreen.getByLabelText('토큰 이름').fill('Local Agent');
+    await dialogScreen.getByText('QA 쓰기').click();
+    await dialogScreen.getByRole('button', { name: '발급' }).click();
+    expect(onSubmit).toHaveBeenCalledWith('polaris', {
+      name: 'Local Agent',
+      scopes: ['read', 'qa:write'],
+      projectIds: [],
+      expiresInDays: 90,
+    });
+  });
+
+  it('H03 발급 완료 모달이 1회 표시 경고를 보여 준다', async () => {
+    const issuedScreen = await render(
+      <PatIssuedDialog
+        open
+        tokenName="Local Agent"
+        token="pat_secret_once"
+        onClose={vi.fn()}
+      />,
+    );
+    await expect
+      .element(issuedScreen.getByText('pat_secret_once'))
+      .toBeVisible();
+    await expect
+      .element(issuedScreen.getByText(/다시 표시되지 않습니다/))
+      .toBeVisible();
   });
 });

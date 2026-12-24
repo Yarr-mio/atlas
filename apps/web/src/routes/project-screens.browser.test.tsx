@@ -78,6 +78,7 @@ function projectApi(
         ...input,
         id: crypto.randomUUID(),
         agentDirectEdit: false,
+        agentPlanningWritePolicy: 'propose_edits',
         createdAt: '2026-12-10T00:00:00.000Z',
       };
       store.set('polaris', [...team(), created]);
@@ -196,17 +197,22 @@ describe('F08 프로젝트 설정 · 일반', () => {
     });
   });
 
-  it('에이전트 직접 수정 허용을 켠다', async () => {
+  it('에이전트 기획 문서 반영 정책을 바꾼다', async () => {
     const calls = projectApi();
     const { screen } = await renderAt('/w/polaris/p/ATLAS/settings');
-    const toggle = screen.getByRole('switch');
-    await expect.element(toggle).toHaveAttribute('aria-checked', 'false');
-    await toggle.click();
-    await expect.element(toggle).toHaveAttribute('aria-checked', 'true');
+    const defaultOption = screen.getByRole('radio', { name: '수정만 제안' });
+    const directAllOption = screen.getByRole('radio', {
+      name: '모두 바로 반영',
+    });
+    await expect.element(defaultOption).toHaveAttribute('aria-checked', 'true');
+    await directAllOption.click();
+    await expect
+      .element(directAllOption)
+      .toHaveAttribute('aria-checked', 'true');
     expect(
       calls.find((call) => call.method === HttpMethod.Patch)?.body,
     ).toEqual({
-      agentDirectEdit: true,
+      agentPlanningWritePolicy: 'direct_all',
     });
   });
 

@@ -94,6 +94,11 @@ export const wsKeys = {
   devDocHistories: (ws: string) => [...scope(ws), 'dev-doc-history'] as const,
   devDocHistory: (ws: string, projectKey: string, devDocId: string) =>
     [...wsKeys.devDocHistories(ws), projectKey, devDocId] as const,
+  /** 기획 문서 에이전트 제안 · 바로 반영 되돌리기(W14-05) */
+  proposals: (ws: string, documentId: string) =>
+    [...scope(ws), 'proposals', documentId] as const,
+  revertibleChanges: (ws: string, documentId: string) =>
+    [...scope(ws), 'proposals', documentId, 'revertible'] as const,
   /** 프로젝트에 연결한 레포(F09 · D10) */
   repositories: (ws: string) => [...scope(ws), 'repositories'] as const,
   repositoryList: (ws: string, projectKey: string) =>
@@ -117,6 +122,7 @@ export const meKeys = {
   profile: [ME, 'profile'] as const,
   identities: [ME, 'identities'] as const,
   sessions: [ME, 'sessions'] as const,
+  agentGrants: [ME, 'agent-grants'] as const,
 };
 
 /** 보관한 초대(쿠키) 한 건 */

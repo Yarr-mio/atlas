@@ -25,6 +25,7 @@ export type GlobalClient = Pick<
   | 'session'
   | 'emailLoginCode'
   | 'workspace'
+  | 'oAuthClient'
   | '$transaction'
 >;
 
@@ -111,6 +112,56 @@ export class Database {
   async inviteWorkspace(tokenHash: string): Promise<string | null> {
     const row = await this.prisma.workspaceInvite.findFirst({
       where: { tokenHash },
+      select: { workspaceId: true },
+    });
+    return row?.workspaceId ?? null;
+  }
+
+  /** 에이전트 토큰 해시 → 팀 id. 토큰만으로는 팀을 모른다(부여 행은 그 뒤 팀 범위로 읽는다) */
+  async agentGrantWorkspace(tokenHash: string): Promise<string | null> {
+    const row = await this.prisma.agentGrant.findUnique({
+      where: { tokenHash },
+      select: { workspaceId: true },
+    });
+    return row?.workspaceId ?? null;
+  }
+
+  /** 에이전트 리프레시 토큰 해시 → 팀 id. 토큰만으로는 팀을 모른다 */
+  async agentGrantWorkspaceByRefresh(
+    refreshHash: string,
+  ): Promise<string | null> {
+    const row = await this.prisma.agentGrant.findUnique({
+      where: { refreshHash },
+      select: { workspaceId: true },
+    });
+    return row?.workspaceId ?? null;
+  }
+
+  /** OAuth 인가 코드 해시 → 팀 id. 코드만으로는 팀을 모른다 */
+  async oauthAuthCodeWorkspace(codeHash: string): Promise<string | null> {
+    const row = await this.prisma.oAuthAuthCode.findUnique({
+      where: { codeHash },
+      select: { workspaceId: true },
+    });
+    return row?.workspaceId ?? null;
+  }
+
+  /** 내 에이전트 자격 목록(여러 팀을 건너므로 팀 범위 밖 조회) */
+  async myAgentGrants(userId: string) {
+    return this.prisma.agentGrant.findMany({
+      where: { userId, revokedAt: null },
+      orderBy: { createdAt: 'desc' },
+      include: { workspace: { select: WORKSPACE_FIELDS } },
+    });
+  }
+
+  /** 개인 설정에서 폐기하기 전에 자격 id + 소유자 → 소속 팀 id를 찾는다 */
+  async myAgentGrantWorkspace(
+    userId: string,
+    grantId: string,
+  ): Promise<string | null> {
+    const row = await this.prisma.agentGrant.findFirst({
+      where: { id: grantId, userId, revokedAt: null },
       select: { workspaceId: true },
     });
     return row?.workspaceId ?? null;

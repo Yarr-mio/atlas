@@ -7,5 +7,6 @@ import { AuthModule } from '@/modules/auth/auth.module.ts';
   imports: [AuthModule],
   controllers: [AccountController],
   providers: [AccountService],
+  exports: [AccountService],
 })
 export class AccountModule {}
