@@ -122,11 +122,15 @@ test.describe('API · 테이블 연결과 "바뀜" 배지 (CD-8 · CD-9)', () =>
       ).toHaveText('POST/saves');
     });
 
-    await test.step('돌아와 `확인함`을 누르면 배지가 사라진다', async () => {
+    await test.step('뒤로 한 번에 보던 요구사항의 연결 패널로 돌아오고, 새로고침해도 그대로다', async () => {
       await page.goBack();
-      await requirement(page)
-        .getByRole('button', { name: '연결', exact: true })
-        .click();
+      await expect(contract(page, SAVE)).toBeVisible();
+      await expect(requirement(page)).toBeInViewport();
+      await page.reload();
+      await expect(contract(page, SAVE)).toBeVisible();
+    });
+
+    await test.step('거기서 바로 `확인함`을 누르면 배지가 사라진다', async () => {
       await acknowledge(page, SAVE, API_CHANGED);
       await expect(rowBadges(page)).toBeHidden();
     });
