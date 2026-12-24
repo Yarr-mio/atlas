@@ -9,6 +9,7 @@ import {
   PrdEditOp,
   ProjectKey,
   PROPOSAL_INTENT_MAX,
+  ScreenCanvasEditOp,
   ScreenSpecEditOp,
 } from '@polaris/schema';
 import { z } from 'zod';
@@ -37,6 +38,7 @@ const EditIaInput = makeEditInput(IaEditOp);
 const EditPolicyInput = makeEditInput(PolicyEditOp);
 const EditFlowInput = makeEditInput(FlowEditOp);
 const EditScreenSpecsInput = makeEditInput(ScreenSpecEditOp);
+const EditScreenCanvasInput = makeEditInput(ScreenCanvasEditOp);
 
 const PLANNING_WRITE_SCOPES = [
   AgentScope.enum.propose,
@@ -91,6 +93,14 @@ const TOOL_SPECS: readonly ToolSpec[] = [
       '화면 설계 문서의 디스크립션 · 화면 상태 · 기능 명세 · 인수 기준만 ops[] 단위로 편집합니다(도형 · 좌표 편집 제외).',
     kind: PlanningKind.enum.screens,
     schema: EditScreenSpecsInput,
+  },
+  {
+    name: 'edit_screen_canvas',
+    title: '화면 설계 캔버스 도형 · 레이아웃 편집 · 제안',
+    description:
+      '화면 설계(screens) 캔버스의 프레임 · 그룹 · 도형 · 텍스트 · 선 노드를 ops[] 단위로 생성 · 수정 · 이동 · 삭제하고 클릭 화면 전환 · 시작 화면을 설정합니다. 같은 호출 내 ref/parentRef/clickTargetRef로 부모-자식 및 화면 전환을 한 번에 구성할 수 있습니다.',
+    kind: PlanningKind.enum.screens,
+    schema: EditScreenCanvasInput,
   },
 ];
 

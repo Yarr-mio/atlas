@@ -5,8 +5,12 @@ import {
   IaItemType,
   PlanningKind,
   PolicyItemType,
+  ScreenClickAction,
+  ScreenNodeType,
 } from '@polaris/schema';
 import { oneLine } from './fixed-doc-markdown.ts';
+
+const TEXT_PREVIEW_MAX = 40;
 
 /** 코드 포인트 기준 결정적 문자열 비교(로케일 의존 제거) */
 export function compareCodePoint(a: string, b: string): number {
@@ -112,7 +116,62 @@ function iaSummary(content: DocumentContent): string | null {
   return `\n## 구조 요약\n${lines.join('\n')}\n`;
 }
 
-/** policy · flow · ia 편집 도구 호출에 필요한 내부 구조 ID 요약 */
+function numberField(item: DocItem, key: string): number {
+  const value = item[key];
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+function previewText(value: string): string {
+  const line = oneLine(value);
+  return line.length > TEXT_PREVIEW_MAX
+    ? `${line.slice(0, TEXT_PREVIEW_MAX - 1)}…`
+    : line;
+}
+
+function clickSummary(item: DocItem): string {
+  const action = stringField(item, 'clickAction');
+  const target = stringField(item, 'clickTarget');
+  if (action === ScreenClickAction.enum.navigate && target) {
+    return `click=navigate:${target}`;
+  }
+  return action === ScreenClickAction.enum.back ? 'click=back' : '';
+}
+
+function formatScreenNodeLine(nodeId: string, item: DocItem): string {
+  const type = stringField(item, 'type') ?? '';
+  const parent = stringField(item, 'parent') ?? 'root';
+  const rect = `(${numberField(item, 'x')},${numberField(item, 'y')},${numberField(item, 'width')},${numberField(item, 'height')})`;
+  const name = stringField(item, 'name');
+  const screenId = stringField(item, 'screenId');
+  const text = stringField(item, 'text');
+  const extras = [
+    name ? `name="${previewText(name)}"` : '',
+    screenId ? `screenId=${oneLine(screenId)}` : '',
+    item.start === true ? 'start' : '',
+    clickSummary(item),
+    text ? `text="${previewText(text)}"` : '',
+  ].filter(Boolean);
+  const suffix = extras.length > 0 ? ` ${extras.join(' ')}` : '';
+  return `- nodeId: ${nodeId} (${type}) parent=${parent} rect=${rect}${suffix}`;
+}
+
+function screensSummary(content: DocumentContent): string | null {
+  const nodes = sortEntries(
+    Object.entries(content.items).filter(
+      ([, item]) =>
+        item.deleted !== true && ScreenNodeType.safeParse(item.type).success,
+    ),
+  );
+  if (nodes.length === 0) {
+    return null;
+  }
+  const lines = nodes.map(([nodeId, item]) =>
+    formatScreenNodeLine(nodeId, item),
+  );
+  return `\n## 구조 요약\n${lines.join('\n')}\n`;
+}
+
+/** policy · flow · ia · screens 편집 도구 호출에 필요한 내부 구조 ID 요약 */
 export function structureSummarySection(
   content: DocumentContent,
   documentType: PlanningKind,
@@ -125,6 +184,9 @@ export function structureSummarySection(
   }
   if (documentType === PlanningKind.enum.ia) {
     return iaSummary(content);
+  }
+  if (documentType === PlanningKind.enum.screens) {
+    return screensSummary(content);
   }
   return null;
 }
