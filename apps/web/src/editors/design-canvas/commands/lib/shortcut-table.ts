@@ -27,6 +27,8 @@ export interface ShortcutSection {
 const KEY_JOIN = ' · ';
 const HOLD_SPACE = 'Space(누르는 동안)';
 const ARROW_SHIFT_KEY = 'L';
+/** 커서챗(CM-10). 도구를 바꾸지 않고 공통 캔버스가 받는다 */
+const CURSOR_CHAT_ROW: ShortcutRow = { label: '한마디 남기기', keys: '/' };
 
 const shiftText = (mac: boolean) => (mac ? '⇧' : 'Shift+');
 
@@ -89,15 +91,18 @@ function toolKeys(tool: DesignTool, key: string, mac: boolean): string {
   return tool === DesignTool.Hand ? `${key}${KEY_JOIN}${HOLD_SPACE}` : key;
 }
 
-/** 도구(CV-1) 단축키. 자리만 둔 도구는 뺀다 */
+/** 도구(CV-1) 단축키와 커서챗. 자리만 둔 도구는 뺀다 */
 export function toolSection(mac: boolean): ShortcutSection {
   return {
     title: '도구',
-    rows: Object.values(DesignTool).flatMap((tool) => {
-      const key = TOOL_SHORTCUT[tool];
-      return key && !DISABLED_TOOLS.has(tool)
-        ? [{ label: TOOL_LABEL[tool], keys: toolKeys(tool, key, mac) }]
-        : [];
-    }),
+    rows: [
+      ...Object.values(DesignTool).flatMap((tool) => {
+        const key = TOOL_SHORTCUT[tool];
+        return key && !DISABLED_TOOLS.has(tool)
+          ? [{ label: TOOL_LABEL[tool], keys: toolKeys(tool, key, mac) }]
+          : [];
+      }),
+      CURSOR_CHAT_ROW,
+    ],
   };
 }

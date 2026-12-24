@@ -1,21 +1,8 @@
 import { type RefObject, useEffect } from 'react';
 import type { CanvasCommentTool } from '@/editors/canvas/hooks/comment-tool';
-import { isEditorTarget } from '@/shared/editor-target';
+import { isCanvasKey } from '@/editors/canvas/lib/canvas-key';
 
 const Key = { Comment: 'KeyC', Escape: 'Escape' } as const;
-
-/** 이 캔버스(또는 아무것도 잡지 않은 화면)에서, 입력칸 · 열린 창 밖으로 온 조합 없는 키인지 */
-function isCanvasKey(event: KeyboardEvent, scope: Element | null): boolean {
-  return (
-    !event.defaultPrevented &&
-    !event.repeat &&
-    !event.isComposing &&
-    !event.metaKey &&
-    !event.ctrlKey &&
-    !event.altKey &&
-    isEditorTarget(event.target, scope)
-  );
-}
 
 /**
  * 댓글 도구 단축키: C로 켜고 끄고, 켜져 있으면 Esc로 끈다. 편집기 단축키보다 먼저(capture) 받아

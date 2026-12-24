@@ -16,6 +16,11 @@ describe('단축키 표 (CV-27)', () => {
     expect(keysOf(toolSection(false), '손')).toBe('H · Space(누르는 동안)');
   });
 
+  it('커서챗 `/`를 적는다 (CM-10)', () => {
+    expect(keysOf(toolSection(true), '한마디 남기기')).toBe('/');
+    expect(keysOf(toolSection(false), '한마디 남기기')).toBe('/');
+  });
+
   it('고르기: Enter 안쪽 · Shift+Enter 부모 선택을 적는다 (CV-11)', () => {
     expect(keysOf(selectionSection(true), '안쪽 선택')).toBe('Enter');
     expect(keysOf(selectionSection(true), '부모 선택')).toBe('⇧Enter');
