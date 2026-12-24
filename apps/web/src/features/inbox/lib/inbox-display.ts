@@ -103,13 +103,19 @@ export const INBOX_KIND_DISPLAY: Readonly<Record<InboxKind, KindDisplay>> = {
   [InboxKind.enum.qa_bug_reopened]: {
     label: '재오픈',
     tone: 'info',
-    action: '재검증 실패',
+    action: '재오픈',
     link: '버그 리포트 열기',
   },
   [InboxKind.enum.qa_bug_needs_assign]: {
     label: '할당 필요',
     tone: 'info',
     action: '할당 필요',
+    link: '버그 리포트 열기',
+  },
+  [InboxKind.enum.qa_bug_on_hold]: {
+    label: '보류',
+    tone: 'info',
+    action: '보류',
     link: '버그 리포트 열기',
   },
 };

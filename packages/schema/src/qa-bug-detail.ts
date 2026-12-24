@@ -75,11 +75,40 @@ export const AssignQaBugInput = z.object({
 });
 export type AssignQaBugInput = z.infer<typeof AssignQaBugInput>;
 
+/** 담당 바꾸기, 웹 전용이라 via 없음 */
+export const ReassignQaBugInput = z.object({ assigneeId: z.uuid() });
+export type ReassignQaBugInput = z.infer<typeof ReassignQaBugInput>;
+
 export const NeedsReproQaBugInput = z.object({
   memo: RequiredText,
   via: OptionalVia,
 });
 export type NeedsReproQaBugInput = z.infer<typeof NeedsReproQaBugInput>;
+
+/** 보류 사유, L07-4 */
+export const QaBugHoldReason = z.enum([
+  'not_reproducible',
+  'intended',
+  'duplicate',
+  'next_release',
+]);
+export type QaBugHoldReason = z.infer<typeof QaBugHoldReason>;
+
+export const QA_BUG_HOLD_REASON_LABEL: Readonly<
+  Record<QaBugHoldReason, string>
+> = {
+  not_reproducible: '재현 안 됨',
+  intended: '의도된 동작',
+  duplicate: '중복',
+  next_release: '다음 배포로',
+};
+
+/** 보류, 웹 전용이라 via 없음 */
+export const HoldQaBugInput = z.object({
+  reason: QaBugHoldReason,
+  memo: RequiredText,
+});
+export type HoldQaBugInput = z.infer<typeof HoldQaBugInput>;
 
 export const StartFixQaBugInput = z.object({
   via: OptionalVia,

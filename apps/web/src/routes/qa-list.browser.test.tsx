@@ -91,4 +91,21 @@ describe('QA 목록 주소', () => {
       .element(again.screen.getByRole('dialog', { name: '새 QA 건' }))
       .toBeVisible();
   });
+
+  it.each([
+    ['/qa', 'QA 건'],
+    ['/qa/bugs', '버그 리포트'],
+    ['/qa/bugs/BUG-3', '버그 리포트'],
+    ['/qa/mine', '내 할 일'],
+    ['/qa/QA-3', 'QA 건'],
+    ['/qa?new=1', '새 QA 건'],
+  ])('%s에서는 사이드바 %s만 선택된다', async (path, name) => {
+    const { screen } = await renderAt(`${PROJECT_PATH}${path}`);
+    const nav = screen.getByRole('navigation', { name: '영역 목록' });
+    await expect
+      .element(nav.getByRole('link', { name, exact: true }))
+      .toHaveAttribute('aria-current', 'page');
+    const current = nav.element().querySelectorAll('[aria-current="page"]');
+    expect([...current].map((link) => link.textContent)).toEqual([name]);
+  });
 });

@@ -11,7 +11,9 @@ import {
   AssignQaBugInput,
   CommentQaBugInput,
   FixQaBugInput,
+  HoldQaBugInput,
   NeedsReproQaBugInput,
+  ReassignQaBugInput,
   ReverifyQaBugInput,
   StartFixQaBugInput,
   UpdateQaBugInput,
@@ -41,7 +43,9 @@ export class UpdateQaBugDto {
   static readonly schema = UpdateQaBugInput;
 }
 export class AssignQaBugDto extends createZodDto(AssignQaBugInput) {}
+export class ReassignQaBugDto extends createZodDto(ReassignQaBugInput) {}
 export class NeedsReproQaBugDto extends createZodDto(NeedsReproQaBugInput) {}
+export class HoldQaBugDto extends createZodDto(HoldQaBugInput) {}
 export class StartFixQaBugDto extends createZodDto(StartFixQaBugInput) {}
 export class FixQaBugDto extends createZodDto(FixQaBugInput) {}
 export class CommentQaBugDto extends createZodDto(CommentQaBugInput) {}

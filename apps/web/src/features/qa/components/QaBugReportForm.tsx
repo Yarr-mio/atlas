@@ -6,6 +6,7 @@ import {
   QaBugSeverity,
 } from '@polaris/schema';
 import { type FormEvent, type KeyboardEvent, type RefObject } from 'react';
+import { QaBugAreaField } from '@/features/qa/components/QaBugAreaField';
 import { QaBugAttachField } from '@/features/qa/components/QaBugAttachField';
 import { QaBugKindFields } from '@/features/qa/components/QaBugKindFields';
 import { QaBugLinkField } from '@/features/qa/components/QaBugLinkField';
@@ -28,20 +29,12 @@ function composingEnter(event: KeyboardEvent<HTMLFormElement>): boolean {
   return event.key === ENTER && event.nativeEvent.isComposing;
 }
 
-function areaOptions(
-  featureArea: string,
+function areaNames(
   items: readonly { label: string; deleted: boolean }[] | undefined,
-) {
-  return [
-    ...new Set(
-      [
-        featureArea,
-        ...(items ?? [])
-          .filter((item) => !item.deleted)
-          .map((item) => item.label),
-      ].filter((item) => item !== ''),
-    ),
-  ].map((label) => ({ value: label, label }));
+): string[] {
+  return (items ?? [])
+    .filter((item) => !item.deleted && item.label !== '')
+    .map((item) => item.label);
 }
 
 export interface QaBugReportFormProps {
@@ -108,7 +101,8 @@ export function QaBugReportForm({
         projectId={projectId}
         form={form}
         message={message}
-        areas={areaOptions(form.featureArea, areas.data?.items)}
+        areas={areaNames(areas.data?.items)}
+        areasReady={!areas.isPending}
         onChange={onChange}
         onKind={onKind}
       />
@@ -123,6 +117,7 @@ function FormFields({
   form,
   message,
   areas,
+  areasReady,
   onChange,
   onKind,
 }: {
@@ -131,7 +126,8 @@ function FormFields({
   projectId: string | undefined;
   form: QaBugForm;
   message: string | undefined;
-  areas: { value: string; label: string }[];
+  areas: readonly string[];
+  areasReady: boolean;
   onChange: (patch: Partial<QaBugForm>) => void;
   onKind: (kind: QaBugForm['kind']) => void;
 }) {
@@ -155,7 +151,12 @@ function FormFields({
         value={form.title}
         onChange={(event) => onChange({ title: event.currentTarget.value })}
       />
-      <CommonSelects form={form} change={onChange} areas={areas} />
+      <CommonSelects
+        form={form}
+        change={onChange}
+        areas={areas}
+        areasReady={areasReady}
+      />
       <QaBugKindFields form={form} change={onChange} />
       <FormExtras
         ws={ws}
@@ -214,19 +215,19 @@ function CommonSelects({
   form,
   change,
   areas,
+  areasReady,
 }: {
   form: QaBugForm;
   change: (patch: Partial<QaBugForm>) => void;
-  areas: { value: string; label: string }[];
+  areas: readonly string[];
+  areasReady: boolean;
 }) {
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <Select
-        label="기능 영역"
-        className="w-fit"
+      <QaBugAreaField
         value={form.featureArea}
-        placeholder="선택"
-        options={areas}
+        items={areas}
+        ready={areasReady}
         onChange={(featureArea) => change({ featureArea })}
       />
       <Select

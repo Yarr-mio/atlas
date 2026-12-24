@@ -3,12 +3,14 @@ import {
   type CommentQaBugInput,
   type CreateQaBugInput,
   type FixQaBugInput,
+  type HoldQaBugInput,
   type NeedsReproQaBugInput,
   QaBugAssigneeOptions,
   QaBugDetail,
   QaBugList,
   QaBugReport,
   type QaBugListQuery,
+  type ReassignQaBugInput,
   type ReverifyQaBugInput,
   type StartFixQaBugInput,
   type UpdateQaBugInput,
@@ -26,6 +28,9 @@ function listQuery(query: QaBugListQuery): string {
   }
   if (query.assigneeId) {
     params.set('assigneeId', query.assigneeId);
+  }
+  if (query.tcRowId) {
+    params.set('tcRowId', query.tcRowId);
   }
   if (query.status) {
     params.set('status', query.status);
@@ -60,6 +65,17 @@ export const qaBugApi = {
   ) =>
     apiRequest(
       `${bugsPath(ws, projectKey)}/${encodeURIComponent(bugId)}/assign`,
+      QaBugDetail,
+      { method: 'POST', body: JSON.stringify(input) },
+    ),
+  reassign: (
+    ws: string,
+    projectKey: string,
+    bugId: string,
+    input: ReassignQaBugInput,
+  ) =>
+    apiRequest(
+      `${bugsPath(ws, projectKey)}/${encodeURIComponent(bugId)}/reassign`,
       QaBugDetail,
       { method: 'POST', body: JSON.stringify(input) },
     ),
@@ -101,6 +117,23 @@ export const qaBugApi = {
       `${bugsPath(ws, projectKey)}/${encodeURIComponent(bugId)}/reverify`,
       QaBugDetail,
       { method: 'POST', body: JSON.stringify(input) },
+    ),
+  hold: (
+    ws: string,
+    projectKey: string,
+    bugId: string,
+    input: HoldQaBugInput,
+  ) =>
+    apiRequest(
+      `${bugsPath(ws, projectKey)}/${encodeURIComponent(bugId)}/hold`,
+      QaBugDetail,
+      { method: 'POST', body: JSON.stringify(input) },
+    ),
+  reopen: (ws: string, projectKey: string, bugId: string) =>
+    apiRequest(
+      `${bugsPath(ws, projectKey)}/${encodeURIComponent(bugId)}/reopen`,
+      QaBugDetail,
+      { method: 'POST' },
     ),
   comment: (
     ws: string,

@@ -9,6 +9,7 @@ import {
   focusOpenButton,
   overlayOpen,
   PanelBugButton,
+  PanelBugList,
   PanelLinks,
   usePanelEscape,
 } from '@/features/qa/components/QaTcPanelExtras';
@@ -187,6 +188,7 @@ function PanelBody({
         readOnly={readOnly}
         actions={actions}
       />
+      <PanelBugList live={live} ws={ws} projectKey={projectKey} />
       <PanelBugButton
         live={live}
         ws={ws}

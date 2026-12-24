@@ -189,5 +189,11 @@ describe('종 배지 · 탭', () => {
     };
     expect(inboxTitle(assigned)).toBe('BUG-12 동의 풀림 · 담당 지정');
     expect(inboxExcerpt(assigned)).toBeNull();
+    expect(inboxTitle({ ...assigned, kind: 'qa_bug_reopened' })).toBe(
+      'BUG-12 동의 풀림 · 재오픈',
+    );
+    expect(inboxTitle({ ...assigned, kind: 'qa_bug_on_hold' })).toBe(
+      'BUG-12 동의 풀림 · 보류',
+    );
   });
 });

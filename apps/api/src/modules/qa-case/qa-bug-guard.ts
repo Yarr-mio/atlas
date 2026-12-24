@@ -1,9 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
-import {
-  ErrorCode,
-  QaBugStatus,
-  type QaBugStatus as Status,
-} from '@polaris/schema';
+import { ErrorCode, type QaBugStatus as Status } from '@polaris/schema';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 
 export const BUG_NOT_FOUND = '버그 리포트를 찾을 수 없습니다.';
@@ -54,9 +50,12 @@ export function assertActor(userId: string, expected: string | null): void {
   }
 }
 
-export const ASSIGNABLE: readonly Status[] = [
-  QaBugStatus.enum.awaiting_fix,
-  QaBugStatus.enum.needs_repro,
-  QaBugStatus.enum.fixing,
-  QaBugStatus.enum.awaiting_reverify,
-];
+/** 지정한 사람만 허용, 지정 전이면 팀원 누구나 허용 */
+export function assertAssigner(
+  userId: string,
+  assignerId: string | null,
+): void {
+  if (assignerId !== null) {
+    assertActor(userId, assignerId);
+  }
+}

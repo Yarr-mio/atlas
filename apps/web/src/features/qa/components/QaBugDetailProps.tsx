@@ -10,6 +10,7 @@ import {
   QA_BUG_STATUS_LABEL,
   QA_BUG_STATUS_TONE,
 } from '@/features/qa/lib/bug-labels';
+import { bugAssignable } from '@/features/qa/lib/bug-work';
 import { qaCaseChipLabel, tcLinkOf } from '@/features/qa/lib/bug-tc-link';
 import { useQaBugAssignees } from '@/features/qa/hooks/use-qa-bug-detail';
 import { Avatar, Badge } from '@/ui';
@@ -76,12 +77,8 @@ export function QaBugDetailProps({
   projectId: string | undefined;
   onAssign: (userId: string) => void;
 }) {
-  const options = useQaBugAssignees(
-    ws,
-    projectKey,
-    projectId,
-    item.assignee === null,
-  );
+  const canAssign = item.assignee === null && bugAssignable(item.status);
+  const options = useQaBugAssignees(ws, projectKey, projectId, canAssign);
   const tc = tcLinkOf(item);
   return (
     <div className="flex flex-col gap-3 px-5 py-4">
@@ -90,13 +87,13 @@ export function QaBugDetailProps({
         <Person name={item.createdBy.name} />
       </Prop>
       <Prop label="담당 개발자">
-        {item.assignee ? (
-          <Person name={item.assignee.name} />
-        ) : (
+        {canAssign ? (
           <QaBugAssignMenu
             items={options.data?.items ?? []}
             onPick={onAssign}
           />
+        ) : (
+          <Person name={item.assignee?.name} />
         )}
       </Prop>
       <Prop label="지정한 사람">

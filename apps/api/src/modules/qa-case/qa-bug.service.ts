@@ -4,6 +4,7 @@ import {
   ErrorCode,
   QA_BUG_OPEN_EXCLUDED,
   QaBugIntent,
+  QaBugLinkKind,
   QaBugListFilter,
   type QaBugListQuery,
   type QaBugParam,
@@ -48,6 +49,13 @@ function listWhere(projectId: string, userId: string, query: QaBugListQuery) {
     projectId,
     ...(query.qaCaseId === undefined ? {} : { qaCaseId: query.qaCaseId }),
     ...(query.assigneeId === undefined ? {} : { assigneeId: query.assigneeId }),
+    ...(query.tcRowId === undefined
+      ? {}
+      : {
+          links: {
+            some: { kind: QaBugLinkKind.enum.tc, rowId: query.tcRowId },
+          },
+        }),
     ...(query.status === undefined ? {} : { status: query.status }),
     ...(query.filter === QaBugListFilter.enum.open && query.status === undefined
       ? { status: { notIn: [...QA_BUG_OPEN_EXCLUDED] } }

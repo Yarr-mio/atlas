@@ -75,6 +75,14 @@ export const QA_BUG_OPEN_EXCLUDED: readonly QaBugStatus[] = [
   'on_hold',
 ];
 
+/** 담당 개발자를 지정하거나 바꿀 수 있는 상태 */
+export const QA_BUG_ASSIGNABLE: readonly QaBugStatus[] = [
+  'awaiting_fix',
+  'needs_repro',
+  'fixing',
+  'awaiting_reverify',
+];
+
 export const OptionalText = z
   .string()
   .trim()
@@ -93,6 +101,8 @@ export const QaBugListQuery = z.object({
   status: QaBugStatus.optional(),
   filter: QaBugListFilter.optional(),
   assigneeId: z.uuid().optional(),
+  /** 이 TC 행이 연결된 리포트만 */
+  tcRowId: z.uuid().optional(),
 });
 export type QaBugListQuery = z.infer<typeof QaBugListQuery>;
 

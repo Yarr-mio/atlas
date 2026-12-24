@@ -3,11 +3,13 @@ import {
   type AssignQaBugInput,
   type CommentQaBugInput,
   type FixQaBugInput,
+  type HoldQaBugInput,
   type NeedsReproQaBugInput,
   type QaBugAssigneeOption,
   type QaBugDetail,
   type QaBugParam,
   QaBugStatus,
+  type ReassignQaBugInput,
   type ReverifyQaBugInput,
   SseOp,
   type StartFixQaBugInput,
@@ -15,7 +17,10 @@ import {
 import { Database, type TenantClient } from '@/infra/prisma/index.ts';
 import { qaBugChanged, qaCaseChanged } from '@/infra/realtime/index.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
-import { QaBugDetailSupport } from '@/modules/qa-case/qa-bug-detail-support.ts';
+import {
+  flowActor,
+  QaBugDetailSupport,
+} from '@/modules/qa-case/qa-bug-detail-support.ts';
 import { toQaBugDetail } from '@/modules/qa-case/qa-bug-detail-view.ts';
 import {
   commentBug,
@@ -31,7 +36,9 @@ import {
   startFixBug,
 } from '@/modules/qa-case/qa-bug-flow.ts';
 import { bugNotFound } from '@/modules/qa-case/qa-bug-guard.ts';
+import { holdBug, reopenBug } from '@/modules/qa-case/qa-bug-hold.ts';
 import { inboxChanges } from '@/modules/qa-case/qa-bug-inbox.ts';
+import { reassignBug } from '@/modules/qa-case/qa-bug-reassign.ts';
 import { markLinkedTcPass } from '@/modules/qa-case/qa-bug-tc-pass.ts';
 import { BUG_DETAIL_INCLUDE } from '@/modules/qa-case/qa-bug-view.ts';
 import {
@@ -126,6 +133,16 @@ export class QaBugDetailService {
     );
   }
 
+  async reassign(
+    userId: string,
+    params: QaBugParam,
+    input: ReassignQaBugInput,
+  ): Promise<QaBugDetail> {
+    return this.run(userId, params, (tx, actor) =>
+      reassignBug(tx, actor, params.bugId, input),
+    );
+  }
+
   async needsRepro(
     userId: string,
     params: QaBugParam,
@@ -192,6 +209,22 @@ export class QaBugDetailService {
       caseIds,
     });
     return toQaBugDetail(tenant, project.id, row);
+  }
+
+  async hold(
+    userId: string,
+    params: QaBugParam,
+    input: HoldQaBugInput,
+  ): Promise<QaBugDetail> {
+    return this.run(userId, params, (tx, actor) =>
+      holdBug(tx, actor, params.bugId, input),
+    );
+  }
+
+  async reopen(userId: string, params: QaBugParam): Promise<QaBugDetail> {
+    return this.run(userId, params, (tx, actor) =>
+      reopenBug(tx, actor, params.bugId),
+    );
   }
 
   async comment(
@@ -284,12 +317,4 @@ export class QaBugDetailService {
   private tenant(actor: WorkspaceActor): TenantClient {
     return this.db.tenant(actor.workspaceId);
   }
-}
-
-function flowActor(
-  actor: WorkspaceActor,
-  userId: string,
-  projectId: string,
-): FlowActor {
-  return { workspaceId: actor.workspaceId, userId, projectId };
 }

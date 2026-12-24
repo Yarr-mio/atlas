@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { QaTcBugList } from '@/features/qa/components/QaTcBugList';
 import { QaTcBugReportButton } from '@/features/qa/components/QaTcBugReportButton';
 import { QaTcRowLinks } from '@/features/qa/components/QaTcRowLinks';
 import type { QaTcActions } from '@/features/qa/lib/qa-tc-commands';
@@ -64,6 +65,21 @@ export function PanelLinks({
       }
     />
   );
+}
+
+export function PanelBugList({
+  live,
+  ws,
+  projectKey,
+}: {
+  live: NonNullable<ReturnType<typeof liveQaTcRow>>;
+  ws?: string;
+  projectKey?: string;
+}) {
+  if (!ws || !projectKey) {
+    return null;
+  }
+  return <QaTcBugList ws={ws} projectKey={projectKey} rowId={live.row.id} />;
 }
 
 export function PanelBugButton({

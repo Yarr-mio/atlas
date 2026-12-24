@@ -25,6 +25,8 @@ export interface QaBugReportDialogProps {
   bugId?: string;
   initial: QaBugForm;
   onClose: () => void;
+  /** 올리기 성공 뒤 실행, 임시 저장은 제외 */
+  onSubmitted?: () => void;
 }
 
 function saveBug(input: {
@@ -34,6 +36,7 @@ function saveBug(input: {
   pending: boolean;
   mutate: ReturnType<typeof useSaveQaBug>['mutate'];
   onClose: () => void;
+  onSubmitted: (() => void) | undefined;
   setMessage: (message: string | undefined) => void;
 }) {
   if (input.pending) {
@@ -48,7 +51,12 @@ function saveBug(input: {
   input.mutate(
     { bugId: input.bugId, body: bugWriteInput(input.form, input.intent) },
     {
-      onSuccess: () => input.onClose(),
+      onSuccess: () => {
+        input.onClose();
+        if (input.intent === QaBugIntent.enum.submit) {
+          input.onSubmitted?.();
+        }
+      },
       onError: (error) =>
         input.setMessage(errorMessage(error, '리포트를 저장하지 못했습니다.')),
     },
@@ -74,6 +82,7 @@ export function QaBugReportDialog({
   bugId,
   initial,
   onClose,
+  onSubmitted,
 }: QaBugReportDialogProps) {
   const [form, setForm] = useState(initial);
   const [message, setMessage] = useState<string>();
@@ -91,6 +100,7 @@ export function QaBugReportDialog({
       pending: save.isPending,
       mutate: save.mutate,
       onClose,
+      onSubmitted,
       setMessage,
     });
 

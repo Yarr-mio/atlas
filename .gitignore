@@ -11,6 +11,7 @@ coverage/
 
 # local agent memory
 atlas-commit-convention.md
+atlas-qa-roadmap.md
 
 # 피그마 미리보기 임시 이미지
 .tmp-fig-preview/

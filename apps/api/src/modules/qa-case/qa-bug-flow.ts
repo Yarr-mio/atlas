@@ -1,6 +1,7 @@
 import {
   type AssignQaBugInput,
   type NeedsReproQaBugInput,
+  QA_BUG_ASSIGNABLE,
   QaBugStatus,
   type StartFixQaBugInput,
 } from '@polaris/schema';
@@ -9,7 +10,6 @@ import { writeBugActivity } from '@/modules/qa-case/qa-bug-activity.ts';
 import {
   assertActor,
   assertStatus,
-  ASSIGNABLE,
   assigneeInvalid,
   bugNotFound,
   statusConflict,
@@ -89,6 +89,15 @@ export async function afterSubmit(
     actorId: actor.userId,
     body: '리포트를 올렸습니다',
   });
+  return notifyNeedsAssign(tx, actor, row);
+}
+
+/** 담당 없는 리포트의 할당 필요 알림, 받는 사람은 QA 건 담당자 */
+export async function notifyNeedsAssign(
+  tx: FlowTx,
+  actor: FlowActor,
+  row: { id: string; assigneeId: string | null; qaCaseId: string | null },
+): Promise<string[]> {
   if (row.assigneeId || !row.qaCaseId) {
     return [];
   }
@@ -98,11 +107,23 @@ export async function afterSubmit(
   });
   return notifyQaBug(tx, {
     workspaceId: actor.workspaceId,
-    bugReportId: bugId,
+    bugReportId: row.id,
     actorId: actor.userId,
     candidateIds: assignees.map((item) => item.userId),
     kind: QA_BUG_INBOX.needsAssign,
   });
+}
+
+/** 같은 팀 팀원 이름, 팀원이 아니면 거절 */
+export async function memberName(tx: FlowTx, userId: string): Promise<string> {
+  const member = await tx.workspaceMember.findFirst({
+    where: { userId },
+    include: { user: { select: { name: true } } },
+  });
+  if (!member) {
+    throw assigneeInvalid();
+  }
+  return member.user.name;
 }
 
 /** 담당 개발자 지정, 웹 전용 */
@@ -116,14 +137,8 @@ export async function assignBug(
   if (current.assigneeId) {
     throw statusConflict();
   }
-  assertStatus(current.status, ASSIGNABLE);
-  const member = await tx.workspaceMember.findFirst({
-    where: { userId: input.assigneeId },
-    include: { user: { select: { name: true } } },
-  });
-  if (!member) {
-    throw assigneeInvalid();
-  }
+  assertStatus(current.status, QA_BUG_ASSIGNABLE);
+  const name = await memberName(tx, input.assigneeId);
   await tx.qaBugReport.update({
     where: { id: current.id },
     data: {
@@ -137,7 +152,7 @@ export async function assignBug(
     bugReportId: current.id,
     actorId: actor.userId,
     via: input.via,
-    body: `${member.user.name}에게 할당했습니다`,
+    body: `${name}에게 할당했습니다`,
   });
   const recipients = await notifyQaBug(tx, {
     workspaceId: actor.workspaceId,

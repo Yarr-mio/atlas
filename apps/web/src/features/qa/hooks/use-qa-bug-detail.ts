@@ -8,10 +8,13 @@ import type {
   AssignQaBugInput,
   CommentQaBugInput,
   FixQaBugInput,
+  HoldQaBugInput,
   NeedsReproQaBugInput,
+  ReassignQaBugInput,
   ReverifyQaBugInput,
 } from '@polaris/schema';
 import { qaBugApi } from '@/features/qa/api/bugs';
+import { ApiError, HttpStatus } from '@/shared/api-client';
 import { wsKeys } from '@/shared/query/keys';
 
 export function qaBugSeqKey(seq: number): string {
@@ -134,6 +137,39 @@ export function useReverifyQaBug(
       qaBugApi.reverify(ws, projectKey, bugId, input),
     onSuccess: refresh,
   });
+}
+
+/** 지정한 사람의 작업, 상태 충돌이면 상세를 다시 불러옴 */
+export function useAssignerActions(
+  ws: string,
+  projectKey: string,
+  projectId: string | undefined,
+  bugId: string,
+) {
+  const refresh = useBugWrite(ws, projectKey, projectId);
+  const onError = async (error: unknown) => {
+    if (error instanceof ApiError && error.status === HttpStatus.Conflict) {
+      await refresh();
+    }
+  };
+  const hold = useMutation({
+    mutationFn: (input: HoldQaBugInput) =>
+      qaBugApi.hold(ws, projectKey, bugId, input),
+    onSuccess: refresh,
+    onError,
+  });
+  const reopen = useMutation({
+    mutationFn: () => qaBugApi.reopen(ws, projectKey, bugId),
+    onSuccess: refresh,
+    onError,
+  });
+  const reassign = useMutation({
+    mutationFn: (input: ReassignQaBugInput) =>
+      qaBugApi.reassign(ws, projectKey, bugId, input),
+    onSuccess: refresh,
+    onError,
+  });
+  return { hold, reopen, reassign };
 }
 
 export function useCommentQaBug(
