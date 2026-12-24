@@ -3,6 +3,7 @@ import {
   type DevDocKind,
   type DevDocProperties,
 } from '@polaris/schema';
+import { repositoryLabel } from '@/features/dev-docs/properties/lib/branch-repository';
 
 /** 공통 고정 문서 종류 이름(D-14) */
 const KIND_LABEL: Readonly<Record<DevDocKind, string>> = {
@@ -12,7 +13,7 @@ const KIND_LABEL: Readonly<Record<DevDocKind, string>> = {
   architecture: '아키텍처 개요',
   environment: '환경 · 배포',
 };
-const NO_REPOSITORY = '레포 없음';
+export const REPOSITORY_LABEL = '레포';
 
 export interface SystemRow {
   label: string;
@@ -20,7 +21,7 @@ export interface SystemRow {
 }
 
 /**
- * 경로에서 나오는 시스템 속성(수정 불가, D-3). 맨 앞은 프로젝트(D01 · D4),
+ * 경로에서 나오는 시스템 속성(D-3). 레포만 패널에서 폴더째 바꾼다(D-7). 맨 앞은 프로젝트(D01 · D4),
  * 브랜치 폴더 문서는 레포 · 브랜치 · 카테고리 · 날짜, 공통 문서는 종류 · 날짜
  */
 export function systemRows(
@@ -41,10 +42,8 @@ export function systemRows(
   return [
     project,
     {
-      label: '레포',
-      value: properties.repository
-        ? `${properties.repository.alias} · ${properties.repository.fullName}`
-        : NO_REPOSITORY,
+      label: REPOSITORY_LABEL,
+      value: repositoryLabel(properties.repository),
     },
     { label: '브랜치', value: properties.branch.name },
     { label: '카테고리', value: DEV_DOC_CATEGORY_LABEL[properties.category] },

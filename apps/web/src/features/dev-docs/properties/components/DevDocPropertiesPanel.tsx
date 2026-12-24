@@ -7,7 +7,11 @@ import {
   useDevDocProperties,
   useUpdateDevDocProperties,
 } from '@/features/dev-docs/properties/hooks/use-dev-doc-properties';
-import { systemRows } from '@/features/dev-docs/properties/lib/system-rows';
+import { RepositoryPicker } from '@/features/dev-docs/properties/components/RepositoryPicker';
+import {
+  REPOSITORY_LABEL,
+  systemRows,
+} from '@/features/dev-docs/properties/lib/system-rows';
 import { PanelRow as Row } from '@/features/dev-docs/properties/components/PanelRow';
 import { ROW_CLASS } from '@/features/dev-docs/properties/lib/row-class';
 import { PlanningLinks } from '@/features/dev-docs/properties/components/PlanningLinks';
@@ -73,7 +77,41 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** D01 속성 탭 묶음: 시스템 속성(경로에서, 수정 불가) · 자유 속성(상태 · 태그) · 연결(담당 · 이슈 · 기획) */
+/** 시스템 속성 줄. 브랜치 폴더 문서의 레포만 고를 수 있고 나머지는 글자다 */
+function SystemRows({
+  target: { ws, projectKey },
+  properties,
+}: {
+  target: Target;
+  properties: DevDocProperties;
+}) {
+  const { branch, repository } = properties;
+  return (
+    <dl className="flex flex-col">
+      {systemRows(properties, projectKey).map(({ label, value }) => (
+        <div key={label} className={ROW_CLASS}>
+          <dt className="text-text-tertiary">{label}</dt>
+          {branch && label === REPOSITORY_LABEL ? (
+            <dd className="min-w-0 text-text">
+              <RepositoryPicker
+                ws={ws}
+                projectKey={projectKey}
+                branchId={branch.id}
+                current={repository}
+              />
+            </dd>
+          ) : (
+            <dd className="min-w-0 truncate text-text" title={value}>
+              {value}
+            </dd>
+          )}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** D01 속성 탭 묶음: 시스템 속성(경로에서, 레포만 폴더째 수정) · 자유 속성(상태 · 태그) · 연결(담당 · 이슈 · 기획) */
 function PanelBody({
   target,
   properties,
@@ -85,16 +123,7 @@ function PanelBody({
   return (
     <div className="flex flex-col gap-5 px-4 py-4">
       <Group title="시스템 속성">
-        <dl className="flex flex-col">
-          {systemRows(properties, target.projectKey).map(({ label, value }) => (
-            <div key={label} className={ROW_CLASS}>
-              <dt className="text-text-tertiary">{label}</dt>
-              <dd className="min-w-0 truncate text-text" title={value}>
-                {value}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <SystemRows target={target} properties={properties} />
       </Group>
       <Group title="자유 속성">
         {properties.statusApplies && (

@@ -83,8 +83,18 @@ export const DevBranchAssigneeParam = DevBranchParam.extend({
 });
 export type DevBranchAssigneeParam = z.infer<typeof DevBranchAssigneeParam>;
 
-/** 폴더 메뉴의 보관 · 되살리기(D-7). 보관해도 문서는 편집된다 */
-export const UpdateDevBranchInput = z.object({ status: DevBranchStatus });
+/**
+ * 브랜치 폴더 수정(D-7). 준 칸만 바꾼다. status는 폴더 메뉴의 보관 · 되살리기(보관해도 문서는 편집된다),
+ * repositoryId는 속성 패널의 레포 바꾸기(폴더의 문서가 모두 따라 바뀐다. "레포 없음"으로는 못 바꾼다)
+ */
+export const UpdateDevBranchInput = z
+  .object({
+    status: DevBranchStatus.optional(),
+    repositoryId: z.uuid().optional(),
+  })
+  .refine((v) => v.status !== undefined || v.repositoryId !== undefined, {
+    message: 'status · repositoryId 중 하나는 있어야 한다',
+  });
 export type UpdateDevBranchInput = z.infer<typeof UpdateDevBranchInput>;
 
 /**

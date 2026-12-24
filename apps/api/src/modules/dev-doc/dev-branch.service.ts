@@ -60,6 +60,18 @@ export function branchTaken(): AppError {
   );
 }
 
+/** 이 프로젝트의 살아 있는(해제하지 않은) 레포가 아니면 404 */
+export async function assertLiveRepository(
+  tx: Pick<BranchTx, 'projectRepository'>,
+  projectId: string,
+  repositoryId: string,
+): Promise<void> {
+  const live = await liveRepositories(tx, projectId);
+  if (!live.some(({ id }) => id === repositoryId)) {
+    throw notFoundError(REPOSITORY_NOT_FOUND);
+  }
+}
+
 /**
  * 브랜치 폴더(D-7 · D11): 구분 키는 (레포, 브랜치 slug). 만든 사람이 기본 담당. 이름에 이슈 키가 있으면 그 이슈에 잇는다(I-6).
  * 새 문서가 폴더 이름으로 오면 같은 서비스로 찾거나 만든다
@@ -223,14 +235,11 @@ export class DevBranchService {
     projectId: string,
     repositoryId: string | null | undefined,
   ): Promise<string | null> {
-    const live = await liveRepositories(tx, projectId);
     if (repositoryId !== undefined && repositoryId !== null) {
-      if (!live.some((repository) => repository.id === repositoryId)) {
-        throw notFoundError(REPOSITORY_NOT_FOUND);
-      }
+      await assertLiveRepository(tx, projectId, repositoryId);
       return repositoryId;
     }
-    const [only, ...rest] = live;
+    const [only, ...rest] = await liveRepositories(tx, projectId);
     if (only === undefined) {
       return null;
     }
