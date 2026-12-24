@@ -96,7 +96,7 @@ export function PlanningDocumentPage({
   const pageRef = useRef<HTMLDivElement>(null);
   const undoOrigin = useDocUndo(doc, pageRef);
   const ready = useDocumentReady(connection);
-  const follow = useFollowRequest(doc, ready);
+  const follow = useFollowRequest(doc, connection.loaded);
   const linkScope = useLinkScopeValue(documentId);
   const editor = usePlanningEditor(kind);
   const version = useVersionStatus(documentId);

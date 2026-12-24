@@ -82,7 +82,7 @@ export function ScreensDocument({
   }
   useEffect(() => {
     if (follow) {
-      choose(ScreensView.Canvas);
+      choose(ScreensView.Canvas, { replace: true });
     }
   }, [follow, choose]);
   const { clear: clearSpec } = spec;
