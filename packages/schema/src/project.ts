@@ -46,15 +46,18 @@ export const UpdateProjectInput = z
     name: ProjectName.optional(),
     agentDirectEdit: z.boolean().optional(),
     agentPlanningWritePolicy: PlanningWritePolicy.optional(),
+    /** GitHub 브랜치 · PR 이벤트로 이슈 상태를 앞으로 옮긴다(I-8). 지금 값은 레포 목록의 githubApp이 준다 */
+    issueAutoTransition: z.boolean().optional(),
   })
   .refine(
     (v) =>
       v.name !== undefined ||
       v.agentDirectEdit !== undefined ||
-      v.agentPlanningWritePolicy !== undefined,
+      v.agentPlanningWritePolicy !== undefined ||
+      v.issueAutoTransition !== undefined,
     {
       message:
-        'name · agentDirectEdit · agentPlanningWritePolicy 중 하나는 있어야 한다',
+        'name · agentDirectEdit · agentPlanningWritePolicy · issueAutoTransition 중 하나는 있어야 한다',
     },
   );
 export type UpdateProjectInput = z.infer<typeof UpdateProjectInput>;

@@ -219,6 +219,27 @@ export class Database {
     return rows.map((row) => row.workspaceId);
   }
 
+  /** GitHub App 연결 요청 state 해시 → 팀 id. state만으로는 팀을 모른다(요청 행은 그 뒤 팀 범위로 읽는다) */
+  async githubConnectWorkspace(stateHash: string): Promise<string | null> {
+    const row = await this.prisma.gitHubConnectRequest.findUnique({
+      where: { stateHash },
+      select: { workspaceId: true },
+    });
+    return row?.workspaceId ?? null;
+  }
+
+  /** GitHub App 설치 id → 그 설치로 이은 레포가 있는 팀. 웹훅이 팀마다 테넌트 클라이언트로 반영하기 전에만 쓴다(테넌트 범위 밖 조회) */
+  async workspacesWithGitHubInstallation(
+    installationId: bigint,
+  ): Promise<string[]> {
+    const rows = await this.prisma.projectRepository.findMany({
+      where: { installationId, deletedAt: null },
+      distinct: ['workspaceId'],
+      select: { workspaceId: true },
+    });
+    return rows.map((row) => row.workspaceId);
+  }
+
   /** ⌘K 항목 검색(P-8). 원시 SQL이 workspace_id 조건을 직접 건다 */
   async searchAnchors(input: AnchorSearchInput): Promise<AnchorSearchRow[]> {
     return searchAnchors(this.prisma, input);

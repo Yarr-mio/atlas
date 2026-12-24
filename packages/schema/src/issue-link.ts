@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { DevDocParam } from './dev-doc.ts';
 import { GITHUB_LINK_FORMAT_MESSAGE, parseGitHubLink } from './dev-doc-link.ts';
+import { PullRequestSummary } from './github-pull-request.ts';
 import { IssueParam, IssueStatus } from './issue.ts';
 import { LinkTarget, LinkTargetRef } from './link-target.ts';
 
@@ -94,6 +95,8 @@ export const IssueLink = z.discriminatedUnion('kind', [
     /** `owner/name#번호` */
     title: z.string(),
     number: z.number().int().positive(),
+    /** PR 상태. GitHub App으로 이은 레포의 PR이 아니거나 아직 읽지 못했으면 null */
+    pullRequest: PullRequestSummary.nullable(),
   }),
 ]);
 export type IssueLink = z.infer<typeof IssueLink>;

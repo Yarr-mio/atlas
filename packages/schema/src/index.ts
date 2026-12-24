@@ -62,3 +62,5 @@ export * from './realtime/index.ts';
 export * from './dev-doc-template.ts';
 export * from './dev-doc-link.ts';
 export * from './issue-team.ts';
+export * from './github-pull-request.ts';
+export * from './github-app.ts';

@@ -1,3 +1,4 @@
+import { createPrivateKey } from 'node:crypto';
 import { z } from 'zod';
 
 const DEFAULT_PORT = 3000;
@@ -32,6 +33,28 @@ const OptionalUrl = z
   .optional()
   .transform((value) => (value === '' ? undefined : value));
 
+const RSA_KEY_TYPE = 'rsa';
+
+/** base64로 적은 PEM이 RSA 개인키인지 */
+function isRsaPrivateKey(encoded: string): boolean {
+  try {
+    const key = createPrivateKey(Buffer.from(encoded, 'base64'));
+    return key.asymmetricKeyType === RSA_KEY_TYPE;
+  } catch {
+    return false;
+  }
+}
+
+/** 모두 채우거나 모두 비우는 GitHub App 설정 */
+const GITHUB_APP_KEYS = [
+  'GITHUB_APP_ID',
+  'GITHUB_APP_SLUG',
+  'GITHUB_APP_PRIVATE_KEY',
+  'GITHUB_APP_WEBHOOK_SECRET',
+  'GITHUB_APP_CLIENT_ID',
+  'GITHUB_APP_CLIENT_SECRET',
+] as const;
+
 export const NodeEnv = z.enum(['development', 'test', 'production']);
 export type NodeEnv = z.infer<typeof NodeEnv>;
 
@@ -54,6 +77,17 @@ const EnvSchema = z
     GOOGLE_CLIENT_SECRET: OptionalText,
     GITHUB_CLIENT_ID: OptionalText,
     GITHUB_CLIENT_SECRET: OptionalText,
+    /** 레포 연결용 GitHub App(W15-01, docs/github-app.md). 로그인용 GITHUB_CLIENT_ID와 다른 앱이다. 모두 비우면 기능이 꺼진다 */
+    GITHUB_APP_ID: OptionalText,
+    GITHUB_APP_SLUG: OptionalText,
+    /** GitHub가 준 PEM 파일을 base64로 적은 값 */
+    GITHUB_APP_PRIVATE_KEY: OptionalText.refine(
+      (key) => key === undefined || isRsaPrivateKey(key),
+      { message: 'RSA 개인키 PEM 파일을 base64로 적은 값이어야 한다.' },
+    ),
+    GITHUB_APP_WEBHOOK_SECRET: OptionalText,
+    GITHUB_APP_CLIENT_ID: OptionalText,
+    GITHUB_APP_CLIENT_SECRET: OptionalText,
     /** 공개 가입 전 초대 없이 가입할 수 있는 이메일 (AC-8) */
     SIGNUP_ALLOWLIST: EmailList,
     MAIL_TRANSPORT: MailTransport.default(MailTransport.enum.mailpit),
@@ -91,6 +125,19 @@ const EnvSchema = z
         'S3_ACCESS_KEY_ID · S3_SECRET_ACCESS_KEY는 둘 다 채우거나 둘 다 비운다.',
     },
   )
+  .superRefine((env, ctx) => {
+    const missing = GITHUB_APP_KEYS.filter((key) => env[key] === undefined);
+    if (missing.length === GITHUB_APP_KEYS.length) {
+      return;
+    }
+    for (const key of missing) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [key],
+        message: 'GITHUB_APP_* 여섯 개는 모두 채우거나 모두 비운다.',
+      });
+    }
+  })
   .refine(
     (env) =>
       env.NODE_ENV !== NodeEnv.enum.production ||

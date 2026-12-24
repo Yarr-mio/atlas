@@ -30,6 +30,7 @@ import { DevDocService } from '@/modules/dev-doc/dev-doc.service.ts';
 import { DevDocTreeService } from '@/modules/dev-doc/dev-doc-tree.service.ts';
 import { DevDocPendingLinks } from '@/modules/dev-doc/dev-doc-pending-links.ts';
 import { DevDocTrashTarget } from '@/modules/dev-doc/dev-doc-trash-target.ts';
+import { GitHubAppModule } from '@/modules/github/github-app.module.ts';
 import { ProjectModule } from '@/modules/project/project.module.ts';
 import { TrashModule } from '@/modules/trash/trash.module.ts';
 import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
@@ -41,6 +42,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     ProjectModule,
     DocumentModule,
     TrashModule,
+    GitHubAppModule,
   ],
   controllers: [
     DevBranchController,

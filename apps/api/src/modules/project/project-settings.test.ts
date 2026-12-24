@@ -9,6 +9,7 @@ describe('readProjectSettings', () => {
     expect(readProjectSettings({})).toEqual({
       agentPlanningWritePolicy: 'propose_edits',
       agentDirectEdit: false,
+      issueAutoTransition: true,
     });
   });
 
@@ -16,10 +17,12 @@ describe('readProjectSettings', () => {
     expect(readProjectSettings({ agentDirectEdit: true })).toEqual({
       agentPlanningWritePolicy: 'direct_all',
       agentDirectEdit: true,
+      issueAutoTransition: true,
     });
     expect(readProjectSettings({ agentDirectEdit: false })).toEqual({
       agentPlanningWritePolicy: 'propose_edits',
       agentDirectEdit: false,
+      issueAutoTransition: true,
     });
   });
 
@@ -32,19 +35,31 @@ describe('readProjectSettings', () => {
     ).toEqual({
       agentPlanningWritePolicy: 'propose_all',
       agentDirectEdit: false,
+      issueAutoTransition: true,
     });
     expect(
       readProjectSettings({ agentPlanningWritePolicy: 'direct_all' }),
     ).toEqual({
       agentPlanningWritePolicy: 'direct_all',
       agentDirectEdit: true,
+      issueAutoTransition: true,
     });
     expect(
       readProjectSettings({ agentPlanningWritePolicy: 'propose_creates' }),
     ).toEqual({
       agentPlanningWritePolicy: 'propose_creates',
       agentDirectEdit: true,
+      issueAutoTransition: true,
     });
+  });
+
+  it('issueAutoTransition은 끈 값만 false로 읽는다', () => {
+    expect(
+      readProjectSettings({ issueAutoTransition: false }).issueAutoTransition,
+    ).toBe(false);
+    expect(
+      readProjectSettings({ issueAutoTransition: 'no' }).issueAutoTransition,
+    ).toBe(true);
   });
 
   it('형식이 다른 값은 기본값으로 읽는다', () => {
@@ -56,10 +71,12 @@ describe('readProjectSettings', () => {
     ).toEqual({
       agentPlanningWritePolicy: 'propose_edits',
       agentDirectEdit: false,
+      issueAutoTransition: true,
     });
     expect(readProjectSettings(null)).toEqual({
       agentPlanningWritePolicy: 'propose_edits',
       agentDirectEdit: false,
+      issueAutoTransition: true,
     });
   });
 });

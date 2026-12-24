@@ -17,6 +17,8 @@ import {
 import { notFoundError } from '@/common/errors/app-error.ts';
 import { isUniqueViolation, type TenantClient } from '@/infra/prisma/index.ts';
 import { issueChanged, RealtimeBus } from '@/infra/realtime/index.ts';
+import { PullRequestReader } from '@/modules/github/pull-request-reader.service.ts';
+import { readPullRequests } from '@/modules/github/pull-request-view.ts';
 import {
   BRANCH_LINK_SELECT,
   LINK_SELECT,
@@ -86,13 +88,16 @@ async function linkData(
 export class IssueLinkService {
   private readonly scope: IssueScope;
   private readonly events: RealtimeBus;
+  private readonly pullRequests: PullRequestReader;
 
   constructor(
     @Inject(IssueScope) scope: IssueScope,
     @Inject(RealtimeBus) events: RealtimeBus,
+    @Inject(PullRequestReader) pullRequests: PullRequestReader,
   ) {
     this.scope = scope;
     this.events = events;
+    this.pullRequests = pullRequests;
   }
 
   async list(userId: string, params: IssueParam): Promise<IssueLinkList> {
@@ -127,10 +132,15 @@ export class IssueLinkService {
       });
       linkId = branch.id;
     } else {
-      linkId = await this.insert(
-        scope,
-        await linkData(tenant, project.id, input),
-      );
+      const data = await linkData(tenant, project.id, input);
+      linkId = await this.insert(scope, data);
+      if ('url' in data) {
+        await this.pullRequests.fill({
+          workspaceId: actor.workspaceId,
+          projectId: project.id,
+          urls: [data.url],
+        });
+      }
     }
     this.publish(scope);
     const added = (await this.items(scope)).find(({ id }) => id === linkId);
@@ -250,10 +260,15 @@ export class IssueLinkService {
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       }),
     ]);
+    const pullRequests = await readPullRequests(
+      tenant,
+      project.id,
+      links.flatMap(({ url }) => url ?? []),
+    );
     const ref = { projectKey: project.key, number: issue.number };
     return [
       ...branches.map((row) => toBranchLink(row, ref)),
-      ...links.flatMap((row) => toIssueLink(row) ?? []),
+      ...links.flatMap((row) => toIssueLink(row, pullRequests) ?? []),
     ];
   }
 

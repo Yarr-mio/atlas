@@ -70,9 +70,20 @@ export const ProjectRepository = z.object({
 });
 export type ProjectRepository = z.infer<typeof ProjectRepository>;
 
+/** 이 프로젝트의 GitHub App 설정(F09) */
+export const ProjectGitHubApp = z.object({
+  /** GitHub의 App 설치 · 설정 주소 */
+  url: z.url(),
+  /** 브랜치 · PR 이벤트로 이슈 상태를 자동으로 바꾼다(I-8) */
+  issueAutoTransition: z.boolean(),
+});
+export type ProjectGitHubApp = z.infer<typeof ProjectGitHubApp>;
+
 /** 등록한 순서 */
 export const ProjectRepositoryList = z.object({
   items: z.array(ProjectRepository),
+  /** 서버에 GitHub App 설정이 없으면 null(수동 등록만) */
+  githubApp: ProjectGitHubApp.nullable(),
 });
 export type ProjectRepositoryList = z.infer<typeof ProjectRepositoryList>;
 

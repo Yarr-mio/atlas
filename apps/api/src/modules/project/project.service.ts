@@ -157,6 +157,8 @@ export class ProjectService {
             agentDirectEdit:
               nextPolicy === PlanningWritePolicy.enum.direct_all ||
               nextPolicy === PlanningWritePolicy.enum.propose_creates,
+            issueAutoTransition:
+              input.issueAutoTransition ?? settings.issueAutoTransition,
           },
         },
       });

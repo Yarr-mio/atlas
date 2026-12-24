@@ -87,6 +87,27 @@ enum RepositorySource {
   @@map("repository_source")
 }
 
+/// GitHub App 연결 단계(W15-01)
+enum GitHubConnectStep {
+  /// 인가하러 GitHub로 보냄(설치 여부를 아직 모름)
+  authorize
+  /// 설치하러 GitHub로 보냄
+  install
+  /// 설치하고 돌아와 다시 인가하러 보냄
+  verify
+
+  @@map("github_connect_step")
+}
+
+enum GitHubPullRequestState {
+  open
+  draft
+  merged
+  closed
+
+  @@map("github_pull_request_state")
+}
+
 /// 브랜치 폴더 상태(D-7)
 enum DevBranchStatus {
   active
@@ -316,6 +337,7 @@ model Session {
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  githubConnectRequests GitHubConnectRequest[]
 
   @@index([userId])
   @@map("session")
@@ -398,6 +420,9 @@ model Workspace {
   oauthAuthCodes         OAuthAuthCode[]
   documentChangeInverses DocumentChangeInverse[]
   documentProposals      DocumentProposal[]
+  githubConnectRequests  GitHubConnectRequest[]
+  githubDeliveries       GitHubDelivery[]
+  githubPullRequests     GitHubPullRequest[]
 
   @@map("workspace")
 }
@@ -1496,8 +1521,10 @@ model ProjectRepository {
   name           String
   alias          String
   source         RepositorySource @default(manual)
-  /// GitHub App 설치(W15)
+  /// GitHub App 설치(W15). source가 github_app일 때만 있다
   installationId BigInt?          @map("installation_id")
+  /// GitHub의 레포 id. 이름이 바뀌어도 웹훅을 이 레포로 찾는다
+  githubRepositoryId BigInt?      @map("github_repository_id")
   createdBy      String           @map("created_by") @db.Uuid
   createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz
@@ -1508,11 +1535,65 @@ model ProjectRepository {
   creator       User                 @relation("RepositoryCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
   branches      DevBranch[]
   externalLinks DevDocExternalLink[]
+  githubConnectRequests GitHubConnectRequest[]
 
   @@unique([workspaceId, id])
+  @@index([installationId])
   @@unique([projectId, owner, name], where: raw("deleted_at IS NULL"))
   @@unique([projectId, alias], where: raw("deleted_at IS NULL"))
   @@map("project_repository")
+}
+
+/// 레포를 GitHub App에 잇는 진행 중 요청. state는 해시만 두고 한 번 쓰면 지운다
+model GitHubConnectRequest {
+  id           String            @id @default(uuid(7)) @db.Uuid
+  workspaceId  String            @map("workspace_id") @db.Uuid
+  repositoryId String            @map("repository_id") @db.Uuid
+  sessionId    String            @map("session_id") @db.Uuid
+  stateHash    String            @unique @map("state_hash")
+  step         GitHubConnectStep
+  expiresAt    DateTime          @map("expires_at") @db.Timestamptz
+
+  workspace  Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  repository ProjectRepository @relation(fields: [workspaceId, repositoryId], references: [workspaceId, id], onDelete: Cascade)
+  session    Session           @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("github_connect_request")
+}
+
+/// 반영한 웹훅 배달. 같은 배달을 두 번 반영하지 않게 효과와 같은 트랜잭션에서 넣는다
+model GitHubDelivery {
+  workspaceId String   @map("workspace_id") @db.Uuid
+  deliveryId  String   @map("delivery_id") @db.Uuid
+  receivedAt  DateTime @default(now()) @map("received_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, deliveryId])
+  @@index([workspaceId, receivedAt])
+  @@map("github_delivery")
+}
+
+/// GitHub PR의 지금 상태. 개발 문서 PR 줄과 이슈 PR 링크가 주소로 같은 행을 읽는다
+model GitHubPullRequest {
+  workspaceId     String                 @map("workspace_id") @db.Uuid
+  /// 정규화한 주소(parseGitHubLink)
+  url             String
+  /// `owner/name`(소문자, 등록한 이름)
+  repository      String
+  title           String
+  state           GitHubPullRequestState
+  /// 같은 레포의 브랜치 이름. 포크에서 온 PR이면 null(브랜치 이름으로 이슈를 찾지 않는다)
+  headRef         String?                @map("head_ref")
+  /// GitHub의 updated_at. 이보다 오래된 이벤트는 덮지 않는다
+  githubUpdatedAt DateTime               @map("github_updated_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, url])
+  @@index([workspaceId, repository])
+  @@map("github_pull_request")
 }
 
 /// 브랜치 폴더(D-7). 구분 키는 (레포, slug)이고 레포 없음끼리도 같은 slug는 하나(NULLS NOT DISTINCT, 마이그레이션 SQL)
@@ -1641,8 +1722,6 @@ model DevDocExternalLink {
   projectRepositoryId String?                @map("project_repository_id") @db.Uuid
   number              Int
   title               String
-  state               String?
-  syncedAt            DateTime?              @map("synced_at") @db.Timestamptz
   createdBy           String?                @map("created_by") @db.Uuid
   createdAt           DateTime               @default(now()) @map("created_at") @db.Timestamptz
 

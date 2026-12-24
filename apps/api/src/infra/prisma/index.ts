@@ -7,6 +7,7 @@ export {
   lockCommentThread,
   lockDevDoc,
   lockDocument,
+  lockGitHubPullRequest,
   lockIssues,
   lockQaCase,
   lockUser,

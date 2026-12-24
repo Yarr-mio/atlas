@@ -27,6 +27,7 @@ import { IssueModule } from '@/modules/issue/issue.module.ts';
 import { QaCaseModule } from '@/modules/qa-case/qa-case.module.ts';
 import { DevDocModule } from '@/modules/dev-doc/dev-doc.module.ts';
 import { DevLinkModule } from '@/modules/dev-link/dev-link.module.ts';
+import { GitHubModule } from '@/modules/github/github.module.ts';
 import { InboxMailModule } from '@/modules/inbox-mail/inbox-mail.module.ts';
 import { InboxModule } from '@/modules/inbox/inbox.module.ts';
 import { CommentModule } from '@/modules/comment/comment.module.ts';
@@ -58,6 +59,7 @@ import { McpModule } from '@/mcp/mcp.module.ts';
     IssueModule,
     DevDocModule,
     DevLinkModule,
+    GitHubModule,
     InboxModule,
     CommentModule,
     InboxMailModule,

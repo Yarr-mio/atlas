@@ -4,6 +4,7 @@ import {
   parseGitHubLink,
 } from '@polaris/schema';
 import type { IssueLinkExternalKind } from '@/infra/prisma/index.ts';
+import type { PullRequestSummaries } from '@/modules/github/pull-request-view.ts';
 import {
   TARGET_SELECT,
   type TargetRow,
@@ -49,7 +50,10 @@ const GITHUB_KINDS: ReadonlySet<string> = new Set([
 ]);
 
 /** GitHub URL 연결: 표시 이름 `owner/name#번호`. 읽지 못하는 URL(옛 url 종류)은 빼고 null */
-function githubLink(id: string, kind: string, url: string): IssueLink | null {
+function githubLink(
+  { id, kind, url }: { id: string; kind: string; url: string },
+  pullRequests: PullRequestSummaries,
+): IssueLink | null {
   const parsed = parseGitHubLink(url);
   if (!parsed || !GITHUB_KINDS.has(kind)) {
     return null;
@@ -61,11 +65,15 @@ function githubLink(id: string, kind: string, url: string): IssueLink | null {
     url: parsed.url,
     title: `${parsed.owner}/${parsed.name}#${parsed.number}`,
     number: parsed.number,
+    pullRequest: pullRequests.get(parsed.url) ?? null,
   };
 }
 
 /** 행 → 연결. CHECK가 대상 하나를 보장한다 */
-export function toIssueLink(row: LinkRow): IssueLink | null {
+export function toIssueLink(
+  row: LinkRow,
+  pullRequests: PullRequestSummaries,
+): IssueLink | null {
   if (row.devDoc) {
     return {
       kind: IssueLinkKind.enum.dev_doc,
@@ -85,7 +93,10 @@ export function toIssueLink(row: LinkRow): IssueLink | null {
     };
   }
   return row.externalKind && row.url
-    ? githubLink(row.id, row.externalKind, row.url)
+    ? githubLink(
+        { id: row.id, kind: row.externalKind, url: row.url },
+        pullRequests,
+      )
     : null;
 }
 
