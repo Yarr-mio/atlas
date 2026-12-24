@@ -78,6 +78,7 @@ function projectApi(
         ...input,
         id: crypto.randomUUID(),
         agentDirectEdit: false,
+        agentPlanningWritePolicy: 'propose_edits',
         createdAt: '2026-12-10T00:00:00.000Z',
       };
       store.set('polaris', [...team(), created]);

@@ -79,6 +79,7 @@ const TENANT_SCALARS: Readonly<Record<string, ReadonlySet<string>>> = {
   IssueClaim: new Set(Object.values(Prisma.IssueClaimScalarFieldEnum)),
   IssueBranch: new Set(Object.values(Prisma.IssueBranchScalarFieldEnum)),
   IssueLink: new Set(Object.values(Prisma.IssueLinkScalarFieldEnum)),
+  AgentGrant: new Set(Object.values(Prisma.AgentGrantScalarFieldEnum)),
 };
 
 const READ_OPERATIONS = new Set([

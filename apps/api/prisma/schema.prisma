@@ -115,6 +115,14 @@ enum DevDocExternalLinkKind {
   @@map("dev_doc_external_link_kind")
 }
 
+/// 에이전트 자격 종류 (PAT / OAuth 2.1)
+enum AgentGrantType {
+  pat
+  oauth
+
+  @@map("agent_grant_type")
+}
+
 enum DevDocCategory {
   design
   plan
@@ -366,6 +374,7 @@ model Workspace {
   issueClaims         IssueClaim[]
   issueBranches       IssueBranch[]
   issueLinks          IssueLink[]
+  agentGrants         AgentGrant[]
 
   @@map("workspace")
 }
@@ -391,6 +400,7 @@ model WorkspaceMember {
   issueAssignments     IssueAssignee[]
   issueClaims          IssueClaim[]
   ownedDocuments       Document[]
+  agentGrants          AgentGrant[]
 
   @@id([workspaceId, userId])
   @@index([userId])
@@ -817,19 +827,23 @@ model DocumentChange {
 
 /// 변경 이력 작성자(ERD E-10). 사용자는 실제 삭제하지 않으므로 RESTRICT(E-7)
 model DocumentChangeActor {
-  id          String  @id @default(uuid(7)) @db.Uuid
-  workspaceId String  @map("workspace_id") @db.Uuid
-  changeId    String  @map("change_id") @db.Uuid
-  userId      String  @map("user_id") @db.Uuid
-  /// 에이전트 경유 표시(W14). agent_grant 테이블이 생기면 외래키를 건다
-  viaGrantId  String? @map("via_grant_id") @db.Uuid
+  id            String  @id @default(uuid(7)) @db.Uuid
+  workspaceId   String  @map("workspace_id") @db.Uuid
+  changeId      String  @map("change_id") @db.Uuid
+  userId        String  @map("user_id") @db.Uuid
+  /// 에이전트 경유 표시(W14)
+  viaGrantId    String? @map("via_grant_id") @db.Uuid
+  /// 멤버/토큰 삭제 후에도 이력의 via 표시를 유지하기 위한 스냅샷
+  viaClientName String? @map("via_client_name")
 
   workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   change    DocumentChange @relation(fields: [workspaceId, changeId], references: [workspaceId, id], onDelete: Cascade)
   user      User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  viaGrant  AgentGrant?    @relation(fields: [workspaceId, viaGrantId], references: [workspaceId, id], onDelete: SetNull)
 
   @@index([changeId])
   @@index([userId])
+  @@index([viaGrantId])
   @@map("document_change_actor")
 }
 
@@ -1606,4 +1620,33 @@ model IssueLink {
   @@index([devDocId])
   @@index([anchorId])
   @@map("issue_link")
+}
+
+/// 에이전트 위임 자격(PAT · OAuth 2.1 공통, W14). 토큰 원문은 저장하지 않고 sha256 해시만 둔다
+model AgentGrant {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  workspaceId String         @map("workspace_id") @db.Uuid
+  userId      String         @map("user_id") @db.Uuid
+  grantType   AgentGrantType @default(pat) @map("grant_type")
+  name        String
+  clientName  String?        @map("client_name")
+  clientId    String?        @map("client_id")
+  tokenHash   String         @unique @map("token_hash")
+  refreshHash String?        @unique @map("refresh_hash")
+  scopes      String[]
+  /// 빈 배열이면 팀 전체 프로젝트 허용
+  projectIds  String[]       @default([]) @map("project_ids")
+  expiresAt   DateTime       @map("expires_at") @db.Timestamptz
+  revokedAt   DateTime?      @map("revoked_at") @db.Timestamptz
+  lastUsedAt  DateTime?      @map("last_used_at") @db.Timestamptz
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+
+  workspace       Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  member          WorkspaceMember       @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+  documentChanges DocumentChangeActor[]
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, userId])
+  @@map("agent_grant")
 }

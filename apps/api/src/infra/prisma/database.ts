@@ -116,6 +116,15 @@ export class Database {
     return row?.workspaceId ?? null;
   }
 
+  /** 에이전트 토큰 해시 → 팀 id. 토큰만으로는 팀을 모른다(부여 행은 그 뒤 팀 범위로 읽는다) */
+  async agentGrantWorkspace(tokenHash: string): Promise<string | null> {
+    const row = await this.prisma.agentGrant.findUnique({
+      where: { tokenHash },
+      select: { workspaceId: true },
+    });
+    return row?.workspaceId ?? null;
+  }
+
   /** 문서 id → 워크스페이스 id. 문서 연결 인증이 actor를 정하기 전에만 쓴다(테넌트 범위 밖 조회) */
   async documentWorkspace(documentId: string): Promise<string | null> {
     const row = await this.prisma.document.findUnique({

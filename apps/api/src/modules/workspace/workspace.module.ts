@@ -35,6 +35,6 @@ import { WorkspacesController } from '@/modules/workspace/workspaces.controller.
     AgentGuideService,
     AuditService,
   ],
-  exports: [WorkspaceAccess, AuditService],
+  exports: [WorkspaceAccess, AuditService, AgentGuideService],
 })
 export class WorkspaceModule {}
