@@ -1,0 +1,10 @@
+{
+  "name": "polaris-atlas",
+  "version": "0.1.0",
+  "description": "Polaris Atlas 원격 MCP 서버(/mcp)와 기획·개발·공통 문서·이슈·QA 작업 스킬 5종",
+  "author": {
+    "name": "Polaris Atlas"
+  },
+  "repository": "https://github.com/Yarr-mio/atlas",
+  "keywords": ["polaris-atlas", "mcp", "planning", "dev-docs", "qa"]
+}

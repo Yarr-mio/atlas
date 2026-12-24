@@ -2,8 +2,10 @@ import {
   AgentScope,
   type McpContextOutput,
   type MyAgentGrantList,
+  MCP_PATH,
   OAUTH_AUTH_SERVER_METADATA_PATH,
   OAUTH_AUTHORIZE_PATH,
+  OAUTH_PROTECTED_RESOURCE_PATH,
   OAUTH_REGISTER_PATH,
   OAUTH_REVOKE_PATH,
   OAUTH_TOKEN_PATH,
@@ -69,13 +71,19 @@ afterAll(async () => {
   await testDb.stop();
 });
 
-describe('RFC 8414 · DCR · authorize 검증', () => {
-  it('oauth-authorization-server 메타데이터를 반환한다', async () => {
-    const res = await fetch(
-      `${auth.baseUrl}${OAUTH_AUTH_SERVER_METADATA_PATH}`,
-    );
-    expect(res.status).toBe(OK);
-    expect(await res.json()).toMatchObject({
+describe('RFC 8414 · RFC 9728 · DCR · authorize 검증', () => {
+  it('oauth-authorization-server · protected-resource 메타데이터를 반환한다', async () => {
+    const [asRes, prRes, prAliasRes] = await Promise.all([
+      fetch(`${auth.baseUrl}${OAUTH_AUTH_SERVER_METADATA_PATH}`),
+      fetch(`${auth.baseUrl}${OAUTH_PROTECTED_RESOURCE_PATH}`),
+      fetch(`${auth.baseUrl}${OAUTH_PROTECTED_RESOURCE_PATH}/mcp`),
+    ]);
+    expect([asRes.status, prRes.status, prAliasRes.status]).toEqual([
+      OK,
+      OK,
+      OK,
+    ]);
+    expect(await asRes.json()).toMatchObject({
       issuer: APP_ORIGIN,
       authorization_endpoint: `${APP_ORIGIN}${OAUTH_AUTHORIZE_PATH}`,
       token_endpoint: `${APP_ORIGIN}${OAUTH_TOKEN_PATH}`,
@@ -85,6 +93,14 @@ describe('RFC 8414 · DCR · authorize 검증', () => {
       scopes_supported: AgentScope.options,
       client_id_metadata_document_supported: true,
     });
+    const prExpected = {
+      resource: `${APP_ORIGIN}${MCP_PATH}`,
+      authorization_servers: [APP_ORIGIN],
+      scopes_supported: AgentScope.options,
+      bearer_methods_supported: ['header'],
+    };
+    expect(await prRes.json()).toEqual(prExpected);
+    expect(await prAliasRes.json()).toEqual(prExpected);
   });
 
   it('잘못된 redirect_uri는 400으로 거부하고 비로그인 authorize는 /login으로 보낸다', async () => {
@@ -97,7 +113,6 @@ describe('RFC 8414 · DCR · authorize 검증', () => {
       { redirect: 'manual' },
     );
     expect(badRes.status).toBe(BAD_REQUEST);
-
     const okRes = await fetch(
       `${auth.baseUrl}${OAUTH_AUTHORIZE_PATH}?${authorizeQs(clientId, { state: 'abc' })}`,
       { redirect: 'manual' },
@@ -175,33 +190,20 @@ describe('OAuth 2.1 전체 흐름 · 로테이션 · 재사용 탐지 · 폐기'
       client_id: clientId,
     });
     const rotated = (await rotRes.json()) as { access_token: string };
-    expect(
-      (
-        await mcpCall(
-          auth,
-          { jsonrpc: '2.0', id: 2, method: 'tools/list' },
-          { authorization: `Bearer ${first.access_token}` },
-        )
-      ).status,
-    ).toBe(UNAUTHORIZED);
-    expect(
-      (
-        await postOAuthJson(auth, OAUTH_TOKEN_PATH, {
-          grant_type: 'refresh_token',
-          refresh_token: first.refresh_token,
-          client_id: clientId,
-        })
-      ).status,
-    ).toBe(BAD_REQUEST);
-    expect(
-      (
-        await mcpCall(
-          auth,
-          { jsonrpc: '2.0', id: 3, method: 'tools/list' },
-          { authorization: `Bearer ${rotated.access_token}` },
-        )
-      ).status,
-    ).toBe(UNAUTHORIZED);
+    const callList = (tok: string, id: number) =>
+      mcpCall(
+        auth,
+        { jsonrpc: '2.0', id, method: 'tools/list' },
+        { authorization: `Bearer ${tok}` },
+      );
+    const reuse = postOAuthJson(auth, OAUTH_TOKEN_PATH, {
+      grant_type: 'refresh_token',
+      refresh_token: first.refresh_token,
+      client_id: clientId,
+    });
+    expect((await callList(first.access_token, 2)).status).toBe(UNAUTHORIZED);
+    expect((await reuse).status).toBe(BAD_REQUEST);
+    expect((await callList(rotated.access_token, 3)).status).toBe(UNAUTHORIZED);
   });
 
   it('consent-context · deny · switch-account를 처리한다', async () => {
@@ -279,35 +281,20 @@ describe('OAuth 2.1 전체 흐름 · 로테이션 · 재사용 탐지 · 폐기'
     expect(myList.items.some((i) => i.workspace.id === teamA.id)).toBe(true);
     expect(myList.items.some((i) => i.workspace.id === teamB.id)).toBe(true);
 
-    expect(
-      (
-        await postOAuthJson(auth, OAUTH_REVOKE_PATH, {
-          token: issued.access_token,
-        })
-      ).status,
-    ).toBe(OK);
-    expect(
-      (
-        await mcpCall(
-          auth,
-          { jsonrpc: '2.0', id: 1, method: 'tools/list' },
-          { authorization: `Bearer ${issued.access_token}` },
-        )
-      ).status,
-    ).toBe(UNAUTHORIZED);
-    expect(
-      (await postOAuthJson(auth, OAUTH_REVOKE_PATH, { token: 'oat_missing' }))
-        .status,
-    ).toBe(OK);
-    expect(
-      (
-        await restRequest(
-          auth,
-          `/me/agent-grants/${patB.grant.id}`,
-          member.cookie,
-          { method: 'DELETE' },
-        )
-      ).status,
-    ).toBe(NO_CONTENT);
+    const revoke = (token: string) =>
+      postOAuthJson(auth, OAUTH_REVOKE_PATH, { token });
+    expect((await revoke(issued.access_token)).status).toBe(OK);
+    const afterRevoke = await mcpCall(
+      auth,
+      { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+      { authorization: `Bearer ${issued.access_token}` },
+    );
+    expect(afterRevoke.status).toBe(UNAUTHORIZED);
+    expect((await revoke('oat_missing')).status).toBe(OK);
+    const delPath = `/me/agent-grants/${patB.grant.id}`;
+    const delRes = await restRequest(auth, delPath, member.cookie, {
+      method: 'DELETE',
+    });
+    expect(delRes.status).toBe(NO_CONTENT);
   });
 });
