@@ -1,15 +1,12 @@
 import { selectItem } from '@polaris/doc-model';
-import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useCallback, useEffect, useState } from 'react';
 import type * as Y from 'yjs';
 import type { FollowRequest } from '@/editors/links';
-import '@/features/planning-document/lib/return-item';
+import { useReturnItem } from '@/features/link-scope';
 import { useExpiringState } from '@/shared/use-expiring-state';
 
 const DELETED_NOTICE_MS = 4000;
-
-/** 새로 이동한 것이 아니라 있던 방문 기록으로 돌아온 것 */
-const TRAVERSALS: ReadonlySet<string> = new Set(['BACK', 'FORWARD', 'GO']);
 
 export interface FollowState {
   /** 편집기가 고를 항목. 새 주소마다 새 객체다 */
@@ -17,22 +14,6 @@ export interface FollowState {
   /** 주소의 항목이 지워졌거나 없다(C-6 "삭제된 항목입니다") */
   missing: boolean;
   dismiss: () => void;
-}
-
-/** 뒤로 · 앞으로 · 새로고침으로 온 방문 기록에 남은 항목. 한 번 열고 나면 지운다 */
-function useReturnItem() {
-  const { history } = useRouter();
-  const [item, setItem] = useState(() => history.location.state.returnItem);
-  useEffect(
-    () =>
-      history.subscribe(({ location, action }) => {
-        if (TRAVERSALS.has(action.type)) {
-          setItem(location.state.returnItem);
-        }
-      }),
-    [history],
-  );
-  return [item, setItem] as const;
 }
 
 /**

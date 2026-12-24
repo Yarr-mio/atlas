@@ -14,3 +14,13 @@ export { DevLinksProvider } from '@/editors/links/dev/components/DevLinksProvide
 export { DevSection } from '@/editors/links/dev/components/DevSection';
 export { OwnerPicker } from '@/editors/links/dev/components/OwnerPicker';
 export type { OwnerPickerProps } from '@/editors/links/dev/components/OwnerPicker';
+export { SourceChips } from '@/editors/links/dev/components/SourceChips';
+export {
+  useContractSources,
+  useItemSources,
+} from '@/editors/links/dev/hooks/contract-sources-context';
+export { ContractSourcesProvider } from '@/editors/links/dev/components/ContractSourcesProvider';
+export {
+  linkedFrom,
+  liveCount,
+} from '@/editors/links/dev/lib/contract-sources';
