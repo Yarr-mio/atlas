@@ -159,6 +159,9 @@ describe('이름 뒤의 비밀은 값의 자리만 찾는다(AC-CM-07)', () => {
       ['JWT_SECRET=dev-only', `JWT_SECRET=${MARK}`],
       ['API_TOKEN=3b241101-e2bb-4255', `API_TOKEN=${MARK}`],
       ['(DB_PASSWORD=hunter42).', `(DB_PASSWORD=${MARK}).`],
+      ['DB_PASSWORD=/hunter42', `DB_PASSWORD=${MARK}`],
+      ['DB_PASSWORD=100%hunter', `DB_PASSWORD=${MARK}`],
+      ['API_TOKEN=write42', `API_TOKEN=${MARK}`],
     ])('%s', (text, marked) => {
       expect(markSecrets(text)).toBe(marked);
     });
@@ -191,6 +194,14 @@ describe('이름 뒤의 비밀은 값의 자리만 찾는다(AC-CM-07)', () => {
       'token := readToken()',
       'secret: https://docs.example.com/secrets',
       'tokens: 많이',
+      'id-token: write',
+      'token: read',
+      'DB_PASSWORD: /atlas/prod/db-password',
+      'DB_PASSWORD=/run/secrets/db_password',
+      'DB_PASSWORD=ssm:/atlas/prod/db-password',
+      'DB_PASSWORD: vault:secret/data/db#password',
+      'DB_PASSWORD=%DB_PASSWORD%',
+      'JWT_SECRET=$(openssl rand -hex 32)',
     ])('찾지 않는다: %s', (text) => {
       expect(markSecrets(text)).toBe(text);
     });
