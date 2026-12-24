@@ -1,10 +1,9 @@
-import {
-  type DocumentProposalChangeSummary,
-  type DocumentProposalItem,
-  ProposalOpKind,
-  type RevertiblePlanningChangeItem,
+import type {
+  DocumentProposalItem,
+  RevertiblePlanningChangeItem,
 } from '@polaris/schema';
 import { useState } from 'react';
+import { ProposalChangeList } from '@/features/proposals/components/ProposalChangeList';
 import {
   useAcceptProposal,
   useRejectProposal,
@@ -17,15 +16,6 @@ const ReviewTab = {
   Changes: 'changes',
 } as const;
 type ReviewTab = (typeof ReviewTab)[keyof typeof ReviewTab];
-
-const OP_BADGE: Record<
-  DocumentProposalChangeSummary['opKind'],
-  { label: string; tone: 'success' | 'info' | 'danger' }
-> = {
-  [ProposalOpKind.enum.create]: { label: '추가', tone: 'success' },
-  [ProposalOpKind.enum.edit]: { label: '수정', tone: 'info' },
-  [ProposalOpKind.enum.delete]: { label: '삭제', tone: 'danger' },
-};
 
 function errorMessageOf(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
@@ -43,30 +33,6 @@ function ConflictAlert({ anchors }: { anchors: readonly string[] }) {
         <p className="mt-1 text-caption">충돌 항목: {anchors.join(', ')}</p>
       )}
     </div>
-  );
-}
-
-function ProposalChangeList({
-  proposalId,
-  changes,
-}: {
-  proposalId: string;
-  changes: DocumentProposalItem['changes'];
-}) {
-  return (
-    <ul className="flex flex-col gap-1.5">
-      {changes.map((change, index) => (
-        <li
-          key={`${proposalId}-${index}`}
-          className="flex items-center gap-2 text-body-sm text-text"
-        >
-          <Badge tone={OP_BADGE[change.opKind].tone}>
-            {OP_BADGE[change.opKind].label}
-          </Badge>
-          <span>{change.label}</span>
-        </li>
-      ))}
-    </ul>
   );
 }
 

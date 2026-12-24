@@ -22,6 +22,7 @@ const CHANGE_SELECT = {
   actors: {
     select: {
       user: { select: { id: true, name: true } },
+      viaClientName: true,
       viaGrant: { select: { grantType: true, clientName: true, name: true } },
     },
     orderBy: { id: 'asc' },
@@ -36,6 +37,7 @@ interface ChangeRow {
   inverse: { changeId: string; revertedAt: Date | null } | null;
   actors: {
     user: { id: string; name: string };
+    viaClientName: string | null;
     viaGrant: {
       grantType: AgentGrantType;
       clientName: string | null;
@@ -50,14 +52,14 @@ function toEntry(row: ChangeRow): DevDocHistoryEntry {
     id: row.id,
     at: row.createdAt.toISOString(),
     variant: DocumentVariant.parse(row.document.variant),
-    actors: row.actors.map(({ user, viaGrant }) => ({
+    actors: row.actors.map(({ user, viaClientName, viaGrant }) => ({
       userId: user.id,
       name: user.name,
       via: viaGrant
         ? viaGrant.grantType === AgentGrantType.enum.pat
           ? viaGrant.name
           : (viaGrant.clientName ?? viaGrant.name)
-        : null,
+        : viaClientName,
     })),
     items,
     sections,

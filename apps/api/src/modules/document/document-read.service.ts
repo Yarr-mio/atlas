@@ -11,6 +11,7 @@ import {
 import * as Y from 'yjs';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import { Database } from '@/infra/prisma/index.ts';
+import { DocumentContentService } from '@/modules/document/document-content.service.ts';
 import { documentHash } from '@/modules/document/document-hash.ts';
 import { LiveDocuments } from '@/modules/document/live-documents.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
@@ -89,6 +90,14 @@ function decodeState(state: Uint8Array, kind: PlanningKind): DocumentContent {
   }
 }
 
+export const DOCUMENT_READ_ACCESS = Symbol('DOCUMENT_READ_ACCESS');
+
+export interface DocumentReadAccess {
+  db: Database;
+  access: WorkspaceAccess;
+  projects: ProjectService;
+}
+
 /** 기획 문서 목록 · AI용 Markdown 읽기(MCP W14-03 전용, 테넌트 범위) */
 @Injectable()
 export class DocumentReadService {
@@ -96,17 +105,18 @@ export class DocumentReadService {
   private readonly access: WorkspaceAccess;
   private readonly projects: ProjectService;
   private readonly live: LiveDocuments;
+  private readonly contents: DocumentContentService;
 
   constructor(
-    @Inject(Database) db: Database,
-    @Inject(WorkspaceAccess) access: WorkspaceAccess,
-    @Inject(ProjectService) projects: ProjectService,
+    @Inject(DOCUMENT_READ_ACCESS) scope: DocumentReadAccess,
     @Inject(LiveDocuments) live: LiveDocuments,
+    @Inject(DocumentContentService) contents: DocumentContentService,
   ) {
-    this.db = db;
-    this.access = access;
-    this.projects = projects;
+    this.db = scope.db;
+    this.access = scope.access;
+    this.projects = scope.projects;
     this.live = live;
+    this.contents = contents;
   }
 
   async listPlanningDocuments(
@@ -174,7 +184,11 @@ export class DocumentReadService {
       throw notFoundError(DOCUMENT_NOT_FOUND);
     }
     const kind = PlanningKind.parse(docRow.type);
-    const { content, rev } = this.resolveContent(docRow, kind);
+    const { content, rev } = await this.resolveContent(
+      { workspaceId: actor.workspaceId, projectId: project.id },
+      docRow,
+      kind,
+    );
     const rendered = renderPlanningAiMd(content, kind);
     return {
       documentId: docRow.id,
@@ -187,13 +201,14 @@ export class DocumentReadService {
     };
   }
 
-  private resolveContent(
+  private async resolveContent(
+    scope: { workspaceId: string; projectId: string },
     docRow: {
       id: string;
       content: { state: Uint8Array; contentHash: string | null } | null;
     },
     kind: PlanningKind,
-  ): { content: DocumentContent; rev: string } {
+  ): Promise<{ content: DocumentContent; rev: string }> {
     const openDoc = this.live.open(docRow.id);
     if (openDoc) {
       const checked = checkDocument(openDoc, kind);
@@ -204,10 +219,18 @@ export class DocumentReadService {
         };
       }
     }
-    const content = docRow.content
-      ? decodeState(docRow.content.state, kind)
-      : EMPTY_CONTENT;
-    const rev = docRow.content?.contentHash ?? documentHash(content);
+    if (docRow.content === null) {
+      const seeded = await this.contents.ensureInitialPlanningContent({
+        workspaceId: scope.workspaceId,
+        projectId: scope.projectId,
+        documentId: docRow.id,
+        documentType: kind,
+      });
+      const content = seeded ?? EMPTY_CONTENT;
+      return { content, rev: documentHash(content) };
+    }
+    const content = decodeState(docRow.content.state, kind);
+    const rev = docRow.content.contentHash ?? documentHash(content);
     return { content, rev };
   }
 }

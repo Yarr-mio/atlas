@@ -1,0 +1,31 @@
+/* 연결점은 노드에 포인터를 올리거나 노드를 고르면 보인다(D14에 연결점이 늘 보이지 않음) */
+.architecture-node .canvas-handle {
+  opacity: 0;
+}
+
+.architecture-node:hover .canvas-handle,
+.react-flow__node.selected .architecture-node .canvas-handle,
+.architecture-node .canvas-handle.connectingfrom {
+  opacity: 1;
+}
+
+/* 고른 표시(고리)를 노드 모양에 맞춘다 */
+.architecture-canvas .react-flow__node > :has(> .rounded-control) {
+  border-radius: var(--radius-control);
+}
+
+.architecture-canvas .react-flow__node > :has(> .rounded-full) {
+  border-radius: 9999px;
+}
+
+/* 문서 카드 안이라 폭이 좁다. 좁으면 개수 글자 · 확대 조절을 도구 모음 줄 위로 올린다(도구 모음 높이 46 + 틈 8) */
+.architecture-canvas {
+  container-type: inline-size;
+}
+
+@container (max-width: 640px) {
+  .architecture-canvas .react-flow__panel.bottom.right,
+  .architecture-canvas .react-flow__panel.bottom.left {
+    margin-bottom: calc(var(--spacing) * 4 + 54px);
+  }
+}

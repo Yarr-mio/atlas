@@ -1,10 +1,12 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { linkItems, selectLinks } from '@polaris/doc-model';
 import {
-  ErrorCode,
-  type ProjectParam,
-  StoredDocumentType,
-} from '@polaris/schema';
+  DocShare,
+  linkItems,
+  prdSectionBody,
+  selectLinks,
+} from '@polaris/doc-model';
+import { ErrorCode, PlanningKind, type ProjectParam } from '@polaris/schema';
+import type * as Y from 'yjs';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import type { StoreMeta } from '@/modules/document/document-store-steps.ts';
 import {
@@ -13,6 +15,9 @@ import {
 } from '@/modules/planning-proposal/planning-runtime.ts';
 
 const DOC_NOT_FOUND = '연결할 문서를 찾을 수 없습니다.';
+const TARGET_NOT_FOUND = '대상 항목을 찾을 수 없습니다.';
+const SOURCE_NOT_PLANNING = '출발 문서는 기획 문서여야 합니다.';
+const SOURCE_ITEM_NOT_FOUND = '출발 문서에서 항목을 찾을 수 없습니다.';
 const VALIDATION_ERROR = '링크를 추가할 수 없습니다.';
 
 export interface LinkItemsWriteInput {
@@ -53,25 +58,51 @@ export class DocumentLinkWriteService {
     );
     const project = await this.scope.projects.find(actor, params.projectKey);
     const tenant = this.scope.db.tenant(actor.workspaceId);
+    const { sourceKind, acknowledgedHash } = await this.validateTargets(
+      tenant,
+      project.id,
+      input,
+    );
+    return this.runtime.mutex.run(input.sourceDocumentId, () =>
+      this.commitLink(
+        {
+          workspaceId: actor.workspaceId,
+          projectId: project.id,
+          userId: actor.userId,
+          viaGrantId,
+          sourceDocId: input.sourceDocumentId,
+          sourceKind,
+        },
+        input,
+        acknowledgedHash,
+      ),
+    );
+  }
+
+  private async validateTargets(
+    tenant: ReturnType<PlanningScope['db']['tenant']>,
+    projectId: string,
+    input: LinkItemsWriteInput,
+  ): Promise<{ sourceKind: PlanningKind; acknowledgedHash: string | null }> {
     const [sourceDoc, targetDoc] = await Promise.all([
       tenant.document.findFirst({
-        where: {
-          id: input.sourceDocumentId,
-          projectId: project.id,
-          deletedAt: null,
-        },
+        where: { id: input.sourceDocumentId, projectId, deletedAt: null },
         select: { id: true, type: true },
       }),
       tenant.document.findFirst({
-        where: {
-          id: input.targetDocumentId,
-          projectId: project.id,
-          deletedAt: null,
-        },
+        where: { id: input.targetDocumentId, projectId, deletedAt: null },
         select: { id: true },
       }),
     ]);
     if (!sourceDoc || !targetDoc) throw notFoundError(DOC_NOT_FOUND);
+    const sourceKind = PlanningKind.safeParse(sourceDoc.type);
+    if (!sourceKind.success) {
+      throw new AppError(
+        ErrorCode.DocumentValidationFailed,
+        HttpStatus.BAD_REQUEST,
+        SOURCE_NOT_PLANNING,
+      );
+    }
     const targetAnchor = await tenant.anchor.findFirst({
       where: {
         documentId: targetDoc.id,
@@ -80,19 +111,11 @@ export class DocumentLinkWriteService {
       },
       select: { contentHash: true },
     });
-    return this.runtime.mutex.run(sourceDoc.id, () =>
-      this.commitLink(
-        {
-          workspaceId: actor.workspaceId,
-          projectId: project.id,
-          userId: actor.userId,
-          viaGrantId,
-          sourceDoc,
-        },
-        input,
-        targetAnchor?.contentHash ?? null,
-      ),
-    );
+    if (!targetAnchor) throw notFoundError(TARGET_NOT_FOUND);
+    return {
+      sourceKind: sourceKind.data,
+      acknowledgedHash: targetAnchor.contentHash,
+    };
   }
 
   private async commitLink(
@@ -101,7 +124,8 @@ export class DocumentLinkWriteService {
       projectId: string;
       userId: string;
       viaGrantId: string;
-      sourceDoc: { id: string; type: string };
+      sourceDocId: string;
+      sourceKind: PlanningKind;
     },
     input: LinkItemsWriteInput,
     acknowledgedHash: string | null,
@@ -119,8 +143,8 @@ export class DocumentLinkWriteService {
       target: {
         workspaceId: ctx.workspaceId,
         projectId: ctx.projectId,
-        documentId: ctx.sourceDoc.id,
-        documentType: StoredDocumentType.parse(ctx.sourceDoc.type),
+        documentId: ctx.sourceDocId,
+        documentType: ctx.sourceKind,
       },
       userId: ctx.userId,
       keepUndo: true,
@@ -142,12 +166,27 @@ export class DocumentLinkWriteService {
   }
 }
 
+function hasSourceItem(doc: Y.Doc, sourceItemId: string): boolean {
+  const item = doc.getMap<Y.Map<unknown>>(DocShare.Items).get(sourceItemId);
+  if (item && item.get('deleted') !== true) {
+    return true;
+  }
+  return prdSectionBody(doc, sourceItemId) !== null;
+}
+
 function writeLinkInDoc(
-  doc: Parameters<typeof linkItems>[0],
+  doc: Y.Doc,
   input: LinkItemsWriteInput,
   acknowledgedHash: string | null,
   meta: StoreMeta,
 ): { created: boolean; linkId: string | null } {
+  if (!hasSourceItem(doc, input.sourceItemId)) {
+    throw new AppError(
+      ErrorCode.DocumentValidationFailed,
+      HttpStatus.BAD_REQUEST,
+      SOURCE_ITEM_NOT_FOUND,
+    );
+  }
   const created = linkItems(doc, {
     source: input.sourceItemId,
     targetDocument: input.targetDocumentId,

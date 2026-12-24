@@ -3,6 +3,7 @@ import {
   checkDocument,
   ensureSchemaVersion,
   markdownTextOf,
+  selectMarkdown,
 } from '@polaris/doc-model';
 import {
   DEV_DOC_DOCUMENT_TYPE,
@@ -26,11 +27,30 @@ const VARIANT_NOT_FOUND = '이 문서에는 고른 본문이 없습니다.';
 
 export function replaceMarkdown(doc: Y.Doc, next: string): void {
   const text = markdownTextOf(doc);
-  if (text.length > 0) {
-    text.delete(0, text.length);
+  const current = selectMarkdown(doc);
+  if (current === next) {
+    return;
   }
-  if (next.length > 0) {
-    text.insert(0, next);
+  const maxPrefix = Math.min(current.length, next.length);
+  let prefix = 0;
+  while (prefix < maxPrefix && current[prefix] === next[prefix]) {
+    prefix += 1;
+  }
+  const maxSuffix = Math.min(current.length - prefix, next.length - prefix);
+  let suffix = 0;
+  while (
+    suffix < maxSuffix &&
+    current[current.length - 1 - suffix] === next[next.length - 1 - suffix]
+  ) {
+    suffix += 1;
+  }
+  const deleteLen = current.length - prefix - suffix;
+  if (deleteLen > 0) {
+    text.delete(prefix, deleteLen);
+  }
+  const insertText = next.slice(prefix, next.length - suffix);
+  if (insertText.length > 0) {
+    text.insert(prefix, insertText);
   }
 }
 
@@ -151,11 +171,11 @@ export async function ensureMarkdownChild(
 export function pickEditableChild<
   T extends { variant: DocumentVariant | null },
 >(docs: readonly T[], requested?: MarkdownVariant): T {
-  const targetVariant = requested ?? DocumentVariant.enum.human;
+  const targetVariant = requested ?? DocumentVariant.enum.agent;
   const child =
     docs.find((doc) => doc.variant === targetVariant) ??
     (requested === undefined
-      ? docs.find((doc) => doc.variant === DocumentVariant.enum.agent)
+      ? docs.find((doc) => doc.variant === DocumentVariant.enum.human)
       : undefined);
   if (!child) {
     throw notFoundError(VARIANT_NOT_FOUND);

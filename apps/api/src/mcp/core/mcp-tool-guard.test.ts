@@ -1,4 +1,4 @@
-import { HttpStatus } from '@nestjs/common';
+import { HttpStatus, Logger } from '@nestjs/common';
 import { AgentScope, ErrorCode, type Project } from '@polaris/schema';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -106,6 +106,29 @@ describe('McpToolGuard', () => {
       ok: false,
       code: 'agent.invalid_input',
     });
+  });
+
+  it('예상치 못한 예외는 로그만 남기고 일반 내부 오류 결과로 감싼다', async () => {
+    const logSpy = vi
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    try {
+      const guard = new McpToolGuard(
+        new InMemoryTokenBucket(),
+        {} as ProjectService,
+      );
+      const failure = await guard.run(() =>
+        Promise.reject(new Error('secret database password')),
+      );
+      expect(failure).toEqual({
+        ok: false,
+        code: ErrorCode.ServerInternal,
+        message: '요청을 처리하는 중 서버 오류가 발생했습니다.',
+      });
+      expect(logSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      logSpy.mockRestore();
+    }
   });
 
   it('토큰/팀 속도 제한 초과 시 agent.rate_limited를 반환한다', async () => {

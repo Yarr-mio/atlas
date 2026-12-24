@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { markdownSections, selectMarkdown } from '@polaris/doc-model';
+import { markdownSections } from '@polaris/doc-model';
 import {
-  DEV_DOC_DOCUMENT_TYPE,
   DevDocKind,
   type DevDocParam,
   type DocumentInverseOp,
@@ -9,7 +8,7 @@ import {
   type MarkdownVariant,
   type ProjectParam,
 } from '@polaris/schema';
-import * as Y from 'yjs';
+import type * as Y from 'yjs';
 import {
   applyUpsertEndpoint,
   applyUpsertSchema,
@@ -18,22 +17,16 @@ import {
 } from '@/modules/dev-doc/api-spec-agent-ops.ts';
 import {
   commitApiSpecToLive,
+  commitMarkdownEditToLive,
   commitMarkdownToLive,
 } from '@/modules/dev-doc/dev-doc-agent-commit.ts';
 import {
-  assertBaseRev,
-  currentRevOf,
   ensureMarkdownChild,
   loadEditableDevDoc,
-  replaceMarkdown,
-  validateClone,
 } from '@/modules/dev-doc/dev-doc-agent-write-helpers.ts';
 import { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
 import { fillFixedDevDocs } from '@/modules/dev-doc/fixed-dev-docs.ts';
-import {
-  applyMarkdownEdit,
-  type MarkdownEditOp,
-} from '@/modules/dev-doc/markdown-edit.ts';
+import type { MarkdownEditOp } from '@/modules/dev-doc/markdown-edit.ts';
 import { DocWriteMutex } from '@/modules/document/doc-write-mutex.ts';
 import { LiveDocuments } from '@/modules/document/live-documents.ts';
 
@@ -42,7 +35,7 @@ export interface EditDevDocPayload extends MarkdownEditOp {
   baseRev?: string;
 }
 
-/** 개발 · 공통 문서 에이전트 쓰기(사본 Y.Doc 검증 · H2 잠금 · viaGrantId · 역연산 저장, W14-04) */
+/** 개발 · 공통 문서 에이전트 쓰기(H2 잠금 · write(doc) 내부 검증 · viaGrantId · 역연산 저장, W14-04) */
 @Injectable()
 export class DevDocAgentWriteService {
   private readonly scope: DevDocScope;
@@ -99,6 +92,18 @@ export class DevDocAgentWriteService {
     return { documentId: child.id, variant, ...written };
   }
 
+  /** 초기 본문 저장에 실패한 새 문서를 정리한다(W14-04 #24) */
+  async discardDraftDoc(userId: string, params: DevDocParam): Promise<void> {
+    const { project, tenant } = await this.scope.resolve(
+      userId,
+      params,
+      'document.edit',
+    );
+    await tenant.devDoc.deleteMany({
+      where: { id: params.devDocId, projectId: project.id },
+    });
+  }
+
   async editMarkdown(
     userId: string,
     params: DevDocParam,
@@ -120,38 +125,24 @@ export class DevDocAgentWriteService {
       DocumentVariant.enum.human) as MarkdownVariant;
 
     return this.mutex.run(child.id, async () => {
-      const openDoc = this.live.open(child.id);
-      const revNow = currentRevOf(
-        openDoc,
-        child.content?.contentHash ?? null,
-        child.content?.state ?? null,
-        DEV_DOC_DOCUMENT_TYPE,
+      const { changeId, rev, nextMarkdown } = await commitMarkdownEditToLive(
+        this.live,
+        {
+          workspaceId: actor.workspaceId,
+          projectId: project.id,
+          documentId: child.id,
+          userId: actor.userId,
+          viaGrantId,
+          baseRev: input.baseRev,
+          op: input,
+        },
       );
-      assertBaseRev(input.baseRev, revNow);
-      const currentMd = openDoc
-        ? selectMarkdown(openDoc)
-        : (child.content?.markdown ?? '');
-      const { nextMarkdown, inverseOp } = applyMarkdownEdit(currentMd, input);
-      const state = openDoc
-        ? Y.encodeStateAsUpdate(openDoc)
-        : child.content?.state;
-      validateClone(state, DEV_DOC_DOCUMENT_TYPE, (clone) =>
-        replaceMarkdown(clone, nextMarkdown),
-      );
-      const written = await commitMarkdownToLive(this.live, {
-        workspaceId: actor.workspaceId,
-        projectId: project.id,
-        documentId: child.id,
-        userId: actor.userId,
-        viaGrantId,
-        nextMarkdown,
-        inverseOp,
-      });
       return {
         devDocId,
         documentId: child.id,
         variant,
-        ...written,
+        changeId,
+        rev,
         sections: markdownSections(nextMarkdown).map((s, index) => ({
           index,
           title: s.title,
@@ -222,10 +213,7 @@ export class DevDocAgentWriteService {
         variant: DocumentVariant.enum.structured,
         devDoc: { kind: DevDocKind.enum.api_spec },
       },
-      select: {
-        id: true,
-        content: { select: { state: true, contentHash: true } },
-      },
+      select: { id: true },
     });
     return this.mutex.run(docRow.id, () =>
       commitApiSpecToLive(
@@ -237,8 +225,6 @@ export class DevDocAgentWriteService {
           userId: actor.userId,
           viaGrantId: req.viaGrantId,
           baseRev: req.baseRev,
-          dbState: docRow.content?.state ?? null,
-          dbHash: docRow.content?.contentHash ?? null,
         },
         mutate,
       ),

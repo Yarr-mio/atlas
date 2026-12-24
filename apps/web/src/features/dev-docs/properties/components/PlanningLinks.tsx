@@ -4,7 +4,14 @@ import { Link } from '@tanstack/react-router';
 import { SquareArrowOutUpRight, X } from 'lucide-react';
 import { useState } from 'react';
 import { targetKey, targetName } from '@/editors/links';
-import { LinkPicker, type Picking } from '@/editors/links/panel';
+import {
+  linkedFrom,
+  LinkPicker,
+  liveCount,
+  type Picking,
+  SourcesFailed,
+  useContractSources,
+} from '@/editors/links/panel';
 import { PanelRow } from '@/features/dev-docs/properties/components/PanelRow';
 import {
   type PlanningLinkTarget,
@@ -52,22 +59,16 @@ function PlanningName({
   );
 }
 
-/** `기획` 줄의 값: 받기 전이면 자리만, 받은 목록이 비었을 때만 "없음" */
-function PlanningNames({
+/** 문서에 바로 이은 기획 항목과 연결 해제 */
+function DirectLinks({
   target,
   items,
   onUnlink,
 }: {
   target: PlanningLinkTarget;
-  items: readonly LinkTarget[] | undefined;
+  items: readonly LinkTarget[];
   onUnlink: (item: LinkTarget) => void;
 }) {
-  if (!items) {
-    return <Skeleton className="h-5 w-24" />;
-  }
-  if (items.length === 0) {
-    return <span className="text-text-tertiary">{NONE}</span>;
-  }
   return (
     <ul aria-label="연결된 기획 항목" className="flex flex-col">
       {items.map((item) => (
@@ -89,6 +90,28 @@ function PlanningNames({
   );
 }
 
+/**
+ * API 명세 · ERD는 엔드포인트 · 테이블에 이어진 것까지 센 개수를 보인다(D12 · D13). 그쪽 연결만 읽지 못하면 이
+ * 자리에만 실패를 보인다. 바로 이은 것(items)까지 하나도 없을 때만 "없음"
+ */
+function LinkCount({ items }: { items: readonly LinkTarget[] }) {
+  const { sources, failed } = useContractSources();
+  if (failed) {
+    return <SourcesFailed />;
+  }
+  if (!sources) {
+    return <Skeleton className="h-5 w-24" />;
+  }
+  const linked = [...sources.values()].flat();
+  const count = linked.length === 0 ? 0 : liveCount([...items, ...linked]);
+  if (count > 0) {
+    return <p className="text-body-sm">{linkedFrom(count)}</p>;
+  }
+  return items.length > 0 ? null : (
+    <span className="text-text-tertiary">{NONE}</span>
+  );
+}
+
 /** 연결 묶음 `기획` 줄과 `＋ 연결 추가`(D01 · CD-3): 이 문서를 가리키는 FR · 화면. 누르면 그 항목으로 간다 */
 export function PlanningLinks(target: PlanningLinkTarget) {
   const [picking, setPicking] = useState<Picking>(null);
@@ -97,10 +120,15 @@ export function PlanningLinks(target: PlanningLinkTarget) {
   return (
     <>
       <PanelRow label="기획">
-        {failed ? (
-          <LoadFailed message={LOAD_FAILED} onRetry={reload} />
-        ) : (
-          <PlanningNames target={target} items={items} onUnlink={unlink} />
+        {failed && <LoadFailed message={LOAD_FAILED} onRetry={reload} />}
+        {!failed && !items && <Skeleton className="h-5 w-24" />}
+        {!failed && items && (
+          <>
+            <LinkCount items={items} />
+            {items.length > 0 && (
+              <DirectLinks target={target} items={items} onUnlink={unlink} />
+            )}
+          </>
         )}
       </PanelRow>
       {error && (

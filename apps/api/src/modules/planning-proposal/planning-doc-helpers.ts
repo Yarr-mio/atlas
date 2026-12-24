@@ -2,6 +2,7 @@ import { HttpStatus } from '@nestjs/common';
 import { checkDocument, ensureSchemaVersion } from '@polaris/doc-model';
 import {
   type DocumentProposalOpsPayload,
+  DocumentProposalStatus,
   ErrorCode,
   PlanningKind,
 } from '@polaris/schema';
@@ -18,6 +19,7 @@ const DOCUMENT_NOT_FOUND = '기획 문서를 찾을 수 없습니다.';
 const VALIDATION_ERROR = '문서 검증에 실패했습니다.';
 const REV_CONFLICT =
   '문서가 다른 변경으로 수정되었습니다. 다시 읽고 시도하세요.';
+const OPEN_LIMIT_EXCEEDED = '문서당 열린 제안 한도를 초과했습니다.';
 
 export interface ResolvedPlanningDoc {
   id: string;
@@ -43,11 +45,7 @@ export async function resolvePlanningDoc(
       deletedAt: null,
       ...(ref.documentId ? { id: ref.documentId } : { type: ref.kind }),
     },
-    select: {
-      id: true,
-      type: true,
-      content: { select: { state: true, contentHash: true } },
-    },
+    select: { id: true, type: true },
   });
   if (!row || row.type !== ref.kind) {
     throw notFoundError(DOCUMENT_NOT_FOUND);
@@ -57,9 +55,26 @@ export async function resolvePlanningDoc(
     projectId: ref.projectId,
     workspaceId: ref.workspaceId,
     kind: PlanningKind.parse(row.type),
-    dbState: row.content?.state ?? null,
-    dbHash: row.content?.contentHash ?? null,
+    dbState: null,
+    dbHash: null,
   };
+}
+
+/** 잠금 안에서 DB 최신 상태(또는 열린 Y.Doc)를 다시 읽어 작업 사본을 만든다 (W14-05 #2) */
+export async function loadFreshWorkingStateDoc(
+  tenant: TenantClient,
+  deps: { live: LiveDocuments; seed: DocumentSeedService },
+  docInfo: ResolvedPlanningDoc,
+): Promise<{ doc: Y.Doc; state: Uint8Array; rev: string | null }> {
+  const content = await tenant.documentContent.findUnique({
+    where: { documentId: docInfo.id },
+    select: { state: true, contentHash: true },
+  });
+  return loadWorkingStateDoc(deps, {
+    ...docInfo,
+    dbState: content?.state ?? null,
+    dbHash: content?.contentHash ?? null,
+  });
 }
 
 export function assertPlanningBaseRev(
@@ -161,6 +176,23 @@ export async function snapshotAnchorHashes(
       )
       .map((r) => [r.itemKey, r.contentHash]),
   );
+}
+
+export async function assertProposalOpenQuota(
+  tenant: TenantClient,
+  documentId: string,
+  limit: number,
+): Promise<void> {
+  const count = await tenant.documentProposal.count({
+    where: { documentId, status: DocumentProposalStatus.enum.open },
+  });
+  if (count >= limit) {
+    throw new AppError(
+      ErrorCode.ProposalLimitExceeded,
+      HttpStatus.CONFLICT,
+      `${OPEN_LIMIT_EXCEEDED} (최대 ${limit}개)`,
+    );
+  }
 }
 
 export async function detectAnchorConflicts(

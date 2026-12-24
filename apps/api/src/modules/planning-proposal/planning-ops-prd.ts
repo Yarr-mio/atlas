@@ -65,11 +65,7 @@ function applyUpdateSection(
   const sectionId = resolveSectionId(doc, op);
   const body = prdSectionBody(doc, sectionId);
   assertFound(body, `PRD 절 본문을 찾을 수 없습니다(${sectionId}).`);
-  out.inverseOps.push({
-    kind: 'prd_section_restore',
-    sectionId,
-    previousBlocks: prdBodyJson(body),
-  });
+  const previousBlocks = prdBodyJson(body);
   doc.transact(() => {
     if (op.mode === SectionMode.Replace && body.length > 0) {
       body.delete(0, body.length);
@@ -78,6 +74,12 @@ function applyUpdateSection(
     if (nodes.length > 0) {
       body.insert(body.length, nodes);
     }
+  });
+  out.inverseOps.push({
+    kind: 'prd_section_restore',
+    sectionId,
+    previousBlocks,
+    afterBlocks: prdBodyJson(body),
   });
 }
 
@@ -107,6 +109,7 @@ export function applyPrdOps(
           kind: 'prd_info_restore',
           field: op.field,
           previousValue,
+          afterValue: op.value,
         });
         break;
       }
