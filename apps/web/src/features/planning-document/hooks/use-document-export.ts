@@ -3,7 +3,6 @@ import { useParams } from '@tanstack/react-router';
 import { useCallback, useMemo, useState } from 'react';
 import type * as Y from 'yjs';
 import type { ExportFormat } from '@/features/planning-document/lib/export-file-name';
-import { exportPlanningDocument } from '@/features/planning-document/lib/planning-export';
 import { cachedDownloadUrls } from '@/shared/asset-url-cache';
 import {
   type CanvasCapture,
@@ -19,7 +18,7 @@ const NO_OP = () => undefined;
 const NONE = 0;
 
 /**
- * 문서 머리 `⋯`의 Word · PDF 내보내기(PRD-14): 지금 문서를 파일로 만들어 내려받는다.
+ * 문서 머리 `⋯`의 Word · PDF 내보내기(PRD-14): 지금 문서를 파일로 만들어 내려받는다. 만드는 코드는 이때 받는다.
  * 실패하면 message, 이미지를 못 읽어 자리 표시로 넣었으면 notice(파일은 내려받았다)
  */
 export function useDocumentExport(
@@ -41,6 +40,8 @@ export function useDocumentExport(
     (format: ExportFormat) => {
       setMissing(NONE);
       void run(async () => {
+        const { exportPlanningDocument } =
+          await import('@/features/planning-document/lib/planning-export');
         const made = await exportPlanningDocument({
           kind,
           format,

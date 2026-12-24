@@ -17,22 +17,25 @@ export interface CaptureOptions {
   readonly style?: Partial<CSSStyleDeclaration>;
 }
 
-/** 요소를 화면에 보이는 모양 그대로 그림으로 그린다. html-to-image는 이때 받는다. 한도 시간을 넘기면 던진다 */
+/** 요소를 화면에 보이는 모양 그대로 그림으로 그린다. html-to-image는 이때 받는다. 글꼴 응답이 오지 않으면 던진다 */
 export async function captureElement(
   element: HTMLElement,
   { width, height, filter, fontCss, style }: CaptureOptions,
 ): Promise<ExportPage> {
-  const canvas = await withFonts(async (signal) => {
-    const { toCanvas } = await import('html-to-image');
-    return toCanvas(element, {
-      width,
-      height,
-      pixelRatio: canvasScale(width, height, CAPTURE_PIXEL_RATIO),
-      skipAutoScale: true,
-      ...(filter ? { filter } : {}),
-      ...(style ? { style } : {}),
-      fontEmbedCSS: fontCss ?? (await embeddedFontCss(signal)),
-    });
+  const [{ toCanvas }, fontEmbedCSS] = await withFonts((receiving) =>
+    Promise.all([
+      import('html-to-image'),
+      fontCss ?? embeddedFontCss(receiving),
+    ]),
+  );
+  const canvas = await toCanvas(element, {
+    width,
+    height,
+    pixelRatio: canvasScale(width, height, CAPTURE_PIXEL_RATIO),
+    skipAutoScale: true,
+    ...(filter ? { filter } : {}),
+    ...(style ? { style } : {}),
+    fontEmbedCSS,
   });
   return { canvas, width, height };
 }

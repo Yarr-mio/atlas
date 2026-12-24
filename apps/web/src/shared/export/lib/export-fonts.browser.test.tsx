@@ -8,7 +8,10 @@ import { fontFacesOf } from '@/shared/fonts/testing/font-faces';
 const FAMILY = 'Broken Font';
 const BROKEN_URL = '/broken-font.woff2';
 const FONT = `16px "${FAMILY}"`;
-const { signal } = new AbortController();
+const RECEIVING = {
+  signal: new AbortController().signal,
+  progress: () => undefined,
+};
 
 function addBrokenFont() {
   const style = document.createElement('style');
@@ -35,14 +38,14 @@ describe('내보내기 글꼴', () => {
         ? Promise.resolve(new Response('font'))
         : Promise.reject(new TypeError('Failed to fetch'));
     });
-    expect(await embeddedFontCss(signal)).toContain(BROKEN_URL);
+    expect(await embeddedFontCss(RECEIVING)).toContain(BROKEN_URL);
     const asked = urls.length;
     online = true;
-    const css = await embeddedFontCss(signal);
+    const css = await embeddedFontCss(RECEIVING);
     expect(urls).toHaveLength(asked * 2);
     expect(css).not.toContain(BROKEN_URL);
     expect(css).toContain('data:');
-    await embeddedFontCss(signal);
+    await embeddedFontCss(RECEIVING);
     expect(urls).toHaveLength(asked * 2);
   });
 

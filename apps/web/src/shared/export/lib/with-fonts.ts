@@ -1,11 +1,15 @@
-import { withinExportLimit } from '@/shared/export/lib/export-limit';
+import {
+  type Receiving,
+  whileReceiving,
+} from '@/shared/export/lib/export-limit';
 import {
   fontFaceRules,
   replaceFontUrls,
 } from '@/shared/export/lib/font-face-rules';
 
+const LOADING: FontFaceLoadStatus = 'loading';
 const FAILED: readonly FontFaceLoadStatus[] = ['error'];
-const UNFINISHED: readonly FontFaceLoadStatus[] = ['error', 'loading'];
+const UNFINISHED: readonly FontFaceLoadStatus[] = [...FAILED, LOADING];
 const QUOTES = /["']/g;
 const RETRY_PARAM = 'retry';
 
@@ -54,18 +58,43 @@ function renewFonts(statuses: readonly FontFaceLoadStatus[]): void {
 }
 
 /**
- * 글꼴을 쓰는 일을 한도까지 기다린다. 전에 못 받은 글꼴은 시작할 때 다시 받는다. 받는 중인 글꼴은 앞 내보내기가
+ * 글꼴 받기를 응답이 오는 동안 기다린다. 전에 못 받은 글꼴은 시작할 때 다시 받는다. 받는 중인 글꼴은 앞 내보내기가
  * 실패했을 때만 멈춘 것으로 보고 다시 받는다(실패하자마자 받으면 아직 끊긴 망에서 또 멈춘다)
  */
 export async function withFonts<T>(
-  work: (signal: AbortSignal) => Promise<T>,
+  work: (receiving: Receiving) => Promise<T>,
 ): Promise<T> {
   renewFonts(lastFailed ? UNFINISHED : FAILED);
   lastFailed = false;
   try {
-    return await withinExportLimit(work);
+    return await whileReceiving(work);
   } catch (cause) {
     lastFailed = true;
     throw cause;
+  }
+}
+
+/**
+ * 지금 받는 중인 글꼴이 모두 끝날 때까지. 하나 끝날 때마다 알린다. document.fonts.ready는 다시 받게 한 뒤에도
+ * 처음 멈춘 요청을 계속 기다려 쓰지 않는다
+ */
+export async function loadingFontsDone({
+  signal,
+  progress,
+}: Receiving): Promise<void> {
+  const waited = new Set<FontFace>();
+  const next = () =>
+    [...document.fonts].filter(
+      (face) => face.status === LOADING && !waited.has(face),
+    );
+  for (
+    let faces = next();
+    faces.length > 0 && !signal.aborted;
+    faces = next()
+  ) {
+    faces.forEach((face) => waited.add(face));
+    await Promise.all(
+      faces.map(({ loaded }) => loaded.then(progress, progress)),
+    );
   }
 }

@@ -1,3 +1,4 @@
+import { type Receiving, receiveFile } from '@/shared/export/lib/export-limit';
 import {
   fontFaceRules,
   replaceFontUrls,
@@ -15,22 +16,19 @@ const dataUrlOf = (blob: Blob) =>
     reader.readAsDataURL(blob);
   });
 
-async function receive(url: string, signal: AbortSignal): Promise<void> {
+async function receive(url: string, receiving: Receiving): Promise<void> {
   if (received.has(url)) {
     return;
   }
   try {
-    const response = await fetch(url, { signal });
-    if (response.ok) {
-      received.set(url, await dataUrlOf(await response.blob()));
-    }
+    received.set(url, await dataUrlOf(await receiveFile(url, receiving)));
   } catch {
     // 못 받은 글꼴은 대체 글꼴로 그린다
   }
 }
 
 /** 페이지의 웹 글꼴을 파일 내용까지 담은 CSS. 그림(SVG) 안에서는 바깥 파일을 못 받아 글꼴을 함께 넣어야 한다 */
-export async function embeddedFontCss(signal: AbortSignal): Promise<string> {
+export async function embeddedFontCss(receiving: Receiving): Promise<string> {
   const urls = new Set<string>();
   const rules = fontFaceRules().map(({ rule, sheet }) =>
     replaceFontUrls(rule.cssText, (url) => {
@@ -39,7 +37,7 @@ export async function embeddedFontCss(signal: AbortSignal): Promise<string> {
       return href;
     }),
   );
-  await Promise.all([...urls].map((url) => receive(url, signal)));
+  await Promise.all([...urls].map((url) => receive(url, receiving)));
   return rules
     .map((css) => replaceFontUrls(css, (url) => received.get(url) ?? url))
     .join('\n');
