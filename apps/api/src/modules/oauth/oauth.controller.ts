@@ -22,6 +22,7 @@ import {
 import { z } from 'zod';
 import type { CookieResponse, HttpRequest } from '@/common/http/http-types.ts';
 import { createZodDto } from '@/common/validation/zod-dto.ts';
+import { InMemoryTokenBucket } from '@/mcp/core/rate-limiter.ts';
 import {
   OAuthClientService,
   type DcrClientResponse,
@@ -29,6 +30,7 @@ import {
 import {
   type NoStoreResponse,
   OAuthErrorFilter,
+  OAuthProtocolError,
   setNoStoreHeaders,
 } from '@/modules/oauth/oauth-error.ts';
 import type { OAuthTokenResponse } from '@/modules/oauth/oauth-token-helpers.ts';
@@ -56,6 +58,14 @@ interface RedirectResponse extends CookieResponse, NoStoreResponse {
   redirect(status: number, url: string): void;
 }
 
+const DCR_RATE_RULE = { capacity: 10, refillPerMinute: 10 } as const;
+const AUTHORIZE_RATE_RULE = { capacity: 30, refillPerMinute: 30 } as const;
+
+function clientIpOf(request: HttpRequest): string {
+  const ip = (request as HttpRequest & { ip?: string }).ip;
+  return ip && ip.length > 0 ? ip : 'unknown';
+}
+
 function buildConsentQuery(query: Record<string, unknown>): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
@@ -74,6 +84,7 @@ export class OAuthController {
   private readonly oauth: OAuthService;
   private readonly tokens: OAuthTokenService;
   private readonly sessions: SessionService;
+  private readonly ipLimiter = new InMemoryTokenBucket();
 
   constructor(
     @Inject(OAuthClientService) clients: OAuthClientService,
@@ -89,11 +100,23 @@ export class OAuthController {
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
-  register(
+  async register(
     @Body() body: OAuthRecordDto,
+    @Req() request: HttpRequest,
     @Res({ passthrough: true }) res: NoStoreResponse,
   ): Promise<DcrClientResponse> {
     setNoStoreHeaders(res);
+    const limit = await this.ipLimiter.consume(
+      `dcr:${clientIpOf(request)}`,
+      DCR_RATE_RULE,
+    );
+    if (!limit.allowed) {
+      throw new OAuthProtocolError(
+        'temporarily_unavailable',
+        '요청이 너무 많습니다. 잠시 후 다시 시도하세요.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
     return this.clients.registerDcr(body);
   }
 
@@ -104,6 +127,17 @@ export class OAuthController {
     @Res() res: RedirectResponse,
   ): Promise<void> {
     setNoStoreHeaders(res);
+    const limit = await this.ipLimiter.consume(
+      `auth:${clientIpOf(request)}`,
+      AUTHORIZE_RATE_RULE,
+    );
+    if (!limit.allowed) {
+      throw new OAuthProtocolError(
+        'temporarily_unavailable',
+        '요청이 너무 많습니다. 잠시 후 다시 시도하세요.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
     await this.oauth.validateAuthorizeParams(query);
     const consentPath = `/oauth/consent?${buildConsentQuery(query)}`;
     const sessionToken = readAuthCookie(request, AuthCookie.Session);

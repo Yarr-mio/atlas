@@ -3,9 +3,10 @@ import type {
   OAuthConsentContext,
   OAuthConsentDecisionInput,
 } from '@polaris/schema';
+import { ConsentHeader } from '@/features/oauth-consent/components/ConsentHeader';
 import { useConsentState } from '@/features/oauth-consent/hooks/use-consent-state';
 import { AGENT_SCOPES } from '@/shared/agent-scopes';
-import { Badge, Button, Select } from '@/ui';
+import { Button, Select } from '@/ui';
 
 export interface OAuthConsentViewProps {
   context: OAuthConsentContext;
@@ -13,32 +14,6 @@ export interface OAuthConsentViewProps {
   errorMessage?: string | null;
   onDecision: (input: OAuthConsentDecisionInput) => void;
   onSwitchAccount: () => void;
-}
-
-function ConsentHeader({ client }: Pick<OAuthConsentContext, 'client'>) {
-  return (
-    <div className="flex items-center gap-3">
-      <span
-        aria-hidden
-        className="flex size-10 items-center justify-center rounded-control bg-accent text-h2 font-semibold text-text-inverse"
-      >
-        {client.clientName.slice(0, 1).toUpperCase()}
-      </span>
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <h1 className="text-h2 font-semibold text-text">
-            {client.clientName}
-          </h1>
-          <Badge tone={client.verified ? 'success' : 'warning'}>
-            {client.verified ? '확인된 앱' : '미확인 앱'}
-          </Badge>
-        </div>
-        <p className="text-caption text-text-secondary">
-          Polaris Atlas 계정에 접근하려 합니다.
-        </p>
-      </div>
-    </div>
-  );
 }
 
 function ConsentAccountRow({
@@ -230,7 +205,10 @@ export function OAuthConsentView({
   return (
     <main className="flex min-h-screen items-center justify-center bg-surface-subtle p-4">
       <section className="flex w-full max-w-110 flex-col gap-5 rounded-card border border-border bg-surface p-7 shadow-card">
-        <ConsentHeader client={context.client} />
+        <ConsentHeader
+          client={context.client}
+          redirectUri={context.redirectUri}
+        />
         <ConsentAccountRow
           user={context.user}
           busy={busy}

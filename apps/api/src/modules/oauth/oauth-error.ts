@@ -13,7 +13,8 @@ export type OAuthErrorCode =
   | 'unsupported_grant_type'
   | 'invalid_scope'
   | 'invalid_redirect_uri'
-  | 'invalid_client_metadata';
+  | 'invalid_client_metadata'
+  | 'temporarily_unavailable';
 
 export interface NoStoreResponse {
   setHeader(name: string, value: string): unknown;
