@@ -140,6 +140,22 @@ describe('기획 캔버스 네 곳의 팀원 포인터 · 커서챗 (CM-9 · CM-
     expect(pointerIn(B).elements()).toHaveLength(0);
   });
 
+  it('빈 정책 정의표: 가운데 안내 카드 위에서도 포인터가 이어지고 카드에 가리지 않는다', async () => {
+    await renderPair(ensureSchemaVersion, ({ doc, undoOrigin }) => (
+      <PolicyEditor doc={doc} undoOrigin={undoOrigin} />
+    ));
+    const cardOf = (label: PairLabel) =>
+      page.getByTestId(label).getByRole('region', { name: '빈 정책 정의표' });
+    await cardOf(A).hover();
+    await expect.element(pointerIn(B)).toMatchTextContent('팀원');
+    const layerOf = (element: Element) =>
+      Number(getComputedStyle(element).zIndex);
+    const pointerLayer = pointerIn(B).element().closest('.z-canvas-overlay')!;
+    expect(layerOf(pointerLayer)).toBeGreaterThan(
+      layerOf(cardOf(B).element().parentElement!),
+    );
+  });
+
   it('정책 셀을 고치는 중의 `/`는 블록 메뉴이고 커서챗을 열지 않는다', async () => {
     await renderPair(
       (doc) => {

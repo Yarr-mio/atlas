@@ -102,7 +102,7 @@ export interface CanvasPointerOptions {
 export interface CanvasChromeOptions {
   /** 아래 가운데 도구 모음(DS-9) [IA · 정책] */
   toolbar?: CanvasToolbarProps;
-  /** 편집기가 직접 그리는 떠 있는 막대(React Flow Panel). 가장자리 여백이 도구 모음과 같다 [흐름] */
+  /** 편집기가 직접 그리는 떠 있는 막대(React Flow Panel). 가장자리 여백이 도구 모음과 같다 [정책(빈 안내) · 흐름 · 디자인] */
   panels?: ReactNode;
   /** 왼쪽 아래 개수 글자(예: "표 3 · 표 관계 2 · 행 관계 1") [IA · 정책 · 흐름 · 디자인] */
   count?: ReactNode;

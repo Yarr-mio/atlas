@@ -230,6 +230,7 @@ export function PolicyEditor({ doc, undoOrigin, follow }: PolicyEditorProps) {
             renderNode={renderTable}
             count={countText(summary)}
             toolbar={empty ? undefined : toolbar}
+            panels={empty && <PolicyEmptyState {...start} />}
             origin={undoOrigin}
             viewRef={viewRef}
             pointerPage={SINGLE_CANVAS_PAGE}
@@ -245,7 +246,6 @@ export function PolicyEditor({ doc, undoOrigin, follow }: PolicyEditorProps) {
             />
           </Canvas>
           <RelationLinkHint linking={link.linking} notice={link.notice} />
-          {empty && <PolicyEmptyState {...start} />}
         </div>
       </RelationLinkingContext>
       <DeleteRowsDialog confirm={rowDelete} />
