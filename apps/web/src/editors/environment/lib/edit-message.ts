@@ -1,10 +1,5 @@
 import type { FixedDocEdit } from '@polaris/doc-model';
-import {
-  EnvironmentItemType,
-  hasSecret,
-  looksLikeSecret,
-  SECRET_VALUE_MESSAGE,
-} from '@polaris/schema';
+import { EnvironmentItemType } from '@polaris/schema';
 
 const { environment, env_var } = EnvironmentItemType.enum;
 
@@ -19,18 +14,13 @@ const INVALID_NAME: Readonly<Record<EnvironmentItemType, string>> = {
 const INVALID_URL = 'http:// · https://로 시작하는 주소를 120자까지 적습니다';
 const TOO_LONG = '값이 너무 깁니다';
 const MISSING = '이미 지워진 항목입니다';
-const Field = { Name: 'name', Url: 'url', Example: 'example' } as const;
+const Field = { Name: 'name', Url: 'url' } as const;
 const Reason = { Duplicate: 'duplicate', Invalid: 'invalid' } as const;
 
-/** 예시는 값처럼 생긴 것을 모두, 그 밖의 칸은 알려진 비밀 모양만 거부한다 */
-const isSecret = (fields: readonly string[], text: string): boolean =>
-  hasSecret(text) || (fields.includes(Field.Example) && looksLikeSecret(text));
-
-/** 거부된 편집을 칸 아래 안내 문구로. 받아들였으면 null. text는 적은 글(안내 문구에 넣지 않는다) */
+/** 거부된 편집을 칸 아래 안내 문구로. 받아들였으면 null */
 export function editMessage(
   type: EnvironmentItemType,
   edit: FixedDocEdit,
-  text = '',
 ): string | null {
   if (edit.ok) {
     return null;
@@ -40,9 +30,6 @@ export function editMessage(
   }
   if (edit.reason !== Reason.Invalid) {
     return MISSING;
-  }
-  if (isSecret(edit.fields, text)) {
-    return SECRET_VALUE_MESSAGE;
   }
   if (edit.fields.includes(Field.Name)) {
     return INVALID_NAME[type];

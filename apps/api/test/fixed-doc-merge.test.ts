@@ -84,7 +84,7 @@ const rename = (client: CollabClient, id: string, path: string) =>
 
 describe('두 사람의 편집이 겹친 환경 · 배포(AC-CM-07)', () => {
   it(
-    '비밀 전환과 예시 입력이 겹쳐도 저장되고, 예시만 비고 다른 편집은 남는다',
+    '비밀 전환과 예시 입력이 겹쳐도 저장되고, 예시는 읽히지 않고 다른 편집은 남는다',
     async () => {
       const key = await freshProject(f, 'M');
       const a = await openFixedDoc(f, key, 'environment');
@@ -102,15 +102,15 @@ describe('두 사람의 편집이 겹친 환경 · 배포(AC-CM-07)', () => {
       await renderBecomes(documentId, '비밀(값은 저장하지 않음)');
       await renderBecomes(documentId, 'staging');
       await renderBecomes(documentId, '금요일에 배포한다.');
-      await waitFor(() => selectEnvironment(b.doc).envVars[0]?.example === '');
+      await waitFor(() => selectEnvironment(b.doc).envVars[0]?.secret === true);
       expect(a.client.stateless.join()).not.toContain('store_rejected');
       a.client.close();
       b.close();
 
-      const stored = await tenant().documentContent.findUniqueOrThrow({
+      const render = await tenant().documentRender.findUniqueOrThrow({
         where: { documentId },
       });
-      expect(Buffer.from(stored.state).includes(EXAMPLE)).toBe(false);
+      expect(render.content).not.toContain(EXAMPLE);
       const again = await connect(auth.baseUrl, documentId, f.member.cookie);
       const { environments, envVars } = selectEnvironment(again.doc);
       expect(environments.map(({ name }) => name)).toEqual(['staging']);

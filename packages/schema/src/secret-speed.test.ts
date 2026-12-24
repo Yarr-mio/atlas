@@ -1,9 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { maskSecrets } from './secret-text.ts';
-import { looksLikeSecret } from './secret-value.ts';
+import { secretRanges } from './secret-text.ts';
 
-/** 저장할 때마다 API 프로세스 안에서 도는 판정이라 어떤 글에도 멈추면 안 된다 */
-const LONG_TEXT = 600_000;
+/** 붙여넣은 글마다 편집 화면에서 도는 판정이라 어떤 글에도 멈추면 안 된다 */
+const LONG_TEXT = 300_000;
 /** 기계의 빠르기와 상관없이 가리려고, 지금 코드에서 가장 오래 걸리는 글과 견준다. 느린 옛 코드는 400배를 넘었다 */
 const MAX_RATIO = 4;
 const BASE_RUNS = 5;
@@ -100,6 +99,13 @@ const PIECES: readonly string[] = [
   '운영_',
   `KEY=${RUN}`,
   `KEY: ${RUN},`,
+  // 값의 모양과 상관없이 보는 이름
+  'PASSWORD=a ',
+  'PASSWORD: a b ',
+  'TOKEN=a.',
+  'TOKEN=a?.',
+  'SECRET=((((',
+  'aB',
   // `-` · `_`로 이어진 난수
   '-',
   '-_',
@@ -119,8 +125,7 @@ const PIECES: readonly string[] = [
 /** CPU 시간(ms). 함께 도는 다른 테스트의 부하는 세지 않는다 */
 function timeOf(text: string): number {
   const startedAt = process.threadCpuUsage();
-  maskSecrets(text);
-  looksLikeSecret(text);
+  secretRanges(text);
   const { user, system } = process.threadCpuUsage(startedAt);
   return (user + system) / 1_000;
 }
@@ -149,7 +154,7 @@ describe('비밀 값 판정의 속도', { timeout: WAIT_MS }, () => {
     expect(base / baseTime(LONG_TEXT / GROWTH)).toBeLessThan(MAX_GROWTH);
   });
 
-  it.each(PIECES)('60만 자: %j', (piece) => {
+  it.each(PIECES)('30만 자: %j', (piece) => {
     for (const head of [
       '',
       HEAD,
@@ -158,6 +163,8 @@ describe('비밀 값 판정의 속도', { timeout: WAIT_MS }, () => {
       `KEY=${RUN}`,
       `KEY: ${RUN}`,
       'a_KEY: ',
+      'PASSWORD=',
+      'TOKEN: a',
     ]) {
       const spent = timeOf(`${head}${fill(piece, LONG_TEXT)}!`);
       expect(spent / base, JSON.stringify(head)).toBeLessThan(MAX_RATIO);

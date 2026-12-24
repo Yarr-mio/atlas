@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { maskSecrets, SECRET_REMOVED_MARK as MARK } from './secret-text.ts';
-import { looksLikeSecret } from './secret-value.ts';
+import { MARK, markSecrets } from './secret-test-fixture.ts';
 
 const URL_SAFE =
   'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -44,35 +43,28 @@ const NAMES = [
 const UUID = '3b241101-e2bb-4255-8caf-4136c566a962';
 
 describe('`-` · `_`가 든 base64url 키(AC-CM-07)', () => {
-  /** 글자 수: `token_urlsafe(24)` · `(32)` · `(48)`. 상한은 남아도 되는 비율 */
+  /** 글자 수: `token_urlsafe(24)` · `(32)` · `(48)`. 상한은 못 찾아도 되는 비율 */
   it.each([
     { length: 32, limit: 0.01 },
     { length: 43, limit: 0.002 },
     { length: 64, limit: 0.001 },
   ])(
-    '$length 글자 키가 남는 비율은 $limit 아래다',
+    '$length 글자 키를 못 찾는 비율은 $limit 아래다',
     { timeout: WAIT_MS },
     ({ length, limit }) => {
       const keys = urlSafeKeys(length);
-      const kept = keys.filter((key) => !looksLikeSecret(key));
-      expect(kept.length / KEYS).toBeLessThan(limit);
-
-      for (const name of ['JWT_SECRET=', 'JWT_SECRET: ', '"jwtSecret": "']) {
+      for (const name of ['API_KEY=', 'API_KEY: ', '"apiKey": "']) {
         const left = keys.filter(
-          (key) => maskSecrets(`${name}${key}`) !== `${name}${MARK}`,
+          (key) => markSecrets(`${name}${key}`) !== `${name}${MARK}`,
         );
         expect(left.length / KEYS).toBeLessThan(limit);
       }
     },
   );
 
-  it.each([...NAMES, UUID])('이름은 그대로 둔다: %s', (name) => {
+  it.each([...NAMES, UUID])('이름은 찾지 않는다: %s', (name) => {
     for (const text of [`API_KEY=${name}`, `API_KEY: ${name}`]) {
-      expect(maskSecrets(text)).toBe(text);
+      expect(markSecrets(text)).toBe(text);
     }
-  });
-
-  it.each(NAMES)('환경 변수 예시로 쓸 수 있다: %s', (name) => {
-    expect(looksLikeSecret(name)).toBe(false);
   });
 });
