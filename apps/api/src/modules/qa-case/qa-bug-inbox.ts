@@ -37,4 +37,5 @@ export const QA_BUG_INBOX = {
   reverify: InboxKind.enum.qa_bug_reverify,
   reopened: InboxKind.enum.qa_bug_reopened,
   needsAssign: InboxKind.enum.qa_bug_needs_assign,
+  onHold: InboxKind.enum.qa_bug_on_hold,
 } as const;

@@ -25,11 +25,13 @@ import {
   CommentQaBugDto,
   CreateQaBugDto,
   FixQaBugDto,
+  HoldQaBugDto,
   NeedsReproQaBugDto,
   QaBugListQueryDto,
   QaBugParamDto,
   QaBugProjectParamDto,
   QaBugSeqParamDto,
+  ReassignQaBugDto,
   ReverifyQaBugDto,
   StartFixQaBugDto,
   UpdateQaBugDto,
@@ -140,6 +142,15 @@ export class QaBugController {
     return this.detail.assign(session.userId, params, body);
   }
 
+  @Post(':bugId/reassign')
+  reassign(
+    @CurrentSession() session: ActiveSession,
+    @Param() params: QaBugParamDto,
+    @Body() body: ReassignQaBugDto,
+  ): Promise<QaBugDetail> {
+    return this.detail.reassign(session.userId, params, body);
+  }
+
   @Post(':bugId/needs-repro')
   needsRepro(
     @CurrentSession() session: ActiveSession,
@@ -178,6 +189,23 @@ export class QaBugController {
       params,
       body as ReverifyQaBugInput,
     );
+  }
+
+  @Post(':bugId/hold')
+  hold(
+    @CurrentSession() session: ActiveSession,
+    @Param() params: QaBugParamDto,
+    @Body() body: HoldQaBugDto,
+  ): Promise<QaBugDetail> {
+    return this.detail.hold(session.userId, params, body);
+  }
+
+  @Post(':bugId/reopen')
+  reopen(
+    @CurrentSession() session: ActiveSession,
+    @Param() params: QaBugParamDto,
+  ): Promise<QaBugDetail> {
+    return this.detail.reopen(session.userId, params);
   }
 
   @Post(':bugId/comments')
