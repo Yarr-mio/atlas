@@ -17,6 +17,7 @@ import {
   opensAtCommon,
   parseDevDocSearch,
   parseNewDevDocSearch,
+  parseProjectSettingsSearch,
 } from '@/features/dev-docs';
 import {
   ConnectionNotices,
@@ -289,6 +290,7 @@ export const trashRoute = createRoute({
 
 function ProjectSettingsRoute() {
   const { ws, projectKey } = projectSettingsRoute.useParams();
+  const { github } = projectSettingsRoute.useSearch();
   const navigate = useNavigate();
   const forgetProject = useForgetProject();
   return (
@@ -300,6 +302,15 @@ function ProjectSettingsRoute() {
         forgetProject({ ws, projectKey });
         void navigate({ to: '/w/$ws/projects', params: { ws }, replace: true });
       }}
+      connectResult={github}
+      onConnectResultDismiss={() =>
+        void navigate({
+          to: '/w/$ws/p/$projectKey/settings',
+          params: { ws, projectKey },
+          search: {},
+          replace: true,
+        })
+      }
     />
   );
 }
@@ -309,5 +320,6 @@ export const projectSettingsRoute = createRoute({
   getParentRoute: () => projectRoute,
   path: 'settings',
   staticData: { crumb: '프로젝트 설정' },
+  validateSearch: parseProjectSettingsSearch,
   component: ProjectSettingsRoute,
 });

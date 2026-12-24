@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DevDocParam, DocumentVariant } from './dev-doc.ts';
+import { PullRequestSummary } from './github-pull-request.ts';
 
 /** 백링크 하나: 이 문서를 링크한 문서와, 링크가 든 버전들(D-5: 두 버전 합산) */
 export const DevDocBacklink = z.object({
@@ -65,7 +66,7 @@ export type AddDevDocExternalLinkInput = z.infer<
   typeof AddDevDocExternalLinkInput
 >;
 
-/** 문서에 붙인 PR · 이슈. 상태 동기화는 GitHub App(W15) 몫이라 지금은 비어 있다 */
+/** 문서에 붙인 PR · 이슈 */
 export const DevDocExternalLink = z.object({
   id: z.uuid(),
   kind: DevDocExternalLinkKind,
@@ -77,6 +78,8 @@ export const DevDocExternalLink = z.object({
   title: z.string(),
   /** 문서 레포와 다른 레포의 PR · 이슈(경고만, D-6) */
   otherRepository: z.boolean(),
+  /** PR 상태. GitHub App으로 이은 레포의 PR이 아니거나 아직 읽지 못했으면 null */
+  pullRequest: PullRequestSummary.nullable(),
   createdAt: z.iso.datetime(),
 });
 export type DevDocExternalLink = z.infer<typeof DevDocExternalLink>;

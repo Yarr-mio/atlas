@@ -19,6 +19,11 @@ import {
   type DevDocContext,
   DevDocScope,
 } from '@/modules/dev-doc/dev-doc-scope.ts';
+import { PullRequestReader } from '@/modules/github/pull-request-reader.service.ts';
+import {
+  type PullRequestSummaries,
+  readPullRequests,
+} from '@/modules/github/pull-request-view.ts';
 
 const DEV_DOC_NOT_FOUND = '개발 문서를 찾을 수 없습니다.';
 const LINK_NOT_FOUND = '링크를 찾을 수 없습니다.';
@@ -55,7 +60,11 @@ function repositoryOf({ owner, name }: { owner: string; name: string }) {
   return `${owner}${REPOSITORY_SEPARATOR}${name}`;
 }
 
-function toExternalLink(row: ExternalRow, doc: DocRow): DevDocExternalLink {
+function toExternalLink(
+  row: ExternalRow,
+  doc: DocRow,
+  pullRequests: PullRequestSummaries,
+): DevDocExternalLink {
   return {
     id: row.id,
     kind: row.kind,
@@ -65,6 +74,7 @@ function toExternalLink(row: ExternalRow, doc: DocRow): DevDocExternalLink {
     title: row.title,
     otherRepository:
       doc.repository !== null && doc.repository !== row.repository,
+    pullRequest: pullRequests.get(row.url) ?? null,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -74,13 +84,16 @@ function toExternalLink(row: ExternalRow, doc: DocRow): DevDocExternalLink {
 export class DevDocLinkService {
   private readonly scope: DevDocScope;
   private readonly events: RealtimeBus;
+  private readonly pullRequests: PullRequestReader;
 
   constructor(
     @Inject(DevDocScope) scope: DevDocScope,
     @Inject(RealtimeBus) events: RealtimeBus,
+    @Inject(PullRequestReader) pullRequests: PullRequestReader,
   ) {
     this.scope = scope;
     this.events = events;
+    this.pullRequests = pullRequests;
   }
 
   /** 이 문서를 링크한 문서들. 두 버전(사람용 · AI용)의 링크를 문서 하나로 합친다 */
@@ -148,7 +161,12 @@ export class DevDocLinkService {
       select: EXTERNAL_SELECT,
       orderBy: { createdAt: 'asc' },
     });
-    return { items: rows.map((row) => toExternalLink(row, doc)) };
+    const pullRequests = await readPullRequests(
+      tenant,
+      project.id,
+      rows.map(({ url }) => url),
+    );
+    return { items: rows.map((row) => toExternalLink(row, doc, pullRequests)) };
   }
 
   /** PR · 이슈 URL을 붙인다. 같은 URL이면 있는 것을 돌려준다. 다른 레포면 otherRepository로 경고만 한다 */
@@ -183,7 +201,19 @@ export class DevDocLinkService {
       select: EXTERNAL_SELECT,
     });
     this.publish(context, doc.id);
-    return toExternalLink(row, doc);
+    this.pullRequests.fillLater(
+      {
+        workspaceId: actor.workspaceId,
+        projectId: project.id,
+        urls: [row.url],
+      },
+      () => this.publish(context, doc.id),
+    );
+    return toExternalLink(
+      row,
+      doc,
+      await readPullRequests(tenant, project.id, [row.url]),
+    );
   }
 
   async removeExternalLink(

@@ -96,6 +96,13 @@ const TENANT_SCALARS: Readonly<Record<string, ReadonlySet<string>>> = {
   IssueLink: new Set(Object.values(Prisma.IssueLinkScalarFieldEnum)),
   AgentGrant: new Set(Object.values(Prisma.AgentGrantScalarFieldEnum)),
   OAuthAuthCode: new Set(Object.values(Prisma.OAuthAuthCodeScalarFieldEnum)),
+  GitHubConnectRequest: new Set(
+    Object.values(Prisma.GitHubConnectRequestScalarFieldEnum),
+  ),
+  GitHubDelivery: new Set(Object.values(Prisma.GitHubDeliveryScalarFieldEnum)),
+  GitHubPullRequest: new Set(
+    Object.values(Prisma.GitHubPullRequestScalarFieldEnum),
+  ),
 };
 
 const READ_OPERATIONS = new Set([

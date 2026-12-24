@@ -18,4 +18,7 @@ export { PLANNING_KIND_ICON } from '@/features/app-shell/components/planning-kin
 export type { AppArea, PlanningKind } from '@/features/app-shell/lib/areas';
 export { loadShellData } from '@/features/app-shell/api/shell-data';
 export type { ShellData } from '@/features/app-shell/api/shell-data';
-export { homeLinkOf } from '@/features/app-shell/lib/team-links';
+export {
+  homeLinkOf,
+  lastSettingsLinkOf,
+} from '@/features/app-shell/lib/team-links';

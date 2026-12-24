@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { randomBytes } from 'node:crypto';
+import { generateKeyPairSync, type KeyObject, randomBytes } from 'node:crypto';
 import { INVITE_LINK_KEY_BYTES, parseEnv } from '@/common/env/env.ts';
 
 const DATABASE_URL = 'postgresql://polaris:polaris@localhost:5432/polaris';
@@ -106,5 +106,40 @@ describe('parseEnv', () => {
       parseEnv({ ...BASE, S3_ACCESS_KEY_ID: 'id', S3_SECRET_ACCESS_KEY: 's' })
         .S3_ACCESS_KEY_ID,
     ).toBe('id');
+  });
+
+  describe('GITHUB_APP_*', () => {
+    const pem = ({ privateKey }: { privateKey: KeyObject }) =>
+      privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+    const rsa = pem(generateKeyPairSync('rsa', { modulusLength: 2048 }));
+    const ed25519 = pem(generateKeyPairSync('ed25519'));
+    const base64 = (text: string) => Buffer.from(text).toString('base64');
+    const APP = {
+      GITHUB_APP_ID: '1',
+      GITHUB_APP_SLUG: 'atlas-test',
+      GITHUB_APP_PRIVATE_KEY: base64(rsa),
+      GITHUB_APP_WEBHOOK_SECRET: 'secret',
+      GITHUB_APP_CLIENT_ID: 'client',
+      GITHUB_APP_CLIENT_SECRET: 'client-secret',
+    };
+
+    it('모두 채우거나 모두 비우면 시작한다', () => {
+      expect(parseEnv({ ...BASE, ...APP }).GITHUB_APP_SLUG).toBe('atlas-test');
+      const empty = Object.fromEntries(Object.keys(APP).map((k) => [k, '']));
+      expect(parseEnv({ ...BASE, ...empty }).GITHUB_APP_ID).toBeUndefined();
+    });
+
+    it.each(Object.keys(APP))('%s 하나만 비어도 시작을 막는다', (key) => {
+      expect(() => parseEnv({ ...BASE, ...APP, [key]: '' })).toThrow(
+        new RegExp(key),
+      );
+    });
+
+    it('비공개 키가 base64로 적은 RSA PEM이 아니면 시작을 막는다', () => {
+      const withKey = (key: string) => () =>
+        parseEnv({ ...BASE, ...APP, GITHUB_APP_PRIVATE_KEY: key });
+      expect(withKey('not-a-key')).toThrow(/GITHUB_APP_PRIVATE_KEY/);
+      expect(withKey(base64(ed25519))).toThrow(/GITHUB_APP_PRIVATE_KEY/);
+    });
   });
 });

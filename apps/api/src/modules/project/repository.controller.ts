@@ -20,6 +20,7 @@ import {
   RepositoryParamDto,
   UpdateRepositoryDto,
 } from '@/modules/project/dto.ts';
+import { RepositoryListService } from '@/modules/project/repository-list.service.ts';
 import { RepositoryService } from '@/modules/project/repository.service.ts';
 
 /** F09 · D10 프로젝트 레포(D-13) */
@@ -27,17 +28,22 @@ import { RepositoryService } from '@/modules/project/repository.service.ts';
 @UseGuards(SessionGuard)
 export class RepositoryController {
   private readonly repositories: RepositoryService;
+  private readonly lists: RepositoryListService;
 
-  constructor(@Inject(RepositoryService) repositories: RepositoryService) {
+  constructor(
+    @Inject(RepositoryService) repositories: RepositoryService,
+    @Inject(RepositoryListService) lists: RepositoryListService,
+  ) {
     this.repositories = repositories;
+    this.lists = lists;
   }
 
   @Get()
-  async list(
+  list(
     @CurrentSession() session: ActiveSession,
     @Param() params: ProjectParamDto,
   ): Promise<ProjectRepositoryList> {
-    return { items: await this.repositories.list(session.userId, params) };
+    return this.lists.list(session.userId, params);
   }
 
   @Post()

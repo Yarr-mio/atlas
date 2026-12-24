@@ -206,6 +206,24 @@ function postUpdate(
   };
 }
 
+function githubLink({
+  kind,
+  url,
+  owner,
+  name,
+  number,
+}: NonNullable<ReturnType<typeof parseGitHubLink>>): IssueLink {
+  return {
+    kind,
+    id: crypto.randomUUID(),
+    deleted: false,
+    url,
+    title: `${owner}/${name}#${number}`,
+    number,
+    pullRequest: null,
+  };
+}
+
 /** 연결: GitHub URL · docs의 개발 문서 · planning의 기획 항목만 잇고(나머지 종류는 테스트가 store.links에 넣는다) 떼기는 id로 */
 function replyLinks(
   store: FakeIssueDetail,
@@ -256,14 +274,7 @@ function replyLinks(
   if (!parsed) {
     return notFound;
   }
-  const link: IssueLink = {
-    kind: parsed.kind,
-    id: crypto.randomUUID(),
-    deleted: false,
-    url: parsed.url,
-    title: `${parsed.owner}/${parsed.name}#${parsed.number}`,
-    number: parsed.number,
-  };
+  const link = githubLink(parsed);
   store.links.push(link);
   return { status: CREATED, body: link };
 }
