@@ -19,6 +19,8 @@ import { IssueWriteTools } from '@/mcp/tools/issue-write.tools.ts';
 import { PlanningReadTools } from '@/mcp/tools/planning-read.tools.ts';
 import { PlanningWriteTools } from '@/mcp/tools/planning-write.tools.ts';
 import { PlanningProposalMetaTools } from '@/mcp/tools/planning-proposal-meta.tools.ts';
+import { QaReadTools } from '@/mcp/tools/qa-read.tools.ts';
+import { QaWriteTools } from '@/mcp/tools/qa-write.tools.ts';
 import { AgentGrantModule } from '@/modules/agent-grant/agent-grant.module.ts';
 import { CommentModule } from '@/modules/comment/comment.module.ts';
 import { DevDocModule } from '@/modules/dev-doc/dev-doc.module.ts';
@@ -27,6 +29,7 @@ import { IssueModule } from '@/modules/issue/issue.module.ts';
 import { LinkTargetModule } from '@/modules/link-target/link-target.module.ts';
 import { PlanningProposalModule } from '@/modules/planning-proposal/planning-proposal.module.ts';
 import { ProjectModule } from '@/modules/project/project.module.ts';
+import { QaCaseModule } from '@/modules/qa-case/qa-case.module.ts';
 import { SearchModule } from '@/modules/search/search.module.ts';
 import { VersionModule } from '@/modules/version/version.module.ts';
 import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
@@ -44,6 +47,8 @@ const TOOL_GROUP_CLASSES = [
   IssueDetailTool,
   IssueWriteTools,
   CommentTools,
+  QaReadTools,
+  QaWriteTools,
 ] as const;
 
 @Module({
@@ -59,6 +64,7 @@ const TOOL_GROUP_CLASSES = [
     DevDocModule,
     IssueModule,
     CommentModule,
+    QaCaseModule,
   ],
   controllers: [McpController, OAuthMetadataController],
   providers: [

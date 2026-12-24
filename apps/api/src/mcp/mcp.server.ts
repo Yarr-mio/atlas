@@ -19,6 +19,7 @@ const SERVER_INSTRUCTIONS = [
   '개발/공통 문서는 create_dev_doc · edit_dev_doc · upsert_endpoint · upsert_schema로 바로 반영되며, 되돌릴 때는 revert_change(changeId)를 사용하세요.',
   '기획 문서는 전체 덮어쓰기를 할 수 없으며 edit_prd · edit_ia · edit_policy · edit_flow · edit_screen_specs로 anchor 기반 부분 연산만 허용됩니다. 정책에 따라 바로 반영 또는 제안(list_proposals)으로 분리됩니다.',
   '항목 연결은 link_items, 다음 버전 변경 노트 초안은 write_change_note_draft를 사용하세요.',
+  'QA 건과 TC 문서는 list_qa_cases · get_qa_case · read_qa_tc로 조회하고, qa:write 권한으로 edit_qa_tc(새 시트 초안 추가만 허용) · update_qa_case(완료 done 처리 불가)를 사용하세요.',
 ].join('\n');
 
 function extractPrincipal(
