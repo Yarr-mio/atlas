@@ -11,16 +11,16 @@ import { QaTcFormatView } from '@/features/qa/components/QaTcFormatView';
 import type { QaTcGridContext } from '@/features/qa/components/QaTcGridParts';
 import { QaTcSelectCell } from '@/features/qa/components/QaTcSelectCell';
 import { QaTcSlashCell } from '@/features/qa/components/QaTcSlashCell';
-import { slashQuery } from '@/features/qa/components/QaTcSlashMenu';
 import { QaTcStatusCell } from '@/features/qa/components/QaTcStatusCell';
 import { QaTcUrlCell } from '@/features/qa/components/QaTcUrlCell';
 import { useQaTcCellKeys } from '@/features/qa/hooks/qa-tc-grid-context';
 import type { QaTcLocation } from '@/features/qa/hooks/use-qa-tc-selection';
 import { useQaTcFormatCaret } from '@/features/qa/hooks/use-qa-tc-format-caret';
+import { useQaTcSlash } from '@/features/qa/hooks/use-qa-tc-slash';
 import { qaTcHasFormat } from '@/features/qa/lib/qa-tc-cell-format';
 import { qaTcDateInput } from '@/features/qa/lib/qa-tc-date';
 import type { QaTcPoint } from '@/features/qa/lib/qa-tc-selection-range';
-import { QA_TC_PERSON_AT } from '@/features/qa/lib/qa-tc-slash';
+import { QA_TC_PERSON_AT, slashQuery } from '@/features/qa/lib/qa-tc-slash';
 import { Button } from '@/ui';
 
 export function QaTcTypedCell({
@@ -42,45 +42,35 @@ export function QaTcTypedCell({
   point: QaTcPoint;
   rowId: string;
 }) {
+  const slash = useQaTcSlash();
   const type = qaTcColumnTypeOf(column);
+  const stored = (next: string) =>
+    type === QaTcColumnType.date ? qaTcDateInput(next) : next;
   const write = (next: string) =>
-    ctx.actions.setCell(
-      ctx.sheetId,
-      rowId,
-      column.id,
-      type === QaTcColumnType.date ? qaTcDateInput(next) : next,
-    );
+    ctx.actions.setCell(ctx.sheetId, rowId, column.id, stored(next));
+  const typed = (next: string) => {
+    slash.track(stored(next), value);
+    write(next);
+  };
+  const shared = { value, label, readOnly, location, ctx, point };
   const query = slashQuery(value);
-  if (query !== null && !readOnly && column.kind !== QaTcColumnKind.envResult) {
+  if (column.kind === QaTcColumnKind.envResult) {
+    return envCell({ ...shared, write });
+  }
+  if ((query !== null || slash.active) && !readOnly) {
     return (
       <QaTcSlashCell
-        value={value}
-        label={label}
-        readOnly={readOnly}
-        location={location}
-        ctx={ctx}
-        point={point}
+        {...shared}
         query={query}
-        write={write}
+        write={typed}
+        onPicked={write}
         columnId={column.id}
+        type={type}
+        slash={slash}
       />
     );
   }
-  if (column.kind === QaTcColumnKind.envResult) {
-    return envCell({ value, label, readOnly, location, ctx, point, write });
-  }
-  return typedBody({
-    type,
-    column,
-    value,
-    label,
-    readOnly,
-    location,
-    ctx,
-    point,
-    rowId,
-    write,
-  });
+  return typedBody({ ...shared, type, column, rowId, write: typed });
 }
 
 function envCell({

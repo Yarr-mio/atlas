@@ -6,7 +6,12 @@ import {
   qaTcFormatSpans,
 } from './qa-tc-cell-format';
 import { qaTcDateInput } from './qa-tc-date';
-import { QA_TC_TEXT_LABEL, qaTcSlashItems, slashQuery } from './qa-tc-slash';
+import {
+  QA_TC_TEXT_LABEL,
+  qaTcSlashBestIndex,
+  qaTcSlashItems,
+  slashQuery,
+} from './qa-tc-slash';
 import { qaTcUrlHref } from './qa-tc-url';
 
 describe('TC 슬래시 메뉴', () => {
@@ -29,6 +34,18 @@ describe('TC 슬래시 메뉴', () => {
       'Date',
       'URL',
     ]);
+  });
+
+  it('Enter로 고를 항목은 이름이 검색어로 시작하는 것을 우선한다', () => {
+    const best = (query: string) => {
+      const items = qaTcSlashItems(query, false);
+      return items[qaTcSlashBestIndex(items, query)]?.label;
+    };
+    expect(best('u')).toBe('URL');
+    expect(best('굵')).toBe('굵게');
+    expect(best('s')).toBe('Status');
+    expect(best('b')).toBe('글머리 목록');
+    expect(best('')).toBe('글머리 목록');
   });
 
   it('슬래시 검색어를 읽는다', () => {
