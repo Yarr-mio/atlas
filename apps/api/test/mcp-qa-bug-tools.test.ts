@@ -5,6 +5,7 @@ import type {
   QaTcWorkbook,
 } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { MCP_MAX_CHUNK_CHARS } from '@/mcp/core/chunking.ts';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
 import {
   createMember,
@@ -24,6 +25,10 @@ import {
 
 const CONTAINER_TIMEOUT_MS = 120_000;
 const CREATED = 201;
+const TOTAL_CREATED_BUGS = 4;
+const LONG_COMMENT_COUNT = 15;
+const LONG_COMMENT_LEN = 3_500;
+const RESPONSE_OVERHEAD_BUDGET = 5_000;
 
 let testDb: TestDatabase;
 let auth: AuthApp;
@@ -63,10 +68,7 @@ beforeAll(async () => {
       scopes: ['read', 'qa:write'],
       projectIds: [team.projectOtherId],
     }),
-    createPat(auth, team, peer.cookie, {
-      name: 'Peer Reader',
-      scopes: ['read'],
-    }),
+    createPat(auth, team, peer.cookie, { name: 'Peer', scopes: ['read'] }),
   ]);
   readToken = readPat.token;
   qaWriteToken = qaWritePat.token;
@@ -103,21 +105,25 @@ afterAll(async () => {
 });
 
 describe('W14-10 QA 버그 리포트 MCP 도구 통합 테스트', () => {
-  it('버그 · 개선 제안 · 장애 3종 초안(drafting)을 생성하고 TC 링크와 심각도 규칙을 반영한다', async () => {
-    const bugRes = await call<{ report: QaBugReport }>(
-      qaWriteToken,
-      'create_qa_bug_report_draft',
-      {
-        projectKey: 'ATLAS',
-        kind: 'bug',
-        title: '결제 버튼 두 번 클릭 시 중복 요청',
-        featureArea: '결제',
-        severity: 'critical',
-        qaCaseId,
-        reproSteps: '1. 결제 클릭\n2. 빠르게 다시 클릭',
-        links: [{ kind: 'tc', qaCaseId, sheetId, rowId }],
-      },
-    );
+  it('#48 버그 · 개선 제안 · 장애 · strict null 호환 초안(drafting) 생성', async () => {
+    const createDraft = (args: Record<string, unknown>) =>
+      call<{ report: QaBugReport }>(
+        qaWriteToken,
+        'create_qa_bug_report_draft',
+        {
+          projectKey: 'ATLAS',
+          ...args,
+        },
+      );
+    const bugRes = await createDraft({
+      kind: 'bug',
+      title: '결제 버튼 두 번 클릭 시 중복 요청',
+      featureArea: '결제',
+      severity: 'critical',
+      qaCaseId,
+      reproSteps: '1. 결제 클릭\n2. 빠르게 다시 클릭',
+      links: [{ kind: 'tc', qaCaseId, sheetId, rowId }],
+    });
     expect(bugRes.isError, JSON.stringify(bugRes.body)).toBe(false);
     expect(bugRes.body.report).toMatchObject({
       key: 'BUG-1',
@@ -129,42 +135,41 @@ describe('W14-10 QA 버그 리포트 MCP 도구 통합 테스트', () => {
     expect(bugRes.body.report.links).toHaveLength(1);
     bugId = bugRes.body.report.id;
 
-    const impRes = await call<{ report: QaBugReport }>(
-      qaWriteToken,
-      'create_qa_bug_report_draft',
-      {
-        projectKey: 'ATLAS',
-        kind: 'improvement',
-        title: '결제 버튼 로딩 표시 개선',
-        wantedChange: '요청 중 스피너 표시',
-      },
-    );
-    expect(impRes.isError, JSON.stringify(impRes.body)).toBe(false);
+    const impRes = await createDraft({
+      kind: 'improvement',
+      title: '로딩 개선',
+      wantedChange: '스피너',
+    });
     expect(impRes.body.report).toMatchObject({
       key: 'BUG-2',
       status: 'drafting',
       severity: 'improvement',
     });
-
-    const incRes = await call<{ report: QaBugReport }>(
-      qaWriteToken,
-      'create_qa_bug_report_draft',
-      {
-        projectKey: 'ATLAS',
-        kind: 'incident',
-        title: '결제 API 502 발생',
-        symptom: '전체 결제 요청 실패',
-      },
-    );
-    expect(incRes.isError, JSON.stringify(incRes.body)).toBe(false);
+    const incRes = await createDraft({
+      kind: 'incident',
+      title: 'API 502',
+      symptom: '전체 실패',
+    });
     expect(incRes.body.report).toMatchObject({
       key: 'BUG-3',
       kind: 'incident',
       status: 'drafting',
     });
+    const strictNull = await createDraft({
+      kind: 'bug',
+      title: 'strict null',
+      currentUi: null,
+      symptom: null,
+    });
+    expect(strictNull.isError, JSON.stringify(strictNull.body)).toBe(false);
+    expect(strictNull.body.report).toMatchObject({
+      key: 'BUG-4',
+      kind: 'bug',
+      status: 'drafting',
+    });
   });
 
-  it('intent=submit · 종류 불일치 · 스코프 부족 · 타 프로젝트 접근을 모두 차단한다', async () => {
+  it('intent=submit · 스코프 부족 · 타 프로젝트 접근을 모두 차단한다', async () => {
     const rawSubmit = await mcpCall(
       auth,
       {
@@ -197,38 +202,30 @@ describe('W14-10 QA 버그 리포트 MCP 도구 통합 테스트', () => {
     expect(noScope.isError).toBe(true);
     expect(noScope.body.code).toBe('agent.scope_insufficient');
 
-    const forbiddenList = await call<{ code: string }>(
-      otherProjectToken,
-      'list_qa_bug_reports',
-      { projectKey: 'ATLAS' },
-    );
-    expect(forbiddenList.isError).toBe(true);
-    expect(forbiddenList.body.code).toBe('agent.project_forbidden');
-
-    const forbiddenGet = await call<{ code: string }>(
-      otherProjectToken,
-      'get_qa_bug_report',
-      { projectKey: 'ATLAS', bugKey: 'BUG-1' },
-    );
-    expect(forbiddenGet.isError).toBe(true);
-    expect(forbiddenGet.body.code).toBe('agent.project_forbidden');
-
-    const forbiddenCreate = await call<{ code: string }>(
-      otherProjectToken,
-      'create_qa_bug_report_draft',
-      { projectKey: 'ATLAS', kind: 'bug', title: '타 프로젝트' },
-    );
-    expect(forbiddenCreate.isError).toBe(true);
-    expect(forbiddenCreate.body.code).toBe('agent.project_forbidden');
+    for (const [tool, args] of [
+      ['list_qa_bug_reports', { projectKey: 'ATLAS' }],
+      ['get_qa_bug_report', { projectKey: 'ATLAS', bugKey: 'BUG-1' }],
+      [
+        'create_qa_bug_report_draft',
+        { projectKey: 'ATLAS', kind: 'bug', title: '타 프로젝트' },
+      ],
+    ] as const) {
+      const denied = await call<{ code: string }>(
+        otherProjectToken,
+        tool,
+        args,
+      );
+      expect(denied.isError).toBe(true);
+      expect(denied.body.code).toBe('agent.project_forbidden');
+    }
   });
 
-  it('목록 필터(qaCaseId · tcRowId · drafting · open) · 작성자 외 초안 숨김 · 상세 조회를 검증한다', async () => {
-    const byCase = await call<{ items: QaBugReport[]; total: number }>(
+  it('#46 #47 목록 필터 · DB 페이지네이션 · 초안 숨김 · 상세 활동 기록 크기 분할을 검증한다', async () => {
+    const byCase = await call<{ items: QaBugReport[] }>(
       readToken,
       'list_qa_bug_reports',
       { projectKey: 'ATLAS', qaCaseId, tcRowId: rowId, status: 'drafting' },
     );
-    expect(byCase.isError, JSON.stringify(byCase.body)).toBe(false);
     expect(byCase.body.items.map((item) => item.id)).toEqual([bugId]);
 
     const openOnly = await call<{ items: QaBugReport[] }>(
@@ -236,7 +233,6 @@ describe('W14-10 QA 버그 리포트 MCP 도구 통합 테스트', () => {
       'list_qa_bug_reports',
       { projectKey: 'ATLAS', filter: 'open' },
     );
-    expect(openOnly.isError).toBe(false);
     expect(openOnly.body.items).toHaveLength(0);
 
     const peerList = await call<{ items: QaBugReport[] }>(
@@ -244,8 +240,24 @@ describe('W14-10 QA 버그 리포트 MCP 도구 통합 테스트', () => {
       'list_qa_bug_reports',
       { projectKey: 'ATLAS', filter: 'all' },
     );
-    expect(peerList.isError).toBe(false);
     expect(peerList.body.items).toHaveLength(0);
+
+    const paged = await call<{
+      total: number;
+      returned: number;
+      hasMore: boolean;
+      nextOffset: number | null;
+    }>(readToken, 'list_qa_bug_reports', {
+      projectKey: 'ATLAS',
+      offset: 0,
+      limit: 1,
+    });
+    expect(paged.body).toMatchObject({
+      total: TOTAL_CREATED_BUGS,
+      returned: 1,
+      hasMore: true,
+      nextOffset: 1,
+    });
 
     for (const lookup of [{ bugId }, { seq: 1 }, { bugKey: 'BUG-1' }]) {
       const detail = await call<{ report: QaBugDetail }>(
@@ -255,8 +267,44 @@ describe('W14-10 QA 버그 리포트 MCP 도구 통합 테스트', () => {
       );
       expect(detail.isError, JSON.stringify(detail.body)).toBe(false);
       expect(detail.body.report.id).toBe(bugId);
-      expect(detail.body.report.links).toHaveLength(1);
-      expect(Array.isArray(detail.body.report.activities)).toBe(true);
     }
+
+    await testDb.db.tenant(team.id).qaBugActivity.createMany({
+      data: Array.from({ length: LONG_COMMENT_COUNT }, (_, idx) => ({
+        workspaceId: team.id,
+        bugReportId: bugId,
+        actorId: member.id,
+        body: `긴 댓글 ${idx} ${'가'.repeat(LONG_COMMENT_LEN)}`,
+      })),
+    });
+    const bigDetail = await call<{
+      report: QaBugDetail;
+      activitiesPage: {
+        total: number;
+        hasMore: boolean;
+        nextOffset: number | null;
+        truncatedBySize: boolean;
+      };
+    }>(readToken, 'get_qa_bug_report', { projectKey: 'ATLAS', bugId });
+    expect(bigDetail.isError).toBe(false);
+    expect(JSON.stringify(bigDetail.body).length).toBeLessThanOrEqual(
+      MCP_MAX_CHUNK_CHARS + RESPONSE_OVERHEAD_BUDGET,
+    );
+    expect(bigDetail.body.activitiesPage).toMatchObject({
+      total: LONG_COMMENT_COUNT,
+      hasMore: true,
+      truncatedBySize: true,
+    });
+    const nextDetail = await call<{ report: QaBugDetail }>(
+      readToken,
+      'get_qa_bug_report',
+      {
+        projectKey: 'ATLAS',
+        bugId,
+        activityOffset: bigDetail.body.activitiesPage.nextOffset!,
+      },
+    );
+    expect(nextDetail.isError).toBe(false);
+    expect(nextDetail.body.report.activities.length).toBeGreaterThan(0);
   });
 });

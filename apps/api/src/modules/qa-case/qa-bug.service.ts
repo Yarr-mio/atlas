@@ -21,6 +21,7 @@ import { insertBug } from '@/modules/qa-case/qa-bug-create.ts';
 import { afterSubmit } from '@/modules/qa-case/qa-bug-flow.ts';
 import { inboxChanges } from '@/modules/qa-case/qa-bug-inbox.ts';
 import { BUG_INCLUDE, toQaBugReport } from '@/modules/qa-case/qa-bug-view.ts';
+import type { QaTcWorkbookCache } from '@/modules/qa-case/qa-bug-tc-cache.ts';
 import {
   assertSubmitReady,
   commonFields,
@@ -96,11 +97,44 @@ export class QaBugService {
       include: BUG_INCLUDE,
       orderBy: { seq: 'desc' },
     });
+    const tcCache: QaTcWorkbookCache = new Map();
     const items: QaBugReport[] = [];
     for (const row of rows) {
-      items.push(await toQaBugReport(tenant, project.id, row));
+      items.push(await toQaBugReport(tenant, project.id, row, tcCache));
     }
     return items;
+  }
+
+  /** DB skip/take 페이지네이션 + 요청 단위 TC 워크북 캐시로 필요한 행만 변환한다 */
+  async listPage(
+    userId: string,
+    target: { ws: string; projectKey: string },
+    query: QaBugListQuery,
+    page: { offset: number; limit: number },
+  ): Promise<{ total: number; items: QaBugReport[] }> {
+    const { actor, project } = await this.scope(
+      userId,
+      target.ws,
+      target.projectKey,
+    );
+    const tenant = this.tenant(actor);
+    const where = listWhere(project.id, userId, query);
+    const [total, rows] = await Promise.all([
+      tenant.qaBugReport.count({ where }),
+      tenant.qaBugReport.findMany({
+        where,
+        include: BUG_INCLUDE,
+        orderBy: { seq: 'desc' },
+        skip: page.offset,
+        take: page.limit,
+      }),
+    ]);
+    const tcCache: QaTcWorkbookCache = new Map();
+    const items: QaBugReport[] = [];
+    for (const row of rows) {
+      items.push(await toQaBugReport(tenant, project.id, row, tcCache));
+    }
+    return { total, items };
   }
 
   async create(

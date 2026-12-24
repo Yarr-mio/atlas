@@ -41,6 +41,13 @@ export const GetQaBugReportInput = z.strictObject({
   bugId: z.uuid().optional(),
   seq: QaBugSeq.optional(),
   bugKey: z.string().trim().min(1).optional(),
+  activityOffset: z.number().int().min(0).default(0),
+  activityLimit: z
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_BUG_LIMIT)
+    .default(DEFAULT_BUG_LIMIT),
 });
 export type GetQaBugReportInput = z.infer<typeof GetQaBugReportInput>;
 
@@ -123,7 +130,7 @@ export const CreateQaBugDraftToolInput = z
   .superRefine((val, ctx) => {
     const record = val as Record<string, unknown>;
     const wrongKey = KIND_FORBIDDEN_KEYS[val.kind].find(
-      (key) => record[key] !== undefined,
+      (key) => record[key] !== undefined && record[key] !== null,
     );
     if (wrongKey !== undefined) {
       ctx.addIssue({
@@ -137,13 +144,17 @@ export type CreateQaBugDraftToolInput = z.infer<
   typeof CreateQaBugDraftToolInput
 >;
 
-/** projectKey를 제거하고 intent를 draft로 고정해 도메인 생성 입력으로 변환한다 */
+/** projectKey와 다른 종류의 null 필드를 제거하고 intent를 draft로 고정해 변환한다 */
 export function toCreateQaBugDraftPayload(
   input: CreateQaBugDraftToolInput,
 ): CreateQaBugInput {
   const { projectKey: _projectKey, ...fields } = input;
+  const cleaned: Record<string, unknown> = { ...fields };
+  for (const key of KIND_FORBIDDEN_KEYS[input.kind]) {
+    delete cleaned[key];
+  }
   return CreateQaBugInput.parse({
-    ...fields,
+    ...cleaned,
     intent: QaBugIntent.enum.draft,
   });
 }

@@ -17,7 +17,11 @@ import {
   ListQaBugReportsInput,
   toCreateQaBugDraftPayload,
 } from '@/mcp/core/qa-bug-tool-schemas.ts';
-import { resolveBugTargetSeq, sliceBugReports } from '@/mcp/core/qa-format.ts';
+import {
+  capBugReportPage,
+  resolveBugTargetSeq,
+  sliceBugDetailActivities,
+} from '@/mcp/core/qa-format.ts';
 import { QaBugDetailService } from '@/modules/qa-case/qa-bug-detail.service.ts';
 import { QaBugService } from '@/modules/qa-case/qa-bug.service.ts';
 
@@ -63,7 +67,7 @@ export class QaBugTools implements McpToolGroup {
         name: 'get_qa_bug_report',
         title: 'QA 버그 리포트 상세 조회',
         description:
-          'bugId, seq 또는 bugKey(예: BUG-1)로 버그 리포트 상세(재현 정보 · 연결 · 해결 회차 · 활동 기록)를 조회합니다.',
+          'bugId, seq 또는 bugKey(예: BUG-1)로 버그 리포트 상세(재현 정보 · 연결 · 해결 회차 · 활동 기록)를 조회합니다. 활동 기록은 activityOffset · activityLimit으로 분할 조회됩니다(응답 약 2만 토큰 제한).',
         inputSchema: GetQaBugReportInput,
         readOnly: true,
         execute: (principal, args) => this.runGetQaBugReport(principal, args),
@@ -72,7 +76,7 @@ export class QaBugTools implements McpToolGroup {
         name: 'create_qa_bug_report_draft',
         title: 'QA 버그 리포트 초안 생성',
         description:
-          'qa:write 권한으로 버그(bug) · 개선 제안(improvement) · 장애(incident) 리포트의 초안(drafting)만 생성합니다. 정식 등록(submit)은 QA 담당자가 웹에서 검토 후 수행합니다.',
+          'qa:write 권한으로 버그(bug) · 개선 제안(improvement) · 장애(incident) 리포트의 초안(drafting)만 생성합니다. 초안은 작성자(토큰 주인)만 볼 수 있고, 정식 등록(submit)도 작성자가 웹에서 검토 후 수행합니다.',
         inputSchema: CreateQaBugDraftToolInput,
         readOnly: false,
         execute: (principal, args) =>
@@ -98,13 +102,17 @@ export class QaBugTools implements McpToolGroup {
       if (!resolved.ok) {
         return resolved;
       }
-      const allItems = await this.qaBugs.list(
+      const result = await this.qaBugs.listPage(
         principal.actor.userId,
-        principal.actor.slug,
-        resolved.project.key,
+        { ws: principal.actor.slug, projectKey: resolved.project.key },
         toListQuery(input),
+        { offset: input.offset, limit: input.limit },
       );
-      const page = sliceBugReports(allItems, input.offset, input.limit);
+      const page = capBugReportPage({
+        total: result.total,
+        offset: input.offset,
+        items: result.items,
+      });
       const guidance = page.hasMore
         ? [`다음 리포트는 offset=${page.nextOffset}으로 다시 호출하세요.`]
         : ['상세 기록은 get_qa_bug_report(bugKey 또는 bugId)로 조회하세요.'];
@@ -144,13 +152,25 @@ export class QaBugTools implements McpToolGroup {
           message: 'bugId, seq 또는 bugKey(예: BUG-1) 중 하나가 필요합니다.',
         };
       }
+      const sliced = sliceBugDetailActivities(
+        report,
+        input.activityOffset,
+        input.activityLimit,
+      );
+      const guidance = [
+        ...(sliced.activitiesPage.hasMore
+          ? [
+              `다음 활동 기록은 activityOffset=${sliced.activitiesPage.nextOffset}로 다시 호출하세요.`,
+            ]
+          : []),
+        '초안의 정식 등록은 작성자가, 등록 뒤 상태 전이 · 완료 처리는 QA 담당자와 개발자가 웹에서 수행합니다.',
+      ];
       return {
         ok: true,
         data: {
-          report,
-          guidance: [
-            '버그 리포트의 정식 등록 · 상태 전이 · 완료 처리는 웹에서 QA 담당자와 개발자가 수행합니다.',
-          ],
+          report: sliced.report,
+          activitiesPage: sliced.activitiesPage,
+          guidance,
         },
       };
     });
@@ -188,7 +208,8 @@ export class QaBugTools implements McpToolGroup {
         data: {
           report,
           guidance: [
-            '버그 리포트 초안(drafting)이 생성되었습니다. QA 담당자가 웹에서 검토한 뒤 정식으로 등록(submit)하세요.',
+            '버그 리포트 초안(drafting)이 생성되었습니다. 이 초안은 작성자(토큰 주인)에게만 보입니다.',
+            '작성자가 웹의 버그 리포트 목록에서 필터를 "상태: 작성 중"으로 바꿔 초안을 열고, 검토한 뒤 정식으로 등록(submit)하도록 안내하세요.',
           ],
         },
       };

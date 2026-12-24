@@ -1,6 +1,7 @@
 import {
   QaBugSeq,
   QaCaseSeq,
+  type QaBugDetail,
   type QaBugReport,
   type QaTcSheet,
   type QaTcWorkbook,
@@ -46,6 +47,81 @@ export function resolveBugTargetSeq(input: {
     return input.seq;
   }
   return input.bugKey ? parseBugKey(input.bugKey) : null;
+}
+
+/** DB에서 이미 offset/limit으로 가져온 버그 리포트 목록을 응답 크기 상한 안으로 자른다 */
+export function capBugReportPage(page: {
+  total: number;
+  offset: number;
+  items: readonly QaBugReport[];
+}) {
+  const clampedOffset = Math.min(page.offset, page.total);
+  const items: QaBugReport[] = [];
+  let usedChars = 0;
+  let truncatedBySize = false;
+
+  for (const item of page.items) {
+    const itemChars = JSON.stringify(item).length;
+    if (items.length > 0 && usedChars + itemChars > MCP_MAX_CHUNK_CHARS) {
+      truncatedBySize = true;
+      break;
+    }
+    items.push(item);
+    usedChars += itemChars;
+  }
+
+  const nextIndex = clampedOffset + items.length;
+  const hasMore = nextIndex < page.total;
+  return {
+    total: page.total,
+    offset: clampedOffset,
+    returned: items.length,
+    hasMore,
+    nextOffset: hasMore ? nextIndex : null,
+    truncatedBySize,
+    items,
+  };
+}
+
+/** 버그 리포트 상세의 활동 기록을 offset/limit 및 크기 상한 안으로 분할한다 */
+export function sliceBugDetailActivities(
+  report: QaBugDetail,
+  offset: number,
+  limit: number,
+) {
+  const total = report.activities.length;
+  const clampedOffset = Math.min(offset, total);
+  const endLimit = Math.min(clampedOffset + limit, total);
+  const baseChars = JSON.stringify({ ...report, activities: [] }).length;
+  const budget = Math.max(0, MCP_MAX_CHUNK_CHARS - baseChars);
+  const activities: QaBugDetail['activities'] = [];
+  let usedChars = 0;
+  let truncatedBySize = false;
+
+  for (let i = clampedOffset; i < endLimit; i++) {
+    const entry = report.activities[i]!;
+    const entryChars = JSON.stringify(entry).length;
+    if (activities.length > 0 && usedChars + entryChars > budget) {
+      truncatedBySize = true;
+      break;
+    }
+    activities.push(entry);
+    usedChars += entryChars;
+  }
+
+  const nextIndex = clampedOffset + activities.length;
+  const hasMore = nextIndex < total;
+  return {
+    report: { ...report, activities },
+    activitiesPage: {
+      total,
+      offset: clampedOffset,
+      returned: activities.length,
+      hasMore,
+      nextOffset: hasMore ? nextIndex : null,
+      truncatedBySize,
+    },
+  };
 }
 
 export function sliceBugReports(

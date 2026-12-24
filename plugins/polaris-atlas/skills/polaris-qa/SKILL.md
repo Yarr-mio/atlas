@@ -18,9 +18,9 @@ description: Polaris Atlas의 QA 건(QA-{seq})과 Y.Doc 기반 TC 통합 문서�
 - `get_qa_case` (`read`): QA 건 상세와 TC 통합 문서 메타를 조회합니다(통합 문서 미생성 시 `workbook: null`).
 - `read_qa_tc` (`read`): TC 통합 문서의 시트 · 열 · 행을 분할 조회합니다(`hasMore` · `nextOffset` · `truncatedBySize` 확인).
 - `list_qa_bug_reports` (`read`): QA 건 · TC 행 · 상태 · 담당자 · `open`/`all` 필터로 버그 리포트(`BUG-{seq}`) 목록을 분할 조회합니다.
-- `get_qa_bug_report` (`read`): `bugId`, `seq` 또는 `bugKey`(예: `BUG-1`)로 버그 리포트 상세와 활동 기록을 조회합니다.
+- `get_qa_bug_report` (`read`): `bugId`, `seq` 또는 `bugKey`(예: `BUG-1`)로 버그 리포트 상세와 활동 기록을 `activityOffset`/`activityLimit`으로 분할 조회합니다(응답 크기 상한 40,000자).
 - `edit_qa_tc` (`qa:write`): TC 통합 문서에 새 시트(`add_sheet`)와 그 시트의 셀(`set_cell`) 초안을 추가합니다. `requestId`로 멱등 재시도가 가능하며 `updatedViaGrantId`가 이력에 남습니다.
-- `create_qa_bug_report_draft` (`qa:write`): 버그(`bug`) · 개선 제안(`improvement`) · 장애(`incident`) 리포트의 **초안(`drafting`)만** 생성합니다. 정식 등록(`submit`)은 QA 담당자가 웹에서 검토 후 수행합니다.
+- `create_qa_bug_report_draft` (`qa:write`): 버그(`bug`) · 개선 제안(`improvement`) · 장애(`incident`) 리포트의 **초안(`drafting`)만** 생성합니다. 초안은 작성자(토큰 주인)에게만 보이며, 정식 등록(`submit`)도 작성자가 웹의 버그 리포트 목록에서 `상태: 작성 중` 필터로 찾아 검토 후 수행합니다.
 - `update_qa_case` (`qa:write`): 빌드 · 참조 · 테스트 대상 · 진행 상태 등 보조 정보를 수정합니다.
 - `link_items` (`write` / `qa:write`): 기획 항목 간 추적 링크를 연결합니다.
 
