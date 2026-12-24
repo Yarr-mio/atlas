@@ -6,7 +6,7 @@ import {
   type IaEditOp,
   PolicyColumnRole,
   type PolicyEditOp,
-  type ScreenSpecEditOp,
+  type ScreenEditOp,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { snapshotYdocItemFields } from '@/modules/document/ydoc-item-snapshot.ts';
@@ -227,7 +227,7 @@ export const FLOW_SUMMARIES: SummaryBuilder<FlowEditOp> = {
     }),
 };
 
-export const SCREEN_SUMMARIES: SummaryBuilder<ScreenSpecEditOp> = {
+export const SCREEN_SUMMARIES: SummaryBuilder<ScreenEditOp> = {
   add_description: (op) =>
     mk(op.op, '디스크립션 추가', { after: clipSummary(op.title) }),
   update_description: (op, doc) => {
@@ -279,5 +279,32 @@ export const SCREEN_SUMMARIES: SummaryBuilder<ScreenSpecEditOp> = {
   delete_acceptance: (op, doc) =>
     mk(op.op, '인수 기준 삭제', {
       targetLabel: itemLabelOf(doc, op.acceptanceId),
+    }),
+  add_node: (op) =>
+    mk(op.op, `캔버스 노드 추가 (${op.type})`, {
+      after: clipSummary(op.name ?? op.text ?? op.screenId),
+    }),
+  update_node: (op, doc) =>
+    mk(op.op, '캔버스 노드 수정', {
+      targetLabel: itemLabelOf(doc, op.nodeId),
+      after: clipSummary(op.patch?.name ?? op.patch?.text),
+    }),
+  move_node: (op, doc) =>
+    mk(op.op, '캔버스 노드 이동', {
+      targetLabel: itemLabelOf(doc, op.nodeId),
+      after: op.parent ? itemLabelOf(doc, op.parent) : 'root',
+    }),
+  set_click_action: (op, doc) =>
+    mk(op.op, '클릭 동작 설정', {
+      targetLabel: itemLabelOf(doc, op.nodeId),
+      after: op.action,
+    }),
+  set_start_screen: (op, doc) =>
+    mk(op.op, '시작 화면 설정', {
+      after: op.frameId ? itemLabelOf(doc, op.frameId) : '해제',
+    }),
+  delete_nodes: (op, doc) =>
+    mk(op.op, `캔버스 노드 ${op.nodeIds.length}건 삭제`, {
+      targetLabel: op.nodeIds.map((id) => itemLabelOf(doc, id)).join(', '),
     }),
 };

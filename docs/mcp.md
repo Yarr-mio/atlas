@@ -60,17 +60,17 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 - 행위 추적: `AuditLog.viaClient` · `DocumentChangeActor.viaGrantId` (`<사용자명> (via <clientName>)`)
 - 사용량 제한(`InMemoryTokenBucket`): 토큰당 분당 읽기 `120` / 쓰기 `30`, 팀당 분당 쓰기 `300`, 응답 약 `20,000` 토큰(`40,000`자) 초과 시 분할
 
-## 구현된 MCP 도구 37종
+## 구현된 MCP 도구 38종
 
-| 묶음 (개수)            | 도구                                                                                                                                                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 맥락 · 검색 · 링크 (4) | `get_context`, `get_work_context`, `search`, `get_links`                                                                                                                                                           |
-| 기획 문서 (12)         | `list_documents`, `read_document`, `list_versions`, `get_changes_since_version`, `list_proposals`, `edit_prd`, `edit_ia`, `edit_policy`, `edit_flow`, `edit_screen_specs`, `link_items`, `write_change_note_draft` |
-| 공통 복구 (1)          | `revert_change` (기획 · 개발/공통 문서 공용, 역연산으로 바로 반영된 변경 복구)                                                                                                                                     |
-| 개발 · 공통 문서 (7)   | `list_dev_docs`, `read_dev_doc`, `get_api_spec`, `create_dev_doc`, `edit_dev_doc`, `upsert_endpoint`, `upsert_schema`                                                                                              |
-| 이슈 · 인계 (6)        | `list_issues`, `get_issue`, `get_team_status`, `create_issue`, `update_issue`, `post_status_update`                                                                                                                |
-| 댓글 (2)               | `list_comments`, `create_comment`                                                                                                                                                                                  |
-| QA (5)                 | `list_qa_cases`, `get_qa_case`, `read_qa_tc`, `edit_qa_tc`, `update_qa_case`                                                                                                                                       |
+| 묶음 (개수)            | 도구                                                                                                                                                                                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 맥락 · 검색 · 링크 (4) | `get_context`, `get_work_context`, `search`, `get_links`                                                                                                                                                                                 |
+| 기획 문서 (13)         | `list_documents`, `read_document`, `list_versions`, `get_changes_since_version`, `list_proposals`, `edit_prd`, `edit_ia`, `edit_policy`, `edit_flow`, `edit_screen_specs`, `edit_screen_canvas`, `link_items`, `write_change_note_draft` |
+| 공통 복구 (1)          | `revert_change` (기획 · 개발/공통 문서 공용, 역연산으로 바로 반영된 변경 복구)                                                                                                                                                           |
+| 개발 · 공통 문서 (7)   | `list_dev_docs`, `read_dev_doc`, `get_api_spec`, `create_dev_doc`, `edit_dev_doc`, `upsert_endpoint`, `upsert_schema`                                                                                                                    |
+| 이슈 · 인계 (6)        | `list_issues`, `get_issue`, `get_team_status`, `create_issue`, `update_issue`, `post_status_update`                                                                                                                                      |
+| 댓글 (2)               | `list_comments`, `create_comment`                                                                                                                                                                                                        |
+| QA (5)                 | `list_qa_cases`, `get_qa_case`, `read_qa_tc`, `edit_qa_tc`, `update_qa_case`                                                                                                                                                             |
 
 ## 웹 UI
 
@@ -85,7 +85,7 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 - **Claude Code 플러그인**: [`plugins/polaris-atlas/`](../plugins/polaris-atlas/README.md) — `.claude-plugin/plugin.json`, `.mcp.json`(`type: "http"`), 스킬 5종(`polaris-status`, `polaris-dev-docs`, `polaris-common-docs`, `polaris-planning-edit`, `polaris-qa`), 타 클라이언트용 `templates/AGENTS.md`
 - **테스트**:
   - 단위/통합: `apps/api/src/mcp/**`, `apps/api/test/mcp-server.test.ts`, `mcp-oauth.test.ts`, `mcp-tools.test.ts`, `mcp-dev-doc-write.test.ts`, `mcp-planning-write.test.ts`, `mcp-qa-tools.test.ts`
-  - 브라우저 E2E: `e2e/tests/mcp-oauth-flow.spec.ts` (401 챌린지 → RFC 9728/8414 탐색 → DCR → PKCE + `J03` 동의 → 토큰 교환 → `/mcp` 37개 도구 · `get_context` → 리프레시 로테이션 → 폐기)
+  - 브라우저 E2E: `e2e/tests/mcp-oauth-flow.spec.ts` (401 챌린지 → RFC 9728/8414 탐색 → DCR → PKCE + `J03` 동의 → 토큰 교환 → `/mcp` 38개 도구 · `get_context` → 리프레시 로테이션 → 폐기)
 
 ## 보류 · 후속 항목
 

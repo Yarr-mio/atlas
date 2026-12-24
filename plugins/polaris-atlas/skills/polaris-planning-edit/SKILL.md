@@ -23,7 +23,8 @@ description: Polaris Atlas의 기획 문서 5종(PRD · IA · 정책 정의표 �
   - `edit_ia`: IA 노드 · 이동 연결 단위 `ops[]`
   - `edit_policy`: 정책 표 · 열 · 행 · 셀 · 관계선 단위 `ops[]`
   - `edit_flow`: 사용자 흐름 단계 · 연결선 · 메모 단위 `ops[]`
-  - `edit_screen_specs`: 디스크립션 · 번호 핀 · 연결 명세 텍스트 단위 `ops[]` (도형 · 좌표 편집 제외)
+  - `edit_screen_specs`: 디스크립션 · 번호 핀 · 연결 명세 텍스트 단위 `ops[]`
+  - `edit_screen_canvas`: 화면 설계 캔버스 프레임 · 그룹 · 도형 · 텍스트 · 선 노드 생성 · 수정 · 이동 · 삭제 및 클릭 화면 전환 · 시작 화면 설정(`ref`/`parentRef`/`clickTargetRef` 지원)
 - 연결 · 메타:
   - `link_items` (`propose` / `write` / `qa:write`): 출발 `anchor` → 대상 `anchor` 추적 링크 생성
   - `write_change_note_draft` (`write`): 다음 버전 변경 노트 **초안** 저장(태그 생성 · 확정 불가)
@@ -34,4 +35,4 @@ description: Polaris Atlas의 기획 문서 5종(PRD · IA · 정책 정의표 �
 - **전체 덮어쓰기 금지**: 반드시 `baseRev`, `intent`, 그리고 `ops[]`(요청당 최대 50개)로 부분 연산만 보내세요.
 - **혼합 요청 분리**: 한 요청에 추가와 수정·삭제가 섞이면 정책상 바로 반영 허용분만 즉시 적용되고, 제안 대상만 제안 큐에 분리 저장됩니다. 응답의 `applied`와 `proposal`을 각각 사용자에게 보고하세요.
 - **충돌 처리**: `proposal.conflict` 또는 `rev` 불일치가 발생하면 `read_document`로 다시 읽고, 열린 제안은 `list_proposals`로 확인하세요.
-- **하드 금지선**: 버전 태그 생성 · 승인 · 복원 · 담당 지정 · 영구 삭제 · 화면 설계 도형/좌표 편집은 서버에서 차단됩니다.
+- **하드 금지선**: 버전 태그 생성 · 승인 · 복원 · 담당 지정 · 영구 삭제는 서버에서 차단됩니다.

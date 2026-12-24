@@ -9,7 +9,7 @@ import {
   type PolicyEditOp,
   type PrdEditOp,
   ProposalOpKind,
-  type ScreenSpecEditOp,
+  type ScreenEditOp,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { attachAfterFieldSnapshots } from '@/modules/document/ydoc-item-snapshot.ts';
@@ -37,7 +37,7 @@ import {
 } from '@/modules/planning-proposal/planning-ops-screens.ts';
 
 export type AnyPlanningOp =
-  PrdEditOp | IaEditOp | PolicyEditOp | FlowEditOp | ScreenSpecEditOp;
+  PrdEditOp | IaEditOp | PolicyEditOp | FlowEditOp | ScreenEditOp;
 
 /** 4단 정책에 따라 단일 연산이 바로 반영되는지 판정한다 */
 export function isDirectAllowed(

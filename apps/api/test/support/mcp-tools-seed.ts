@@ -33,6 +33,7 @@ export const EXPECTED_MCP_TOOLS = [
   'edit_policy',
   'edit_prd',
   'edit_qa_tc',
+  'edit_screen_canvas',
   'edit_screen_specs',
   'get_api_spec',
   'get_changes_since_version',
