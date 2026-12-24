@@ -79,15 +79,21 @@ export type QaBugAttachmentInput = z.infer<typeof QaBugAttachmentInput>;
 const Links = z.array(QaBugLinkInput).max(QA_BUG_LINKS_MAX);
 const Attachments = z.array(QaBugAttachmentInput).max(QA_BUG_ATTACHMENTS_MAX);
 
-const CommonWrite = {
+const ContentWrite = {
   title: QaBugTitle,
   featureArea: QaBugFeatureArea.nullable().optional(),
   severity: QaBugSeverity.nullable().optional(),
   environment: QaBugEnvironment.nullable().optional(),
   ownerPart: QaBugOwnerPart.nullable().optional(),
-  qaCaseId: z.uuid().nullable().optional(),
+  /** 보완에서 빠지면 저장된 연결 유지 */
   links: Links.optional(),
+  /** 보완에서 빠지면 저장된 첨부 유지 */
   attachments: Attachments.optional(),
+};
+
+const CommonWrite = {
+  ...ContentWrite,
+  qaCaseId: z.uuid().nullable().optional(),
 };
 
 const BugFields = {
@@ -138,3 +144,23 @@ export type CreateQaBugInput = z.infer<typeof CreateQaBugInput>;
 
 export const UpdateQaBugInput = CreateQaBugInput;
 export type UpdateQaBugInput = z.infer<typeof UpdateQaBugInput>;
+
+/** 재현 필요 리포트의 본문 보완, 종류와 QA 건은 바꾸지 않음 */
+export const SupplementQaBugInput = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal(QaBugKind.enum.bug),
+    ...ContentWrite,
+    ...BugFields,
+  }),
+  z.object({
+    kind: z.literal(QaBugKind.enum.improvement),
+    ...ContentWrite,
+    ...ImprovementFields,
+  }),
+  z.object({
+    kind: z.literal(QaBugKind.enum.incident),
+    ...ContentWrite,
+    ...IncidentFields,
+  }),
+]);
+export type SupplementQaBugInput = z.infer<typeof SupplementQaBugInput>;

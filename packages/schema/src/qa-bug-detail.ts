@@ -1,7 +1,9 @@
 import { z } from 'zod';
+import { QaBugActivityDetail, QaBugReproReason } from './qa-bug-activity.ts';
 import {
   OptionalShort,
   OptionalText,
+  QA_BUG_LINKS_MAX,
   QA_BUG_FIX_LINKS_MAX,
   QA_BUG_TEXT_MAX,
   QA_BUG_VIA_MAX,
@@ -44,6 +46,8 @@ export const QaBugFix = z.object({
   deploy: z.string().nullable(),
   links: z.array(QaBugFixLink),
   via: z.string().nullable(),
+  /** 2차 테스트 요청 대상, 실제 수행자와 다를 수 있음 */
+  verifier: QaBugPerson,
   failMemo: z.string().nullable(),
   failEnvironment: QaBugEnvironment.nullable(),
   failBy: QaBugPerson.nullable(),
@@ -56,7 +60,9 @@ export const QaBugActivity = z.object({
   id: z.uuid(),
   actor: QaBugPerson,
   via: z.string().nullable(),
+  /** 멘션 표기 그대로, 댓글과 같은 표기 */
   body: z.string(),
+  detail: QaBugActivityDetail.nullable(),
   createdAt: z.iso.datetime(),
 });
 export type QaBugActivity = z.infer<typeof QaBugActivity>;
@@ -80,6 +86,7 @@ export const ReassignQaBugInput = z.object({ assigneeId: z.uuid() });
 export type ReassignQaBugInput = z.infer<typeof ReassignQaBugInput>;
 
 export const NeedsReproQaBugInput = z.object({
+  reason: QaBugReproReason,
   memo: RequiredText,
   via: OptionalVia,
 });
@@ -115,12 +122,25 @@ export const StartFixQaBugInput = z.object({
 });
 export type StartFixQaBugInput = z.infer<typeof StartFixQaBugInput>;
 
+/** 긴급 조치 기록, 근본 조치는 수정함으로 기록 */
+export const UrgentActionQaBugInput = z.object({ action: RequiredText });
+export type UrgentActionQaBugInput = z.infer<typeof UrgentActionQaBugInput>;
+
+/** 장애 후속 절차 문서, 개발 문서 연결 전체를 이 목록으로 맞춤 */
+export const FollowUpDocsQaBugInput = z.object({
+  devDocIds: z.array(z.uuid()).max(QA_BUG_LINKS_MAX),
+});
+export type FollowUpDocsQaBugInput = z.infer<typeof FollowUpDocsQaBugInput>;
+
 export const FixQaBugInput = z.object({
-  cause: RequiredText,
+  /** 일반 버그만 필수 */
+  cause: OptionalText,
   action: RequiredText,
   extraAction: OptionalText,
   deploy: OptionalShort,
   links: z.array(QaBugFixLinkInput).max(QA_BUG_FIX_LINKS_MAX).optional(),
+  /** 2차 테스트 요청 대상, 없으면 보고한 사람 */
+  verifierId: z.uuid().optional(),
   via: OptionalVia,
 });
 export type FixQaBugInput = z.infer<typeof FixQaBugInput>;

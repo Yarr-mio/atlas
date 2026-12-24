@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ProjectParam } from './project.ts';
+import { PlanningKind, ProjectParam } from './project.ts';
 
 export const QA_BUG_TITLE_MAX = 200;
 export const QA_BUG_TEXT_MAX = 4000;
@@ -26,6 +26,16 @@ export const QaBugSeverity = z.enum([
   'improvement',
 ]);
 export type QaBugSeverity = z.infer<typeof QaBugSeverity>;
+
+/** 저장할 심각도, 개선 제안은 Improvement 고정 */
+export function qaBugSeverityOf(input: {
+  kind: QaBugKind;
+  severity?: QaBugSeverity | null;
+}): QaBugSeverity | null {
+  return input.kind === QaBugKind.enum.improvement
+    ? QaBugSeverity.enum.improvement
+    : (input.severity ?? null);
+}
 
 /** 화면 문구 작성 중, 재현 필요, 수정 대기, 수정 중, 재검증 대기, 완료, 보류 */
 export const QaBugStatus = z.enum([
@@ -146,6 +156,8 @@ export const QaBugLink = z.discriminatedUnion('kind', [
     ...LinkBase,
     documentId: z.uuid(),
     itemKey: z.uuid(),
+    /** 이동할 기획 문서 종류, 지워진 대상은 null */
+    documentKind: PlanningKind.nullable(),
   }),
   z.object({
     kind: z.literal(QaBugLinkKind.enum.dev_doc),
@@ -215,6 +227,13 @@ export type QaBugList = z.infer<typeof QaBugList>;
 
 export function qaBugKey(seq: number): string {
   return `BUG-${seq}`;
+}
+
+/** 회차 이름, 개선 제안은 반영, 나머지는 해결 */
+export function qaBugRoundLabel(kind: QaBugKind, round: number): string {
+  return kind === QaBugKind.enum.improvement
+    ? `${round}차 반영`
+    : `${round}차 해결`;
 }
 
 export function qaBugTcNumber(index: number): string {
