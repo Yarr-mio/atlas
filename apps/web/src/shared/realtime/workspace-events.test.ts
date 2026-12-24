@@ -82,7 +82,10 @@ const EXPECTED: Record<SseEntity, QueryKey[]> = {
     ['ws', WS, 'invites'],
     ['ws', WS, 'members'],
   ],
-  project: [['ws', WS, 'projects']],
+  project: [
+    ['ws', WS, 'projects'],
+    ['ws', WS, 'repositories'],
+  ],
   audit_log: [['ws', WS, 'audit']],
   user_preference: [['ws', WS, 'me', 'preferences']],
   projection: [

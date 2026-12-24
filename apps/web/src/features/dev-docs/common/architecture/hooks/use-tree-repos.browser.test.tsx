@@ -34,7 +34,7 @@ it('레포 별칭을 누르면 문서 트리의 레포 필터를 켜고 끈다',
   let filter: DevDocFilter = DEFAULT_DEV_DOC_FILTER;
   stubApi(({ method, path, body }) => {
     if (path.endsWith('/repositories')) {
-      return { body: { items: [BE] } };
+      return { body: { items: [BE], githubApp: null } };
     }
     if (method === HttpMethod.Patch) {
       const change = UpdateDevDocFilterInput.parse(body);

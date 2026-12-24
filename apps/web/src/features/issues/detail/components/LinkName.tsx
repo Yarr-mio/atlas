@@ -14,6 +14,8 @@ import {
   planningText,
 } from '@/features/issues/detail/lib/issue-display';
 import type { IssueTarget } from '@/features/issues/lib/links';
+import { PullRequestBadge } from '@/shared/PullRequestBadge';
+import { pullRequestName } from '@/shared/pull-request-name';
 import { Badge } from '@/ui';
 
 const DELETED = '삭제됨';
@@ -71,7 +73,7 @@ function PlanningName({
 
 /**
  * 연결 하나의 이름(E04 속성 · 연결 탭 · 머리 줄): 개발 문서(문서 아이콘) · 기획(`PRD FR-03 · 채팅 재연결 ↗`) ·
- * 브랜치 폴더(레포 별칭) · GitHub PR · 이슈(새 탭). 지운 대상은 "삭제됨"
+ * 브랜치 폴더(레포 별칭) · GitHub PR(지금 상태) · 이슈(새 탭). 지운 대상은 "삭제됨"
  */
 export function LinkName({
   target,
@@ -109,12 +111,20 @@ export function LinkName({
   const Icon =
     link.kind === IssueLinkKind.enum.github_pr ? GitPullRequest : CircleDot;
   return (
-    <a href={link.url} target="_blank" rel="noreferrer" className={LINK_CLASS}>
-      <NameText
-        icon={<Icon aria-hidden className={ICON_CLASS} />}
-        text={link.title}
-      />
-      <ExternalLink aria-hidden className="size-3.5 shrink-0" />
-    </a>
+    <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
+      <a
+        href={link.url}
+        target="_blank"
+        rel="noreferrer"
+        className={LINK_CLASS}
+      >
+        <NameText
+          icon={<Icon aria-hidden className={ICON_CLASS} />}
+          text={pullRequestName(link.title, link.pullRequest)}
+        />
+        <ExternalLink aria-hidden className="size-3.5 shrink-0" />
+      </a>
+      {link.pullRequest && <PullRequestBadge state={link.pullRequest.state} />}
+    </span>
   );
 }

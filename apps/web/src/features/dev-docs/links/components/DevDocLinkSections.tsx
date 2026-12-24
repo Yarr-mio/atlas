@@ -17,6 +17,8 @@ import {
   EXTERNAL_KIND_LABEL,
 } from '@/features/dev-docs/links/lib/labels';
 import { devDocLink } from '@/features/dev-docs/lib/links';
+import { PullRequestBadge } from '@/shared/PullRequestBadge';
+import { pullRequestName } from '@/shared/pull-request-name';
 import { Badge, IconButton, Input } from '@/ui';
 
 const ENTER = 'Enter';
@@ -41,8 +43,9 @@ function ExternalLinkRow({
         rel="noreferrer"
         className="min-w-0 flex-1 truncate text-text-accent hover:underline"
       >
-        {link.title}
+        {pullRequestName(link.title, link.pullRequest)}
       </a>
+      {link.pullRequest && <PullRequestBadge state={link.pullRequest.state} />}
       {link.otherRepository && (
         <Badge tone="warning" title="문서 레포와 다른 레포입니다">
           {OTHER_REPOSITORY}

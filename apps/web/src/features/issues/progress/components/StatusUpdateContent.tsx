@@ -6,6 +6,7 @@ import {
 } from '@polaris/schema';
 import { Link } from '@tanstack/react-router';
 import { devDocLink } from '@/features/dev-docs';
+import { SystemUpdateContent } from '@/features/issues/progress/components/SystemUpdateContent';
 import { DELETED_DOC } from '@/features/issues/progress/lib/related-docs';
 import type { IssuesParams } from '@/features/issues/lib/links';
 
@@ -71,6 +72,9 @@ export function StatusUpdateContent({
   target,
   update,
 }: StatusUpdateContentProps) {
+  if (update.kind === StatusUpdateKind.enum.system) {
+    return <SystemUpdateContent update={update} />;
+  }
   return (
     <>
       <p className="text-body whitespace-pre-wrap text-text">

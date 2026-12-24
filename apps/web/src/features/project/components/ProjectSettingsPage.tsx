@@ -1,8 +1,10 @@
+import type { GitHubConnectResult } from '@polaris/schema';
 import { Settings } from 'lucide-react';
 import { RepositoriesSection } from '@/features/dev-docs';
 import { AgentSection } from '@/features/project/components/AgentSection';
 import { BasicInfoSection } from '@/features/project/components/BasicInfoSection';
 import { DeleteProjectSection } from '@/features/project/components/DeleteProjectSection';
+import { LazyIssueTransitionSection } from '@/features/project/components/LazyIssueTransitionSection';
 import { PlanningApproversSection } from '@/features/project/components/PlanningApproversSection';
 import { useProject } from '@/features/project/hooks/use-projects';
 import { wsKeys } from '@/shared/query/keys';
@@ -13,6 +15,9 @@ export interface ProjectSettingsPageProps {
   projectKey: string;
   teamName: string;
   onDeleted: () => void;
+  /** GitHub에서 App 연결을 마치고 돌아온 결과(`?github=`) */
+  connectResult?: GitHubConnectResult;
+  onConnectResultDismiss: () => void;
 }
 
 function SettingsHeader({
@@ -50,6 +55,8 @@ export function ProjectSettingsPage({
   projectKey,
   teamName,
   onDeleted,
+  connectResult,
+  onConnectResultDismiss,
 }: ProjectSettingsPageProps) {
   const { data: project, error } = useProject(ws, projectKey);
   const invalidate = useInvalidate();
@@ -74,7 +81,13 @@ export function ProjectSettingsPage({
             />
             <AgentSection ws={ws} project={project} onSaved={reload} />
             <PlanningApproversSection ws={ws} project={project} />
-            <RepositoriesSection ws={ws} projectKey={project.key} />
+            <RepositoriesSection
+              ws={ws}
+              projectKey={project.key}
+              connectResult={connectResult}
+              onConnectResultDismiss={onConnectResultDismiss}
+            />
+            <LazyIssueTransitionSection ws={ws} projectKey={project.key} />
             <DeleteProjectSection
               ws={ws}
               project={project}

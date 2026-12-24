@@ -1,4 +1,8 @@
-import type { DevDocBacklinkList, DevDocExternalLink } from '@polaris/schema';
+import {
+  type DevDocBacklinkList,
+  type DevDocExternalLink,
+  PullRequestState,
+} from '@polaris/schema';
 import { QueryClientProvider } from '@tanstack/react-query';
 import {
   createMemoryHistory,
@@ -38,12 +42,12 @@ function prLink(url: string, otherRepository: boolean): DevDocExternalLink {
     number: Number(number),
     title: `${owner}/${name}#${number}`,
     otherRepository,
+    pullRequest: null,
     createdAt: '2026-12-23T00:00:00.000Z',
   };
 }
 
-function stubLinks() {
-  const links: DevDocExternalLink[] = [];
+function stubLinks(links: DevDocExternalLink[] = []) {
   return stubApi((call: ApiCall) => {
     if (call.path === `${DOC_PATH}/backlinks`) {
       return { body: BACKLINKS };
@@ -117,5 +121,29 @@ describe('백링크 · PR · 이슈(D01 오른쪽 패널)', () => {
         .filter((call) => call.method === HttpMethod.Post)
         .map((c) => c.body),
     ).toEqual([{ url: 'https://github.com/org/api/pull/7' }]);
+  });
+
+  it('GitHub App으로 이은 레포의 PR은 제목과 지금 상태를 보인다', async () => {
+    const states = {
+      open: '열림',
+      draft: '초안',
+      merged: '머지됨',
+      closed: '닫힘',
+    } as const;
+    stubLinks(
+      PullRequestState.options.map((state, index) => ({
+        ...prLink(`https://github.com/org/web/pull/${index + 1}`, false),
+        pullRequest: { state, title: `${states[state]} 제목` },
+      })),
+    );
+    const screen = await renderSections();
+    for (const [index, state] of PullRequestState.options.entries()) {
+      const name = `org/web#${index + 1} ${states[state]} 제목`;
+      const row = screen.getByRole('listitem').filter({ hasText: name });
+      await expect.element(row.getByRole('link', { name })).toBeVisible();
+      await expect
+        .element(row.getByText(states[state], { exact: true }))
+        .toBeVisible();
+    }
   });
 });
