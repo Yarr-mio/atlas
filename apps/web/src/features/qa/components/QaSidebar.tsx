@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useParams } from '@tanstack/react-router';
 import { AlertTriangle, ClipboardCheck, ListTodo, Plus } from 'lucide-react';
 import { useCanCreateQa } from '@/features/qa/hooks/use-can-create-qa';
 import { QA_LIST_NEW } from '@/features/qa/lib/search';
@@ -13,14 +13,20 @@ export interface QaSidebarProps {
   projectKey: string;
 }
 
-/** 사이드바 QA 영역이며 QA 건, 버그 리포트, 내 할 일, 새 QA 건 */
+/** 사이드바 QA 영역, 보고 있는 메뉴 하나만 선택 표시, QA 건 상세는 QA 건으로 표시, QA 건, 버그 리포트, 내 할 일, 새 QA 건 */
 export function QaSidebar({ ws, projectKey }: QaSidebarProps) {
   const canCreate = useCanCreateQa(ws);
+  const inCase = useParams({
+    strict: false,
+    select: (params) => params.qaKey !== undefined,
+  });
   return (
     <>
       <Link
         to="/w/$ws/p/$projectKey/qa"
         params={{ ws, projectKey }}
+        activeOptions={{ exact: true }}
+        aria-current={inCase ? 'page' : undefined}
         className={cx(NAV_ITEM_CLASS, FOCUS_RING)}
       >
         <ClipboardCheck aria-hidden />
