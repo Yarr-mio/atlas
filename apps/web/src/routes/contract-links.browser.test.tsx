@@ -39,6 +39,7 @@ const BASE = '/w/polaris/p/ATLAS';
 const PRD = `${BASE}/planning/prd?anchor=${FR_1}`;
 const NEW_HASH = 'new-hash';
 const LINK_ID = '00000000-0000-4000-8000-0000000000dd';
+const TABLE_LINK_ID = '00000000-0000-4000-8000-0000000000de';
 
 const API = {
   documentId: '00000000-0000-4000-8000-0000000000c1',
@@ -75,8 +76,12 @@ const target = (source: string, contract: Contract) => ({
   targetItem: contract.itemKey,
 });
 
-const changed = (itemKey: string, contract: Contract): ContractReview => ({
-  linkIds: [LINK_ID],
+const changed = (
+  itemKey: string,
+  contract: Contract,
+  linkId = LINK_ID,
+): ContractReview => ({
+  linkIds: [linkId],
   itemKey,
   reason: 'contract_changed',
   changed: contract,
@@ -161,6 +166,30 @@ describe('FR의 API · 테이블 연결 (C01-1 · CD-8 · CD-9)', () => {
     await expect
       .element(candidates.getByRole('button', { name: /saved_posting/ }))
       .not.toBeInTheDocument();
+  });
+
+  it('바뀐 API와 테이블을 모두 확인하면 FR 행의 배지가 묶음째 사라진다 (CD-9)', async () => {
+    linkItems(store('prd'), target(FR_1, API));
+    linkItems(store('prd'), target(FR_1, TABLE));
+    setLinkReviews([changed(FR_1, API), changed(FR_1, TABLE, TABLE_LINK_ID)]);
+    const { screen } = await renderAt(PRD);
+    const badges = rowBadges(screen.locator);
+    await expect
+      .poll(() =>
+        badges
+          .getByRole('listitem')
+          .elements()
+          .map((badge) => badge.textContent),
+      )
+      .toEqual(['API가 바뀜', '테이블이 바뀜']);
+
+    const linked = contractList(requirementPanel(screen));
+    for (const { label } of [API, TABLE]) {
+      await linked
+        .getByRole('button', { name: `${label} 바뀜 확인함` })
+        .click();
+    }
+    await expect.element(badges).not.toBeInTheDocument();
   });
 
   it('바뀌면 그 칩과 FR 행에 배지가 뜨고 `확인함`으로 사라진다 (AC-CD-19)', async () => {

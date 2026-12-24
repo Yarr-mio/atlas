@@ -125,11 +125,12 @@ describe('개발 담당 저장이 밀릴 때 (CD-3)', () => {
     await assignTo(panel, LABEL, OWNER.name);
     devHub.assignees.set(FR_3, { id: MEMBER.userId, name: MEMBER.name });
     await router.options.context.queryClient.invalidateQueries();
-    const ownerIn = (code: RegExp, name: string) =>
-      screen.getByRole('row', { name: code }).getByText(name);
-    await expect.element(ownerIn(/FR-03/, MEMBER.name)).toBeVisible();
+    await choose(screen.locator, 'FR-03');
+    await expect.element(panel.getByText(MEMBER.name)).toBeVisible();
+    await choose(screen.locator, 'FR-01');
+    await expect.element(panel.getByText(MEMBER.name)).toBeVisible();
+    await choose(screen.locator, 'FR-02');
     await expect.element(panel.getByText(OWNER.name)).toBeVisible();
-    await expect.element(ownerIn(/FR-01/, MEMBER.name)).toBeVisible();
     release();
     await expect.poll(saved).toEqual({
       [FR_1]: MEMBER.name,

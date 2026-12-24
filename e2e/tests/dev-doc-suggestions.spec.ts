@@ -107,11 +107,20 @@ test('새 문서 창이 폴더 · 제목 · 브랜치 이슈로 기획 항목을
   await expect(links.getByRole('link', { name: `PRD ${LIST}` })).toBeVisible();
 
   await openPlanning(page, project, PlanningKind.Prd);
-  const chips = (code: string) =>
-    page
-      .getByRole('row', { name: new RegExp(code) })
-      .getByRole('group', { name: '개발', exact: true });
-  await expect(chips('FR-02')).toContainText('상태 없음 1');
-  await expect(chips('FR-03')).toContainText('상태 없음 2');
-  await expect(chips('FR-01')).toContainText('개발 문서 없음');
+  const linked = linkPanel(page)
+    .getByRole('list', { name: '연결된 개발 문서' })
+    .getByRole('listitem');
+  for (const [requirement, count] of [
+    [LIST, 1],
+    [SEND, 2],
+    [LEAVE, 0],
+  ] as const) {
+    const [code] = requirement.split(' · ');
+    await page
+      .getByRole('row', { name: new RegExp(code!) })
+      .getByRole('button', { name: '연결', exact: true })
+      .click();
+    await expect(linkPanel(page).getByText(requirement)).toBeVisible();
+    await expect(linked).toHaveCount(count);
+  }
 });
