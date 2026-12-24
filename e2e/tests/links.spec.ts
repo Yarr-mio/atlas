@@ -1,3 +1,4 @@
+import { AFTER_SAVE } from '@/support/after-save.ts';
 import { addFrame } from '@/support/canvas.ts';
 import { expect, test } from '@/support/fixtures.ts';
 import {
@@ -48,7 +49,9 @@ async function linkRequirement(
 async function waitIncomingLink(page: Page, row: number): Promise<void> {
   await page.getByRole('button', { name: `${row}행 연결 편집` }).click();
   const panel = linkPanel(page, ROW_PANEL);
-  await expect(panel.getByRole('link', { name: /^FR-01/ })).toBeVisible();
+  await expect(panel.getByRole('link', { name: /^FR-01/ })).toBeVisible(
+    AFTER_SAVE,
+  );
   await panel.getByRole('button', { name: '패널 닫기' }).click();
 }
 
@@ -126,7 +129,7 @@ test.describe('문서 간 연결 (TR · POL-13)', () => {
 
     await openPlanning(page, project, PlanningKind.Prd);
     await page.getByRole('button', { name: '연결', exact: true }).click();
-    await expect(linkPanel(page)).toContainText('삭제된 항목');
+    await expect(linkPanel(page)).toContainText('삭제된 항목', AFTER_SAVE);
   });
 
   test('AC-PE-10 지운 정책은 "삭제된 항목"과 마지막 이름 · 코드로 보이고, ⌘Z로 행과 연결이 돌아오며 다른 연결은 그대로다', async ({
@@ -152,7 +155,7 @@ test.describe('문서 간 연결 (TR · POL-13)', () => {
     const deleted = linked
       .getByRole('listitem')
       .filter({ hasText: '삭제된 항목' });
-    await expect(deleted).toContainText(POLICY_1);
+    await expect(deleted).toContainText(POLICY_1, AFTER_SAVE);
     await expect(linked.getByRole('link', { name: POLICY_2 })).toBeVisible();
 
     await page.getByRole('application').click({ position: { x: 600, y: 500 } });
@@ -160,7 +163,7 @@ test.describe('문서 간 연결 (TR · POL-13)', () => {
     await expect(page.getByRole('gridcell', { name: /정책 코드$/ })).toHaveText(
       ['POL-01', 'POL-02'],
     );
-    await expect(deleted).toHaveCount(0);
+    await expect(deleted).toHaveCount(0, AFTER_SAVE);
     await expect(linked.getByRole('link')).toHaveText([POLICY_1, POLICY_2]);
   });
 
@@ -179,7 +182,7 @@ test.describe('문서 간 연결 (TR · POL-13)', () => {
       linkPanel(policy, ROW_PANEL).getByRole('link', {
         name: 'FR-01 · 회원 등록',
       }),
-    ).toBeVisible();
+    ).toBeVisible(AFTER_SAVE);
 
     await page.getByRole('button', { name: '1행 삭제' }).click();
     await page

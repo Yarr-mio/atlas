@@ -20,11 +20,10 @@ import {
   pick,
   seedPanelDoc as seed,
 } from '@/editors/design-canvas/testing/panel-fixture';
-import { UNDO_KEYS } from '@/shared/testing/keys';
+import { CUT_KEYS, UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1280, height: 900 };
-const CUT_KEYS = '{Control>}x{/Control}';
 const INSIDE = { x: 10, y: 10 };
 /** 핀이 요소 왼쪽 위 모서리 바깥에 붙었는지 볼 때 모서리와의 최대 거리(화면 px) */
 const PIN_NEAR = 8;

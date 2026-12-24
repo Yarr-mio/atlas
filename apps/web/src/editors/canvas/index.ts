@@ -65,8 +65,27 @@ export {
   PANEL_SECTION,
   PANEL_SECTION_TITLE,
 } from '@/editors/canvas/lib/panel-section';
+export { CanvasInlineInput } from '@/editors/canvas/components/CanvasInlineInput';
+export { LinkPickButton } from '@/editors/canvas/components/LinkPickButton';
+export {
+  type LinkHints,
+  type LinkPicking,
+  useLinkPicking,
+} from '@/editors/canvas/hooks/use-link-picking';
+export {
+  type EdgeHandles,
+  edgeHandles,
+} from '@/editors/canvas/lib/edge-handles';
+export { useFocusedSelection } from '@/editors/canvas/hooks/use-focused-selection';
+export { useFollowFocus } from '@/editors/canvas/hooks/use-follow-focus';
 export { useCanvasFocus } from '@/editors/canvas/hooks/use-canvas-focus';
+export {
+  type NodePlacement,
+  useNodePlacement,
+} from '@/editors/canvas/hooks/use-node-placement';
+export { NODE_GAP } from '@/editors/canvas/lib/node-spot';
 export { useCanvasFitPending } from '@/editors/canvas/hooks/use-canvas-fit-pending';
+export { useFocusWhenShown } from '@/editors/canvas/hooks/use-focus-when-shown';
 export { useCanvasSize } from '@/editors/canvas/hooks/use-canvas-size';
 export { centerIfHidden } from '@/editors/canvas/lib/selection-reveal';
 export type {

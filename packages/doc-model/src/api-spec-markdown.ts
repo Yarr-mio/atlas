@@ -1,5 +1,5 @@
 import type { DocumentContent } from '@polaris/schema';
-import { ApiSchemaKind } from '@polaris/schema';
+import { ApiSchemaKind, REF_LIST_TYPE } from '@polaris/schema';
 import {
   type ApiEndpointView,
   type ApiErrorCodeView,
@@ -29,10 +29,17 @@ interface Names {
 const described = (text: string) =>
   oneLine(text) === '' ? '' : ` — ${oneLine(text)}`;
 
+const listed = (type: string, list: boolean) => (list ? `${type}[]` : type);
+
+function typeText({ ref, dataType }: ApiFieldView, names: Names): string {
+  const name = ref === null ? undefined : names.schemas.get(ref);
+  return name === undefined
+    ? oneLine(dataType)
+    : listed(name, dataType === REF_LIST_TYPE);
+}
+
 function fieldText(field: ApiFieldView, names: Names): string {
-  const type =
-    (field.ref === null ? undefined : names.schemas.get(field.ref)) ??
-    oneLine(field.dataType);
+  const type = typeText(field, names);
   return `${field.name}: ${type}${field.nullable ? ' | null' : ''}${field.required ? REQUIRED : ''}`;
 }
 
@@ -40,21 +47,28 @@ function inlineFields(fields: readonly ApiFieldView[], names: Names): string {
   return `{ ${fields.map((field) => fieldText(field, names)).join(', ')} }`;
 }
 
-/** 공용 스키마 이름, 또는 딸린 필드. withFields면 공용 스키마의 필드까지 편다 */
+interface Body {
+  readonly schema: string | null;
+  readonly list: boolean;
+  readonly fields: readonly ApiFieldView[];
+}
+
+/** 공용 스키마 이름, 또는 딸린 필드. 배열이면 `[]`를 붙이고, withFields면 공용 스키마의 필드까지 편다 */
 function bodyText(
-  schema: string | null,
-  fields: readonly ApiFieldView[],
+  { schema, list, fields }: Body,
   names: Names,
   withFields = false,
 ): string | null {
   const name = schema === null ? undefined : names.schemas.get(schema);
   if (schema === null || name === undefined) {
-    return fields.length === 0 ? null : inlineFields(fields, names);
+    return fields.length === 0
+      ? null
+      : listed(inlineFields(fields, names), list);
   }
   const shared = names.fields.get(schema) ?? [];
   return withFields && shared.length > 0
-    ? `${name} ${inlineFields(shared, names)}`
-    : name;
+    ? `${listed(name, list)} ${inlineFields(shared, names)}`
+    : listed(name, list);
 }
 
 function outcomeLine(endpoint: ApiEndpointView, names: Names): string {
@@ -64,8 +78,8 @@ function outcomeLine(endpoint: ApiEndpointView, names: Names): string {
   });
   return parts(
     ...endpoint.responses.map(
-      ({ status, schema, fields }) =>
-        `응답 ${status}: ${bodyText(schema, fields, names) ?? NO_BODY}`,
+      (response) =>
+        `응답 ${response.status}: ${bodyText(response, names) ?? NO_BODY}`,
     ),
     labelled('에러:', errors.join(', ')),
   );
@@ -75,9 +89,9 @@ function endpointSection(
   endpoint: ApiEndpointView,
   names: Names,
 ): RenderSection {
+  const { requestSchema, requestList, requestFields } = endpoint;
   const request = bodyText(
-    endpoint.requestSchema,
-    endpoint.requestFields,
+    { schema: requestSchema, list: requestList, fields: requestFields },
     names,
     true,
   );

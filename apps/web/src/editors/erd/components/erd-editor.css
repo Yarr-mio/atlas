@@ -1,0 +1,14 @@
+/* ERD 관계선은 화살표 대신 가운데 글자(1:N)로 방향을 읽는다(D13) */
+.erd-editor .react-flow__edge-path {
+  marker-end: none;
+}
+
+/* 왼쪽 연결점은 관계선이 붙었거나 그 줄에 포인터가 있을 때만 보인다(D13) */
+.erd-editor .erd-column .react-flow__handle-left.canvas-handle {
+  opacity: 0;
+}
+
+.erd-editor .erd-column[data-linked] .react-flow__handle-left.canvas-handle,
+.erd-editor .erd-column:hover .react-flow__handle-left.canvas-handle {
+  opacity: 1;
+}
