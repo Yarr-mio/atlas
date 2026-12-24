@@ -167,12 +167,35 @@ describe('F01 연결된 앱 · F02 PAT · H02/H03 모달', () => {
     clientName: 'PAT',
   };
 
-  it('연결된 앱 목록과 연결 해제를 렌더링한다', async () => {
+  it('연결된 앱 목록 · 가이드 카드 · 연결 해제를 렌더링한다', async () => {
     const onRevoke = vi.fn();
+    const onOpenPat = vi.fn();
     const screen = await render(
-      <ConnectedAppsView grants={[oauthGrant]} now={now} onRevoke={onRevoke} />,
+      <ConnectedAppsView
+        grants={[oauthGrant]}
+        now={now}
+        onRevoke={onRevoke}
+        onOpenPat={onOpenPat}
+      />,
     );
-    await expect.element(screen.getByText('Claude Code')).toBeVisible();
+    await expect
+      .element(screen.getByText('AI 에이전트 연결하기'))
+      .toBeVisible();
+    await screen.getByRole('tab', { name: 'Cursor' }).click();
+    const cursorLink = screen.getByRole('link', { name: 'Cursor에 바로 추가' });
+    await expect.element(cursorLink).toBeVisible();
+    expect(cursorLink.element().getAttribute('href')).toContain(
+      'cursor://anysphere.cursor-deeplink/mcp/install',
+    );
+    await screen.getByRole('tab', { name: 'ChatGPT · 기타' }).click();
+    await expect
+      .element(screen.getByText(/OAuth 2\.1 자동 탐색/))
+      .toBeVisible();
+    await screen.getByRole('button', { name: /고급 \(PAT\)에서 발급/ }).click();
+    expect(onOpenPat).toHaveBeenCalledOnce();
+    await expect
+      .element(screen.getByRole('cell', { name: 'Claude Code' }))
+      .toBeVisible();
     await expect.element(screen.getByText('Polaris · 전체')).toBeVisible();
     await expect.element(screen.getByText('QA 쓰기')).toBeVisible();
     await screen.getByRole('button', { name: '연결 해제' }).click();
@@ -221,12 +244,13 @@ describe('F01 연결된 앱 · F02 PAT · H02/H03 모달', () => {
     });
   });
 
-  it('H03 발급 완료 모달이 1회 표시 경고를 보여 준다', async () => {
+  it('H03 발급 완료 모달이 1회 표시 경고와 MCP JSON 복사 블록을 보여 준다', async () => {
     const issuedScreen = await render(
       <PatIssuedDialog
         open
         tokenName="Local Agent"
         token="pat_secret_once"
+        serverUrl="https://atlas.example.com/mcp"
         onClose={vi.fn()}
       />,
     );
@@ -235,6 +259,12 @@ describe('F01 연결된 앱 · F02 PAT · H02/H03 모달', () => {
       .toBeVisible();
     await expect
       .element(issuedScreen.getByText(/다시 표시되지 않습니다/))
+      .toBeVisible();
+    await expect
+      .element(issuedScreen.getByText(/Bearer pat_secret_once/))
+      .toBeVisible();
+    await expect
+      .element(issuedScreen.getByRole('button', { name: '설정 복사' }))
       .toBeVisible();
   });
 });

@@ -1,5 +1,6 @@
 import type { MyAgentGrantSummary } from '@polaris/schema';
 import { Badge, Button, EmptyRow, SettingsTable, type TableColumn } from '@/ui';
+import { McpConnectGuideCard } from '@/features/account-settings/components/McpConnectGuideCard';
 import { AGENT_SCOPE_META } from '@/shared/agent-scopes';
 import { relativeTimeLabel } from '@/shared/time';
 
@@ -16,6 +17,7 @@ export interface ConnectedAppsViewProps {
   now: Date;
   busy?: boolean;
   onRevoke: (grantId: string) => void;
+  onOpenPat?: () => void;
 }
 
 function projectScopeLabel(grant: MyAgentGrantSummary): string {
@@ -35,9 +37,11 @@ export function ConnectedAppsView({
   now,
   busy,
   onRevoke,
+  onOpenPat,
 }: ConnectedAppsViewProps) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
+      <McpConnectGuideCard onOpenPat={onOpenPat} />
       <div className="flex flex-col gap-1">
         <h2 className="text-h3 font-semibold text-text">연결된 앱</h2>
         <p className="text-body-sm text-text-secondary">

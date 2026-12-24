@@ -6,8 +6,12 @@ import { meKeys } from '@/shared/query/keys';
 import { useInvalidate } from '@/shared/query/query-client';
 import { useAction } from '@/shared/use-action';
 
+export interface ConnectedAppsSectionProps {
+  onOpenPat?: () => void;
+}
+
 /** 연결된 앱 탭: OAuth 2.1 grant만 추려 보여 주고 해제한다 */
-export function ConnectedAppsSection() {
+export function ConnectedAppsSection({ onOpenPat }: ConnectedAppsSectionProps) {
   const grants = useMyAgentGrants();
   const invalidate = useInvalidate();
   const action = useAction(() => invalidate(meKeys.agentGrants));
@@ -28,6 +32,7 @@ export function ConnectedAppsSection() {
         onRevoke={(id) =>
           void action.run(() => accountApi.revokeAgentGrant(id))
         }
+        onOpenPat={onOpenPat}
       />
       {action.message && (
         <p role="alert" className="text-body-sm text-text-danger">
