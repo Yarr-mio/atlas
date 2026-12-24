@@ -1,4 +1,5 @@
 import {
+  QA_BUG_URGENT_LABEL,
   QaBugChangeField,
   type QaBugChangeField as ChangeField,
 } from '@polaris/schema';
@@ -65,6 +66,7 @@ export const QA_BUG_CHANGE_LABEL: Record<ChangeField, string> = {
   title: '제목',
   feature_area: '기능 영역',
   severity: '심각도',
+  urgent: '긴급 표시',
   environment: '발생 환경',
   owner_part: '담당 파트',
   device_info: '기기 정보',
@@ -90,6 +92,7 @@ const CHANGE_VALUE_LABEL: Partial<
   Record<ChangeField, Readonly<Record<string, string>>>
 > = {
   [QaBugChangeField.enum.severity]: QA_BUG_SEVERITY_LABEL,
+  [QaBugChangeField.enum.urgent]: { urgent: QA_BUG_URGENT_LABEL },
   [QaBugChangeField.enum.environment]: QA_BUG_ENV_LABEL,
   [QaBugChangeField.enum.owner_part]: QA_BUG_PART_LABEL,
   [QaBugChangeField.enum.repro]: QA_BUG_REPRO_LABEL,
