@@ -75,8 +75,8 @@ export function toIssueLink(row: LinkRow): IssueLink | null {
       title: row.devDoc.title,
     };
   }
-  if (row.anchor) {
-    const target = toTarget(row.anchor);
+  const target = row.anchor && toTarget(row.anchor);
+  if (target) {
     return {
       kind: IssueLinkKind.enum.planning,
       id: row.id,

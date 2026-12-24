@@ -7,6 +7,7 @@ export type InboxSourceColumn =
   | 'issueId'
   | 'statusUpdateId'
   | 'qaCaseId'
+  | 'changeNoticeId'
   | 'bugReportId';
 
 /** kind에 맞는 원천 칸(알림 노트 5절 CHECK와 같다) */
@@ -17,11 +18,30 @@ export const INBOX_SOURCE: Readonly<Record<InboxKind, InboxSourceColumn>> = {
   issue_assigned: 'issueId',
   issue_handoff: 'statusUpdateId',
   qa_case_assigned: 'qaCaseId',
+  plan_change: 'changeNoticeId',
+  schedule_impact: 'changeNoticeId',
   qa_bug_assigned: 'bugReportId',
   qa_bug_needs_repro: 'bugReportId',
   qa_bug_reverify: 'bugReportId',
   qa_bug_reopened: 'bugReportId',
   qa_bug_needs_assign: 'bugReportId',
+};
+
+/** 메일도 보내는 kind(알림 노트 3절). 나머지는 앱 안에만 */
+export const INBOX_SENDS_MAIL: Readonly<Record<InboxKind, boolean>> = {
+  version_approved: false,
+  version_approval_revoked: false,
+  mention: false,
+  issue_assigned: false,
+  issue_handoff: false,
+  qa_case_assigned: false,
+  plan_change: true,
+  schedule_impact: true,
+  qa_bug_assigned: false,
+  qa_bug_needs_repro: false,
+  qa_bug_reverify: false,
+  qa_bug_reopened: false,
+  qa_bug_needs_assign: false,
 };
 
 /** kind의 원천 칸 하나에만 id를 넣은 쓰기 입력 */

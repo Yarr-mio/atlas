@@ -8,6 +8,7 @@ import {
   type IssueTimelineSource,
   IssueTimelineSources,
 } from '@/modules/issue/issue-timeline.ts';
+import { readLinkTitles } from '@/modules/issue/status-update-links.ts';
 import {
   STATUS_UPDATE_SELECT,
   toStatusUpdateItem,
@@ -37,9 +38,10 @@ export class IssueProgressTimeline
       where: { issueId },
       select: STATUS_UPDATE_SELECT,
     });
+    const titles = await readLinkTitles(tenant, rows);
     return rows.map((row) => ({
       type: IssueTimelineEntryType.StatusUpdate,
-      ...toStatusUpdateItem(row),
+      ...toStatusUpdateItem(row, titles),
     }));
   }
 }

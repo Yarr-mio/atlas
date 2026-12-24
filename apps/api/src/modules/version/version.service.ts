@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  type CreateVersionTagInput,
   type DocumentVersionParam,
   type UpdateVersionNoteInput,
   type VersionCompare,
@@ -11,11 +10,7 @@ import {
 } from '@polaris/schema';
 import { compareVersions } from '@polaris/doc-model';
 import { canApprove } from '@polaris/policy';
-import {
-  documentVersionTagged,
-  documentVersionUpdated,
-  RealtimeBus,
-} from '@/infra/realtime/index.ts';
+import { documentVersionUpdated, RealtimeBus } from '@/infra/realtime/index.ts';
 import { PlanningApproverService } from '@/modules/project/planning-approver.service.ts';
 import { readCompareEnd } from '@/modules/version/compare-end.ts';
 import {
@@ -30,9 +25,8 @@ import {
 } from '@/modules/version/version-list.ts';
 import { documentVersionStatus } from '@/modules/version/version-status.ts';
 import { writeNote } from '@/modules/version/write-note.ts';
-import { writeTag } from '@/modules/version/write-tag.ts';
 
-/** 기획 문서 버전 태그(저장 L3 · CD-11 ~ CD-15 · CD-26 · CD-28): 상태 묻기 · 목록 · 비교 · 태그 달기 · 변경 노트 수정 */
+/** 기획 문서 버전 태그(저장 L3 · CD-11 ~ CD-15 · CD-26 · CD-28): 상태 묻기 · 목록 · 비교 · 변경 노트 수정 */
 @Injectable()
 export class VersionService {
   private readonly scope: VersionScope;
@@ -73,8 +67,14 @@ export class VersionService {
       select: VERSION_ROW_SELECT,
     });
     const approverIds = await this.approvers.approverIds(tenant, project.id);
+    const members = await tenant.workspaceMember.findMany({
+      select: { userId: true },
+    });
     return {
-      items: versionItems(rows, document.currentVersionId),
+      items: versionItems(rows, {
+        currentVersionId: document.currentVersionId,
+        memberIds: new Set(members.map((member) => member.userId)),
+      }),
       canApprove: canApprove(actor, {
         workspaceId: project.workspaceId,
         approverIds,
@@ -124,33 +124,5 @@ export class VersionService {
       actor.workspaceId,
       documentVersionUpdated(project.id, document.id, versionId),
     );
-  }
-
-  /** 태그를 달고 커밋 뒤 SSE document_version을 낸다 */
-  async tag(
-    userId: string,
-    params: DocumentVersionParam,
-    input: CreateVersionTagInput,
-  ): Promise<VersionStatus> {
-    const { actor, project, tenant, document } = await this.scope.resolve(
-      userId,
-      params,
-      'version.tag',
-    );
-    assertVersioned(this.judge, document);
-    const target = {
-      workspaceId: actor.workspaceId,
-      documentId: document.id,
-      documentType: document.type,
-      userId,
-    };
-    const written = await tenant.$transaction((tx) =>
-      writeTag(tx, target, input),
-    );
-    this.bus.publish(
-      actor.workspaceId,
-      documentVersionTagged(project.id, document.id, written.versionId),
-    );
-    return written.status;
   }
 }

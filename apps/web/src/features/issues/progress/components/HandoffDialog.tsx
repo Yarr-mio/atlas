@@ -1,5 +1,7 @@
 import type { Member } from '@polaris/schema';
 import { type FormEvent, useState } from 'react';
+import { useDevDocOptions } from '@/features/issues/detail/hooks/use-dev-doc-options';
+import { DocPicker } from '@/features/issues/progress/components/DocPicker';
 import { usePostStatusUpdate } from '@/features/issues/progress/hooks/use-progress';
 import {
   canSubmitHandoff,
@@ -7,10 +9,18 @@ import {
   type HandoffForm,
   handoffInput,
 } from '@/features/issues/progress/lib/kinds';
+import { deletedDocs } from '@/features/issues/progress/lib/related-docs';
 import type { IssueTarget } from '@/features/issues/lib/links';
 import { useMembers } from '@/features/workspace-settings';
 import { errorMessage } from '@/shared/api-client';
-import { Button, Dialog, Input, Select, TextArea } from '@/ui';
+import {
+  Button,
+  Dialog,
+  Input,
+  Select,
+  type SelectOption,
+  TextArea,
+} from '@/ui';
 
 const FORM_ID = 'issue-handoff';
 const POST_FAILED = '인계를 남기지 못했습니다.';
@@ -30,15 +40,17 @@ function assigneeOptions(members: readonly Member[]) {
 }
 
 function HandoffFields({
+  docs,
   form,
   members,
   onChange,
 }: {
+  docs: readonly SelectOption<string>[];
   form: HandoffForm;
   members: readonly Member[];
   onChange: (next: HandoffForm) => void;
 }) {
-  const field = (key: keyof HandoffForm) => ({
+  const field = (key: 'next' | 'caution' | 'commitSha') => ({
     value: form[key],
     onChange: (event: { currentTarget: { value: string } }) =>
       onChange({ ...form, [key]: event.currentTarget.value }),
@@ -49,7 +61,11 @@ function HandoffFields({
       <Input label="주의점" {...field('caution')} />
       <div className="grid grid-cols-2 gap-3">
         <Input label="마지막 커밋" help="선택" {...field('commitSha')} />
-        <Input label="관련 문서" help="선택" {...field('doc')} />
+        <DocPicker
+          options={docs}
+          value={form.docIds}
+          onChange={(docIds) => onChange({ ...form, docIds })}
+        />
       </div>
       <Select
         label="담당 바꾸기"
@@ -68,7 +84,11 @@ export function HandoffDialog(props: HandoffDialogProps) {
   const [message, setMessage] = useState<string>();
   const { data: members } = useMembers(target.ws);
   const post = usePostStatusUpdate(target);
-  const blocked = !canSubmitHandoff(form) || post.isPending;
+  const docs = useDevDocOptions(target);
+  const blocked =
+    !canSubmitHandoff(form) ||
+    deletedDocs(docs, form.docIds).length > 0 ||
+    post.isPending;
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (blocked) {
@@ -97,6 +117,7 @@ export function HandoffDialog(props: HandoffDialogProps) {
     >
       <form id={FORM_ID} onSubmit={submit}>
         <HandoffFields
+          docs={docs}
           form={form}
           members={members?.items ?? []}
           onChange={setForm}

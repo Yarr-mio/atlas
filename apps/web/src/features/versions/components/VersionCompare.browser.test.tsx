@@ -40,6 +40,7 @@ function Harness() {
     <VersionListDialog
       documentId={DOC_ID}
       documentName="PRD"
+      request={undefined}
       status={status}
       onClose={() => {}}
       onNewVersion={() => {}}

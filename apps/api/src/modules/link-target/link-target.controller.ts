@@ -10,9 +10,14 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import type { LinkIncomingList, LinkTargetList } from '@polaris/schema';
+import type {
+  ContractDocList,
+  LinkIncomingList,
+  LinkTargetList,
+} from '@polaris/schema';
 import { CurrentSession, SessionGuard } from '@/modules/auth/session.guard.ts';
 import type { ActiveSession } from '@/modules/auth/session.service.ts';
+import { ContractTargetService } from '@/modules/link-target/contract-target.service.ts';
 import {
   LinkTargetLookupDto,
   LinkTargetQueryDto,
@@ -25,9 +30,14 @@ import { ProjectParamDto } from '@/modules/project/dto.ts';
 @UseGuards(SessionGuard)
 export class LinkTargetController {
   private readonly targets: LinkTargetService;
+  private readonly contracts: ContractTargetService;
 
-  constructor(@Inject(LinkTargetService) targets: LinkTargetService) {
+  constructor(
+    @Inject(LinkTargetService) targets: LinkTargetService,
+    @Inject(ContractTargetService) contracts: ContractTargetService,
+  ) {
     this.targets = targets;
+    this.contracts = contracts;
   }
 
   @Get()
@@ -42,6 +52,15 @@ export class LinkTargetController {
       params.projectKey,
       query,
     );
+  }
+
+  /** API 명세의 엔드포인트 · ERD의 테이블(CD-8) */
+  @Get('contracts')
+  listContracts(
+    @CurrentSession() session: ActiveSession,
+    @Param() params: ProjectParamDto,
+  ): Promise<ContractDocList> {
+    return this.contracts.list(session.userId, params);
   }
 
   @Post('lookup')

@@ -3,14 +3,15 @@ import {
   DevDocStatus,
   type ProjectRepository,
   showsRepositorySplit,
+  type UpdateDevDocFilterInput,
 } from '@polaris/schema';
 import { ChevronDown } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
-import { toggled } from '@/features/dev-docs/filters/lib/filter';
+import { toggleChange } from '@/features/dev-docs/filters/lib/filter';
 import {
   DEV_DOC_STATUS_LABEL,
   DEV_DOC_STATUS_TONE,
-} from '@/features/dev-docs/lib/status';
+} from '@/shared/dev-doc-status';
 import { Badge, cx, Popover } from '@/ui';
 import { Checkbox, Radio } from '@/ui/Choice';
 import type { PopoverTriggerProps } from '@/ui/Popover';
@@ -69,21 +70,30 @@ function ScopeOptions({
 
 interface FilterOptionsProps {
   filter: DevDocFilter;
-  set: (patch: Partial<DevDocFilter>) => void;
+  onChange: (change: UpdateDevDocFilterInput) => void;
   repositories: readonly ProjectRepository[];
 }
 
-function FilterOptions({ filter, set, repositories }: FilterOptionsProps) {
+function FilterOptions({ filter, onChange, repositories }: FilterOptionsProps) {
   return (
     <div className="flex w-56 flex-col">
-      <ScopeOptions mine={filter.mine} onChange={(mine) => set({ mine })} />
+      <ScopeOptions
+        mine={filter.mine}
+        onChange={(mine) => onChange({ mine })}
+      />
       <fieldset>
         <legend className={FILTER_SECTION_CLASS}>문서 상태</legend>
         {DevDocStatus.options.map((status) => (
           <Checkbox
             key={status}
             checked={filter.statuses.includes(status)}
-            onChange={() => set({ statuses: toggled(filter.statuses, status) })}
+            onChange={() =>
+              onChange(
+                toggleChange(filter.statuses.includes(status), {
+                  statuses: [status],
+                }),
+              )
+            }
           >
             <Badge tone={DEV_DOC_STATUS_TONE[status]} dot>
               {DEV_DOC_STATUS_LABEL[status]}
@@ -99,7 +109,11 @@ function FilterOptions({ filter, set, repositories }: FilterOptionsProps) {
               key={id}
               checked={filter.repositoryIds.includes(id)}
               onChange={() =>
-                set({ repositoryIds: toggled(filter.repositoryIds, id) })
+                onChange(
+                  toggleChange(filter.repositoryIds.includes(id), {
+                    repositoryIds: [id],
+                  }),
+                )
               }
             >
               {`${alias} · ${fullName}`}
@@ -111,7 +125,7 @@ function FilterOptions({ filter, set, repositories }: FilterOptionsProps) {
         <legend className={FILTER_SECTION_CLASS}>브랜치 폴더</legend>
         <Checkbox
           checked={filter.showArchived}
-          onChange={() => set({ showArchived: !filter.showArchived })}
+          onChange={() => onChange({ showArchived: !filter.showArchived })}
         >
           보관된 폴더 보기
         </Checkbox>
@@ -122,7 +136,7 @@ function FilterOptions({ filter, set, repositories }: FilterOptionsProps) {
 
 export interface DevDocFilterBarProps {
   filter: DevDocFilter;
-  onChange: (next: DevDocFilter) => void;
+  onChange: (change: UpdateDevDocFilterInput) => void;
   repositories: readonly ProjectRepository[];
 }
 
@@ -135,8 +149,6 @@ export function DevDocFilterBar({
   onChange,
   repositories,
 }: DevDocFilterBarProps) {
-  const set = (patch: Partial<DevDocFilter>) =>
-    onChange({ ...filter, ...patch });
   const split = showsRepositorySplit(repositories.length);
   return (
     <Popover
@@ -163,7 +175,11 @@ export function DevDocFilterBar({
         </div>
       )}
     >
-      <FilterOptions filter={filter} set={set} repositories={repositories} />
+      <FilterOptions
+        filter={filter}
+        onChange={onChange}
+        repositories={repositories}
+      />
     </Popover>
   );
 }

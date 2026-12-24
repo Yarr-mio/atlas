@@ -1,5 +1,10 @@
 import type { DocLink, DocumentContent, PrdContent } from '@polaris/schema';
-import { AnchorKind, PlanningKind, PRD_SECTIONS } from '@polaris/schema';
+import {
+  AnchorKind,
+  PlanningKind,
+  PRD_SECTIONS,
+  type StoredAnchorKind,
+} from '@polaris/schema';
 import { flowAnchorItems } from './flow-projection.ts';
 import { iaAnchorItems } from './ia-projection.ts';
 import { prdAssetIds } from './prd.ts';
@@ -26,9 +31,9 @@ export const AnchorField = {
   Code: 'code',
 } as const;
 
-export interface AnchorProjection {
+export interface AnchorProjection<K extends StoredAnchorKind = AnchorKind> {
   itemKey: string;
-  kind: AnchorKind;
+  kind: K;
   label: string;
   code: string | null;
   deleted: boolean;

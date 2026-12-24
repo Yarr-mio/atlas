@@ -8,6 +8,7 @@ import { pasteImagesFailedMessage } from '@/editors/design-canvas/commands/hooks
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
 import { downloadBody } from '@/shared/testing/fake-assets';
 import { type ApiCall, stubApi } from '@/shared/testing/stub-api';
+import { COPY_KEYS, PASTE_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1400, height: 1000 };
@@ -87,14 +88,14 @@ async function copyToOtherProject() {
   const from = source.screen.getByTestId('a');
   await rowOf(from, IMAGE_NAME).click();
   await rowOf(from, RECT_NAME).click({ modifiers: ['Shift'] });
-  await userEvent.keyboard('{Control>}c{/Control}');
+  await userEvent.keyboard(COPY_KEYS);
 
   const other = await renderCollabDesignCanvas(seedTarget, ['b'], {
     assets: TARGET,
   });
   const to = other.screen.getByTestId('b');
   await rowOf(to, TARGET_FRAME).click();
-  await userEvent.keyboard('{Control>}v{/Control}');
+  await userEvent.keyboard(PASTE_KEYS);
   return { sourceDoc: source.docs[0]!, doc: other.docs[0]!, to };
 }
 
@@ -157,8 +158,8 @@ describe('다른 프로젝트에 붙인 이미지 (W06 결정 9 · AC-PE-07)', (
     const scope = source.screen.getByTestId('a');
     const doc = source.docs[0]!;
     await rowOf(scope, IMAGE_NAME).click();
-    await userEvent.keyboard('{Control>}c{/Control}');
-    await userEvent.keyboard('{Control>}v{/Control}');
+    await userEvent.keyboard(COPY_KEYS);
+    await userEvent.keyboard(PASTE_KEYS);
 
     await vi.waitFor(() => expect(named(doc, IMAGE_NAME)).toHaveLength(2));
     expect(

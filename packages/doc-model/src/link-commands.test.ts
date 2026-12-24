@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { linkItems, unlinkItems } from './link-commands.ts';
+import { isLinkable, linkItems, unlinkItems } from './link-commands.ts';
 import { selectLinks, traceLinksFrom } from './links.ts';
 import { addPrdRow, deletePrdRow, setPrdCell } from './prd-table.ts';
 import { projectDocument } from './projection.ts';
@@ -32,6 +32,16 @@ const toItem = (source: string, targetItem: string) => ({
   source,
   targetDocument: PRD_DOCUMENT,
   targetItem,
+});
+
+describe('isLinkable', () => {
+  it('살아 있는 항목만 참이다. 지웠거나 없는 항목은 거짓이다', () => {
+    const { doc, fr1, fr2 } = prdDoc();
+    deletePrdRow(doc, fr1, ORIGIN);
+    expect(isLinkable(doc, fr2)).toBe(true);
+    expect(isLinkable(doc, fr1)).toBe(false);
+    expect(isLinkable(doc, POLICY_ROW)).toBe(false);
+  });
 });
 
 function anchorOf(doc: Y.Doc, itemKey: string) {

@@ -10,6 +10,7 @@ import { PLANNING_KIND_LABEL } from '@/features/app-shell';
 import { DocumentComments } from '@/features/comments';
 import { DeletedItemNotice } from '@/features/planning-document/components/DeletedItemNotice';
 import { DocHeader } from '@/features/planning-document/components/DocHeader';
+import { DocOwner } from '@/features/planning-document/components/DocOwner';
 import { DocumentLayout } from '@/features/planning-document/components/DocumentLayout';
 import { DocumentPlaceholder } from '@/features/planning-document/components/DocumentPlaceholder';
 import { EditorPending } from '@/features/planning-document/components/EditorPending';
@@ -18,9 +19,9 @@ import { useDocumentReady } from '@/features/planning-document/hooks/use-documen
 import { useFollowRequest } from '@/features/planning-document/hooks/use-follow-request';
 import { useDocumentExport } from '@/features/planning-document/hooks/use-document-export';
 import { useVersionListRequest } from '@/features/planning-document/hooks/use-version-list-request';
-import { useLinkScopeValue } from '@/features/planning-document/hooks/use-link-scope-value';
+import { useLinkScopeValue } from '@/features/link-scope';
 import { PLANNING_EDITORS } from '@/features/planning-document/lib/planning-editors';
-import { canExport } from '@/features/planning-document/lib/planning-export';
+import { canExport } from '@/features/planning-document/lib/can-export';
 import {
   useVersionDialogs,
   useVersionStatus,
@@ -74,6 +75,13 @@ function DocumentBody({
   );
 }
 
+/** 종류별 편집기. 문서 내용을 받는 동안 미리 받는다 */
+function usePlanningEditor(kind: PlanningKind) {
+  const editor = PLANNING_EDITORS[kind];
+  useEffect(() => editor?.preload(), [editor]);
+  return editor;
+}
+
 /**
  * 기획 문서 화면 공통 틀: 머리 · 본문(종류별 편집기 자리) · 오른쪽 패널 · ⌘Z · 문서 간 연결 범위.
  * 편집기는 문서 내용을 받은 뒤에 그린다. 그 전에는 빈 문서 안내 대신 빈 바탕 · 스켈레톤(C+10).
@@ -88,8 +96,9 @@ export function PlanningDocumentPage({
   const pageRef = useRef<HTMLDivElement>(null);
   const undoOrigin = useDocUndo(doc, pageRef);
   const ready = useDocumentReady(connection);
-  const follow = useFollowRequest(doc, ready);
+  const follow = useFollowRequest(doc, connection.loaded);
   const linkScope = useLinkScopeValue(documentId);
+  const editor = usePlanningEditor(kind);
   const version = useVersionStatus(documentId);
   const unsaved = useUnsavedEdits(doc, documentId);
   useTrackUnsavedLinks(doc, documentId);
@@ -97,10 +106,8 @@ export function PlanningDocumentPage({
   useVersionListRequest(versionDialogs.openList);
   const canvas = useCanvasCaptureState();
   const exporter = useDocumentExport(kind, doc, canvas.capture);
-  const editor = PLANNING_EDITORS[kind];
   const exportable =
     ready && editor && !exporter.busy && canExport(kind, canvas.capture);
-  useEffect(() => editor?.preload(), [editor]);
   return (
     <LinkScopeProvider value={linkScope}>
       <CanvasCaptureContext value={canvas.register}>
@@ -111,6 +118,7 @@ export function PlanningDocumentPage({
             onNewVersion={versionDialogs.openTag}
             onOpenVersions={versionDialogs.openList}
             onExport={exportable ? exporter.start : undefined}
+            owner={<DocOwner documentId={documentId} />}
           >
             {kind === PlanningKind.enum.screens && <ScreensViewTabs />}
           </DocHeader>

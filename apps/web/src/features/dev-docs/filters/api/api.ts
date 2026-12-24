@@ -1,4 +1,4 @@
-import { DevDocFilter } from '@polaris/schema';
+import { DevDocFilter, type UpdateDevDocFilterInput } from '@polaris/schema';
 import { projectPath } from '@/features/dev-docs/api/api';
 import { apiRequest } from '@/shared/api-client';
 
@@ -10,9 +10,9 @@ function filterPath(ws: string, projectKey: string): string {
 export const devDocFilterApi = {
   get: (ws: string, projectKey: string) =>
     apiRequest(filterPath(ws, projectKey), DevDocFilter),
-  put: (ws: string, projectKey: string, filter: DevDocFilter) =>
+  update: (ws: string, projectKey: string, change: UpdateDevDocFilterInput) =>
     apiRequest(filterPath(ws, projectKey), DevDocFilter, {
-      method: 'PUT',
-      body: JSON.stringify(filter),
+      method: 'PATCH',
+      body: JSON.stringify(change),
     }),
 };

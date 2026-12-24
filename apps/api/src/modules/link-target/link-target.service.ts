@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  AnchorKind,
+  type LinkIncoming,
   type LinkIncomingList,
   LinkKind,
   type LinkTarget,
@@ -8,6 +10,7 @@ import {
   type LinkTargetLookup,
   type LinkTargetQuery,
   PlanningKind,
+  type StoredAnchorKind,
 } from '@polaris/schema';
 import { Database } from '@/infra/prisma/index.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
@@ -32,18 +35,51 @@ export const TARGET_SELECT = {
   document: { select: { type: true } },
 } as const;
 
+/** 개발 문서 anchor는 documentId · document가 비어 있다 */
 export interface TargetRow {
-  documentId: string;
+  documentId: string | null;
   itemKey: string;
-  kind: LinkTarget['kind'];
+  kind: StoredAnchorKind;
   label: string;
   code: string | null;
   deleted: boolean;
-  document: { type: string };
+  document: { type: string } | null;
 }
 
-export function toTarget({ document, ...row }: TargetRow): LinkTarget {
-  return { ...row, documentKind: PlanningKind.parse(document.type) };
+/** 기획 문서 항목이면 연결 대상, 개발 문서 · 고정 문서 항목 anchor면 null */
+export function toTarget({
+  document,
+  documentId,
+  kind,
+  ...row
+}: TargetRow): LinkTarget | null {
+  const documentKind = PlanningKind.safeParse(document?.type);
+  const itemKind = AnchorKind.safeParse(kind);
+  return documentKind.success && itemKind.success && documentId !== null
+    ? {
+        ...row,
+        kind: itemKind.data,
+        documentId,
+        documentKind: documentKind.data,
+      }
+    : null;
+}
+
+export function toTargets(rows: readonly TargetRow[]): LinkTarget[] {
+  return rows.flatMap((row) => toTarget(row) ?? []);
+}
+
+/** 들어온 연결 한 줄. 두 끝이 모두 기획 문서 항목일 때만 */
+function toIncoming(row: {
+  target: { documentId: string | null; itemKey: string } | null;
+  source: TargetRow;
+}): LinkIncoming[] {
+  const source = toTarget(row.source);
+  if (source === null || !row.target || row.target.documentId === null) {
+    return [];
+  }
+  const { documentId, itemKey } = row.target;
+  return [{ target: { documentId, itemKey }, source }];
 }
 
 function nameFilter(q: string | undefined) {
@@ -103,7 +139,7 @@ export class LinkTargetService {
       take: LINK_TARGET_SEARCH_LIMIT,
       select: TARGET_SELECT,
     });
-    return { items: rows.map(toTarget) };
+    return { items: toTargets(rows) };
   }
 
   /** 연결 목록이 가리키는 대상의 이름 · 코드 · 삭제 여부(TR-5). 투영에 없는 대상은 빠진다 */
@@ -121,7 +157,7 @@ export class LinkTargetService {
       where: { OR: items, document: { projectId: project.id } },
       select: TARGET_SELECT,
     });
-    return { items: rows.map(toTarget) };
+    return { items: toTargets(rows) };
   }
 
   /**
@@ -150,10 +186,6 @@ export class LinkTargetService {
         source: { select: TARGET_SELECT },
       },
     });
-    return {
-      items: rows.flatMap(({ target, source }) =>
-        target ? [{ target, source: toTarget(source) }] : [],
-      ),
-    };
+    return { items: rows.flatMap(toIncoming) };
   }
 }

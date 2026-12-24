@@ -10,14 +10,17 @@ import {
   type ProjectParam,
   SseOp,
 } from '@polaris/schema';
-import { notFoundError } from '@/common/errors/app-error.ts';
 import type { TenantClient } from '@/infra/prisma/index.ts';
 import { devDocChanged, RealtimeBus } from '@/infra/realtime/index.ts';
 import {
   type BranchTx,
   DevBranchService,
 } from '@/modules/dev-doc/dev-branch.service.ts';
-import { nameReserved } from '@/modules/dev-doc/dev-doc-errors.ts';
+import { createDevDocAnchors } from '@/modules/dev-doc/dev-doc-anchor.ts';
+import {
+  branchNotFound,
+  nameReserved,
+} from '@/modules/dev-doc/dev-doc-errors.ts';
 import {
   retryOnFileNameRace,
   uniqueDevDocFileName,
@@ -30,9 +33,7 @@ import {
 } from '@/modules/dev-doc/dev-doc-view.ts';
 import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
 
-const BRANCH_NOT_FOUND = '브랜치 폴더를 찾을 수 없습니다.';
-
-type CreateTx = BranchTx & Pick<TenantClient, 'devDoc' | 'document'>;
+type CreateTx = BranchTx & Pick<TenantClient, 'devDoc' | 'document' | 'anchor'>;
 
 interface Created {
   docId: string;
@@ -139,6 +140,7 @@ export class DevDocService {
         createdBy: actor.userId,
       },
     });
+    await createDevDocAnchors(tx, actor.workspaceId, [doc]);
     return { docId: doc.id, branchId: branch.id, branchCreated };
   }
 
@@ -159,7 +161,7 @@ export class DevDocService {
       include: BRANCH_INCLUDE,
     });
     if (!row) {
-      throw notFoundError(BRANCH_NOT_FOUND);
+      throw branchNotFound();
     }
     return { row, created: false };
   }

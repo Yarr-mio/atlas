@@ -1,6 +1,8 @@
 import {
   DevDocProperties,
   LinkedIssueList,
+  type PlanningLinkInput,
+  PlanningLinkList,
   type UpdateDevDocPropertiesInput,
 } from '@polaris/schema';
 import { projectPath } from '@/features/dev-docs/api/api';
@@ -8,6 +10,14 @@ import { apiRequest, NoContent } from '@/shared/api-client';
 
 function docPath(ws: string, projectKey: string, devDocId: string): string {
   return `${projectPath(ws, projectKey)}/dev-docs/${encodeURIComponent(devDocId)}`;
+}
+
+function planningLinksPath(
+  ws: string,
+  projectKey: string,
+  devDocId: string,
+): string {
+  return `${docPath(ws, projectKey, devDocId)}/planning-links`;
 }
 
 function assigneePath(
@@ -57,5 +67,28 @@ export const propertiesApi = {
   ) =>
     apiRequest(assigneePath(ws, projectKey, devDocId, userId), NoContent, {
       method: 'DELETE',
+    }),
+  /** 연결 묶음 `기획` 줄(CD-3): 이 문서를 가리키는 FR · 화면. 원본은 기획 문서 Y.Doc이라 서버가 그 문서에 넣고 뺀다 */
+  planningLinks: (ws: string, projectKey: string, devDocId: string) =>
+    apiRequest(planningLinksPath(ws, projectKey, devDocId), PlanningLinkList),
+  linkPlanning: (
+    ws: string,
+    projectKey: string,
+    devDocId: string,
+    target: PlanningLinkInput,
+  ) =>
+    apiRequest(planningLinksPath(ws, projectKey, devDocId), NoContent, {
+      method: 'POST',
+      body: JSON.stringify(target),
+    }),
+  unlinkPlanning: (
+    ws: string,
+    projectKey: string,
+    devDocId: string,
+    target: PlanningLinkInput,
+  ) =>
+    apiRequest(planningLinksPath(ws, projectKey, devDocId), NoContent, {
+      method: 'DELETE',
+      body: JSON.stringify(target),
     }),
 };

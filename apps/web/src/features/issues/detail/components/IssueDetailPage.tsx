@@ -94,7 +94,12 @@ function IssueView({ target, issue, entry, onTrash }: IssueViewProps) {
           busy={busy}
           onTrash={onTrash}
         />
-        <IssueBodyField body={issue.bodyMd} field={body} busy={busy} />
+        <IssueBodyField
+          target={target}
+          body={issue.bodyMd}
+          field={body}
+          busy={busy}
+        />
         <IssueTimeline
           issue={target}
           kinds={TIMELINE_KINDS}

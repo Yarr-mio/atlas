@@ -8,6 +8,7 @@ import {
   ProjectRepository,
   ProjectRepositoryList,
   type UpdateRepositoryInput,
+  WikilinkNames,
 } from '@polaris/schema';
 import { apiRequest, NoContent } from '@/shared/api-client';
 
@@ -24,6 +25,8 @@ const post = (body: unknown): RequestInit => ({
 export const devDocApi = {
   tree: (ws: string, projectKey: string) =>
     apiRequest(`${projectPath(ws, projectKey)}/dev-docs/tree`, DevDocTree),
+  wikilinkNames: (ws: string, projectKey: string) =>
+    apiRequest(`${projectPath(ws, projectKey)}/wikilink-names`, WikilinkNames),
   head: (ws: string, projectKey: string, devDocId: string) =>
     apiRequest(
       `${projectPath(ws, projectKey)}/dev-docs/${encodeURIComponent(devDocId)}`,

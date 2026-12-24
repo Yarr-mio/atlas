@@ -18,8 +18,10 @@ const TENANT_SCALARS: Readonly<Record<string, ReadonlySet<string>>> = {
   DocumentContent: new Set(
     Object.values(Prisma.DocumentContentScalarFieldEnum),
   ),
+  DocumentRender: new Set(Object.values(Prisma.DocumentRenderScalarFieldEnum)),
   AuditLog: new Set(Object.values(Prisma.AuditLogScalarFieldEnum)),
   Anchor: new Set(Object.values(Prisma.AnchorScalarFieldEnum)),
+  AnchorAssignee: new Set(Object.values(Prisma.AnchorAssigneeScalarFieldEnum)),
   Link: new Set(Object.values(Prisma.LinkScalarFieldEnum)),
   Asset: new Set(Object.values(Prisma.AssetScalarFieldEnum)),
   DocumentAsset: new Set(Object.values(Prisma.DocumentAssetScalarFieldEnum)),
@@ -37,6 +39,7 @@ const TENANT_SCALARS: Readonly<Record<string, ReadonlySet<string>>> = {
   VersionApproval: new Set(
     Object.values(Prisma.VersionApprovalScalarFieldEnum),
   ),
+  ChangeNotice: new Set(Object.values(Prisma.ChangeNoticeScalarFieldEnum)),
   QaCase: new Set(Object.values(Prisma.QaCaseScalarFieldEnum)),
   QaCaseAssignee: new Set(Object.values(Prisma.QaCaseAssigneeScalarFieldEnum)),
   QaCaseTarget: new Set(Object.values(Prisma.QaCaseTargetScalarFieldEnum)),

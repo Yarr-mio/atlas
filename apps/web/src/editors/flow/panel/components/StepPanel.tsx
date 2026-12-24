@@ -13,11 +13,12 @@ import { useFlowSelectionContext } from '@/editors/flow/hooks/flow-selection-con
 import { useStepScreens } from '@/editors/flow/panel/hooks/use-step-screens';
 import { StepDesignSection } from '@/editors/flow/panel/components/StepDesignSection';
 import {
-  ItemLinks,
+  LinkSource,
   LinkSourceSummary,
   type ScreenSlotState,
   useFollow,
 } from '@/editors/links';
+import { ItemLinks } from '@/editors/links/panel';
 import { RightPanel } from '@/shared/right-panel';
 import { Button, Input, Select, type SelectOption } from '@/ui';
 
@@ -176,26 +177,28 @@ function StepFields({ step }: { step: FlowStepView }) {
 export function StepPanel({ step }: { step: FlowStepView }) {
   const { clear, connectFrom, requestDelete } = useFlowSelectionContext();
   return (
-    <RightPanel title="관련 요구사항 · 정책" onClose={clear}>
-      <RelatedSection step={step} />
-      <StepFields step={step} />
-      <StepDesignSection step={step} />
-      <div className="flex flex-wrap gap-2 border-t border-border-subtle p-4">
-        <Button
-          variant="secondary"
-          leadingIcon={<Spline />}
-          onClick={() => connectFrom(step.id)}
-        >
-          이 단계에서 연결
-        </Button>
-        <Button
-          variant="danger"
-          leadingIcon={<Trash2 />}
-          onClick={requestDelete}
-        >
-          단계 삭제
-        </Button>
-      </div>
-    </RightPanel>
+    <LinkSource itemId={step.id}>
+      <RightPanel title="관련 요구사항 · 정책" onClose={clear}>
+        <RelatedSection step={step} />
+        <StepFields step={step} />
+        <StepDesignSection step={step} />
+        <div className="flex flex-wrap gap-2 border-t border-border-subtle p-4">
+          <Button
+            variant="secondary"
+            leadingIcon={<Spline />}
+            onClick={() => connectFrom(step.id)}
+          >
+            이 단계에서 연결
+          </Button>
+          <Button
+            variant="danger"
+            leadingIcon={<Trash2 />}
+            onClick={requestDelete}
+          >
+            단계 삭제
+          </Button>
+        </div>
+      </RightPanel>
+    </LinkSource>
   );
 }

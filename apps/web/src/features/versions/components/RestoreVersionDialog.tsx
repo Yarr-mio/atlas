@@ -7,6 +7,7 @@ import {
 } from '@polaris/schema';
 import { FileText, GitBranch, TriangleAlert } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
+import { NoticeRecipientsLine } from '@/features/versions/components/NoticeRecipientsLine';
 import { ApprovalBadge } from '@/features/versions/components/ApprovalBadge';
 import { useRestoreVersion } from '@/features/versions/hooks/use-restore-version';
 import {
@@ -75,7 +76,7 @@ export interface RestoreVersionDialogProps {
 
 /**
  * 버전 복원 확인 창(C15-3 · CD-16 ~ CD-18): 고른 버전 · 변경 중이면 사라진다는 경고 · 태그는 남는다는 안내,
- * 복원 사유 한 줄(선택). 알림 받을 사람 줄은 W12
+ * 복원 사유 한 줄(선택) · 알림 받을 사람(CD-25)
  */
 export function RestoreVersionDialog({
   documentId,
@@ -114,6 +115,12 @@ export function RestoreVersionDialog({
           maxLength={RESTORE_REASON_MAX_LENGTH}
           onChange={(event) => setReason(event.target.value)}
         />
+        <div className="mt-1">
+          <NoticeRecipientsLine
+            documentId={documentId}
+            query={{ event: 'restore', versionId: version.id }}
+          />
+        </div>
         {restore.message && (
           <p role="alert" className="text-body-sm text-text-danger">
             {restore.message}

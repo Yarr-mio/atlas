@@ -39,8 +39,8 @@ interface ApprovalContext {
   target: ApprovalTarget;
   projectId: string;
   documentId: string;
-  /** 그 버전을 태그한 사람(CD-35 받는 사람) */
-  taggedBy: string;
+  /** 그 버전을 태그한 사람과 문서의 기획 담당(CD-35 받는 사람) */
+  recipientIds: string[];
   run: <T>(write: (tx: ApprovalTx & InboxTx) => Promise<T>) => Promise<T>;
 }
 
@@ -100,7 +100,7 @@ export class VersionApprovalService {
     this.publish(context, SseOp.enum.updated, recipients);
   }
 
-  /** 승인 · 취소 알림(CD-35): 그 버전을 태그한 사람의 받은함. 기획 담당은 W12에서 더한다 */
+  /** 승인 · 취소 알림(CD-35): 그 버전을 태그한 사람과 기획 담당의 받은함. 같은 사람이면 한 번 */
   private notify(
     tx: InboxTx,
     context: ApprovalContext,
@@ -112,7 +112,7 @@ export class VersionApprovalService {
       kind,
       sourceId: approvalId,
       actorId: context.target.userId,
-      candidateIds: [context.taggedBy],
+      candidateIds: context.recipientIds,
     });
   }
 
@@ -152,7 +152,10 @@ export class VersionApprovalService {
       },
       projectId: project.id,
       documentId: document.id,
-      taggedBy: version.createdBy,
+      recipientIds: [
+        version.createdBy,
+        ...(document.ownerId === null ? [] : [document.ownerId]),
+      ],
       run: (write) => tenant.$transaction(write),
     };
   }

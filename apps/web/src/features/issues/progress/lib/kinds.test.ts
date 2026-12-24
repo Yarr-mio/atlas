@@ -21,18 +21,19 @@ describe('인계 창 값', () => {
       links: [],
     });
     const assigneeId = crypto.randomUUID();
+    const docId = crypto.randomUUID();
     expect(
       handoffInput({
         next: 'x',
         caution: 'iOS 주의',
         commitSha: 'a1b2c3d',
-        doc: '[[채팅 API 설계]]',
+        docIds: [docId],
         assigneeId,
       }),
     ).toMatchObject({
       blockers: 'iOS 주의',
       commitSha: 'a1b2c3d',
-      links: ['[[채팅 API 설계]]'],
+      links: [docId],
       assigneeIds: [assigneeId],
     });
   });

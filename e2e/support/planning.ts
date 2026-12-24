@@ -83,6 +83,14 @@ export async function addLink(
     .click();
 }
 
+/** 연결 패널에 열린 요구사항의 개발 담당을 정한다 */
+export async function assignDev(page: Page, name: string): Promise<void> {
+  const owner = linkPanel(page).getByRole('group', { name: '개발 담당' });
+  await owner.getByRole('button', { name: '개발 담당 변경' }).click();
+  await page.getByRole('option', { name: new RegExp(name) }).click();
+  await expect(owner).toContainText(name);
+}
+
 /** 빈 정책 정의표에 표를 하나 더한다 */
 export async function addPolicyTable(page: Page, title: string): Promise<void> {
   await page.getByRole('button', { name: '표 추가' }).first().click();

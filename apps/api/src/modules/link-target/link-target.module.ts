@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '@/modules/auth/auth.module.ts';
+import { ContractTargetService } from '@/modules/link-target/contract-target.service.ts';
 import { LinkTargetController } from '@/modules/link-target/link-target.controller.ts';
 import { LinkTargetService } from '@/modules/link-target/link-target.service.ts';
 import { ProjectModule } from '@/modules/project/project.module.ts';
@@ -9,6 +10,6 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
 @Module({
   imports: [AuthModule, WorkspaceModule, ProjectModule],
   controllers: [LinkTargetController],
-  providers: [LinkTargetService],
+  providers: [LinkTargetService, ContractTargetService],
 })
 export class LinkTargetModule {}

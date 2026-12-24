@@ -89,6 +89,8 @@ export interface HeadRow {
   category: DevDocCategory | null;
   date: Date | null;
   createdAt: Date;
+  /** 고칠 링크가 남은 옛 파일명 */
+  pendingLinkNames: string[];
   branch: BranchRow | null;
   documents: DocumentRow[];
 }
@@ -246,5 +248,6 @@ export function toDevDocHead(row: HeadRow): DevDocHead {
       structured: documentOf(row.documents, 'structured'),
     },
     createdAt: row.createdAt.toISOString(),
+    linksPending: row.pendingLinkNames.length > 0,
   };
 }

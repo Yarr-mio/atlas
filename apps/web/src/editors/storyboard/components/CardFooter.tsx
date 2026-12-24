@@ -1,6 +1,7 @@
 import { PlanningKind } from '@polaris/schema';
 import { CanvasFocusKind } from '@/editors/design-canvas';
 import { FollowLink } from '@/editors/links';
+import { DevCardLine } from '@/editors/links/panel';
 import { RequirementPicker } from '@/editors/storyboard/components/RequirementPicker';
 import { useStoryboardContext } from '@/editors/storyboard/hooks/storyboard-context';
 import type {
@@ -33,8 +34,8 @@ function FeatureChip({ feature, nodeId }: CardFeature) {
 }
 
 /**
- * 카드 아래(SB-1): 이어진 요구사항 칩 · 기능 명세 칩 · `＋ 기능 연결`, 오른쪽에 개발 담당 · 개발 문서 상태 자리
- * (W12 전까지 "담당 없음 · 개발 문서 없음"). 요구사항 칩은 그 FR 주소로 가는 링크다(AC-PE-02 · TR-2)
+ * 카드 아래(SB-1): 이어진 요구사항 칩 · 기능 명세 칩 · `＋ 기능 연결`, 오른쪽에 개발 담당 · 개발 문서 상태
+ * (보기만 한다, 지정 · 연결은 캔버스의 프레임 패널에서). 요구사항 칩은 그 FR 주소로 가는 링크다(AC-PE-02 · TR-2)
  */
 export function CardFooter({
   frameId,
@@ -67,10 +68,7 @@ export function CardFooter({
           </li>
         ))}
       </ul>
-      <p className="flex gap-2 text-caption text-text-tertiary">
-        <span>개발</span>
-        <span>담당 없음 · 개발 문서 없음</span>
-      </p>
+      <DevCardLine itemKey={frameId} />
       <RequirementPicker
         frameId={frameId}
         screenName={screenName}

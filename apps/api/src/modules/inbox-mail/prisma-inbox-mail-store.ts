@@ -44,6 +44,7 @@ export class PrismaInboxMailStore implements InboxMailStore {
         issueId: true,
         statusUpdateId: true,
         qaCaseId: true,
+        changeNoticeId: true,
         bugReportId: true,
         emailAttempts: true,
         updatedAt: true,
@@ -52,6 +53,7 @@ export class PrismaInboxMailStore implements InboxMailStore {
     });
     return rows.map((row) => ({
       id: row.id,
+      workspaceId,
       recipientId: row.recipientId,
       to: row.recipient.user.email,
       kind: row.kind,

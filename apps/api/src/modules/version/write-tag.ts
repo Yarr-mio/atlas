@@ -24,6 +24,30 @@ export interface TagTarget {
 export interface WrittenTag {
   versionId: string;
   status: VersionStatus;
+  /** 태그한 내용 */
+  state: Uint8Array;
+  /** 직전 현재 버전. 첫 태그면 null */
+  previous: PreviousVersion | null;
+}
+
+export interface PreviousVersion {
+  id: string;
+  state: Uint8Array;
+}
+
+async function readSaved(tx: StoreTx, documentId: string) {
+  const saved = await tx.documentContent.findUnique({
+    where: { documentId },
+    select: { state: true, contentHash: true },
+  });
+  if (!saved) {
+    throw new AppError(
+      ErrorCode.VersionNothingSaved,
+      HttpStatus.CONFLICT,
+      NOTHING_SAVED,
+    );
+  }
+  return saved;
 }
 
 /**
@@ -42,18 +66,12 @@ export async function writeTag(
   });
   const labels = versions.map((version) => version.label);
   const notes = checkTagInput(input, labels);
-  const saved = await tx.documentContent.findUnique({
-    where: { documentId },
-    select: { state: true, contentHash: true },
-  });
-  if (!saved) {
-    throw new AppError(
-      ErrorCode.VersionNothingSaved,
-      HttpStatus.CONFLICT,
-      NOTHING_SAVED,
-    );
-  }
+  const saved = await readSaved(tx, documentId);
   const contentHash = savedContentHash(saved, documentType);
+  const { currentVersion: previous } = await tx.document.findUniqueOrThrow({
+    where: { id: documentId },
+    select: { currentVersion: { select: { id: true, state: true } } },
+  });
   const version = await tx.documentVersion.create({
     data: {
       workspaceId,
@@ -79,6 +97,8 @@ export async function writeTag(
   const current = { label: input.label, contentHash, approved: false };
   return {
     versionId: version.id,
+    state: saved.state,
+    previous,
     status: versionStatus({
       labels: [...labels, input.label],
       current,

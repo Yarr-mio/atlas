@@ -16,15 +16,15 @@ export interface ExportImage {
 /** 파일 id → 읽은 이미지. 못 읽은 파일은 없다(자리 표시로 넣는다) */
 export type ExportImages = ReadonlyMap<string, ExportImage>;
 
-async function toPng(image: HTMLImageElement): Promise<ExportImage> {
+async function toPng(image: ImageBitmap): Promise<ExportImage> {
   const canvas = document.createElement('canvas');
-  canvas.width = image.naturalWidth;
-  canvas.height = image.naturalHeight;
+  canvas.width = image.width;
+  canvas.height = image.height;
   canvas.getContext('2d')?.drawImage(image, 0, 0);
   return {
     bytes: new Uint8Array(await (await canvasPng(canvas)).arrayBuffer()),
-    width: image.naturalWidth,
-    height: image.naturalHeight,
+    width: image.width,
+    height: image.height,
   };
 }
 

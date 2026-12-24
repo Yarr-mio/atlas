@@ -12,6 +12,7 @@ function entry(at: string): DevDocHistoryEntry {
     at,
     variant: 'human',
     actors: [],
+    items: [],
     sections: [{ title: '의도', kind: 'updated' }],
   };
 }

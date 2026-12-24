@@ -1,7 +1,8 @@
 import { selectPolicyRowName } from '@polaris/doc-model';
 import { useCallback } from 'react';
 import type * as Y from 'yjs';
-import { ItemLinks, LinkSourceSummary } from '@/editors/links';
+import { LinkSource, LinkSourceSummary } from '@/editors/links';
+import { ItemLinks } from '@/editors/links/panel';
 import { useDocSelector } from '@/shared/collab';
 import { RightPanel } from '@/shared/right-panel';
 import type { UndoOrigin } from '@/shared/undo';
@@ -36,9 +37,11 @@ export function PolicyRowLinksPanel({
   }
   const name = [row.code, row.name].filter((part) => part !== '').join(' · ');
   return (
-    <RightPanel title="관련 요구사항 · 정책" onClose={onClose}>
-      <LinkSourceSummary kind={SOURCE_KIND} name={name || UNNAMED} />
-      <ItemLinks doc={doc} source={rowId} undoOrigin={undoOrigin} />
-    </RightPanel>
+    <LinkSource itemId={rowId}>
+      <RightPanel title="관련 요구사항 · 정책" onClose={onClose}>
+        <LinkSourceSummary kind={SOURCE_KIND} name={name || UNNAMED} />
+        <ItemLinks doc={doc} source={rowId} undoOrigin={undoOrigin} />
+      </RightPanel>
+    </LinkSource>
   );
 }

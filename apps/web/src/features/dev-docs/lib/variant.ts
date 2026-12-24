@@ -14,6 +14,10 @@ export const BODY_VARIANT_LABEL: Readonly<Record<BodyVariant, string>> = {
   agent: 'AI용',
 };
 
+/** 이력 탭의 본문 이름. 고정 문서는 항목 말고 설명 글(아키텍처 · 환경)의 절만 이 이름으로 보인다 */
+export const DOCUMENT_VARIANT_LABEL: Readonly<Record<DocumentVariant, string>> =
+  { ...BODY_VARIANT_LABEL, structured: '설명' };
+
 /** 그 버전이 아직 없을 때 본문 자리에 보이는 말 */
 export const MISSING_VARIANT_COPY: Readonly<Record<BodyVariant, string>> = {
   human: '사람용 문서가 아직 없습니다.',

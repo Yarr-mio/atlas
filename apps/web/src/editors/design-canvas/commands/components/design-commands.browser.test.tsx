@@ -1,4 +1,8 @@
-import { addScreenNode, selectScreenNodes } from '@polaris/doc-model';
+import {
+  addScreenNode,
+  selectScreenNodes,
+  updateScreenNode,
+} from '@polaris/doc-model';
 import { ScreenNodeType } from '@polaris/schema';
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -20,7 +24,13 @@ import {
   zoomOf,
 } from '@/editors/design-canvas/testing/canvas-pointer';
 import { renderCollabDesignCanvas } from '@/editors/design-canvas/testing/collab-design-canvas-page';
-import { UNDO_KEYS } from '@/shared/testing/keys';
+import {
+  COPY_KEYS,
+  CUT_KEYS,
+  PASTE_KEYS,
+  UNDO_KEYS,
+} from '@/shared/testing/keys';
+import { nextUndoStep } from '@/shared/testing/undo-step';
 import { useViewport } from '@/shared/testing/viewport';
 
 const VIEWPORT = { width: 1400, height: 1000 };
@@ -30,6 +40,7 @@ const SNAP_NUDGE = 3;
 const SNAP_DROP = 300;
 const EMPTY_SPOT = { fx: 0.9, fy: 0.9 };
 const TARGET_FRAME = '도착 화면';
+const TEAMMATE_NAME = '팀원 이름';
 
 const rowOf = (scope: Locator, name: string) =>
   scope.getByRole('tree').getByRole('treeitem', { name, exact: true });
@@ -91,12 +102,12 @@ describe('디자인 캔버스 편집 명령 (W06-07 · CV-20 · 21 · 22)', () =
     await vi.waitFor(() =>
       expect(viewOf(doc, seeded.a).parent).not.toBe(seeded.frame),
     );
-    await userEvent.keyboard('{Control>}c{/Control}');
+    await userEvent.keyboard(COPY_KEYS);
 
     const other = await renderCollabDesignCanvas(seedTarget, ['b']);
     const target = other.screen.getByTestId('b');
     await rowOf(target, TARGET_FRAME).click();
-    await userEvent.keyboard('{Control>}v{/Control}');
+    await userEvent.keyboard(PASTE_KEYS);
     const otherDoc = other.docs[0]!;
     await vi.waitFor(() => expect(named(otherDoc, 'A')).toHaveLength(1));
     const [a] = named(otherDoc, 'A');
@@ -155,7 +166,7 @@ describe('디자인 캔버스 편집 명령 (W06-07 · CV-20 · 21 · 22)', () =
     await userEvent.keyboard('{Delete}');
     await vi.waitFor(() => expect(named(doc, 'M')).toHaveLength(1));
     await rowOf(scope, 'M').click();
-    await userEvent.keyboard('{Control>}x{/Control}');
+    await userEvent.keyboard(CUT_KEYS);
     await vi.waitFor(() => expect(named(doc, 'M')).toHaveLength(0));
 
     await waitForNode(scope.element(), seeded.arrow);
@@ -226,5 +237,28 @@ describe('디자인 캔버스 편집 명령 (W06-07 · CV-20 · 21 · 22)', () =
     const copy = named(doc, 'M').find((node) => node.id !== seeded.memo)!;
     expect(copy.x).toBe(viewOf(doc, seeded.arrow).x);
     expect(viewOf(doc, seeded.memo)).toMatchObject({ x: MEMO.x, y: MEMO.y });
+  });
+
+  it('팀원이 이름을 고친 내 프레임을 지운 뒤 ⌘Z로 고친 이름째 되살린다(C-10)', async () => {
+    const { screen, docs } = await renderCollabDesignCanvas(seedTarget, [
+      'a',
+      'b',
+    ]);
+    const [, theirs] = docs as [Y.Doc, Y.Doc];
+    const scope = screen.getByTestId('a');
+    await rowOf(scope, TARGET_FRAME).click();
+    await userEvent.keyboard('{Control>}d{/Control}');
+    await expect.poll(() => named(theirs, TARGET_FRAME)).toHaveLength(2);
+    const [, copy] = named(theirs, TARGET_FRAME);
+    updateScreenNode(theirs, copy!.id, { name: TEAMMATE_NAME });
+    const row = rowOf(scope, TEAMMATE_NAME);
+    await row.click();
+    await nextUndoStep();
+    await userEvent.keyboard('{Delete}');
+    await expect.element(row).not.toBeInTheDocument();
+
+    await userEvent.keyboard(UNDO_KEYS);
+    await expect.element(row).toBeVisible();
+    await expect.poll(() => named(theirs, TEAMMATE_NAME)).toHaveLength(1);
   });
 });

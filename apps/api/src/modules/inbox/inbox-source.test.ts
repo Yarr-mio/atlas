@@ -22,6 +22,11 @@ describe('kind ↔ 원천 칸 (알림 노트 5절)', () => {
     expect(INBOX_SOURCE[InboxKind.enum.qa_bug_assigned]).toBe('bugReportId');
   });
 
+  it('기획 변경 · 일정 영향은 change_notice를 가리킨다', () => {
+    expect(INBOX_SOURCE[InboxKind.enum.plan_change]).toBe('changeNoticeId');
+    expect(INBOX_SOURCE[InboxKind.enum.schedule_impact]).toBe('changeNoticeId');
+  });
+
   it('쓰기 입력은 kind의 원천 칸 하나만 채운다', () => {
     for (const kind of InboxKind.options) {
       expect(inboxSourceData(kind, SOURCE_ID)).toEqual({

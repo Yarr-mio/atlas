@@ -3,7 +3,7 @@ import {
   isFixedDevDocKind,
   showsRepositorySplit,
 } from '@polaris/schema';
-import { FixedDocBody } from '@/features/dev-docs/common';
+import { FixedDocBody, FixedDocLinkScope } from '@/features/dev-docs/common';
 import { DevDocBody } from '@/features/dev-docs/components/DevDocBody';
 import { DevDocHeader } from '@/features/dev-docs/components/DevDocHeader';
 import {
@@ -19,6 +19,7 @@ import { isNotFound } from '@/shared/api-client';
 import type { DevDocSearch } from '@/features/dev-docs/lib/doc-search';
 import {
   CommentsSlotProvider,
+  DevDocPanelArea,
   DevDocPanelProvider,
   DevDocSidePanel,
   useCommentsSlotState,
@@ -36,7 +37,7 @@ export interface DevDocScreenProps {
 const LOAD_FAILED = '문서를 불러오지 못했습니다.';
 
 /**
- * 개발 문서 화면: 머리 + 본문(고정 문서는 전용 편집기 자리) + 오른쪽 패널. DevDocPage가 지연 로딩한다.
+ * 개발 문서 화면: 머리 + 본문(고정 문서는 종류별 편집기) + 오른쪽 패널. DevDocPage가 지연 로딩한다.
  * 패널 열림 · 탭과 `댓글` 탭 자리는 여기서 가져 본문 댓글(W11-07)이 쓴다
  */
 export function DevDocScreen({
@@ -94,27 +95,40 @@ function DevDocArticle({
 }: DevDocArticleProps) {
   useTopBarCrumbs(devDocCrumbs(head, split));
   const body = useBodyVariant(head, search ?? {});
-  const fixed = isFixedDevDocKind(head.kind);
+  const fixedKind = isFixedDevDocKind(head.kind) ? head.kind : null;
+  const structuredId = head.documents.structured;
   const target = { ws, projectKey, devDocId };
+  const sidePanel = <DevDocSidePanel {...target} head={head} />;
   return (
     <article className="flex min-h-full flex-col bg-surface">
       <DevDocHeader
         head={head}
         target={target}
         tabs={
-          fixed || body.single ? null : (
+          fixedKind !== null || body.single ? null : (
             <DevDocVariantToggle value={body.variant} onChange={body.pick} />
           )
         }
       />
-      <div className="flex min-h-0 flex-1 max-lg:flex-col">
-        {fixed ? (
-          <FixedDocBody head={head} />
-        ) : (
+      {fixedKind !== null && structuredId !== null ? (
+        <FixedDocLinkScope kind={fixedKind} documentId={structuredId}>
+          <DevDocPanelArea panel={sidePanel}>
+            <FixedDocBody
+              key={structuredId}
+              ws={ws}
+              projectKey={projectKey}
+              head={head}
+              kind={fixedKind}
+              documentId={structuredId}
+              heading={search?.heading}
+            />
+          </DevDocPanelArea>
+        </FixedDocLinkScope>
+      ) : (
+        <DevDocPanelArea panel={sidePanel}>
           <DevDocBody {...target} head={head} search={search} body={body} />
-        )}
-        <DevDocSidePanel {...target} head={head} />
-      </div>
+        </DevDocPanelArea>
+      )}
     </article>
   );
 }

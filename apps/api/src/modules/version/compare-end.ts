@@ -1,5 +1,4 @@
 import {
-  DOC_SCHEMA_VERSION,
   type DocumentContent,
   type PlanningKind,
   VERSION_NOW,
@@ -7,14 +6,9 @@ import {
   type VersionSide,
 } from '@polaris/schema';
 import type { TenantClient } from '@/infra/prisma/index.ts';
+import { EMPTY_CONTENT } from '@/modules/version/empty-content.ts';
 import { stateContent } from '@/modules/version/state-content.ts';
 import { findDocumentVersion } from '@/modules/version/version-lookup.ts';
-
-const EMPTY_CONTENT: DocumentContent = {
-  meta: { schemaVersion: DOC_SCHEMA_VERSION },
-  items: {},
-  links: {},
-};
 
 export interface CompareDocument {
   id: string;

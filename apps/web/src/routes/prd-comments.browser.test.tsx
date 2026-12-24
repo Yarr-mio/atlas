@@ -95,6 +95,7 @@ function mentionItem(): InboxItem {
       threadId: inbox.threadId,
       targetLabel: null,
       excerpt: '@하늘 확인',
+      deleted: false,
     },
     createdAt: new Date().toISOString(),
     resolvedAt: null,

@@ -1,11 +1,17 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   checkDocument,
+  diffFixedDoc,
   diffItems,
   diffMarkdownSections,
   selectMarkdown,
+  textWithoutNul,
 } from '@polaris/doc-model';
-import type { DocumentChangeSummary, DocumentContent } from '@polaris/schema';
+import type {
+  DocumentChangeSummary,
+  DocumentContent,
+  FixedDevDocKind,
+} from '@polaris/schema';
 import * as Y from 'yjs';
 import { devDocHistoryAdded, RealtimeBus } from '@/infra/realtime/index.ts';
 import type {
@@ -47,15 +53,41 @@ function markdownSummary(
   if (previousState === null && authors.length === 0) {
     return null;
   }
-  const previous = previousState ? decoded(previousState, selectMarkdown) : '';
+  const previous = previousState
+    ? textWithoutNul(decoded(previousState, selectMarkdown))
+    : '';
   const sections = diffMarkdownSections(previous, markdown);
   return sections.length === 0 ? null : { items: [], sections };
+}
+
+/** 공통 고정 문서(CM-6): 바뀐 anchor + 설명 글(아키텍처 · 환경)의 바뀐 절 */
+function fixedDocSummary(
+  { previousState, content }: StoreStepInput,
+  kind: FixedDevDocKind,
+): DocumentChangeSummary | null {
+  const previous = contentOf(previousState);
+  const items = diffFixedDoc(previous, content, kind);
+  const sections = diffMarkdownSections(
+    previous?.markdown ?? '',
+    content.markdown ?? '',
+  );
+  return items.length + sections.length === 0 ? null : { items, sections };
 }
 
 /** 구조화 문서: 항목(anchor) 단위 비교 */
 function itemSummary(input: StoreStepInput): DocumentChangeSummary | null {
   const items = diffItems(contentOf(input.previousState), input.content);
   return items.length === 0 ? null : { items, sections: [] };
+}
+
+function summaryOf(input: StoreStepInput): DocumentChangeSummary | null {
+  const { target, content } = input;
+  if (target.fixedKind) {
+    return fixedDocSummary(input, target.fixedKind);
+  }
+  return content.markdown === undefined
+    ? itemSummary(input)
+    : markdownSummary(input, content.markdown);
 }
 
 /** 저장 트랜잭션의 L2 단계(W03-05 · W11-06): 직전 저장과 비교한 요약 + 작성자 기록, 커밋 뒤 SSE */
@@ -74,14 +106,11 @@ export class HistoryStep implements DocumentStoreStep {
   }
 
   async run(input: StoreStepInput, tx: StoreTx): Promise<void> {
-    const { target, content, authors } = input;
+    const { target, authors } = input;
     if (!this.judge(target)) {
       return;
     }
-    const summary =
-      content.markdown === undefined
-        ? itemSummary(input)
-        : markdownSummary(input, content.markdown);
+    const summary = summaryOf(input);
     if (summary === null) {
       return;
     }

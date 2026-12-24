@@ -1,9 +1,9 @@
 export { FollowLink } from '@/editors/links/components/FollowLink';
 export type { FollowLinkProps } from '@/editors/links/components/FollowLink';
+export { LinkSource } from '@/editors/links/components/LinkSource';
+export type { LinkSourceProps } from '@/editors/links/components/LinkSource';
 export { LinkSourceSummary } from '@/editors/links/components/LinkSourceSummary';
 export type { LinkSourceSummaryProps } from '@/editors/links/components/LinkSourceSummary';
-export { ItemLinks } from '@/editors/links/components/ItemLinks';
-export type { ItemLinksProps } from '@/editors/links/components/ItemLinks';
 export {
   type LinkDestination,
   type LinkScope,
@@ -28,4 +28,6 @@ export {
   type SlotLink,
   slotLinks,
 } from '@/editors/links/lib/screen-source';
-export { ANCHOR_KIND_LABEL } from '@/editors/links/lib/link-labels';
+export { ANCHOR_KIND_LABEL, targetName } from '@/editors/links/lib/link-labels';
+export { targetKey } from '@/editors/links/lib/link-rows';
+export { linkQueryKey } from '@/editors/links/hooks/use-item-links';

@@ -71,7 +71,7 @@ export function statusUpdateData(input: UpdateText, status: StatusChange) {
     blockers: input.blockers ?? null,
     branch: input.branch ?? null,
     commitSha: input.commitSha ?? null,
-    links: input.links,
+    links: [...new Set(input.links)],
     ...(status.from === status.to
       ? {}
       : { statusFrom: status.from, statusTo: status.to }),

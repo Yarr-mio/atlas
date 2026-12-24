@@ -1,9 +1,15 @@
 import { InboxTab } from '@polaris/schema';
 import { useState } from 'react';
 import { InboxItemRow } from '@/features/inbox/components/InboxItemRow';
-import { useInboxList } from '@/features/inbox/hooks/use-inbox-list';
+import { PlanChangeRow } from '@/features/inbox/components/PlanChangeRow';
+import {
+  type InboxListState,
+  useInboxList,
+} from '@/features/inbox/hooks/use-inbox-list';
+import { useNoteDrafts } from '@/features/inbox/hooks/use-note-drafts';
 import { useOpenInboxItem } from '@/features/inbox/hooks/use-open-inbox-item';
 import { inboxTabLabel } from '@/features/inbox/lib/inbox-display';
+import { isPlanChange } from '@/features/inbox/lib/plan-change';
 import { Button, cx } from '@/ui';
 import { FOCUS_RING } from '@/ui/focus';
 
@@ -48,18 +54,41 @@ function InboxTabs({ current, open, onChange }: TabsProps) {
   );
 }
 
+/** 목록 끝: 이어 읽기에 실패한 안내와 `더 보기` */
+function LoadMore({ list }: { list: InboxListState }) {
+  return (
+    <>
+      {list.loadMoreFailed && (
+        <p className="px-3 pt-2 text-center text-body-sm text-text-danger">
+          {FAILED_TEXT}
+        </p>
+      )}
+      {list.hasMore && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mx-auto my-1 flex"
+          disabled={list.loadingMore}
+          onClick={list.loadMore}
+        >
+          더 보기
+        </Button>
+      )}
+    </>
+  );
+}
+
 export interface InboxPanelProps {
   ws: string;
   open: number;
-  /** 팝오버를 한 번이라도 열었는지. 그 전에는 목록을 읽지 않는다 */
-  active: boolean;
   close: () => void;
 }
 
 /** C17 팝오버 안: 제목 · 탭(미해결 n · 해결됨) · 항목 목록 */
-export function InboxPanel({ ws, open, active, close }: InboxPanelProps) {
+export function InboxPanel({ ws, open, close }: InboxPanelProps) {
   const [tab, setTab] = useState<InboxTab>(InboxTab.enum.open);
-  const list = useInboxList(ws, tab, active);
+  const list = useInboxList(ws, tab);
+  const drafts = useNoteDrafts();
   const onOpen = useOpenInboxItem(ws, close);
   const now = new Date();
   return (
@@ -79,27 +108,28 @@ export function InboxPanel({ ws, open, active, close }: InboxPanelProps) {
           </p>
         ) : (
           <ul className="flex flex-col gap-1">
-            {list.items.map((item) => (
-              <InboxItemRow
-                key={item.id}
-                item={item}
-                now={now}
-                onOpen={onOpen}
-              />
-            ))}
+            {list.items.map((item) =>
+              isPlanChange(item) ? (
+                <PlanChangeRow
+                  key={item.id}
+                  ws={ws}
+                  item={item}
+                  now={now}
+                  drafts={drafts}
+                  onOpen={onOpen}
+                />
+              ) : (
+                <InboxItemRow
+                  key={item.id}
+                  item={item}
+                  now={now}
+                  onOpen={onOpen}
+                />
+              ),
+            )}
           </ul>
         )}
-        {list.hasMore && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="mx-auto my-1 flex"
-            disabled={list.loadingMore}
-            onClick={list.loadMore}
-          >
-            더 보기
-          </Button>
-        )}
+        <LoadMore list={list} />
       </div>
     </div>
   );

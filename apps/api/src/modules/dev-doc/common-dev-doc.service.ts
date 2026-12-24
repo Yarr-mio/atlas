@@ -11,6 +11,7 @@ import {
 } from '@polaris/schema';
 import type { TenantClient } from '@/infra/prisma/index.ts';
 import { devDocChanged, RealtimeBus } from '@/infra/realtime/index.ts';
+import { createDevDocAnchors } from '@/modules/dev-doc/dev-doc-anchor.ts';
 import { nameReserved } from '@/modules/dev-doc/dev-doc-errors.ts';
 import {
   retryOnFileNameRace,
@@ -20,7 +21,10 @@ import { findDevDocHead } from '@/modules/dev-doc/dev-doc-head.ts';
 import { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
 import type { WorkspaceActor } from '@/modules/workspace/workspace-access.service.ts';
 
-type CommonTx = Pick<TenantClient, 'devDoc' | 'devDocAssignee' | 'document'>;
+type CommonTx = Pick<
+  TenantClient,
+  'devDoc' | 'devDocAssignee' | 'document' | 'anchor'
+>;
 
 /**
  * 공통 자유 문서(5절 · D-14 · D16): 카테고리 · 템플릿 없는 Markdown 본문 하나(사람용 · AI용 구분 없음).
@@ -107,6 +111,7 @@ export class CommonDevDocService {
         createdBy: actor.userId,
       },
     });
+    await createDevDocAnchors(tx, actor.workspaceId, [doc]);
     return doc.id;
   }
 }

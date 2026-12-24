@@ -1,5 +1,6 @@
 import {
   commentPlainText,
+  InboxKind,
   issueKey,
   type InboxItem,
   type InboxTarget,
@@ -9,13 +10,19 @@ import {
   qaCaseKey,
   StoredDocumentType,
 } from '@polaris/schema';
-import type { InboxKind } from '@/infra/prisma/index.ts';
+import type { NoticeAnchors } from '@/modules/change-notice/notice-anchors.ts';
+import {
+  CHANGE_NOTICE_SELECT,
+  type ChangeNoticeRow,
+  toPlanChangeTarget,
+} from '@/modules/change-notice/plan-change-target.ts';
 
 const DOCUMENT_SELECT = {
   select: {
     id: true,
     type: true,
     devDocId: true,
+    deletedAt: true,
     project: { select: { key: true } },
   },
 } as const;
@@ -37,7 +44,10 @@ export const INBOX_ITEM_SELECT = {
   resolvedAt: true,
   actor: { select: { id: true, name: true } },
   versionApproval: {
-    select: { version: { select: { label: true, document: DOCUMENT_SELECT } } },
+    select: {
+      revokeReason: true,
+      version: { select: { label: true, document: DOCUMENT_SELECT } },
+    },
   },
   commentMessage: {
     select: {
@@ -62,6 +72,7 @@ export const INBOX_ITEM_SELECT = {
       project: { select: { key: true } },
     },
   },
+  changeNotice: { select: CHANGE_NOTICE_SELECT },
   bugReport: {
     select: {
       id: true,
@@ -76,6 +87,7 @@ interface DocumentRow {
   id: string;
   type: string;
   devDocId: string | null;
+  deletedAt: Date | null;
   project: { key: string };
 }
 
@@ -86,13 +98,16 @@ interface IssueRow {
   project: { key: string };
 }
 
-interface InboxItemRow {
+export interface InboxItemRow {
   id: string;
   kind: InboxKind;
   createdAt: Date;
   resolvedAt: Date | null;
   actor: { id: string; name: string } | null;
-  versionApproval: { version: { label: string; document: DocumentRow } } | null;
+  versionApproval: {
+    revokeReason: string | null;
+    version: { label: string; document: DocumentRow };
+  } | null;
   commentMessage: {
     bodyMd: string;
     thread: {
@@ -110,6 +125,7 @@ interface InboxItemRow {
     name: string;
     project: { key: string };
   } | null;
+  changeNotice: ChangeNoticeRow | null;
   bugReport: {
     id: string;
     seq: number;
@@ -149,14 +165,25 @@ function documentOf(document: DocumentRow) {
   };
 }
 
-/** 멘션은 기획 문서와 개발 문서 본문(W11-07)의 대화. 개발 문서면 주소의 개발 문서 id */
+/** 멘션은 기획 문서와 개발 문서 본문(W11-07)의 대화. 개발 문서면 주소의 개발 문서 id. 휴지통 문서는 deleted */
 function commentDocumentOf(document: DocumentRow) {
   return {
     projectKey: document.project.key,
     documentId: document.id,
     documentKind: StoredDocumentType.parse(document.type),
     devDocId: document.devDocId,
+    deleted: document.deletedAt !== null,
   };
+}
+
+/** 승인 취소 항목에만 취소 이유를 싣는다(CD-33). 승인 항목은 뒤에 취소돼도 그대로다 */
+function revokeReasonOf({ kind, versionApproval }: InboxItemRow): {
+  revokeReason?: string;
+} {
+  const reason = versionApproval?.revokeReason;
+  return kind === InboxKind.enum.version_approval_revoked && reason
+    ? { revokeReason: reason }
+    : {};
 }
 
 /** 원천 칸은 CHECK(kind에 맞는 하나)로 늘 채워져 있다 */
@@ -167,6 +194,7 @@ function targetOf(row: InboxItemRow): InboxTarget {
       type: InboxTargetType.Version,
       ...documentOf(version.document),
       label: version.label,
+      ...revokeReasonOf(row),
     };
   }
   const message = row.commentMessage;
@@ -238,12 +266,17 @@ function qaCaseTargetOf(
 }
 
 /** 행 → API 항목 */
-export function toInboxItem(row: InboxItemRow): InboxItem {
+export function toInboxItem(
+  row: InboxItemRow,
+  anchors: NoticeAnchors,
+): InboxItem {
   return {
     id: row.id,
     kind: row.kind,
     actor: row.actor,
-    target: targetOf(row),
+    target: row.changeNotice
+      ? toPlanChangeTarget(row.changeNotice, anchors)
+      : targetOf(row),
     createdAt: row.createdAt.toISOString(),
     resolvedAt: row.resolvedAt?.toISOString() ?? null,
   };

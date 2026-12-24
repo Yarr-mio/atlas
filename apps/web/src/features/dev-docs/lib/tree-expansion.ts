@@ -3,7 +3,9 @@ import type {
   DevDocCategory,
   DevDocFilter,
   DevDocTree,
+  UpdateDevDocFilterInput,
 } from '@polaris/schema';
+import { toggleChange } from '@/features/dev-docs/filters/lib/filter';
 
 /** 지금 열린 문서가 든 폴더 · 카테고리. 접혀 있어도 펼쳐 보인다 */
 export type OpenDocPlace = CollapsedDevDocCategory;
@@ -51,21 +53,26 @@ export function treeExpansion(
   };
 }
 
-/** 카테고리 하나를 접거나 편 새 설정 */
-export function withCategoryToggled(
+/** 폴더 하나를 접거나 펴는 변경 */
+export function folderToggle(
+  filter: DevDocFilter,
+  branchId: string,
+): UpdateDevDocFilterInput {
+  return toggleChange(filter.collapsedBranchIds.includes(branchId), {
+    collapsedBranchIds: [branchId],
+  });
+}
+
+/** 카테고리 하나를 접거나 펴는 변경 */
+export function categoryToggle(
   filter: DevDocFilter,
   branchId: string,
   category: DevDocCategory,
-): DevDocFilter {
+): UpdateDevDocFilterInput {
   const collapsed = filter.collapsedCategories.some((item) =>
     samePlace(item, branchId, category),
   );
-  return {
-    ...filter,
-    collapsedCategories: collapsed
-      ? filter.collapsedCategories.filter(
-          (item) => !samePlace(item, branchId, category),
-        )
-      : [...filter.collapsedCategories, { branchId, category }],
-  };
+  return toggleChange(collapsed, {
+    collapsedCategories: [{ branchId, category }],
+  });
 }

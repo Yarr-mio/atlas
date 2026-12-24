@@ -3,13 +3,15 @@ import type {
   DevDocStatus,
   DevDocTree,
   DevDocTreeBranch,
+  UpdateDevDocFilterInput,
 } from '@polaris/schema';
 
-/** 고른 값을 넣거나 뺀 새 목록(여러 개 고르는 필터 · 접은 폴더) */
-export function toggled<T>(list: readonly T[], value: T): T[] {
-  return list.includes(value)
-    ? list.filter((item) => item !== value)
-    : [...list, value];
+/** 목록에 있던 값(chosen)이면 빼고 없던 값이면 더하는 변경(여러 개 고르는 필터 · 접은 폴더) */
+export function toggleChange(
+  chosen: boolean,
+  items: NonNullable<UpdateDevDocFilterInput['add']>,
+): UpdateDevDocFilterInput {
+  return chosen ? { remove: items } : { add: items };
 }
 
 /** 필터와 지금 사용자. me가 아직 없으면 내 담당은 비어 보인다 */
