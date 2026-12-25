@@ -16,3 +16,4 @@ export * from './qa-tc-column-fields.ts';
 export * from './qa-tc-upgrade.ts';
 export * from './qa-tc-outcome.ts';
 export * from './qa-tc-blocker.ts';
+export * from './qa-tc-round.ts';

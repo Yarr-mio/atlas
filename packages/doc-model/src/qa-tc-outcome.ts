@@ -1,5 +1,6 @@
 import {
   QA_TC_STATUS_TODO,
+  QaBlockerState,
   QaTcColumnKind,
   QaTcColumnType,
   QaTcResult,
@@ -53,6 +54,16 @@ export function qaTcRowResults(
       .filter(isQaTcResultColumn)
       .map((column) => qaTcColumnResult(row, column)),
   ];
+}
+
+/** 결과 여러 개의 상태, 실패, 진행 중, 성공 순으로 우선, 모두 비었으면 미실행 */
+export function qaTcResultState(
+  values: ReadonlyArray<QaTcResult | null>,
+): QaTcResult | QaBlockerState {
+  const found = [FAIL, IN_PROGRESS, PASS].find((value) =>
+    values.includes(value),
+  );
+  return found ?? QaBlockerState.enum.not_run;
 }
 
 /** 행의 상태, Status, 환경 결과 중 실패가 있으면 실패, 아니면 성공 */
