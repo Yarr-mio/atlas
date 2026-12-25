@@ -22,7 +22,7 @@ export function TimelineComposer({ issue, kinds }: TimelineComposerProps) {
       <Select
         label={KIND_LABEL}
         hideLabel
-        size="sm"
+        size={kind.pickerSize ?? 'md'}
         className="w-fit"
         value={kind.id}
         options={kinds.map(({ id, label }) => ({ value: id, label }))}
