@@ -17,6 +17,7 @@ import {
   HoldQaBugInput,
   NeedsReproQaBugInput,
   ReassignQaBugInput,
+  RequestQaCompletionInput,
   ReverifyQaBugInput,
   StartFixQaBugInput,
   SupplementQaBugInput,
@@ -34,6 +35,9 @@ export class QaCaseSeqParamDto extends createZodDto(QaCaseSeqParam) {}
 export class QaCaseListQueryDto extends createZodDto(QaCaseListQuery) {}
 export class CreateQaCaseDto extends createZodDto(CreateQaCaseInput) {}
 export class UpdateQaCaseDto extends createZodDto(UpdateQaCaseInput) {}
+export class RequestQaCompletionDto extends createZodDto(
+  RequestQaCompletionInput,
+) {}
 export class QaTcWorkbookParamDto extends createZodDto(QaTcWorkbookParam) {}
 export class QaTcHistoryQueryDto extends createZodDto(QaTcHistoryQuery) {}
 export class QaBugProjectParamDto extends createZodDto(ProjectParam) {}
