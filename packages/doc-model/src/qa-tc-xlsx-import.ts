@@ -42,6 +42,7 @@ function isBlankDefault(sheet: QaTcSheetValue): boolean {
         row.name === '' &&
         row.result === null &&
         row.note === '' &&
+        row.blocker !== true &&
         Object.values(row.cells).every((value) => value === ''),
     )
   );
