@@ -111,7 +111,7 @@ export function stubBugDetail(
   const projects = readProjects(fakeProjects());
   let item = first;
   return stubShellApi(SHELL, (call: ApiCall): ApiReply => {
-    if (call.path.startsWith(`${BUG_PATH}/`)) {
+    if (call.path === BUG_PATH || call.path.startsWith(`${BUG_PATH}/`)) {
       const result = next(item, call);
       if ('seq' in result) {
         item = result;
