@@ -24,7 +24,7 @@ export {
   issueChanged,
   qaBugChanged,
   qaCaseChanged,
-  qaIncidentCreated,
+  qaIncidentChanged,
   userPreferenceChanged,
   versionApprovalChanged,
 } from '@/infra/realtime/changes.ts';
