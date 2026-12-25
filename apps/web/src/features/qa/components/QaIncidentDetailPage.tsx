@@ -52,7 +52,8 @@ function DetailReady({
   if (error instanceof ApiError && error.status === HttpStatus.NotFound) {
     return <UnviewableDocument />;
   }
-  if (error) {
+  // 다시 읽기만 실패하면 편집기 유지
+  if (error && !detail.data) {
     return (
       <p role="alert" className="px-8 py-6 text-body-sm text-text-danger">
         {errorMessage(error, LOAD_FAILED)}
