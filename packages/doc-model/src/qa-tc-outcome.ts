@@ -1,0 +1,100 @@
+import {
+  QA_TC_STATUS_TODO,
+  QaTcColumnKind,
+  QaTcColumnType,
+  QaTcResult,
+  qaTcEnvResultValue,
+  type QaTcColumn,
+  type QaTcRow,
+} from '@polaris/schema';
+import { qaTcColumnTypeOf } from './qa-tc-upgrade.ts';
+
+const { pass: PASS, fail: FAIL, in_progress: IN_PROGRESS } = QaTcResult.enum;
+
+function statusResult(column: QaTcColumn, value: string): QaTcResult | null {
+  if (value === '' || value === QA_TC_STATUS_TODO) {
+    return null;
+  }
+  const stored = QaTcResult.safeParse(value);
+  if (stored.success) {
+    return stored.data;
+  }
+  const option = (column.options ?? []).find((item) => item.id === value);
+  return qaTcEnvResultValue(option?.label ?? value) ?? null;
+}
+
+function isResultColumn(column: QaTcColumn): boolean {
+  return (
+    column.kind === QaTcColumnKind.envResult ||
+    qaTcColumnTypeOf(column) === QaTcColumnType.status
+  );
+}
+
+function rowResults(
+  row: QaTcRow,
+  columns: readonly QaTcColumn[],
+): Array<QaTcResult | null> {
+  return [
+    row.result,
+    ...columns.filter(isResultColumn).map((column) => {
+      const value = row.cells[column.id] ?? '';
+      return column.kind === QaTcColumnKind.envResult
+        ? (qaTcEnvResultValue(value) ?? null)
+        : statusResult(column, value);
+    }),
+  ];
+}
+
+/** 행의 상태, Status, 환경 결과 중 실패가 있으면 실패, 아니면 성공 */
+export function qaTcRowOutcome(
+  row: QaTcRow,
+  columns: readonly QaTcColumn[],
+): QaTcResult | null {
+  const values = rowResults(row, columns);
+  if (values.includes(FAIL)) {
+    return FAIL;
+  }
+  return values.includes(PASS) ? PASS : null;
+}
+
+/** 성공과 실패 없이 진행 중만 기록한 행 */
+export function qaTcRowInProgress(
+  row: QaTcRow,
+  columns: readonly QaTcColumn[],
+): boolean {
+  return (
+    qaTcRowOutcome(row, columns) === null &&
+    rowResults(row, columns).includes(IN_PROGRESS)
+  );
+}
+
+/** 결과 말고 쓴 내용이 없는 행, 새 시트의 빈 행 */
+export function qaTcRowBlank(
+  row: QaTcRow,
+  columns: readonly QaTcColumn[],
+): boolean {
+  return (
+    row.name.trim() === '' &&
+    row.note.trim() === '' &&
+    (row.links ?? []).length === 0 &&
+    columns
+      .filter((column) => !isResultColumn(column))
+      .every((column) => (row.cells[column.id] ?? '').trim() === '')
+  );
+}
+
+/** 처음으로 글이 있는 텍스트 칸, 없으면 행 이름 */
+export function qaTcRowTitle(
+  row: QaTcRow,
+  columns: readonly QaTcColumn[],
+): string {
+  const text = columns
+    .filter(
+      (column) =>
+        !isResultColumn(column) &&
+        qaTcColumnTypeOf(column) === QaTcColumnType.text,
+    )
+    .map((column) => (row.cells[column.id] ?? '').trim())
+    .find((value) => value !== '');
+  return text ?? row.name.trim();
+}
