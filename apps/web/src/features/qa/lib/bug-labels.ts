@@ -13,6 +13,9 @@ import type {
 } from '@polaris/schema';
 import type { BadgeTone } from '@/ui';
 
+/** 목록과 상세에서 초안을 열지 못했을 때의 기본 안내 */
+export const QA_BUG_DRAFT_READ_FAILED = '초안을 불러오지 못했습니다.';
+
 export const QA_BUG_KIND_LABEL: Record<QaBugKind, string> = {
   bug: '버그',
   improvement: '개선 제안',
