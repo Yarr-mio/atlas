@@ -1,13 +1,13 @@
 import type { QaIncidentDetail } from '@polaris/schema';
-import { QaIncidentDocument } from '@/features/qa/components/QaIncidentDocument';
-import { QaIncidentHeader } from '@/features/qa/components/QaIncidentHeader';
-import { useIncidentExport } from '@/features/qa/hooks/use-incident-export';
+import { QaIncidentEditor } from '@/features/qa/components/QaIncidentEditor';
+import { QaIncidentFrame } from '@/features/qa/components/QaIncidentFrame';
+import { QaIncidentReadView } from '@/features/qa/components/QaIncidentReadView';
+import { useCanEditQa } from '@/features/qa/hooks/use-can-edit-qa';
 import { useQaIncidentBySeq } from '@/features/qa/hooks/use-qa-incidents';
 import { parseQaIncidentKey } from '@/features/qa/lib/incident-key';
 import { useProject } from '@/features/project';
 import { UnviewableDocument } from '@/features/unviewable-document';
 import { ApiError, errorMessage, HttpStatus } from '@/shared/api-client';
-import { ExportNotice } from '@/shared/export';
 import { Skeleton } from '@/ui';
 
 const INVALID_KEY = 'INC 번호 형식이 올바르지 않습니다';
@@ -20,7 +20,7 @@ export interface QaIncidentDetailPageProps {
   incidentKey: string;
 }
 
-/** 장애 리포트 문서 조회 화면 */
+/** 장애 리포트 문서 화면, 조회와 편집 */
 export function QaIncidentDetailPage({
   ws,
   projectKey,
@@ -70,10 +70,17 @@ function DetailReady({
       </div>
     );
   }
-  return <IncidentView ws={ws} projectKey={projectKey} item={detail.data} />;
+  return (
+    <IncidentView
+      key={detail.data.id}
+      ws={ws}
+      projectKey={projectKey}
+      item={detail.data}
+    />
+  );
 }
 
-/** 상단 바는 고정하고 문서만 스크롤 */
+/** 편집 권한이 있으면 함께 편집, 없으면 읽기 전용 */
 function IncidentView({
   ws,
   projectKey,
@@ -83,14 +90,18 @@ function IncidentView({
   projectKey: string;
   item: QaIncidentDetail;
 }) {
-  const { busy, start, status } = useIncidentExport(ws, projectKey, item);
+  const canEdit = useCanEditQa(ws);
+  if (canEdit) {
+    return <QaIncidentEditor ws={ws} projectKey={projectKey} item={item} />;
+  }
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <QaIncidentHeader item={item} exporting={busy} onExport={start} />
-      <div className="min-h-0 flex-1 overflow-auto bg-surface-muted">
-        <QaIncidentDocument item={item} />
-      </div>
-      <ExportNotice status={status} />
-    </div>
+    <QaIncidentFrame
+      ws={ws}
+      projectKey={projectKey}
+      item={item}
+      latest={() => item}
+    >
+      <QaIncidentReadView item={item} />
+    </QaIncidentFrame>
   );
 }
