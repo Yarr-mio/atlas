@@ -4,8 +4,6 @@ import {
   QA_BUG_ASSIGNABLE,
   QA_BUG_REPRO_REASON_LABEL,
   QaBugActivityType,
-  QaBugChangeField,
-  QaBugKind,
   QaBugStatus,
   type StartFixQaBugInput,
 } from '@polaris/schema';
@@ -96,55 +94,7 @@ export async function afterSubmit(
     actorId: actor.userId,
     body: '리포트를 올렸습니다',
   });
-  if (row.urgentAction) {
-    await writeUrgentAction(tx, actor, {
-      id: bugId,
-      before: null,
-      after: row.urgentAction,
-    });
-  }
   return notifyNeedsAssign(tx, actor, row);
-}
-
-/** 긴급 조치 기록, 이전 값과 함께 저장 */
-export async function writeUrgentAction(
-  tx: FlowTx,
-  actor: FlowActor,
-  change: {
-    id: string;
-    before: string | null;
-    after: string;
-  },
-): Promise<void> {
-  await writeBugActivity(tx, {
-    workspaceId: actor.workspaceId,
-    bugReportId: change.id,
-    actorId: actor.userId,
-    body: '긴급 조치를 기록했습니다',
-    detail: {
-      type: QaBugActivityType.UrgentAction,
-      changes: [
-        {
-          field: QaBugChangeField.enum.urgent_action,
-          before: change.before,
-          after: change.after,
-        },
-      ],
-    },
-  });
-}
-
-/** 담당이 정해진 뒤 상태, 긴급 조치를 기록한 장애는 수정 중 유지 */
-export function assignedStatus(row: {
-  kind: QaBugKind;
-  status: QaBugStatus;
-  urgentAction: string | null;
-}): QaBugStatus {
-  return row.kind === QaBugKind.enum.incident &&
-    row.status === QaBugStatus.enum.fixing &&
-    row.urgentAction !== null
-    ? QaBugStatus.enum.fixing
-    : QaBugStatus.enum.awaiting_fix;
 }
 
 /** 담당 없는 리포트의 할당 필요 알림, 받는 사람은 QA 건을 만든 사람, 그 사람이 직접 한 일이면 QA 건 담당자 */
@@ -222,7 +172,7 @@ export async function assignBug(
     data: {
       assigneeId: input.assigneeId,
       assignedById: actor.userId,
-      status: assignedStatus(current),
+      status: QaBugStatus.enum.awaiting_fix,
     },
   });
   await writeBugActivity(tx, {

@@ -47,16 +47,12 @@ export function blank(value: string | null | undefined): string | null {
   return trimmed === '' ? null : trimmed;
 }
 
-/** 긴급 조치를 적은 장애는 올리면 수정 중 */
 export function writeStatus(
   input: CreateQaBugInput,
-): 'awaiting_fix' | 'fixing' | 'drafting' {
-  if (input.intent !== QaBugIntent.enum.submit) {
-    return QaBugStatus.enum.drafting;
-  }
-  return input.kind === QaBugKind.enum.incident && blank(input.urgentAction)
-    ? QaBugStatus.enum.fixing
-    : QaBugStatus.enum.awaiting_fix;
+): 'awaiting_fix' | 'drafting' {
+  return input.intent === QaBugIntent.enum.submit
+    ? QaBugStatus.enum.awaiting_fix
+    : QaBugStatus.enum.drafting;
 }
 
 /** 올릴 때 필요한 칸 확인, 임시 저장은 통과 */
@@ -97,6 +93,7 @@ export function commonFields(
   };
 }
 
+/** 종류별 저장 값, 다른 종류의 칸은 비움, 장애 전용 칸은 쓰지 않음 */
 export function kindFields(input: CreateQaBugInput) {
   const empty = {
     deviceInfo: null as string | null,
@@ -109,11 +106,6 @@ export function kindFields(input: CreateQaBugInput) {
     wantedChange: null as string | null,
     requestReason: null as string | null,
     keepImpact: null as string | null,
-    symptom: null as string | null,
-    impactScope: null as string | null,
-    followUp: null as string | null,
-    urgentAction: null as string | null,
-    rootAction: null as string | null,
   };
   if (input.kind === QaBugKind.enum.bug) {
     return {
@@ -135,14 +127,7 @@ export function kindFields(input: CreateQaBugInput) {
       keepImpact: blank(input.keepImpact),
     };
   }
-  return {
-    ...empty,
-    symptom: blank(input.symptom),
-    impactScope: blank(input.impactScope),
-    followUp: blank(input.followUp),
-    urgentAction: blank(input.urgentAction),
-    rootAction: blank(input.rootAction),
-  };
+  return empty;
 }
 
 export async function caseSeq(

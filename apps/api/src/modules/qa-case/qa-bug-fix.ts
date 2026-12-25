@@ -73,12 +73,7 @@ export async function fixBug(
   });
   await tx.qaBugReport.update({
     where: { id: current.id },
-    data: {
-      status: QaBugStatus.enum.awaiting_reverify,
-      ...(current.kind === QaBugKind.enum.incident
-        ? { rootAction: input.action }
-        : {}),
-    },
+    data: { status: QaBugStatus.enum.awaiting_reverify },
   });
   await writeBugActivity(tx, {
     workspaceId: actor.workspaceId,
@@ -137,9 +132,7 @@ function fixBody(
   round: number,
   labels: readonly string[],
 ): string {
-  const done =
-    kind === QaBugKind.enum.incident ? '근본 조치를 기록했습니다' : '수정함';
-  return [done, qaBugRoundLabel(kind, round), ...labels].join(' · ');
+  return ['수정함', qaBugRoundLabel(kind, round), ...labels].join(' · ');
 }
 
 /** 재검증 결과, MCP가 재사용할 함수 */
