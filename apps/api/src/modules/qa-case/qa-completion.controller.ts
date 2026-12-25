@@ -13,6 +13,7 @@ import type { ActiveSession } from '@/modules/auth/session.service.ts';
 import {
   QaCaseParamDto,
   RequestQaCompletionDto,
+  ReturnQaCompletionDto,
 } from '@/modules/qa-case/dto.ts';
 import { QaCompletionService } from '@/modules/qa-case/qa-completion.service.ts';
 
@@ -48,14 +49,15 @@ export class QaCompletionController {
     @CurrentSession() session: ActiveSession,
     @Param() params: QaCaseParamDto,
   ): Promise<QaCase> {
-    return this.completion.settle(session.userId, params, true);
+    return this.completion.confirm(session.userId, params);
   }
 
   @Post('return')
   returnToTest(
     @CurrentSession() session: ActiveSession,
     @Param() params: QaCaseParamDto,
+    @Body() body: ReturnQaCompletionDto,
   ): Promise<QaCase> {
-    return this.completion.settle(session.userId, params, false);
+    return this.completion.returnToTest(session.userId, params, body);
   }
 }

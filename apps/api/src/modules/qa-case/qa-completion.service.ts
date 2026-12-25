@@ -4,6 +4,7 @@ import {
   type QaCaseParam,
   type QaCompletion,
   type RequestQaCompletionInput,
+  type ReturnQaCompletionInput,
   SseOp,
 } from '@polaris/schema';
 import { lockQaCase } from '@/infra/prisma/index.ts';
@@ -15,13 +16,13 @@ import {
 import { QaCaseService } from '@/modules/qa-case/qa-case.service.ts';
 import {
   type CompletionActor,
+  confirmCompletion,
   requestCompletion,
-  settleCompletion,
+  returnCompletion,
 } from '@/modules/qa-case/qa-completion-flow.ts';
 import {
   type CompletionTx,
-  readActivities,
-  readConditions,
+  readCompletion,
 } from '@/modules/qa-case/qa-completion-view.ts';
 import { QaTcAccess } from '@/modules/qa-case/qa-tc-access.ts';
 
@@ -44,11 +45,7 @@ export class QaCompletionService {
 
   async get(userId: string, params: QaCaseParam): Promise<QaCompletion> {
     const { actor } = await this.access.scope(userId, params, false);
-    const tenant = this.access.tenant(actor);
-    return {
-      ...(await readConditions(tenant, params.qaCaseId)),
-      activities: await readActivities(tenant, params.qaCaseId),
-    };
+    return readCompletion(this.access.tenant(actor), params.qaCaseId);
   }
 
   request(
@@ -65,13 +62,23 @@ export class QaCompletionService {
   }
 
   /** 지정한 사람이 아니어도 qa.edit 권한이 있으면 가능 */
-  settle(
+  confirm(userId: string, params: QaCaseParam): Promise<QaCase> {
+    return this.write(userId, params, (tx, actor) =>
+      confirmCompletion(tx, actor, params.qaCaseId),
+    );
+  }
+
+  /** 확인과 같은 권한 */
+  returnToTest(
     userId: string,
     params: QaCaseParam,
-    confirmed: boolean,
+    input: ReturnQaCompletionInput,
   ): Promise<QaCase> {
     return this.write(userId, params, (tx, actor) =>
-      settleCompletion(tx, actor, { qaCaseId: params.qaCaseId, confirmed }),
+      returnCompletion(tx, actor, {
+        qaCaseId: params.qaCaseId,
+        memo: input.memo ?? '',
+      }),
     );
   }
 
@@ -91,7 +98,9 @@ export class QaCompletionService {
     this.events.publish(
       workspaceId,
       qaCaseChanged(projectId, params.qaCaseId, SseOp.enum.updated),
-      ...recipients.map((id) => inboxItemChanged(id, SseOp.enum.updated)),
+      ...[...new Set(recipients)].map((id) =>
+        inboxItemChanged(id, SseOp.enum.updated),
+      ),
     );
     return this.cases.get(userId, params);
   }
