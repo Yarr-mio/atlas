@@ -21,6 +21,7 @@ import {
   assertActor,
   assertStatus,
   assertTester,
+  assertWritableKind,
   bugNotFound,
   causeMissing,
 } from '@/modules/qa-case/qa-bug-guard.ts';
@@ -268,6 +269,7 @@ export async function commentBug(
   ) {
     throw bugNotFound();
   }
+  assertWritableKind(row.kind);
   const mentioned = await writeBugActivity(tx, {
     workspaceId: actor.workspaceId,
     bugReportId: row.id,

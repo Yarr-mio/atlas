@@ -19,6 +19,7 @@ import { qaBugChanged, RealtimeBus } from '@/infra/realtime/index.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
 import { insertBug } from '@/modules/qa-case/qa-bug-create.ts';
 import { afterSubmit } from '@/modules/qa-case/qa-bug-flow.ts';
+import { assertWritableKind } from '@/modules/qa-case/qa-bug-guard.ts';
 import { inboxChanges } from '@/modules/qa-case/qa-bug-inbox.ts';
 import { BUG_INCLUDE, toQaBugReport } from '@/modules/qa-case/qa-bug-view.ts';
 import type { QaTcWorkbookCache } from '@/modules/qa-case/qa-bug-tc-cache.ts';
@@ -214,6 +215,8 @@ export class QaBugService {
         DRAFT_FORBIDDEN,
       );
     }
+    assertWritableKind(current.kind);
+    assertWritableKind(args.input.kind);
     const prepared = await prepareWrite(tx, args.projectId, args.input);
     await tx.qaBugReport.update({
       where: { id: current.id },
