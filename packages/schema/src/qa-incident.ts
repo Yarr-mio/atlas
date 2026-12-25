@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ProjectParam } from './project.ts';
+import { QA_BUG_TITLE_MAX, qaBugKey } from './qa-bug.ts';
 import { QaIncidentNode } from './qa-incident-body.ts';
 import {
   QaIncidentInfoKey,
@@ -10,6 +11,7 @@ import { QaTcRowLink } from './qa-tc-column.ts';
 
 export const QA_INCIDENT_TITLE_MAX = 200;
 export const QA_INCIDENT_INFO_MAX = 500;
+export const QA_INCIDENT_BUG_LIMIT = 20;
 /** PostgreSQL INTEGER 상한 */
 export const QA_INCIDENT_SEQ_MAX = 2_147_483_647;
 
@@ -48,10 +50,27 @@ export const QaIncidentLink = z.object({
 });
 export type QaIncidentLink = z.infer<typeof QaIncidentLink>;
 
+/** 연결한 버그 리포트 하나, title은 연결할 때의 제목으로 지금 제목을 읽지 못해도 표시 유지 */
+export const QaIncidentBug = z.object({
+  bugId: z.uuid(),
+  seq: z.int().positive(),
+  title: z.string().max(QA_BUG_TITLE_MAX),
+});
+export type QaIncidentBug = z.infer<typeof QaIncidentBug>;
+
+/** 연결한 버그 리포트의 번호와 제목, 화면과 파일 공용 */
+export function qaIncidentBugText({
+  seq,
+  title,
+}: Pick<QaIncidentBug, 'seq' | 'title'>): string {
+  return `${qaBugKey(seq)} ${title}`;
+}
+
 /** 문서 본문, 원본은 Y.Doc이고 절은 번호 순 */
 export const QaIncidentContent = z.object({
   info: QaIncidentInfo,
   links: z.array(QaIncidentLink),
+  bugs: z.array(QaIncidentBug),
   sections: z.array(
     z.object({
       id: z.uuid(),

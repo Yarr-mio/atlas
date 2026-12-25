@@ -10,7 +10,7 @@ import {
   QA_BUG_STATUS_LABEL,
   QA_BUG_STATUS_TONE,
 } from '@/features/qa/lib/bug-labels';
-import { bugAssignable } from '@/features/qa/lib/bug-work';
+import { bugAssignable, bugReadOnly } from '@/features/qa/lib/bug-work';
 import { qaCaseChipLabel, tcLinkOf } from '@/features/qa/lib/bug-tc-link';
 import { useQaBugAssignees } from '@/features/qa/hooks/use-qa-bug-detail';
 import { Avatar, Badge } from '@/ui';
@@ -77,7 +77,8 @@ export function QaBugDetailProps({
   projectId: string | undefined;
   onAssign: (userId: string) => void;
 }) {
-  const canAssign = item.assignee === null && bugAssignable(item.status);
+  const canAssign =
+    !bugReadOnly(item) && item.assignee === null && bugAssignable(item.status);
   const options = useQaBugAssignees(ws, projectKey, projectId, canAssign);
   const tc = tcLinkOf(item);
   return (

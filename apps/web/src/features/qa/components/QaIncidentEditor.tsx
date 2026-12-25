@@ -126,7 +126,7 @@ export function QaIncidentEditor({
             />
           </CollabAwarenessProvider>
         ) : (
-          <QaIncidentReadView item={item} />
+          <QaIncidentReadView ws={ws} projectKey={projectKey} item={item} />
         )}
       </QaIncidentFrame>
       <ConnectionNotices connection={connection} />

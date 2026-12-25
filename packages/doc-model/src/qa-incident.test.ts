@@ -1,5 +1,6 @@
 import {
   PrdNodeType,
+  QA_INCIDENT_BUG_LIMIT,
   QA_INCIDENT_FIELD_NODE,
   QA_INCIDENT_INFO,
   QA_INCIDENT_INFO_MAX,
@@ -14,12 +15,15 @@ import {
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import {
+  addQaIncidentBug,
   addQaIncidentLink,
   checkQaIncident,
   qaIncidentJson,
   qaIncidentSectionBody,
+  removeQaIncidentBug,
   removeQaIncidentLink,
   seedQaIncident,
+  selectQaIncidentBugs,
   selectQaIncidentInfo,
   selectQaIncidentLinks,
   selectQaIncidentSections,
@@ -220,6 +224,46 @@ describe('장애 리포트 연결', () => {
     addQaIncidentLink(right, SECOND);
     Y.applyUpdate(left, Y.encodeStateAsUpdate(right));
     expect(selectQaIncidentLinks(left)).toEqual([FIRST, SECOND]);
+  });
+});
+
+describe('장애 리포트의 버그 리포트 연결', () => {
+  const bug = (seq: number) => ({
+    bugId: `0193f6b0-0000-7000-8000-${String(seq).padStart(12, '0')}`,
+    seq,
+    title: `버그 ${seq}`,
+  });
+
+  it.each(QaIncidentType.options)(
+    '%s에 번호 순으로 저장하고 같은 리포트는 한 번만 더한다',
+    (type) => {
+      const doc = seeded(type);
+      expect(addQaIncidentBug(doc, bug(12))).toBe(true);
+      expect(addQaIncidentBug(doc, bug(3))).toBe(true);
+      expect(addQaIncidentBug(doc, bug(3))).toBe(false);
+      expect(contentOf(doc, type).bugs).toEqual([bug(3), bug(12)]);
+      removeQaIncidentBug(doc, bug(3).bugId);
+      expect(selectQaIncidentBugs(doc)).toEqual([bug(12)]);
+    },
+  );
+
+  it('상한을 넘으면 더하지 않는다', () => {
+    const doc = seeded('report');
+    for (let seq = 1; seq <= QA_INCIDENT_BUG_LIMIT; seq += 1) {
+      addQaIncidentBug(doc, bug(seq));
+    }
+    expect(addQaIncidentBug(doc, bug(QA_INCIDENT_BUG_LIMIT + 1))).toBe(false);
+    expect(selectQaIncidentBugs(doc)).toHaveLength(QA_INCIDENT_BUG_LIMIT);
+  });
+
+  it('두 사람이 동시에 더한 연결이 모두 남는다', () => {
+    const left = seeded('report');
+    const right = new Y.Doc();
+    Y.applyUpdate(right, Y.encodeStateAsUpdate(left));
+    addQaIncidentBug(left, bug(1));
+    addQaIncidentBug(right, bug(2));
+    Y.applyUpdate(left, Y.encodeStateAsUpdate(right));
+    expect(selectQaIncidentBugs(left)).toEqual([bug(1), bug(2)]);
   });
 });
 

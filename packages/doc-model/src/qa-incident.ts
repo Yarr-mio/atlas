@@ -1,7 +1,9 @@
 import {
+  QA_INCIDENT_BUG_LIMIT,
   QA_INCIDENT_INFO,
   QA_INCIDENT_SECTIONS,
   QA_INCIDENT_TEMPLATE,
+  type QaIncidentBug,
   QaIncidentContent,
   type QaIncidentInfo,
   type QaIncidentInfoKey,
@@ -22,6 +24,9 @@ export const QA_INCIDENT_SHARE = 'incident';
 
 /** 연결 공유 타입, 대상마다 키가 따로라 두 사람이 동시에 더해도 모두 남음 */
 const QA_INCIDENT_LINKS_SHARE = 'incident_links';
+
+/** 버그 리포트 연결 공유 타입, 키는 리포트 ID */
+const QA_INCIDENT_BUGS_SHARE = 'incident_bugs';
 
 const IncidentKey = {
   Info: 'info',
@@ -51,6 +56,10 @@ function sectionsOf(doc: Y.Doc): Y.Map<SectionMap> | undefined {
 
 function linksOf(doc: Y.Doc): Y.Map<QaIncidentLink> {
   return doc.getMap(QA_INCIDENT_LINKS_SHARE);
+}
+
+function bugsOf(doc: Y.Doc): Y.Map<QaIncidentBug> {
+  return doc.getMap(QA_INCIDENT_BUGS_SHARE);
 }
 
 function bodyJson(value: unknown): unknown {
@@ -170,6 +179,33 @@ export function removeQaIncidentLink(
   doc.transact(() => linksOf(doc).delete(qaTcRowLinkKey(link)), origin);
 }
 
+/** 연결한 버그 리포트, 번호 순 */
+export function selectQaIncidentBugs(doc: Y.Doc): QaIncidentBug[] {
+  return [...bugsOf(doc).values()].sort((a, b) => a.seq - b.seq);
+}
+
+/** 버그 리포트 연결, 이미 있거나 상한이면 그대로 둠 */
+export function addQaIncidentBug(
+  doc: Y.Doc,
+  added: QaIncidentBug,
+  origin?: unknown,
+): boolean {
+  const bugs = bugsOf(doc);
+  if (bugs.has(added.bugId) || bugs.size >= QA_INCIDENT_BUG_LIMIT) {
+    return false;
+  }
+  doc.transact(() => bugs.set(added.bugId, added), origin);
+  return true;
+}
+
+export function removeQaIncidentBug(
+  doc: Y.Doc,
+  bugId: string,
+  origin?: unknown,
+): void {
+  doc.transact(() => bugsOf(doc).delete(bugId), origin);
+}
+
 export interface QaIncidentChoicePick {
   readonly type: QaIncidentType;
   readonly key: QaIncidentInfoKey;
@@ -196,6 +232,7 @@ export function qaIncidentJson(doc: Y.Doc, type: QaIncidentType): unknown {
   return {
     info: selectQaIncidentInfo(doc),
     links: selectQaIncidentLinks(doc),
+    bugs: selectQaIncidentBugs(doc),
     sections: selectQaIncidentSections(doc, type).map(({ id, key }) => ({
       id,
       key,

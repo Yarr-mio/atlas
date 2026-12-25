@@ -1,8 +1,14 @@
 import {
   QA_BUG_ASSIGNABLE,
+  QaBugKind,
   QaBugStatus,
   type QaBugStatus as Status,
 } from '@polaris/schema';
+
+/** 장애 종류는 장애 리포트로 분리되어 보기만 가능 */
+export function bugReadOnly({ kind }: { kind: QaBugKind }): boolean {
+  return kind === QaBugKind.enum.incident;
+}
 
 export const QA_BUG_WORK = {
   none: 'none',

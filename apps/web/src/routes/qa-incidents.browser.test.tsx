@@ -13,6 +13,7 @@ import {
   TEAM,
   TEAM_PATH,
 } from '@/routes/testing/qa-detail-stub';
+import { bugDetail } from '@/routes/testing/qa-bug-stub';
 import { renderAt } from '@/routes/testing/render-route';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import { stubShellApi } from '@/shared/testing/fake-shell';
@@ -21,6 +22,7 @@ import {
   type ApiReply,
   HttpMethod,
 } from '@/shared/testing/stub-api';
+import { downloadBody } from '@/shared/testing/fake-assets';
 import { catchDownloadNames } from '@/shared/testing/catch-downloads';
 import { useViewport } from '@/shared/testing/viewport';
 import {
@@ -30,7 +32,12 @@ import {
 
 vi.setConfig({ testTimeout: FILE_EXPORT_TEST_MS });
 
-const INCIDENTS_PATH = '/workspaces/polaris/projects/ATLAS/qa-incidents';
+const API_PATH = '/workspaces/polaris/projects/ATLAS';
+const INCIDENTS_PATH = `${API_PATH}/qa-incidents`;
+const BUG = bugDetail();
+const ASSET_ID = '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
+const PIXEL =
+  'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 const AT = '2026-12-25T00:00:00.000Z';
 const AUTHOR = {
   userId: '0193f6b0-0000-7000-8000-000000000001',
@@ -57,6 +64,7 @@ function incident(
     content: {
       info: { doc_number: qaIncidentKey(seq), grade: 'grade_2' },
       links: [],
+      bugs: [],
       sections: QA_INCIDENT_SECTIONS[type].map(({ key }, index) => ({
         id: `0193f6b0-0000-7000-8000-00000000f${seq}0${index}`,
         key,
@@ -86,7 +94,13 @@ function stubIncidents(items: QaIncidentDetail[] = []): ApiCall[] {
       const found = items.find((item) => call.path.endsWith(`/${item.seq}`));
       return found ? { body: found } : { status: NOT_FOUND };
     }
-    return projects(call);
+    const fixed: Record<string, unknown> = {
+      [`${API_PATH}/qa-bugs?filter=all`]: { items: [BUG] },
+      [`${API_PATH}/qa-bugs/by-seq/${BUG.seq}`]: BUG,
+      [`${API_PATH}/qa-bugs/assignee-options`]: { items: [] },
+      [`${API_PATH}/assets/${ASSET_ID}`]: downloadBody(PIXEL),
+    };
+    return call.path in fixed ? { body: fixed[call.path] } : projects(call);
   });
 }
 
@@ -176,7 +190,7 @@ describe('장애 리포트 화면', () => {
       )
       .toBeVisible();
     await expect
-      .element(screen.getByText('[작성] → [팀장] → [본부장/관련 부서]'))
+      .element(screen.getByText('장애를 해결한 담당자, @로 멘션'))
       .toBeVisible();
     expect(screen.getByLabelText('선택함').elements()).toHaveLength(1);
     expect(screen.getByLabelText('선택 안 함').elements()).toHaveLength(9);
@@ -192,36 +206,102 @@ describe('장애 리포트 화면', () => {
       .toBeInViewport();
   });
 
-  it('상단 바에 타입과 작성자가 보이고 Word와 PDF로 내보낸다', async () => {
-    const names = catchDownloadNames();
-    stubIncidents([incident(1, 'report', '로그인/결제 중단')]);
+  it.each(['report', 'retrospective'] as const)(
+    '%s에 연결한 버그 리포트를 누르면 상세로 이동한다',
+    async (type) => {
+      const item = incident(1, type, '로그인 중단');
+      item.content.bugs = [
+        { bugId: BUG.id, seq: BUG.seq, title: '연결할 때의 제목' },
+      ];
+      stubIncidents([item]);
+      const { screen, router } = await renderAt(
+        `${PROJECT_PATH}/qa/incidents/INC-1`,
+      );
+      await screen
+        .getByRole('link', { name: `${BUG.key} ${BUG.title}` })
+        .click();
+      await expect
+        .element(screen.getByRole('heading', { name: BUG.title }))
+        .toBeVisible();
+      expect(router.state.location.pathname).toBe(
+        `${PROJECT_PATH}/qa/bugs/${BUG.key}`,
+      );
+    },
+  );
+
+  it('읽기 화면의 담당자와 본문 멘션은 아바타 태그로 보인다', async () => {
+    const item = incident(1, 'report', '로그인 중단');
+    item.content.info.assignee = `@[민석](mention:${AUTHOR.userId}) `;
+    item.content.sections[0]?.body.push({
+      type: 'paragraph',
+      content: [
+        {
+          type: 'qa_field',
+          attrs: { kind: 'person', value: AUTHOR.userId, label: '지은' },
+        },
+      ],
+    });
+    stubIncidents([item]);
     const { screen } = await renderAt(`${PROJECT_PATH}/qa/incidents/INC-1`);
     await expect
       .element(
-        screen.getByRole('heading', { name: '장애 보고서', exact: true }),
+        screen.getByRole('heading', { name: '[장애 보고서] 로그인 중단' }),
       )
       .toBeVisible();
-    await expect
-      .element(screen.getByText('작성자', { exact: true }))
-      .toBeVisible();
-    expect(
-      screen.getByText('작성자', { exact: true }).element().parentElement
-        ?.textContent,
-    ).toContain(SHELL.me.name);
-    for (const [item, ext] of [
-      ['Word로 내보내기', 'docx'],
-      ['PDF로 내보내기', 'pdf'],
-    ] as const) {
-      await screen.getByRole('button', { name: '문서 더보기' }).click();
-      const menuItem = screen.getByRole('menuitem', { name: item });
-      await expect.element(menuItem).toBeEnabled();
-      await menuItem.click();
-      await vi.waitFor(
-        () => expect(names).toContain(`[장애 보고서] 로그인_결제 중단.${ext}`),
-        { timeout: FILE_EXPORT_WAIT_MS },
-      );
-    }
+    const tags = screen.container.querySelectorAll('[data-person-tag]');
+    expect([...tags].map((tag) => tag.textContent)).toEqual([
+      '민민석',
+      '지지은',
+    ]);
   });
+
+  it('읽기 화면에도 본문 이미지가 보인다', async () => {
+    const item = incident(1, 'report', '로그인 중단');
+    item.content.sections[0]?.body.push({
+      type: 'image',
+      attrs: { assetId: ASSET_ID, width: 120, align: 'center' },
+    });
+    stubIncidents([item]);
+    const { screen } = await renderAt(`${PROJECT_PATH}/qa/incidents/INC-1`);
+    const image = screen.getByRole('img', { name: '본문 이미지' });
+    await expect.element(image).toHaveAttribute('src', PIXEL);
+    expect(image.element().getBoundingClientRect().width).toBe(120);
+  });
+
+  it.each([
+    ['report', '장애 보고서', '[장애 보고서]'],
+    ['retrospective', '장애 회고 보고서', '[장애 회고]'],
+  ] as const)(
+    '%s의 상단 바에 타입과 작성자가 보이고 Word와 PDF로 내보낸다',
+    async (type, label, prefix) => {
+      const names = catchDownloadNames();
+      stubIncidents([incident(1, type, '로그인/결제 중단')]);
+      const { screen } = await renderAt(`${PROJECT_PATH}/qa/incidents/INC-1`);
+      await expect
+        .element(screen.getByRole('heading', { name: label, exact: true }))
+        .toBeVisible();
+      await expect
+        .element(screen.getByText('작성자', { exact: true }))
+        .toBeVisible();
+      expect(
+        screen.getByText('작성자', { exact: true }).element().parentElement
+          ?.textContent,
+      ).toContain(SHELL.me.name);
+      for (const [item, ext] of [
+        ['Word로 내보내기', 'docx'],
+        ['PDF로 내보내기', 'pdf'],
+      ] as const) {
+        await screen.getByRole('button', { name: '문서 더보기' }).click();
+        const menuItem = screen.getByRole('menuitem', { name: item });
+        await expect.element(menuItem).toBeEnabled();
+        await menuItem.click();
+        await vi.waitFor(
+          () => expect(names).toContain(`${prefix} 로그인_결제 중단.${ext}`),
+          { timeout: FILE_EXPORT_WAIT_MS },
+        );
+      }
+    },
+  );
 
   it('없는 번호와 잘못된 주소를 안내한다', async () => {
     stubIncidents();

@@ -14,6 +14,7 @@ import { writeBugActivity } from '@/modules/qa-case/qa-bug-activity.ts';
 import {
   assertActor,
   assertStatus,
+  assertWritableKind,
   assigneeInvalid,
   bugNotFound,
   statusConflict,
@@ -50,6 +51,7 @@ const START_FROM = [
 ];
 const REPRO_FROM = [QaBugStatus.enum.awaiting_fix, QaBugStatus.enum.fixing];
 
+/** 상태나 내용을 바꿀 리포트, 작성 중은 없는 것으로 답하고 장애 종류는 거절 */
 export async function loadOpen(
   tx: FlowTx,
   projectId: string,
@@ -62,6 +64,7 @@ export async function loadOpen(
   if (!row || row.status === QaBugStatus.enum.drafting) {
     throw bugNotFound();
   }
+  assertWritableKind(row.kind);
   return row;
 }
 

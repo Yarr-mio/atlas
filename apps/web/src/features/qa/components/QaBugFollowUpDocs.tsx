@@ -9,6 +9,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useDevDocTree } from '@/features/dev-docs';
 import { useQaBugKindActions } from '@/features/qa/hooks/use-qa-bug-kind-actions';
+import { bugReadOnly } from '@/features/qa/lib/bug-work';
 import { errorMessage } from '@/shared/api-client';
 import { Button, Input, Popover } from '@/ui';
 
@@ -30,7 +31,7 @@ function docOptions(tree: DevDocTree | undefined, linked: readonly DocLink[]) {
   return docs.filter(({ id }) => !linked.some((link) => link.devDocId === id));
 }
 
-/** 장애 후속 절차의 개발 문서 연결, 팀원 전체 허용 */
+/** 장애 후속 절차의 개발 문서 연결, 보기만 가능한 리포트는 이동만 허용 */
 export function QaBugFollowUpDocs({
   item,
   ws,
@@ -49,6 +50,7 @@ export function QaBugFollowUpDocs({
     bugId: item.id,
   });
   const links = docLinksOf(item);
+  const readOnly = bugReadOnly(item);
   const ids = links.map(({ devDocId }) => devDocId);
   return (
     <div className="flex flex-col items-start gap-1.5">
@@ -58,6 +60,7 @@ export function QaBugFollowUpDocs({
           ws={ws}
           projectKey={projectKey}
           link={link}
+          readOnly={readOnly}
           busy={followUpDocs.isPending}
           onRemove={() =>
             followUpDocs.mutate({
@@ -66,13 +69,15 @@ export function QaBugFollowUpDocs({
           }
         />
       ))}
-      <DocPopover
-        ws={ws}
-        projectKey={projectKey}
-        linked={links}
-        busy={followUpDocs.isPending}
-        onPick={(id) => followUpDocs.mutate({ devDocIds: [...ids, id] })}
-      />
+      {!readOnly && (
+        <DocPopover
+          ws={ws}
+          projectKey={projectKey}
+          linked={links}
+          busy={followUpDocs.isPending}
+          onPick={(id) => followUpDocs.mutate({ devDocIds: [...ids, id] })}
+        />
+      )}
       {followUpDocs.isError && (
         <p role="alert" className="text-body-sm text-text-danger">
           {errorMessage(followUpDocs.error, SAVE_FAILED)}
@@ -86,12 +91,14 @@ function LinkedDoc({
   ws,
   projectKey,
   link,
+  readOnly,
   busy,
   onRemove,
 }: {
   ws: string;
   projectKey: string;
   link: DocLink;
+  readOnly: boolean;
   busy: boolean;
   onRemove: () => void;
 }) {
@@ -104,15 +111,17 @@ function LinkedDoc({
       >
         {link.label}
       </Link>
-      <Button
-        variant="ghost"
-        size="sm"
-        aria-label={`${link.label} 연결에서 빼기`}
-        disabled={busy}
-        onClick={onRemove}
-      >
-        빼기
-      </Button>
+      {!readOnly && (
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`${link.label} 연결에서 빼기`}
+          disabled={busy}
+          onClick={onRemove}
+        >
+          빼기
+        </Button>
+      )}
     </span>
   );
 }

@@ -3,6 +3,7 @@ import {
   QA_INCIDENT_FIELD_NODE,
   QA_INCIDENT_INFO,
   QA_INCIDENT_TYPE_LABEL,
+  qaIncidentBugText,
   qaIncidentChosen,
   type QaIncidentDetail,
   qaIncidentFieldText,
@@ -32,9 +33,8 @@ import {
   writeDocx,
 } from '@/shared/export/make-file';
 
-const CHECKED = '[x]';
-const UNCHECKED = '[ ]';
-const CHOICE_GAP = '   ';
+const CHOICE_GAP = ', ';
+const BUG_GAP = '\n';
 
 function paragraph(run: ExportRun): ExportBlock[] {
   return [
@@ -42,20 +42,22 @@ function paragraph(run: ExportRun): ExportBlock[] {
   ];
 }
 
+/** 파일에 넣을 문서 정보 값, 체크박스 칸은 고른 보기만 */
 function infoText(
-  { key, choices, links }: QaIncidentInfoField,
+  { key, choices, links, bugs }: QaIncidentInfoField,
   content: QaIncidentDetail['content'],
 ): string {
+  if (bugs) {
+    return content.bugs.map(qaIncidentBugText).join(BUG_GAP);
+  }
   const value = content.info[key];
   if (!choices) {
     return infoPlainText(value, links ? content.links : []);
   }
   const chosen = qaIncidentChosen(value);
   return choices
-    .map(
-      ({ key, label }) =>
-        `${chosen.includes(key) ? CHECKED : UNCHECKED} ${label}`,
-    )
+    .filter((choice) => chosen.includes(choice.key))
+    .map(({ label }) => label)
     .join(CHOICE_GAP);
 }
 

@@ -1,12 +1,12 @@
-import { InboxKind } from '@polaris/schema';
+import { InboxKind, type QaBugList } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  CONFLICT,
   FORBIDDEN,
   lastActivity,
   QaBugFixture,
 } from './support/qa-bug-fixture.ts';
-import { BAD_REQUEST, OTHER_PROJECT_KEY } from './support/qa-case-fixture.ts';
+import { jsonRequest } from './support/json-request.ts';
+import { BAD_REQUEST, OK } from './support/qa-case-fixture.ts';
 import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
 const { qa_bug_reverify: reverify, qa_bug_reopened: reopened } = InboxKind.enum;
@@ -30,24 +30,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await t.stop();
 });
-
-async function devDoc(projectKey?: string): Promise<string> {
-  const tenant = t.f.testDb.db.tenant(t.f.workspaceId);
-  const project = await tenant.project.findFirstOrThrow({
-    where: { key: projectKey ?? 'ATLAS' },
-  });
-  const doc = await tenant.devDoc.create({
-    data: {
-      workspaceId: t.f.workspaceId,
-      projectId: project.id,
-      slug: `deploy-${projectKey ?? 'atlas'}`,
-      title: '배포 체크리스트',
-      fileName: `deploy-${projectKey ?? 'atlas'}.md`,
-      createdBy: t.f.owner.id,
-    },
-  });
-  return doc.id;
-}
 
 describe('개선 제안', () => {
   it('심각도는 무엇을 보내도 Improvement이고 전용 칸을 저장한다', async () => {
@@ -92,94 +74,66 @@ describe('개선 제안', () => {
 });
 
 describe('장애', () => {
-  it('QA 건 없이 올리고 긴급 조치를 적으면 지정한 뒤에도 수정 중이다', async () => {
-    const plain = await t.submit('incident', INCIDENT);
-    expect(plain).toMatchObject({
-      qaCaseId: null,
-      status: 'awaiting_fix',
-      ...INCIDENT,
-    });
+  const COMMON = { kind: 'incident', title: '바꾼 제목' };
+  const WRITES: readonly [action: string, body: unknown][] = [
+    ['supplement', { ...COMMON, featureArea: '홈', severity: 'minor' }],
+    ['resubmit', undefined],
+    ['urgent-action', { action: '재배포' }],
+    ['follow-up-docs', { devDocIds: [] }],
+    ['needs-repro', { reason: 'not_reproducible', memo: '재현 안 됨' }],
+    ['start-fix', {}],
+    ['fix', { action: '조치' }],
+    ['reverify', PASS],
+    ['hold', { reason: 'duplicate', memo: '중복' }],
+    ['reopen', undefined],
+    ['comments', { body: '기록' }],
+  ];
 
-    const urgent = await t.submit('incident', { urgentAction: '캐시 무효화' });
-    expect(urgent.status).toBe('fixing');
-    expect(lastActivity(urgent)?.detail).toMatchObject({
-      type: 'urgent_action',
-    });
-    const assigned = await t.ok(`/${urgent.id}/assign`, t.f.teammate.cookie, {
-      assigneeId: t.f.owner.id,
-    });
-    expect(assigned.status).toBe('fixing');
-    const reassigned = await t.ok(
-      `/${urgent.id}/reassign`,
-      t.f.teammate.cookie,
-      { assigneeId: t.f.member.id },
-    );
-    expect(reassigned.status).toBe('fixing');
-  });
-
-  it('긴급 조치만 기록하면 수정 중, 근본 조치를 기록하면 재검증 대기다', async () => {
-    const bug = await t.assigned('incident', INCIDENT);
-    const path = `/${bug.id}`;
-    await t.rejects(FORBIDDEN, `${path}/urgent-action`, t.f.member.cookie, {
-      action: '캐시',
-    });
-    const first = await t.ok(`${path}/urgent-action`, t.f.owner.cookie, {
-      action: '캐시 무효화',
-    });
-    expect(first.status).toBe('fixing');
-    const second = await t.ok(`${path}/urgent-action`, t.f.owner.cookie, {
-      action: '재배포',
-    });
-    expect(second).toMatchObject({
-      status: 'fixing',
-      urgentAction: '재배포',
-      rootAction: null,
-      fixRound: 0,
-    });
-    expect(lastActivity(second)?.detail).toEqual({
-      type: 'urgent_action',
-      changes: [
-        { field: 'urgent_action', before: '캐시 무효화', after: '재배포' },
-      ],
-    });
-
-    const root = await t.ok(`${path}/fix`, t.f.owner.cookie, {
-      action: '번들 확인 단계 추가',
-    });
-    expect(root).toMatchObject({
-      status: 'awaiting_reverify',
-      rootAction: '번들 확인 단계 추가',
-      fixRound: 1,
-    });
-    expect(lastActivity(root)?.body).toContain('근본 조치를 기록했습니다');
-    await t.rejects(CONFLICT, `${path}/urgent-action`, t.f.owner.cookie, {
-      action: '또',
-    });
-    const passed = await t.ok(`${path}/reverify`, t.f.member.cookie, PASS);
-    expect(passed.status).toBe('done');
-  });
-
-  it('후속 절차 문서만 바꾸고 다른 연결과 다른 프로젝트 문서는 지킨다', async () => {
+  it('목록과 상세는 그대로 보이고 어떤 작업도 내용과 상태를 바꾸지 못한다', async () => {
     const bug = await t.submit('incident', {
-      links: [
-        { kind: 'github_pr', url: 'https://github.com/polaris/atlas/pull/2' },
-      ],
+      ...INCIDENT,
+      urgentAction: '캐시 무효화',
     });
-    const path = `/${bug.id}/follow-up-docs`;
-    const docId = await devDoc();
-    const linked = await t.ok(path, t.f.teammate.cookie, {
-      devDocIds: [docId],
-    });
-    expect(linked.links.map(({ kind }) => kind)).toEqual([
-      'github_pr',
-      'dev_doc',
-    ]);
-    expect(lastActivity(linked)?.body).toContain('배포 체크리스트 연결');
-    await t.rejects(BAD_REQUEST, path, t.f.teammate.cookie, {
-      devDocIds: [docId, await devDoc(OTHER_PROJECT_KEY)],
-    });
-    const cleared = await t.ok(path, t.f.teammate.cookie, { devDocIds: [] });
-    expect(cleared.links.map(({ kind }) => kind)).toEqual(['github_pr']);
+    const path = `/${bug.id}`;
+    const assign = { assigneeId: t.f.owner.id };
+    for (const [action, body] of [
+      ...WRITES,
+      ['assign', assign] as const,
+      ['reassign', assign] as const,
+    ]) {
+      const response = await t.post(
+        `${path}/${action}`,
+        t.f.member.cookie,
+        body,
+      );
+      expect([action, response.status]).toEqual([action, FORBIDDEN]);
+    }
+    expect(await t.detail(bug.id)).toEqual(bug);
+    const list = await jsonRequest(`${t.url()}?filter=all`, t.f.owner.cookie);
+    expect(((await list.json()) as QaBugList).items).toContainEqual(
+      expect.objectContaining({ id: bug.id, ...INCIDENT }),
+    );
+  });
+
+  it('임시 저장한 장애와 장애로 바꾸는 수정은 거절한다', async () => {
+    const draftOf = (kind: 'bug' | 'incident') =>
+      t.ok('', t.f.member.cookie, { kind, intent: 'draft', title: '초안' });
+    const update = (id: string, kind: string) =>
+      jsonRequest(`${t.url()}/${id}`, t.f.member.cookie, {
+        method: 'PATCH',
+        body: { ...COMMON, kind, intent: 'draft' },
+      });
+    const incident = await draftOf('incident');
+    const bug = await draftOf('bug');
+    for (const [id, kind] of [
+      [incident.id, 'incident'],
+      [incident.id, 'bug'],
+      [bug.id, 'incident'],
+    ] as const) {
+      expect((await update(id, kind)).status).toBe(FORBIDDEN);
+    }
+    expect((await t.detail(incident.id)).title).toBe('초안');
+    expect((await update(bug.id, 'bug')).status).toBe(OK);
   });
 
   it('장애가 아니면 긴급 조치와 후속 절차를 거절한다', async () => {

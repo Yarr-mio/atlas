@@ -19,7 +19,10 @@ import type { RefObject } from 'react';
 import { ySyncPlugin } from 'y-prosemirror';
 import type { Awareness } from 'y-protocols/awareness';
 import type * as Y from 'yjs';
-import { resetBlockAtStart } from '@/editors/blocks/lib/block-backspace';
+import {
+  joinAfterWrapper,
+  resetBlockAtStart,
+} from '@/editors/blocks/lib/block-backspace';
 import { commentFocusPlugin } from '@/editors/blocks/lib/comment-focus-plugin';
 import type { HintsOf } from '@/editors/blocks/lib/block-hint';
 import { blockMarksOf, blockNodesOf } from '@/editors/blocks/lib/block-schema';
@@ -98,7 +101,11 @@ function blockKeymap(schema: Schema): Plugin {
       );
       return true;
     }),
-    Backspace: chainCommands(undoInputRule, resetBlockAtStart),
+    Backspace: chainCommands(
+      undoInputRule,
+      resetBlockAtStart,
+      joinAfterWrapper,
+    ),
   });
 }
 

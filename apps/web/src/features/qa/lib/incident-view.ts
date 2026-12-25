@@ -1,5 +1,4 @@
 import {
-  commentPlainText,
   QA_INCIDENT_SECTIONS,
   type QaIncident,
   type QaIncidentDetail,
@@ -8,22 +7,42 @@ import {
   type QaIncidentSectionKey,
   type QaIncidentType,
 } from '@polaris/schema';
+import {
+  mentionView,
+  type QaTcMentionView,
+} from '@/features/qa/lib/qa-tc-mention';
 import { withoutDanglingGap } from '@/features/qa/lib/incident-time';
 import { QA_INCIDENT_TITLE_PREFIX } from '@/features/qa/lib/incident-labels';
 
 const LINK_GAP = ', ';
 
-/** 문서 정보 칸을 글로 읽음, 멘션은 @이름이고 연결은 이름을 이어 붙임 */
+/** 읽기 화면의 문서 정보 칸, 멘션 자리와 뒤에 이어 붙인 연결 이름 */
+export function infoView(
+  value: string | undefined,
+  links: readonly QaIncidentLink[],
+): QaTcMentionView {
+  const { text, mentions } = mentionView(value ?? '');
+  return {
+    text: [withoutDanglingGap(text), ...links.map(({ label }) => label)]
+      .filter((part) => part !== '')
+      .join(LINK_GAP),
+    mentions,
+  };
+}
+
+/** 파일에 넣을 문서 정보 칸, 멘션은 이름만 남김 */
 export function infoPlainText(
   value: string | undefined,
   links: readonly QaIncidentLink[],
 ): string {
-  return [
-    withoutDanglingGap(commentPlainText(value ?? '')),
-    ...links.map(({ label }) => label),
-  ]
-    .filter((text) => text !== '')
-    .join(LINK_GAP);
+  const { text, mentions } = infoView(value, links);
+  let plain = '';
+  let cursor = 0;
+  for (const { start, end, name } of mentions) {
+    plain += text.slice(cursor, start) + name;
+    cursor = end;
+  }
+  return (plain + text.slice(cursor)).trimEnd();
 }
 
 export interface IncidentSectionHead {

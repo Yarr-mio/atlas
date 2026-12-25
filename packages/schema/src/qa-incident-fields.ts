@@ -13,7 +13,9 @@ export const QA_INCIDENT_TYPE_LABEL: Readonly<Record<QaIncidentType, string>> =
 export const QaIncidentInfoKey = z.enum([
   'doc_number',
   'author',
+  // 결재/공유 칸이 있던 때 만든 문서의 값, 화면과 파일에는 표시하지 않음
   'approval',
+  'assignee',
   'system',
   'grade',
   'status',
@@ -23,6 +25,7 @@ export const QaIncidentInfoKey = z.enum([
   'related',
   'mttd',
   'mttr',
+  'related_bugs',
 ]);
 export type QaIncidentInfoKey = z.infer<typeof QaIncidentInfoKey>;
 
@@ -57,7 +60,16 @@ export interface QaIncidentInfoField {
   readonly time?: QaIncidentTimeFormat;
   /** 문서와 브랜치를 연결할 수 있는 칸 */
   readonly links?: true;
+  /** 버그 리포트를 연결하는 칸, 글 입력 없음 */
+  readonly bugs?: true;
 }
+
+/** 두 타입 모두 문서 정보의 마지막 칸 */
+const RELATED_BUGS: QaIncidentInfoField = {
+  key: 'related_bugs',
+  label: '관련 버그 리포트',
+  bugs: true,
+};
 
 /** 타입별 문서 정보 칸, 배열 순서가 화면 순서 */
 export const QA_INCIDENT_INFO: Readonly<
@@ -71,9 +83,9 @@ export const QA_INCIDENT_INFO: Readonly<
       placeholder: 'YYYY-MM-DD / OOO (장애 리드: OOO)',
     },
     {
-      key: 'approval',
-      label: '결재/공유',
-      placeholder: '[작성] → [팀장] → [본부장/관련 부서]',
+      key: 'assignee',
+      label: '담당자',
+      placeholder: '장애를 해결한 담당자, @로 멘션',
     },
     { key: 'system', label: '대상 시스템·서비스' },
     {
@@ -111,6 +123,7 @@ export const QA_INCIDENT_INFO: Readonly<
         { key: 'internal', label: '내부 제보' },
       ],
     },
+    RELATED_BUGS,
   ],
   retrospective: [
     {
@@ -141,6 +154,7 @@ export const QA_INCIDENT_INFO: Readonly<
       label: '핵심 지표: 대응·복구 시간(MTTR)',
       placeholder: '인지 후 OO분',
     },
+    RELATED_BUGS,
   ],
 };
 
