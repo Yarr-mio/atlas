@@ -1,74 +1,66 @@
-import type { QaCase } from '@polaris/schema';
+import type { QaTask } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
 import {
-  loadMineReports,
-  mineQaCases,
-  mineReports,
-  QA_MINE_FILTER,
-  QA_REPORT_KIND,
-  showMineCases,
-  showMineReports,
+  filterQaTasks,
+  type QaMineFilter,
+  type QaMineGroup,
+  qaTaskFilterIn,
+  qaTaskKindsOf,
+  qaTaskProgress,
+  qaTaskRecent,
+  qaTaskStatus,
 } from '@/features/qa/lib/mine';
+import { bugTask, caseTask, testTask } from '@/shared/testing/fake-qa-tasks';
 
-const ME = '0193f6b0-0000-7000-8000-000000000001';
-const OTHER = '0193f6b0-0000-7000-8000-000000000002';
+const REVERIFY = bugTask({
+  kind: 'reverify',
+  status: 'awaiting_reverify',
+  fixRound: 1,
+  deploy: 'STG 1.4.1',
+});
+const ALL: QaTask[] = [bugTask(), REVERIFY, caseTask(), testTask()];
 
-function qaCase(name: string, assigneeId: string): QaCase {
-  return {
-    id: crypto.randomUUID(),
-    seq: 1,
-    key: 'QA-1',
-    name,
-    scale: 'full',
-    status: 'preparing',
-    dueOn: null,
-    build: null,
-    refs: [],
-    targets: [],
-    assignees: [{ userId: assigneeId, name: '담당' }],
-    createdBy: { userId: assigneeId, name: '담당' },
-    createdAt: '2026-12-10T00:00:00.000Z',
-    updatedAt: '2026-12-10T00:00:00.000Z',
-  };
-}
+describe('내 할 일 필터', () => {
+  const kinds = (...input: [QaMineGroup, QaMineFilter]) =>
+    filterQaTasks(ALL, ...input).map((item) => item.kind);
 
-describe('mineQaCases · mineReports', () => {
-  it('담당이 나인 건과 내가 쓴 리포트만 남긴다', () => {
-    expect(
-      mineQaCases([qaCase('내 건', ME), qaCase('남의 건', OTHER)], ME).map(
-        (item) => item.name,
-      ),
-    ).toEqual(['내 건']);
-    expect(
-      mineReports(
-        [
-          {
-            id: 'r1',
-            key: 'BUG-1',
-            title: '내 리포트',
-            kind: QA_REPORT_KIND.bug,
-            createdById: ME,
-          },
-          {
-            id: 'r2',
-            key: 'BUG-2',
-            title: '남의 리포트',
-            kind: QA_REPORT_KIND.improvement,
-            createdById: OTHER,
-          },
-        ],
-        ME,
-      ).map((item) => item.title),
-    ).toEqual(['내 리포트']);
-    expect(loadMineReports()).toEqual([]);
+  it('전체는 순서대로 모두, 종류를 고르면 그 종류만 남긴다', () => {
+    expect(filterQaTasks(ALL, 'all', 'all')).toEqual(ALL);
+    for (const kind of ['case', 'test', 'reverify', 'fix'] as const) {
+      expect(kinds('all', kind)).toEqual([kind]);
+    }
   });
 
-  it('전체는 두 묶음을 보이고 한쪽 필터는 그쪽만 보인다', () => {
-    expect(showMineCases(QA_MINE_FILTER.all)).toBe(true);
-    expect(showMineReports(QA_MINE_FILTER.all)).toBe(true);
-    expect(showMineCases(QA_MINE_FILTER.cases)).toBe(true);
-    expect(showMineReports(QA_MINE_FILTER.cases)).toBe(false);
-    expect(showMineCases(QA_MINE_FILTER.reports)).toBe(false);
-    expect(showMineReports(QA_MINE_FILTER.reports)).toBe(true);
+  it('분류로 묶고 할 일로 더 좁힌다', () => {
+    expect(kinds('case', 'all')).toEqual(['case']);
+    expect(kinds('tc', 'all')).toEqual(['test']);
+    expect(kinds('report', 'all')).toEqual(['fix', 'reverify']);
+    expect(kinds('report', 'reverify')).toEqual(['reverify']);
+  });
+
+  it('분류를 바꾸면 그 안에 있는 할 일만 유지한다', () => {
+    expect(qaTaskKindsOf('report')).toEqual(['reverify', 'fix']);
+    expect(qaTaskFilterIn('report', 'fix')).toBe('fix');
+    expect(qaTaskFilterIn('tc', 'fix')).toBe('all');
+    expect(qaTaskFilterIn('all', 'fix')).toBe('fix');
+  });
+});
+
+describe('내 할 일 표기', () => {
+  it('진행은 실행한 TC 수와 해결 회차를 보인다', () => {
+    expect(qaTaskProgress(caseTask())).toBe('TC 8 / 14 실행');
+    expect(qaTaskProgress(caseTask({ tcDone: 0, tcTotal: 0 }))).toBe('—');
+    expect(qaTaskProgress(testTask())).toBe('—');
+    expect(qaTaskProgress(bugTask())).toBe('—');
+    expect(qaTaskProgress(REVERIFY)).toBe('1차 해결 · STG 1.4.1');
+  });
+
+  it('상태는 미실행과 진행 중을 나누고 마감이 있으면 최근 대신 보인다', () => {
+    expect(qaTaskStatus(testTask()).label).toBe('미실행');
+    expect(qaTaskStatus(testTask({ result: 'in_progress' })).label).toBe(
+      '진행 중',
+    );
+    expect(qaTaskStatus(REVERIFY).label).toBe('재검증 대기');
+    expect(qaTaskRecent(caseTask({ dueOn: '2026-12-12' }))).toBe('마감 12/12');
   });
 });
