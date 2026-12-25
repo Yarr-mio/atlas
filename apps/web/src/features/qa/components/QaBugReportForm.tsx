@@ -55,7 +55,7 @@ export interface QaBugReportFormProps {
   onChange: (patch: Partial<QaBugForm>) => void;
   onKind: (kind: QaBugForm['kind']) => void;
   onSubmit: () => void;
-  /** 올린 리포트의 본문 보완, 종류와 담당 개발자가 기록할 조치 제외 */
+  /** 올린 리포트의 본문 보완, 종류 제외 */
   supplement?: boolean;
 }
 
@@ -159,11 +159,7 @@ function FormFields({
         areas={areas}
         areasReady={areasReady}
       />
-      <QaBugKindFields
-        form={form}
-        change={onChange}
-        withActions={!supplement}
-      />
+      <QaBugKindFields form={form} change={onChange} />
       <FormExtras
         ws={ws}
         projectKey={projectKey}

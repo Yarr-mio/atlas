@@ -4,15 +4,13 @@ import type { QaBugForm } from '@/features/qa/lib/bug-form';
 import { QA_BUG_REPRO_LABEL } from '@/features/qa/lib/bug-labels';
 import { Input, TextArea } from '@/ui';
 
+/** 종류별 입력 칸, 장애는 장애 리포트 메뉴에서 작성 */
 export function QaBugKindFields({
   form,
   change,
-  withActions = true,
 }: {
   form: QaBugForm;
   change: (patch: Partial<QaBugForm>) => void;
-  /** 장애의 긴급 조치와 근본 조치 칸 */
-  withActions?: boolean;
 }) {
   if (form.kind === QaBugKind.enum.bug) {
     return <BugFields form={form} change={change} />;
@@ -20,12 +18,7 @@ export function QaBugKindFields({
   if (form.kind === QaBugKind.enum.improvement) {
     return <ImprovementFields form={form} change={change} />;
   }
-  return (
-    <>
-      <IncidentFields form={form} change={change} />
-      {withActions && <IncidentActions form={form} change={change} />}
-    </>
-  );
+  return null;
 }
 
 function BugFields({
@@ -131,62 +124,5 @@ function ImprovementFields({
         />
       </div>
     </>
-  );
-}
-
-function IncidentFields({
-  form,
-  change,
-}: {
-  form: QaBugForm;
-  change: (patch: Partial<QaBugForm>) => void;
-}) {
-  return (
-    <>
-      <TextArea
-        label="증상"
-        value={form.symptom}
-        onChange={(event) => change({ symptom: event.currentTarget.value })}
-      />
-      <div className="grid grid-cols-2 gap-3">
-        <Input
-          label="영향 범위"
-          value={form.impactScope}
-          onChange={(event) =>
-            change({ impactScope: event.currentTarget.value })
-          }
-        />
-        <Input
-          label="후속 절차"
-          value={form.followUp}
-          onChange={(event) => change({ followUp: event.currentTarget.value })}
-        />
-      </div>
-    </>
-  );
-}
-
-function IncidentActions({
-  form,
-  change,
-}: {
-  form: QaBugForm;
-  change: (patch: Partial<QaBugForm>) => void;
-}) {
-  return (
-    <div className="grid grid-cols-2 gap-3">
-      <Input
-        label="긴급 조치"
-        value={form.urgentAction}
-        onChange={(event) =>
-          change({ urgentAction: event.currentTarget.value })
-        }
-      />
-      <Input
-        label="근본 조치"
-        value={form.rootAction}
-        onChange={(event) => change({ rootAction: event.currentTarget.value })}
-      />
-    </div>
   );
 }
