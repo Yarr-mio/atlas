@@ -3,7 +3,6 @@ import { QaBugActivityDetail, QaBugReproReason } from './qa-bug-activity.ts';
 import {
   OptionalShort,
   OptionalText,
-  QA_BUG_LINKS_MAX,
   QA_BUG_FIX_LINKS_MAX,
   QA_BUG_TEXT_MAX,
   QA_BUG_VIA_MAX,
@@ -121,16 +120,6 @@ export const StartFixQaBugInput = z.object({
   via: OptionalVia,
 });
 export type StartFixQaBugInput = z.infer<typeof StartFixQaBugInput>;
-
-/** 긴급 조치 기록, 근본 조치는 수정함으로 기록 */
-export const UrgentActionQaBugInput = z.object({ action: RequiredText });
-export type UrgentActionQaBugInput = z.infer<typeof UrgentActionQaBugInput>;
-
-/** 장애 후속 절차 문서, 개발 문서 연결 전체를 이 목록으로 맞춤 */
-export const FollowUpDocsQaBugInput = z.object({
-  devDocIds: z.array(z.uuid()).max(QA_BUG_LINKS_MAX),
-});
-export type FollowUpDocsQaBugInput = z.infer<typeof FollowUpDocsQaBugInput>;
 
 export const FixQaBugInput = z.object({
   /** 일반 버그만 필수 */
