@@ -11,6 +11,7 @@ import {
 } from '@/editors/incident/testing/incident-page';
 
 const SUMMARY_HINT = '언제, 무엇이, 얼마나 멈췄는지와 핵심 원인';
+const NARROW = '240px';
 
 describe('장애 리포트 템플릿 안내', () => {
   const hintOf = (element: Element) =>
@@ -53,9 +54,15 @@ describe('장애 리포트 템플릿 안내', () => {
   it('표 칸의 긴 안내는 칸 안에서 줄이 바뀌고, 표 도구는 편집할 때만 보인다', async () => {
     const opened = await openIncident();
     const editor = opened.editor('timeline');
-    const hints = [...editor.element().querySelectorAll('.block-empty')];
-    const heights = hints.map((node) => node.getBoundingClientRect().height);
-    expect(Math.max(...heights)).toBeGreaterThan(Math.min(...heights));
+    // 글꼴과 화면 폭이 달라도 긴 안내가 한 줄에 들어가지 않는 폭
+    editor.element().parentElement?.style.setProperty('width', NARROW);
+    const heights = () =>
+      [...editor.element().querySelectorAll('.block-empty')].map(
+        (node) => node.getBoundingClientRect().height,
+      );
+    await expect
+      .poll(() => Math.max(...heights()) > Math.min(...heights()))
+      .toBe(true);
     const tools = opened.screen.getByRole('toolbar', { name: '표 편집' });
     await expect.element(tools).not.toBeInTheDocument();
     await editor.getByText('시각').click();
