@@ -5,8 +5,7 @@ import type {
 import { useState } from 'react';
 import { ProposalChangeList } from '@/features/proposals/components/ProposalChangeList';
 import {
-  useAcceptProposal,
-  useRejectProposal,
+  useProposalDecision,
   useRevertPlanningChange,
 } from '@/features/proposals/hooks/use-proposals';
 import { Badge, Button, Dialog } from '@/ui';
@@ -91,6 +90,24 @@ function ProposalDetail({
   );
 }
 
+interface ProposalAttempt {
+  error: Error | null;
+  /** 마지막으로 처리한 제안 */
+  variables: string | undefined;
+}
+
+/** 지금 보는 제안의 실패 문구. 충돌은 ConflictAlert가 알리므로 수락 실패를 겹쳐 쓰지 않는다 */
+function proposalErrorText(
+  proposal: DocumentProposalItem,
+  { accept, reject }: { accept: ProposalAttempt; reject: ProposalAttempt },
+): string | null {
+  const attempts = proposal.conflicted ? [reject] : [accept, reject];
+  const failed = attempts.find(
+    ({ error, variables }) => error !== null && variables === proposal.id,
+  );
+  return failed ? errorMessageOf(failed.error, '처리에 실패했습니다.') : null;
+}
+
 function ProposalsPane({
   proposals,
   documentId,
@@ -101,8 +118,7 @@ function ProposalsPane({
   const [selectedId, setSelectedId] = useState<string | null>(
     proposals[0]?.id ?? null,
   );
-  const accept = useAcceptProposal(documentId);
-  const reject = useRejectProposal(documentId);
+  const decision = useProposalDecision(documentId);
   const selected =
     proposals.find((item) => item.id === selectedId) ?? proposals[0] ?? null;
   if (!selected) {
@@ -112,7 +128,6 @@ function ProposalsPane({
       </p>
     );
   }
-  const error = accept.error ?? reject.error;
   return (
     <div className="flex gap-4 max-md:flex-col">
       <ul className="flex w-56 shrink-0 flex-col gap-1.5 max-md:w-full">
@@ -140,10 +155,10 @@ function ProposalsPane({
       </ul>
       <ProposalDetail
         proposal={selected}
-        busy={accept.isPending || reject.isPending}
-        errorText={error ? errorMessageOf(error, '처리에 실패했습니다.') : null}
-        onAccept={(id) => accept.mutate(id)}
-        onReject={(id) => reject.mutate(id)}
+        busy={decision.busy}
+        errorText={proposalErrorText(selected, decision)}
+        onAccept={decision.onAccept}
+        onReject={decision.onReject}
       />
     </div>
   );

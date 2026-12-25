@@ -1,5 +1,7 @@
 import {
+  type DocumentProposalItem,
   type DocumentProposalList,
+  ErrorCode,
   type RevertiblePlanningChangeList,
 } from '@polaris/schema';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -24,10 +26,16 @@ const USER_ID = '01950000-0000-7000-8000-000000000014';
 
 const BASE = `/workspaces/polaris/projects/ATLAS/documents/${DOC_ID}/proposals`;
 
+const CONFLICT_DETAIL =
+  '제안 이후 대상 항목이 변경되었습니다. 문서를 다시 확인하세요.';
+
 let proposalsState: DocumentProposalList;
 let changesState: RevertiblePlanningChangeList;
+/** 수락하면 409를 돌려주고 서버에서 충돌로 바뀌는 제안 */
+let conflictOnAccept: ReadonlySet<string>;
 
 beforeEach(() => {
+  conflictOnAccept = new Set();
   proposalsState = {
     openCount: 2,
     items: [
@@ -107,7 +115,34 @@ async function renderBanner() {
 
 const HttpMethod = { Get: 'GET', Post: 'POST' } as const;
 
+function patchProposal(id: string, patch: Partial<DocumentProposalItem>) {
+  proposalsState = {
+    ...proposalsState,
+    items: proposalsState.items.map((item) =>
+      item.id === id ? { ...item, ...patch } : item,
+    ),
+  };
+}
+
+function markConflicted(id: string) {
+  patchProposal(id, {
+    status: 'conflicted',
+    conflicted: true,
+    conflictAnchors: ['FR-02'],
+  });
+}
+
 function replyPost(path: string) {
+  const conflicting = [...conflictOnAccept].find(
+    (id) => path === `${BASE}/${id}/accept`,
+  );
+  if (conflicting) {
+    markConflicted(conflicting);
+    return {
+      status: 409,
+      body: { code: ErrorCode.ProposalConflict, detail: CONFLICT_DETAIL },
+    };
+  }
   if (path === `${BASE}/${PROP_OPEN_ID}/accept`) {
     proposalsState = {
       ...proposalsState,
@@ -204,5 +239,69 @@ describe('에이전트 제안 검토 UI (C14 · C14-1 · C20)', () => {
     await dialog.getByRole('button', { name: /바로 반영된 변경/ }).click();
     await dialog.getByRole('button', { name: '되돌리기' }).click();
     await expect.element(dialog.getByText('되돌림')).toBeVisible();
+  });
+
+  it('수락이 충돌로 실패하면 그 제안만 충돌로 바뀌고 다른 제안에는 오류가 남지 않는다', async () => {
+    patchProposal(PROP_CONFLICT_ID, {
+      status: 'open',
+      conflicted: false,
+      conflictAnchors: [],
+      intent: '문구 수정 제안',
+    });
+    conflictOnAccept = new Set([PROP_OPEN_ID]);
+    stubApi(replyProposalsStub);
+
+    const screen = await renderBanner();
+    await screen.getByRole('button', { name: '제안 검토' }).click();
+    const dialog = screen.getByRole('dialog');
+    const accept = dialog.getByRole('button', { name: '제안 수락' });
+    await accept.click();
+
+    await expect.element(dialog.getByText('충돌 항목: FR-02')).toBeVisible();
+    await expect.element(accept).toBeDisabled();
+    await expect.element(screen.getByText('충돌 1건')).toBeVisible();
+    expect(dialog.getByRole('alert').elements()).toHaveLength(1);
+
+    await dialog.getByRole('button', { name: /문구 수정 제안/ }).click();
+    await expect.element(accept).toBeEnabled();
+    await expect.element(dialog.getByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('충돌이 아닌 실패 문구도 실패한 제안에만 보인다', async () => {
+    patchProposal(PROP_CONFLICT_ID, {
+      status: 'open',
+      conflicted: false,
+      conflictAnchors: [],
+      intent: '문구 수정 제안',
+    });
+    stubApi((call) =>
+      call.path === `${BASE}/${PROP_OPEN_ID}/reject`
+        ? { status: 500, body: { detail: '잠시 뒤 다시 시도하세요.' } }
+        : replyProposalsStub(call),
+    );
+
+    const screen = await renderBanner();
+    await screen.getByRole('button', { name: '제안 검토' }).click();
+    const dialog = screen.getByRole('dialog');
+    await dialog.getByRole('button', { name: '제안 거절' }).click();
+    await expect.element(dialog.getByRole('alert')).toBeVisible();
+
+    await dialog.getByRole('button', { name: /문구 수정 제안/ }).click();
+    await expect.element(dialog.getByRole('alert')).not.toBeInTheDocument();
+    await dialog.getByRole('button', { name: /결제 요구사항 추가/ }).click();
+    await expect.element(dialog.getByRole('alert')).toBeVisible();
+  });
+
+  it('검토 창을 열면 그사이 생긴 충돌을 다시 불러온다', async () => {
+    stubApi(replyProposalsStub);
+    const screen = await renderBanner();
+    await expect.element(screen.getByText('충돌 1건')).toBeVisible();
+
+    markConflicted(PROP_OPEN_ID);
+    await screen.getByRole('button', { name: '제안 검토' }).click();
+    await expect
+      .element(screen.getByRole('dialog').getByText('충돌 항목: FR-02'))
+      .toBeVisible();
+    await expect.element(screen.getByText('충돌 2건')).toBeVisible();
   });
 });

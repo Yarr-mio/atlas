@@ -32,27 +32,49 @@ export function useRevertiblePlanningChanges(documentId: string) {
   });
 }
 
-export function useAcceptProposal(documentId: string) {
+function useAcceptProposal(documentId: string) {
   const ref = useProposalDocRef(documentId);
   const invalidate = useInvalidate();
   return useMutation({
     mutationFn: (proposalId: string) => proposalsApi.accept(ref, proposalId),
     onSuccess: () => {
-      invalidate(wsKeys.proposals(ref.ws, documentId));
       invalidate(wsKeys.revertibleChanges(ref.ws, documentId));
+    },
+    /** 충돌(409)로 실패하면 서버의 제안 상태가 바뀌므로 실패해도 목록을 다시 읽는다 */
+    onSettled: () => {
+      invalidate(wsKeys.proposals(ref.ws, documentId));
     },
   });
 }
 
-export function useRejectProposal(documentId: string) {
+function useRejectProposal(documentId: string) {
   const ref = useProposalDocRef(documentId);
   const invalidate = useInvalidate();
   return useMutation({
     mutationFn: (proposalId: string) => proposalsApi.reject(ref, proposalId),
-    onSuccess: () => {
+    onSettled: () => {
       invalidate(wsKeys.proposals(ref.ws, documentId));
     },
   });
+}
+
+/** 제안 수락 · 거절. 새로 시도하면 다른 쪽의 지난 실패는 지운다 */
+export function useProposalDecision(documentId: string) {
+  const accept = useAcceptProposal(documentId);
+  const reject = useRejectProposal(documentId);
+  return {
+    accept,
+    reject,
+    busy: accept.isPending || reject.isPending,
+    onAccept: (proposalId: string) => {
+      reject.reset();
+      accept.mutate(proposalId);
+    },
+    onReject: (proposalId: string) => {
+      accept.reset();
+      reject.mutate(proposalId);
+    },
+  };
 }
 
 export function useRevertPlanningChange(documentId: string) {
