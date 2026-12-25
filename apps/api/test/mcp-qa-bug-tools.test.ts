@@ -25,7 +25,7 @@ import {
 
 const CONTAINER_TIMEOUT_MS = 120_000;
 const CREATED = 201;
-const TOTAL_CREATED_BUGS = 4;
+const TOTAL_CREATED_BUGS = 3;
 const LONG_COMMENT_COUNT = 15;
 const LONG_COMMENT_LEN = 3_500;
 const RESPONSE_OVERHEAD_BUDGET = 5_000;
@@ -104,8 +104,30 @@ afterAll(async () => {
   await testDb.stop();
 });
 
+/** 입력 스키마가 거절한 초안 요청에서 에이전트가 받는 오류 글 */
+async function rejectedDraft(args: Record<string, unknown>): Promise<string> {
+  const response = await mcpCall(
+    auth,
+    {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: {
+        name: 'create_qa_bug_report_draft',
+        arguments: { projectKey: 'ATLAS', ...args },
+      },
+    },
+    { authorization: `Bearer ${qaWriteToken}` },
+  );
+  const { result } = (await parseMcpJson(response)) as {
+    result?: { isError?: boolean; content?: { text?: string }[] };
+  };
+  expect(result?.isError).toBe(true);
+  return result?.content?.[0]?.text ?? '';
+}
+
 describe('W14-10 QA 버그 리포트 MCP 도구 통합 테스트', () => {
-  it('#48 버그 · 개선 제안 · 장애 · strict null 호환 초안(drafting) 생성', async () => {
+  it('#48 버그 · 개선 제안 · strict null 호환 초안(drafting) 생성', async () => {
     const createDraft = (args: Record<string, unknown>) =>
       call<{ report: QaBugReport }>(
         qaWriteToken,
@@ -145,54 +167,31 @@ describe('W14-10 QA 버그 리포트 MCP 도구 통합 테스트', () => {
       status: 'drafting',
       severity: 'improvement',
     });
-    const incRes = await createDraft({
-      kind: 'incident',
-      title: 'API 502',
-      symptom: '전체 실패',
-    });
-    expect(incRes.body.report).toMatchObject({
-      key: 'BUG-3',
-      kind: 'incident',
-      status: 'drafting',
-    });
     const strictNull = await createDraft({
       kind: 'bug',
       title: 'strict null',
       currentUi: null,
-      symptom: null,
     });
     expect(strictNull.isError, JSON.stringify(strictNull.body)).toBe(false);
     expect(strictNull.body.report).toMatchObject({
-      key: 'BUG-4',
+      key: 'BUG-3',
       kind: 'bug',
       status: 'drafting',
     });
   });
 
-  it('intent=submit · 스코프 부족 · 타 프로젝트 접근을 모두 차단한다', async () => {
-    const rawSubmit = await mcpCall(
-      auth,
-      {
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'tools/call',
-        params: {
-          name: 'create_qa_bug_report_draft',
-          arguments: {
-            projectKey: 'ATLAS',
-            kind: 'bug',
-            title: '우회 등록 시도',
-            intent: 'submit',
-          },
-        },
-      },
-      { authorization: `Bearer ${qaWriteToken}` },
-    );
-    const env = (await parseMcpJson(rawSubmit)) as {
-      result?: { isError?: boolean; content?: { text?: string }[] };
-    };
-    expect(env.result?.isError).toBe(true);
-    expect(env.result?.content?.[0]?.text).toContain('intent');
+  it('intent=submit · 장애 종류 · 스코프 부족 · 타 프로젝트 접근을 모두 차단한다', async () => {
+    const submitText = await rejectedDraft({
+      kind: 'bug',
+      title: '우회 등록 시도',
+      intent: 'submit',
+    });
+    expect(submitText).toContain('intent');
+    const incidentText = await rejectedDraft({
+      kind: 'incident',
+      title: 'API 502',
+    });
+    expect(incidentText).toContain('장애 리포트 메뉴');
 
     const noScope = await call<{ code: string }>(
       readToken,

@@ -15,6 +15,7 @@ import {
   CreateQaBugDraftToolInput,
   GetQaBugReportInput,
   ListQaBugReportsInput,
+  QA_BUG_DRAFT_FIELD_GUIDE,
   toCreateQaBugDraftPayload,
 } from '@/mcp/core/qa-bug-tool-schemas.ts';
 import {
@@ -75,8 +76,7 @@ export class QaBugTools implements McpToolGroup {
       {
         name: 'create_qa_bug_report_draft',
         title: 'QA 버그 리포트 초안 생성',
-        description:
-          'qa:write 권한으로 버그(bug) · 개선 제안(improvement) · 장애(incident) 리포트의 초안(drafting)만 생성합니다. 초안은 작성자(토큰 주인)만 볼 수 있고, 정식 등록(submit)도 작성자가 웹에서 검토 후 수행합니다.',
+        description: `qa:write 권한으로 버그(bug) · 개선 제안(improvement) 리포트의 초안(drafting)만 생성합니다. 종류별 전용 필드(${QA_BUG_DRAFT_FIELD_GUIDE})는 해당 kind에만 쓸 수 있습니다. 장애는 웹의 장애 리포트 메뉴에서 작성합니다. 초안은 작성자(토큰 주인)만 볼 수 있고, 정식 등록(submit)도 작성자가 웹에서 검토 후 수행합니다.`,
         inputSchema: CreateQaBugDraftToolInput,
         readOnly: false,
         execute: (principal, args) =>
