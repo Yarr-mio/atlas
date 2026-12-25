@@ -9,7 +9,11 @@ import type { TenantClient } from '@/infra/prisma/index.ts';
 
 type BugTx = Pick<TenantClient, 'qaBugReport'>;
 
-const OPEN = { notIn: [...QA_BUG_OPEN_EXCLUDED] };
+/** 열린 리포트 조건, 보기만 가능해 끝낼 수 없는 장애 종류 제외 */
+export const OPEN_BUG = {
+  status: { notIn: [...QA_BUG_OPEN_EXCLUDED] },
+  kind: { not: QaBugKind.enum.incident },
+};
 
 /** QA 건 id별 열린 버그 리포트 수, 버그 리포트 목록의 열림과 같은 기준 */
 export async function openBugCounts(
@@ -18,7 +22,7 @@ export async function openBugCounts(
 ): Promise<Map<string, number>> {
   const groups = await tx.qaBugReport.groupBy({
     by: ['qaCaseId'],
-    where: { projectId, qaCaseId: { not: null }, status: OPEN },
+    where: { projectId, qaCaseId: { not: null }, ...OPEN_BUG },
     _count: { _all: true },
   });
   return new Map(
@@ -28,7 +32,7 @@ export async function openBugCounts(
   );
 }
 
-/** 열린 Critical, Major 리포트, 보기만 가능해 끝낼 수 없는 장애 종류는 제외 */
+/** 열린 Critical, Major 리포트 */
 export async function openBugCondition(
   tx: BugTx,
   qaCaseId: string,
@@ -36,8 +40,7 @@ export async function openBugCondition(
   const rows = await tx.qaBugReport.findMany({
     where: {
       qaCaseId,
-      status: OPEN,
-      kind: { not: QaBugKind.enum.incident },
+      ...OPEN_BUG,
       severity: { in: [...QA_COMPLETION_SEVERITIES] },
     },
     select: { seq: true, severity: true },

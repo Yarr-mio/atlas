@@ -13,6 +13,8 @@ const ASSIGNEE_INVALID = '같은 팀 팀원만 담당으로 지정할 수 있습
 const CAUSE_MISSING = '원인을 입력해 주세요.';
 const SUPPLEMENT_MISSING = '보완한 내용이 없습니다.';
 const INCIDENT_READ_ONLY = '장애 종류 리포트는 보기만 할 수 있습니다.';
+const INCIDENT_NOT_BUG =
+  '장애는 버그 리포트로 작성할 수 없습니다. 장애 리포트 메뉴에서 작성해 주세요.';
 const KIND_FIXED = '리포트 종류는 바꿀 수 없습니다.';
 
 export function bugNotFound(): AppError {
@@ -67,15 +69,24 @@ export function kindFixed(): AppError {
   );
 }
 
-/** 장애 종류는 장애 리포트로 분리되어 조회만 허용 */
-export function assertWritableKind(kind: QaBugKind): void {
+function rejectIncident(kind: QaBugKind, detail: string): void {
   if (kind === QaBugKind.enum.incident) {
     throw new AppError(
       ErrorCode.QaBugActionForbidden,
       HttpStatus.FORBIDDEN,
-      INCIDENT_READ_ONLY,
+      detail,
     );
   }
+}
+
+/** 이미 저장된 장애 종류는 장애 리포트로 분리되어 조회만 허용 */
+export function assertWritableKind(kind: QaBugKind): void {
+  rejectIncident(kind, INCIDENT_READ_ONLY);
+}
+
+/** 새로 쓰는 값의 종류 확인, 장애는 장애 리포트 메뉴 안내 */
+export function assertInputKind(kind: QaBugKind): void {
+  rejectIncident(kind, INCIDENT_NOT_BUG);
 }
 
 export function assertStatus(
