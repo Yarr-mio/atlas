@@ -1,3 +1,4 @@
+import type { DocumentProposalItem } from '@polaris/schema';
 import { useParams } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
@@ -32,27 +33,49 @@ export function useRevertiblePlanningChanges(documentId: string) {
   });
 }
 
-export function useAcceptProposal(documentId: string) {
+function useAcceptProposal(documentId: string) {
   const ref = useProposalDocRef(documentId);
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: (proposalId: string) => proposalsApi.accept(ref, proposalId),
+    mutationFn: ({ id }: DocumentProposalItem) => proposalsApi.accept(ref, id),
     onSuccess: () => {
-      invalidate(wsKeys.proposals(ref.ws, documentId));
       invalidate(wsKeys.revertibleChanges(ref.ws, documentId));
+    },
+    /** 충돌(409)로 실패하면 서버의 제안 상태가 바뀌므로 실패해도 목록을 다시 읽는다 */
+    onSettled: () => {
+      invalidate(wsKeys.proposals(ref.ws, documentId));
     },
   });
 }
 
-export function useRejectProposal(documentId: string) {
+function useRejectProposal(documentId: string) {
   const ref = useProposalDocRef(documentId);
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: (proposalId: string) => proposalsApi.reject(ref, proposalId),
-    onSuccess: () => {
+    mutationFn: ({ id }: DocumentProposalItem) => proposalsApi.reject(ref, id),
+    onSettled: () => {
       invalidate(wsKeys.proposals(ref.ws, documentId));
     },
   });
+}
+
+/** 제안 수락 · 거절. 새로 시도하면 다른 쪽의 지난 실패는 지운다 */
+export function useProposalDecision(documentId: string) {
+  const accept = useAcceptProposal(documentId);
+  const reject = useRejectProposal(documentId);
+  return {
+    accept,
+    reject,
+    busy: accept.isPending || reject.isPending,
+    onAccept: (proposal: DocumentProposalItem) => {
+      reject.reset();
+      accept.mutate(proposal);
+    },
+    onReject: (proposal: DocumentProposalItem) => {
+      accept.reset();
+      reject.mutate(proposal);
+    },
+  };
 }
 
 export function useRevertPlanningChange(documentId: string) {

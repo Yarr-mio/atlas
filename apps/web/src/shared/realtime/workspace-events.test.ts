@@ -112,6 +112,7 @@ const EXPECTED: Record<SseEntity, QueryKey[]> = {
   ],
   qa_bug: [
     ['ws', WS, 'qa-bugs', PROJECT_ID],
+    ['ws', WS, 'qa-cases', PROJECT_ID],
     ['ws', WS, 'qa-tasks', PROJECT_ID],
   ],
   qa_incident: [['ws', WS, 'qa-incidents', PROJECT_ID]],

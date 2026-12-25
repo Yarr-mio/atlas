@@ -35,6 +35,7 @@ export const QaTcKey = {
   TypeName: 'columnType',
   Options: 'options',
   Links: 'links',
+  Blocker: 'blocker',
 } as const;
 
 export function isQaTcEnvColumn(item: ItemMap): boolean {
@@ -168,6 +169,7 @@ export function projectQaTc(doc: Y.Doc): QaTcContent {
         note: qaTcText(row.item, QaTcKey.Note),
         cells,
         ...(links && links.length > 0 ? { links } : {}),
+        ...(row.item.get(QaTcKey.Blocker) === true ? { blocker: true } : {}),
       };
     }),
   }));

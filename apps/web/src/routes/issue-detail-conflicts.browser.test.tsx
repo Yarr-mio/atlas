@@ -75,14 +75,14 @@ describe('이슈 속성 충돌', () => {
     const { screen } = await renderAt(ISSUE_PATH);
     const panel = screen.getByRole('complementary', { name: '이슈 속성' });
     store.detail.conflicts.push({ priority: 'low' }, { priority: 'urgent' });
-    await panel.getByRole('combobox', { name: '우선순위' }).click();
-    await screen.getByRole('option', { name: '높음' }).click();
+    await panel.getByRole('button', { name: /^우선순위: / }).click();
+    await screen.getByRole('menuitemradio', { name: '높음' }).click();
 
     await expect
       .element(panel.getByText(/다른 사람이 먼저 바꿔서 저장하지 않았습니다/))
       .toBeVisible();
     await expect
-      .element(panel.getByRole('combobox', { name: '우선순위' }))
+      .element(panel.getByRole('button', { name: /^우선순위: / }))
       .toHaveTextContent('긴급');
     expect(store.detail.patches).toHaveLength(2);
   });

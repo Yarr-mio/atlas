@@ -10,7 +10,7 @@ export interface ClaimBarProps {
   claim: IssueClaim | null;
 }
 
-/** 이슈 머리의 점유 줄(E04): 누가 작업 중인지와 `인계…`(인계 창 E05) */
+/** 이슈 머리의 점유 줄(E04): 누가 작업 중인지와 `인계`(인계 창 E05) */
 export function ClaimBar({ target, claim }: ClaimBarProps) {
   const [handoffOpen, setHandoffOpen] = useState(false);
   const working = activeClaim(claim, new Date());
@@ -22,7 +22,7 @@ export function ClaimBar({ target, claim }: ClaimBarProps) {
         size="sm"
         onClick={() => setHandoffOpen(true)}
       >
-        인계…
+        인계
       </Button>
       {handoffOpen && (
         <HandoffDialog

@@ -5,6 +5,7 @@ import { seedIssue } from '@/shared/testing/fake-issues';
 import { useViewport } from '@/shared/testing/viewport';
 import { renderAt } from '@/routes/testing/render-route';
 import { PROJECT_PATH, stubIssues } from '@/routes/testing/stub-issues';
+import { tokenColor } from '@/ui/testing/token-color';
 
 const DOCS_PATH = `${PROJECT_PATH}/docs`;
 const REQUIREMENT: LinkTarget = {
@@ -18,6 +19,14 @@ const REQUIREMENT: LinkTarget = {
 };
 const REQUIREMENT_TEXT = 'PRD FR-1 · 재연결 안내';
 type Screen = Awaited<ReturnType<typeof renderAt>>['screen'];
+
+function issuesButton(screen: Screen) {
+  return screen.getByRole('button', { name: '이슈', exact: true });
+}
+
+function backgroundOf(button: ReturnType<typeof issuesButton>) {
+  return getComputedStyle(button.element()).backgroundColor;
+}
 
 async function openIssuesMenu(screen: Screen, item: string) {
   await screen.getByRole('button', { name: '이슈' }).click();
@@ -60,6 +69,72 @@ describe('상단 바 이슈 메뉴(L11 · QA-6)', () => {
     await expect
       .element(nav().getByRole('region', { name: '공통 문서' }))
       .toBeVisible();
+  });
+
+  it.each([
+    ['보드', '/issues'],
+    ['목록', '/issues/list'],
+    ['팀 현황', '/issues/team'],
+    ['이슈 상세', '/issues/ATLAS-1'],
+  ])('%s에서는 이슈 버튼이 선택 상태다', async (_name, path) => {
+    seedIssue(stubIssues(), 'ATLAS', { title: '첫 이슈' });
+    const { screen } = await renderAt(`${PROJECT_PATH}${path}`);
+    const button = issuesButton(screen);
+    await expect.element(button).toHaveAttribute('aria-current', 'page');
+    expect(backgroundOf(button)).toBe(tokenColor('surface-hover'));
+  });
+
+  it('이슈 화면을 벗어나면 선택 상태가 풀린다', async () => {
+    stubIssues();
+    const { screen } = await renderAt(`${PROJECT_PATH}/issues`);
+    const button = issuesButton(screen);
+    await expect.element(button).toHaveAttribute('aria-current', 'page');
+
+    await screen.getByRole('link', { name: '휴지통' }).click();
+    await expect.element(button).not.toHaveAttribute('aria-current');
+    expect(backgroundOf(button)).not.toBe(tokenColor('surface-hover'));
+  });
+
+  it.each([
+    ['기획', '/planning/prd'],
+    ['개발', '/docs'],
+    ['QA', '/qa'],
+  ])('%s 영역에서 이슈로 가도 사이드바 영역이 그대로다', async (area, path) => {
+    stubIssues();
+    const { screen, router } = await renderAt(`${PROJECT_PATH}${path}`);
+    for (const item of ['보드', '목록', '팀 현황', '내 이슈']) {
+      await openIssuesMenu(screen, item);
+      expect(router.state.location.pathname).toContain('/issues');
+      await expect
+        .element(
+          screen
+            .getByRole('navigation', { name: '영역', exact: true })
+            .getByRole('link', { name: area }),
+        )
+        .toHaveAttribute('aria-current', 'page');
+    }
+  });
+
+  it('연 적 있는 프로젝트가 없으면 프로젝트 밖에서 눌리지 않는다', async () => {
+    stubIssues();
+    const { screen } = await renderAt('/w/polaris/projects');
+    await expect.element(issuesButton(screen)).toBeDisabled();
+  });
+
+  it('프로젝트 밖에서는 직전 프로젝트의 이슈로 간다', async () => {
+    stubIssues();
+    const { screen, router } = await renderAt(DOCS_PATH);
+    await expect.element(issuesButton(screen)).toBeEnabled();
+    await router.navigate({ to: '/w/$ws/projects', params: { ws: 'polaris' } });
+    await expect
+      .element(screen.getByRole('heading', { name: '프로젝트', exact: true }))
+      .toBeVisible();
+    await expect
+      .element(issuesButton(screen))
+      .not.toHaveAttribute('aria-current');
+
+    await openIssuesMenu(screen, '보드');
+    expect(router.state.location.pathname).toBe(`${PROJECT_PATH}/issues`);
   });
 
   it('새 이슈를 만들면 그 이슈로 간다', async () => {
