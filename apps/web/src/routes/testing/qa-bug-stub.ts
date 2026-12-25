@@ -1,7 +1,11 @@
 import type { QaBugDetail } from '@polaris/schema';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import { stubShellApi } from '@/shared/testing/fake-shell';
-import type { ApiCall, ApiReply } from '@/shared/testing/stub-api';
+import {
+  type ApiCall,
+  type ApiReply,
+  HttpMethod,
+} from '@/shared/testing/stub-api';
 import {
   MEMBERS_PATH,
   SHELL,
@@ -105,16 +109,21 @@ const TREE = {
 
 export const BUG_SEQ_PATH = `${PROJECT}/qa-bugs/by-seq/12`;
 
-/** 상세 화면 서버, 쓰기마다 next가 바뀐 리포트를 돌려줌, readError가 있으면 상세 조회 실패 */
+/** 상세 화면 서버, 쓰기마다 next가 바뀐 리포트를 돌려줌, onRead가 답을 주면 리포트 조회를 그 답으로 대체 */
 export function stubBugDetail(
   first: QaBugDetail,
   next: (item: QaBugDetail, call: ApiCall) => QaBugDetail | ApiReply,
-  readError: () => ApiReply | undefined = () => undefined,
+  onRead: (call: ApiCall) => ApiReply | Promise<ApiReply> | undefined = () =>
+    undefined,
 ): ApiCall[] {
   const projects = readProjects(fakeProjects());
   let item = first;
-  return stubShellApi(SHELL, (call: ApiCall): ApiReply => {
-    if (call.path.startsWith(`${BUG_PATH}/`)) {
+  return stubShellApi(SHELL, (call: ApiCall): ApiReply | Promise<ApiReply> => {
+    const read = call.method === HttpMethod.Get;
+    if (
+      call.path.startsWith(`${BUG_PATH}/`) ||
+      (call.path === BUG_PATH && !read)
+    ) {
       const result = next(item, call);
       if ('seq' in result) {
         item = result;
@@ -122,14 +131,18 @@ export function stubBugDetail(
       }
       return result;
     }
-    const failed = call.path === BUG_SEQ_PATH ? readError() : undefined;
-    if (failed) {
-      return failed;
+    const replaced =
+      call.path === BUG_SEQ_PATH || call.path === BUG_PATH
+        ? onRead(call)
+        : undefined;
+    if (replaced) {
+      return replaced;
     }
     const fixed: Record<string, unknown> = {
       [TEAM_PATH]: TEAM,
       [MEMBERS_PATH]: { items: [ME, DEV, JIEUN].map(member) },
       [BUG_SEQ_PATH]: item,
+      [BUG_PATH]: item,
       [`${PROJECT}/qa-bugs/assignee-options`]: { items: [] },
       [`${PROJECT}/dev-docs/tree`]: TREE,
     };
