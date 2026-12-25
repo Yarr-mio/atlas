@@ -1,9 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type {
-  FollowUpDocsQaBugInput,
-  SupplementQaBugInput,
-  UrgentActionQaBugInput,
-} from '@polaris/schema';
+import type { SupplementQaBugInput } from '@polaris/schema';
 import { qaBugApi } from '@/features/qa/api/bugs';
 import { ApiError, HttpStatus } from '@/shared/api-client';
 import { wsKeys } from '@/shared/query/keys';
@@ -15,7 +11,7 @@ export interface QaBugScope {
   bugId: string;
 }
 
-/** 재현 정보 보완과 재제출, 긴급 조치, 후속 절차, 상태 충돌이면 상세를 다시 불러옴 */
+/** 재현 정보 보완과 재제출, 상태 충돌이면 상세를 다시 불러옴 */
 export function useQaBugKindActions(scope: QaBugScope) {
   const { ws, projectKey, projectId, bugId } = scope;
   const client = useQueryClient();
@@ -43,15 +39,5 @@ export function useQaBugKindActions(scope: QaBugScope) {
     mutationFn: () => qaBugApi.resubmit(ws, projectKey, bugId),
     ...settle,
   });
-  const urgentAction = useMutation({
-    mutationFn: (input: UrgentActionQaBugInput) =>
-      qaBugApi.urgentAction(ws, projectKey, bugId, input),
-    ...settle,
-  });
-  const followUpDocs = useMutation({
-    mutationFn: (input: FollowUpDocsQaBugInput) =>
-      qaBugApi.followUpDocs(ws, projectKey, bugId, input),
-    ...settle,
-  });
-  return { supplement, resubmit, urgentAction, followUpDocs };
+  return { supplement, resubmit };
 }
