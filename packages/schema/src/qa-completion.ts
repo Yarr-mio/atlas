@@ -47,6 +47,33 @@ export const QaOpenBugCondition = z.object({
 });
 export type QaOpenBugCondition = z.infer<typeof QaOpenBugCondition>;
 
+/** 1차는 2차 열을 뺀 모든 결과, 2차는 제목에 2차가 있는 결과 열 */
+export const QaRound = z.enum(['first', 'second']);
+export type QaRound = z.infer<typeof QaRound>;
+
+/** 회차별 TC 수, 화면 문구 통과, 실패, 진행 중, 미실행 */
+export const QaRoundCounts = z.object({
+  pass: z.int().nonnegative(),
+  fail: z.int().nonnegative(),
+  inProgress: z.int().nonnegative(),
+  notRun: z.int().nonnegative(),
+});
+export type QaRoundCounts = z.infer<typeof QaRoundCounts>;
+
+export const QaRoundBug = z.object({
+  key: z.string(),
+  severity: QaBugSeverity.nullable(),
+});
+export type QaRoundBug = z.infer<typeof QaRoundBug>;
+
+export const QaRoundResult = z.object({
+  round: QaRound,
+  counts: QaRoundCounts,
+  /** 작성 중 제외, 번호 순 */
+  bugs: z.array(QaRoundBug),
+});
+export type QaRoundResult = z.infer<typeof QaRoundResult>;
+
 /** 화면 문구 완료 요청, 완료 확인, 되돌리기 */
 export const QaCaseActivityType = z.enum([
   'completion_requested',
@@ -59,7 +86,7 @@ export const QaCaseActivity = z.object({
   id: z.uuid(),
   type: QaCaseActivityType,
   actor: QaCasePerson,
-  /** 완료 요청의 남은 문제 */
+  /** 완료 요청의 남은 문제, 되돌린 이유 */
   memo: z.string().nullable(),
   createdAt: z.iso.datetime(),
 });
@@ -68,15 +95,21 @@ export type QaCaseActivity = z.infer<typeof QaCaseActivity>;
 export const QaCompletion = z.object({
   blockers: QaBlockerCondition,
   bugs: QaOpenBugCondition,
+  /** 1차는 항상 있음, 2차는 2차 결과 열이 있을 때만 */
+  rounds: z.array(QaRoundResult),
   /** 오래된 순 */
   activities: z.array(QaCaseActivity),
 });
 export type QaCompletion = z.infer<typeof QaCompletion>;
 
-export const RequestQaCompletionInput = z.object({
-  memo: z.string().trim().max(QA_COMPLETION_MEMO_MAX).optional(),
-});
+const CompletionMemo = z.string().trim().max(QA_COMPLETION_MEMO_MAX).optional();
+
+export const RequestQaCompletionInput = z.object({ memo: CompletionMemo });
 export type RequestQaCompletionInput = z.infer<typeof RequestQaCompletionInput>;
+
+/** 되돌린 이유는 선택 */
+export const ReturnQaCompletionInput = z.object({ memo: CompletionMemo });
+export type ReturnQaCompletionInput = z.infer<typeof ReturnQaCompletionInput>;
 
 /** 두 조건 모두 충족 */
 export function qaCompletionMet(
