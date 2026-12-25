@@ -213,7 +213,7 @@ describe('TC 담당자 태그 복사와 유지', () => {
     first.setSelectionRange(0, 0);
     await userEvent.keyboard('시작 ');
     await expect.poll(() => second().value).toBe('시작 앞 @김하늘 뒤');
-    expect(storedCell(server.doc)).toBe(`시작 앞 ${TOKEN} 뒤`);
+    await expect.poll(() => storedCell(server.doc)).toBe(`시작 앞 ${TOKEN} 뒤`);
 
     const sheet = projectQaTc(server.doc).sheets[0]!;
     setQaTcCell(server.doc, {
