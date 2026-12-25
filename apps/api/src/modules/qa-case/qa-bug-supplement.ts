@@ -4,7 +4,6 @@ import {
   type QaBugChange,
   QaBugChangeField,
   QaBugIntent,
-  QaBugKind,
   QaBugStatus,
   qaBugSupplemented,
   type SupplementQaBugInput,
@@ -40,22 +39,16 @@ import {
 
 const SUPPLEMENT_FROM = [QaBugStatus.enum.needs_repro];
 
-/** 본문 칸은 작성과 같은 규칙, 긴급 조치와 근본 조치는 담당 개발자 기록 유지 */
+/** 본문 칸은 작성과 같은 규칙, 긴급 표시는 빠지면 저장된 값 유지 */
 function writeInput(
   input: SupplementQaBugInput,
   current: QaBugDetailRow,
 ): CreateQaBugInput {
-  const intent = QaBugIntent.enum.submit;
-  const urgent = input.urgent ?? current.urgent;
-  return input.kind === QaBugKind.enum.incident
-    ? {
-        ...input,
-        intent,
-        urgent,
-        urgentAction: current.urgentAction,
-        rootAction: current.rootAction,
-      }
-    : { ...input, intent, urgent };
+  return {
+    ...input,
+    intent: QaBugIntent.enum.submit,
+    urgent: input.urgent ?? current.urgent,
+  };
 }
 
 type FieldValues = Partial<Record<QaBugChangeField, string | null>>;
@@ -94,9 +87,6 @@ function bodyValues(row: BodyValues): FieldValues {
     wanted_change: row.wantedChange,
     request_reason: row.requestReason,
     keep_impact: row.keepImpact,
-    symptom: row.symptom,
-    impact_scope: row.impactScope,
-    follow_up: row.followUp,
   };
 }
 

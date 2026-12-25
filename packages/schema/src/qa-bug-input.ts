@@ -114,14 +114,7 @@ const ImprovementFields = {
   keepImpact: OptionalText,
 };
 
-const IncidentFields = {
-  symptom: OptionalText,
-  impactScope: OptionalText,
-  followUp: OptionalText,
-  urgentAction: OptionalText,
-  rootAction: OptionalText,
-};
-
+/** 장애는 서버가 안내와 함께 거절하도록 종류만 받음, 전용 칸 없음 */
 export const CreateQaBugInput = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal(QaBugKind.enum.bug),
@@ -139,7 +132,6 @@ export const CreateQaBugInput = z.discriminatedUnion('kind', [
     kind: z.literal(QaBugKind.enum.incident),
     intent: QaBugIntent,
     ...CommonWrite,
-    ...IncidentFields,
   }),
 ]);
 export type CreateQaBugInput = z.infer<typeof CreateQaBugInput>;
@@ -162,7 +154,6 @@ export const SupplementQaBugInput = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal(QaBugKind.enum.incident),
     ...ContentWrite,
-    ...IncidentFields,
   }),
 ]);
 export type SupplementQaBugInput = z.infer<typeof SupplementQaBugInput>;

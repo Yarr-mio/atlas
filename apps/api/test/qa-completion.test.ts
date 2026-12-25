@@ -108,7 +108,7 @@ describe('완료 조건', () => {
     const major = await t.submit('bug', inCase);
     const critical = await t.submit('bug', { ...inCase, severity: 'critical' });
     const minor = await t.submit('bug', { ...inCase, severity: 'minor' });
-    const incident = await t.submit('incident', inCase);
+    const incident = await t.incident(inCase);
     await t.submit('bug');
 
     expect(await completionOf(qaCase.id)).toEqual({

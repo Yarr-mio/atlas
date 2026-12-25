@@ -26,7 +26,6 @@ import {
   CommentQaBugDto,
   CreateQaBugDto,
   FixQaBugDto,
-  FollowUpDocsQaBugDto,
   HoldQaBugDto,
   NeedsReproQaBugDto,
   QaBugListQueryDto,
@@ -38,7 +37,6 @@ import {
   StartFixQaBugDto,
   SupplementQaBugDto,
   UpdateQaBugDto,
-  UrgentActionQaBugDto,
 } from '@/modules/qa-case/dto.ts';
 import { QaBugDetailService } from '@/modules/qa-case/qa-bug-detail.service.ts';
 import { QaBugKindService } from '@/modules/qa-case/qa-bug-kind.service.ts';
@@ -187,24 +185,6 @@ export class QaBugController {
     @Param() params: QaBugParamDto,
   ): Promise<QaBugDetail> {
     return this.kinds.resubmit(session.userId, params);
-  }
-
-  @Post(':bugId/urgent-action')
-  urgentAction(
-    @CurrentSession() session: ActiveSession,
-    @Param() params: QaBugParamDto,
-    @Body() body: UrgentActionQaBugDto,
-  ): Promise<QaBugDetail> {
-    return this.kinds.urgentAction(session.userId, params, body);
-  }
-
-  @Post(':bugId/follow-up-docs')
-  followUpDocs(
-    @CurrentSession() session: ActiveSession,
-    @Param() params: QaBugParamDto,
-    @Body() body: FollowUpDocsQaBugDto,
-  ): Promise<QaBugDetail> {
-    return this.kinds.followUpDocs(session.userId, params, body);
   }
 
   @Post(':bugId/start-fix')

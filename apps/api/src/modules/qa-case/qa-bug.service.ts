@@ -2,7 +2,6 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   type CreateQaBugInput,
   ErrorCode,
-  QA_BUG_OPEN_EXCLUDED,
   QaBugIntent,
   QaBugLinkKind,
   QaBugListFilter,
@@ -19,7 +18,10 @@ import { qaBugChanged, RealtimeBus } from '@/infra/realtime/index.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
 import { insertBug } from '@/modules/qa-case/qa-bug-create.ts';
 import { afterSubmit } from '@/modules/qa-case/qa-bug-flow.ts';
-import { assertWritableKind } from '@/modules/qa-case/qa-bug-guard.ts';
+import {
+  assertInputKind,
+  assertWritableKind,
+} from '@/modules/qa-case/qa-bug-guard.ts';
 import { inboxChanges } from '@/modules/qa-case/qa-bug-inbox.ts';
 import { BUG_INCLUDE, toQaBugReport } from '@/modules/qa-case/qa-bug-view.ts';
 import type { QaTcWorkbookCache } from '@/modules/qa-case/qa-bug-tc-cache.ts';
@@ -33,6 +35,7 @@ import {
   writeStatus,
   type WriteTx,
 } from '@/modules/qa-case/qa-bug-write.ts';
+import { OPEN_BUG } from '@/modules/qa-case/qa-case-bugs.ts';
 import {
   WorkspaceAccess,
   type WorkspaceActor,
@@ -59,7 +62,7 @@ function listWhere(projectId: string, userId: string, query: QaBugListQuery) {
         }),
     ...(query.status === undefined ? {} : { status: query.status }),
     ...(query.filter === QaBugListFilter.enum.open && query.status === undefined
-      ? { status: { notIn: [...QA_BUG_OPEN_EXCLUDED] } }
+      ? OPEN_BUG
       : {}),
     OR: [{ status: { not: QaBugStatus.enum.drafting } }, { createdBy: userId }],
   };
@@ -146,6 +149,7 @@ export class QaBugService {
   ): Promise<QaBugReport> {
     const actor = await this.access.authorize(ws, userId, 'qa.create');
     const project = await this.projects.find(actor, projectKey);
+    assertInputKind(input.kind);
     assertSubmitReady(input);
     const tenant = this.tenant(actor);
     const written = await tenant.$transaction((tx) =>
@@ -216,7 +220,7 @@ export class QaBugService {
       );
     }
     assertWritableKind(current.kind);
-    assertWritableKind(args.input.kind);
+    assertInputKind(args.input.kind);
     const prepared = await prepareWrite(tx, args.projectId, args.input);
     await tx.qaBugReport.update({
       where: { id: current.id },

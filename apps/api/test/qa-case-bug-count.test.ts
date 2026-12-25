@@ -22,12 +22,13 @@ function newCase(name: string) {
 }
 
 describe('목록의 열린 버그 수', () => {
-  it('QA 건마다 작성 중, 완료, 보류를 뺀 리포트를 센다', async () => {
+  it('QA 건마다 작성 중, 완료, 보류와 장애 종류를 뺀 리포트를 센다', async () => {
     const qaCase = await newCase('버그 수');
     const none = await newCase('버그 없음');
     const inCase = { qaCaseId: qaCase.id };
     await t.submit('bug', inCase);
     await t.submit('improvement', inCase);
+    await t.incident(inCase);
     const held = await t.submit('bug', inCase);
     await t.ok(`/${held.id}/hold`, t.f.teammate.cookie, {
       reason: 'duplicate',

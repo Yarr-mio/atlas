@@ -40,11 +40,6 @@ export interface QaBugForm {
   wantedChange: string;
   requestReason: string;
   keepImpact: string;
-  symptom: string;
-  impactScope: string;
-  followUp: string;
-  urgentAction: string;
-  rootAction: string;
   links: QaBugFormLink[];
   attachments: QaBugFormAttachment[];
 }
@@ -77,11 +72,6 @@ export function emptyBugForm(
     wantedChange: '',
     requestReason: '',
     keepImpact: '',
-    symptom: '',
-    impactScope: '',
-    followUp: '',
-    urgentAction: '',
-    rootAction: '',
     links: [],
     attachments: [],
   };
@@ -106,11 +96,6 @@ export function formFromReport(report: QaBugReport): QaBugForm {
     wantedChange: text(report.wantedChange),
     requestReason: text(report.requestReason),
     keepImpact: text(report.keepImpact),
-    symptom: text(report.symptom),
-    impactScope: text(report.impactScope),
-    followUp: text(report.followUp),
-    urgentAction: text(report.urgentAction),
-    rootAction: text(report.rootAction),
     links: report.links.map((link) => ({
       key: link.id,
       label: link.label,
@@ -214,15 +199,7 @@ export function bugWriteInput(
       keepImpact: form.keepImpact,
     };
   }
-  return {
-    kind: QaBugKind.enum.incident,
-    ...common,
-    symptom: form.symptom,
-    impactScope: form.impactScope,
-    followUp: form.followUp,
-    urgentAction: form.urgentAction,
-    rootAction: form.rootAction,
-  };
+  return { kind: QaBugKind.enum.incident, ...common };
 }
 
 function sameValue(left: unknown, right: unknown): boolean {

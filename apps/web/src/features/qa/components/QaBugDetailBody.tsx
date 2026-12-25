@@ -62,12 +62,10 @@ export function QaBugDetailBody({
   item,
   ws,
   projectKey,
-  projectId,
 }: {
   item: QaBugDetail;
   ws: string;
   projectKey: string;
-  projectId: string | undefined;
 }) {
   return (
     <article className="flex min-w-0 flex-1 flex-col gap-5 overflow-auto px-10 py-6">
@@ -85,12 +83,7 @@ export function QaBugDetailBody({
       <QaBugDetailFields
         item={item}
         followUpDocs={
-          <QaBugFollowUpDocs
-            item={item}
-            ws={ws}
-            projectKey={projectKey}
-            projectId={projectId}
-          />
+          <QaBugFollowUpDocs item={item} ws={ws} projectKey={projectKey} />
         }
       />
       <Attachments item={item} ws={ws} projectKey={projectKey} />

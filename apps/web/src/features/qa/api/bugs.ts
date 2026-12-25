@@ -12,11 +12,9 @@ import {
   type QaBugListQuery,
   type ReassignQaBugInput,
   type ReverifyQaBugInput,
-  type FollowUpDocsQaBugInput,
   type StartFixQaBugInput,
   type SupplementQaBugInput,
   type UpdateQaBugInput,
-  type UrgentActionQaBugInput,
 } from '@polaris/schema';
 import { apiRequest } from '@/shared/api-client';
 
@@ -109,28 +107,6 @@ export const qaBugApi = {
       `${bugsPath(ws, projectKey)}/${encodeURIComponent(bugId)}/resubmit`,
       QaBugDetail,
       { method: 'POST' },
-    ),
-  urgentAction: (
-    ws: string,
-    projectKey: string,
-    bugId: string,
-    input: UrgentActionQaBugInput,
-  ) =>
-    apiRequest(
-      `${bugsPath(ws, projectKey)}/${encodeURIComponent(bugId)}/urgent-action`,
-      QaBugDetail,
-      { method: 'POST', body: JSON.stringify(input) },
-    ),
-  followUpDocs: (
-    ws: string,
-    projectKey: string,
-    bugId: string,
-    input: FollowUpDocsQaBugInput,
-  ) =>
-    apiRequest(
-      `${bugsPath(ws, projectKey)}/${encodeURIComponent(bugId)}/follow-up-docs`,
-      QaBugDetail,
-      { method: 'POST', body: JSON.stringify(input) },
     ),
   startFix: (
     ws: string,
