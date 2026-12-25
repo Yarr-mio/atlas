@@ -66,15 +66,18 @@ const CommonDraftFields = {
     .optional(),
 };
 
-const INCIDENT_NOTICE =
-  '장애(incident)는 버그 리포트로 만들 수 없습니다. 웹의 장애 리포트 메뉴에서 작성하도록 안내하세요. kind에는 bug 또는 improvement만 쓸 수 있습니다.';
+const KIND_NOTICE = 'kind에는 bug 또는 improvement만 쓸 수 있습니다.';
+const INCIDENT_NOTICE = `장애(incident)는 버그 리포트로 만들 수 없습니다. 웹의 장애 리포트 메뉴에서 작성하도록 안내하세요. ${KIND_NOTICE}`;
 const LINE_BREAK_NOTE =
   '여러 줄은 실제 줄바꿈으로 나눕니다(역슬래시 + n 두 글자로 쓰면 그대로 저장됨).';
 
 /** 장애 종류 버그 리포트는 보기 전용이라 초안을 받지 않는다(W17-21) */
 export const QaBugDraftKind = z.enum(
   [QaBugKind.enum.bug, QaBugKind.enum.improvement],
-  { error: INCIDENT_NOTICE },
+  {
+    error: ({ input }) =>
+      input === QaBugKind.enum.incident ? INCIDENT_NOTICE : KIND_NOTICE,
+  },
 );
 export type QaBugDraftKind = z.infer<typeof QaBugDraftKind>;
 

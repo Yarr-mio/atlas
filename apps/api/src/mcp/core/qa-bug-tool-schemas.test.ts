@@ -30,6 +30,19 @@ describe('create_qa_bug_report_draft 입력 스키마', () => {
     expect(descriptions.has('symptom')).toBe(false);
   });
 
+  it.each([
+    ['빠진 kind', {}],
+    ['대소문자가 다른 kind', { kind: 'Bug' }],
+    ['null kind', { kind: null }],
+  ])(
+    '%s에는 쓸 수 있는 값만 알려 주고 장애 메뉴로 보내지 않는다',
+    (_name, input) => {
+      expect(messagesOf(input)).toEqual([
+        'kind에는 bug 또는 improvement만 쓸 수 있습니다.',
+      ]);
+    },
+  );
+
   it('칸 설명에 쓸 수 있는 종류와 줄바꿈 안내가 있다', () => {
     for (const key of ['deviceInfo', 'repro', 'reproSteps', 'actualResult']) {
       expect(descriptions.get(key)).toContain('kind=bug 전용');
@@ -46,7 +59,10 @@ describe('create_qa_bug_report_draft 입력 스키마', () => {
     ]);
     expect(messagesOf({ kind: 'bug', wantedChange: null })).toEqual([]);
     expect(messagesOf({ kind: 'improvement', reproSteps: '1. 결제' })).toEqual([
-      expect.stringContaining('reproSteps'),
+      expect.stringContaining('improvement 종류에는 reproSteps 필드를'),
     ]);
+    expect(QA_BUG_DRAFT_FIELD_GUIDE).toBe(
+      'bug: deviceInfo, repro, reproSteps, expectedResult, actualResult / improvement: currentUi, expectedAfter, wantedChange, requestReason, keepImpact',
+    );
   });
 });
