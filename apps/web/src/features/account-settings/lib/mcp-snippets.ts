@@ -1,19 +1,25 @@
 export const McpClient = {
   Claude: 'claude',
+  Codex: 'codex',
   Cursor: 'cursor',
+  Gemini: 'gemini',
   Other: 'other',
 } as const;
 
 export const MCP_CLIENTS = [
   McpClient.Claude,
+  McpClient.Codex,
   McpClient.Cursor,
+  McpClient.Gemini,
   McpClient.Other,
 ] as const;
 export type McpClientKind = (typeof MCP_CLIENTS)[number];
 
 export const MCP_CLIENT_LABEL: Record<McpClientKind, string> = {
   claude: 'Claude Code',
+  codex: 'Codex',
   cursor: 'Cursor',
+  gemini: 'Gemini',
   other: 'ChatGPT · 기타',
 };
 
@@ -55,6 +61,20 @@ export function buildClaudeCliCommand(mcpUrl: string): string {
 
 export function buildClaudePluginCommand(origin?: string): string {
   return `POLARIS_ATLAS_URL=${resolveOrigin(origin)} claude --plugin-dir ./plugins/polaris-atlas`;
+}
+
+/** 등록한 뒤 login이 브라우저 동의 화면을 연다 */
+export function buildCodexCliCommand(mcpUrl: string): string {
+  return `codex mcp add polaris-atlas --url ${mcpUrl}\ncodex mcp login polaris-atlas`;
+}
+
+/** Antigravity CLI. 주소가 http(s)면 원격 서버로 등록한다 */
+export function buildAntigravityCliCommand(mcpUrl: string): string {
+  return `agy mcp add polaris-atlas ${mcpUrl}`;
+}
+
+export function buildGeminiCliCommand(mcpUrl: string): string {
+  return `gemini mcp add --scope user --transport http polaris-atlas ${mcpUrl}`;
 }
 
 export function buildCursorDeeplink(mcpUrl: string): string {
