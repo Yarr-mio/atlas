@@ -183,6 +183,15 @@ enum QaCaseStatus {
   @@map("qa_case_status")
 }
 
+/// QA 건 기록 종류. 화면 문구는 완료 요청, 완료 확인, 되돌리기
+enum QaCaseActivityType {
+  completion_requested
+  completion_confirmed
+  completion_returned
+
+  @@map("qa_case_activity_type")
+}
+
 /// 받은함 항목 종류(알림 노트 1절). 원천 테이블이 생기는 웨이브가 값과 원천 칸을 더한다
 enum InboxKind {
   version_approved
@@ -200,6 +209,7 @@ enum InboxKind {
   qa_bug_needs_assign
   qa_bug_on_hold
   qa_bug_repro_supplied
+  qa_case_completion
 
   @@map("inbox_kind")
 }
@@ -233,47 +243,48 @@ model User {
   identities                 AuthIdentity[]
   sessions                   Session[]
   memberships                WorkspaceMember[]
-  agentGuideUpdates          Workspace[]           @relation("AgentGuideUpdatedBy")
-  invitesSent                WorkspaceInvite[]     @relation("InvitedBy")
-  invitesAccepted            WorkspaceInvite[]     @relation("AcceptedBy")
+  agentGuideUpdates          Workspace[]             @relation("AgentGuideUpdatedBy")
+  invitesSent                WorkspaceInvite[]       @relation("InvitedBy")
+  invitesAccepted            WorkspaceInvite[]       @relation("AcceptedBy")
   auditLogs                  AuditLog[]
-  documentsCreated           Document[]            @relation("DocumentCreatedBy")
-  versionsCreated            DocumentVersion[]     @relation("VersionCreatedBy")
-  versionNotesEdited         DocumentVersion[]     @relation("VersionNoteEditedBy")
+  documentsCreated           Document[]              @relation("DocumentCreatedBy")
+  versionsCreated            DocumentVersion[]       @relation("VersionCreatedBy")
+  versionNotesEdited         DocumentVersion[]       @relation("VersionNoteEditedBy")
   changeNotices              ChangeNotice[]
-  versionApprovals           VersionApproval[]     @relation("VersionApprovedBy")
-  approvalsRevoked           VersionApproval[]     @relation("VersionApprovalRevokedBy")
+  versionApprovals           VersionApproval[]       @relation("VersionApprovedBy")
+  approvalsRevoked           VersionApproval[]       @relation("VersionApprovalRevokedBy")
   documentChanges            DocumentChangeActor[]
   revertedDocumentChanges    DocumentChangeInverse[] @relation("DocumentChangeInverseReverter")
   proposalsCreated           DocumentProposal[]      @relation("DocumentProposalAuthor")
   proposalsResolved          DocumentProposal[]      @relation("DocumentProposalResolver")
   trashedItems               TrashItem[]
-  qaCasesCreated             QaCase[]              @relation("QaCaseCreatedBy")
-  qaBugReportsCreated        QaBugReport[]         @relation("QaBugReportCreatedBy")
-  qaBugReportsAssigned       QaBugReport[]         @relation("QaBugReportAssignee")
-  qaBugReportsAssignedBy     QaBugReport[]         @relation("QaBugReportAssignedBy")
-  qaIncidentReportsCreated   QaIncidentReport[]    @relation("QaIncidentReportCreatedBy")
-  qaBugFixes                 QaBugFix[]            @relation("QaBugFixCreatedBy")
-  qaBugFixesFailed           QaBugFix[]            @relation("QaBugFixFailedBy")
-  qaBugFixesToVerify         QaBugFix[]            @relation("QaBugFixVerifier")
-  qaBugActivities            QaBugActivity[]       @relation("QaBugActivityActor")
-  qaTcWorkbooksUpdated       QaTcWorkbook[]        @relation("QaTcWorkbookUpdatedBy")
-  qaTcWorkbooksCreated       QaTcWorkbook[]        @relation("QaTcWorkbookCreatedBy")
-  qaTcChanges                QaTcChange[]          @relation("QaTcChangeActor")
-  qaTcRejectedChanges        QaTcRejectedChange[]  @relation("QaTcRejectedChangeActor")
-  qaTcLocksHeld              QaTcLock[]            @relation("QaTcLockHolder")
-  inboxActed                 InboxItem[]           @relation("InboxActor")
-  commentThreads             CommentThread[]       @relation("CommentThreadCreatedBy")
-  threadsResolved            CommentThread[]       @relation("CommentThreadResolvedBy")
+  qaCasesCreated             QaCase[]                @relation("QaCaseCreatedBy")
+  qaCaseActivities           QaCaseActivity[]        @relation("QaCaseActivityActor")
+  qaBugReportsCreated        QaBugReport[]           @relation("QaBugReportCreatedBy")
+  qaBugReportsAssigned       QaBugReport[]           @relation("QaBugReportAssignee")
+  qaBugReportsAssignedBy     QaBugReport[]           @relation("QaBugReportAssignedBy")
+  qaIncidentReportsCreated   QaIncidentReport[]      @relation("QaIncidentReportCreatedBy")
+  qaBugFixes                 QaBugFix[]              @relation("QaBugFixCreatedBy")
+  qaBugFixesFailed           QaBugFix[]              @relation("QaBugFixFailedBy")
+  qaBugFixesToVerify         QaBugFix[]              @relation("QaBugFixVerifier")
+  qaBugActivities            QaBugActivity[]         @relation("QaBugActivityActor")
+  qaTcWorkbooksUpdated       QaTcWorkbook[]          @relation("QaTcWorkbookUpdatedBy")
+  qaTcWorkbooksCreated       QaTcWorkbook[]          @relation("QaTcWorkbookCreatedBy")
+  qaTcChanges                QaTcChange[]            @relation("QaTcChangeActor")
+  qaTcRejectedChanges        QaTcRejectedChange[]    @relation("QaTcRejectedChangeActor")
+  qaTcLocksHeld              QaTcLock[]              @relation("QaTcLockHolder")
+  inboxActed                 InboxItem[]             @relation("InboxActor")
+  commentThreads             CommentThread[]         @relation("CommentThreadCreatedBy")
+  threadsResolved            CommentThread[]         @relation("CommentThreadResolvedBy")
   commentMessages            CommentMessage[]
-  repositoriesAdded          ProjectRepository[]   @relation("RepositoryCreatedBy")
-  devBranchesCreated         DevBranch[]           @relation("DevBranchCreatedBy")
-  devDocsCreated             DevDoc[]              @relation("DevDocCreatedBy")
+  repositoriesAdded          ProjectRepository[]     @relation("RepositoryCreatedBy")
+  devBranchesCreated         DevBranch[]             @relation("DevBranchCreatedBy")
+  devDocsCreated             DevDoc[]                @relation("DevDocCreatedBy")
   preferences                UserPreference[]
-  devDocExternalLinksCreated DevDocExternalLink[]  @relation("DevDocExternalLinkCreatedBy")
-  issuesCreated              Issue[]               @relation("IssueCreatedBy")
-  statusUpdates              StatusUpdate[]        @relation("StatusUpdateActor")
-  issueLinksCreated          IssueLink[]           @relation("IssueLinkCreatedBy")
+  devDocExternalLinksCreated DevDocExternalLink[]    @relation("DevDocExternalLinkCreatedBy")
+  issuesCreated              Issue[]                 @relation("IssueCreatedBy")
+  statusUpdates              StatusUpdate[]          @relation("StatusUpdateActor")
+  issueLinksCreated          IssueLink[]             @relation("IssueLinkCreatedBy")
 
   @@map("user")
 }
@@ -370,6 +381,7 @@ model Workspace {
   qaCases                QaCase[]
   qaCaseAssignees        QaCaseAssignee[]
   qaCaseTargets          QaCaseTarget[]
+  qaCaseActivities       QaCaseActivity[]
   qaBugReports           QaBugReport[]
   qaIncidentReports      QaIncidentReport[]
   qaBugReportLinks       QaBugReportLink[]
@@ -500,19 +512,19 @@ model Project {
 
 /// ERD B절(W02-06 최소 칸 + W03-01 저장 노트 "예상 테이블"). 담당 · 버전 · 개발 문서 칸은 해당 웨이브에서 넓힌다
 model Document {
-  id               String           @id @default(uuid(7)) @db.Uuid
-  workspaceId      String           @map("workspace_id") @db.Uuid
-  projectId        String           @map("project_id") @db.Uuid
-  type             DocumentType
-  title            String           @default("")
-  parentId         String?          @map("parent_id") @db.Uuid
-  sortKey          String?          @map("sort_key")
-  createdBy        String?          @map("created_by") @db.Uuid
+  id                       String           @id @default(uuid(7)) @db.Uuid
+  workspaceId              String           @map("workspace_id") @db.Uuid
+  projectId                String           @map("project_id") @db.Uuid
+  type                     DocumentType
+  title                    String           @default("")
+  parentId                 String?          @map("parent_id") @db.Uuid
+  sortKey                  String?          @map("sort_key")
+  createdBy                String?          @map("created_by") @db.Uuid
   /// 기획 담당(CD-1 · CD-2). 기획 문서만. 담당이 팀에서 빠지면 비고, SET NULL의 칸 지정은 마이그레이션 SQL에 있다
-  ownerId          String?          @map("owner_id") @db.Uuid
-  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz
-  deletedAt        DateTime?        @map("deleted_at") @db.Timestamptz
+  ownerId                  String?          @map("owner_id") @db.Uuid
+  createdAt                DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt                DateTime?        @map("deleted_at") @db.Timestamptz
   /// 현재 버전(저장 L3 · CD-16): 태그를 달면 새 태그로, 복원하면 고른 태그로 옮긴다. 기획 문서만
   currentVersionId         String?          @map("current_version_id") @db.Uuid
   /// 에이전트가 채운 다음 버전 변경 노트 초안(W14-05). 태그 생성 시 비워진다
@@ -520,17 +532,17 @@ model Document {
   draftChangeReason        String?          @map("draft_change_reason")
   draftChangeNoteUpdatedAt DateTime?        @map("draft_change_note_updated_at") @db.Timestamptz
   /// 개발 문서 본문만(type = dev_doc): 속한 개발 문서와 버전. CHECK는 마이그레이션 SQL
-  devDocId         String?          @map("dev_doc_id") @db.Uuid
-  variant          DocumentVariant?
+  devDocId                 String?          @map("dev_doc_id") @db.Uuid
+  variant                  DocumentVariant?
 
-  workspace      Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  project        Project           @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
-  parent         Document?         @relation("DocumentTree", fields: [workspaceId, parentId], references: [workspaceId, id], onDelete: NoAction)
-  currentVersion DocumentVersion?  @relation("CurrentVersion", fields: [workspaceId, currentVersionId], references: [workspaceId, id], onDelete: NoAction)
-  versions       DocumentVersion[] @relation("DocumentVersions")
-  children       Document[]        @relation("DocumentTree")
-  creator        User?             @relation("DocumentCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
-  owner          WorkspaceMember?  @relation(fields: [workspaceId, ownerId], references: [workspaceId, userId], onDelete: SetNull)
+  workspace      Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project        Project                 @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Cascade)
+  parent         Document?               @relation("DocumentTree", fields: [workspaceId, parentId], references: [workspaceId, id], onDelete: NoAction)
+  currentVersion DocumentVersion?        @relation("CurrentVersion", fields: [workspaceId, currentVersionId], references: [workspaceId, id], onDelete: NoAction)
+  versions       DocumentVersion[]       @relation("DocumentVersions")
+  children       Document[]              @relation("DocumentTree")
+  creator        User?                   @relation("DocumentCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  owner          WorkspaceMember?        @relation(fields: [workspaceId, ownerId], references: [workspaceId, userId], onDelete: SetNull)
   content        DocumentContent?
   anchors        Anchor[]
   changes        DocumentChange[]
@@ -540,7 +552,7 @@ model Document {
   commentThreads CommentThread[]
   devDocLinks    DevDocLink[]
   render         DocumentRender?
-  devDoc         DevDoc?           @relation(fields: [workspaceId, devDocId], references: [workspaceId, id], onDelete: Cascade)
+  devDoc         DevDoc?                 @relation(fields: [workspaceId, devDocId], references: [workspaceId, id], onDelete: Cascade)
 
   @@unique([workspaceId, id])
   @@unique([devDocId, variant])
@@ -857,8 +869,8 @@ model DocumentChange {
   summary     Json
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  workspace Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  document  Document              @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
+  workspace Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  document  Document               @relation(fields: [workspaceId, documentId], references: [workspaceId, id], onDelete: Cascade)
   actors    DocumentChangeActor[]
   inverse   DocumentChangeInverse?
 
@@ -935,11 +947,32 @@ model QaCase {
   tcWorkbook QaTcWorkbook?
   tcLock     QaTcLock?
   tcRequests QaTcRequest[]
+  activities QaCaseActivity[]
 
   @@unique([workspaceId, id])
   @@unique([workspaceId, projectId, seq])
   @@index([workspaceId, projectId])
   @@map("qa_case")
+}
+
+/// QA 건 완료 요청, 확인, 되돌리기 기록
+model QaCaseActivity {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  workspaceId String             @map("workspace_id") @db.Uuid
+  qaCaseId    String             @map("qa_case_id") @db.Uuid
+  type        QaCaseActivityType
+  actorId     String             @map("actor_id") @db.Uuid
+  /// 완료 요청의 남은 문제
+  memo        String?
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  qaCase    QaCase    @relation(fields: [workspaceId, qaCaseId], references: [workspaceId, id], onDelete: Cascade)
+  actor     User      @relation("QaCaseActivityActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, qaCaseId, createdAt])
+  @@map("qa_case_activity")
 }
 
 /// QA TC 저장 주체 구분, user 또는 agent
@@ -1413,7 +1446,7 @@ model InboxItem {
   issueId           String?   @map("issue_id") @db.Uuid
   /// 인계 받음(issue_handoff)의 원천 진행 기록(W13)
   statusUpdateId    String?   @map("status_update_id") @db.Uuid
-  /// QA 건 담당 지정(qa_case_assigned)의 원천
+  /// QA 건 담당 지정(qa_case_assigned), 완료 확인 요청(qa_case_completion)의 원천
   qaCaseId          String?   @map("qa_case_id") @db.Uuid
   /// 기획 변경 알림(plan_change) · 일정 영향(schedule_impact)의 원천(W12)
   changeNoticeId    String?   @map("change_notice_id") @db.Uuid

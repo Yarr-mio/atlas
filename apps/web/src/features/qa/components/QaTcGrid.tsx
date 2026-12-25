@@ -41,6 +41,7 @@ function QaTcHead({ sheet, ctx }: { sheet: QaTcSheet; ctx: QaTcGridContext }) {
     <thead>
       <tr>
         <th className={cx(QA_TC_HEAD, 'w-44')}>행 이름</th>
+        <th className={cx(QA_TC_HEAD, 'w-20 min-w-20')}>배포 차단</th>
         {sheet.columns.map((column, index) => (
           <QaTcColumnHead
             key={column.id}

@@ -1,11 +1,11 @@
 import type { QaCase } from '@polaris/schema';
 import { useRef, type RefObject } from 'react';
 import { QaCaseDetailLayout } from '@/features/qa/components/QaCaseDetailLayout';
+import { QaCompletionActions } from '@/features/qa/components/QaCompletionActions';
 import { QaCaseTabBody } from '@/features/qa/components/QaCaseTabBody';
 import { QaStatusField } from '@/features/qa/components/QaStatusField';
 import { useQaCaseBySeq } from '@/features/qa/hooks/use-qa-case';
 import {
-  QA_DETAIL_TAB_BUGS,
   QA_DETAIL_TAB_DEFAULT,
   QA_DETAIL_TAB_LABEL,
   QA_DETAIL_TABS,
@@ -85,6 +85,10 @@ function DetailHeader({
         projectKey={projectKey}
         projectId={projectId}
         item={item}
+      />
+      <QaCompletionActions
+        item={item}
+        scope={{ ws, projectKey, projectId, qaCaseId: item.id }}
       />
     </header>
   );
@@ -180,9 +184,7 @@ function DetailBody({
         <section
           role="tabpanel"
           aria-label={QA_DETAIL_TAB_LABEL[tab]}
-          className={
-            cases || tab === QA_DETAIL_TAB_BUGS ? 'px-8 py-5' : 'px-8 py-16'
-          }
+          className="px-8 py-5"
         >
           <QaCaseTabBody
             cases={cases}

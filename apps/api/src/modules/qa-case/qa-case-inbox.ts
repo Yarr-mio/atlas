@@ -4,6 +4,7 @@ import {
   deliverInbox,
   InboxRepeat,
   type InboxTx,
+  resolveInbox,
 } from '@/modules/inbox/inbox-delivery.ts';
 
 export interface QaAssignedNotice {
@@ -26,6 +27,34 @@ export function notifyQaAssigned(
     candidateIds: assigneeIds,
     repeat: InboxRepeat.Reopen,
   });
+}
+
+/** qa_case_completion: 완료 확인 요청, 다시 요청하면 미해결로 되돌림 */
+export function notifyQaCompletion(
+  tx: InboxTx,
+  notice: {
+    workspaceId: string;
+    qaCaseId: string;
+    actorId: string;
+    candidateIds: readonly string[];
+  },
+): Promise<string[]> {
+  return deliverInbox(tx, {
+    workspaceId: notice.workspaceId,
+    kind: InboxKind.enum.qa_case_completion,
+    sourceId: notice.qaCaseId,
+    actorId: notice.actorId,
+    candidateIds: notice.candidateIds,
+    repeat: InboxRepeat.Reopen,
+  });
+}
+
+/** 확인하거나 되돌려 끝난 완료 확인 요청의 해결 */
+export function resolveQaCompletion(
+  tx: InboxTx,
+  qaCaseId: string,
+): Promise<string[]> {
+  return resolveInbox(tx, InboxKind.enum.qa_case_completion, qaCaseId);
 }
 
 /** 받은함이 생긴 사람마다 inbox_item SSE */

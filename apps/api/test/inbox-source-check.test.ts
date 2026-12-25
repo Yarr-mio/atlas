@@ -97,5 +97,8 @@ describe('받은함 원천 제약', () => {
     await expect(insertInbox({ kind: 'qa_bug_assigned' })).rejects.toThrow(
       SOURCE_CHECK,
     );
+    await expect(
+      insertInbox({ kind: 'qa_case_completion', bugReportId }),
+    ).rejects.toThrow(SOURCE_CHECK);
   });
 });
