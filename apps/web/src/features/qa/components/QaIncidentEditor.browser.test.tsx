@@ -1,148 +1,19 @@
-import { checkQaIncident, seedQaIncident } from '@polaris/doc-model';
-import {
-  type DevDocTree,
-  QA_INCIDENT_FIELD_NODE,
-  type QaIncidentContent,
-  qaIncidentCollabName,
-  type QaIncidentDetail,
-} from '@polaris/schema';
-import { useEffect } from 'react';
-import { afterEach, describe, expect, inject, it, vi } from 'vitest';
+import { QA_INCIDENT_FIELD_NODE } from '@polaris/schema';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { render } from 'vitest-browser-react';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { clickUnder } from '@/editors/incident/testing/incident-page';
-import { QaIncidentEditor } from '@/features/qa/components/QaIncidentEditor';
-import { useCollabDocument } from '@/shared/collab';
-import { createQueryClient } from '@/shared/query/query-client';
-import { type ApiCall, stubApi } from '@/shared/testing/stub-api';
+import {
+  AUTHOR,
+  BRANCH_ID,
+  openIncidentEditors as openTwo,
+} from '@/features/qa/testing/incident-editors';
 
 const MOD = /Mac/.test(navigator.platform) ? 'Meta' : 'Control';
-const AUTHOR = {
-  userId: '0193f6b0-0000-7000-8000-000000000001',
-  name: '하늘',
-};
-const AT = '2026-12-25T00:00:00.000Z';
 const SYSTEM = '대상 시스템·서비스';
-
-const BRANCH_ID = '0193f6b0-0000-7000-8000-0000000000b1';
-const DEV_DOCS: DevDocTree = {
-  common: [],
-  repositories: [],
-  branches: [
-    {
-      id: BRANCH_ID,
-      name: 'feat/login',
-      slug: 'feat-login',
-      status: 'active',
-      repository: null,
-      assignees: [],
-      createdAt: AT,
-      docs: [],
-    },
-  ],
-};
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
-
-function newItem(): QaIncidentDetail {
-  return {
-    id: crypto.randomUUID(),
-    seq: 1,
-    key: 'INC-1',
-    type: 'report',
-    title: '로그인 중단',
-    createdBy: AUTHOR,
-    createdAt: AT,
-    updatedAt: AT,
-    content: { info: { doc_number: 'INC-1' }, links: [], sections: [] },
-  };
-}
-
-type Doc = ReturnType<typeof useCollabDocument>['doc'];
-
-/** 서버처럼 템플릿을 채우고 지금 내용을 읽는 셋째 연결 */
-function Observer({
-  item,
-  onDoc,
-}: {
-  item: QaIncidentDetail;
-  onDoc: (doc: Doc) => void;
-}) {
-  const { doc, connection } = useCollabDocument(
-    qaIncidentCollabName(item.id),
-    inject('collabUrl'),
-  );
-  useEffect(() => {
-    if (connection.synced) {
-      seedQaIncident(doc, { type: item.type, info: item.content.info });
-      onDoc(doc);
-    }
-  }, [connection.synced, doc, item, onDoc]);
-  return null;
-}
-
-async function openTwo(type: QaIncidentDetail['type'] = 'report') {
-  stubApi((call: ApiCall) =>
-    call.path.endsWith('/members')
-      ? {
-          body: {
-            items: [
-              {
-                ...AUTHOR,
-                email: 'haneul@example.com',
-                avatarUrl: null,
-                role: 'member',
-              },
-            ],
-          },
-        }
-      : call.path.endsWith('/dev-docs/tree')
-        ? { body: DEV_DOCS }
-        : { body: { items: [], nextCursor: null } },
-  );
-  const item = { ...newItem(), type };
-  const seen: { doc?: Doc } = {};
-  const peer = (label: string) => (
-    <section aria-label={label} className="h-200">
-      <QaIncidentEditor
-        ws="acme"
-        projectKey="ATLAS"
-        item={item}
-        collabUrl={inject('collabUrl')}
-      />
-    </section>
-  );
-  const screen = await render(
-    <QueryClientProvider client={createQueryClient()}>
-      <Observer
-        item={item}
-        onDoc={(doc) => {
-          seen.doc = doc;
-        }}
-      />
-      {peer('A')}
-      {peer('B')}
-    </QueryClientProvider>,
-  );
-  const region = (label: string) =>
-    screen.getByRole('region', { name: label, exact: true });
-  const editor = (label: string) =>
-    region(label).getByRole('textbox', { name: /^1\. .+ 본문$/ });
-  await expect.element(editor('A')).toBeVisible();
-  await expect.element(editor('B')).toBeVisible();
-  /** 서버 저장 검증을 통과한 지금 내용 */
-  const content = (): QaIncidentContent => {
-    const check = seen.doc && checkQaIncident(seen.doc, item.type);
-    if (!check?.ok) {
-      throw new Error('저장할 수 없는 내용');
-    }
-    return check.content;
-  };
-  return { region, editor, content };
-}
 
 describe('장애 리포트 함께 편집', () => {
   it('두 사람이 같은 절에 쓴 글과 칸이 모두 남는다', async () => {
@@ -289,5 +160,25 @@ describe('장애 리포트 함께 편집', () => {
     await expect
       .element(region('B').getByLabelText('feat/login', { exact: true }))
       .toBeVisible();
+  });
+
+  it('담당자를 멘션하고 칸을 벗어나면 TC와 같은 태그로 보인다', async () => {
+    const { region, content } = await openTwo();
+    const field = region('A').getByRole('textbox', { name: '담당자' });
+    await field.click();
+    await userEvent.keyboard('@하');
+    await region('A').getByRole('option', { name: /하늘/ }).click();
+    await expect
+      .poll(() => content().info.assignee)
+      .toBe(`@[하늘](mention:${AUTHOR.userId}) `);
+    const tag = (label: string) =>
+      region(label).element().querySelector('[data-person-tag]')?.textContent;
+    expect(tag('A')).toBeUndefined();
+    await expect.poll(() => tag('B')).toBe('하하늘');
+    await region('A').getByRole('textbox', { name: SYSTEM }).click();
+    await expect.poll(() => tag('A')).toBe('하하늘');
+    await field.click();
+    await expect.poll(() => tag('A')).toBeUndefined();
+    await expect.element(field).toHaveValue('@하늘 ');
   });
 });

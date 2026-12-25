@@ -265,4 +265,16 @@ describe('장애 리포트 칸', () => {
     await expect.element(panel).toBeVisible();
     expect(fieldsIn(opened.body('summary'))).toHaveLength(1);
   });
+
+  it('글머리 목록을 빠져나온 뒤 지우기 키로 앞 항목에 돌아가 이어 쓴다', async () => {
+    const { editor, body } = await openIncident();
+    await clickUnder(editor('summary'), '장애 증상');
+    await userEvent.keyboard('- 이이이{Enter}{Enter}');
+    await userEvent.keyboard('{Backspace}');
+    await userEvent.keyboard('끝');
+    const lists = () =>
+      body('summary').filter(({ type }) => type === N.bullet_list);
+    await expect.poll(() => textIn(lists())).toBe('이이이끝');
+    expect(lists()).toHaveLength(1);
+  });
 });
