@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { QaCompletionDialog } from '@/features/qa/components/QaCompletionDialog';
+import { QaReturnDialog } from '@/features/qa/components/QaReturnDialog';
 import { useCanEditQa } from '@/features/qa/hooks/use-can-edit-qa';
 import {
   type QaCompletionScope,
@@ -13,7 +14,7 @@ import { errorMessage } from '@/shared/api-client';
 import { meQuery } from '@/shared/query/me-query';
 import { Button } from '@/ui';
 
-const SETTLE_FAILED = '완료 확인을 처리하지 못했습니다.';
+const CONFIRM_FAILED = '완료 확인을 처리하지 못했습니다.';
 
 /** 담당자의 완료 요청 버튼과 창 */
 function RequestAction({ scope }: { scope: QaCompletionScope }) {
@@ -43,30 +44,46 @@ function RequestAction({ scope }: { scope: QaCompletionScope }) {
 
 /** 확인 대기의 되돌리기와 확인, qa.edit 권한이 있는 팀원 누구나 */
 function SettleActions({ scope }: { scope: QaCompletionScope }) {
-  const { settle } = useQaCompletionActions(scope);
+  const [returning, setReturning] = useState(false);
+  const { confirm, returnToTest } = useQaCompletionActions(scope);
+  const pending = confirm.isPending || returnToTest.isPending;
+  const closeReturn = () => {
+    setReturning(false);
+    returnToTest.reset();
+  };
   return (
     <>
-      {settle.error && (
+      {confirm.error && (
         <p role="alert" className="text-caption text-text-danger">
-          {errorMessage(settle.error, SETTLE_FAILED)}
+          {errorMessage(confirm.error, CONFIRM_FAILED)}
         </p>
       )}
       <Button
         size="sm"
         variant="secondary"
-        disabled={settle.isPending}
-        onClick={() => settle.mutate('return')}
+        disabled={pending}
+        onClick={() => setReturning(true)}
       >
         되돌리기
       </Button>
       <Button
         size="sm"
         leadingIcon={<Check aria-hidden />}
-        disabled={settle.isPending}
-        onClick={() => settle.mutate('confirm')}
+        disabled={pending}
+        onClick={() => confirm.mutate()}
       >
         확인
       </Button>
+      {returning && (
+        <QaReturnDialog
+          pending={returnToTest.isPending}
+          error={returnToTest.error}
+          onClose={closeReturn}
+          onSubmit={(memo) =>
+            returnToTest.mutate(memo, { onSuccess: closeReturn })
+          }
+        />
+      )}
     </>
   );
 }

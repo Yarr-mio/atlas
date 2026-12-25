@@ -50,9 +50,13 @@ export function useQaCompletionActions({
         qaCompletionApi.request(ws, projectKey, qaCaseId, { memo }),
       onSettled,
     }),
-    settle: useMutation({
-      mutationFn: (action: 'confirm' | 'return') =>
-        qaCompletionApi.settle(ws, projectKey, qaCaseId, action),
+    confirm: useMutation({
+      mutationFn: () => qaCompletionApi.confirm(ws, projectKey, qaCaseId),
+      onSettled,
+    }),
+    returnToTest: useMutation({
+      mutationFn: (memo: string) =>
+        qaCompletionApi.returnToTest(ws, projectKey, qaCaseId, { memo }),
       onSettled,
     }),
   };
