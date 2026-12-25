@@ -4,11 +4,13 @@ import {
   DevDocCategory,
   DevDocKind,
   type DevDocTree,
+  isFixedDevDocKind,
   MarkdownVariant,
   ProjectKey,
 } from '@polaris/schema';
 import { z } from 'zod';
 import {
+  type MarkdownChunk,
   MCP_MAX_CHUNK_CHARS,
   MCP_MIN_CHUNK_CHARS,
   sliceMarkdownChunk,
@@ -20,9 +22,13 @@ import type {
   McpToolResult,
 } from '@/mcp/core/mcp-tool.ts';
 import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
-import { DevDocReadService } from '@/modules/dev-doc/dev-doc-read.service.ts';
+import {
+  type DevDocReading,
+  DevDocReadService,
+} from '@/modules/dev-doc/dev-doc-read.service.ts';
 import { DevDocTreeService } from '@/modules/dev-doc/dev-doc-tree.service.ts';
 import { FixedDocReadService } from '@/modules/dev-doc/fixed-doc-read.service.ts';
+import { summarizeSections } from '@/modules/dev-doc/markdown-section-lock.ts';
 
 const ListDevDocsInput = z.object({
   projectKey: ProjectKey,
@@ -90,6 +96,16 @@ function filterTree(
   };
 }
 
+/** 목차는 모두 주고, 해시는 이번 청크에 온전히 든 절에만 준다. 고정 문서는 절 단위로 고치지 않는다 */
+function sectionsInChunk(
+  { kind, markdown }: DevDocReading,
+  { offset, length }: MarkdownChunk,
+) {
+  return isFixedDevDocKind(kind)
+    ? []
+    : summarizeSections(markdown, { start: offset, end: offset + length });
+}
+
 /** 개발 · 공통 문서 목록/읽기 및 API 명세 조회 MCP 도구 묶음 */
 @Injectable()
 export class DevDocReadTools implements McpToolGroup {
@@ -125,7 +141,7 @@ export class DevDocReadTools implements McpToolGroup {
         name: 'read_dev_doc',
         title: '개발·공통 문서 읽기',
         description:
-          '개발/공통 문서 본문(Markdown 또는 고정 문서 AI용 Markdown), 섹션 목차, rev를 반환합니다. 대용량 문서는 offset/limit으로 분할됩니다.',
+          '개발/공통 문서 본문(Markdown 또는 고정 문서 AI용 Markdown), 섹션 목차(sections[].sectionHash 포함), rev를 반환합니다. sectionHash는 edit_dev_doc의 expectedSectionHash로 씁니다. 대용량 문서는 offset/limit으로 분할됩니다. sectionHash는 이번 content에 처음부터 끝까지 든 섹션에만 있으니, 없는 섹션은 limit 없이 sections[].offset을 offset으로 보내 다시 읽으세요. 받은 sectionHash는 rev가 달라져도 그 섹션이 그대로면 쓸 수 있습니다. 그래도 sectionHash가 없는 긴 섹션은 baseRev로 잠그되, 나눠 읽은 rev는 문서 전체를 같은 rev로 읽었을 때만 baseRev로 쓰세요.',
         inputSchema: ReadDevDocInput,
         readOnly: true,
         execute: (principal, args) => this.runReadDevDoc(principal, args),
@@ -224,7 +240,7 @@ export class DevDocReadTools implements McpToolGroup {
           updatedAt: reading.updatedAt,
           frontmatter: reading.frontmatter,
           outlineOnly: reading.outlineOnly,
-          sections: reading.sections,
+          sections: sectionsInChunk(reading, chunk),
           ...chunk,
         },
       };

@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { markdownSections } from '@polaris/doc-model';
 import {
   DevDocKind,
   type DevDocParam,
@@ -125,7 +124,7 @@ export class DevDocAgentWriteService {
       DocumentVariant.enum.human) as MarkdownVariant;
 
     return this.mutex.run(child.id, async () => {
-      const { changeId, rev, nextMarkdown } = await commitMarkdownEditToLive(
+      const { changeId, rev, sections } = await commitMarkdownEditToLive(
         this.live,
         {
           workspaceId: actor.workspaceId,
@@ -143,11 +142,7 @@ export class DevDocAgentWriteService {
         variant,
         changeId,
         rev,
-        sections: markdownSections(nextMarkdown).map((s, index) => ({
-          index,
-          title: s.title,
-          heading: s.heading,
-        })),
+        sections,
       };
     });
   }

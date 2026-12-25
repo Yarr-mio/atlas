@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { checkDocument, markdownSections } from '@polaris/doc-model';
+import { checkDocument } from '@polaris/doc-model';
 import {
   DEV_DOC_DOCUMENT_TYPE,
   type DevDocKind,
@@ -54,12 +54,6 @@ export interface DevDocReadOptions {
   filter?: FixedDocFilter;
 }
 
-export interface DevDocSectionSummary {
-  index: number;
-  title: string;
-  heading: boolean;
-}
-
 export interface DevDocReading {
   devDocId: string;
   documentId: string | null;
@@ -72,7 +66,6 @@ export interface DevDocReading {
   frontmatter: string | null;
   markdown: string;
   outlineOnly: boolean;
-  sections: DevDocSectionSummary[];
 }
 
 function docUpdatedAt(doc: ChildDoc | undefined): string | null {
@@ -199,7 +192,6 @@ export class DevDocReadService {
       frontmatter: null,
       markdown: reading.markdown,
       outlineOnly: reading.outlineOnly,
-      sections: [],
     };
   }
 
@@ -211,11 +203,6 @@ export class DevDocReadService {
     const head = toDevDocHead(row);
     const child = pickMarkdownChild(row.documents, requestedVariant);
     const { markdown, rev } = resolveChildMarkdown(this.live, child);
-    const sections = markdownSections(markdown).map((section, index) => ({
-      index,
-      title: section.title,
-      heading: section.heading,
-    }));
     return {
       devDocId: row.id,
       documentId: child.id,
@@ -228,7 +215,6 @@ export class DevDocReadService {
       frontmatter: devDocFrontmatter(projectKey, toProperties(row)),
       markdown,
       outlineOnly: false,
-      sections,
     };
   }
 }

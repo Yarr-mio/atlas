@@ -1,7 +1,17 @@
 import { HttpStatus } from '@nestjs/common';
-import { markdownSections } from '@polaris/doc-model';
 import { type DocumentInverseOp, ErrorCode } from '@polaris/schema';
 import { AppError } from '@/common/errors/app-error.ts';
+import {
+  appendSection,
+  applyChange,
+  insertSectionBefore,
+  type MarkdownChange,
+  type MarkdownSectionRange,
+  markdownSectionRanges,
+  removeRange,
+  replaceBody,
+  uniqueIndexOf,
+} from '@/modules/dev-doc/markdown-section-range.ts';
 
 type MarkdownInverseOp = Extract<
   DocumentInverseOp,
@@ -10,7 +20,6 @@ type MarkdownInverseOp = Extract<
 
 const REVERT_CONFLICT =
   '해당 구간이 이후에 수정되어 자동으로 되돌릴 수 없습니다.';
-const SECTION_JOINER = '\n\n';
 
 function conflictError(): AppError {
   return new AppError(
@@ -20,28 +29,16 @@ function conflictError(): AppError {
   );
 }
 
-function joinBodies(bodies: readonly string[]): string {
-  const trimmed = bodies.map((b) => b.trimEnd()).filter((b) => b !== '');
-  return trimmed.length === 0 ? '' : `${trimmed.join(SECTION_JOINER)}\n`;
-}
-
 function replaceSingleOrConflict(
   haystack: string,
   needle: string,
-  replacement: string,
-): string {
-  if (needle === '') {
+  text: string,
+): MarkdownChange {
+  const start = uniqueIndexOf(haystack, needle);
+  if (start === null) {
     throw conflictError();
   }
-  const first = haystack.indexOf(needle);
-  if (first === -1 || haystack.indexOf(needle, first + 1) !== -1) {
-    throw conflictError();
-  }
-  return (
-    haystack.slice(0, first) +
-    replacement +
-    haystack.slice(first + needle.length)
-  );
+  return { start, end: start + needle.length, text };
 }
 
 function uniqueMatchIndex(
@@ -80,35 +77,50 @@ function findSectionInsertIndex(
   throw conflictError();
 }
 
-function revertSectionDelete(markdown: string, op: MarkdownInverseOp): string {
-  const bodies = markdownSections(markdown).map((s) => s.body.trimEnd());
+function revertSectionDelete(
+  markdown: string,
+  op: MarkdownInverseOp,
+): MarkdownChange {
+  const sections = markdownSectionRanges(markdown);
   const insertAt = findSectionInsertIndex(
-    bodies,
+    sections.map((s) => s.body.trimEnd()),
     op.contextBefore ?? '',
     op.contextAfter ?? '',
   );
-  return joinBodies([
-    ...bodies.slice(0, insertAt),
-    op.before,
-    ...bodies.slice(insertAt),
-  ]);
+  const next = sections[insertAt];
+  return next
+    ? insertSectionBefore(next, op.before)
+    : appendSection(markdown, op.before);
 }
 
 function restoreInText(
   haystack: string,
   anchor: string,
   restored: string,
-): string {
+): MarkdownChange {
   if (anchor === '') {
     if (haystack.trimEnd() === '') {
-      return restored;
+      return { start: 0, end: haystack.length, text: restored };
     }
     throw conflictError();
   }
   return replaceSingleOrConflict(haystack, anchor, restored);
 }
 
-function revertInlineDelete(markdown: string, op: MarkdownInverseOp): string {
+function findSingleSection(
+  markdown: string,
+  title: string,
+): MarkdownSectionRange | null {
+  const matching = markdownSectionRanges(markdown).filter(
+    (s) => s.heading && s.title === title,
+  );
+  return matching.length === 1 ? matching[0]! : null;
+}
+
+function revertInlineDelete(
+  markdown: string,
+  op: MarkdownInverseOp,
+): MarkdownChange {
   const ctxBefore = op.contextBefore ?? '';
   const ctxAfter = op.contextAfter ?? '';
   const anchor = ctxBefore + ctxAfter;
@@ -116,48 +128,45 @@ function revertInlineDelete(markdown: string, op: MarkdownInverseOp): string {
   if (!op.sectionTitle) {
     return restoreInText(markdown, anchor, restored);
   }
-  const sections = markdownSections(markdown);
-  const matching = sections.filter(
-    (s) => s.heading && s.title === op.sectionTitle,
-  );
-  if (matching.length !== 1) {
+  const target = findSingleSection(markdown, op.sectionTitle);
+  if (!target) {
     throw conflictError();
   }
-  const target = matching[0]!;
-  const nextBody = restoreInText(target.body, anchor, restored);
-  return joinBodies(sections.map((s) => (s === target ? nextBody : s.body)));
+  const { body } = target;
+  return replaceBody(
+    target,
+    applyChange(body, restoreInText(body, anchor, restored)),
+  );
 }
 
 function revertInSection(
   markdown: string,
   op: MarkdownInverseOp,
-): string | null {
-  if (!op.sectionTitle) {
+): MarkdownChange | null {
+  const target = op.sectionTitle
+    ? findSingleSection(markdown, op.sectionTitle)
+    : null;
+  if (!target) {
     return null;
   }
-  const sections = markdownSections(markdown);
-  const matching = sections.filter(
-    (s) => s.heading && s.title === op.sectionTitle,
+  const { body } = target;
+  if (op.before === '' && body.trimEnd() === op.after.trimEnd()) {
+    return removeRange(markdown, target.start, target.end);
+  }
+  return replaceBody(
+    target,
+    applyChange(body, replaceSingleOrConflict(body, op.after, op.before)),
   );
-  if (matching.length !== 1) {
-    return null;
-  }
-  const target = matching[0]!;
-  if (op.before === '' && target.body.trimEnd() === op.after.trimEnd()) {
-    return joinBodies(sections.filter((s) => s !== target).map((s) => s.body));
-  }
-  const nextBody = replaceSingleOrConflict(target.body, op.after, op.before);
-  return joinBodies(sections.map((s) => (s === target ? nextBody : s.body)));
 }
 
-/** markdown_replace 역연산을 현재 문서에 적용해 이전 상태로 되돌린다 */
-export function applyMarkdownInverse(
+/** markdown_replace 역연산이 바꿀 구간. 그 밖의 글자는 건드리지 않는다 */
+export function markdownInverseChange(
   markdown: string,
   op: MarkdownInverseOp,
-): string {
+): MarkdownChange {
   if (op.after === '') {
     if (op.before === '') {
-      return markdown;
+      return { start: 0, end: 0, text: '' };
     }
     if (op.sectionIndex !== undefined) {
       return revertSectionDelete(markdown, op);
@@ -171,6 +180,16 @@ export function applyMarkdownInverse(
   if (bySection !== null) {
     return bySection;
   }
-  const replaced = replaceSingleOrConflict(markdown, op.after, op.before);
-  return op.before === '' ? joinBodies([replaced]) : replaced;
+  const change = replaceSingleOrConflict(markdown, op.after, op.before);
+  return op.before === ''
+    ? removeRange(markdown, change.start, change.end)
+    : change;
+}
+
+/** markdown_replace 역연산을 현재 문서에 적용해 이전 상태로 되돌린다 */
+export function applyMarkdownInverse(
+  markdown: string,
+  op: MarkdownInverseOp,
+): string {
+  return applyChange(markdown, markdownInverseChange(markdown, op));
 }
