@@ -4,7 +4,7 @@ export {
 } from '@/features/qa/components/AssigneeField';
 export type { AssigneeFieldProps } from '@/features/qa/components/AssigneeField';
 export { useKeepDialogOnPopoverEsc } from '@/features/qa/hooks/use-keep-dialog-on-popover-esc';
-export { QaCaseDetailPage } from '@/features/qa/components/QaCaseDetailPage';
+export { LazyQaCaseDetailPage } from '@/features/qa/components/LazyQaCaseDetailPage';
 export type { QaCaseDetailPageProps } from '@/features/qa/components/QaCaseDetailPage';
 export { QaCaseKeyInvalid } from '@/features/qa/components/QaCaseKeyInvalid';
 export { QaListPage } from '@/features/qa/components/QaListPage';

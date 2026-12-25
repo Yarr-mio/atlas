@@ -37,7 +37,7 @@ import {
   qaDetailTab,
   QA_CASE_KEY_KIND,
   QA_LIST_NEW,
-  QaCaseDetailPage,
+  LazyQaCaseDetailPage,
   QaCaseKeyInvalid,
   QaListPage,
 } from '@/features/qa';
@@ -247,7 +247,7 @@ function QaDetailRoute() {
     return <QaCaseKeyInvalid />;
   }
   return (
-    <QaCaseDetailPage
+    <LazyQaCaseDetailPage
       ws={ws}
       projectKey={projectKey}
       seq={parsed.seq}
