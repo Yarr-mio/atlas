@@ -1,9 +1,4 @@
-import {
-  QaBugKind,
-  QaBugListFilter,
-  QaBugStatus,
-  type QaBugReport,
-} from '@polaris/schema';
+import { QaBugKind, QaBugListFilter, type QaBugReport } from '@polaris/schema';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import {
@@ -15,7 +10,7 @@ import { QaBugReportDialog } from '@/features/qa/components/QaBugReportDialog';
 import { useCanCreateQa } from '@/features/qa/hooks/use-can-create-qa';
 import { useQaBug, useQaBugs } from '@/features/qa/hooks/use-qa-bugs';
 import { emptyBugForm, formFromReport } from '@/features/qa/lib/bug-form';
-import { bugReadOnly } from '@/features/qa/lib/bug-work';
+import { bugDraftEditable } from '@/features/qa/lib/bug-work';
 import {
   QA_ASSIGNEE_FILTER_ALL,
   type QaAssigneeFilter,
@@ -133,9 +128,12 @@ function openBugRow(
   projectKey: string,
 ) {
   if (
-    !bugReadOnly(item) &&
-    item.status === QaBugStatus.enum.drafting &&
-    item.createdBy.userId === state.me.data?.id
+    bugDraftEditable({
+      kind: item.kind,
+      status: item.status,
+      userId: state.me.data?.id,
+      reporterId: item.createdBy.userId,
+    })
   ) {
     state.setEditingId(item.id);
     state.setOpen(true);
