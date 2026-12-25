@@ -56,6 +56,7 @@ function incident(
     updatedAt: AT,
     content: {
       info: { doc_number: qaIncidentKey(seq), grade: 'grade_2' },
+      links: [],
       sections: QA_INCIDENT_SECTIONS[type].map(({ key }, index) => ({
         id: `0193f6b0-0000-7000-8000-00000000f${seq}0${index}`,
         key,
