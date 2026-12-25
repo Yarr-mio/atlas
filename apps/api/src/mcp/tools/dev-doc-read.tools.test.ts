@@ -212,4 +212,23 @@ describe('DevDocReadTools', () => {
     });
     expect(await read({})).toMatchObject({ offsets, hashed: ['A', 'B'] });
   });
+
+  it('고정 문서는 절 단위로 고칠 수 없어 섹션 목차를 주지 않는다 (#439)', async () => {
+    const tools = new DevDocReadTools(
+      makeGuard(),
+      {} as DevDocTreeService,
+      {
+        readDevDoc: vi.fn().mockResolvedValue({
+          ...markdownReading('## 로그인\n본문'),
+          kind: DevDocKind.enum.api_spec,
+        }),
+      } as unknown as DevDocReadService,
+      {} as FixedDocReadService,
+    );
+    const res = await tools.runReadDevDoc(principal(), {
+      projectKey: 'ATLAS',
+      devDocId: DEV_DOC_ID,
+    });
+    expect(res).toMatchObject({ ok: true, data: { sections: [] } });
+  });
 });
