@@ -13,7 +13,6 @@ import {
   AssignQaBugInput,
   CommentQaBugInput,
   FixQaBugInput,
-  FollowUpDocsQaBugInput,
   HoldQaBugInput,
   NeedsReproQaBugInput,
   ReassignQaBugInput,
@@ -24,7 +23,6 @@ import {
   SupplementQaBugInput,
   UpdateQaBugInput,
   UpdateQaCaseInput,
-  UrgentActionQaBugInput,
   QaTcHistoryQuery,
   QaTcWorkbookParam,
 } from '@polaris/schema';
@@ -58,12 +56,6 @@ export class UpdateQaBugDto {
 export class SupplementQaBugDto {
   static readonly schema = SupplementQaBugInput;
 }
-export class UrgentActionQaBugDto extends createZodDto(
-  UrgentActionQaBugInput,
-) {}
-export class FollowUpDocsQaBugDto extends createZodDto(
-  FollowUpDocsQaBugInput,
-) {}
 export class AssignQaBugDto extends createZodDto(AssignQaBugInput) {}
 export class ReassignQaBugDto extends createZodDto(ReassignQaBugInput) {}
 export class NeedsReproQaBugDto extends createZodDto(NeedsReproQaBugInput) {}
