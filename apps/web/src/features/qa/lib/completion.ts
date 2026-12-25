@@ -1,4 +1,5 @@
 import {
+  QA_COMPLETION_SEVERITIES,
   type QaBlockerCondition,
   type QaBlockerState,
   type QaCase,
@@ -7,6 +8,9 @@ import {
   QaCaseStatus,
   qaCompletionRequestable,
   type QaOpenBugCondition,
+  type QaRound,
+  type QaRoundBug,
+  type QaRoundCounts,
 } from '@polaris/schema';
 import { QA_BUG_SEVERITY_LABEL } from '@/features/qa/lib/bug-labels';
 
@@ -26,6 +30,35 @@ export const QA_ACTIVITY_LABEL: Record<QaCaseActivityType, string> = {
   completion_confirmed: '완료 확인',
   completion_returned: '되돌리기',
 };
+
+export const QA_ROUND_LABEL: Record<QaRound, string> = {
+  first: '1차',
+  second: '2차',
+};
+
+/** 회차에 버그가 없을 때의 문구, 2차는 재테스트 대상만 센 표시 */
+export const QA_ROUND_NO_BUG: Record<QaRound, string> = {
+  first: '없음',
+  second: '재테스트 대상만',
+};
+
+/** 회차별 결과 표의 열 순서 */
+export const QA_ROUND_COUNTS: ReadonlyArray<{
+  key: keyof QaRoundCounts;
+  label: string;
+}> = [
+  { key: 'pass', label: '통과' },
+  { key: 'fail', label: '실패' },
+  { key: 'inProgress', label: '진행 중' },
+  { key: 'notRun', label: '미실행' },
+];
+
+/** 리포트 번호, Critical과 Major가 아니면 심각도를 붙임, 예 BUG-13(Minor) */
+export function roundBugLabel({ key, severity }: QaRoundBug): string {
+  return severity === null || QA_COMPLETION_SEVERITIES.includes(severity)
+    ? key
+    : `${key}(${QA_BUG_SEVERITY_LABEL[severity]})`;
+}
 
 /** 앞의 몇 개만 잇고 나머지는 개수로 표시 */
 function joinShown(names: readonly string[]): string {
