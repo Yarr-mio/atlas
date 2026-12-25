@@ -103,10 +103,13 @@ const TREE = {
   branches: [],
 };
 
-/** 상세 화면 서버, 쓰기마다 next가 바뀐 리포트를 돌려줌 */
+export const BUG_SEQ_PATH = `${PROJECT}/qa-bugs/by-seq/12`;
+
+/** 상세 화면 서버, 쓰기마다 next가 바뀐 리포트를 돌려줌, readError가 있으면 상세 조회 실패 */
 export function stubBugDetail(
   first: QaBugDetail,
   next: (item: QaBugDetail, call: ApiCall) => QaBugDetail | ApiReply,
+  readError: () => ApiReply | undefined = () => undefined,
 ): ApiCall[] {
   const projects = readProjects(fakeProjects());
   let item = first;
@@ -119,10 +122,14 @@ export function stubBugDetail(
       }
       return result;
     }
+    const failed = call.path === BUG_SEQ_PATH ? readError() : undefined;
+    if (failed) {
+      return failed;
+    }
     const fixed: Record<string, unknown> = {
       [TEAM_PATH]: TEAM,
       [MEMBERS_PATH]: { items: [ME, DEV, JIEUN].map(member) },
-      [`${PROJECT}/qa-bugs/by-seq/12`]: item,
+      [BUG_SEQ_PATH]: item,
       [`${PROJECT}/qa-bugs/assignee-options`]: { items: [] },
       [`${PROJECT}/dev-docs/tree`]: TREE,
     };

@@ -30,7 +30,8 @@ export function QaBugDetailPage({ ws, projectKey, seq }: QaBugDetailPageProps) {
   if (isNotFound(project.error) || isNotFound(detail.error)) {
     return <UnviewableDocument />;
   }
-  if (detail.error) {
+  // 다시 읽기만 실패하면 화면과 작성 중 입력 유지
+  if (detail.error && !detail.data) {
     return (
       <p role="alert" className="px-8 py-6 text-body-sm text-text-danger">
         {errorMessage(detail.error, LOAD_FAILED)}

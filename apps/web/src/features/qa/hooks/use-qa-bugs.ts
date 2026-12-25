@@ -32,6 +32,7 @@ export function useQaBugs(
   });
 }
 
+/** 작성 창에 채울 초안, 닫으면 캐시를 비워 열 때마다 새로 조회 */
 export function useQaBug(
   ws: string,
   projectKey: string,
@@ -44,6 +45,7 @@ export function useQaBug(
       projectId === undefined || bugId === undefined
         ? skipToken
         : () => qaBugApi.get(ws, projectKey, bugId),
+    gcTime: 0,
   });
 }
 
