@@ -59,9 +59,13 @@ export const INVALIDATION: Record<SseEntity, Invalidation> = {
     wsKeys.allVersions(ws),
   ],
   qa_case: ({ projectId }, ws) =>
-    projectId === undefined ? [] : [wsKeys.qaCases(ws, projectId)],
+    projectId === undefined
+      ? []
+      : [wsKeys.qaCases(ws, projectId), wsKeys.qaTasks(ws, projectId)],
   qa_bug: ({ projectId }, ws) =>
-    projectId === undefined ? [] : [wsKeys.qaBugs(ws, projectId)],
+    projectId === undefined
+      ? []
+      : [wsKeys.qaBugs(ws, projectId), wsKeys.qaTasks(ws, projectId)],
   qa_incident: ({ projectId }, ws) =>
     projectId === undefined ? [] : [wsKeys.qaIncidents(ws, projectId)],
   inbox_item: (_event, ws) => [wsKeys.inbox(ws)],

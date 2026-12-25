@@ -106,8 +106,14 @@ const EXPECTED: Record<SseEntity, QueryKey[]> = {
     ['ws', WS, 'projects'],
     ['ws', WS, 'versions'],
   ],
-  qa_case: [['ws', WS, 'qa-cases', PROJECT_ID]],
-  qa_bug: [['ws', WS, 'qa-bugs', PROJECT_ID]],
+  qa_case: [
+    ['ws', WS, 'qa-cases', PROJECT_ID],
+    ['ws', WS, 'qa-tasks', PROJECT_ID],
+  ],
+  qa_bug: [
+    ['ws', WS, 'qa-bugs', PROJECT_ID],
+    ['ws', WS, 'qa-tasks', PROJECT_ID],
+  ],
   qa_incident: [['ws', WS, 'qa-incidents', PROJECT_ID]],
   inbox_item: [['ws', WS, 'me', 'inbox']],
   comment: [['ws', WS, 'comments', DOC_ID]],

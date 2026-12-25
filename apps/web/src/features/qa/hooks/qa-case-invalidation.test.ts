@@ -34,7 +34,10 @@ describe('QA 건 상세 쿼리 무효화', () => {
       },
       WS,
     );
-    expect(keys).toEqual([wsKeys.qaCases(WS, PROJECT_ID)]);
+    expect(keys).toEqual([
+      wsKeys.qaCases(WS, PROJECT_ID),
+      wsKeys.qaTasks(WS, PROJECT_ID),
+    ]);
     for (const key of keys) {
       await client.invalidateQueries({ queryKey: key });
     }
