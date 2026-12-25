@@ -13,9 +13,8 @@ import { useMembers } from '@/features/workspace-settings';
 import { Button, Dialog, Input, Select, TextArea } from '@/ui';
 
 const SUBMIT = '수정함';
-const ROOT_SUBMIT = '근본 조치 기록';
 
-/** 수정함 입력 창, 장애는 근본 조치 기록, 저장하면 2차 테스트 요청 */
+/** 수정함 입력 창, 저장하면 2차 테스트 요청 */
 export function QaBugFixDialog({
   open,
   pending,
@@ -35,16 +34,14 @@ export function QaBugFixDialog({
 }) {
   const tree = useDevDocTree(ws, projectKey);
   const form = useFixForm(item);
-  const label = item.kind === QaBugKind.enum.incident ? ROOT_SUBMIT : SUBMIT;
   return (
     <Dialog
       open={open}
       onClose={onClose}
-      title={`${label} · ${qaBugRoundLabel(item.kind, item.fixRound + 1)}`}
+      title={`${SUBMIT} · ${qaBugRoundLabel(item.kind, item.fixRound + 1)}`}
       size="wide"
       footer={
         <FixFooter
-          label={label}
           pending={pending}
           ready={form.ready}
           onClose={onClose}
@@ -81,15 +78,16 @@ interface FixValues {
   deploy: string;
 }
 
-/** 처음 값, 작성 때 적은 근본 조치는 담당 개발자가 확인하도록 채움 */
-function firstValues(item: QaBugDetail): FixValues {
-  const action = item.fixRound === 0 ? (item.rootAction ?? '') : '';
-  return { cause: '', action, extraAction: '', deploy: '' };
-}
+const EMPTY_FIX: FixValues = {
+  cause: '',
+  action: '',
+  extraAction: '',
+  deploy: '',
+};
 
 function useFixForm(item: QaBugDetail) {
   const reporterId = item.createdBy.userId;
-  const [values, setValues] = useState(() => firstValues(item));
+  const [values, setValues] = useState(EMPTY_FIX);
   const [links, setLinks] = useState<QaBugFixLinkInput[]>([]);
   const [verifierId, setVerifierId] = useState(reporterId);
   const needsCause = item.kind === QaBugKind.enum.bug;
@@ -146,13 +144,11 @@ function VerifierField({
 }
 
 function FixFooter({
-  label,
   pending,
   ready,
   onClose,
   onSubmit,
 }: {
-  label: string;
   pending: boolean;
   ready: boolean;
   onClose: () => void;
@@ -164,7 +160,7 @@ function FixFooter({
         취소
       </Button>
       <Button disabled={pending || !ready} onClick={onSubmit}>
-        {label}
+        {SUBMIT}
       </Button>
     </>
   );
@@ -182,9 +178,9 @@ function FixFields({
   const label = QA_BUG_FIX_LABEL[kind];
   return (
     <div className="flex flex-col gap-3">
-      {kind !== QaBugKind.enum.improvement && (
+      {kind === QaBugKind.enum.bug && (
         <TextArea
-          label={kind === QaBugKind.enum.bug ? '원인' : '원인 (선택)'}
+          label="원인"
           value={values.cause}
           onChange={(event) => onChange({ cause: event.currentTarget.value })}
         />

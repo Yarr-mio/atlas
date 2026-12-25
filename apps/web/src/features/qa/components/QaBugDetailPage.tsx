@@ -82,12 +82,7 @@ function DetailReady({
   }
   return (
     <div className="flex h-full min-h-0 bg-surface">
-      <QaBugDetailBody
-        item={item}
-        ws={ws}
-        projectKey={projectKey}
-        projectId={projectId}
-      />
+      <QaBugDetailBody item={item} ws={ws} projectKey={projectKey} />
       <ReadyPanel
         ws={ws}
         projectKey={projectKey}

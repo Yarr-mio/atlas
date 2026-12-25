@@ -83,7 +83,6 @@ function PanelActions({
       <QaBugSupplementPanel item={item} scope={scope} userId={userId} />
       <QaBugWorkPanel
         item={item}
-        scope={scope}
         userId={userId}
         pending={pending}
         onNeedsRepro={onNeedsRepro}
