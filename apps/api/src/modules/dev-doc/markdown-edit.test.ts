@@ -9,7 +9,9 @@ import {
 import {
   applyMarkdownEdit,
   applyMarkdownInverse,
+  knownRange,
   locksTargetSection,
+  type MarkdownEditOp,
   markdownSectionHash,
 } from '@/modules/dev-doc/markdown-edit.ts';
 import { summarizeSections } from '@/modules/dev-doc/markdown-section-lock.ts';
@@ -65,6 +67,45 @@ describe('markdown-edit', () => {
     });
     expect(edited.nextMarkdown).toContain('AI가 고친 개요입니다.');
     expect(edited.nextMarkdown).toContain('사람이 고친 상세입니다.');
+  });
+
+  it('수정 응답은 AI가 본문을 아는 절에만 sectionHash를 준다 (#439)', () => {
+    const hashedTitles = (
+      markdown: string,
+      op: MarkdownEditOp,
+      locked = false,
+    ) => {
+      const { change, nextMarkdown } = applyMarkdownEdit(markdown, op);
+      return summarizeSections(nextMarkdown, knownRange(op, change, locked))
+        .filter(({ sectionHash }) => sectionHash !== undefined)
+        .map(({ title }) => title);
+    };
+    const whole = { op: 'replace_section', sectionTitle: '개요' } as const;
+    const partial = {
+      op: 'str_replace',
+      sectionTitle: '개요',
+      oldStr: '초기',
+      newStr: '새',
+    } as const;
+    expect(hashedTitles(SAMPLE, whole)).toEqual(['개요']);
+    expect(
+      hashedTitles(SAMPLE, { ...whole, content: '본문\n\n## 추가\n새 절' }),
+    ).toEqual(['개요', '추가']);
+    expect(
+      hashedTitles(SAMPLE, { op: 'append_section', sectionTitle: '결론' }),
+    ).toEqual(['결론']);
+    expect(hashedTitles(SAMPLE, partial)).toEqual([]);
+    expect(hashedTitles(SAMPLE, partial, true)).toEqual(['개요']);
+    expect(
+      hashedTitles(
+        SAMPLE,
+        { op: 'delete_section', sectionTitle: '개요' },
+        true,
+      ),
+    ).toEqual([]);
+    expect(
+      summarizeSections(`머리말\n\n${SAMPLE}`).map((s) => 'sectionHash' in s),
+    ).toEqual([false, true, true]);
   });
 
   it('대상 절이 정해진 수정만 절 잠금으로 본다 (#439)', () => {

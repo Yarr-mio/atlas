@@ -20,9 +20,16 @@ import {
 } from '@/modules/dev-doc/dev-doc-agent-write-helpers.ts';
 import {
   applyMarkdownEdit,
+  hasTargetSection,
+  knownRange,
   locksTargetSection,
   type MarkdownEditOp,
 } from '@/modules/dev-doc/markdown-edit.ts';
+import {
+  type DevDocSectionSummary,
+  summarizeSections,
+} from '@/modules/dev-doc/markdown-section-lock.ts';
+import { writeMarkdownChange } from '@/modules/dev-doc/markdown-section-range.ts';
 import { documentHash } from '@/modules/document/document-hash.ts';
 import type { StoreMeta } from '@/modules/document/document-store-steps.ts';
 import type { LiveDocuments } from '@/modules/document/live-documents.ts';
@@ -123,7 +130,7 @@ export async function commitMarkdownEditToLive(
 ) {
   let changeId: string | null = null;
   let rev = '';
-  let nextMarkdown = '';
+  let sections: DevDocSectionSummary[] = [];
   const meta: StoreMeta = {
     actor: { userId: req.userId, viaGrantId: req.viaGrantId },
     onChangeCreated: (id) => {
@@ -141,17 +148,24 @@ export async function commitMarkdownEditToLive(
     keepUndo: true,
     write: (doc) => {
       ensureSchemaVersion(doc);
-      if (!locksTargetSection(req.op)) {
+      const sectionLocked = locksTargetSection(req.op);
+      if (!sectionLocked) {
         assertBaseRev(
           req.baseRev,
           revInDoc(doc, DEV_DOC_DOCUMENT_TYPE),
-          SECTION_LOCK_HINT,
+          hasTargetSection(req.op) ? SECTION_LOCK_HINT : undefined,
         );
       }
-      const edited = applyMarkdownEdit(selectMarkdown(doc), req.op);
-      nextMarkdown = edited.nextMarkdown;
-      meta.inverseOps = { version: 1, ops: [edited.inverseOp] };
-      replaceMarkdown(doc, edited.nextMarkdown);
+      const { change, inverseOp, nextMarkdown } = applyMarkdownEdit(
+        selectMarkdown(doc),
+        req.op,
+      );
+      sections = summarizeSections(
+        nextMarkdown,
+        knownRange(req.op, change, sectionLocked || req.baseRev !== undefined),
+      );
+      meta.inverseOps = { version: 1, ops: [inverseOp] };
+      writeMarkdownChange(doc, change);
       rev = assertValid(doc, DEV_DOC_DOCUMENT_TYPE);
     },
     meta,
@@ -163,7 +177,7 @@ export async function commitMarkdownEditToLive(
       VALIDATION_ERROR,
     );
   }
-  return { changeId, rev, nextMarkdown };
+  return { changeId, rev, sections };
 }
 
 export interface ApiSpecCommitRequest {

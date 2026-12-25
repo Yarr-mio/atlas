@@ -22,5 +22,6 @@ description: Polaris Atlas의 브랜치 개발 문서를 조회·생성·부분 
 
 - 개발 문서는 바로 반영되므로 수정 전 `read_dev_doc`으로 섹션 구조를 확인하고 필요한 H2 섹션만 최소한으로 편집하세요.
 - 섹션을 고칠 때는 읽은 `sectionHash`를 `expectedSectionHash`로 보내세요. 사람이 다른 섹션을 고치는 중이어도 수정되고, 같은 섹션이 바뀌었으면 `document.rev_conflict`로 막힙니다. 충돌하면 잠금을 빼지 말고 다시 읽은 뒤 바뀐 내용을 반영해 시도하세요.
+- 수정 응답의 `sections`에는 방금 쓴 섹션에만 새 `sectionHash`가 있습니다. 다른 섹션은 본문을 읽을 때 받은 값을 쓰거나 `read_dev_doc`으로 다시 읽으세요.
 - 응답으로 받은 `changeId`는 사용자 보고 시 함께 남겨, 필요하면 웹 이력(D02) 또는 `revert_change`로 즉시 되돌릴 수 있게 하세요.
 - 영구 삭제, 팀 설정 변경 등 하드 금지 작업은 시도하지 마세요.

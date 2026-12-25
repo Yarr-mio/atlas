@@ -26,7 +26,6 @@ import {
 import { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
 import { fillFixedDevDocs } from '@/modules/dev-doc/fixed-dev-docs.ts';
 import type { MarkdownEditOp } from '@/modules/dev-doc/markdown-edit.ts';
-import { summarizeSections } from '@/modules/dev-doc/markdown-section-lock.ts';
 import { DocWriteMutex } from '@/modules/document/doc-write-mutex.ts';
 import { LiveDocuments } from '@/modules/document/live-documents.ts';
 
@@ -125,7 +124,7 @@ export class DevDocAgentWriteService {
       DocumentVariant.enum.human) as MarkdownVariant;
 
     return this.mutex.run(child.id, async () => {
-      const { changeId, rev, nextMarkdown } = await commitMarkdownEditToLive(
+      const { changeId, rev, sections } = await commitMarkdownEditToLive(
         this.live,
         {
           workspaceId: actor.workspaceId,
@@ -143,7 +142,7 @@ export class DevDocAgentWriteService {
         variant,
         changeId,
         rev,
-        sections: summarizeSections(nextMarkdown),
+        sections,
       };
     });
   }

@@ -24,8 +24,8 @@ import {
 } from '@polaris/schema';
 import * as Y from 'yjs';
 import { AppError } from '@/common/errors/app-error.ts';
-import { replaceMarkdown } from '@/modules/dev-doc/dev-doc-agent-write-helpers.ts';
-import { applyMarkdownInverse } from '@/modules/dev-doc/markdown-edit.ts';
+import { markdownInverseChange } from '@/modules/dev-doc/markdown-inverse.ts';
+import { writeMarkdownChange } from '@/modules/dev-doc/markdown-section-range.ts';
 import {
   isXmlBlocksWrapper,
   snapshotYdocItemFields,
@@ -189,7 +189,7 @@ function restorePrdSection(
 function applySingleInverseOp(doc: Y.Doc, op: DocumentInverseOp): void {
   switch (op.kind) {
     case InverseOp.MarkdownReplace:
-      replaceMarkdown(doc, applyMarkdownInverse(selectMarkdown(doc), op));
+      writeMarkdownChange(doc, markdownInverseChange(selectMarkdown(doc), op));
       return;
     case InverseOp.YdocItemDelete:
       assertEqualCanonical(
