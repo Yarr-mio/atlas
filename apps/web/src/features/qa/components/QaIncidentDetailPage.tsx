@@ -101,7 +101,7 @@ function IncidentView({
       item={item}
       latest={() => item}
     >
-      <QaIncidentReadView item={item} />
+      <QaIncidentReadView ws={ws} projectKey={projectKey} item={item} />
     </QaIncidentFrame>
   );
 }

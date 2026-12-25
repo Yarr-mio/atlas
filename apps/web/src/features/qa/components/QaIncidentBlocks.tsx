@@ -1,4 +1,5 @@
 import {
+  PRD_IMAGE_NODE,
   PrdMarkType,
   PrdNodeType,
   QA_INCIDENT_FIELD_NODE,
@@ -6,7 +7,9 @@ import {
 } from '@polaris/schema';
 import type { ReactNode } from 'react';
 import { FieldBadge } from '@/editors/incident';
+import { QaIncidentImage } from '@/features/qa/components/QaIncidentImage';
 import { blockPlaceholder } from '@/features/qa/lib/incident-placeholder';
+import type { AssetUrlResolver } from '@/shared/asset-url-cache';
 
 const N = PrdNodeType.enum;
 const M = PrdMarkType.enum;
@@ -82,20 +85,26 @@ const BLOCK: Partial<
   ),
 };
 
-function Block({ node }: { node: QaIncidentNode }) {
+function Block({
+  node,
+  resolveUrl,
+}: {
+  node: QaIncidentNode;
+  resolveUrl: AssetUrlResolver;
+}) {
   if ('text' in node) {
     return markedText(node.text, node.marks);
   }
   if (node.type === QA_INCIDENT_FIELD_NODE) {
     return <FieldBadge attrs={node.attrs} />;
   }
-  if (!('content' in node)) {
-    return null;
+  if (node.type === PRD_IMAGE_NODE) {
+    return <QaIncidentImage attrs={node.attrs} resolveUrl={resolveUrl} />;
   }
   const placeholder = blockPlaceholder(node);
   return BLOCK[node.type]?.(
     <>
-      <QaIncidentBlocks nodes={node.content} />
+      <QaIncidentBlocks nodes={node.content} resolveUrl={resolveUrl} />
       {placeholder && (
         <span className="text-body-sm text-text-placeholder [td_&]:text-caption [th_&]:text-caption">
           {placeholder}
@@ -109,8 +118,13 @@ function Block({ node }: { node: QaIncidentNode }) {
 /** 장애 리포트 본문 블록을 읽기 전용으로 그림 */
 export function QaIncidentBlocks({
   nodes,
+  resolveUrl,
 }: {
   nodes: readonly QaIncidentNode[];
+  /** 이미지 파일의 주소 받기 */
+  resolveUrl: AssetUrlResolver;
 }) {
-  return nodes.map((node, index) => <Block key={index} node={node} />);
+  return nodes.map((node, index) => (
+    <Block key={index} node={node} resolveUrl={resolveUrl} />
+  ));
 }
