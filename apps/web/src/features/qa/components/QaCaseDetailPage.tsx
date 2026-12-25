@@ -213,8 +213,9 @@ function detailFallback(
   if (isNotFound(detail.error)) {
     return <Notice>{NOT_FOUND}</Notice>;
   }
+  // 다시 읽기만 실패하면 화면과 작성 중 입력 유지
   const error = detail.error ?? project.error;
-  if (error) {
+  if (error && !detail.data) {
     return (
       <p role="alert" className="px-8 py-6 text-body-sm text-text-danger">
         {errorMessage(error, LOAD_FAILED)}
