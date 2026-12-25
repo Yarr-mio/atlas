@@ -1,5 +1,6 @@
 import type { QaBugDetail } from '@polaris/schema';
 import { QaBugDetailProps } from '@/features/qa/components/QaBugDetailProps';
+import { QaBugDraftPanel } from '@/features/qa/components/QaBugDraftPanel';
 import { QaBugAssignerPanel } from '@/features/qa/components/QaBugAssignerPanel';
 import { QaBugHoldAction } from '@/features/qa/components/QaBugHoldAction';
 import { QaBugReassignMenu } from '@/features/qa/components/QaBugReassignMenu';
@@ -62,7 +63,7 @@ export function QaBugDetailPanel(props: QaBugDetailPanelProps) {
   );
 }
 
-/** 보완, 내 작업, 보류, 기록 남기기 */
+/** 초안 이어서 작성, 보완, 내 작업, 보류, 기록 남기기 */
 function PanelActions({
   item,
   ws,
@@ -80,6 +81,7 @@ function PanelActions({
   const scope = { ws, projectKey, projectId, bugId: item.id };
   return (
     <>
+      <QaBugDraftPanel item={item} scope={scope} userId={userId} />
       <QaBugSupplementPanel item={item} scope={scope} userId={userId} />
       <QaBugWorkPanel
         item={item}
