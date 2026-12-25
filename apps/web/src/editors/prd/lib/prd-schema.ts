@@ -1,5 +1,10 @@
 import { PRD_IMAGE_NODE, PrdImageAlign, PrdNodeType } from '@polaris/schema';
-import type { DOMOutputSpec, NodeSpec } from 'prosemirror-model';
+import type {
+  DOMOutputSpec,
+  NodeSpec,
+  NodeType,
+  Schema,
+} from 'prosemirror-model';
 import { tableNodes } from 'prosemirror-tables';
 import { BLOCK_GROUP, createBlockSchema } from '@/editors/blocks';
 
@@ -21,8 +26,8 @@ type PrdOnlyNodeName =
   | typeof PrdNodeType.enum.table_cell
   | typeof PrdNodeType.enum.table_header;
 
-/** 블록 편집기 스키마에 PRD만 더하는 블록: 이미지(PRD-12) · 표(PRD+3) */
-const prdOnlyNodes: Record<PrdOnlyNodeName, NodeSpec> = {
+/** 블록 편집기 스키마에 PRD가 더하는 블록: 이미지(PRD-12) · 표(PRD+3). 장애 리포트 스키마도 쓴다 */
+export const prdOnlyNodes: Record<PrdOnlyNodeName, NodeSpec> = {
   [PRD_IMAGE_NODE]: {
     attrs: {
       [ImageAttr.AssetId]: {},
@@ -65,3 +70,10 @@ const prdOnlyNodes: Record<PrdOnlyNodeName, NodeSpec> = {
 export const prdSchema = createBlockSchema(prdOnlyNodes);
 
 export const prdNodes = prdSchema.nodes;
+
+/** prdOnlyNodes를 넣어 만든 스키마는 언제나 표 노드를 가짐 */
+export function tableNodesOf(
+  schema: Schema,
+): Readonly<Record<PrdOnlyNodeName, NodeType>> {
+  return schema.nodes as Record<PrdOnlyNodeName, NodeType>;
+}
