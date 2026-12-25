@@ -50,6 +50,20 @@ export function bugWorkKind(input: {
   return QA_BUG_WORK.none;
 }
 
+/** 이어서 작성할 수 있는 초안, 쓴 사람 전용이고 장애 종류는 제외 */
+export function bugDraftEditable(input: {
+  kind: QaBugKind;
+  status: Status;
+  userId: string | undefined;
+  reporterId: string;
+}): boolean {
+  return (
+    !bugReadOnly(input) &&
+    input.status === QaBugStatus.enum.drafting &&
+    input.userId === input.reporterId
+  );
+}
+
 /** 재현 필요 리포트의 보완 영역, 보고한 사람 전용 */
 export function bugSupplementable(input: {
   status: Status;

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseQaBugKey, QA_BUG_KEY_KIND } from '@/features/qa/lib/bug-key';
 import {
   bugAssignable,
+  bugDraftEditable,
   bugHoldKind,
   bugReassignable,
   bugSupplementable,
@@ -76,6 +77,21 @@ describe('버그 상세 작업 표시', () => {
     );
     expect(bugWorkKind(dev)).toBe(QA_BUG_WORK.none);
     expect(bugWorkKind({ ...dev, verifierId: ME })).toBe(QA_BUG_WORK.reverify);
+  });
+
+  it('초안은 쓴 사람만 이어서 작성하고 장애 종류는 제외한다', () => {
+    const mine = {
+      kind: 'bug',
+      status: 'drafting',
+      userId: ME,
+      reporterId: ME,
+    } as const;
+    expect(bugDraftEditable(mine)).toBe(true);
+    expect(bugDraftEditable({ ...mine, kind: 'improvement' })).toBe(true);
+    expect(bugDraftEditable({ ...mine, kind: 'incident' })).toBe(false);
+    expect(bugDraftEditable({ ...mine, status: 'awaiting_fix' })).toBe(false);
+    expect(bugDraftEditable({ ...mine, userId: OTHER })).toBe(false);
+    expect(bugDraftEditable({ ...mine, userId: undefined })).toBe(false);
   });
 
   it('보완은 재현 필요일 때 보고한 사람에게만 연다', () => {
