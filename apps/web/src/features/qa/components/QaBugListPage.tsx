@@ -15,6 +15,7 @@ import { QaBugReportDialog } from '@/features/qa/components/QaBugReportDialog';
 import { useCanCreateQa } from '@/features/qa/hooks/use-can-create-qa';
 import { useQaBug, useQaBugs } from '@/features/qa/hooks/use-qa-bugs';
 import { emptyBugForm, formFromReport } from '@/features/qa/lib/bug-form';
+import { bugReadOnly } from '@/features/qa/lib/bug-work';
 import {
   QA_ASSIGNEE_FILTER_ALL,
   type QaAssigneeFilter,
@@ -132,6 +133,7 @@ function openBugRow(
   projectKey: string,
 ) {
   if (
+    !bugReadOnly(item) &&
     item.status === QaBugStatus.enum.drafting &&
     item.createdBy.userId === state.me.data?.id
   ) {
