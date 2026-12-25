@@ -2,6 +2,8 @@ import { HttpStatus } from '@nestjs/common';
 import {
   type CreateQaCaseInput,
   ErrorCode,
+  QA_CASE_COMPLETION_STATUSES,
+  QaCaseStatus,
   type UpdateQaCaseInput,
 } from '@polaris/schema';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
@@ -19,6 +21,8 @@ type QaWriteTx = Pick<
 >;
 
 const PROJECT_NOT_FOUND = '프로젝트를 찾을 수 없습니다.';
+const STATUS_NEEDS_COMPLETION =
+  '확인 대기와 완료는 완료 요청과 확인으로만 바꿀 수 있습니다.';
 const STATUS_FORBIDDEN = '진행 상태는 담당자와 지정자만 바꿀 수 있습니다.';
 
 function statusForbidden(): AppError {
@@ -26,6 +30,23 @@ function statusForbidden(): AppError {
     ErrorCode.QaStatusForbidden,
     HttpStatus.FORBIDDEN,
     STATUS_FORBIDDEN,
+  );
+}
+
+function statusNeedsCompletion(): AppError {
+  return new AppError(
+    ErrorCode.QaStatusNeedsCompletion,
+    HttpStatus.CONFLICT,
+    STATUS_NEEDS_COMPLETION,
+  );
+}
+
+/** 확인 대기와 완료로 들어가거나 확인 대기에서 나가는 변경 */
+function needsCompletion(from: QaCaseStatus, to: QaCaseStatus): boolean {
+  return (
+    from !== to &&
+    (QA_CASE_COMPLETION_STATUSES.includes(to) ||
+      from === QaCaseStatus.enum.awaiting_confirmation)
   );
 }
 
@@ -37,10 +58,14 @@ function canChangeStatus(
   return createdBy === userId || assigneeIds.includes(userId);
 }
 
-/** 상태 칸이 있으면 담당자와 지정자만 통과 */
+/** 상태 칸이 있으면 담당자와 지정자만 통과, 완료 절차의 상태는 직접 변경 불가 */
 export function assertStatusChange(
   userId: string,
-  current: { createdBy: string; assignees: { userId: string }[] },
+  current: {
+    status: QaCaseStatus;
+    createdBy: string;
+    assignees: { userId: string }[];
+  },
   input: UpdateQaCaseInput,
 ): void {
   if (input.status === undefined) {
@@ -49,6 +74,9 @@ export function assertStatusChange(
   const assigneeIds = current.assignees.map((row) => row.userId);
   if (!canChangeStatus(userId, current.createdBy, assigneeIds)) {
     throw statusForbidden();
+  }
+  if (needsCompletion(current.status, input.status)) {
+    throw statusNeedsCompletion();
   }
 }
 

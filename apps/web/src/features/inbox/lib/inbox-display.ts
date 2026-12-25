@@ -124,6 +124,12 @@ export const INBOX_KIND_DISPLAY: Readonly<Record<InboxKind, KindDisplay>> = {
     action: '재현 정보 보완',
     link: '버그 리포트 열기',
   },
+  [InboxKind.enum.qa_case_completion]: {
+    label: '완료 확인',
+    tone: 'info',
+    action: '완료 확인 요청',
+    link: 'QA 건 열기',
+  },
 };
 
 /** 버그 리포트의 멘션은 댓글이 아니라 기록 */

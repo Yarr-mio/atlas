@@ -144,11 +144,15 @@ describe('상단 바 종 · 받은함 팝오버 (C17)', () => {
       .not.toBeInTheDocument();
   });
 
-  it('QA 담당 항목을 누르면 그 QA 건 상세로 간다', async () => {
+  it.each([
+    ['QA 담당', 'qa_case_assigned', '담당 지정', {}],
+    ['완료 확인', 'qa_case_completion', '완료 확인 요청', { tab: 'progress' }],
+  ] as const)('%s 항목을 누르면 그 QA 건 상세로 간다', async (...row) => {
+    const [, kind, action, search] = row;
     const id = crypto.randomUUID();
     stubInbox([
       item(id, {
-        kind: 'qa_case_assigned',
+        kind,
         target: {
           type: 'qa_case',
           projectKey: 'ATLAS',
@@ -162,11 +166,12 @@ describe('상단 바 종 · 받은함 팝오버 (C17)', () => {
     const { screen, router } = await renderAt(START);
     await screen.getByRole('button', { name: BELL }).click();
     await screen
-      .getByRole('button', { name: /QA-3 로그인 흐름 · 담당 지정/ })
+      .getByRole('button', { name: new RegExp(`QA-3 로그인 흐름 · ${action}`) })
       .click();
     await vi.waitFor(() =>
       expect(router.state.location.pathname).toBe('/w/polaris/p/ATLAS/qa/QA-3'),
     );
+    expect(router.state.location.search).toEqual(search);
   });
 
   it('항목을 누르면 해결되고 그 문서의 버전 목록으로 간다', async () => {

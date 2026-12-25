@@ -1,4 +1,5 @@
-import type { QaCase } from '@polaris/schema';
+import type { QaCase, QaCompletion } from '@polaris/schema';
+import { MET, replyCompletion } from '@/routes/testing/qa-completion-stub';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import { type FakeShell, stubShellApi } from '@/shared/testing/fake-shell';
 import {
@@ -54,11 +55,16 @@ export interface DetailStub {
   detailStatus?: number;
   detailDetail?: string;
   delayDetail?: boolean;
+  completion?: QaCompletion;
+  /** 있으면 완료 요청, 확인, 되돌리기를 이 문구로 거절 */
+  conflict?: string;
 }
 
 interface DetailState {
   item: QaCase;
   items: QaCase[];
+  completion: QaCompletion;
+  conflict?: string;
   stub: DetailStub;
 }
 
@@ -93,7 +99,11 @@ function replyQa(
     return { body: { items: [] } };
   }
   if (call.path === LIST_PATH) {
-    return { body: { items: state.items } };
+    return {
+      body: {
+        items: state.items.map((item) => ({ ...item, openBugCount: 0 })),
+      },
+    };
   }
   if (call.path.includes('/qa-bugs/by-seq/')) {
     return { status: 404, body: { detail: '버그 리포트를 찾을 수 없습니다.' } };
@@ -126,7 +136,13 @@ export function stubQa(stub: DetailStub = {}) {
   const state: DetailState = {
     item,
     items: stub.items ?? [item],
+    completion: stub.completion ?? MET,
+    ...(stub.conflict === undefined ? {} : { conflict: stub.conflict }),
     stub,
   };
-  stubShellApi(SHELL, (call: ApiCall) => replyQa(state, projects, call));
+  stubShellApi(
+    SHELL,
+    (call: ApiCall) =>
+      replyCompletion(state, call) ?? replyQa(state, projects, call),
+  );
 }

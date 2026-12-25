@@ -27,7 +27,10 @@ describe('L01 QA 건 목록', () => {
   it('준비 건을 보이고 다른 상태는 기본 필터에서 뺀다', async () => {
     stubQaList({
       items: [
-        qaListCase(2, '로그인 흐름', 'preparing', QA_LIST_HANEUL),
+        {
+          ...qaListCase(2, '로그인 흐름', 'preparing', QA_LIST_HANEUL),
+          openBugCount: 7,
+        },
         qaListCase(4, '진행 건', 'in_progress', QA_LIST_HANEUL),
         qaListCase(3, '테스트 건', 'first_test', QA_LIST_HANEUL),
         qaListCase(1, '끝난 건', 'done', QA_LIST_SEOYEON),
@@ -44,7 +47,9 @@ describe('L01 QA 건 목록', () => {
     await expect.element(table.getByText('열린 버그')).toBeVisible();
     await expect.element(table.getByText('QA-2')).toBeVisible();
     await expect.element(table.getByText('로그인 흐름')).toBeVisible();
-    await expect.element(table.getByText('0').first()).toBeVisible();
+    await expect
+      .element(table.getByRole('cell', { name: '7', exact: true }))
+      .toBeVisible();
     await expect.element(table.getByText('준비')).toBeVisible();
     await expect.element(table.getByText('12/10')).toBeVisible();
     await expect.element(table.getByText('진행 건')).not.toBeInTheDocument();

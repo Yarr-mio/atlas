@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from 'react';
 import type { IssueTarget } from '@/features/issues/lib/links';
+import type { SelectSize } from '@/ui';
 
 /** 입력칸 종류 하나의 입력 영역이 받는 것 */
 export interface ComposerInputProps {
@@ -14,4 +15,6 @@ export interface ComposerKind {
   /** 고르기 상자 글 */
   label: string;
   Input: ComponentType<ComposerInputProps>;
+  /** 종류 고르기 상자 크기. 같은 줄의 버튼 높이에 맞춘다. 기본은 md */
+  pickerSize?: SelectSize;
 }
