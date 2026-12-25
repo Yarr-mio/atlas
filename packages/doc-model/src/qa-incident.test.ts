@@ -1,14 +1,31 @@
 import {
-  type PrdNode,
+  PrdNodeType,
+  QA_INCIDENT_FIELD_NODE,
   QA_INCIDENT_INFO,
+  QA_INCIDENT_INFO_MAX,
   QA_INCIDENT_PLACEHOLDER,
   QA_INCIDENT_SECTIONS,
   QaIncidentContent,
+  qaIncidentFieldText,
+  type QaIncidentNode,
+  QaIncidentSectionKey,
   QaIncidentType,
 } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { qaIncidentJson, seedQaIncident } from './qa-incident.ts';
+import {
+  addQaIncidentLink,
+  checkQaIncident,
+  qaIncidentJson,
+  qaIncidentSectionBody,
+  removeQaIncidentLink,
+  seedQaIncident,
+  selectQaIncidentInfo,
+  selectQaIncidentLinks,
+  selectQaIncidentSections,
+  setQaIncidentInfo,
+  toggleQaIncidentChoice,
+} from './qa-incident.ts';
 import { selectSchemaVersion } from './selectors.ts';
 
 function seeded(type: QaIncidentType, info = {}): Y.Doc {
@@ -44,7 +61,7 @@ describe('장애 리포트 문서 모델', () => {
       const { sections } = contentOf(seeded(type), type);
       const written: string[] = [];
       const hints: unknown[] = [];
-      const visit = (nodes: readonly PrdNode[]) => {
+      const visit = (nodes: readonly QaIncidentNode[]) => {
         for (const node of nodes) {
           if ('text' in node) {
             written.push(node.text);
@@ -71,44 +88,183 @@ describe('장애 리포트 문서 모델', () => {
     });
   });
 
-  it('저장한 상태에서 다시 읽어도 굵은 글자와 표가 그대로다', () => {
+  it('저장한 상태에서 다시 읽어도 소제목과 표가 그대로다', () => {
     const doc = seeded('report');
     const restored = new Y.Doc();
     Y.applyUpdate(restored, Y.encodeStateAsUpdate(doc));
     const content = contentOf(restored, 'report');
     expect(content).toEqual(contentOf(doc, 'report'));
-    expect(content.sections[0]?.body).toMatchObject([
+    expect(content.sections[0]?.body.slice(0, 2)).toMatchObject([
       {
-        type: 'bullet_list',
-        content: [
-          {
-            type: 'list_item',
-            content: [
-              {
-                type: 'paragraph',
-                attrs: {
-                  placeholder: '언제, 무엇이, 얼마나 멈췄는지와 핵심 원인',
-                },
-                content: [
-                  { text: '한 줄 요약:', marks: { strong: {} } },
-                  { text: ' ' },
-                ],
-              },
-            ],
-          },
-          {},
-          {},
-        ],
+        type: 'heading',
+        attrs: { level: 4 },
+        content: [{ text: '한 줄 요약' }],
+      },
+      {
+        type: 'paragraph',
+        attrs: { placeholder: '언제, 무엇이, 얼마나 멈췄는지와 핵심 원인' },
       },
     ]);
     expect(content.sections[1]?.body[0]).toMatchObject({ type: 'table' });
     expect(selectSchemaVersion(restored)).toBe(1);
   });
 
+  it.each(QaIncidentType.options)(
+    '%s 템플릿에는 글머리 목록이 없고 5 Whys는 표다',
+    (type) => {
+      const { sections } = contentOf(seeded(type), type);
+      expect(JSON.stringify(sections)).not.toContain('bullet_list');
+      const cause = sections.find(
+        ({ key }) => key === QaIncidentSectionKey.enum.cause,
+      );
+      const tables = cause?.body.filter(
+        (node) => node.type === PrdNodeType.enum.table,
+      );
+      expect(tables).toHaveLength(1);
+      expect(JSON.stringify(tables)).toContain('Why 3');
+    },
+  );
+
   it('이미 내용이 있으면 다시 채우지 않는다', () => {
     const doc = seeded('report');
     const before = contentOf(doc, 'report');
     expect(seedQaIncident(doc, { type: 'report', info: {} })).toBe(false);
     expect(contentOf(doc, 'report')).toEqual(before);
+  });
+});
+
+/** 첫 절 본문 끝에 칸 하나를 든 문단 추가 */
+function appendField(doc: Y.Doc, attrs: Record<string, string>): void {
+  const [section] = selectQaIncidentSections(doc, 'report');
+  const body = section && qaIncidentSectionBody(doc, section.id);
+  const paragraph = new Y.XmlElement('paragraph');
+  const field = new Y.XmlElement(QA_INCIDENT_FIELD_NODE);
+  Object.entries(attrs).forEach(([name, value]) =>
+    field.setAttribute(name, value),
+  );
+  paragraph.insert(0, [new Y.XmlText('담당 '), field, new Y.XmlText(' 확인')]);
+  body?.insert(body.length, [paragraph]);
+}
+
+describe('장애 리포트 편집 명령', () => {
+  const toggle = (
+    doc: Y.Doc,
+    key: 'grade' | 'status' | 'channel' | 'system',
+    choice: string,
+  ) => toggleQaIncidentChoice(doc, { type: 'report', key, choice });
+
+  it('문서 정보 한 칸만 고친다', () => {
+    const doc = seeded('report', { doc_number: 'INC-3' });
+    expect(setQaIncidentInfo(doc, 'system', '결제')).toBe(true);
+    expect(selectQaIncidentInfo(doc)).toMatchObject({
+      doc_number: 'INC-3',
+      system: '결제',
+      period: '',
+    });
+    expect(setQaIncidentInfo(new Y.Doc(), 'system', '결제')).toBe(false);
+  });
+
+  it('장애 등급과 처리 상태는 하나만 고르고 다시 누르면 해제한다', () => {
+    const doc = seeded('report');
+    toggle(doc, 'grade', 'grade_1');
+    toggle(doc, 'grade', 'grade_3');
+    toggle(doc, 'status', 'workaround');
+    expect(selectQaIncidentInfo(doc)).toMatchObject({
+      grade: 'grade_3',
+      status: 'workaround',
+    });
+    toggle(doc, 'grade', 'grade_3');
+    expect(selectQaIncidentInfo(doc).grade).toBe('');
+  });
+
+  it('감지 채널은 여러 개를 고르고 보기 순서로 저장한다', () => {
+    const doc = seeded('report');
+    toggle(doc, 'channel', 'internal');
+    toggle(doc, 'channel', 'monitoring');
+    expect(selectQaIncidentInfo(doc).channel).toBe('monitoring,internal');
+    toggle(doc, 'channel', 'monitoring');
+    expect(selectQaIncidentInfo(doc).channel).toBe('internal');
+  });
+
+  it('없는 보기와 체크박스가 아닌 칸은 바꾸지 않는다', () => {
+    const doc = seeded('report');
+    expect(toggle(doc, 'grade', 'resolved')).toBe(false);
+    expect(toggle(doc, 'system', 'grade_1')).toBe(false);
+    expect(selectQaIncidentInfo(doc)).toMatchObject({ grade: '', system: '' });
+  });
+});
+
+describe('장애 리포트 연결', () => {
+  const branch = (devBranchId: string, label: string) => ({
+    link: { kind: 'branch' as const, devBranchId },
+    label,
+  });
+  const FIRST = branch('0193f6b0-0000-7000-8000-0000000000b1', 'feat/a');
+  const SECOND = branch('0193f6b0-0000-7000-8000-0000000000b2', 'feat/b');
+
+  it('같은 대상은 한 번만 더하고 뺄 수 있다', () => {
+    const doc = seeded('retrospective');
+    expect(addQaIncidentLink(doc, SECOND)).toBe(true);
+    expect(addQaIncidentLink(doc, FIRST)).toBe(true);
+    expect(addQaIncidentLink(doc, FIRST)).toBe(false);
+    expect(contentOf(doc, 'retrospective').links).toEqual([FIRST, SECOND]);
+    removeQaIncidentLink(doc, FIRST.link);
+    expect(selectQaIncidentLinks(doc)).toEqual([SECOND]);
+  });
+
+  it('두 사람이 동시에 더한 연결이 모두 남는다', () => {
+    const left = seeded('retrospective');
+    const right = new Y.Doc();
+    Y.applyUpdate(right, Y.encodeStateAsUpdate(left));
+    addQaIncidentLink(left, FIRST);
+    addQaIncidentLink(right, SECOND);
+    Y.applyUpdate(left, Y.encodeStateAsUpdate(right));
+    expect(selectQaIncidentLinks(left)).toEqual([FIRST, SECOND]);
+  });
+});
+
+describe('장애 리포트 저장 검증', () => {
+  it.each(QaIncidentType.options)('%s 템플릿은 통과한다', (type) => {
+    expect(checkQaIncident(seeded(type), type).ok).toBe(true);
+  });
+
+  it('글 사이의 칸을 순서대로 읽는다', () => {
+    const doc = seeded('report');
+    appendField(doc, { kind: 'person', value: 'user-1', label: '하늘' });
+    const check = checkQaIncident(doc, 'report');
+    expect(check.ok && check.content.sections[0]?.body.at(-1)).toMatchObject({
+      type: 'paragraph',
+      content: [
+        { text: '담당 ' },
+        {
+          type: QA_INCIDENT_FIELD_NODE,
+          attrs: { kind: 'person', value: 'user-1', label: '하늘' },
+        },
+        { text: ' 확인' },
+      ],
+    });
+  });
+
+  it('모르는 칸 종류, 너무 긴 문서 정보, 빈 문서는 거절한다', () => {
+    const unknown = seeded('report');
+    appendField(unknown, { kind: 'page', value: '' });
+    const long = seeded('report');
+    setQaIncidentInfo(long, 'system', '가'.repeat(QA_INCIDENT_INFO_MAX + 1));
+    for (const doc of [unknown, long, new Y.Doc()]) {
+      expect(checkQaIncident(doc, 'report').ok).toBe(false);
+    }
+  });
+});
+
+describe('장애 리포트 칸에 보일 글', () => {
+  it.each([
+    [{ kind: 'status', value: 'in_progress' }, '진행 중'],
+    [{ kind: 'select', value: 'edge' }, 'Edge'],
+    [{ kind: 'select', value: '긴급 배포' }, '긴급 배포'],
+    [{ kind: 'person', value: 'user-1', label: '하늘' }, '하늘'],
+    [{ kind: 'person', value: '' }, ''],
+    [{ kind: 'date', value: '2026-12-25' }, '2026-12-25'],
+  ] as const)('%o', (attrs, text) => {
+    expect(qaIncidentFieldText(attrs)).toBe(text);
   });
 });
