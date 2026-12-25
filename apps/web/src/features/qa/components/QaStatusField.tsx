@@ -1,4 +1,8 @@
-import { QaCaseStatus, type QaCase } from '@polaris/schema';
+import {
+  QA_CASE_COMPLETION_STATUSES,
+  QaCaseStatus,
+  type QaCase,
+} from '@polaris/schema';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
@@ -13,14 +17,10 @@ import { FOCUS_RING } from '@/ui/focus';
 const STATUS_LABEL = '진행 상태';
 const SAVE_FAILED = '진행 상태를 바꾸지 못했습니다.';
 
-const STATUSES: readonly QaCaseStatus[] = [
-  QaCaseStatus.enum.preparing,
-  QaCaseStatus.enum.in_progress,
-  QaCaseStatus.enum.first_test,
-  QaCaseStatus.enum.second_test,
-  QaCaseStatus.enum.awaiting_confirmation,
-  QaCaseStatus.enum.done,
-];
+/** 확인 대기와 완료는 완료 요청과 확인 버튼으로만 바뀜 */
+const STATUSES = QaCaseStatus.options.filter(
+  (status) => !QA_CASE_COMPLETION_STATUSES.includes(status),
+);
 
 export interface QaStatusFieldProps {
   ws: string;
@@ -88,7 +88,8 @@ export function QaStatusField({
   const meId = useQuery(meQuery).data?.id;
   const update = useUpdateQaCaseStatus(ws, projectKey, projectId, item.id);
   const [message, setMessage] = useState<string>();
-  if (!canChangeQaStatus(meId, item)) {
+  const waiting = item.status === QaCaseStatus.enum.awaiting_confirmation;
+  if (waiting || !canChangeQaStatus(meId, item)) {
     return <StatusTag status={item.status} />;
   }
   return (

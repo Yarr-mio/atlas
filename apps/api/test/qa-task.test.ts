@@ -182,11 +182,10 @@ describe('내 할 일의 QA 건과 TC', () => {
     expect(await kindOf(member.cookie, qaCase.id)).toBeUndefined();
     expect(await kindOf(member.cookie, todo.id)).toBeUndefined();
 
-    const done = await callQa(t.f, `/${qaCase.id}`, member.cookie, {
-      method: 'PATCH',
-      body: { status: 'done' },
+    await t.f.testDb.db.tenant(t.f.workspaceId).qaCase.updateMany({
+      where: { id: qaCase.id },
+      data: { status: 'done' },
     });
-    expect(done.status).toBe(OK);
     expect(await kindOf(owner.cookie, qaCase.id)).toBeUndefined();
     expect(await kindOf(owner.cookie, todo.id)).toBeUndefined();
   });

@@ -8,6 +8,8 @@ import { QaBugKindService } from '@/modules/qa-case/qa-bug-kind.service.ts';
 import { QaBugService } from '@/modules/qa-case/qa-bug.service.ts';
 import { QaCaseController } from '@/modules/qa-case/qa-case.controller.ts';
 import { QaCaseService } from '@/modules/qa-case/qa-case.service.ts';
+import { QaCompletionController } from '@/modules/qa-case/qa-completion.controller.ts';
+import { QaCompletionService } from '@/modules/qa-case/qa-completion.service.ts';
 import { QaIncidentCollabService } from '@/modules/qa-case/qa-incident-collab.service.ts';
 import { QaIncidentController } from '@/modules/qa-case/qa-incident.controller.ts';
 import { QaIncidentService } from '@/modules/qa-case/qa-incident.service.ts';
@@ -31,6 +33,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
   imports: [AuthModule, WorkspaceModule, ProjectModule],
   controllers: [
     QaCaseController,
+    QaCompletionController,
     QaBugController,
     QaIncidentController,
     QaTcController,
@@ -39,6 +42,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
   ],
   providers: [
     QaCaseService,
+    QaCompletionService,
     QaBugService,
     QaBugDetailService,
     QaBugDetailSupport,

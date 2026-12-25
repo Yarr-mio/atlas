@@ -37,11 +37,11 @@ export function matchesAssignee(
 }
 
 /** 상태 · 담당 필터를 모두 통과한 건만 남긴다 */
-export function filterQaCases(
-  items: readonly QaCase[],
+export function filterQaCases<T extends QaCase>(
+  items: readonly T[],
   status: QaStatusFilter,
   assignee: QaAssigneeFilter,
-): QaCase[] {
+): T[] {
   return items.filter(
     (item) => matchesStatus(item, status) && matchesAssignee(item, assignee),
   );
