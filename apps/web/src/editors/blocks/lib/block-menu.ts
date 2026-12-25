@@ -39,6 +39,12 @@ export interface BlockMenuItem {
   /** BlockId 또는 문서가 더한 항목(PRD 표 · 이미지)의 이름 */
   id: string;
   label: string;
+  /** 메뉴의 묶음 이름, 없으면 묶음 제목 없이 그림 */
+  group?: string;
+  /** 이름 말고도 찾을 수 있는 글 */
+  keywords?: string;
+  /** 이름 앞에 아바타를 그릴 팀원 항목 */
+  person?: true;
   /** 고르면 할 일. `/검색어`를 지운 뒤 부른다 */
   run: (view: EditorView) => void;
 }
@@ -85,7 +91,7 @@ const ensureNextLine: Command = (state, dispatch) => {
 };
 
 /**
- * 지금 문단을 블록(구분선 · PRD 표)으로 바꾸고 뒤에 빈 문단을 둔다.
+ * 지금 문단을 블록(구분선 · PRD 표)으로 바꾸고 뒤에 빈 문단을 둔다. 글이 있는 문단은 남기고 바로 뒤에 넣는다.
  * cursorInside가 있으면 블록 시작에서 그만큼 들어간 자리, 없으면 뒤 빈 문단에 커서를 둔다
  */
 export function replaceParagraph(
@@ -95,7 +101,8 @@ export function replaceParagraph(
   return (state, dispatch) => {
     const block = make(state.schema);
     const { $from } = state.selection;
-    const before = $from.before();
+    const before =
+      $from.parent.content.size === 0 ? $from.before() : $from.after();
     const tr = state.tr.replaceWith(before, $from.after(), [
       block,
       blockNodesOf(state.schema).paragraph.create(),
@@ -196,7 +203,9 @@ export function filterBlocks(
   query: string,
 ): BlockMenuItem[] {
   const needle = normalize(query);
-  return items.filter((item) => normalize(item.label).includes(needle));
+  return items.filter(({ label, keywords = '' }) =>
+    [label, keywords].some((text) => normalize(text).includes(needle)),
+  );
 }
 
 /** 메뉴에서 고른 항목을 적용한다. `/검색어`는 먼저 지운다 */

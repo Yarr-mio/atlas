@@ -1,8 +1,7 @@
-import { PRD_IMAGE_MAX_EDGE } from '@polaris/schema';
+import { PRD_IMAGE_MAX_EDGE, PRD_IMAGE_NODE } from '@polaris/schema';
 import { insertPoint } from 'prosemirror-transform';
 import type { EditorView } from 'prosemirror-view';
 import { useCallback, useMemo, useRef } from 'react';
-import { prdNodes } from '@/editors/prd/lib/prd-schema';
 import type { ImageTools } from '@/editors/prd/components/SectionEditor';
 import type { AssetTarget } from '@/shared/asset-upload';
 import { cachedDownloadUrls } from '@/shared/asset-url-cache';
@@ -20,7 +19,10 @@ function insertImage(view: EditorView, pos: number, assetId: string): void {
     return;
   }
   const { state } = view;
-  const node = prdNodes.image.create({ assetId });
+  const node = state.schema.nodes[PRD_IMAGE_NODE]?.create({ assetId });
+  if (!node) {
+    return;
+  }
   const clamped = Math.min(pos, state.doc.content.size);
   const at = insertPoint(state.doc, clamped, node.type) ?? clamped;
   view.dispatch(state.tr.insert(at, node));

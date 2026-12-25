@@ -185,6 +185,15 @@ export class Database {
     return row?.workspaceId ?? null;
   }
 
+  /** 장애 리포트 id로 워크스페이스 id 조회, 협업 연결 인증이 actor를 정하기 전에만 사용 */
+  async qaIncidentWorkspace(incidentId: string): Promise<string | null> {
+    const row = await this.prisma.qaIncidentReport.findUnique({
+      where: { id: incidentId },
+      select: { workspaceId: true },
+    });
+    return row?.workspaceId ?? null;
+  }
+
   /** before 이전에 휴지통에 들어간 항목의 팀. 30일 정리가 팀마다 테넌트 클라이언트로 지우기 전에만 쓴다(테넌트 범위 밖 조회) */
   async workspacesWithTrashBefore(before: Date): Promise<string[]> {
     const rows = await this.prisma.trashItem.findMany({

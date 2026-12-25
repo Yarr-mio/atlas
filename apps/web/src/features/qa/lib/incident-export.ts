@@ -1,10 +1,13 @@
 import {
   type PrdNode,
+  QA_INCIDENT_FIELD_NODE,
   QA_INCIDENT_INFO,
   QA_INCIDENT_TYPE_LABEL,
-  type QaIncidentDetail,
-  type QaIncidentInfoField,
   qaIncidentChosen,
+  type QaIncidentDetail,
+  qaIncidentFieldText,
+  type QaIncidentInfoField,
+  type QaIncidentNode,
 } from '@polaris/schema';
 import { prdExportBlocks } from '@/editors/prd';
 import { IncidentExportFormat } from '@/features/qa/lib/incident-labels';
@@ -12,6 +15,7 @@ import { blockPlaceholder } from '@/features/qa/lib/incident-placeholder';
 import {
   incidentSections,
   incidentTitle,
+  infoPlainText,
 } from '@/features/qa/lib/incident-view';
 import {
   type ExportBlock,
@@ -39,11 +43,12 @@ function paragraph(run: ExportRun): ExportBlock[] {
 }
 
 function infoText(
-  { choices }: QaIncidentInfoField,
-  value: string | undefined,
+  { key, choices, links }: QaIncidentInfoField,
+  content: QaIncidentDetail['content'],
 ): string {
+  const value = content.info[key];
   if (!choices) {
-    return value ?? '';
+    return infoPlainText(value, links ? content.links : []);
   }
   const chosen = qaIncidentChosen(value);
   return choices
@@ -55,12 +60,25 @@ function infoText(
 }
 
 /** 안내만 있고 입력이 없는 문단, 파일에 빈 줄로도 남기지 않음 */
-function unfilled(node: PrdNode): boolean {
+function unfilled(node: QaIncidentNode): boolean {
   return (
     blockPlaceholder(node) !== undefined &&
     'content' in node &&
     node.content.length === 0
   );
+}
+
+/** 칸을 보이는 글로 바꾼 PRD 블록, 고르지 않은 칸은 제외 */
+function withFieldText(nodes: readonly QaIncidentNode[]): PrdNode[] {
+  return nodes.flatMap((node): PrdNode[] => {
+    if (node.type === QA_INCIDENT_FIELD_NODE) {
+      const text = qaIncidentFieldText(node.attrs);
+      return text === '' ? [] : [{ type: 'text', text }];
+    }
+    return 'content' in node
+      ? [{ ...node, content: withFieldText(node.content) }]
+      : [node];
+  });
 }
 
 /** 장애 리포트를 내보낼 문서로 바꿈, 회색 안내와 목차 제외 */
@@ -75,13 +93,15 @@ export function incidentExportDoc(item: QaIncidentDetail): ExportDoc {
           header: false,
           cells: [
             paragraph({ text: field.label, bold: true }),
-            paragraph({ text: infoText(field, item.content.info[field.key]) }),
+            paragraph({ text: infoText(field, item.content) }),
           ],
         })),
       },
       ...incidentSections(item).flatMap(({ heading, body }): ExportBlock[] => [
         { type: ExportBlockType.Heading, level: 1, runs: [{ text: heading }] },
-        ...prdExportBlocks(body.filter((node) => !unfilled(node))),
+        ...prdExportBlocks(
+          withFieldText(body.filter((node) => !unfilled(node))),
+        ),
       ]),
     ],
   };

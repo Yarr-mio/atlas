@@ -64,9 +64,14 @@ function linesOf(node: Node): Fragment[] {
   return lines;
 }
 
+/** 칸처럼 글이 있는 노드는 그 글, 나머지는 줄바꿈 */
+function leafText(node: Node): string {
+  return node.type.spec.leafText?.(node) ?? LINE_BREAK;
+}
+
 function plainText(lines: readonly Fragment[]): string {
   return lines
-    .map((line) => line.textBetween(0, line.size, LINE_BREAK, LINE_BREAK))
+    .map((line) => line.textBetween(0, line.size, LINE_BREAK, leafText))
     .join(LINE_BREAK);
 }
 

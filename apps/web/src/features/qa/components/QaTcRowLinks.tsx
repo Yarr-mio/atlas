@@ -1,55 +1,15 @@
-import {
-  QaTcRowLinkKind,
-  type DevDocTree,
-  type QaTcRowLink,
-} from '@polaris/schema';
+import { type QaTcRowLink, qaTcRowLinkKey as linkKey } from '@polaris/schema';
 import { Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useDevDocTree } from '@/features/dev-docs';
 import { QaPickChip } from '@/features/qa/components/QaPickChip';
 import { QaTcLinkAddForm } from '@/features/qa/components/QaTcLinkAddForm';
 import { useQaTargetSearch } from '@/features/qa/hooks/use-qa-target-search';
+import {
+  linkKindLabel as linkLabel,
+  linkNames,
+} from '@/features/qa/lib/qa-tc-link-names';
 import { Button } from '@/ui';
-
-function linkKey(link: QaTcRowLink): string {
-  if (link.kind === QaTcRowLinkKind.planning) {
-    return `${link.documentId}:${link.itemKey}`;
-  }
-  if (link.kind === QaTcRowLinkKind.devDoc) {
-    return link.devDocId;
-  }
-  return link.devBranchId;
-}
-
-function linkLabel(link: QaTcRowLink): string {
-  if (link.kind === QaTcRowLinkKind.planning) {
-    return '기획 항목';
-  }
-  if (link.kind === QaTcRowLinkKind.devDoc) {
-    return '개발 문서';
-  }
-  return '개발 브랜치';
-}
-
-function linkNames(
-  targets: { documentId: string; itemKey: string; label: string }[],
-  tree: DevDocTree | undefined,
-): Map<string, string> {
-  const names = new Map<string, string>();
-  for (const item of targets) {
-    names.set(`${item.documentId}:${item.itemKey}`, item.label);
-  }
-  for (const doc of tree?.common ?? []) {
-    names.set(doc.id, doc.title);
-  }
-  for (const branch of tree?.branches ?? []) {
-    names.set(branch.id, branch.name);
-    for (const doc of branch.docs) {
-      names.set(doc.id, doc.title);
-    }
-  }
-  return names;
-}
 
 function LinkAddButton({ onClick }: { onClick: () => void }) {
   return (

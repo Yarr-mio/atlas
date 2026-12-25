@@ -6,10 +6,11 @@ import {
   type QaIncidentDetail,
   qaIncidentKey,
   type QaIncidentSeqParam,
+  SseOp,
 } from '@polaris/schema';
 import { notFoundError } from '@/common/errors/app-error.ts';
 import { Database } from '@/infra/prisma/index.ts';
-import { qaIncidentCreated, RealtimeBus } from '@/infra/realtime/index.ts';
+import { qaIncidentChanged, RealtimeBus } from '@/infra/realtime/index.ts';
 import { writtenOn } from '@/modules/document/document-seed.service.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
 import {
@@ -153,7 +154,7 @@ export class QaIncidentService {
     });
     this.events.publish(
       actor.workspaceId,
-      qaIncidentCreated(project.id, row.id),
+      qaIncidentChanged(project.id, row.id, SseOp.enum.created),
     );
     return toIncident(row);
   }
