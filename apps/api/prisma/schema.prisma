@@ -210,6 +210,7 @@ enum InboxKind {
   qa_bug_on_hold
   qa_bug_repro_supplied
   qa_case_completion
+  qa_case_returned
 
   @@map("inbox_kind")
 }
@@ -1446,7 +1447,7 @@ model InboxItem {
   issueId           String?   @map("issue_id") @db.Uuid
   /// 인계 받음(issue_handoff)의 원천 진행 기록(W13)
   statusUpdateId    String?   @map("status_update_id") @db.Uuid
-  /// QA 건 담당 지정(qa_case_assigned), 완료 확인 요청(qa_case_completion)의 원천
+  /// QA 건 담당 지정(qa_case_assigned), 완료 확인 요청(qa_case_completion), 되돌리기(qa_case_returned)의 원천
   qaCaseId          String?   @map("qa_case_id") @db.Uuid
   /// 기획 변경 알림(plan_change) · 일정 영향(schedule_impact)의 원천(W12)
   changeNoticeId    String?   @map("change_notice_id") @db.Uuid
