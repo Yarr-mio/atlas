@@ -45,6 +45,20 @@ function makeGuard() {
   } as unknown as ProjectService);
 }
 
+const markdownReading = (markdown: string) => ({
+  devDocId: DEV_DOC_ID,
+  documentId: 'doc-1',
+  kind: 'markdown',
+  title: '설계',
+  path: 'feat-login/design/2026-12-01-design',
+  variant: 'human',
+  rev: 'rev-1',
+  updatedAt: '2026-12-01T00:00:00.000Z',
+  frontmatter: '---\n---\n',
+  markdown,
+  outlineOnly: false,
+});
+
 describe('DevDocReadTools', () => {
   it('list_dev_docs는 보관 브랜치와 카테고리를 필터링한다', async () => {
     const tree: DevDocTree = {
@@ -117,20 +131,9 @@ describe('DevDocReadTools', () => {
   });
 
   it('read_dev_doc와 get_api_spec은 분할 결과를 돌려준다', async () => {
-    const readDevDoc = vi.fn().mockResolvedValue({
-      devDocId: DEV_DOC_ID,
-      documentId: 'doc-1',
-      kind: 'markdown',
-      title: '설계',
-      path: 'feat-login/design/2026-12-01-design',
-      variant: 'human',
-      rev: 'rev-1',
-      updatedAt: '2026-12-01T00:00:00.000Z',
-      frontmatter: '---\n---\n',
-      markdown: '# 설계\n본문',
-      outlineOnly: false,
-      sections: [],
-    });
+    const readDevDoc = vi
+      .fn()
+      .mockResolvedValue(markdownReading('# 설계\n본문'));
     const fixedRead = vi
       .fn()
       .mockResolvedValue({ markdown: '# API 명세\n', outlineOnly: false });
@@ -162,5 +165,51 @@ describe('DevDocReadTools', () => {
       DevDocKind.enum.api_spec,
       { tags: ['auth'], repos: undefined },
     );
+  });
+
+  it('나눠 읽으면 이번에 온전히 읽은 절에만 sectionHash를 주고, 나머지는 시작 위치로 다시 읽게 한다 (#439)', async () => {
+    const section = (title: string) =>
+      `## ${title}\n${'가나다라\n'.repeat(140)}`;
+    const markdown = `${section('A')}\n${section('B')}`;
+    const tools = new DevDocReadTools(
+      makeGuard(),
+      {} as DevDocTreeService,
+      {
+        readDevDoc: vi.fn().mockResolvedValue(markdownReading(markdown)),
+      } as unknown as DevDocReadService,
+      {} as FixedDocReadService,
+    );
+    const read = async (range: { offset?: number; limit?: number }) => {
+      const res = await tools.runReadDevDoc(principal(), {
+        projectKey: 'ATLAS',
+        devDocId: DEV_DOC_ID,
+        ...range,
+      });
+      if (!res.ok) throw new Error(res.message);
+      const data = res.data as {
+        nextOffset: number | null;
+        sections: { title: string; offset: number; sectionHash?: string }[];
+      };
+      return {
+        nextOffset: data.nextOffset,
+        offsets: data.sections.map(({ offset }) => offset),
+        hashed: data.sections
+          .filter(({ sectionHash }) => sectionHash !== undefined)
+          .map(({ title }) => title),
+      };
+    };
+    const offsets = [0, markdown.indexOf('## B')];
+
+    const first = await read({ limit: 1000 });
+    expect(first).toMatchObject({ offsets, hashed: ['A'] });
+    expect(first.nextOffset).toBeGreaterThan(offsets[1]!);
+    expect(
+      await read({ offset: first.nextOffset!, limit: 1000 }),
+    ).toMatchObject({ offsets, hashed: [] });
+    expect(await read({ offset: offsets[1], limit: 1000 })).toMatchObject({
+      offsets,
+      hashed: ['B'],
+    });
+    expect(await read({})).toMatchObject({ offsets, hashed: ['A', 'B'] });
   });
 });

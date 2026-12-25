@@ -108,7 +108,7 @@ export class DevDocWriteTools implements McpToolGroup {
         name: 'edit_dev_doc',
         title: '개발·공통 문서 수정',
         description:
-          'H2 섹션 단위(replace_section · append_section · delete_section) 또는 str_replace로 개발/공통 문서를 수정합니다 (write 스코프 필요, 역연산 저장). 읽은 뒤 바뀐 내용을 덮어쓰지 않으려면 read_dev_doc의 sections[].sectionHash를 expectedSectionHash로 보내세요. 그 섹션이 그대로면 사람이 다른 섹션을 고치는 중이어도 수정됩니다. 수정 응답의 sections에는 방금 쓴 섹션에만 sectionHash가 있으니, 다른 섹션은 본문을 읽을 때 받은 값을 쓰거나 다시 읽으세요. baseRev는 문서 전체를 잠가 다른 섹션만 바뀌어도 document.rev_conflict가 납니다.',
+          'H2 섹션 단위(replace_section · append_section · delete_section) 또는 str_replace로 개발/공통 문서를 수정합니다 (write 스코프 필요, 역연산 저장). 읽은 뒤 바뀐 내용을 덮어쓰지 않으려면 read_dev_doc의 sections[].sectionHash를 expectedSectionHash로 보내세요. 그 섹션이 그대로면 사람이 다른 섹션을 고치는 중이어도 수정됩니다. 수정 응답의 sections에는 방금 쓴 섹션에만 sectionHash가 있으니, 다른 섹션은 본문을 읽을 때 받은 값을 쓰거나 다시 읽으세요. 수정 응답의 rev는 함께 보낸 baseRev가 수정 직전 문서와 같았을 때만 있고, 아니면 null입니다. null이면 baseRev로 잠그기 전에 문서를 다시 읽으세요. baseRev는 문서 전체를 잠가 다른 섹션만 바뀌어도 document.rev_conflict가 납니다.',
         inputSchema: EditDevDocToolInput,
         readOnly: false,
         execute: (principal, args) => this.runEditDevDoc(principal, args),

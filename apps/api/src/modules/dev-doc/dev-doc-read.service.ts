@@ -23,10 +23,6 @@ import {
   toDevDocHead,
 } from '@/modules/dev-doc/dev-doc-view.ts';
 import { FixedDocReadService } from '@/modules/dev-doc/fixed-doc-read.service.ts';
-import {
-  type DevDocSectionSummary,
-  summarizeSections,
-} from '@/modules/dev-doc/markdown-section-lock.ts';
 import { documentHash } from '@/modules/document/document-hash.ts';
 import { LiveDocuments } from '@/modules/document/live-documents.ts';
 
@@ -70,7 +66,6 @@ export interface DevDocReading {
   frontmatter: string | null;
   markdown: string;
   outlineOnly: boolean;
-  sections: DevDocSectionSummary[];
 }
 
 function docUpdatedAt(doc: ChildDoc | undefined): string | null {
@@ -197,7 +192,6 @@ export class DevDocReadService {
       frontmatter: null,
       markdown: reading.markdown,
       outlineOnly: reading.outlineOnly,
-      sections: [],
     };
   }
 
@@ -221,7 +215,6 @@ export class DevDocReadService {
       frontmatter: devDocFrontmatter(projectKey, toProperties(row)),
       markdown,
       outlineOnly: false,
-      sections: summarizeSections(markdown),
     };
   }
 }

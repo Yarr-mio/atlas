@@ -116,6 +116,61 @@ describe('edit_dev_doc 절 잠금 (#439)', () => {
     expect(lockedNew.body.code).toBe('agent.invalid_input');
   });
 
+  it('읽은 뒤 다른 변경이 있었으면 수정 응답의 rev는 null이라, 읽지 않은 변경을 baseRev로 덮지 못한다 (#439)', async () => {
+    interface EditResult {
+      code?: string;
+      rev: string | null;
+      sections: { title: string; sectionHash?: string }[];
+    }
+    const created = await call<{ devDoc: { id: string }; rev: string }>(
+      memberToken,
+      'create_dev_doc',
+      {
+        projectKey: 'ATLAS',
+        title: '수정 응답의 rev',
+        branchName: 'feat/w14-fix10-edit-rev',
+        category: DevDocCategory.enum.design,
+        markdown: '## A\na\n\n## B\nb\n',
+      },
+    );
+    const target = { projectKey: 'ATLAS', devDocId: created.body.devDoc.id };
+    const edit = (args: Record<string, unknown>) =>
+      call<EditResult>(memberToken, 'edit_dev_doc', {
+        ...target,
+        op: 'replace_section',
+        ...args,
+      });
+    const read = () =>
+      call<EditResult & { content: string }>(
+        memberToken,
+        'read_dev_doc',
+        target,
+      );
+    const lockFirst = ({ rev, sections }: EditResult) => ({
+      baseRev: rev,
+      sectionTitle: sections[0]?.title,
+      expectedSectionHash: sections[0]?.sectionHash,
+    });
+
+    const seen = lockFirst((await read()).body);
+    const human = await edit({ sectionTitle: 'B', content: 'by human' });
+    expect(human.body.rev).toBeNull();
+    const locked = await edit({ ...seen, content: 'by agent' });
+    expect(locked.isError).toBe(false);
+    expect(locked.body.rev).toBeNull();
+
+    const latest = await read();
+    expect(latest.body.content).toBe('## A\nby agent\n\n## B\nby human\n');
+    const next = await edit({ ...lockFirst(latest.body), content: 'again' });
+    expect(next.body.rev).toBe((await read()).body.rev);
+    const chained = await edit({
+      baseRev: next.body.rev,
+      sectionTitle: 'B',
+      content: 'after reading',
+    });
+    expect(chained.isError).toBe(false);
+  });
+
   it('다른 절에 글을 쓰는 사람의 자리와 끝 공백은 AI 수정 · 되돌리기 뒤에도 그대로다 (#439)', async () => {
     const markdown = '## A\nalpha\n\n## B\nbravo \n\n';
     const created = await call<{

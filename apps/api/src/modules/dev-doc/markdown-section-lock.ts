@@ -5,6 +5,8 @@ export interface DevDocSectionSummary {
   index: number;
   title: string;
   heading: boolean;
+  /** 본문에서 절이 시작하는 글자 위치. read_dev_doc의 offset으로 보내면 이 절부터 읽는다 */
+  offset: number;
   /** edit_dev_doc의 expectedSectionHash로 보내면 이 절만 잠근다. 받는 쪽이 본문을 모르는 절에는 없다 */
   sectionHash?: string;
 }
@@ -30,6 +32,7 @@ export function summarizeSections(
       index,
       title,
       heading,
+      offset: start,
       ...(lockable && { sectionHash: markdownSectionHash(section.body) }),
     };
   });

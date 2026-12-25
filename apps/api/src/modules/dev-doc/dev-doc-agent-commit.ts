@@ -129,7 +129,7 @@ export async function commitMarkdownEditToLive(
   req: MarkdownEditCommitRequest,
 ) {
   let changeId: string | null = null;
-  let rev = '';
+  let rev: string | null = null;
   let sections: DevDocSectionSummary[] = [];
   const meta: StoreMeta = {
     actor: { userId: req.userId, viaGrantId: req.viaGrantId },
@@ -149,10 +149,11 @@ export async function commitMarkdownEditToLive(
     write: (doc) => {
       ensureSchemaVersion(doc);
       const sectionLocked = locksTargetSection(req.op);
+      const revBefore = revInDoc(doc, DEV_DOC_DOCUMENT_TYPE);
       if (!sectionLocked) {
         assertBaseRev(
           req.baseRev,
-          revInDoc(doc, DEV_DOC_DOCUMENT_TYPE),
+          revBefore,
           hasTargetSection(req.op) ? SECTION_LOCK_HINT : undefined,
         );
       }
@@ -166,7 +167,9 @@ export async function commitMarkdownEditToLive(
       );
       meta.inverseOps = { version: 1, ops: [inverseOp] };
       writeMarkdownChange(doc, change);
-      rev = assertValid(doc, DEV_DOC_DOCUMENT_TYPE);
+      const revAfter = assertValid(doc, DEV_DOC_DOCUMENT_TYPE);
+      // AI가 모르는 변경이 섞인 문서의 rev를 주면, 그 rev로 문서 전체 잠금을 통과한다(#439)
+      rev = req.baseRev === revBefore ? revAfter : null;
     },
     meta,
   });
