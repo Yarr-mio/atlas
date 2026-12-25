@@ -1,5 +1,6 @@
 import { QA_INCIDENT_TYPE_LABEL, type QaIncident } from '@polaris/schema';
 import { Ellipsis, Siren, User } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { IncidentExportFormat } from '@/features/qa/lib/incident-labels';
 import { Avatar, IconButton, Menu, MenuItem } from '@/ui';
 
@@ -9,6 +10,8 @@ export interface QaIncidentHeaderProps {
   item: QaIncident;
   exporting: boolean;
   onExport: (format: IncidentExportFormat) => void;
+  /** 함께 보는 팀원 */
+  presence?: ReactNode;
 }
 
 /** 장애 리포트 상단 바, 타입 이름, 더보기 메뉴, 번호와 작성자 */
@@ -16,6 +19,7 @@ export function QaIncidentHeader({
   item,
   exporting,
   onExport,
+  presence,
 }: QaIncidentHeaderProps) {
   return (
     <header className="shrink-0 border-b border-border-subtle bg-surface px-6">
@@ -26,6 +30,7 @@ export function QaIncidentHeader({
         <h1 className="flex-1 text-title font-bold whitespace-nowrap text-text">
           {QA_INCIDENT_TYPE_LABEL[item.type]}
         </h1>
+        {presence}
         <Menu
           label={MORE_LABEL}
           trigger={(props) => (
