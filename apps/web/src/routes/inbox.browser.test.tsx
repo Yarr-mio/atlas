@@ -147,6 +147,7 @@ describe('상단 바 종 · 받은함 팝오버 (C17)', () => {
   it.each([
     ['QA 담당', 'qa_case_assigned', '담당 지정', {}],
     ['완료 확인', 'qa_case_completion', '완료 확인 요청', { tab: 'progress' }],
+    ['되돌리기', 'qa_case_returned', '완료 요청 되돌림', { tab: 'progress' }],
   ] as const)('%s 항목을 누르면 그 QA 건 상세로 간다', async (...row) => {
     const [, kind, action, search] = row;
     const id = crypto.randomUUID();
