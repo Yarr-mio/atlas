@@ -23,25 +23,35 @@ function statusResult(column: QaTcColumn, value: string): QaTcResult | null {
   return qaTcEnvResultValue(option?.label ?? value) ?? null;
 }
 
-function isResultColumn(column: QaTcColumn): boolean {
+/** 결과를 적는 열, 환경별 결과와 Status */
+export function isQaTcResultColumn(column: QaTcColumn): boolean {
   return (
     column.kind === QaTcColumnKind.envResult ||
     qaTcColumnTypeOf(column) === QaTcColumnType.status
   );
 }
 
-function rowResults(
+/** 결과 열 한 칸의 결과, 적지 않았으면 null */
+export function qaTcColumnResult(
+  row: QaTcRow,
+  column: QaTcColumn,
+): QaTcResult | null {
+  const value = row.cells[column.id] ?? '';
+  return column.kind === QaTcColumnKind.envResult
+    ? (qaTcEnvResultValue(value) ?? null)
+    : statusResult(column, value);
+}
+
+/** 행 결과와 모든 결과 열의 값 */
+export function qaTcRowResults(
   row: QaTcRow,
   columns: readonly QaTcColumn[],
 ): Array<QaTcResult | null> {
   return [
     row.result,
-    ...columns.filter(isResultColumn).map((column) => {
-      const value = row.cells[column.id] ?? '';
-      return column.kind === QaTcColumnKind.envResult
-        ? (qaTcEnvResultValue(value) ?? null)
-        : statusResult(column, value);
-    }),
+    ...columns
+      .filter(isQaTcResultColumn)
+      .map((column) => qaTcColumnResult(row, column)),
   ];
 }
 
@@ -50,7 +60,7 @@ export function qaTcRowOutcome(
   row: QaTcRow,
   columns: readonly QaTcColumn[],
 ): QaTcResult | null {
-  const values = rowResults(row, columns);
+  const values = qaTcRowResults(row, columns);
   if (values.includes(FAIL)) {
     return FAIL;
   }
@@ -64,7 +74,7 @@ export function qaTcRowInProgress(
 ): boolean {
   return (
     qaTcRowOutcome(row, columns) === null &&
-    rowResults(row, columns).includes(IN_PROGRESS)
+    qaTcRowResults(row, columns).includes(IN_PROGRESS)
   );
 }
 
@@ -78,7 +88,7 @@ export function qaTcRowBlank(
     row.note.trim() === '' &&
     (row.links ?? []).length === 0 &&
     columns
-      .filter((column) => !isResultColumn(column))
+      .filter((column) => !isQaTcResultColumn(column))
       .every((column) => (row.cells[column.id] ?? '').trim() === '')
   );
 }
@@ -91,7 +101,7 @@ export function qaTcRowTitle(
   const text = columns
     .filter(
       (column) =>
-        !isResultColumn(column) &&
+        !isQaTcResultColumn(column) &&
         qaTcColumnTypeOf(column) === QaTcColumnType.text,
     )
     .map((column) => (row.cells[column.id] ?? '').trim())
