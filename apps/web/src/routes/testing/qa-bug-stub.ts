@@ -13,6 +13,7 @@ const BUG_ID = '0193f6b0-0000-7000-8000-0000000000b1';
 const PROJECT = '/workspaces/polaris/projects/ATLAS';
 export const DOC_ID = '0193f6b0-0000-7000-8000-0000000000d1';
 export const BUG_PATH = `${PROJECT}/qa-bugs/${BUG_ID}`;
+const BY_SEQ_PATH = `${PROJECT}/qa-bugs/by-seq/12`;
 export const BUG_AT = '2026-12-10T00:00:00.000Z';
 export const ME = {
   userId: '0193f6b0-0000-7000-8000-000000000001',
@@ -103,10 +104,11 @@ const TREE = {
   branches: [],
 };
 
-/** 상세 화면 서버, 쓰기마다 next가 바뀐 리포트를 돌려줌 */
+/** 상세 화면 서버, 쓰기마다 next가 바뀐 리포트를 돌려줌. detailError가 답을 주면 상세 읽기가 실패함 */
 export function stubBugDetail(
   first: QaBugDetail,
   next: (item: QaBugDetail, call: ApiCall) => QaBugDetail | ApiReply,
+  detailError: () => ApiReply | undefined = () => undefined,
 ): ApiCall[] {
   const projects = readProjects(fakeProjects());
   let item = first;
@@ -119,10 +121,15 @@ export function stubBugDetail(
       }
       return result;
     }
+    const failed = call.path === BY_SEQ_PATH ? detailError() : undefined;
+    if (failed) {
+      return failed;
+    }
     const fixed: Record<string, unknown> = {
       [TEAM_PATH]: TEAM,
       [MEMBERS_PATH]: { items: [ME, DEV, JIEUN].map(member) },
-      [`${PROJECT}/qa-bugs/by-seq/12`]: item,
+      [`${PROJECT}/qa-bugs?filter=open`]: { items: [item] },
+      [BY_SEQ_PATH]: item,
       [`${PROJECT}/qa-bugs/assignee-options`]: { items: [] },
       [`${PROJECT}/dev-docs/tree`]: TREE,
     };

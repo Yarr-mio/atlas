@@ -32,6 +32,10 @@ export function useQaBugs(
   });
 }
 
+/**
+ * 목록에서 여는 초안. 작성 창은 열 때의 내용으로 채우므로 닫으면 캐시에서 버리고 열 때마다 새로 읽는다.
+ * 남겨 두면 다른 화면에서 저장한 내용을 예전 내용으로 덮어쓴다
+ */
 export function useQaBug(
   ws: string,
   projectKey: string,
@@ -44,6 +48,7 @@ export function useQaBug(
       projectId === undefined || bugId === undefined
         ? skipToken
         : () => qaBugApi.get(ws, projectKey, bugId),
+    gcTime: 0,
   });
 }
 
