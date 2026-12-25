@@ -11,6 +11,8 @@ import { QaCaseService } from '@/modules/qa-case/qa-case.service.ts';
 import { QaIncidentCollabService } from '@/modules/qa-case/qa-incident-collab.service.ts';
 import { QaIncidentController } from '@/modules/qa-case/qa-incident.controller.ts';
 import { QaIncidentService } from '@/modules/qa-case/qa-incident.service.ts';
+import { QaTaskController } from '@/modules/qa-case/qa-task.controller.ts';
+import { QaTaskService } from '@/modules/qa-case/qa-task.service.ts';
 import { QaTcController } from '@/modules/qa-case/qa-tc.controller.ts';
 import { QaTcAccess } from '@/modules/qa-case/qa-tc-access.ts';
 import {
@@ -33,6 +35,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     QaIncidentController,
     QaTcController,
     QaTcRejectedController,
+    QaTaskController,
   ],
   providers: [
     QaCaseService,
@@ -42,6 +45,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     QaBugKindService,
     QaIncidentService,
     QaIncidentCollabService,
+    QaTaskService,
     QaTcAccess,
     QaTcService,
     QaTcCollabAccess,

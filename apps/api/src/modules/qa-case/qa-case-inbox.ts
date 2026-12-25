@@ -1,6 +1,10 @@
 import { InboxKind, SseOp } from '@polaris/schema';
 import { type Change, inboxItemChanged } from '@/infra/realtime/index.ts';
-import { deliverInbox, type InboxTx } from '@/modules/inbox/inbox-delivery.ts';
+import {
+  deliverInbox,
+  InboxRepeat,
+  type InboxTx,
+} from '@/modules/inbox/inbox-delivery.ts';
 
 export interface QaAssignedNotice {
   workspaceId: string;
@@ -9,7 +13,7 @@ export interface QaAssignedNotice {
   assigneeIds: readonly string[];
 }
 
-/** qa_case_assigned: 만들기 때 지정한 담당자에게 보내며 만든 사람 자신은 빠짐 */
+/** qa_case_assigned: 새로 지정한 담당자에게 보내며 지정한 사람 자신은 빠짐, 뺐다가 다시 넣으면 미해결로 되돌림 */
 export function notifyQaAssigned(
   tx: InboxTx,
   { workspaceId, qaCaseId, actorId, assigneeIds }: QaAssignedNotice,
@@ -20,6 +24,7 @@ export function notifyQaAssigned(
     sourceId: qaCaseId,
     actorId,
     candidateIds: assigneeIds,
+    repeat: InboxRepeat.Reopen,
   });
 }
 
