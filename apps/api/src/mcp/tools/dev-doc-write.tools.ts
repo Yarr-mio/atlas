@@ -43,10 +43,22 @@ const EditDevDocToolInput = z.object({
   devDocId: z.uuid(),
   op: EditDevDocOp,
   variant: MarkdownVariant.optional(),
-  baseRev: z.string().min(1).optional(),
+  baseRev: z
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+      '문서 전체 잠금. 새 섹션 추가나 sectionTitle 없는 str_replace에 사용',
+    ),
   sectionTitle: z.string().min(1).optional(),
   sectionIndex: z.number().int().min(0).optional(),
-  expectedSectionHash: z.string().min(1).optional(),
+  expectedSectionHash: z
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+      '대상 섹션 잠금. read_dev_doc · edit_dev_doc 응답의 sections[].sectionHash. 함께 보낸 baseRev보다 우선',
+    ),
   content: z.string().optional(),
   appendToExisting: z.boolean().optional(),
   oldStr: z.string().optional(),
@@ -92,7 +104,7 @@ export class DevDocWriteTools implements McpToolGroup {
         name: 'edit_dev_doc',
         title: '개발·공통 문서 수정',
         description:
-          'H2 섹션 단위(replace_section · append_section · delete_section) 또는 str_replace로 개발/공통 문서를 수정합니다 (write 스코프 필요, H2 섹션 해시 잠금 및 역연산 저장).',
+          'H2 섹션 단위(replace_section · append_section · delete_section) 또는 str_replace로 개발/공통 문서를 수정합니다 (write 스코프 필요, 역연산 저장). 읽은 뒤 바뀐 내용을 덮어쓰지 않으려면 read_dev_doc의 sections[].sectionHash를 expectedSectionHash로 보내세요. 그 섹션이 그대로면 사람이 다른 섹션을 고치는 중이어도 수정됩니다. baseRev는 문서 전체를 잠가 다른 섹션만 바뀌어도 document.rev_conflict가 납니다.',
         inputSchema: EditDevDocToolInput,
         readOnly: false,
         execute: (principal, args) => this.runEditDevDoc(principal, args),

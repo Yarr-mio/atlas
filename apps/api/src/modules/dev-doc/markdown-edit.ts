@@ -1,8 +1,8 @@
 import { HttpStatus } from '@nestjs/common';
 import { markdownSections, type MarkdownSection } from '@polaris/doc-model';
 import { type DocumentInverseOp, ErrorCode } from '@polaris/schema';
-import { sha256Hex } from '@/common/crypto/token.ts';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
+import { markdownSectionHash } from '@/modules/dev-doc/markdown-section-lock.ts';
 
 const MarkdownEditOpKind = {
   ReplaceSection: 'replace_section',
@@ -40,8 +40,14 @@ const STR_MATCH_ERROR =
 const SECTION_JOINER = '\n\n';
 const DELETE_CONTEXT_CHARS = 32;
 
-function sectionHash(body: string): string {
-  return sha256Hex(body);
+/** 대상 절 해시로 잠그는 수정인지. 참이면 다른 절의 변경은 충돌로 보지 않는다(#439) */
+export function locksTargetSection(op: MarkdownEditOp): boolean {
+  if (op.expectedSectionHash === undefined || !op.sectionTitle) {
+    return false;
+  }
+  return (
+    op.op !== MarkdownEditOpKind.AppendSection || op.appendToExisting === true
+  );
 }
 
 function findTargetSection(
@@ -73,12 +79,13 @@ function findTargetSection(
 }
 
 function assertSectionHash(section: MarkdownSection, expected?: string): void {
-  if (expected !== undefined && sectionHash(section.body) !== expected) {
+  const current = markdownSectionHash(section.body);
+  if (expected !== undefined && current !== expected) {
     throw new AppError(
       ErrorCode.DocumentRevConflict,
       HttpStatus.CONFLICT,
       SECTION_HASH_MISMATCH,
-      { current: { sectionHash: sectionHash(section.body) } },
+      { current: { sectionHash: current } },
     );
   }
 }
@@ -279,4 +286,4 @@ export function applyMarkdownEdit(
 }
 
 export { applyMarkdownInverse } from '@/modules/dev-doc/markdown-inverse.ts';
-export { sectionHash as markdownSectionHash };
+export { markdownSectionHash };

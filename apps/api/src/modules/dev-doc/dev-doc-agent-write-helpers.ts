@@ -85,12 +85,13 @@ export function currentRevOf(
 export function assertBaseRev(
   expected: string | undefined,
   current: string | null,
+  message: string = REV_CONFLICT,
 ): void {
   if (expected !== undefined && expected !== current) {
     throw new AppError(
       ErrorCode.DocumentRevConflict,
       HttpStatus.CONFLICT,
-      REV_CONFLICT,
+      message,
       { current: { rev: current } },
     );
   }

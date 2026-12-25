@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { markdownSections } from '@polaris/doc-model';
 import {
   DevDocKind,
   type DevDocParam,
@@ -27,6 +26,7 @@ import {
 import { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
 import { fillFixedDevDocs } from '@/modules/dev-doc/fixed-dev-docs.ts';
 import type { MarkdownEditOp } from '@/modules/dev-doc/markdown-edit.ts';
+import { summarizeSections } from '@/modules/dev-doc/markdown-section-lock.ts';
 import { DocWriteMutex } from '@/modules/document/doc-write-mutex.ts';
 import { LiveDocuments } from '@/modules/document/live-documents.ts';
 
@@ -143,11 +143,7 @@ export class DevDocAgentWriteService {
         variant,
         changeId,
         rev,
-        sections: markdownSections(nextMarkdown).map((s, index) => ({
-          index,
-          title: s.title,
-          heading: s.heading,
-        })),
+        sections: summarizeSections(nextMarkdown),
       };
     });
   }

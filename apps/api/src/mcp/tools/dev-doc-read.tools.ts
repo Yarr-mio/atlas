@@ -125,7 +125,7 @@ export class DevDocReadTools implements McpToolGroup {
         name: 'read_dev_doc',
         title: '개발·공통 문서 읽기',
         description:
-          '개발/공통 문서 본문(Markdown 또는 고정 문서 AI용 Markdown), 섹션 목차, rev를 반환합니다. 대용량 문서는 offset/limit으로 분할됩니다.',
+          '개발/공통 문서 본문(Markdown 또는 고정 문서 AI용 Markdown), 섹션 목차(sections[].sectionHash 포함), rev를 반환합니다. sectionHash는 edit_dev_doc의 expectedSectionHash로 씁니다. 대용량 문서는 offset/limit으로 분할됩니다.',
         inputSchema: ReadDevDocInput,
         readOnly: true,
         execute: (principal, args) => this.runReadDevDoc(principal, args),
