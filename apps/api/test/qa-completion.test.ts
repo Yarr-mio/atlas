@@ -107,8 +107,8 @@ describe('완료 조건', () => {
     const inCase = { qaCaseId: qaCase.id };
     const major = await t.submit('bug', inCase);
     const critical = await t.submit('bug', { ...inCase, severity: 'critical' });
-    await t.submit('bug', { ...inCase, severity: 'minor' });
-    await t.submit('incident', inCase);
+    const minor = await t.submit('bug', { ...inCase, severity: 'minor' });
+    const incident = await t.submit('incident', inCase);
     await t.submit('bug');
 
     expect(await completionOf(qaCase.id)).toEqual({
@@ -125,6 +125,16 @@ describe('완료 조건', () => {
           { key: critical.key, severity: 'critical' },
         ],
       },
+      rounds: [
+        {
+          round: 'first',
+          counts: { pass: 1, fail: 2, inProgress: 0, notRun: 0 },
+          bugs: [major, critical, minor, incident].map(({ key, severity }) => ({
+            key,
+            severity,
+          })),
+        },
+      ],
       activities: [],
     });
 
