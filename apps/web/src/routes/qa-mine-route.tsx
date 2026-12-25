@@ -1,10 +1,10 @@
 import { createRoute } from '@tanstack/react-router';
-import { QaMinePage } from '@/features/qa';
+import { LazyQaMinePage } from '@/features/qa';
 import { qaRoute } from '@/routes/project-areas';
 
 function QaMineRoute() {
   const { ws, projectKey } = qaMineRoute.useParams();
-  return <QaMinePage ws={ws} projectKey={projectKey} />;
+  return <LazyQaMinePage ws={ws} projectKey={projectKey} />;
 }
 
 /** L12 내 할 일 */

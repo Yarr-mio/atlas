@@ -9,7 +9,7 @@ export type { QaCaseDetailPageProps } from '@/features/qa/components/QaCaseDetai
 export { QaCaseKeyInvalid } from '@/features/qa/components/QaCaseKeyInvalid';
 export { QaListPage } from '@/features/qa/components/QaListPage';
 export type { QaListPageProps } from '@/features/qa/components/QaListPage';
-export { QaMinePage } from '@/features/qa/components/QaMinePage';
+export { LazyQaMinePage } from '@/features/qa/components/LazyQaMinePage';
 export type { QaMinePageProps } from '@/features/qa/components/QaMinePage';
 export { LazyQaBugListPage } from '@/features/qa/components/LazyQaBugListPage';
 export { LazyQaBugDetailPage } from '@/features/qa/components/LazyQaBugDetailPage';
