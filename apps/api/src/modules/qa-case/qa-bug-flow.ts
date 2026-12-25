@@ -167,8 +167,9 @@ export async function notifyNeedsAssign(
 }
 
 /** QA 건을 만든 사람, 본인이거나 팀에서 빠졌으면 QA 건 담당자 */
-async function assignerCandidates(
-  tx: FlowTx,
+/** QA 건을 만든 사람, 본인이 한 일이거나 팀에서 빠졌으면 담당자 */
+export async function assignerCandidates(
+  tx: Pick<TenantClient, 'qaCase' | 'workspaceMember'>,
   qaCaseId: string,
   actorId: string,
 ): Promise<string[]> {

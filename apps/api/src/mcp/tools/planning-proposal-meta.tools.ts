@@ -17,10 +17,12 @@ import { DocumentLinkWriteService } from '@/modules/planning-proposal/document-l
 import { DocumentProposalService } from '@/modules/planning-proposal/document-proposal.service.ts';
 import { VersionService } from '@/modules/version/version.service.ts';
 
+const TARGET_NOTE = 'documentId와 kind 중 하나는 필수';
+
 const ListProposalsInput = z.object({
   projectKey: ProjectKey,
-  documentId: z.uuid().optional(),
-  kind: PlanningKind.optional(),
+  documentId: z.uuid().optional().describe(TARGET_NOTE),
+  kind: PlanningKind.optional().describe(TARGET_NOTE),
 });
 
 const LinkItemsInput = z.object({
@@ -67,7 +69,7 @@ export class PlanningProposalMetaTools implements McpToolGroup {
         name: 'list_proposals',
         title: '문서 제안 목록 조회',
         description:
-          '기획 문서의 열린/처리된 에이전트 제안 목록과 충돌 상태를 조회합니다 (read 스코프 필요).',
+          '기획 문서의 열린/처리된 에이전트 제안 목록과 충돌 상태를 조회합니다. documentId 또는 kind로 대상 문서를 지정해야 합니다 (read 스코프 필요).',
         inputSchema: ListProposalsInput,
         readOnly: true,
         execute: (principal, args) => this.runListProposals(principal, args),

@@ -36,7 +36,7 @@ async function otherSaves(
   Object.assign(server(), change, { priority, version: server().version + 1 });
   events.changed('issue', server().id);
   await expect
-    .element(screen.getByRole('combobox', { name: '우선순위' }))
+    .element(screen.getByRole('button', { name: /^우선순위: / }))
     .toHaveTextContent(shown);
 }
 const FIRST = { priority: 'urgent', shown: '긴급' } as const;

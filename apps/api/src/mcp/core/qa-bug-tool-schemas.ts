@@ -66,66 +66,58 @@ const CommonDraftFields = {
     .optional(),
 };
 
+const KIND_NOTICE = 'kind에는 bug 또는 improvement만 쓸 수 있습니다.';
+const INCIDENT_NOTICE = `장애(incident)는 버그 리포트로 만들 수 없습니다. 웹의 장애 리포트 메뉴에서 작성하도록 안내하세요. ${KIND_NOTICE}`;
+const LINE_BREAK_NOTE =
+  '여러 줄은 실제 줄바꿈으로 나눕니다(역슬래시 + n 두 글자로 쓰면 그대로 저장됨).';
+
+/** 장애 종류 버그 리포트는 보기 전용이라 초안을 받지 않는다(W17-21) */
+export const QaBugDraftKind = z.enum(
+  [QaBugKind.enum.bug, QaBugKind.enum.improvement],
+  {
+    error: ({ input }) =>
+      input === QaBugKind.enum.incident ? INCIDENT_NOTICE : KIND_NOTICE,
+  },
+);
+export type QaBugDraftKind = z.infer<typeof QaBugDraftKind>;
+
+const longText = (kind: QaBugDraftKind, label: string) =>
+  OptionalText.describe(`kind=${kind} 전용. ${label}. ${LINE_BREAK_NOTE}`);
+
 const BugDraftFields = {
-  deviceInfo: OptionalShort,
-  repro: QaBugRepro.nullable().optional(),
-  reproSteps: OptionalText,
-  expectedResult: OptionalText,
-  actualResult: OptionalText,
+  deviceInfo: OptionalShort.describe('kind=bug 전용. 기기 정보'),
+  repro: QaBugRepro.nullable().optional().describe('kind=bug 전용. 재현 빈도'),
+  reproSteps: longText('bug', '재현 절차'),
+  expectedResult: longText('bug', '기대 결과'),
+  actualResult: longText('bug', '실제 결과'),
 };
 
 const ImprovementDraftFields = {
-  currentUi: OptionalText,
-  expectedAfter: OptionalText,
-  wantedChange: OptionalText,
-  requestReason: OptionalText,
-  keepImpact: OptionalText,
+  currentUi: longText('improvement', '기존 UI · 기능'),
+  expectedAfter: longText('improvement', '개선 후 기대 결과'),
+  wantedChange: longText('improvement', '개선 원하는 내용'),
+  requestReason: longText('improvement', '요청 사유'),
+  keepImpact: longText('improvement', '기존 유지 시 영향'),
 };
 
-const IncidentDraftFields = {
-  symptom: OptionalText,
-  impactScope: OptionalText,
-  followUp: OptionalText,
-  urgentAction: OptionalText,
-  rootAction: OptionalText,
+const KIND_FORBIDDEN_KEYS: Record<QaBugDraftKind, readonly string[]> = {
+  bug: Object.keys(ImprovementDraftFields),
+  improvement: Object.keys(BugDraftFields),
 };
 
-const BugOnlyKeys = [
-  'deviceInfo',
-  'repro',
-  'reproSteps',
-  'expectedResult',
-  'actualResult',
-] as const;
-const ImprovementOnlyKeys = [
-  'currentUi',
-  'expectedAfter',
-  'wantedChange',
-  'requestReason',
-  'keepImpact',
-] as const;
-const IncidentOnlyKeys = [
-  'symptom',
-  'impactScope',
-  'followUp',
-  'urgentAction',
-  'rootAction',
-] as const;
-
-const KIND_FORBIDDEN_KEYS: Record<QaBugKind, readonly string[]> = {
-  bug: [...ImprovementOnlyKeys, ...IncidentOnlyKeys],
-  improvement: [...BugOnlyKeys, ...IncidentOnlyKeys],
-  incident: [...BugOnlyKeys, ...ImprovementOnlyKeys],
-};
+/** 도구 설명에 넣는 종류별 칸 안내. 스키마의 칸 목록을 그대로 쓴다 */
+export const QA_BUG_DRAFT_FIELD_GUIDE = [
+  `bug: ${Object.keys(BugDraftFields).join(', ')}`,
+  `improvement: ${Object.keys(ImprovementDraftFields).join(', ')}`,
+].join(' / ');
 
 /** 초안 전용 생성 입력 스키마: MCP 호환용 단일 ZodObject로 선언하고 intent 및 종류 불일치 필드를 차단한다 */
 export const CreateQaBugDraftToolInput = z
   .strictObject({
-    kind: QaBugKind,
+    kind: QaBugDraftKind,
     ...CommonDraftFields,
     ...BugDraftFields,
     ...ImprovementDraftFields,
-    ...IncidentDraftFields,
   })
   .superRefine((val, ctx) => {
     const record = val as Record<string, unknown>;
@@ -136,7 +128,7 @@ export const CreateQaBugDraftToolInput = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: [wrongKey],
-        message: `${val.kind} 종류에는 ${wrongKey} 필드를 쓸 수 없습니다.`,
+        message: `${val.kind} 종류에는 ${wrongKey} 필드를 쓸 수 없습니다. 종류별 필드: ${QA_BUG_DRAFT_FIELD_GUIDE}`,
       });
     }
   });

@@ -7,7 +7,10 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import type { McpPrincipal } from '@/mcp/core/mcp-principal.ts';
 import type { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
-import { CreateQaBugDraftToolInput } from '@/mcp/core/qa-bug-tool-schemas.ts';
+import {
+  CreateQaBugDraftToolInput,
+  QA_BUG_DRAFT_FIELD_GUIDE,
+} from '@/mcp/core/qa-bug-tool-schemas.ts';
 import { QaBugTools } from '@/mcp/tools/qa-bug.tools.ts';
 import type { QaBugDetailService } from '@/modules/qa-case/qa-bug-detail.service.ts';
 import type { QaBugService } from '@/modules/qa-case/qa-bug.service.ts';
@@ -218,7 +221,6 @@ describe('QaBugTools', () => {
         title: '버그',
         reproSteps: '재현',
         currentUi: null,
-        symptom: null,
       },
       {
         kind: 'improvement',
@@ -226,13 +228,6 @@ describe('QaBugTools', () => {
         title: '개선',
         wantedChange: '버튼',
         reproSteps: null,
-      },
-      {
-        kind: 'incident',
-        projectKey: 'ATLAS',
-        title: '장애',
-        symptom: '응답 없음',
-        wantedChange: null,
       },
     ]) {
       expect((await tools.runCreateQaBugReportDraft(writer, payload)).ok).toBe(
@@ -248,13 +243,8 @@ describe('QaBugTools', () => {
       intent: 'draft',
     });
     expect(create.mock.calls[0]?.[3]).not.toHaveProperty('currentUi');
-    expect(create.mock.calls[0]?.[3]).not.toHaveProperty('symptom');
     expect(create.mock.calls[1]?.[3]).toMatchObject({
       kind: 'improvement',
-      intent: 'draft',
-    });
-    expect(create.mock.calls[2]?.[3]).toMatchObject({
-      kind: 'incident',
       intent: 'draft',
     });
     expect(
@@ -270,7 +260,7 @@ describe('QaBugTools', () => {
         kind: 'bug',
         projectKey: 'ATLAS',
         title: 'x',
-        symptom: '장애',
+        wantedChange: '개선',
       }).success,
     ).toBe(false);
   });
@@ -303,5 +293,7 @@ describe('QaBugTools', () => {
       expect(text).not.toContain('QA 담당자');
     }
     expect(guidance).toContain('상태: 작성 중');
+    expect(descriptions).toContain(QA_BUG_DRAFT_FIELD_GUIDE);
+    expect(descriptions).not.toContain('incident');
   });
 });

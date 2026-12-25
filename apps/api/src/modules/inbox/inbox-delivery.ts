@@ -117,3 +117,17 @@ export async function withdrawInbox(
   await tx.inboxItem.deleteMany({ where });
   return [...new Set(rows.map(({ recipientId }) => recipientId))];
 }
+
+/** 원천의 일이 끝나 볼 필요가 없어진 받은함 행을 해결로 바꾸고 받는 사람 반환 */
+export async function resolveInbox(
+  tx: Pick<TenantClient, 'inboxItem'>,
+  kind: InboxKind,
+  sourceId: string,
+): Promise<string[]> {
+  const rows = await tx.inboxItem.updateManyAndReturn({
+    where: { kind, [INBOX_SOURCE[kind]]: sourceId, resolvedAt: null },
+    data: { resolvedAt: new Date() },
+    select: { recipientId: true },
+  });
+  return rows.map(({ recipientId }) => recipientId);
+}

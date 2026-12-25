@@ -53,6 +53,10 @@ export function inboxTarget(ws: string, item: InboxItem) {
     return {
       to: '/w/$ws/p/$projectKey/qa/$qaKey',
       params: { ws, projectKey, qaKey: target.qaCaseKey },
+      search:
+        item.kind === InboxKind.enum.qa_case_completion
+          ? { tab: 'progress' as const }
+          : {},
     } as const;
   }
   if (target.type === InboxTargetType.QaBug) {

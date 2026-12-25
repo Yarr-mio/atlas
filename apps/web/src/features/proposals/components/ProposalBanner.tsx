@@ -76,6 +76,12 @@ export function ProposalBanner({ documentId }: ProposalBannerProps) {
   const revertibleCount = allChanges.filter(
     (c) => c.revertedAt === null,
   ).length;
+  /** 사람이 그사이 고친 항목의 충돌이 보이도록 열 때 다시 읽는다 */
+  const openReview = (tab: ReviewTab) => {
+    void proposalsQuery.refetch();
+    void changesQuery.refetch();
+    setOpenTab(tab);
+  };
   const hasBar = openProposals.length > 0 || revertibleCount > 0;
   if (openTab === null && !hasBar) {
     return null;
@@ -87,7 +93,7 @@ export function ProposalBanner({ documentId }: ProposalBannerProps) {
           openCount={openProposals.length}
           conflictCount={conflictCount}
           revertibleCount={revertibleCount}
-          onOpen={setOpenTab}
+          onOpen={openReview}
         />
       )}
       {openTab !== null && (
