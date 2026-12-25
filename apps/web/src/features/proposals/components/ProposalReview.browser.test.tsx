@@ -15,19 +15,23 @@ import {
 import { beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { ProposalBanner } from '@/features/proposals';
+import {
+  CHANGE_ID,
+  DOC_ID,
+  PROP_CONFLICT_ID,
+  PROP_OPEN_ID,
+  seedChanges,
+  seedProposals,
+} from '@/features/proposals/testing/proposal-seed';
 import { createQueryClient } from '@/shared/query/query-client';
 import { stubApi } from '@/shared/testing/stub-api';
-
-const DOC_ID = '01950000-0000-7000-8000-000000000010';
-const PROP_OPEN_ID = '01950000-0000-7000-8000-000000000011';
-const PROP_CONFLICT_ID = '01950000-0000-7000-8000-000000000012';
-const CHANGE_ID = '01950000-0000-7000-8000-000000000013';
-const USER_ID = '01950000-0000-7000-8000-000000000014';
 
 const BASE = `/workspaces/polaris/projects/ATLAS/documents/${DOC_ID}/proposals`;
 
 const CONFLICT_DETAIL =
   '제안 이후 대상 항목이 변경되었습니다. 문서를 다시 확인하세요.';
+
+const ALREADY_RESOLVED = '이미 처리된 제안입니다.';
 
 let proposalsState: DocumentProposalList;
 let changesState: RevertiblePlanningChangeList;
@@ -36,62 +40,8 @@ let conflictOnAccept: ReadonlySet<string>;
 
 beforeEach(() => {
   conflictOnAccept = new Set();
-  proposalsState = {
-    openCount: 2,
-    items: [
-      {
-        id: PROP_OPEN_ID,
-        documentId: DOC_ID,
-        kind: 'prd',
-        status: 'open',
-        intent: '결제 요구사항 추가',
-        baseRev: 'rev-1',
-        opsCount: 1,
-        changes: [{ opKind: 'create', label: 'PRD 표 행 추가 (functional)' }],
-        author: { userId: USER_ID, name: '효찬', via: 'Claude Code' },
-        conflicted: false,
-        conflictAnchors: [],
-        resolvedBy: null,
-        resolvedAt: null,
-        createdAt: '2026-12-24T00:00:00.000Z',
-      },
-      {
-        id: PROP_CONFLICT_ID,
-        documentId: DOC_ID,
-        kind: 'prd',
-        status: 'conflicted',
-        intent: '충돌된 수정 제안',
-        baseRev: 'rev-1',
-        opsCount: 1,
-        changes: [
-          {
-            opKind: 'edit',
-            label: 'PRD 표 행 수정',
-            targetLabel: 'FR-01 결제',
-            before: '기존 요구사항',
-            after: '변경된 요구사항',
-          },
-        ],
-        author: { userId: USER_ID, name: '효찬', via: 'Claude Code' },
-        conflicted: true,
-        conflictAnchors: ['FR-01'],
-        resolvedBy: null,
-        resolvedAt: null,
-        createdAt: '2026-12-24T00:01:00.000Z',
-      },
-    ],
-  };
-  changesState = {
-    items: [
-      {
-        changeId: CHANGE_ID,
-        at: '2026-12-24T00:02:00.000Z',
-        actors: [{ userId: USER_ID, name: '효찬', via: 'W14-05 Writer' }],
-        opsCount: 1,
-        revertedAt: null,
-      },
-    ],
-  };
+  proposalsState = seedProposals();
+  changesState = seedChanges();
 });
 
 async function renderBanner() {
@@ -124,12 +74,21 @@ function patchProposal(id: string, patch: Partial<DocumentProposalItem>) {
   };
 }
 
-function markConflicted(id: string) {
+function markConflicted(id: string, conflictAnchors: string[] = ['FR-02']) {
   patchProposal(id, {
     status: 'conflicted',
     conflicted: true,
-    conflictAnchors: ['FR-02'],
+    conflictAnchors,
   });
+}
+
+/** 다른 사람이 먼저 처리한 제안. 서버는 409를 주고 다음 목록에서 뺀다 */
+function replyAlreadyResolved(id: string) {
+  patchProposal(id, { status: 'accepted' });
+  return {
+    status: 409,
+    body: { code: ErrorCode.ProposalNotOpen, detail: ALREADY_RESOLVED },
+  };
 }
 
 function replyPost(path: string) {
@@ -137,7 +96,8 @@ function replyPost(path: string) {
     (id) => path === `${BASE}/${id}/accept`,
   );
   if (conflicting) {
-    markConflicted(conflicting);
+    // 이미 충돌로 저장된 제안에는 서버가 항목 이름을 주지 않는다
+    markConflicted(conflicting, []);
     return {
       status: 409,
       body: { code: ErrorCode.ProposalConflict, detail: CONFLICT_DETAIL },
@@ -257,7 +217,11 @@ describe('에이전트 제안 검토 UI (C14 · C14-1 · C20)', () => {
     const accept = dialog.getByRole('button', { name: '제안 수락' });
     await accept.click();
 
-    await expect.element(dialog.getByText('충돌 항목: FR-02')).toBeVisible();
+    await expect
+      .element(
+        dialog.getByText(/제안 이후 대상 항목이 변경되어 수락할 수 없습니다/),
+      )
+      .toBeVisible();
     await expect.element(accept).toBeDisabled();
     await expect.element(screen.getByText('충돌 1건')).toBeVisible();
     expect(dialog.getByRole('alert').elements()).toHaveLength(1);
@@ -290,6 +254,40 @@ describe('에이전트 제안 검토 UI (C14 · C14-1 · C20)', () => {
     await expect.element(dialog.getByRole('alert')).not.toBeInTheDocument();
     await dialog.getByRole('button', { name: /결제 요구사항 추가/ }).click();
     await expect.element(dialog.getByRole('alert')).toBeVisible();
+  });
+
+  it('다른 사람이 먼저 처리한 제안은 목록에서 빠져도 실패를 알린다', async () => {
+    patchProposal(PROP_CONFLICT_ID, {
+      status: 'open',
+      conflicted: false,
+      conflictAnchors: [],
+      intent: '문구 수정 제안',
+    });
+    stubApi((call) => {
+      const id = [PROP_OPEN_ID, PROP_CONFLICT_ID].find((proposalId) =>
+        call.path.startsWith(`${BASE}/${proposalId}/`),
+      );
+      return id ? replyAlreadyResolved(id) : replyProposalsStub(call);
+    });
+
+    const screen = await renderBanner();
+    await screen.getByRole('button', { name: '제안 검토' }).click();
+    const dialog = screen.getByRole('dialog');
+    await dialog.getByRole('button', { name: '제안 수락' }).click();
+    await expect
+      .element(dialog.getByRole('alert'))
+      .toHaveTextContent(`'결제 요구사항 추가' 제안: ${ALREADY_RESOLVED}`);
+    await expect
+      .element(dialog.getByRole('button', { name: /결제 요구사항 추가/ }))
+      .not.toBeInTheDocument();
+
+    await dialog.getByRole('button', { name: '제안 거절' }).click();
+    await expect
+      .element(dialog.getByText('검토 대기 중인 제안이 없습니다.'))
+      .toBeVisible();
+    await expect
+      .element(dialog.getByRole('alert'))
+      .toHaveTextContent(`'문구 수정 제안' 제안: ${ALREADY_RESOLVED}`);
   });
 
   it('검토 창을 열면 그사이 생긴 충돌을 다시 불러온다', async () => {

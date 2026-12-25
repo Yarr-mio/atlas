@@ -1,3 +1,4 @@
+import type { DocumentProposalItem } from '@polaris/schema';
 import { useParams } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
@@ -36,7 +37,7 @@ function useAcceptProposal(documentId: string) {
   const ref = useProposalDocRef(documentId);
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: (proposalId: string) => proposalsApi.accept(ref, proposalId),
+    mutationFn: ({ id }: DocumentProposalItem) => proposalsApi.accept(ref, id),
     onSuccess: () => {
       invalidate(wsKeys.revertibleChanges(ref.ws, documentId));
     },
@@ -51,7 +52,7 @@ function useRejectProposal(documentId: string) {
   const ref = useProposalDocRef(documentId);
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: (proposalId: string) => proposalsApi.reject(ref, proposalId),
+    mutationFn: ({ id }: DocumentProposalItem) => proposalsApi.reject(ref, id),
     onSettled: () => {
       invalidate(wsKeys.proposals(ref.ws, documentId));
     },
@@ -66,13 +67,13 @@ export function useProposalDecision(documentId: string) {
     accept,
     reject,
     busy: accept.isPending || reject.isPending,
-    onAccept: (proposalId: string) => {
+    onAccept: (proposal: DocumentProposalItem) => {
       reject.reset();
-      accept.mutate(proposalId);
+      accept.mutate(proposal);
     },
-    onReject: (proposalId: string) => {
+    onReject: (proposal: DocumentProposalItem) => {
       accept.reset();
-      reject.mutate(proposalId);
+      reject.mutate(proposal);
     },
   };
 }
