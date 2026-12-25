@@ -8,11 +8,13 @@ import {
   summarizePlanningPayload,
 } from '@/modules/planning-proposal/planning-ops-dispatcher.ts';
 
-const ADD_NODE = 'add_node' satisfies ScreenEditOp['op'];
+const ADD_OPS = new Set<ScreenEditOp['op']>(['add_node', 'add_description']);
 const RECT_FRAME = { x: 0, y: 0, width: 400, height: 300 };
 const RECT_BOX = { x: 10, y: 20, width: 100, height: 40 };
 const MOVED_OUT_TOTAL = 2;
 const MOVED_IN_TOTAL = 5;
+/** 프레임 1 + 하위 2 + 디스크립션 1 */
+const DESCRIBED_TOTAL = 4;
 
 const makePayload = (ops: readonly ScreenEditOp[]) =>
   buildOpsPayload(PlanningKind.enum.screens, ops);
@@ -56,7 +58,7 @@ describe('삭제 건수는 같은 제안의 앞선 연산을 반영한다 (#440)
   /** 요약에 적힌 총 건수와 실제로 지워진 건수를 함께 돌려준다 */
   const countDeleted = (doc: Y.Doc, ops: readonly ScreenEditOp[]) => {
     const label = summarizePlanningPayload(makePayload(ops), doc).at(-1)?.label;
-    const added = ops.filter(({ op }) => op === ADD_NODE).length;
+    const added = ops.filter(({ op }) => ADD_OPS.has(op)).length;
     const before = liveCount(doc) + added;
     applyScreens(doc, ops);
     return { label, removed: before - liveCount(doc) };
@@ -110,6 +112,58 @@ describe('삭제 건수는 같은 제안의 앞선 연산을 반영한다 (#440)
     expect(summaries[1]?.label).toContain(`총 ${MOVED_OUT_TOTAL}건`);
   });
 
+  it('앞에서 더하거나 지운 디스크립션을 반영한다', () => {
+    const describe = (targetNodeId: string): ScreenEditOp => ({
+      op: 'add_description',
+      targetNodeId,
+      title: '설명',
+      body: '',
+    });
+    const added = seed();
+    const withAdded = countDeleted(added.doc, [
+      describe(added.button),
+      { op: 'delete_nodes', nodeIds: [added.login] },
+    ]);
+    expect(withAdded.removed).toBe(DESCRIBED_TOTAL);
+    expect(withAdded.label).toContain(`총 ${DESCRIBED_TOTAL}건`);
+
+    const removed = seed();
+    const [descriptionId] = applyScreens(removed.doc, [
+      describe(removed.button),
+    ]).createdIds as [string];
+    const withRemoved = countDeleted(removed.doc, [
+      { op: 'delete_description', descriptionId },
+      { op: 'delete_nodes', nodeIds: [removed.login] },
+    ]);
+    // 지운 디스크립션 1건은 앞 연산의 몫이다
+    expect(withRemoved.removed).toBe(DESCRIBED_TOTAL);
+    expect(withRemoved.label).toContain(`총 ${DESCRIBED_TOTAL - 1}건`);
+  });
+
+  it('적용할 수 없는 이동은 건너뛰고 센다', () => {
+    const { doc, login, home, button, label: text } = seed();
+    const totalAfter = (parent: string) =>
+      summarizePlanningPayload(
+        makePayload([
+          { op: 'move_node', nodeId: login, parent },
+          { op: 'delete_nodes', nodeIds: [login] },
+        ]),
+        doc,
+      ).at(-1)?.label;
+    expect(totalAfter(text)).toContain('총 3건');
+    expect(totalAfter(login)).toContain('총 3건');
+
+    applyScreens(doc, [{ op: 'delete_nodes', nodeIds: [home] }]);
+    const conflicted = summarizePlanningPayload(
+      makePayload([
+        { op: 'move_node', nodeId: button, parent: home },
+        { op: 'delete_nodes', nodeIds: [login] },
+      ]),
+      doc,
+    );
+    expect(conflicted.at(-1)?.label).toContain('총 3건');
+  });
+
   it('요약은 문서를 바꾸지 않고, 이미 반영된 제안도 요약한다', () => {
     const { doc, login, home, button } = seed();
     const payload = makePayload([
@@ -123,5 +177,6 @@ describe('삭제 건수는 같은 제안의 앞선 연산을 반영한다 (#440)
     applyPlanningPayload(doc, payload);
     const summaries = summarizePlanningPayload(payload, doc);
     expect(summaries).toHaveLength(payload.ops.length);
+    expect(summaries.at(-1)?.label).toBe('캔버스 노드 0건 삭제');
   });
 });
