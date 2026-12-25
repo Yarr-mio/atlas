@@ -8,6 +8,13 @@ import type { ApiCall, ApiReply } from '@/shared/testing/stub-api';
 export const MET: QaCompletion = {
   blockers: { met: true, passed: 12, total: 12, remaining: [] },
   bugs: { met: true, open: [] },
+  rounds: [
+    {
+      round: 'first',
+      counts: { pass: 12, fail: 0, inProgress: 0, notRun: 0 },
+      bugs: [],
+    },
+  ],
   activities: [],
 };
 

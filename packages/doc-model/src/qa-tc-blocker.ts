@@ -1,5 +1,5 @@
 import {
-  QaBlockerState,
+  type QaBlockerState,
   type QaBlockerCondition,
   type QaBlockerTc,
   qaBugTcNumber,
@@ -11,11 +11,11 @@ import {
 import {
   isQaTcResultColumn,
   qaTcColumnResult,
+  qaTcResultState,
   qaTcRowResults,
 } from './qa-tc-outcome.ts';
 
 const SECOND_ROUND_MARK = '2차';
-const { pass: PASS, fail: FAIL, in_progress: IN_PROGRESS } = QaTcResult.enum;
 
 /** 재검증 결과를 적는 2차 열, 열 제목이나 이름으로 구분 */
 export function isQaTcSecondRound(column: {
@@ -47,14 +47,8 @@ function blockerState(
   row: QaTcRow,
   columns: readonly QaTcColumn[],
 ): QaBlockerState | null {
-  const values = latestResults(row, columns);
-  if (values.includes(FAIL)) {
-    return QaBlockerState.enum.fail;
-  }
-  if (values.includes(IN_PROGRESS)) {
-    return QaBlockerState.enum.in_progress;
-  }
-  return values.includes(PASS) ? null : QaBlockerState.enum.not_run;
+  const state = qaTcResultState(latestResults(row, columns));
+  return state === QaTcResult.enum.pass ? null : state;
 }
 
 /** 배포 차단으로 표시한 TC의 통과 여부, 하나도 없으면 미충족 */

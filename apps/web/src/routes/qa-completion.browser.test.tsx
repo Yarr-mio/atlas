@@ -103,13 +103,37 @@ describe('L09 완료 확인', () => {
       .not.toBeInTheDocument();
   });
 
-  it('되돌리면 2차 테스트가 된다', async () => {
+  it.each([
+    ['이유를 적고', '결제 실패를 다시 확인해 주세요'],
+    ['이유 없이', ''],
+  ])('%s 되돌리면 2차 테스트가 되고 기록이 남는다', async (_name, reason) => {
     const { screen } = await open(waiting);
     await screen.getByRole('button', { name: '되돌리기' }).click();
-    await expect.element(screen.getByText('2차 테스트')).toBeVisible();
+    const dialog = screen.getByRole('dialog', { name: '되돌리기' });
+    if (reason !== '') {
+      await dialog.getByRole('textbox', { name: '이유 (선택)' }).fill(reason);
+    }
+    await dialog.getByRole('button', { name: '되돌리기' }).click();
+    await expect.element(dialog).not.toBeInTheDocument();
     await expect
-      .element(screen.getByText('되돌리기 · 하늘 · 방금'))
+      .element(screen.getByText('2차 테스트', { exact: true }))
       .toBeVisible();
+    const history = screen.getByRole('region', { name: '기록' });
+    await expect
+      .element(history.getByText('되돌리기 · 하늘 · 방금'))
+      .toBeVisible();
+    if (reason !== '') {
+      await expect.element(history.getByText(reason)).toBeVisible();
+    }
+  });
+
+  it('되돌리기 창에서 취소하면 확인 대기로 남는다', async () => {
+    const { screen } = await open(waiting);
+    await screen.getByRole('button', { name: '되돌리기' }).click();
+    const dialog = screen.getByRole('dialog', { name: '되돌리기' });
+    await dialog.getByRole('button', { name: '취소' }).click();
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(screen.getByText('확인 대기')).toBeVisible();
   });
 
   it('다른 사람이 먼저 처리했으면 서버 문구를 알린다', async () => {
@@ -117,6 +141,79 @@ describe('L09 완료 확인', () => {
     const { screen } = await open(waiting, MET, message);
     await screen.getByRole('button', { name: '확인', exact: true }).click();
     await expect.element(screen.getByRole('alert')).toHaveTextContent(message);
+  });
+});
+
+describe('L09 회차별 결과', () => {
+  useViewport({ width: 1280, height: 800 });
+
+  function cells(row: { element: () => Element }): Array<string | null> {
+    return [...row.element().querySelectorAll('td')].map(
+      (cell) => cell.textContent,
+    );
+  }
+
+  it('2차 결과 열이 없으면 1차 줄만 보인다', async () => {
+    const { screen } = await open({});
+    const table = screen.getByRole('table', { name: '회차별 결과' });
+    await expect.element(table).toBeVisible();
+    expect(table.getByRole('row').elements()).toHaveLength(2);
+    expect(cells(table.getByRole('row').nth(1))).toEqual([
+      '1차',
+      '12',
+      '0',
+      '0',
+      '0',
+      '없음',
+    ]);
+  });
+
+  it('1차와 2차의 개수를 보이고 버그를 누르면 상세로 간다', async () => {
+    const { screen, router } = await open(
+      {},
+      {
+        ...MET,
+        rounds: [
+          {
+            round: 'first',
+            counts: { pass: 26, fail: 3, inProgress: 1, notRun: 2 },
+            bugs: [
+              { key: 'BUG-11', severity: 'major' },
+              { key: 'BUG-13', severity: 'minor' },
+            ],
+          },
+          {
+            round: 'second',
+            counts: { pass: 3, fail: 0, inProgress: 0, notRun: 0 },
+            bugs: [],
+          },
+        ],
+      },
+    );
+    const table = screen.getByRole('table', { name: '회차별 결과' });
+    await expect.element(table).toBeVisible();
+    expect(cells(table.getByRole('row').nth(1))).toEqual([
+      '1차',
+      '26',
+      '3',
+      '1',
+      '2',
+      'BUG-11 · BUG-13(Minor)',
+    ]);
+    expect(cells(table.getByRole('row').nth(2))).toEqual([
+      '2차',
+      '3',
+      '0',
+      '0',
+      '0',
+      '재테스트 대상만',
+    ]);
+    await table.getByRole('link', { name: 'BUG-13(Minor)' }).click();
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe(
+        `${PROJECT_PATH}/qa/bugs/BUG-13`,
+      ),
+    );
   });
 });
 

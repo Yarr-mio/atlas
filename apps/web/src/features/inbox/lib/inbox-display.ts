@@ -130,6 +130,12 @@ export const INBOX_KIND_DISPLAY: Readonly<Record<InboxKind, KindDisplay>> = {
     action: '완료 확인 요청',
     link: 'QA 건 열기',
   },
+  [InboxKind.enum.qa_case_returned]: {
+    label: '되돌리기',
+    tone: 'info',
+    action: '완료 요청 되돌림',
+    link: 'QA 건 열기',
+  },
 };
 
 /** 버그 리포트의 멘션은 댓글이 아니라 기록 */

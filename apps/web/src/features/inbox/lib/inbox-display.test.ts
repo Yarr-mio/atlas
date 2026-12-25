@@ -175,6 +175,9 @@ describe('종 배지 · 탭', () => {
     expect(inboxTitle({ ...assigned, kind: 'qa_case_completion' })).toBe(
       'QA-3 로그인 흐름 · 완료 확인 요청',
     );
+    expect(inboxTitle({ ...assigned, kind: 'qa_case_returned' })).toBe(
+      'QA-3 로그인 흐름 · 완료 요청 되돌림',
+    );
     expect(inboxExcerpt(assigned)).toBeNull();
   });
 

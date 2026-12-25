@@ -28,6 +28,7 @@ export const INBOX_SOURCE: Readonly<Record<InboxKind, InboxSourceColumn>> = {
   qa_bug_on_hold: 'bugReportId',
   qa_bug_repro_supplied: 'bugReportId',
   qa_case_completion: 'qaCaseId',
+  qa_case_returned: 'qaCaseId',
 };
 
 /** 메일도 보내는 kind(알림 노트 3절). 나머지는 앱 안에만 */
@@ -48,6 +49,7 @@ export const INBOX_SENDS_MAIL: Readonly<Record<InboxKind, boolean>> = {
   qa_bug_on_hold: false,
   qa_bug_repro_supplied: false,
   qa_case_completion: false,
+  qa_case_returned: false,
 };
 
 /** 원천 칸 하나에만 id를 넣은 쓰기 입력 */

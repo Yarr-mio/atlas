@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { QaTcContent, QaTcRow } from '@polaris/schema';
+import type { QaTcColumn, QaTcContent, QaTcRow } from '@polaris/schema';
 import { callQa, CREATED, type QaCaseFixture } from './qa-case-fixture.ts';
 import { expect } from 'vitest';
 
@@ -9,6 +9,23 @@ export async function writeTcRows(
   qaCaseId: string,
   rows: Partial<QaTcRow>[],
 ): Promise<void> {
+  await writeTcSheet(f, qaCaseId, { sheetId: randomUUID(), columns: [], rows });
+}
+
+/** 결과 열까지 정한 시트로 바꾸고 행 id 반환 */
+export async function writeTcSheet(
+  f: QaCaseFixture,
+  qaCaseId: string,
+  sheet: { sheetId: string; columns: QaTcColumn[]; rows: Partial<QaTcRow>[] },
+): Promise<string[]> {
+  const rows = sheet.rows.map((row) => ({
+    id: randomUUID(),
+    name: '',
+    result: null,
+    note: '',
+    cells: {},
+    ...row,
+  }));
   const tenant = f.testDb.db.tenant(f.workspaceId);
   const existing = await tenant.qaTcWorkbook.findFirst({ where: { qaCaseId } });
   if (!existing) {
@@ -22,23 +39,12 @@ export async function writeTcRows(
   }
   const content: QaTcContent = {
     sheets: [
-      {
-        id: randomUUID(),
-        name: '시트1',
-        columns: [],
-        rows: rows.map((row) => ({
-          id: randomUUID(),
-          name: '',
-          result: null,
-          note: '',
-          cells: {},
-          ...row,
-        })),
-      },
+      { id: sheet.sheetId, name: '시트1', columns: sheet.columns, rows },
     ],
   };
   await tenant.qaTcWorkbook.updateMany({
     where: { qaCaseId },
     data: { state: null, content },
   });
+  return rows.map(({ id }) => id);
 }

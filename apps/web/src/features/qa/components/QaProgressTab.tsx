@@ -1,6 +1,7 @@
 import type { QaCase, QaCaseActivity } from '@polaris/schema';
 import type { ReactNode } from 'react';
 import { QaCompletionConditions } from '@/features/qa/components/QaCompletionConditions';
+import { QaRoundTable } from '@/features/qa/components/QaRoundTable';
 import {
   type QaCompletionScope,
   useQaCompletion,
@@ -71,7 +72,7 @@ function History({ activities }: { activities: readonly QaCaseActivity[] }) {
   );
 }
 
-/** L09 완료 조건, 남은 문제, 완료 요청과 확인 기록 */
+/** L09 완료 조건, 회차별 결과, 남은 문제, 완료 요청과 확인 기록 */
 export function QaProgressTab({
   item,
   scope,
@@ -96,6 +97,13 @@ export function QaProgressTab({
     <div className="flex flex-col gap-6">
       <Section title="완료 조건">
         <QaCompletionConditions completion={data} />
+      </Section>
+      <Section title="회차별 결과">
+        <QaRoundTable
+          rounds={data.rounds}
+          ws={scope.ws}
+          projectKey={scope.projectKey}
+        />
       </Section>
       {request && <RemainingIssues request={request} />}
       <History activities={data.activities} />

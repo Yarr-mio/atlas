@@ -5,6 +5,7 @@ import {
   canRequestCompletion,
   currentRequest,
   openBugDetail,
+  roundBugLabel,
 } from '@/features/qa/lib/completion';
 
 const HANEUL = '0193f6b0-0000-7000-8000-000000000001';
@@ -75,5 +76,18 @@ describe('완료 요청', () => {
     expect(currentRequest('done', activities)?.id).toBe('c');
     expect(currentRequest('second_test', activities)).toBeUndefined();
     expect(currentRequest('done', [])).toBeUndefined();
+  });
+});
+
+describe('회차별 버그 문구', () => {
+  it('Critical과 Major는 번호만, 나머지는 심각도를 붙인다', () => {
+    expect(roundBugLabel({ key: 'BUG-11', severity: 'critical' })).toBe(
+      'BUG-11',
+    );
+    expect(roundBugLabel({ key: 'BUG-12', severity: 'major' })).toBe('BUG-12');
+    expect(roundBugLabel({ key: 'BUG-13', severity: 'minor' })).toBe(
+      'BUG-13(Minor)',
+    );
+    expect(roundBugLabel({ key: 'BUG-14', severity: null })).toBe('BUG-14');
   });
 });

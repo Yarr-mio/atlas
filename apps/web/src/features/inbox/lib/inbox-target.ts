@@ -7,6 +7,12 @@ import {
 import type { PlanChangeTarget } from '@/features/inbox/lib/plan-change';
 import type { VersionViewRequest } from '@/features/versions';
 
+/** QA 건의 진행, 확인 탭을 여는 종류 */
+const QA_PROGRESS_KINDS: readonly InboxKind[] = [
+  InboxKind.enum.qa_case_completion,
+  InboxKind.enum.qa_case_returned,
+];
+
 /** 버전 목록 창에서 함께 보일 것: 기획 변경 → 앞뒤 버전 비교(C15-2), 일정 영향 → 그 버전의 응답 목록(C13-2) */
 function versionView(
   kind: InboxKind,
@@ -53,10 +59,9 @@ export function inboxTarget(ws: string, item: InboxItem) {
     return {
       to: '/w/$ws/p/$projectKey/qa/$qaKey',
       params: { ws, projectKey, qaKey: target.qaCaseKey },
-      search:
-        item.kind === InboxKind.enum.qa_case_completion
-          ? { tab: 'progress' as const }
-          : {},
+      search: QA_PROGRESS_KINDS.includes(item.kind)
+        ? { tab: 'progress' as const }
+        : {},
     } as const;
   }
   if (target.type === InboxTargetType.QaBug) {

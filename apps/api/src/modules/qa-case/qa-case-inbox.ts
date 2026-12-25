@@ -57,6 +57,34 @@ export function resolveQaCompletion(
   return resolveInbox(tx, InboxKind.enum.qa_case_completion, qaCaseId);
 }
 
+/** qa_case_returned: 마지막으로 완료를 요청한 담당자에게 보내며 직접 되돌렸으면 빠짐 */
+export function notifyQaReturned(
+  tx: InboxTx,
+  notice: {
+    workspaceId: string;
+    qaCaseId: string;
+    actorId: string;
+    requesterId: string;
+  },
+): Promise<string[]> {
+  return deliverInbox(tx, {
+    workspaceId: notice.workspaceId,
+    kind: InboxKind.enum.qa_case_returned,
+    sourceId: notice.qaCaseId,
+    actorId: notice.actorId,
+    candidateIds: [notice.requesterId],
+    repeat: InboxRepeat.Reopen,
+  });
+}
+
+/** 다시 완료를 요청해 볼 필요가 없어진 되돌리기 알림의 해결 */
+export function resolveQaReturned(
+  tx: InboxTx,
+  qaCaseId: string,
+): Promise<string[]> {
+  return resolveInbox(tx, InboxKind.enum.qa_case_returned, qaCaseId);
+}
+
 /** 받은함이 생긴 사람마다 inbox_item SSE */
 export function inboxChanges(recipients: readonly string[]): Change[] {
   return recipients.map((id) => inboxItemChanged(id, SseOp.enum.created));
