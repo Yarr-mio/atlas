@@ -1,11 +1,12 @@
 import {
-  QA_INCIDENT_INFO,
   type QaIncidentChoice,
   qaIncidentChosen,
-  type QaIncidentInfo,
+  type QaIncidentContent,
   type QaIncidentType,
 } from '@polaris/schema';
 import { Square, SquareCheck } from 'lucide-react';
+import { infoPlainText } from '@/features/qa/lib/incident-view';
+import { QaIncidentInfoFrame } from '@/features/qa/components/QaIncidentInfoFrame';
 
 function Choices({
   choices,
@@ -45,43 +46,25 @@ function Choices({
 /** 타입별 문서 정보 표 */
 export function QaIncidentInfoTable({
   type,
-  info,
+  content: { info, links },
 }: {
   type: QaIncidentType;
-  info: QaIncidentInfo;
+  content: Pick<QaIncidentContent, 'info' | 'links'>;
 }) {
   return (
-    <div className="overflow-hidden rounded-control border border-border">
-      <table
-        aria-label="문서 정보"
-        className="w-full table-fixed border-collapse text-body-sm"
-      >
-        <tbody>
-          {QA_INCIDENT_INFO[type].map(
-            ({ key, label, choices, placeholder }) => (
-              <tr key={key} className="border-b border-border last:border-b-0">
-                <th
-                  scope="row"
-                  className="w-48 border-r border-border bg-surface-subtle px-3 py-2.5 text-left font-medium text-text-secondary"
-                >
-                  {label}
-                </th>
-                <td className="px-3 py-2.5 break-words text-text">
-                  {choices ? (
-                    <Choices choices={choices} value={info[key]} />
-                  ) : (
-                    info[key] || (
-                      <span className="text-text-placeholder">
-                        {placeholder}
-                      </span>
-                    )
-                  )}
-                </td>
-              </tr>
-            ),
-          )}
-        </tbody>
-      </table>
-    </div>
+    <QaIncidentInfoFrame
+      type={type}
+      renderValue={({ key, choices, placeholder, ...field }) =>
+        choices ? (
+          <Choices choices={choices} value={info[key]} />
+        ) : (
+          infoPlainText(info[key], field.links ? links : []) || (
+            <span className="text-caption text-text-placeholder">
+              {placeholder}
+            </span>
+          )
+        )
+      }
+    />
   );
 }
