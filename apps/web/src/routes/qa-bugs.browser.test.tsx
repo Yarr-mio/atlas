@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import { type FakeShell, stubShellApi } from '@/shared/testing/fake-shell';
 import { type ApiCall, type ApiReply } from '@/shared/testing/stub-api';
+import { bugDetail } from '@/routes/testing/qa-bug-stub';
 import { renderAt } from '@/routes/testing/render-route';
 import { useViewport } from '@/shared/testing/viewport';
 
@@ -151,6 +152,22 @@ describe('QA 버그 리포트 자리', () => {
     await expect
       .element(report.screen.getByRole('menu', { name: '담당 개발자' }))
       .toBeVisible();
+  });
+
+  it('임시 저장한 장애 종류는 작성 창이 아니라 상세로 연다', async () => {
+    const draft = bugDetail({ kind: 'incident', status: 'drafting' });
+    const reply = qaShellApi();
+    stubShellApi(SHELL, (call) =>
+      call.path.startsWith(`${BUGS_PATH}?`)
+        ? { body: { items: [draft] } }
+        : reply(call),
+    );
+    const { screen, router } = await renderAt(`${PROJECT_PATH}/qa/bugs`);
+    await screen.getByText('BUG-12').click();
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe(`${PROJECT_PATH}/qa/bugs/BUG-12`);
+    await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('담당 필터는 팀원 목록에서 고르고 전체로 되돌린다', async () => {
