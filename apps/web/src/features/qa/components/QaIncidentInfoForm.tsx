@@ -10,6 +10,7 @@ import {
   type QaIncidentType,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
+import { QaIncidentBugField } from '@/features/qa/components/QaIncidentBugField';
 import { QaIncidentInfoFrame } from '@/features/qa/components/QaIncidentInfoFrame';
 import { QaIncidentInfoInput } from '@/features/qa/components/QaIncidentInfoInput';
 import { QaIncidentLinks } from '@/features/qa/components/QaIncidentLinks';
@@ -62,7 +63,17 @@ export function QaIncidentInfoForm({
 }: QaIncidentInfoFormProps) {
   const info = useDocSelector(doc, selectQaIncidentInfo);
   const renderValue = (field: QaIncidentInfoField) => {
-    const { key, label, choices, links } = field;
+    const { key, label, choices, links, bugs } = field;
+    if (bugs) {
+      return (
+        <QaIncidentBugField
+          ws={ws}
+          projectKey={projectKey}
+          doc={doc}
+          undoOrigin={undoOrigin}
+        />
+      );
+    }
     return choices ? (
       <ChoiceInputs
         label={label}

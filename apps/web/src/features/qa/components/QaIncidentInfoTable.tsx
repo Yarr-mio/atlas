@@ -2,10 +2,13 @@ import {
   type QaIncidentChoice,
   qaIncidentChosen,
   type QaIncidentContent,
+  type QaIncidentInfoField,
   type QaIncidentType,
 } from '@polaris/schema';
 import { Square, SquareCheck } from 'lucide-react';
-import { infoPlainText } from '@/features/qa/lib/incident-view';
+import { QaMentionText } from '@/features/qa/components/QaMentionText';
+import { infoView } from '@/features/qa/lib/incident-view';
+import { QaIncidentBugLinks } from '@/features/qa/components/QaIncidentBugLinks';
 import { QaIncidentInfoFrame } from '@/features/qa/components/QaIncidentInfoFrame';
 
 function Choices({
@@ -45,26 +48,32 @@ function Choices({
 
 /** 타입별 문서 정보 표 */
 export function QaIncidentInfoTable({
+  ws,
+  projectKey,
   type,
-  content: { info, links },
+  content: { info, links, bugs },
 }: {
+  ws: string;
+  projectKey: string;
   type: QaIncidentType;
-  content: Pick<QaIncidentContent, 'info' | 'links'>;
+  content: Pick<QaIncidentContent, 'info' | 'links' | 'bugs'>;
 }) {
-  return (
-    <QaIncidentInfoFrame
-      type={type}
-      renderValue={({ key, choices, placeholder, ...field }) =>
-        choices ? (
-          <Choices choices={choices} value={info[key]} />
-        ) : (
-          infoPlainText(info[key], field.links ? links : []) || (
-            <span className="text-caption text-text-placeholder">
-              {placeholder}
-            </span>
-          )
-        )
-      }
-    />
-  );
+  const renderValue = (field: QaIncidentInfoField) => {
+    const value = info[field.key];
+    if (field.bugs) {
+      return <QaIncidentBugLinks ws={ws} projectKey={projectKey} bugs={bugs} />;
+    }
+    if (field.choices) {
+      return <Choices choices={field.choices} value={value} />;
+    }
+    const view = infoView(value, field.links ? links : []);
+    return view.text === '' ? (
+      <span className="text-caption text-text-placeholder">
+        {field.placeholder}
+      </span>
+    ) : (
+      <QaMentionText view={view} />
+    );
+  };
+  return <QaIncidentInfoFrame type={type} renderValue={renderValue} />;
 }
