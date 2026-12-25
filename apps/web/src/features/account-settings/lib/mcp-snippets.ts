@@ -63,9 +63,9 @@ export function buildClaudePluginCommand(origin?: string): string {
   return `POLARIS_ATLAS_URL=${resolveOrigin(origin)} claude --plugin-dir ./plugins/polaris-atlas`;
 }
 
-/** 등록한 뒤 login이 브라우저 동의 화면을 연다 */
+/** OAuth 서버면 등록하면서 바로 브라우저 동의 화면을 연다. login을 이어 붙이면 동의가 두 번 뜬다 */
 export function buildCodexCliCommand(mcpUrl: string): string {
-  return `codex mcp add polaris-atlas --url ${mcpUrl}\ncodex mcp login polaris-atlas`;
+  return `codex mcp add polaris-atlas --url ${mcpUrl}`;
 }
 
 /** Antigravity CLI. 주소가 http(s)면 원격 서버로 등록한다 */

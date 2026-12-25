@@ -75,8 +75,8 @@ function CodexPanel({ mcpUrl, ...copy }: PanelProps) {
         {...copy}
       />
       <Hint>
-        두 번째 명령이 브라우저 동의 화면을 엽니다. 연결 상태는{' '}
-        <InlineCode>codex mcp list</InlineCode>로 확인하세요.
+        등록하면 브라우저 동의 화면이 열립니다. 열리지 않거나 다시 로그인할 때는{' '}
+        <InlineCode>codex mcp login polaris-atlas</InlineCode>를 실행하세요.
       </Hint>
     </div>
   );

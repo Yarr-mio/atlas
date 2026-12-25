@@ -46,9 +46,8 @@ claude mcp add --transport http polaris-atlas https://atlas.example.com/mcp
 3. 명령줄에서 등록하기 (웹의 개인 설정 → **연결된 앱** 가이드와 같은 명령):
 
 ```bash
-# Codex
+# Codex: 등록하면 브라우저 동의 화면이 열림. 다시 로그인할 때는 codex mcp login polaris-atlas
 codex mcp add polaris-atlas --url https://atlas.example.com/mcp
-codex mcp login polaris-atlas
 
 # Gemini: 개인 Google 계정은 Antigravity CLI. 등록 뒤 agy에서 /mcp로 로그인
 agy mcp add polaris-atlas https://atlas.example.com/mcp

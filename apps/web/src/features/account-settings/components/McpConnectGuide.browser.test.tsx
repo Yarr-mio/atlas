@@ -135,14 +135,16 @@ describe('MCP 연결 가이드 · PAT 복사 리뷰 회귀 테스트 (#41~#44)',
       await guide.getByRole('tab', { name: 'Codex' }).click();
       await guide.getByRole('button', { name: '명령어 복사' }).click();
       expect(writeText).toHaveBeenLastCalledWith(
-        `codex mcp add polaris-atlas --url ${SERVER_URL}\ncodex mcp login polaris-atlas`,
+        `codex mcp add polaris-atlas --url ${SERVER_URL}`,
       );
+      await expect
+        .element(guide.getByText('codex mcp login polaris-atlas'))
+        .toBeVisible();
 
       await guide.getByRole('tab', { name: 'Gemini' }).click();
+      const group = (name: string) => guide.getByRole('group', { name });
       const copyIn = (name: string) =>
-        guide
-          .getByRole('group', { name })
-          .getByRole('button', { name: '명령어 복사' });
+        group(name).getByRole('button', { name: '명령어 복사' });
       await copyIn('Antigravity CLI').click();
       expect(writeText).toHaveBeenLastCalledWith(
         `agy mcp add polaris-atlas ${SERVER_URL}`,
@@ -152,6 +154,10 @@ describe('MCP 연결 가이드 · PAT 복사 리뷰 회귀 테스트 (#41~#44)',
       expect(writeText).toHaveBeenLastCalledWith(
         `gemini mcp add --scope user --transport http polaris-atlas ${SERVER_URL}`,
       );
+      await expect
+        .element(group('Gemini CLI').getByText('복사됨'))
+        .toBeVisible();
+      await expect.element(copyIn('Antigravity CLI')).toBeVisible();
     } finally {
       if (original) {
         Object.defineProperty(navigator, 'clipboard', original);
