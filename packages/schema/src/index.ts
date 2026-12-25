@@ -44,6 +44,7 @@ export * from './qa-bug-input.ts';
 export * from './qa-bug-activity.ts';
 export * from './qa-bug-detail.ts';
 export * from './qa-incident.ts';
+export * from './qa-incident-body.ts';
 export * from './qa-incident-fields.ts';
 export * from './qa-incident-template.ts';
 export * from './qa-tc.ts';

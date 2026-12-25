@@ -42,6 +42,9 @@ export interface QaIncidentChoice {
   readonly label: string;
 }
 
+/** 숫자만 쳐도 맞춰지는 칸의 형식, 시작과 복구 시각 또는 일시 뒤에 글 */
+export type QaIncidentTimeFormat = 'period' | 'datetime';
+
 export interface QaIncidentInfoField {
   readonly key: QaIncidentInfoKey;
   readonly label: string;
@@ -49,6 +52,11 @@ export interface QaIncidentInfoField {
   readonly placeholder?: string;
   /** 체크박스로 고르는 칸의 보기 */
   readonly choices?: readonly QaIncidentChoice[];
+  /** 보기를 여러 개 고를 수 있는 칸, 없으면 하나만 */
+  readonly multiple?: true;
+  readonly time?: QaIncidentTimeFormat;
+  /** 문서와 브랜치를 연결할 수 있는 칸 */
+  readonly links?: true;
 }
 
 /** 타입별 문서 정보 칸, 배열 순서가 화면 순서 */
@@ -90,11 +98,13 @@ export const QA_INCIDENT_INFO: Readonly<
     {
       key: 'period',
       label: '발생 ~ 복구 시각',
+      time: 'period',
       placeholder: 'YYYY-MM-DD HH:MM ~ HH:MM (총 OO분)',
     },
     {
       key: 'channel',
       label: '감지 채널',
+      multiple: true,
       choices: [
         { key: 'monitoring', label: '모니터링 알람' },
         { key: 'customer', label: '고객 문의' },
@@ -106,16 +116,19 @@ export const QA_INCIDENT_INFO: Readonly<
     {
       key: 'held_on',
       label: '회고 일시 / 참석자',
+      time: 'datetime',
       placeholder: 'YYYY-MM-DD HH:MM / OOO, OOO, OOO (진행자: OOO)',
     },
     {
       key: 'related',
       label: '관련 장애 티켓 / 보고서',
+      links: true,
       placeholder: '링크 첨부',
     },
     {
       key: 'period',
       label: '장애 발생 ~ 복구',
+      time: 'period',
       placeholder: 'YYYY-MM-DD HH:MM ~ HH:MM (총 OO분)',
     },
     {
@@ -162,4 +175,21 @@ const CHOICE_SEPARATOR = ',';
 /** 체크박스 칸의 저장 값에서 고른 보기 key, 여러 개는 쉼표로 저장 */
 export function qaIncidentChosen(value: string | undefined): string[] {
   return (value ?? '').split(CHOICE_SEPARATOR).filter((key) => key !== '');
+}
+
+/** 보기를 누른 뒤의 저장 값, 고른 보기를 다시 누르면 해제 */
+export function toggledQaIncidentChoice(
+  { choices = [], multiple }: QaIncidentInfoField,
+  value: string | undefined,
+  choice: string,
+): string {
+  const chosen = qaIncidentChosen(value);
+  if (chosen.includes(choice)) {
+    return chosen.filter((key) => key !== choice).join(CHOICE_SEPARATOR);
+  }
+  const next = multiple ? [...chosen, choice] : [choice];
+  return choices
+    .map(({ key }) => key)
+    .filter((key) => next.includes(key))
+    .join(CHOICE_SEPARATOR);
 }

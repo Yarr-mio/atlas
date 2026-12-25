@@ -1,11 +1,12 @@
 import { z } from 'zod';
-import { PrdNode } from './prd.ts';
 import { ProjectParam } from './project.ts';
+import { QaIncidentNode } from './qa-incident-body.ts';
 import {
   QaIncidentInfoKey,
   QaIncidentSectionKey,
   QaIncidentType,
 } from './qa-incident-fields.ts';
+import { QaTcRowLink } from './qa-tc-column.ts';
 
 export const QA_INCIDENT_TITLE_MAX = 200;
 export const QA_INCIDENT_INFO_MAX = 500;
@@ -40,14 +41,22 @@ export const QaIncidentInfo = z.partialRecord(
 );
 export type QaIncidentInfo = z.infer<typeof QaIncidentInfo>;
 
+/** 문서나 브랜치 연결 하나, label은 연결할 때의 이름으로 대상이 없어져도 표시 유지 */
+export const QaIncidentLink = z.object({
+  link: QaTcRowLink,
+  label: z.string().max(QA_INCIDENT_INFO_MAX),
+});
+export type QaIncidentLink = z.infer<typeof QaIncidentLink>;
+
 /** 문서 본문, 원본은 Y.Doc이고 절은 번호 순 */
 export const QaIncidentContent = z.object({
   info: QaIncidentInfo,
+  links: z.array(QaIncidentLink),
   sections: z.array(
     z.object({
       id: z.uuid(),
       key: QaIncidentSectionKey,
-      body: z.array(PrdNode),
+      body: z.array(QaIncidentNode),
     }),
   ),
 });
@@ -77,4 +86,11 @@ export type QaIncidentDetail = z.infer<typeof QaIncidentDetail>;
 /** 화면 표기용 장애 번호 */
 export function qaIncidentKey(seq: number): string {
   return `INC-${seq}`;
+}
+
+/** 장애 리포트 협업 연결 이름 앞부분, 기획 문서와 TC 연결과 구분 */
+export const QA_INCIDENT_COLLAB_PREFIX = 'qa-incident:';
+
+export function qaIncidentCollabName(incidentId: string): string {
+  return `${QA_INCIDENT_COLLAB_PREFIX}${incidentId}`;
 }

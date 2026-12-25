@@ -5,7 +5,8 @@ import type {
 } from './qa-incident-fields.ts';
 
 const N = PrdNodeType.enum;
-const SUBHEADING_LEVEL = 3;
+/** PRD 범위 절의 소제목과 같은 수준 */
+const SUBHEADING_LEVEL = 4;
 const DATE_HINT = 'YYYY-MM-DD';
 const TIME_HINT = 'HH:MM';
 const PERSON_HINT = 'OOO';
@@ -17,11 +18,6 @@ export const QA_INCIDENT_PLACEHOLDER = 'placeholder';
 type Cell = string | { readonly hint: string };
 
 const text = (value: string): PrdNode => ({ type: 'text', text: value });
-const strong = (value: string): PrdNode => ({
-  type: 'text',
-  text: value,
-  marks: { strong: {} },
-});
 const hint = (value: string): Cell => ({ hint: value });
 
 function element(type: PrdNodeType, content: PrdNode[]): PrdElement {
@@ -38,24 +34,8 @@ function paragraph(content: PrdNode[], placeholder?: string): PrdElement {
   };
 }
 
-/** 굵은 이름 뒤에 내용을 적는 목록 항목 */
-function field(label: string, placeholder?: string, children: PrdNode[] = []) {
-  return element(N.list_item, [
-    paragraph([strong(label), text(' ')], placeholder),
-    ...children,
-  ]);
-}
-
 function blank(placeholder: string): PrdElement {
   return paragraph([], placeholder);
-}
-
-function blankItem(placeholder: string): PrdElement {
-  return element(N.list_item, [blank(placeholder)]);
-}
-
-function bullets(...items: PrdNode[]): PrdElement {
-  return element(N.bullet_list, items);
 }
 
 function subheading(value: string): PrdElement {
@@ -63,6 +43,11 @@ function subheading(value: string): PrdElement {
     ...element(N.heading, [text(value)]),
     attrs: { level: SUBHEADING_LEVEL },
   };
+}
+
+/** 소제목과 그 아래 안내 문단, PRD 범위 절과 같은 모양 */
+function field(title: string, placeholder: string): PrdNode[] {
+  return [subheading(title), blank(placeholder)];
 }
 
 function cellBody(cell: Cell): PrdElement {
@@ -89,19 +74,36 @@ function table(
   ]);
 }
 
+/** 첫 칸이 단계 이름인 두 열 표 */
+function stepTable(
+  head: readonly [string, string],
+  steps: readonly (readonly [string, string])[],
+): PrdElement {
+  return element(N.table, [
+    row(N.table_header, head),
+    ...steps.map(([name, placeholder]) =>
+      element(N.table_row, [
+        element(N.table_header, [cellBody(name)]),
+        element(N.table_cell, [blank(placeholder)]),
+      ]),
+    ),
+  ]);
+}
+
 export type QaIncidentTemplate = Readonly<
   Partial<Record<QaIncidentSectionKey, readonly PrdNode[]>>
 >;
 
+const WHY_HEAD = ['단계', '내용'] as const;
+const WHY_HINT = '왜 발생했는지';
+
 const REPORT: QaIncidentTemplate = {
   summary: [
-    bullets(
-      field('한 줄 요약:', '언제, 무엇이, 얼마나 멈췄는지와 핵심 원인'),
-      field('장애 증상:'),
-      field(
-        '영향 범위:',
-        '대상 서비스·노드·사용자 그룹, 실패 건수/오류율, 고객 문의 수, 개인정보 유출 여부',
-      ),
+    ...field('한 줄 요약', '언제, 무엇이, 얼마나 멈췄는지와 핵심 원인'),
+    ...field('장애 증상', '장애 증상을 입력하세요. /로 블록 넣기'),
+    ...field(
+      '영향 범위',
+      '대상 서비스·노드·사용자 그룹, 실패 건수/오류율, 고객 문의 수, 개인정보 유출 여부',
     ),
   ],
   timeline: [
@@ -115,19 +117,19 @@ const REPORT: QaIncidentTemplate = {
     ),
   ],
   cause: [
-    bullets(
-      field('초기 진단:'),
-      field('근본 원인(5 Whys):', undefined, [
-        bullets(
-          ...['Why 1: ', 'Why 2: ', 'Why 3: '].map((why) =>
-            element(N.list_item, [paragraph([text(why)])]),
-          ),
-        ),
-      ]),
-      field('증빙 로그·지표:', '로그 경로, 에러 코드, 모니터링 링크/캡처'),
-    ),
+    ...field('초기 진단', '초기 진단을 입력하세요. /로 블록 넣기'),
+    subheading('근본 원인 (5 Whys)'),
+    stepTable(WHY_HEAD, [
+      ['Why 1', WHY_HINT],
+      ['Why 2', WHY_HINT],
+      ['Why 3', WHY_HINT],
+    ]),
+    ...field('증빙 로그·지표', '로그 경로, 에러 코드, 모니터링 링크/캡처'),
   ],
-  action: [bullets(field('임시 조치 / 우회:'), field('근본 조치 / 검증:'))],
+  action: [
+    ...field('임시 조치 / 우회', '임시 조치를 입력하세요. /로 블록 넣기'),
+    ...field('근본 조치 / 검증', '근본 조치를 입력하세요. /로 블록 넣기'),
+  ],
   prevention: [
     table(
       [
@@ -143,33 +145,23 @@ const REPORT: QaIncidentTemplate = {
     ),
   ],
   request: [
-    bullets(
-      field('승인/검토 요청:', '비용 승인, 이행 점검일 등'),
-      field('첨부 자료:'),
-    ),
+    ...field('승인/검토 요청', '비용 승인, 이행 점검일 등'),
+    ...field('첨부 자료', '첨부 자료를 입력하세요. /로 블록 넣기'),
   ],
 };
 
 const RETROSPECTIVE_REVIEW: readonly PrdNode[] = [
-  subheading('잘된 점 (What went well)'),
-  blank('장애 인지나 복구 속도를 높인 긍정적 요인 (계속 유지할 것)'),
-  bullets(
-    blankItem('예: 5분 만에 슬랙 알람이 울려 고객 문의 전에 먼저 인지함'),
-    blankItem('예: 롤백 스크립트가 자동화되어 있어 3분 내 복구됨'),
+  ...field(
+    '잘된 점 (What went well)',
+    '장애 인지나 복구 속도를 높인 요인. 예: 5분 만에 슬랙 알람이 울려 고객 문의 전에 먼저 인지함',
   ),
-  subheading('아쉬운 점 (What went wrong)'),
-  blank('대응을 지연시켰거나 혼선을 준 요인 (개선이 필요한 것)'),
-  bullets(
-    blankItem(
-      '예: 에러 로그에 상세 원인이 남지 않아 DB까지 직접 접속해 확인함',
-    ),
-    blankItem('예: 장애 전파 채널이 분산되어 같은 질문을 여러 번 답변함'),
+  ...field(
+    '아쉬운 점 (What went wrong)',
+    '대응을 지연시켰거나 혼선을 준 요인. 예: 장애 전파 채널이 분산되어 같은 질문을 여러 번 답변함',
   ),
-  subheading('운이 좋았던 점 (Where we got lucky)'),
-  blank('방어 체계가 없었지만 우연히 피해가 커지지 않은 부분 (잠재적 리스크)'),
-  bullets(
-    blankItem('예: 점심시간 직전이라 결제 트래픽이 평소의 30% 수준이었음'),
-    blankItem('예: 담당 엔지니어가 마침 슬랙을 보고 있어 즉시 대응함'),
+  ...field(
+    '운이 좋았던 점 (Where we got lucky)',
+    '우연히 피해가 커지지 않은 부분. 예: 점심시간 직전이라 결제 트래픽이 평소의 30% 수준이었음',
   ),
 ];
 
@@ -213,13 +205,11 @@ const RETROSPECTIVE_PREVENTION: readonly PrdNode[] = [
 
 const RETROSPECTIVE: QaIncidentTemplate = {
   summary: [
-    bullets(
-      field(
-        '무슨 일이 있었나:',
-        '배경 지식이 없는 동료도 이해할 수 있게 3줄 이내 요약',
-      ),
-      field('사용자 영향:', '영향받은 기능, 실패 건수/비율, CS 인입 건수 등'),
+    ...field(
+      '무슨 일이 있었나',
+      '배경 지식이 없는 동료도 이해할 수 있게 3줄 이내 요약',
     ),
+    ...field('사용자 영향', '영향받은 기능, 실패 건수/비율, CS 인입 건수 등'),
   ],
   timeline: [
     blank('로그, 슬랙 대화, 배포 기록 등 확인된 사실만 시간순으로 기록'),
@@ -246,14 +236,14 @@ const RETROSPECTIVE: QaIncidentTemplate = {
   ],
   cause: [
     blank('사람의 행동에서 멈추지 않고 시스템적 원인까지 분석'),
-    bullets(
-      field('현상:'),
-      field('Why 1:'),
-      field('Why 2:'),
-      field('Why 3:'),
-      field('Why 4:'),
-      field('Why 5 (근본 원인):'),
-    ),
+    stepTable(WHY_HEAD, [
+      ['현상', '발생한 현상'],
+      ['Why 1', WHY_HINT],
+      ['Why 2', WHY_HINT],
+      ['Why 3', WHY_HINT],
+      ['Why 4', WHY_HINT],
+      ['Why 5 (근본 원인)', WHY_HINT],
+    ]),
   ],
   review: RETROSPECTIVE_REVIEW,
   prevention: RETROSPECTIVE_PREVENTION,

@@ -72,6 +72,16 @@ export const QaTcRowLink = z.discriminatedUnion('kind', [
 ]);
 export type QaTcRowLink = z.infer<typeof QaTcRowLink>;
 
+/** 같은 대상인지 비교하는 값 */
+export function qaTcRowLinkKey(link: QaTcRowLink): string {
+  if (link.kind === QaTcRowLinkKind.planning) {
+    return `${link.documentId}:${link.itemKey}`;
+  }
+  return link.kind === QaTcRowLinkKind.devDoc
+    ? link.devDocId
+    : link.devBranchId;
+}
+
 export const QaTcRowLinks = z.array(QaTcRowLink).max(QA_TC_ROW_LINK_LIMIT);
 export type QaTcRowLinks = z.infer<typeof QaTcRowLinks>;
 
