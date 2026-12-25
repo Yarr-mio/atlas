@@ -147,7 +147,7 @@ export function assignedStatus(row: {
     : QaBugStatus.enum.awaiting_fix;
 }
 
-/** 담당 없는 리포트의 할당 필요 알림, 받는 사람은 QA 건 담당자 */
+/** 담당 없는 리포트의 할당 필요 알림, 받는 사람은 QA 건을 만든 사람, 그 사람이 직접 한 일이면 QA 건 담당자 */
 export async function notifyNeedsAssign(
   tx: FlowTx,
   actor: FlowActor,
@@ -156,17 +156,39 @@ export async function notifyNeedsAssign(
   if (row.assigneeId || !row.qaCaseId) {
     return [];
   }
-  const assignees = await tx.qaCaseAssignee.findMany({
-    where: { qaCaseId: row.qaCaseId },
-    select: { userId: true },
-  });
+  const recipientIds = await assignerCandidates(tx, row.qaCaseId, actor.userId);
   return notifyQaBug(tx, {
     workspaceId: actor.workspaceId,
     bugReportId: row.id,
     actorId: actor.userId,
-    candidateIds: assignees.map((item) => item.userId),
+    candidateIds: recipientIds,
     kind: QA_BUG_INBOX.needsAssign,
   });
+}
+
+/** QA 건을 만든 사람, 본인이거나 팀에서 빠졌으면 QA 건 담당자 */
+async function assignerCandidates(
+  tx: FlowTx,
+  qaCaseId: string,
+  actorId: string,
+): Promise<string[]> {
+  const qaCase = await tx.qaCase.findFirst({
+    where: { id: qaCaseId },
+    select: { createdBy: true, assignees: { select: { userId: true } } },
+  });
+  if (!qaCase) {
+    return [];
+  }
+  const creator =
+    qaCase.createdBy === actorId
+      ? null
+      : await tx.workspaceMember.findFirst({
+          where: { userId: qaCase.createdBy },
+          select: { userId: true },
+        });
+  return creator
+    ? [creator.userId]
+    : qaCase.assignees.map((item) => item.userId);
 }
 
 /** 같은 팀 팀원 이름, 팀원이 아니면 거절 */
