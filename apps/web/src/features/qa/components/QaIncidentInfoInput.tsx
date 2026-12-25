@@ -2,12 +2,18 @@ import {
   QA_INCIDENT_INFO_MAX,
   type QaIncidentInfoField,
 } from '@polaris/schema';
-import { useId, useLayoutEffect, useRef } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { QaMentionText } from '@/features/qa/components/QaMentionText';
 import { QaTcMentionList } from '@/features/qa/components/QaTcMentionList';
 import { useQaTcMentionInput } from '@/features/qa/hooks/use-qa-tc-mention-input';
 import { formatIncidentTime } from '@/features/qa/lib/incident-time';
+import { cx } from '@/ui';
 
 const EMPTY_HINT = '입력';
+const FIELD_CLASS =
+  'block h-5 w-full bg-transparent outline-none placeholder:text-caption/5 placeholder:text-text-placeholder';
+/** 태그 아래에 숨긴 입력, 누르면 그대로 편집 시작 */
+const HIDDEN_CLASS = 'text-transparent caret-transparent';
 const NOT_CSS_NAME = /[^a-zA-Z0-9_-]/g;
 
 export interface QaIncidentInfoInputProps {
@@ -66,18 +72,20 @@ function useInfoInput({
   };
 }
 
-/** 문서 정보 글 입력, `@` 멘션과 숫자만 쳐도 맞춰지는 시각 형식 */
+/** 문서 정보 글 입력, `@` 멘션과 숫자만 쳐도 맞춰지는 시각 형식, 편집하지 않을 때는 TC처럼 멘션 태그 표시 */
 export function QaIncidentInfoInput(props: QaIncidentInfoInputProps) {
   const { label, placeholder = EMPTY_HINT } = props.field;
   const anchor = `--incident-info-${useId().replace(NOT_CSS_NAME, '')}`;
   const { ref, input, track, typed, pick } = useInfoInput(props);
+  const [editing, setEditing] = useState(false);
+  const showTags = !editing && input.view.mentions.length > 0;
   return (
-    <>
+    <div className="relative">
       <input
         ref={ref}
         aria-label={label}
         style={{ anchorName: anchor }}
-        className="block h-5 w-full bg-transparent text-text outline-none placeholder:text-caption/5 placeholder:text-text-placeholder"
+        className={cx(FIELD_CLASS, showTags ? HIDDEN_CLASS : 'text-text')}
         placeholder={placeholder}
         maxLength={QA_INCIDENT_INFO_MAX}
         value={input.view.text}
@@ -94,8 +102,21 @@ export function QaIncidentInfoInput(props: QaIncidentInfoInputProps) {
         onKeyDown={(event) => input.onKeyDown(event)?.()}
         onKeyUp={({ currentTarget }) => track(currentTarget)}
         onClick={({ currentTarget }) => track(currentTarget)}
-        onBlur={input.blur}
+        onFocus={() => setEditing(true)}
+        onBlur={() => {
+          setEditing(false);
+          input.blur();
+        }}
       />
+      {/* 줄 높이가 바뀌면 바로 아래 버튼을 누를 때 빗나가 입력 위에 겹쳐 그림 */}
+      {showTags && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 flex items-center overflow-x-clip whitespace-pre"
+        >
+          <QaMentionText view={input.view} />
+        </div>
+      )}
       {input.query && (
         <QaTcMentionList
           query={input.query.query}
@@ -105,6 +126,6 @@ export function QaIncidentInfoInput(props: QaIncidentInfoInputProps) {
           onDismiss={input.closeList}
         />
       )}
-    </>
+    </div>
   );
 }
