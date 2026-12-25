@@ -48,10 +48,37 @@ export function snapshotStartFrames(
   }
 }
 
-function buildChildrenMap(items: Y.Map<Y.Map<unknown>>): Map<string, string[]> {
+/** 삭제 범위를 정하는 칸만 뽑은 노드 · 디스크립션 */
+export interface ScreenTreeItem {
+  readonly type: unknown;
+  readonly parent: unknown;
+  readonly target: unknown;
+}
+export type ScreenTree = ReadonlyMap<string, ScreenTreeItem>;
+
+/** 살아 있는 항목의 부모 · 대상 관계 */
+export function readScreenTree(doc: Y.Doc): ScreenTree {
+  const tree = new Map<string, ScreenTreeItem>();
+  for (const [id, item] of itemsMapOf(doc).entries()) {
+    if (isLiveYItem(item)) {
+      tree.set(id, {
+        type: item.get(TYPE_KEY),
+        parent: item.get(PARENT_KEY),
+        target: item.get(TARGET_KEY),
+      });
+    }
+  }
+  return tree;
+}
+
+export function isLiveScreenItem(doc: Y.Doc, id: string): boolean {
+  const item = itemsMapOf(doc).get(id);
+  return item !== undefined && isLiveYItem(item);
+}
+
+function buildChildrenMap(tree: ScreenTree): Map<string, string[]> {
   const map = new Map<string, string[]>();
-  for (const [id, item] of items.entries()) {
-    const parent = isLiveYItem(item) ? item.get(PARENT_KEY) : undefined;
+  for (const [id, { parent }] of tree) {
     if (typeof parent !== 'string') {
       continue;
     }
@@ -77,15 +104,10 @@ function addDescendants(
   }
 }
 
-function addTargetDescriptions(
-  items: Y.Map<Y.Map<unknown>>,
-  targets: Set<string>,
-): void {
-  for (const [id, item] of items.entries()) {
-    const target = item.get(TARGET_KEY);
+function addTargetDescriptions(tree: ScreenTree, targets: Set<string>): void {
+  for (const [id, { type, target }] of tree) {
     if (
-      isLiveYItem(item) &&
-      item.get(TYPE_KEY) === SCREEN_DESCRIPTION_TYPE &&
+      type === SCREEN_DESCRIPTION_TYPE &&
       typeof target === 'string' &&
       targets.has(target)
     ) {
@@ -94,19 +116,23 @@ function addTargetDescriptions(
   }
 }
 
-/** 삭제 대상 노드 + 모든 하위 노드 + 대상 디스크립션 ID를 수집한다 */
+/** 삭제 대상 노드 + 모든 하위 노드 + 대상 디스크립션 ID */
+export function deleteClosureOf(
+  tree: ScreenTree,
+  seedIds: readonly string[],
+): Set<string> {
+  const targets = new Set(seedIds.filter((id) => tree.has(id)));
+  if (targets.size > 0) {
+    addDescendants(buildChildrenMap(tree), targets);
+    addTargetDescriptions(tree, targets);
+  }
+  return targets;
+}
+
+/** 지금 문서에서 함께 지워질 ID를 수집한다 */
 export function collectDeleteClosure(
   doc: Y.Doc,
   seedIds: readonly string[],
 ): Set<string> {
-  const items = itemsMapOf(doc);
-  const targets = new Set(
-    seedIds.filter((id) => {
-      const item = items.get(id);
-      return item !== undefined && isLiveYItem(item);
-    }),
-  );
-  addDescendants(buildChildrenMap(items), targets);
-  addTargetDescriptions(items, targets);
-  return targets;
+  return deleteClosureOf(readScreenTree(doc), seedIds);
 }

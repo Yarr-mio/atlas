@@ -7,10 +7,7 @@ import {
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { snapshotYdocItemFields } from '@/modules/document/ydoc-item-snapshot.ts';
-import {
-  collectDeleteClosure,
-  currentStartFrameId,
-} from '@/modules/planning-proposal/planning-ops-screen-closure.ts';
+import { currentStartFrameId } from '@/modules/planning-proposal/planning-ops-screen-closure.ts';
 
 const MAX_SNIPPET_LEN = 120;
 const SHORT_ID_LEN = 8;
@@ -110,18 +107,25 @@ function clickText(
   return typeof action === 'string' ? action : 'none';
 }
 
-function summarizeDeleteLabel(
-  op: Extract<ScreenCanvasEditOp, { op: 'delete_nodes' }>,
-  doc: Y.Doc | undefined,
-): string {
-  const total = doc
-    ? collectDeleteClosure(doc, op.nodeIds).size
-    : op.nodeIds.length;
-  const extra = total - op.nodeIds.length;
+function deleteLabel(requested: number, total: number): string {
+  const extra = total - requested;
   if (extra > 0) {
-    return `캔버스 노드 ${op.nodeIds.length}건 삭제 (하위·설명 ${extra}건 포함, 총 ${total}건)`;
+    return `캔버스 노드 ${requested}건 삭제 (하위·설명 ${extra}건 포함, 총 ${total}건)`;
   }
   return `캔버스 노드 ${total}건 삭제`;
+}
+
+/** total은 같은 제안의 앞선 연산을 반영한 건수(screenDeleteTotals) */
+export function summarizeDeleteNodes(
+  op: Extract<ScreenCanvasEditOp, { op: 'delete_nodes' }>,
+  doc: Y.Doc | undefined,
+  total: number = op.nodeIds.length,
+): DocumentProposalChangeSummary {
+  return {
+    opKind: classifyPlanningOpKind(op.op),
+    label: deleteLabel(op.nodeIds.length, total),
+    targetLabel: op.nodeIds.map((id) => labelOf(doc, id)).join(', '),
+  };
 }
 
 export const SCREEN_CANVAS_SUMMARIES: CanvasSummaryBuilder = {
@@ -181,9 +185,5 @@ export const SCREEN_CANVAS_SUMMARIES: CanvasSummaryBuilder = {
       after: op.frameId ? labelOf(doc, op.frameId) : '해제',
     };
   },
-  delete_nodes: (op, doc) => ({
-    opKind: classifyPlanningOpKind(op.op),
-    label: summarizeDeleteLabel(op, doc),
-    targetLabel: op.nodeIds.map((id) => labelOf(doc, id)).join(', '),
-  }),
+  delete_nodes: (op, doc) => summarizeDeleteNodes(op, doc),
 };

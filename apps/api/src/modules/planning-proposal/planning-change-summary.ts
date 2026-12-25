@@ -13,6 +13,7 @@ import {
   PRD_SECTIONS,
   type PrdEditOp,
   PrdSectionKey,
+  type ScreenEditOp,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { snapshotYdocItemFields } from '@/modules/document/ydoc-item-snapshot.ts';
@@ -26,6 +27,8 @@ import {
   SCREEN_SUMMARIES,
   summarizeCells,
 } from '@/modules/planning-proposal/planning-change-summary-extra.ts';
+import { screenDeleteTotals } from '@/modules/planning-proposal/planning-screen-delete-totals.ts';
+import { summarizeDeleteNodes } from '@/modules/planning-proposal/planning-screen-summary.ts';
 
 const SectionMode = { Replace: 'replace' } as const;
 
@@ -113,6 +116,20 @@ const PRD_SUMMARIES: {
   },
 };
 
+function summarizeScreens(
+  ops: readonly ScreenEditOp[],
+  doc: Y.Doc | undefined,
+): DocumentProposalChangeSummary[] {
+  if (!doc) {
+    return runSummaryBuilders(ops, doc, SCREEN_SUMMARIES);
+  }
+  const totals = screenDeleteTotals(doc, ops);
+  return runSummaryBuilders(ops, doc, {
+    ...SCREEN_SUMMARIES,
+    delete_nodes: (op) => summarizeDeleteNodes(op, doc, totals.get(op)),
+  });
+}
+
 /** 제안 연산별 대상 이름 · 전/후 값 요약을 생성한다 (W14-05 #9) */
 export function buildProposalChangeSummaries(
   payload: DocumentProposalOpsPayload,
@@ -128,6 +145,6 @@ export function buildProposalChangeSummaries(
     case PlanningKind.enum.flow:
       return runSummaryBuilders(payload.ops, doc, FLOW_SUMMARIES);
     case PlanningKind.enum.screens:
-      return runSummaryBuilders(payload.ops, doc, SCREEN_SUMMARIES);
+      return summarizeScreens(payload.ops, doc);
   }
 }
