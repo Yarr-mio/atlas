@@ -14,4 +14,5 @@ export const COMMENT_COMPOSER_KIND: ComposerKind = {
   id: 'comment',
   label: '댓글',
   Input: CommentKindInput,
+  pickerSize: 'sm',
 };

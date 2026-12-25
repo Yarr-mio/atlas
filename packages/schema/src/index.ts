@@ -53,6 +53,7 @@ export * from './qa-tc-operation.ts';
 export * from './qa-tc-lock.ts';
 export * from './qa-tc-rejected.ts';
 export * from './qa-task.ts';
+export * from './qa-completion.ts';
 export * from './repository.ts';
 export * from './screen-canvas-ops.ts';
 export * from './screen-spec.ts';

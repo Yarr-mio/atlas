@@ -31,10 +31,10 @@ function compareDue(
 }
 
 /** 마감일 늦은 순 · 빠른 순이며 마감이 없는 건은 뒤로 둔다 */
-export function sortQaCasesByDue(
-  items: readonly QaCase[],
+export function sortQaCasesByDue<T extends QaCase>(
+  items: readonly T[],
   sort: QaDueSort,
-): QaCase[] {
+): T[] {
   if (sort === QA_DUE_SORT.all) {
     return [...items];
   }

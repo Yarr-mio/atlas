@@ -3,19 +3,25 @@ import {
   type CreateQaCaseInput,
   ErrorCode,
   type QaCase,
+  type QaCaseListItem,
   type QaCaseListQuery,
   type QaCaseParam,
   SseOp,
   type UpdateQaCaseInput,
 } from '@polaris/schema';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
-import { Database, type TenantClient } from '@/infra/prisma/index.ts';
+import {
+  Database,
+  lockQaCase,
+  type TenantClient,
+} from '@/infra/prisma/index.ts';
 import { qaCaseChanged, RealtimeBus } from '@/infra/realtime/index.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
 import {
   inboxChanges,
   notifyQaAssigned,
 } from '@/modules/qa-case/qa-case-inbox.ts';
+import { openBugCounts } from '@/modules/qa-case/qa-case-bugs.ts';
 import {
   replaceTargets,
   resolveTargetIds,
@@ -84,9 +90,10 @@ export class QaCaseService {
     ws: string,
     projectKey: string,
     query: QaCaseListQuery,
-  ): Promise<QaCase[]> {
+  ): Promise<QaCaseListItem[]> {
     const { actor, project } = await this.scope(userId, ws, projectKey);
-    const rows = await this.tenant(actor).qaCase.findMany({
+    const tenant = this.tenant(actor);
+    const rows = await tenant.qaCase.findMany({
       where: {
         projectId: project.id,
         ...(query.status === undefined ? {} : { status: query.status }),
@@ -97,7 +104,11 @@ export class QaCaseService {
       include: CASE_INCLUDE,
       orderBy: { seq: 'desc' },
     });
-    return rows.map(toQaCase);
+    const counts = await openBugCounts(tenant, project.id);
+    return rows.map((row) => ({
+      ...toQaCase(row),
+      openBugCount: counts.get(row.id) ?? 0,
+    }));
   }
 
   async create(
@@ -175,6 +186,7 @@ export class QaCaseService {
       await this.assertAssignees(actor, input.assigneeIds);
     }
     const written = await this.tenant(actor).$transaction(async (tx) => {
+      await lockQaCase(tx, actor.workspaceId, params.qaCaseId);
       const current = await tx.qaCase.findFirst({
         where: { id: params.qaCaseId, projectId: project.id },
         include: { assignees: { select: { userId: true } } },
