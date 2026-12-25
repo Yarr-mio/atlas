@@ -23,7 +23,7 @@ export interface IssueHeaderProps {
   onTrash: () => void;
 }
 
-/** 상태 · blocked 배지와 오른쪽 점유 줄(`인계…`) */
+/** 상태 · blocked 배지와 오른쪽 점유 줄(`인계`) */
 function IssueStateRow({
   target,
   issue,
@@ -48,7 +48,7 @@ function IssueStateRow({
   );
 }
 
-/** E04 머리: 키 · 제목(그 자리에서 고치기) · 상태 · 점유 줄과 `인계…` · `⋯`(휴지통), 그 아래 브랜치 폴더 · PR 줄 */
+/** E04 머리: 키 · 제목(그 자리에서 고치기) · 상태 · 점유 줄과 `인계` · `⋯`(휴지통), 그 아래 브랜치 폴더 · PR 줄 */
 export function IssueHeader({
   target,
   issue,
