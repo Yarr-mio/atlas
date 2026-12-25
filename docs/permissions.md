@@ -65,6 +65,7 @@ packages/policy/src/actions.ts   역할 → 허용 액션 목록
     | `myAgentGrants(userId)`                       | 내 에이전트 자격 목록            | 여러 팀을 건넌다         |
     | `myAgentGrantWorkspace(userId, grantId)`      | 내 에이전트 자격 → 팀 id         | 여러 팀을 건넌다         |
     | `documentWorkspace(documentId)`               | 문서 id → 팀 id(문서 연결 인증)  | actor를 정하기 전이다    |
+    | `qaIncidentWorkspace(incidentId)`             | 장애 리포트 id → 팀 id           | actor를 정하기 전이다    |
     | `workspacesWithTrashBefore(before)`           | 30일 휴지통 정리 대상 팀         | 여러 팀을 건넌다         |
     | `workspacesWithInboxResolvedBefore(before)`   | 90일 받은함 정리 대상 팀         | 여러 팀을 건넌다         |
     | `workspacesWithPendingInboxMail(maxAttempts)` | 받은함 메일 예약 발송 대상 팀    | 여러 팀을 건넌다         |
