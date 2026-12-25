@@ -70,3 +70,4 @@ export class ReverifyQaBugDto {
 export class QaIncidentProjectParamDto extends createZodDto(ProjectParam) {}
 export class QaIncidentSeqParamDto extends createZodDto(QaIncidentSeqParam) {}
 export class CreateQaIncidentDto extends createZodDto(CreateQaIncidentInput) {}
+export class QaTaskProjectParamDto extends createZodDto(ProjectParam) {}
