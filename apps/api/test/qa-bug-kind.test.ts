@@ -78,8 +78,6 @@ describe('장애', () => {
   const WRITES: readonly [action: string, body: unknown][] = [
     ['supplement', { ...COMMON, featureArea: '홈', severity: 'minor' }],
     ['resubmit', undefined],
-    ['urgent-action', { action: '재배포' }],
-    ['follow-up-docs', { devDocIds: [] }],
     ['needs-repro', { reason: 'not_reproducible', memo: '재현 안 됨' }],
     ['start-fix', {}],
     ['fix', { action: '조치' }],
@@ -89,12 +87,53 @@ describe('장애', () => {
     ['comments', { body: '기록' }],
   ];
 
-  it('목록과 상세는 그대로 보이고 어떤 작업도 내용과 상태를 바꾸지 못한다', async () => {
-    const bug = await t.submit('incident', {
-      ...INCIDENT,
-      urgentAction: '캐시 무효화',
+  async function listedIds(query: string): Promise<string[]> {
+    const response = await jsonRequest(
+      `${t.url()}?${query}`,
+      t.f.member.cookie,
+    );
+    expect(response.status).toBe(OK);
+    return ((await response.json()) as QaBugList).items.map(({ id }) => id);
+  }
+
+  it.each([
+    ['임시 저장', { intent: 'draft' }],
+    ['올리기', { intent: 'submit', featureArea: '홈', severity: 'major' }],
+    ['필수 칸이 빈 올리기', { intent: 'submit' }],
+  ])('%s 요청을 거절하고 장애 리포트 메뉴를 안내한다', async (_name, body) => {
+    const before = await listedIds('filter=all');
+    const response = await t.post('', t.f.member.cookie, {
+      ...COMMON,
+      ...body,
     });
-    const path = `/${bug.id}`;
+    expect(response.status).toBe(FORBIDDEN);
+    expect(((await response.json()) as { detail: string }).detail).toContain(
+      '장애 리포트 메뉴',
+    );
+    expect(await listedIds('filter=all')).toEqual(before);
+  });
+
+  it('열림 목록에서만 빠지고 전체와 상태를 고른 목록에는 보인다', async () => {
+    const bug = await t.submit('bug');
+    const incident = await t.incident();
+    const open = await listedIds('filter=open');
+    expect(open).toContain(bug.id);
+    expect(open).not.toContain(incident.id);
+    for (const query of ['filter=all', 'status=awaiting_fix', '']) {
+      expect(await listedIds(query)).toEqual(
+        expect.arrayContaining([bug.id, incident.id]),
+      );
+    }
+  });
+
+  it('상세는 그대로 보이고 어떤 작업도 내용과 상태를 바꾸지 못한다', async () => {
+    const stored = {
+      ...INCIDENT,
+      followUp: '원인 공유',
+      urgentAction: '캐시 무효화',
+    };
+    const bug = await t.incident(stored);
+    expect(bug).toMatchObject({ kind: 'incident', ...stored });
     const assign = { assigneeId: t.f.owner.id };
     for (const [action, body] of [
       ...WRITES,
@@ -102,29 +141,27 @@ describe('장애', () => {
       ['reassign', assign] as const,
     ]) {
       const response = await t.post(
-        `${path}/${action}`,
+        `/${bug.id}/${action}`,
         t.f.member.cookie,
         body,
       );
       expect([action, response.status]).toEqual([action, FORBIDDEN]);
     }
     expect(await t.detail(bug.id)).toEqual(bug);
-    const list = await jsonRequest(`${t.url()}?filter=all`, t.f.owner.cookie);
-    expect(((await list.json()) as QaBugList).items).toContainEqual(
-      expect.objectContaining({ id: bug.id, ...INCIDENT }),
-    );
   });
 
   it('임시 저장한 장애와 장애로 바꾸는 수정은 거절한다', async () => {
-    const draftOf = (kind: 'bug' | 'incident') =>
-      t.ok('', t.f.member.cookie, { kind, intent: 'draft', title: '초안' });
     const update = (id: string, kind: string) =>
       jsonRequest(`${t.url()}/${id}`, t.f.member.cookie, {
         method: 'PATCH',
         body: { ...COMMON, kind, intent: 'draft' },
       });
-    const incident = await draftOf('incident');
-    const bug = await draftOf('bug');
+    const incident = await t.incident({ title: '초안', status: 'drafting' });
+    const bug = await t.ok('', t.f.member.cookie, {
+      kind: 'bug',
+      intent: 'draft',
+      title: '초안',
+    });
     for (const [id, kind] of [
       [incident.id, 'incident'],
       [incident.id, 'bug'],
@@ -134,16 +171,6 @@ describe('장애', () => {
     }
     expect((await t.detail(incident.id)).title).toBe('초안');
     expect((await update(bug.id, 'bug')).status).toBe(OK);
-  });
-
-  it('장애가 아니면 긴급 조치와 후속 절차를 거절한다', async () => {
-    const bug = await t.assigned('bug');
-    await t.rejects(FORBIDDEN, `/${bug.id}/urgent-action`, t.f.owner.cookie, {
-      action: '조치',
-    });
-    await t.rejects(FORBIDDEN, `/${bug.id}/follow-up-docs`, t.f.owner.cookie, {
-      devDocIds: [],
-    });
   });
 });
 

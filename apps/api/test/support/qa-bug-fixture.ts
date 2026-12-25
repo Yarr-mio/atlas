@@ -23,8 +23,20 @@ export const CONFLICT = 409;
 const BASE = {
   bug: { kind: 'bug', title: '동의 풀림', severity: 'major' },
   improvement: { kind: 'improvement', title: '정렬 옵션' },
-  incident: { kind: 'incident', title: '배포 지연', severity: 'critical' },
 } as const;
+
+type StoredIncident = Partial<
+  Pick<
+    QaBugDetail,
+    | 'title'
+    | 'status'
+    | 'symptom'
+    | 'impactScope'
+    | 'followUp'
+    | 'urgentAction'
+    | 'qaCaseId'
+  >
+>;
 
 /** 버그 리포트 흐름 테스트, 보고 member, 지정 teammate, 담당 owner */
 export class QaBugFixture {
@@ -86,6 +98,33 @@ export class QaBugFixture {
       ...extra,
     });
     return this.detail(created.id);
+  }
+
+  /** 예전에 만든 장애 종류, 생성 API가 거절해 DB에 직접 저장 */
+  async incident(extra: StoredIncident = {}): Promise<QaBugDetail> {
+    const tenant = this.f.testDb.db.tenant(this.f.workspaceId);
+    const project = await tenant.project.findFirstOrThrow({
+      where: { key: PROJECT_KEY },
+    });
+    const { bugSeq } = await tenant.project.update({
+      where: { id: project.id },
+      data: { bugSeq: { increment: 1 } },
+    });
+    const { id } = await tenant.qaBugReport.create({
+      data: {
+        workspaceId: this.f.workspaceId,
+        projectId: project.id,
+        seq: bugSeq,
+        kind: 'incident',
+        title: '배포 지연',
+        featureArea: '홈',
+        severity: 'critical',
+        status: 'awaiting_fix',
+        createdBy: this.f.member.id,
+        ...extra,
+      },
+    });
+    return this.detail(id);
   }
 
   async assigned(...input: Parameters<QaBugFixture['submit']>) {
