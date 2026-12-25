@@ -2,6 +2,7 @@ import type { QaIncidentDetail } from '@polaris/schema';
 import type { ReactNode } from 'react';
 import { QaIncidentHeader } from '@/features/qa/components/QaIncidentHeader';
 import { useIncidentExport } from '@/features/qa/hooks/use-incident-export';
+import { useNamedIncident } from '@/features/qa/hooks/use-qa-incident-bugs';
 import { ExportNotice } from '@/shared/export';
 
 export interface QaIncidentFrameProps {
@@ -24,7 +25,10 @@ export function QaIncidentFrame({
   presence,
   children,
 }: QaIncidentFrameProps) {
-  const { busy, start, status } = useIncidentExport(ws, projectKey, latest);
+  const named = useNamedIncident(ws, projectKey);
+  const { busy, start, status } = useIncidentExport(ws, projectKey, () =>
+    named(latest()),
+  );
   return (
     <div className="flex h-full min-h-0 flex-col">
       <QaIncidentHeader
