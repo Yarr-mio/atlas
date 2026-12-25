@@ -10,6 +10,7 @@ import { QaBugReportDialog } from '@/features/qa/components/QaBugReportDialog';
 import { useCanCreateQa } from '@/features/qa/hooks/use-can-create-qa';
 import { useQaBug, useQaBugs } from '@/features/qa/hooks/use-qa-bugs';
 import { emptyBugForm, formFromReport } from '@/features/qa/lib/bug-form';
+import { QA_BUG_DRAFT_READ_FAILED } from '@/features/qa/lib/bug-labels';
 import { bugDraftEditable } from '@/features/qa/lib/bug-work';
 import {
   QA_ASSIGNEE_FILTER_ALL,
@@ -18,8 +19,9 @@ import {
 import { useProject } from '@/features/project';
 import { UnviewableDocument } from '@/features/unviewable-document';
 import { useMembers } from '@/features/workspace-settings';
-import { ApiError, HttpStatus } from '@/shared/api-client';
+import { ApiError, errorMessage, HttpStatus } from '@/shared/api-client';
 import { meQuery } from '@/shared/query/me-query';
+import { Toast } from '@/ui';
 import { useNavigate } from '@tanstack/react-router';
 
 export interface QaBugListPageProps {
@@ -44,6 +46,52 @@ function listQuery(
   return { status: filter, qaCaseId, assigneeId };
 }
 
+/** 작성 창의 열림 상태와 고른 초안, 읽지 못한 초안의 안내 */
+function useBugDialog(
+  ws: string,
+  projectKey: string,
+  projectId: string | undefined,
+  qaCaseId: string | undefined,
+) {
+  const [open, setOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string>();
+  const [readError, setReadError] = useState<string>();
+  const editing = useQaBug(ws, projectKey, projectId, editingId);
+  // 읽기 실패 시 고른 초안 비움, 나중에 창이 저절로 열리는 것 방지
+  if (editingId && editing.error && !editing.data) {
+    setOpen(false);
+    setEditingId(undefined);
+    setReadError(errorMessage(editing.error, QA_BUG_DRAFT_READ_FAILED));
+  }
+  const initial = useMemo(
+    () =>
+      editingId && editing.data
+        ? formFromReport(editing.data)
+        : emptyBugForm(QaBugKind.enum.bug, qaCaseId ?? null),
+    [editing.data, editingId, qaCaseId],
+  );
+  /** 초안 없이 부르면 새 리포트 */
+  const openDialog = (bugId?: string) => {
+    setReadError(undefined);
+    setEditingId(bugId);
+    setOpen(true);
+  };
+  const closeDialog = () => {
+    setOpen(false);
+    setEditingId(undefined);
+  };
+  return {
+    open,
+    editingId,
+    editing,
+    initial,
+    readError,
+    openDialog,
+    closeDialog,
+    dismissReadError: () => setReadError(undefined),
+  };
+}
+
 function useBugListState(
   ws: string,
   projectKey: string,
@@ -55,8 +103,6 @@ function useBugListState(
   const [assignee, setAssignee] = useState<QaAssigneeFilter>(
     QA_ASSIGNEE_FILTER_ALL,
   );
-  const [open, setOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string>();
   const navigate = useNavigate();
   const query = useMemo(
     () => listQuery(filter, assignee, qaCaseId),
@@ -64,14 +110,7 @@ function useBugListState(
   );
   const list = useQaBugs(ws, projectKey, project.data?.id, query);
   const members = useMembers(ws);
-  const editing = useQaBug(ws, projectKey, project.data?.id, editingId);
-  const initial = useMemo(
-    () =>
-      editingId && editing.data
-        ? formFromReport(editing.data)
-        : emptyBugForm(QaBugKind.enum.bug, qaCaseId ?? null),
-    [editing.data, editingId, qaCaseId],
-  );
+  const dialog = useBugDialog(ws, projectKey, project.data?.id, qaCaseId);
   return {
     project,
     me,
@@ -80,14 +119,9 @@ function useBugListState(
     assignee,
     setAssignee,
     members,
-    open,
-    setOpen,
-    editingId,
-    setEditingId,
     navigate,
     list,
-    editing,
-    initial,
+    dialog,
   };
 }
 
@@ -135,8 +169,7 @@ function openBugRow(
       reporterId: item.createdBy.userId,
     })
   ) {
-    state.setEditingId(item.id);
-    state.setOpen(true);
+    state.dialog.openDialog(item.id);
     return;
   }
   void state.navigate({
@@ -176,10 +209,7 @@ function ListView({
         assignee={state.assignee}
         members={state.members.data?.items ?? []}
         onAssignee={state.setAssignee}
-        onCreate={() => {
-          state.setEditingId(undefined);
-          state.setOpen(true);
-        }}
+        onCreate={() => state.dialog.openDialog()}
       />
       <div className={embedded ? '' : 'px-8 py-5'}>
         <ListBody
@@ -193,8 +223,17 @@ function ListView({
         ws={ws}
         projectKey={projectKey}
         projectId={projectId}
-        state={state}
+        dialog={state.dialog}
       />
+      {state.dialog.readError && (
+        <Toast
+          tone="danger"
+          className="fixed bottom-8 left-1/2 z-20 -translate-x-1/2"
+          onDismiss={state.dialog.dismissReadError}
+        >
+          {state.dialog.readError}
+        </Toast>
+      )}
     </div>
   );
 }
@@ -203,14 +242,14 @@ function ListDialog({
   ws,
   projectKey,
   projectId,
-  state,
+  dialog,
 }: {
   ws: string;
   projectKey: string;
   projectId: string | undefined;
-  state: ListState;
+  dialog: ListState['dialog'];
 }) {
-  if (!state.open || (state.editingId && !state.editing.data)) {
+  if (!dialog.open || (dialog.editingId && !dialog.editing.data)) {
     return null;
   }
   return (
@@ -218,13 +257,10 @@ function ListDialog({
       ws={ws}
       projectKey={projectKey}
       projectId={projectId}
-      open={state.open}
-      bugId={state.editingId}
-      initial={state.initial}
-      onClose={() => {
-        state.setOpen(false);
-        state.setEditingId(undefined);
-      }}
+      open={dialog.open}
+      bugId={dialog.editingId}
+      initial={dialog.initial}
+      onClose={dialog.closeDialog}
     />
   );
 }
