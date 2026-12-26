@@ -9,14 +9,28 @@ import {
 const MIN_STROKE_POINTS = 2;
 const REF_ID_MAX = 64;
 
+/** 에이전트가 tools/list로 받는 칸 설명. 저장 규칙은 screens.ts의 Node와 같다(#462) */
+const RECT_X_NOTE =
+  '부모의 왼쪽 위에서 오른쪽으로 떨어진 거리(px). 부모가 없는 최상위 노드만 캔버스 기준';
+const RECT_Y_NOTE =
+  '부모의 왼쪽 위에서 아래로 떨어진 거리(px). 부모가 없는 최상위 노드만 캔버스 기준';
+const POINTS_NOTE = '선이 지나는 점. 좌표는 이 노드의 왼쪽 위 기준';
+const MOVE_PARENT_NOTE =
+  '새 부모(null이면 최상위). 캔버스에서 보이는 자리는 그대로이고 x · y는 새 부모 기준으로 자동 변환';
+
 export const ScreenPointSchema = z.strictObject({
   x: z.number().finite(),
   y: z.number().finite(),
 });
 
+const StrokePoints = z
+  .array(ScreenPointSchema)
+  .min(MIN_STROKE_POINTS)
+  .describe(POINTS_NOTE);
+
 export const ScreenRectSchema = z.strictObject({
-  x: z.number().finite(),
-  y: z.number().finite(),
+  x: z.number().finite().describe(RECT_X_NOTE),
+  y: z.number().finite().describe(RECT_Y_NOTE),
   width: z.number().min(0).finite(),
   height: z.number().min(0).finite(),
 });
@@ -61,7 +75,7 @@ const ScreenDesignPatchShape = {
 export const ScreenNodePatchSchema = z.strictObject({
   name: z.string().optional(),
   text: z.string().optional(),
-  points: z.array(ScreenPointSchema).min(MIN_STROKE_POINTS).optional(),
+  points: StrokePoints.optional(),
   asset: z.string().optional(),
   screenId: z.string().optional(),
   screenPath: z.string().optional(),
@@ -77,7 +91,7 @@ export const AddScreenNodeOpSchema = z.strictObject({
   rect: ScreenRectSchema,
   name: z.string().optional(),
   text: z.string().optional(),
-  points: z.array(ScreenPointSchema).min(MIN_STROKE_POINTS).optional(),
+  points: StrokePoints.optional(),
   asset: z.string().optional(),
   screenId: z.string().optional(),
   screenPath: z.string().optional(),
@@ -98,7 +112,7 @@ export const UpdateScreenNodeOpSchema = z.strictObject({
 export const MoveScreenNodeOpSchema = z.strictObject({
   op: z.literal('move_node'),
   nodeId: z.uuid(),
-  parent: z.uuid().nullable(),
+  parent: z.uuid().nullable().describe(MOVE_PARENT_NOTE),
   index: z.number().int().min(0).optional(),
 });
 
