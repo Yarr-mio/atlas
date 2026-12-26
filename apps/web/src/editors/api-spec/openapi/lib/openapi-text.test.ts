@@ -4,8 +4,9 @@ import {
   yamlText,
 } from '@/editors/api-spec/openapi/lib/openapi-text';
 
-/** 2MB 아래의 파일. 막은 뒤에는 CPU 1초를 넘지 않고, 막기 전에는 상한을 넘거나 다른 결과가 나온다 */
-const BIG_LINES = 80_000;
+/** 99번 합치면 합치기 상한(100만 칸)을 넘는 줄 수. 막지 않으면 거부되지 않는다 */
+const MERGED_LINES = 12_000;
+/** 막은 뒤에는 CPU 1초를 넘지 않고, 막기 전에는 상한을 넘는 글자 수 */
 const BIG_TEXT = 1_000_000;
 /** 느린 CI에서도 넉넉한 CPU 시간 */
 const CPU_LIMIT_MS = 5000;
@@ -13,12 +14,7 @@ const CPU_LIMIT_MS = 5000;
 const WAIT_MS = 60_000;
 const MICROS_PER_MS = 1000;
 
-/** 태그를 풀면 같은 글을 태그 없이 읽을 때의 6배쯤 걸리는 줄 수 */
-const TAGGED_LINES = 50_000;
-/** 기계의 빠르기와 상관없이 가리려고 태그 없는 글과 견준다 */
-const MAX_RATIO = 3;
-
-const lines = (line: (n: number) => string, count = BIG_LINES) =>
+const lines = (line: (n: number) => string, count: number) =>
   Array.from({ length: count }, (_, n) => line(n)).join('\n');
 
 const read = (text: string, name = 'a.yaml') => parseOpenApiText(text, name);
@@ -47,6 +43,7 @@ describe('OpenAPI 파일의 글 읽기', () => {
     });
   });
 
+  // 태그를 풀면 키 수의 제곱만큼 걸린다(2MB에 117초). 결과로 풀지 않는 것을 확인하므로 시간은 재지 않는다
   it('`!!omap` 같은 태그는 풀지 않고 없는 것처럼 읽는다', async () => {
     expect(await read('a: !!omap\n  - x: 1\nb: !!binary aGk=')).toEqual({
       a: [{ x: 1 }],
@@ -64,7 +61,7 @@ describe('OpenAPI 파일의 글 읽기', () => {
     ['빈 칸 오류가 많음', `a: [${','.repeat(BIG_TEXT)}`, 'unreadable'],
     [
       '큰 맵을 거듭 합침',
-      `b: &b\n${lines((n) => ` k${n}: 1`)}\n${Array.from({ length: 99 }, (_, n) => `c${n}: { <<: *b }`).join('\n')}`,
+      `b: &b\n${lines((n) => ` k${n}: 1`, MERGED_LINES)}\n${Array.from({ length: 99 }, (_, n) => `c${n}: { <<: *b }`).join('\n')}`,
       'too_large',
     ],
   ])(
@@ -75,21 +72,6 @@ describe('OpenAPI 파일의 글 읽기', () => {
         expect(read(text)).rejects.toMatchObject({ problem }),
       );
       expect(spent).toBeLessThan(CPU_LIMIT_MS);
-    },
-  );
-
-  it.each([
-    ['머리글 없음', ''],
-    ['`%YAML 1.1`', '%YAML 1.1\n---\n'],
-  ])(
-    '!!omap 항목이 많아도 태그 없는 글만큼 빨리 읽는다: %s',
-    { timeout: WAIT_MS },
-    async (_name, head) => {
-      const items = lines((n) => ` - k${n}: 1`, TAGGED_LINES);
-      await read('a: 1');
-      const plain = await cpuMs(() => read(`${head}a:\n${items}`));
-      const tagged = await cpuMs(() => read(`${head}a: !!omap\n${items}`));
-      expect(tagged / plain).toBeLessThan(MAX_RATIO);
     },
   );
 

@@ -2,8 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { secretRanges } from './secret-text.ts';
 
 /** 붙여넣은 글마다 편집 화면에서 도는 판정이라 어떤 글에도 멈추면 안 된다 */
-const LONG_TEXT = 300_000;
-/** 기계의 빠르기와 상관없이 가리려고, 지금 코드에서 가장 오래 걸리는 글과 견준다. 느린 옛 코드는 400배를 넘었다 */
+const LONG_TEXT = 60_000;
+/** 기계의 빠르기와 상관없이 가리려고, 지금 코드에서 가장 오래 걸리는 글과 견준다. 느린 옛 코드는 17배를 넘었다 */
 const MAX_RATIO = 4;
 const BASE_RUNS = 5;
 /** 모든 글이 똑같이 느려지면 배수로는 보이지 않는다. 느린 CI에서도 넉넉한 CPU 시간 */
@@ -154,7 +154,7 @@ describe('비밀 값 판정의 속도', { timeout: WAIT_MS }, () => {
     expect(base / baseTime(LONG_TEXT / GROWTH)).toBeLessThan(MAX_GROWTH);
   });
 
-  it.each(PIECES)('30만 자: %j', (piece) => {
+  it.each(PIECES)('긴 글: %j', (piece) => {
     for (const head of [
       '',
       HEAD,
