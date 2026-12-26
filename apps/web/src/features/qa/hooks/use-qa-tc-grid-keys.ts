@@ -53,7 +53,8 @@ function focusPoint(root: RefObject<HTMLElement | null>, point: QaTcPoint) {
     const cell = root.current?.querySelector<HTMLElement>(
       `[data-tc-row="${point.row}"][data-tc-col="${point.col}"]`,
     );
-    cell?.querySelector<HTMLElement>(FOCUS_SELECTOR)?.focus();
+    const field = cell?.querySelector<HTMLElement>(FOCUS_SELECTOR);
+    (field ?? root.current)?.focus();
   });
 }
 

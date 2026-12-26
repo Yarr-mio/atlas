@@ -7,7 +7,7 @@ import {
 import { qaTcColumnTypeOf } from '@polaris/doc-model';
 import { QaTcCellInput } from '@/features/qa/components/QaTcCellInput';
 import { QaTcEnvCell } from '@/features/qa/components/QaTcEnvCell';
-import { QaTcFormatView } from '@/features/qa/components/QaTcFormatView';
+import { QaTcFormatCell } from '@/features/qa/components/QaTcFormatCell';
 import type { QaTcGridContext } from '@/features/qa/components/QaTcGridParts';
 import { QaTcSelectCell } from '@/features/qa/components/QaTcSelectCell';
 import { QaTcSlashCell } from '@/features/qa/components/QaTcSlashCell';
@@ -15,7 +15,10 @@ import { QaTcStatusCell } from '@/features/qa/components/QaTcStatusCell';
 import { QaTcUrlCell } from '@/features/qa/components/QaTcUrlCell';
 import { useQaTcCellKeys } from '@/features/qa/hooks/qa-tc-grid-context';
 import type { QaTcLocation } from '@/features/qa/hooks/use-qa-tc-selection';
-import { useQaTcFormatCaret } from '@/features/qa/hooks/use-qa-tc-format-caret';
+import {
+  useQaTcEditFocus,
+  useQaTcFormatCaret,
+} from '@/features/qa/hooks/use-qa-tc-format-caret';
 import { useQaTcSlash } from '@/features/qa/hooks/use-qa-tc-slash';
 import { qaTcHasFormat } from '@/features/qa/lib/qa-tc-cell-format';
 import { qaTcDateInput } from '@/features/qa/lib/qa-tc-date';
@@ -251,11 +254,12 @@ function TextOrFormat({
 }) {
   const keys = useQaTcCellKeys();
   const formatCaret = useQaTcFormatCaret(label, value);
+  useQaTcEditFocus(label, keys.isEditing(point));
   if (!keys.isEditing(point) && qaTcHasFormat(value)) {
     return (
-      <QaTcFormatView
-        value={value}
-        onEdit={readOnly ? undefined : () => keys.startEditing(point)}
+      <QaTcFormatCell
+        {...{ value, point, readOnly, location }}
+        peers={ctx.peers}
       />
     );
   }
