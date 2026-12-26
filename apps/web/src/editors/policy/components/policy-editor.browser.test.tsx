@@ -13,6 +13,10 @@ import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import { PolicyEditor } from '@/editors/policy';
 import { useDocUndo } from '@/shared/undo';
+import {
+  composeWithEnter,
+  endComposing,
+} from '@/shared/testing/composing-enter';
 import { UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
 
@@ -127,6 +131,27 @@ describe('정책 정의표 편집기', () => {
     await vi.waitFor(() =>
       expect(grid.getByRole('rowheader').elements()).toHaveLength(2),
     );
+  });
+
+  it('열 이름은 한글 조합 중 Enter로 확정되지 않고, 조합이 끝난 뒤 Enter로 확정된다(POL-25)', async () => {
+    const { doc, tableId } = docWithTable();
+    const screen = await render(<Editor doc={doc} />);
+    const titleOf = () => tableOf(doc, tableId).columns[1]!.title;
+    await screen
+      .getByRole('columnheader', { name: '정책명' })
+      .getByText('정책명')
+      .dblClick();
+    const title = screen.getByRole('textbox', { name: '열 이름' });
+    await expect.element(title).toHaveFocus();
+    await title.fill('');
+
+    await composeWithEnter('규칙');
+    await expect.element(title).toHaveFocus();
+    expect(titleOf()).toBe('정책명');
+    await endComposing('규칙');
+    await userEvent.keyboard('{Enter}');
+    await expect.element(title).not.toBeInTheDocument();
+    expect(titleOf()).toBe('규칙');
   });
 
   it('정책 코드 칸이 든 범위는 `셀 병합`이 꺼지고, 아닌 범위는 병합된다(AC-PE-15)', async () => {

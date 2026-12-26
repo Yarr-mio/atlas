@@ -14,6 +14,10 @@ import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import { PolicyEditor } from '@/editors/policy';
 import { useDocUndo } from '@/shared/undo';
+import {
+  composeWithEnter,
+  endComposing,
+} from '@/shared/testing/composing-enter';
 import { UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
 import { FixedPanelSlot } from '@/editors/canvas/testing/panel-layout';
@@ -232,6 +236,34 @@ describe('정책 관계선', () => {
     await expect.element(name).not.toBeInTheDocument();
     await userEvent.keyboard(UNDO_KEYS);
     await vi.waitFor(() => expect(relationsOf(doc)).toHaveLength(1));
+  });
+
+  it('선 이름은 한글 조합 중 Enter로 확정되지 않고, 조합이 끝난 뒤 Enter로 확정된다(POL-15)', async () => {
+    const { doc, rows } = docWithRows();
+    addPolicyRelation(doc, {
+      kind: PolicyRelationKind.enum.row,
+      from: rows[0]!,
+      to: rows[2]!,
+      title: '',
+    });
+    const screen = await render(<Editor doc={doc} />);
+    const label = screen.getByTestId('canvas-edge-label');
+    screen
+      .getByTestId('editor')
+      .element()
+      .querySelector('.react-flow__edge-interaction')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await label.getByText('이름 없음').dblClick();
+    const name = screen.getByRole('textbox', { name: '선 이름' });
+    await expect.element(name).toHaveFocus();
+
+    await composeWithEnter('참조');
+    await expect.element(name).toHaveFocus();
+    expect(relationsOf(doc)[0]!.title).toBe('');
+    await endComposing('참조');
+    await userEvent.keyboard('{Enter}');
+    await expect.element(name).not.toBeInTheDocument();
+    expect(relationsOf(doc)[0]!.title).toBe('참조');
   });
 
   it('고른 선의 끝점을 다른 연결점에 놓아 대상을 바꾸고, ◆로 곡선을 저장하고, Delete로 지운다(POL-15)', async () => {
