@@ -68,6 +68,9 @@ export function usePlanningSuggestions({
   const folder = target
     ? new URLSearchParams({ ...target }).toString()
     : NO_FOLDER;
+  if (held && held.folder !== folder) {
+    setHeld(null);
+  }
   const settledFolder = useDebouncedValue(folder, TYPING_DEBOUNCE_MS);
   const settledTitle = useDebouncedValue(title.trim(), TYPING_DEBOUNCE_MS);
   const { data } = useQuery({
