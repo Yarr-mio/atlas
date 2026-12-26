@@ -98,7 +98,7 @@ const TOOL_SPECS: readonly ToolSpec[] = [
     name: 'edit_screen_canvas',
     title: '화면 설계 캔버스 도형 · 레이아웃 편집 · 제안',
     description:
-      '화면 설계(screens) 캔버스의 프레임 · 그룹 · 도형 · 텍스트 · 선 노드를 ops[] 단위로 생성 · 수정 · 이동 · 삭제하고 클릭 화면 전환 · 시작 화면을 설정합니다. 같은 호출 내 ref/parentRef/clickTargetRef로 부모-자식 및 화면 전환을 한 번에 구성할 수 있습니다. rect의 x · y는 부모의 왼쪽 위 기준이고, 부모가 없는 최상위 노드만 캔버스 기준입니다(예: x=600인 프레임 안에서 왼쪽으로 24 떨어진 버튼은 x=624가 아니라 x=24).',
+      '화면 설계(screens) 캔버스의 프레임 · 그룹 · 도형 · 텍스트 · 선 노드를 ops[] 단위로 생성 · 수정 · 이동 · 삭제하고 클릭 화면 전환 · 시작 화면을 설정합니다. 같은 호출 내 ref/parentRef/clickTargetRef로 부모-자식 및 화면 전환을 한 번에 구성할 수 있습니다. rect의 x · y는 부모의 왼쪽 위 기준이고, 부모가 없는 최상위 노드만 캔버스 기준입니다(예: x=600인 프레임의 왼쪽 끝에서 24 떨어진 버튼은 x=624가 아니라 x=24).',
     kind: PlanningKind.enum.screens,
     schema: EditScreenCanvasInput,
   },

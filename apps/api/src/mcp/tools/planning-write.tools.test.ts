@@ -58,6 +58,7 @@ describe('edit_screen_canvas 좌표 안내 (#462)', () => {
     const { description } = canvasTool();
     expect(description).toContain('부모의 왼쪽 위 기준');
     expect(description).toContain('최상위 노드만 캔버스 기준');
+    expect(description).toContain('x=624가 아니라 x=24');
   });
 
   it.each(['add_node', 'update_node'])(
@@ -65,7 +66,9 @@ describe('edit_screen_canvas 좌표 안내 (#462)', () => {
     (name) => {
       const rect = canvasTool().op(name)['rect']!;
       for (const key of ['x', 'y']) {
-        expect(rect.properties[key]!.description).toContain('부모');
+        const { description } = rect.properties[key]!;
+        expect(description).toContain('부모의 왼쪽 위에서');
+        expect(description).toContain('최상위 노드만 캔버스 기준');
       }
     },
   );
