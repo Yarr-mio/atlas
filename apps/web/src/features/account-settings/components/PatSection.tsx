@@ -10,11 +10,11 @@ import { accountApi } from '@/features/account-settings/api/api';
 import {
   useMyAgentGrants,
   useMyWorkspaces,
-  useWorkspaceProjects,
 } from '@/features/account-settings/api/queries';
 import { CreatePatDialog } from '@/features/account-settings/components/CreatePatDialog';
 import { PatIssuedDialog } from '@/features/account-settings/components/PatIssuedDialog';
 import { PatView } from '@/features/account-settings/components/PatView';
+import { useProjects } from '@/features/project';
 import { meKeys } from '@/shared/query/keys';
 import { useInvalidate } from '@/shared/query/query-client';
 import { useAction } from '@/shared/use-action';
@@ -60,13 +60,10 @@ function PatModals(props: {
 const EMPTY_LIST: never[] = [];
 
 function resolveEffectiveWs(
-  selectedWs: string,
+  selectedWs: string | undefined,
   items: readonly WorkspaceSummary[],
-): string {
-  if (selectedWs.length > 0) {
-    return selectedWs;
-  }
-  return items[0]?.slug ?? '';
+): string | undefined {
+  return selectedWs ?? items[0]?.slug;
 }
 
 function usePatSectionState() {
@@ -75,11 +72,11 @@ function usePatSectionState() {
   const invalidate = useInvalidate();
   const action = useAction(() => invalidate(meKeys.agentGrants));
   const [createOpen, setCreateOpen] = useState(false);
-  const [selectedWs, setSelectedWs] = useState('');
+  const [selectedWs, setSelectedWs] = useState<string>();
   const [issued, setIssued] = useState<CreatedAgentGrant | null>(null);
-  const wsItems = workspaces.data?.items ?? EMPTY_LIST;
+  const wsItems = workspaces.data ?? EMPTY_LIST;
   const effectiveWs = resolveEffectiveWs(selectedWs, wsItems);
-  const projects = useWorkspaceProjects(createOpen ? effectiveWs : null);
+  const projects = useProjects(createOpen ? effectiveWs : undefined);
   const patGrants = (grants.data?.items ?? EMPTY_LIST).filter(
     (g) => g.grantType === AgentGrantType.enum.pat,
   );
@@ -95,7 +92,7 @@ function usePatSectionState() {
     patGrants,
     wsItems,
     effectiveWs,
-    projects: projects.data?.items ?? EMPTY_LIST,
+    projects: projects.data ?? EMPTY_LIST,
     action,
     createOpen,
     setCreateOpen,
@@ -132,7 +129,7 @@ export function PatSection() {
         createOpen={s.createOpen}
         workspaces={s.wsItems}
         projects={s.projects}
-        selectedWs={s.effectiveWs}
+        selectedWs={s.effectiveWs ?? ''}
         onWsChange={s.setSelectedWs}
         busy={s.action.busy}
         message={s.action.message}
