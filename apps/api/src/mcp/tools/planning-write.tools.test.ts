@@ -1,5 +1,6 @@
 import { AgentScope, PlanningKind } from '@polaris/schema';
 import { describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import type { McpPrincipal } from '@/mcp/core/mcp-principal.ts';
 import type { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
 import { PlanningWriteTools } from '@/mcp/tools/planning-write.tools.ts';
@@ -23,6 +24,63 @@ function makePrincipal(scopes: AgentScope[]): McpPrincipal {
     projectIds: new Set(),
   };
 }
+
+/** 에이전트가 tools/list로 받는 edit_screen_canvas 입력 스키마 */
+interface OpJsonSchema {
+  description?: string;
+  properties: Record<string, OpJsonSchema>;
+  items: OpJsonSchema;
+  oneOf: OpJsonSchema[];
+  const?: string;
+}
+
+const CANVAS_TOOL = 'edit_screen_canvas';
+
+function canvasTool() {
+  const tool = new PlanningWriteTools(
+    {} as McpToolGuard,
+    {} as PlanningAgentWriteService,
+  )
+    .definitions()
+    .find((def) => def.name === CANVAS_TOOL)!;
+  const schema = z.toJSONSchema(tool.inputSchema!, {
+    io: 'input',
+  }) as unknown as OpJsonSchema;
+  const op = (name: string) =>
+    schema.properties['ops']!.items.oneOf.find(
+      (option) => option.properties['op']!.const === name,
+    )!.properties;
+  return { description: tool.description, op };
+}
+
+describe('edit_screen_canvas 좌표 안내 (#462)', () => {
+  it('도구 설명에 좌표 기준과 예가 있다', () => {
+    const { description } = canvasTool();
+    expect(description).toContain('부모의 왼쪽 위 기준');
+    expect(description).toContain('최상위 노드만 캔버스 기준');
+  });
+
+  it.each(['add_node', 'update_node'])(
+    '%s의 rect 위치 칸에 부모 기준이라고 적혀 있다',
+    (name) => {
+      const rect = canvasTool().op(name)['rect']!;
+      for (const key of ['x', 'y']) {
+        expect(rect.properties[key]!.description).toContain('부모');
+      }
+    },
+  );
+
+  it('선의 점은 그 선의 상자 기준, 부모를 바꿔도 보이는 자리는 그대로라고 알려 준다', () => {
+    const { op } = canvasTool();
+    expect(op('add_node')['points']!.description).toContain(
+      '이 노드의 왼쪽 위 기준',
+    );
+    expect(
+      op('update_node')['patch']!.properties['points']!.description,
+    ).toContain('이 노드의 왼쪽 위 기준');
+    expect(op('move_node')['parent']!.description).toContain('자리는 그대로');
+  });
+});
 
 describe('PlanningWriteTools', () => {
   it('기획 문서 5종 쓰기 도구를 등록하고 propose/write 스코프를 전달한다', async () => {
