@@ -12,7 +12,7 @@ import {
   createIssue,
   readIssue,
 } from './support/issue-fixture.ts';
-import { untilLockWaited } from './support/lock-wait.ts';
+import { untilLockWaited, untilLockWaiters } from './support/lock-wait.ts';
 import {
   CREATED,
   OK,
@@ -26,6 +26,7 @@ import {
 import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
 const CONFLICT = 409;
+const SAVERS = 4;
 
 let testDb: TestDatabase;
 let auth: AuthApp;
@@ -152,6 +153,41 @@ describe('기록과 version(W12-fix1)', () => {
       rest.number,
       issue.number,
     ]);
+  });
+
+  it('같은 version으로 동시에 저장하면 하나만 성공하고 나머지는 409와 저장된 값을 받는다', async () => {
+    const key = await freshProject(f, 'C');
+    const issue = await createIssue(f, key, { title: '원래 제목' });
+    // 모두 version 확인을 지나 이슈 행 잠금 앞에 모인 뒤에 풀어 준다
+    const { saving } = await tenant().$transaction(async (tx) => {
+      await tx.issue.update({
+        where: { id: issue.id },
+        data: { title: issue.title },
+      });
+      const patches = Array.from({ length: SAVERS }, (_, index) =>
+        callIssues(f, key, `/${issue.number}`, {
+          method: 'PATCH',
+          body: { version: issue.version, title: `제목 ${index}` },
+        }),
+      );
+      await untilLockWaiters(testDb, SAVERS);
+      return { saving: patches };
+    });
+    const responses = await Promise.all(saving);
+
+    const saved = responses.filter(({ status }) => status === OK);
+    expect(saved).toHaveLength(1);
+    const { title } = (await saved[0]?.json()) as IssueDetail;
+    for (const lost of responses.filter((res) => !saved.includes(res))) {
+      expect(await problemOf(lost, CONFLICT)).toMatchObject({
+        code: ErrorCode.IssueVersionConflict,
+        current: { version: issue.version + 1, title },
+      });
+    }
+    expect(await readIssue(f, key, issue.number)).toMatchObject({
+      version: issue.version + 1,
+      title,
+    });
   });
 
   it('막힘은 진척 · 종료 기록이나 속성 고치기로 풀리고, 인계로는 풀리지 않는다(결정 7-2)', async () => {
