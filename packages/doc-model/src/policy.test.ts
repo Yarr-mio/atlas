@@ -9,6 +9,7 @@ import {
   deletePolicyColumns,
   movePolicyColumn,
   renamePolicyColumn,
+  setPolicyColumnWidth,
 } from './policy-column-commands.ts';
 import {
   deletePolicyRows,
@@ -31,6 +32,7 @@ import { newDoc, setup, table } from './policy-test-fixture.ts';
 import { itemsOf, ItemKey, type ItemValue } from './structure.ts';
 
 const ORIGIN = {};
+const COLUMN_WIDTH = 240;
 
 function sync(from: Y.Doc, to: Y.Doc): void {
   Y.applyUpdate(to, Y.encodeStateAsUpdate(from, Y.encodeStateVector(to)));
@@ -184,6 +186,33 @@ describe('정책 정의표 문서 모델', () => {
     const updates = vi.fn();
     doc.on('update', updates);
     expect(renamePolicyColumn(doc, columnId, title)).toBe(true);
+    expect(updates).not.toHaveBeenCalled();
+  });
+
+  it('열 너비는 고친 그 열에만 저장되고, 없는 열이나 다른 종류의 항목에는 쓰지 않는다(POL-26)', () => {
+    const { doc, tableId, columnIds, rowIds } = setup();
+    const other = addPolicyTable(doc, { title: '다른 표', at: { x: 0, y: 0 } });
+    const before = {
+      columns: table(doc, tableId).columns,
+      other: table(doc, other.tableId).columns,
+    };
+    expect(setPolicyColumnWidth(doc, columnIds[1]!, COLUMN_WIDTH)).toBe(true);
+    expect(table(doc, tableId).columns).toEqual(
+      before.columns.map((column) =>
+        column.id === columnIds[1]
+          ? { ...column, width: COLUMN_WIDTH }
+          : column,
+      ),
+    );
+    expect(table(doc, other.tableId).columns).toEqual(before.other);
+
+    const updates = vi.fn();
+    doc.on('update', updates);
+    expect(setPolicyColumnWidth(doc, crypto.randomUUID(), COLUMN_WIDTH)).toBe(
+      false,
+    );
+    expect(setPolicyColumnWidth(doc, rowIds[0]!, COLUMN_WIDTH)).toBe(false);
+    expect(() => setPolicyColumnWidth(doc, columnIds[0]!, 0)).toThrow();
     expect(updates).not.toHaveBeenCalled();
   });
 

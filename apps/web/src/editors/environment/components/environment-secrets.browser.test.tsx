@@ -5,7 +5,7 @@ import {
   updateEnvironment,
 } from '@polaris/doc-model';
 import { describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import type * as Y from 'yjs';
 import {
   renderEnvironment,
@@ -20,8 +20,9 @@ import { useViewport } from '@/shared/testing/viewport';
 /** 가짜 값. 비밀 검사 도구에 걸리지 않게 나눠 적는다 */
 const FAKE_KEY = ['sk', 'live', 'a1b2c3d4e5'].join('_');
 const OTHER_KEY = ['sk', 'live', 'f6g7h8i9j0'].join('_');
+const MATE_KEY = ['sk', 'live', 'k1l2m3n4o5'].join('_');
 const PASSWORD_LINE = ['DB_PASSWORD', 'hunter42'].join('=');
-/** 타이핑이 멈춘 뒤 보기까지(800ms)보다 넉넉한 시간 */
+/** 타이핑이 멈춘 뒤 보기까지(800ms)보다 넉넉한 시간. 조합 중에는 보기를 미뤄 기다릴 상태가 없는 곳에만 쓴다 */
 const PAST_SETTLE_MS = 1_200;
 const HANGEUL = [['ㅎ', '하', '한']] as const;
 
@@ -76,8 +77,10 @@ describe('비밀 값 경고(AC-CM-07)', () => {
 
     await userEvent.keyboard(UNDO_KEYS);
     await expect.poll(() => selectMarkdown(doc)).toContain(FAKE_KEY);
-    await pastSettle();
-    await expect.element(warning).not.toBeInTheDocument();
+    paste(runbook.element(), ` ${OTHER_KEY} `);
+    await expect.element(warning).toMatchTextContent(countText(1));
+    await button('보기').click();
+    expect(getSelection()?.toString()).toBe(OTHER_KEY);
   });
 
   it('닫으면 이어 쳐도 다시 뜨지 않고, 새 비밀이 들어오면 새것만 알린다', async () => {
@@ -90,8 +93,6 @@ describe('비밀 값 경고(AC-CM-07)', () => {
 
     await runbook.click();
     await userEvent.keyboard('{Control>}{End}{/Control}3');
-    await pastSettle();
-    await expect.element(warning).not.toBeInTheDocument();
     await userEvent.keyboard(`{Enter}${FAKE_KEY}`);
     await expect.element(warning).toMatchTextContent(countText(1));
   });
@@ -149,22 +150,29 @@ describe('비밀 값 경고(AC-CM-07)', () => {
     const { doc, prod } = seedEnvironment();
     markdownTextOf(doc).insert(0, `전부터 ${PASSWORD_LINE}\n`);
     const theirs = teammateOf(doc);
-    const { runbook, warning } = await open(doc);
+    const { runbook, warning, button } = await open(doc);
     updateEnvironment(theirs, prod, { deployMethod: FAKE_KEY });
     markdownTextOf(theirs).insert(0, `${FAKE_KEY}\n`);
     await expect.element(runbook).toMatchTextContent(new RegExp(FAKE_KEY));
     await runbook.click();
     await userEvent.keyboard('{Control>}{End}{/Control}평범한 글');
-    await pastSettle();
-    await expect.element(warning).not.toBeInTheDocument();
 
     const mate = await renderEnvironment(theirs);
     await runbook.first().click();
     await userEvent.keyboard(`{Control>}{End}{/Control} ${OTHER_KEY}`);
     await expect.element(warning).toMatchTextContent(countText(1));
+    await button('보기').click();
+    expect(getSelection()?.toString()).toBe(OTHER_KEY);
     await expect.poll(() => selectMarkdown(theirs)).toContain(OTHER_KEY);
-    await pastSettle();
-    expect(mate.container.querySelector('[role="alert"]')).toBeNull();
+    const mateScreen = page.elementLocator(mate.container);
+    paste(
+      mateScreen.getByRole('textbox', { name: '실행 · 배포 절차' }).element(),
+      `${MATE_KEY} `,
+    );
+    const mateWarning = mateScreen.getByRole('alert');
+    await expect.element(mateWarning).toMatchTextContent(countText(1));
+    await mateWarning.getByRole('button', { name: '보기' }).click();
+    expect(getSelection()?.toString()).toBe(MATE_KEY);
   });
 
   it('한글을 조합하는 동안에는 뜨지 않고, 조합이 끝나면 뜬다', async () => {

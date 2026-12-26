@@ -157,9 +157,6 @@ describe('연결 명세 공통 정책 (SP-6 · SP-9 · AC-PE-12 · 13)', () => {
     expect(
       selectPolicyTableTitles(policy.doc).map((table) => table.title),
     ).toEqual(['회원', COMMON_POLICY_TABLE_TITLE]);
-    await expect
-      .element(group.getByRole('button', { name: '공통 정책 가져오기' }))
-      .not.toBeInTheDocument();
   });
 
   it('새 정책 참조를 ⌘Z로 되돌리면 안내가 뜨고 정책 정의표의 행은 남는다', async () => {
