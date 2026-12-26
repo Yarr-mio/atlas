@@ -56,3 +56,20 @@ export async function addApprover(
   );
   expect(response.ok(), await response.text()).toBe(true);
 }
+
+/** 팀원으로 들어오는 1회용 초대 링크(K04)를 만들고 그 주소를 돌려준다 */
+export async function createInviteLink(
+  request: APIRequestContext,
+  token: string,
+  ws: string,
+): Promise<string> {
+  const response = await request.post(
+    `${E2E.apiUrl}/workspaces/${ws}/invite-links`,
+    {
+      data: { role: 'member', expiresInDays: 1, maxUses: 1 },
+      headers: { cookie: `${SESSION_COOKIE}=${token}` },
+    },
+  );
+  expect(response.ok(), await response.text()).toBe(true);
+  return ((await response.json()) as { url: string }).url;
+}
