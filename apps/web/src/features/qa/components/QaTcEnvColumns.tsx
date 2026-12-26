@@ -93,7 +93,7 @@ function CustomName({
   );
 }
 
-/** 결과 열 앞의 환경별 결과 추가 버튼 */
+/** 환경별 결과 열을 맨 끝에 추가하는 버튼 */
 export function QaTcEnvAdd(props: EnvAddProps) {
   const add = (name: string, close: () => void) => {
     if (duplicate(props.columns, name)) {
