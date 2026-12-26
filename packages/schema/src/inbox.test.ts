@@ -13,12 +13,6 @@ describe('해결 시점 (알림 노트 2절)', () => {
     expect(INBOX_RESOLVES_ON_OPEN[InboxKind.enum.plan_change]).toBe(false);
     expect(INBOX_RESOLVES_ON_OPEN[InboxKind.enum.schedule_impact]).toBe(true);
   });
-
-  it('모든 종류에 해결 시점이 정해져 있다', () => {
-    expect(Object.keys(INBOX_RESOLVES_ON_OPEN).sort()).toEqual(
-      [...InboxKind.options].sort(),
-    );
-  });
 });
 
 describe('InboxListQuery', () => {

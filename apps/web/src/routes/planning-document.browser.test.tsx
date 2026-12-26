@@ -78,14 +78,6 @@ const setStatus = (status: ConnectionStatus) => {
 
 const KIND_LABELS = ['PRD', 'IA', '정책 정의표', '사용자 흐름', '화면 설계'];
 const PENDING_NOTICE = '이 문서의 편집 화면은 아직 준비 중입니다.';
-/** 편집기가 붙은 종류(W04-03 PRD · W04-04 정책 정의표 · W05-01 IA · W05-02 사용자 흐름 · W07-04 화면 설계) */
-const KINDS_WITH_EDITOR: ReadonlySet<string> = new Set([
-  'PRD',
-  'IA',
-  '정책 정의표',
-  '사용자 흐름',
-  '화면 설계',
-]);
 const EMPTY_STORYBOARD = '아직 화면이 없습니다';
 
 /** 종류마다 그 편집기에만 있는 것 */
@@ -120,22 +112,17 @@ describe('기획 문서 공통 틀 (C01 머리 · AC-PE-01)', () => {
       await expect
         .element(screen.getByRole('heading', { level: 1, name: label }))
         .toBeVisible();
-      if (KINDS_WITH_EDITOR.has(label)) {
-        expect(screen.getByText(PENDING_NOTICE).query()).toBeNull();
-      } else {
-        await expect.element(screen.getByText(PENDING_NOTICE)).toBeVisible();
-      }
+      expect(screen.getByText(PENDING_NOTICE).query()).toBeNull();
     }
   });
 
   it('종류를 바꾸면 그 종류의 편집기를 따로 받아 띄운다(PRD · IA · 정책 · 흐름, W04 브리핑 결정 10)', async () => {
     const { screen } = await renderAt('/w/polaris/p/ATLAS/planning/flow');
     const nav = screen.getByRole('navigation', { name: '영역 목록' });
-    const labels = [...KINDS_WITH_EDITOR];
-    for (const label of [...labels, labels[0]!]) {
+    for (const label of [...KIND_LABELS, KIND_LABELS[0]!]) {
       await nav.getByRole('link', { name: label }).click();
       await expect.element(EDITOR_MARK[label]!(screen.locator)).toBeVisible();
-      for (const other of labels.filter((item) => item !== label)) {
+      for (const other of KIND_LABELS.filter((item) => item !== label)) {
         expect(EDITOR_MARK[other]!(screen.locator).query()).toBeNull();
       }
     }

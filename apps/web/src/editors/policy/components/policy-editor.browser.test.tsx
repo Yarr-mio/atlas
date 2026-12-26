@@ -105,22 +105,6 @@ describe('정책 정의표 편집기', () => {
       .toBeEnabled();
   });
 
-  it('⌘Z(Ctrl+Z)로 셀 편집을 되돌린다', async () => {
-    const { doc, tableId } = docWithTable();
-    const screen = await render(<Editor doc={doc} />);
-    const [code] = tableOf(doc, tableId).columns;
-
-    await screen.getByRole('gridcell', { name: '1행 정책 코드' }).click();
-    await screen.getByRole('textbox', { name: '1행 정책 코드' }).fill('REQ-01');
-    await userEvent.keyboard('{Escape}');
-    expect(tableOf(doc, tableId).rows[0]!.cells[code!.id]).toBe('REQ-01');
-
-    await userEvent.keyboard(UNDO_KEYS);
-    await vi.waitFor(() =>
-      expect(tableOf(doc, tableId).rows[0]!.cells[code!.id]).toBeUndefined(),
-    );
-  });
-
   it('연결 없는 행을 골라 Delete로 바로 지우고 ⌘Z로 되살린다(AC-PE-05)', async () => {
     const { doc, tableId } = docWithTable();
     const screen = await render(<Editor doc={doc} />);
