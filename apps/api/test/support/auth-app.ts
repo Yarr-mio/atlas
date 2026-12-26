@@ -82,18 +82,26 @@ export interface AuthAppOptions {
   realMailer?: boolean;
   /** 실제 S3 호환 저장소(MinIO) 설정 */
   storage?: StorageSettings;
+  /** PUBLIC_SIGNUP 값. 비우면 환경 변수를 지워 서버 기본값으로 둔다 */
+  publicSignup?: string;
   /** provider를 이 값으로 바꾼다 */
   overrides?: readonly { provide: unknown; useValue: unknown }[];
 }
 
 export async function startAuthApp(
   databaseUrl: string,
-  { realMailer = false, storage, overrides = [] }: AuthAppOptions = {},
+  {
+    realMailer = false,
+    storage,
+    publicSignup,
+    overrides = [],
+  }: AuthAppOptions = {},
 ): Promise<AuthApp> {
   vi.stubEnv('DATABASE_URL', databaseUrl);
   vi.stubEnv('LOG_LEVEL', 'silent');
   vi.stubEnv('APP_ORIGIN', APP_ORIGIN);
   vi.stubEnv('SIGNUP_ALLOWLIST', ALLOWED_EMAIL);
+  vi.stubEnv('PUBLIC_SIGNUP', publicSignup);
   vi.stubEnv(
     'INVITE_LINK_KEY',
     randomBytes(INVITE_LINK_KEY_BYTES).toString('base64'),

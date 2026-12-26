@@ -16,6 +16,7 @@ describe('parseEnv', () => {
       DATABASE_URL,
       APP_ORIGIN: 'http://localhost:5173',
       SIGNUP_ALLOWLIST: [],
+      PUBLIC_SIGNUP: false,
       MAIL_TRANSPORT: 'mailpit',
       MAIL_FROM: 'no-reply@polaris.local',
       MAIL_FROM_NAME: 'Polaris Atlas',
@@ -56,6 +57,20 @@ describe('parseEnv', () => {
       parseEnv({ ...BASE, SIGNUP_ALLOWLIST: ' A@x.com, ,b@y.com' })
         .SIGNUP_ALLOWLIST,
     ).toEqual(['a@x.com', 'b@y.com']);
+  });
+
+  it('PUBLIC_SIGNUP은 true · false만 받는다', () => {
+    expect(parseEnv({ ...BASE, PUBLIC_SIGNUP: 'true' }).PUBLIC_SIGNUP).toBe(
+      true,
+    );
+    expect(parseEnv({ ...BASE, PUBLIC_SIGNUP: 'false' }).PUBLIC_SIGNUP).toBe(
+      false,
+    );
+    for (const wrong of ['', '1', 'yes', 'on', 'TRUE', ' true']) {
+      expect(() => parseEnv({ ...BASE, PUBLIC_SIGNUP: wrong })).toThrow(
+        /PUBLIC_SIGNUP/,
+      );
+    }
   });
 
   it('PORT 문자열을 숫자로 바꾼다', () => {

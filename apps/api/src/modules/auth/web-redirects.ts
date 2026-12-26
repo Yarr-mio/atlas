@@ -19,7 +19,7 @@ const NEXT_PATH: Record<SignupNext, string> = {
   [SignupNext.CreateTeam]: WebPath.CreateTeam,
 };
 
-/** 콜백 결과 → 돌아갈 웹 경로. 초대를 열어 둔 채 로그인 · 가입하면 초대 수락(A03), 허용 목록 가입은 팀 만들기(A04) */
+/** 콜백 결과 → 돌아갈 웹 경로. 초대를 열어 둔 채 로그인 · 가입하면 초대 수락(A03), 허용 목록 · 공개 가입은 팀 만들기(A04) */
 export function redirectPathOf(mode: FlowMode, result: LoginResult): string {
   switch (result.kind) {
     case LoginResultKind.SignedIn:

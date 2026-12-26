@@ -18,7 +18,7 @@ pnpm db:migrate
 pnpm dev                              # API :3000 · 웹 http://localhost:5173
 ```
 
-- 가입은 초대제다. 처음 쓰는 계정은 `.env`의 `SIGNUP_ALLOWLIST`에 이메일을 넣어 둔다. 그 뒤 팀원은 앱에서 초대한다.
+- 가입은 초대제다. 처음 쓰는 계정은 `.env`의 `SIGNUP_ALLOWLIST`에 이메일을 넣어 둔다. 그 뒤 팀원은 앱에서 초대한다. `PUBLIC_SIGNUP=true`로 두면 초대 없이도 누구나 가입한다(기본 `false`).
 - 이메일 인증번호 · 초대 메일은 Mailpit(http://localhost:8025)에서 본다.
 - Google · GitHub 로그인은 `.env`에 OAuth 앱 값을 넣어야 켜진다. 비워 두면 그 버튼만 503이다.
 
