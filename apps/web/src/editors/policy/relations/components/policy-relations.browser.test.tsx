@@ -244,26 +244,26 @@ describe('정책 관계선', () => {
       kind: PolicyRelationKind.enum.row,
       from: rows[0]!,
       to: rows[2]!,
-      title: '',
+      title: '참조',
     });
     const screen = await render(<Editor doc={doc} />);
     const label = screen.getByTestId('canvas-edge-label');
-    screen
-      .getByTestId('editor')
-      .element()
-      .querySelector('.react-flow__edge-interaction')!
-      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    await label.getByText('이름 없음').dblClick();
+    await label.getByText('참조').click();
+    await expect
+      .element(screen.getByTestId('canvas-edge-end').first())
+      .toBeInTheDocument();
+    await label.getByText('참조').dblClick();
     const name = screen.getByRole('textbox', { name: '선 이름' });
     await expect.element(name).toHaveFocus();
+    await name.fill('');
 
-    await composeWithEnter('참조');
+    await composeWithEnter('선행');
     await expect.element(name).toHaveFocus();
-    expect(relationsOf(doc)[0]!.title).toBe('');
-    await endComposing('참조');
+    expect(relationsOf(doc)[0]!.title).toBe('참조');
+    await endComposing('선행');
     await userEvent.keyboard('{Enter}');
     await expect.element(name).not.toBeInTheDocument();
-    expect(relationsOf(doc)[0]!.title).toBe('참조');
+    expect(relationsOf(doc)[0]!.title).toBe('선행');
   });
 
   it('고른 선의 끝점을 다른 연결점에 놓아 대상을 바꾸고, ◆로 곡선을 저장하고, Delete로 지운다(POL-15)', async () => {
