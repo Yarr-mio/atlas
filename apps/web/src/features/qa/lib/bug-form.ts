@@ -30,6 +30,8 @@ export interface QaBugForm {
   environment: CreateQaBugInput['environment'] | '';
   ownerPart: CreateQaBugInput['ownerPart'] | '';
   qaCaseId: string | null;
+  /** 담당 개발자 id 또는 지정 안 함을 뜻하는 빈 값 */
+  assigneeId: string;
   deviceInfo: string;
   repro: NonNullable<Extract<CreateQaBugInput, { kind: 'bug' }>['repro']> | '';
   reproSteps: string;
@@ -62,6 +64,7 @@ export function emptyBugForm(
     environment: '',
     ownerPart: '',
     qaCaseId,
+    assigneeId: '',
     deviceInfo: '',
     repro: '',
     reproSteps: '',
@@ -86,6 +89,7 @@ export function formFromReport(report: QaBugReport): QaBugForm {
     urgent: report.urgent,
     environment: report.environment ?? '',
     ownerPart: report.ownerPart ?? '',
+    assigneeId: report.assignee?.userId ?? '',
     deviceInfo: text(report.deviceInfo),
     repro: report.repro ?? '',
     reproSteps: text(report.reproSteps),
@@ -166,6 +170,7 @@ function commonPayload(form: QaBugForm) {
     environment: emptyToNull(form.environment),
     ownerPart: emptyToNull(form.ownerPart),
     qaCaseId: form.qaCaseId,
+    assigneeId: emptyToNull(form.assigneeId),
     links: form.links.map((item) => item.input),
     attachments: form.attachments,
   };
@@ -206,7 +211,7 @@ function sameValue(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-/** 보완 저장 값, 바꾸지 않은 연결과 첨부는 빼서 저장된 값 유지 */
+/** 보완 저장 값, 바꾸지 않은 연결과 첨부, 담당은 빼서 저장된 값 유지 */
 export function bugSupplementInput(
   form: QaBugForm,
   initial: QaBugForm,
@@ -215,6 +220,7 @@ export function bugSupplementInput(
     form,
     QaBugIntent.enum.submit,
   );
+  delete input.assigneeId;
   return {
     ...input,
     ...(sameValue(form.links, initial.links) ? {} : { links }),
