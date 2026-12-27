@@ -7,6 +7,8 @@ import {
 import {
   DEV_DOC_DOCUMENT_TYPE,
   DevDocKind,
+  DOC_SCHEMA_VERSION,
+  type DocumentContent,
   type DocumentInverseOp,
   ErrorCode,
   type FixedDevDocKind,
@@ -37,25 +39,27 @@ import type { LiveDocuments } from '@/modules/document/live-documents.ts';
 const SECTION_LOCK_HINT =
   '문서가 다른 변경으로 수정되었습니다. 다시 읽은 뒤, 고칠 절의 sectionHash를 expectedSectionHash로 보내면 다른 절이 바뀌어도 수정할 수 있습니다.';
 
-function assertValid(
-  doc: Y.Doc,
-  kind: typeof DEV_DOC_DOCUMENT_TYPE | FixedDevDocKind,
-): string {
-  const check = checkDocument(doc, kind);
-  if (!check.ok) {
-    throw new AppError(
-      ErrorCode.DocumentValidationFailed,
-      HttpStatus.BAD_REQUEST,
-      VALIDATION_ERROR,
-      {
-        errors: check.paths.map((path) => ({
-          path,
-          message: VALIDATION_ERROR,
-        })),
-      },
-    );
-  }
-  return documentHash(check.content);
+function markdownSnapshot(markdown: string): DocumentContent {
+  return {
+    meta: { schemaVersion: DOC_SCHEMA_VERSION },
+    items: {},
+    links: {},
+    markdown,
+  };
+}
+
+function throwValidationError(paths: readonly string[]): never {
+  throw new AppError(
+    ErrorCode.DocumentValidationFailed,
+    HttpStatus.BAD_REQUEST,
+    VALIDATION_ERROR,
+    {
+      errors: paths.map((path) => ({
+        path,
+        message: VALIDATION_ERROR,
+      })),
+    },
+  );
 }
 
 function revInDoc(
@@ -82,6 +86,16 @@ export async function commitMarkdownToLive(
 ) {
   let changeId: string | null = null;
   let rev = '';
+  const meta: StoreMeta = {
+    actor: { userId: req.userId, viaGrantId: req.viaGrantId },
+    inverseOps: { version: 1, ops: [req.inverseOp] },
+    onChangeCreated: (id) => {
+      changeId = id;
+    },
+    onStored: ({ contentHash }) => {
+      rev = contentHash;
+    },
+  };
   const stored = await live.replace({
     target: {
       workspaceId: req.workspaceId,
@@ -93,23 +107,13 @@ export async function commitMarkdownToLive(
     keepUndo: true,
     write: (doc) => {
       ensureSchemaVersion(doc);
+      meta.previousContent = markdownSnapshot(selectMarkdown(doc));
       replaceMarkdown(doc, req.nextMarkdown);
-      rev = assertValid(doc, DEV_DOC_DOCUMENT_TYPE);
     },
-    meta: {
-      actor: { userId: req.userId, viaGrantId: req.viaGrantId },
-      inverseOps: { version: 1, ops: [req.inverseOp] },
-      onChangeCreated: (id) => {
-        changeId = id;
-      },
-    },
+    meta,
   });
   if (!stored.ok) {
-    throw new AppError(
-      ErrorCode.DocumentValidationFailed,
-      HttpStatus.BAD_REQUEST,
-      VALIDATION_ERROR,
-    );
+    throwValidationError(stored.paths);
   }
   return { changeId, rev };
 }
@@ -130,11 +134,16 @@ export async function commitMarkdownEditToLive(
 ) {
   let changeId: string | null = null;
   let rev: string | null = null;
+  let baseRevMatched = false;
   let sections: DevDocSectionSummary[] = [];
   const meta: StoreMeta = {
     actor: { userId: req.userId, viaGrantId: req.viaGrantId },
     onChangeCreated: (id) => {
       changeId = id;
+    },
+    onStored: ({ contentHash }) => {
+      // AI가 모르는 변경이 섞인 문서의 rev를 주면, 그 rev로 문서 전체 잠금을 통과한다(#439)
+      rev = baseRevMatched ? contentHash : null;
     },
   };
   const stored = await live.replace({
@@ -149,16 +158,21 @@ export async function commitMarkdownEditToLive(
     write: (doc) => {
       ensureSchemaVersion(doc);
       const sectionLocked = locksTargetSection(req.op);
-      const revBefore = revInDoc(doc, DEV_DOC_DOCUMENT_TYPE);
-      if (!sectionLocked) {
-        assertBaseRev(
-          req.baseRev,
-          revBefore,
-          hasTargetSection(req.op) ? SECTION_LOCK_HINT : undefined,
-        );
+      const current = selectMarkdown(doc);
+      if (req.baseRev !== undefined) {
+        const revBefore = revInDoc(doc, DEV_DOC_DOCUMENT_TYPE);
+        if (!sectionLocked) {
+          assertBaseRev(
+            req.baseRev,
+            revBefore,
+            hasTargetSection(req.op) ? SECTION_LOCK_HINT : undefined,
+          );
+        }
+        baseRevMatched = req.baseRev === revBefore;
       }
+      meta.previousContent = markdownSnapshot(current);
       const { change, inverseOp, nextMarkdown } = applyMarkdownEdit(
-        selectMarkdown(doc),
+        current,
         req.op,
       );
       sections = summarizeSections(
@@ -167,18 +181,11 @@ export async function commitMarkdownEditToLive(
       );
       meta.inverseOps = { version: 1, ops: [inverseOp] };
       writeMarkdownChange(doc, change);
-      const revAfter = assertValid(doc, DEV_DOC_DOCUMENT_TYPE);
-      // AI가 모르는 변경이 섞인 문서의 rev를 주면, 그 rev로 문서 전체 잠금을 통과한다(#439)
-      rev = req.baseRev === revBefore ? revAfter : null;
     },
     meta,
   });
   if (!stored.ok) {
-    throw new AppError(
-      ErrorCode.DocumentValidationFailed,
-      HttpStatus.BAD_REQUEST,
-      VALIDATION_ERROR,
-    );
+    throwValidationError(stored.paths);
   }
   return { changeId, rev, sections };
 }
@@ -205,6 +212,9 @@ export async function commitApiSpecToLive<T extends object>(
     onChangeCreated: (id) => {
       changeId = id;
     },
+    onStored: ({ contentHash }) => {
+      rev = contentHash;
+    },
   };
   const stored = await live.replace({
     target: {
@@ -218,22 +228,22 @@ export async function commitApiSpecToLive<T extends object>(
     keepUndo: true,
     write: (doc) => {
       ensureSchemaVersion(doc);
-      assertBaseRev(req.baseRev, revInDoc(doc, DevDocKind.enum.api_spec));
+      if (req.baseRev !== undefined) {
+        assertBaseRev(req.baseRev, revInDoc(doc, DevDocKind.enum.api_spec));
+      }
       const result = mutate(doc);
       outcome = result;
       if (result.inverseOps.length > 0) {
         meta.inverseOps = { version: 1, ops: result.inverseOps };
       }
-      rev = assertValid(doc, DevDocKind.enum.api_spec);
     },
     meta,
   });
-  if (!stored.ok || !outcome) {
-    throw new AppError(
-      ErrorCode.DocumentValidationFailed,
-      HttpStatus.BAD_REQUEST,
-      VALIDATION_ERROR,
-    );
+  if (!stored.ok) {
+    throwValidationError(stored.paths);
+  }
+  if (!outcome) {
+    throwValidationError([]);
   }
   return {
     ...(outcome as { payload: T }).payload,

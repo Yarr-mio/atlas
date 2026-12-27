@@ -84,12 +84,14 @@ export class DocumentStoreService {
       authors: this.authors.take(target.documentId),
       meta,
     };
+    const hash = documentHash(input.content);
     try {
-      await this.withRetry(target, () => this.commit(input, record));
+      await this.withRetry(target, () => this.commit(input, hash, record));
     } catch (error) {
       this.authors.restore(target.documentId, input.authors);
       throw error;
     }
+    input.meta?.onStored?.({ contentHash: hash });
     this.afterCommit(input);
     return { ok: true };
   }
@@ -114,20 +116,35 @@ export class DocumentStoreService {
     }
   }
 
-  private commit(input: StoreInput, record?: StoreRecord): Promise<void> {
+  private requiresPreviousState(input: StoreInput): boolean {
+    return STORE_SLOTS.some((slot) =>
+      this.steps[slot].some(
+        (step) => step.needsPreviousState?.(input) === true,
+      ),
+    );
+  }
+
+  private commit(
+    input: StoreInput,
+    contentHash: string,
+    record?: StoreRecord,
+  ): Promise<void> {
     const { workspaceId, documentId } = input.target;
+    const needPrevious = this.requiresPreviousState(input);
     const row = {
       state: input.state,
-      contentHash: documentHash(input.content),
+      contentHash,
       schemaVersion: input.content.meta.schemaVersion,
       size: input.state.byteLength,
       markdown: input.content.markdown ?? null,
     };
     return this.db.tenant(workspaceId).$transaction(async (tx) => {
-      const previous = await tx.documentContent.findUnique({
-        where: { documentId },
-        select: { state: true },
-      });
+      const previous = needPrevious
+        ? await tx.documentContent.findUnique({
+            where: { documentId },
+            select: { state: true },
+          })
+        : null;
       await tx.documentContent.upsert({
         where: { documentId },
         create: { workspaceId, documentId, ...row },
