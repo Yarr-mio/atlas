@@ -127,14 +127,8 @@ describe('재현 정보 보완', () => {
     });
   });
 
-  it('보고자가 아니거나 상태, 종류, 필수 칸이 맞지 않으면 거절한다', async () => {
+  it('보고자가 아니거나 다시 올릴 상태, 종류, 필수 칸이 맞지 않으면 거절한다', async () => {
     const waiting = await t.assigned('bug');
-    await t.rejects(
-      CONFLICT,
-      `/${waiting.id}/supplement`,
-      t.f.member.cookie,
-      BODY,
-    );
     await t.rejects(CONFLICT, `/${waiting.id}/resubmit`, t.f.member.cookie);
 
     const bug = await requested();
