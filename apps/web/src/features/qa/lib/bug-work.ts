@@ -89,18 +89,12 @@ export function bugAssignable(status: Status): boolean {
   return QA_BUG_ASSIGNABLE.includes(status);
 }
 
-/** 담당 바꾸기 표시, 담당이 있을 때 지정한 사람에게만 */
+/** 담당이 있을 때 팀원 누구나 볼 수 있는 담당 바꾸기 */
 export function bugReassignable(input: {
   status: Status;
-  userId: string;
   assigneeId: string | null;
-  assignerId: string | null;
 }): boolean {
-  return (
-    input.assigneeId !== null &&
-    (input.assignerId === null || input.userId === input.assignerId) &&
-    bugAssignable(input.status)
-  );
+  return input.assigneeId !== null && bugAssignable(input.status);
 }
 
 /** 지정한 사람에게만 보류 또는 재오픈 표시, 지정 전이면 팀원 누구나 */
