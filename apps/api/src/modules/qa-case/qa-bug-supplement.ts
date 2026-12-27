@@ -39,7 +39,7 @@ import {
 
 const SUPPLEMENT_FROM = [QaBugStatus.enum.needs_repro];
 
-/** 본문 칸은 작성과 같은 규칙, 긴급 표시는 빠지면 저장된 값 유지 */
+/** 본문 칸은 작성과 같은 규칙, 심각도와 긴급 표시는 빠지면 저장된 값 유지 */
 function writeInput(
   input: SupplementQaBugInput,
   current: QaBugDetailRow,
@@ -47,13 +47,18 @@ function writeInput(
   return {
     ...input,
     intent: QaBugIntent.enum.submit,
+    severity: input.severity === undefined ? current.severity : input.severity,
     urgent: input.urgent ?? current.urgent,
   };
 }
 
 type FieldValues = Partial<Record<QaBugChangeField, string | null>>;
 
-function changedFields(before: FieldValues, after: FieldValues): QaBugChange[] {
+/** 보낸 칸 중 값이 달라진 칸 */
+export function changedFields(
+  before: FieldValues,
+  after: FieldValues,
+): QaBugChange[] {
   return QaBugChangeField.options.flatMap((field) => {
     const next = after[field];
     const prev = before[field] ?? null;
@@ -109,7 +114,10 @@ export async function supplementBug(
   }
   const next = writeInput(input, current);
   assertSubmitReady(next);
-  const values = { ...commonFields(next), ...kindFields(next) };
+  const values = {
+    ...commonFields(next, current.ownerPart),
+    ...kindFields(next),
+  };
   const changes = [
     ...changedFields(bodyValues(current), bodyValues(values)),
     ...(await replaceFiles(tx, actor, current, input)),
