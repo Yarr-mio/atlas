@@ -8,8 +8,10 @@ import {
   QA_BUG_VIA_MAX,
   QaBugEnvironment,
   QaBugLinkKind,
+  QaBugOwnerPart,
   QaBugPerson,
   QaBugReport,
+  QaBugSeverity,
 } from './qa-bug.ts';
 import { QaBugBranchLinkInput, QaBugGitHubLinkInput } from './qa-bug-input.ts';
 
@@ -83,6 +85,19 @@ export type AssignQaBugInput = z.infer<typeof AssignQaBugInput>;
 /** 담당 바꾸기, 웹 전용이라 via 없음 */
 export const ReassignQaBugInput = z.object({ assigneeId: z.uuid() });
 export type ReassignQaBugInput = z.infer<typeof ReassignQaBugInput>;
+
+/** 심각도와 담당 파트 수정, 보낸 칸만 바꾸고 웹 전용이라 via 없음 */
+export const TriageQaBugInput = z
+  .object({
+    severity: QaBugSeverity.optional(),
+    ownerPart: QaBugOwnerPart.nullable().optional(),
+  })
+  .refine(
+    ({ severity, ownerPart }) =>
+      severity !== undefined || ownerPart !== undefined,
+    { message: '바꿀 값이 필요합니다.' },
+  );
+export type TriageQaBugInput = z.infer<typeof TriageQaBugInput>;
 
 export const NeedsReproQaBugInput = z.object({
   reason: QaBugReproReason,

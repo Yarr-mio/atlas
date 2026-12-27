@@ -4,6 +4,7 @@ import {
   ErrorCode,
   QaBugIntent,
   QaBugKind,
+  type QaBugOwnerPart,
   qaBugSeverityOf,
   QaBugStatus,
   qaBugSubmitReady,
@@ -70,7 +71,7 @@ export function assertSubmitReady(input: CreateQaBugInput): void {
   }
 }
 
-/** 종류와 상관없이 같은 칸의 저장 값 */
+/** 종류와 상관없이 같은 칸의 저장 값, 보내지 않은 담당 파트는 저장된 값 유지 */
 export function commonFields(
   input: Pick<
     CreateQaBugInput,
@@ -82,6 +83,7 @@ export function commonFields(
     | 'ownerPart'
     | 'urgent'
   >,
+  storedPart: QaBugOwnerPart | null = null,
 ) {
   return {
     kind: input.kind,
@@ -89,7 +91,7 @@ export function commonFields(
     featureArea: blank(input.featureArea),
     severity: qaBugSeverityOf(input),
     environment: input.environment ?? null,
-    ownerPart: input.ownerPart ?? null,
+    ownerPart: input.ownerPart === undefined ? storedPart : input.ownerPart,
     urgent: qaBugUrgentOf(input),
   };
 }

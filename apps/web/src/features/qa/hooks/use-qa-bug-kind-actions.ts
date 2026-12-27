@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { SupplementQaBugInput } from '@polaris/schema';
+import type { SupplementQaBugInput, TriageQaBugInput } from '@polaris/schema';
 import { qaBugApi } from '@/features/qa/api/bugs';
 import { ApiError, HttpStatus } from '@/shared/api-client';
 import { wsKeys } from '@/shared/query/keys';
@@ -11,9 +11,8 @@ export interface QaBugScope {
   bugId: string;
 }
 
-/** 재현 정보 보완과 재제출, 상태 충돌이면 상세를 다시 불러옴 */
-export function useQaBugKindActions(scope: QaBugScope) {
-  const { ws, projectKey, projectId, bugId } = scope;
+/** 저장 뒤와 상태 충돌 때 상세를 다시 불러옴 */
+function useBugSettle({ ws, projectId }: QaBugScope) {
   const client = useQueryClient();
   const refresh = async () => {
     if (projectId) {
@@ -22,7 +21,7 @@ export function useQaBugKindActions(scope: QaBugScope) {
       });
     }
   };
-  const settle = {
+  return {
     onSuccess: refresh,
     onError: async (error: unknown) => {
       if (error instanceof ApiError && error.status === HttpStatus.Conflict) {
@@ -30,6 +29,23 @@ export function useQaBugKindActions(scope: QaBugScope) {
       }
     },
   };
+}
+
+/** 심각도와 담당 파트 수정 */
+export function useTriageQaBug(scope: QaBugScope) {
+  const { ws, projectKey, bugId } = scope;
+  const settle = useBugSettle(scope);
+  return useMutation({
+    mutationFn: (input: TriageQaBugInput) =>
+      qaBugApi.triage(ws, projectKey, bugId, input),
+    ...settle,
+  });
+}
+
+/** 재현 정보 보완과 재제출 */
+export function useQaBugKindActions(scope: QaBugScope) {
+  const { ws, projectKey, bugId } = scope;
+  const settle = useBugSettle(scope);
   const supplement = useMutation({
     mutationFn: (input: SupplementQaBugInput) =>
       qaBugApi.supplement(ws, projectKey, bugId, input),

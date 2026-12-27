@@ -15,6 +15,7 @@ const SUPPLEMENT_MISSING = '보완한 내용이 없습니다.';
 const INCIDENT_READ_ONLY = '장애 종류 리포트는 보기만 할 수 있습니다.';
 const INCIDENT_NOT_BUG =
   '장애는 버그 리포트로 작성할 수 없습니다. 장애 리포트 메뉴에서 작성해 주세요.';
+const SEVERITY_INVALID = '리포트 종류에 맞지 않는 심각도입니다.';
 const KIND_FIXED = '리포트 종류는 바꿀 수 없습니다.';
 
 export function bugNotFound(): AppError {
@@ -66,6 +67,14 @@ export function kindFixed(): AppError {
     ErrorCode.QaBugSubmitInvalid,
     HttpStatus.BAD_REQUEST,
     KIND_FIXED,
+  );
+}
+
+export function severityInvalid(): AppError {
+  return new AppError(
+    ErrorCode.QaBugSubmitInvalid,
+    HttpStatus.BAD_REQUEST,
+    SEVERITY_INVALID,
   );
 }
 

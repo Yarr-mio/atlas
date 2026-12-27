@@ -226,7 +226,7 @@ export class QaBugService {
     await tx.qaBugReport.update({
       where: { id: current.id },
       data: {
-        ...commonFields(args.input),
+        ...commonFields(args.input, current.ownerPart),
         status: writeStatus(args.input),
         qaCaseId: args.input.qaCaseId ?? null,
         qaCaseSeq: prepared.seq,

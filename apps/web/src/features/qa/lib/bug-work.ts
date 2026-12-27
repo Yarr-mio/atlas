@@ -89,6 +89,14 @@ export function bugAssignable(status: Status): boolean {
   return QA_BUG_ASSIGNABLE.includes(status);
 }
 
+/** 팀원 누구나 심각도와 담당 파트를 고칠 수 있는 리포트 */
+export function bugTriageable(input: {
+  kind: QaBugKind;
+  status: Status;
+}): boolean {
+  return !bugReadOnly(input) && bugAssignable(input.status);
+}
+
 /** 담당이 있을 때 팀원 누구나 볼 수 있는 담당 바꾸기 */
 export function bugReassignable(input: {
   status: Status;

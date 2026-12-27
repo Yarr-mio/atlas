@@ -2,13 +2,13 @@ import {
   QA_BUG_URGENT_LABEL,
   QaBugChangeField,
   type QaBugChangeField as ChangeField,
+  QaBugKind,
+  QaBugSeverity,
 } from '@polaris/schema';
 import type {
   QaBugEnvironment,
-  QaBugKind,
   QaBugOwnerPart,
   QaBugRepro,
-  QaBugSeverity,
   QaBugStatus,
 } from '@polaris/schema';
 import type { BadgeTone } from '@/ui';
@@ -34,6 +34,17 @@ export const QA_BUG_SEVERITY_LABEL: Record<QaBugSeverity, string> = {
   minor: 'Minor',
   improvement: 'Improvement',
 };
+
+/** 종류별로 고를 수 있는 심각도, 개선 제안 전용 Improvement */
+export function bugSeverityOptions(kind: QaBugKind) {
+  return QaBugSeverity.options
+    .filter(
+      (value) =>
+        (value === QaBugSeverity.enum.improvement) ===
+        (kind === QaBugKind.enum.improvement),
+    )
+    .map((value) => ({ value, label: QA_BUG_SEVERITY_LABEL[value] }));
+}
 
 export const QA_BUG_STATUS_LABEL: Record<QaBugStatus, string> = {
   drafting: '작성 중',
