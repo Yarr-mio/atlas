@@ -1,5 +1,6 @@
 import { QaBugIntent } from '@polaris/schema';
 import { useRef, useState } from 'react';
+import { QaDialog } from '@/features/qa/components/QaDialog';
 import {
   nextBugKind,
   QA_BUG_FORM_ID,
@@ -15,7 +16,7 @@ import {
 } from '@/features/qa/lib/bug-form';
 import { QA_BUG_MODAL_TITLE } from '@/features/qa/lib/bug-labels';
 import { errorMessage } from '@/shared/api-client';
-import { Button, Dialog } from '@/ui';
+import { Button } from '@/ui';
 
 export interface QaBugReportDialogProps {
   ws: string;
@@ -105,7 +106,7 @@ export function QaBugReportDialog({
     });
 
   return (
-    <Dialog
+    <QaDialog
       open={open}
       onClose={onClose}
       title={QA_BUG_MODAL_TITLE[form.kind]}
@@ -129,7 +130,7 @@ export function QaBugReportDialog({
         onKind={(kind) => setForm((current) => nextBugKind(current, kind))}
         onSubmit={() => submit(QaBugIntent.enum.submit)}
       />
-    </Dialog>
+    </QaDialog>
   );
 }
 
