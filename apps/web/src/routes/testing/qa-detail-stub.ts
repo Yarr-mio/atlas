@@ -1,4 +1,10 @@
-import type { QaCase, QaCompletion } from '@polaris/schema';
+import type {
+  LinkTarget,
+  Member,
+  QaCase,
+  QaCompletion,
+  UpdateQaCaseInput,
+} from '@polaris/schema';
 import { MET, replyCompletion } from '@/routes/testing/qa-completion-stub';
 import { fakeProjects, readProjects } from '@/shared/testing/fake-projects';
 import { type FakeShell, stubShellApi } from '@/shared/testing/fake-shell';
@@ -55,6 +61,11 @@ export interface DetailStub {
   detailStatus?: number;
   detailDetail?: string;
   delayDetail?: boolean;
+  members?: Member[];
+  targets?: LinkTarget[];
+  tree?: unknown;
+  /** QA 건 저장을 거절할 때의 문구 */
+  patchError?: string;
   completion?: QaCompletion;
   /** 있으면 완료 요청, 확인, 되돌리기를 이 문구로 거절 */
   conflict?: string;
@@ -68,9 +79,36 @@ interface DetailState {
   stub: DetailStub;
 }
 
+function personOf(state: DetailState) {
+  return (userId: string) => ({
+    userId,
+    name:
+      state.stub.members?.find((member) => member.userId === userId)?.name ??
+      '',
+  });
+}
+
+function pickTargets(
+  state: DetailState,
+  targets: NonNullable<UpdateQaCaseInput['targets']>,
+): LinkTarget[] {
+  return [...state.item.targets, ...(state.stub.targets ?? [])].filter(
+    (known) => targets.some((target) => target.itemKey === known.itemKey),
+  );
+}
+
 function replyPatch(state: DetailState, call: ApiCall): ApiReply {
-  const body = call.body as { status?: QaCase['status'] };
-  state.item = { ...state.item, status: body.status ?? state.item.status };
+  if (state.stub.patchError !== undefined) {
+    return { status: 400, body: { detail: state.stub.patchError } };
+  }
+  const { assigneeIds, targets, ...fields } = call.body as UpdateQaCaseInput;
+  state.item = {
+    ...state.item,
+    ...fields,
+    assignees: assigneeIds?.map(personOf(state)) ?? state.item.assignees,
+    targets:
+      targets === undefined ? state.item.targets : pickTargets(state, targets),
+  };
   return { body: state.item };
 }
 
@@ -85,6 +123,20 @@ function replyDetail(state: DetailState): ApiReply | Promise<ApiReply> {
     };
   }
   return { body: state.item };
+}
+
+/** 테스트가 준 팀원과 고르기 후보 응답 */
+function replySources(stub: DetailStub, call: ApiCall): ApiReply | undefined {
+  if (stub.members !== undefined && call.path === MEMBERS_PATH) {
+    return { body: { items: stub.members } };
+  }
+  if (stub.tree !== undefined && call.path.endsWith('/dev-docs/tree')) {
+    return { body: stub.tree };
+  }
+  if (stub.targets !== undefined && call.path.includes('/link-targets')) {
+    return { body: { items: stub.targets } };
+  }
+  return undefined;
 }
 
 function replyQa(
@@ -140,9 +192,11 @@ export function stubQa(stub: DetailStub = {}) {
     ...(stub.conflict === undefined ? {} : { conflict: stub.conflict }),
     stub,
   };
-  stubShellApi(
+  return stubShellApi(
     SHELL,
     (call: ApiCall) =>
-      replyCompletion(state, call) ?? replyQa(state, projects, call),
+      replyCompletion(state, call) ??
+      replySources(stub, call) ??
+      replyQa(state, projects, call),
   );
 }

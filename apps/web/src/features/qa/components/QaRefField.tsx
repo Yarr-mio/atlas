@@ -2,7 +2,11 @@ import type { DevDocTree } from '@polaris/schema';
 import { Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { QaPickChip } from '@/features/qa/components/QaPickChip';
-import { QA_REF_KIND, type QaRefPick } from '@/features/qa/lib/create-refs';
+import {
+  QA_REF_KIND,
+  type QaRefPick,
+  refPicked,
+} from '@/features/qa/lib/create-refs';
 import { Button, Input, Popover } from '@/ui';
 
 export interface QaRefFieldProps {
@@ -41,9 +45,7 @@ function RefPopover({ tree, value, onChange }: QaRefFieldProps) {
   const options = useMemo(() => {
     const needle = query.trim();
     return treePicks(tree).filter((pick) => {
-      if (
-        value.some((item) => item.id === pick.id && item.kind === pick.kind)
-      ) {
+      if (refPicked(value, pick)) {
         return false;
       }
       return needle === '' || pick.label.includes(needle);

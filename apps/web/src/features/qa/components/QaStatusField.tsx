@@ -6,7 +6,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
-import { useUpdateQaCaseStatus } from '@/features/qa/hooks/use-update-qa-case';
+import { useUpdateQaCase } from '@/features/qa/hooks/use-update-qa-case';
 import { canChangeQaStatus } from '@/features/qa/lib/can-change-status';
 import { QA_STATUS_LABEL, QA_STATUS_TONE } from '@/features/qa/lib/labels';
 import { errorMessage } from '@/shared/api-client';
@@ -86,7 +86,7 @@ export function QaStatusField({
   item,
 }: QaStatusFieldProps) {
   const meId = useQuery(meQuery).data?.id;
-  const update = useUpdateQaCaseStatus(ws, projectKey, projectId, item.id);
+  const update = useUpdateQaCase(ws, projectKey, projectId, item.id);
   const [message, setMessage] = useState<string>();
   const waiting = item.status === QaCaseStatus.enum.awaiting_confirmation;
   if (waiting || !canChangeQaStatus(meId, item)) {
@@ -102,9 +102,12 @@ export function QaStatusField({
             return;
           }
           setMessage(undefined);
-          update.mutate(status, {
-            onError: (cause) => setMessage(errorMessage(cause, SAVE_FAILED)),
-          });
+          update.mutate(
+            { status },
+            {
+              onError: (cause) => setMessage(errorMessage(cause, SAVE_FAILED)),
+            },
+          );
         }}
       />
       {message && (

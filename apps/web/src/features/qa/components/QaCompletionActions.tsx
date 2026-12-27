@@ -106,7 +106,7 @@ export function QaCompletionActions({
     return null;
   }
   return (
-    <div className="ml-auto flex items-center gap-2.5">
+    <div className="flex items-center gap-2.5">
       {waiting ? (
         <SettleActions scope={scope} />
       ) : (
