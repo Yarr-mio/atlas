@@ -53,6 +53,7 @@ export const TASK_BUG_SELECT = {
   urgent: true,
   qaCaseSeq: true,
   createdBy: true,
+  assigneeId: true,
   updatedAt: true,
   creator: PERSON,
   assigner: PERSON,
@@ -84,6 +85,7 @@ export interface TaskBugRow {
   urgent: boolean;
   qaCaseSeq: number | null;
   createdBy: string;
+  assigneeId: string | null;
   updatedAt: Date;
   creator: Person;
   assigner: Person | null;
@@ -158,13 +160,21 @@ export function verifierIdOf(row: TaskBugRow): string {
   return row.fixes[0]?.verifierId ?? row.createdBy;
 }
 
-/** 재검증은 수정한 사람, 수정은 지정한 사람이 요청한 것으로 표시 */
+function bugTaskKind(row: TaskBugRow): QaBugTask['kind'] {
+  if (row.status === QaBugStatus.enum.awaiting_reverify) {
+    return QaTaskKind.enum.reverify;
+  }
+  return row.assigneeId === null ? QaTaskKind.enum.assign : QaTaskKind.enum.fix;
+}
+
+/** 재검증은 수정한 사람, 수정은 지정한 사람, 할당 필요는 올린 사람이 요청한 것으로 표시 */
 export function bugTask(row: TaskBugRow): QaBugTask {
   const fix = row.fixes[0];
-  const reverify = row.status === QaBugStatus.enum.awaiting_reverify;
+  const kind = bugTaskKind(row);
+  const reverify = kind === QaTaskKind.enum.reverify;
   const requester = (reverify ? fix?.creator : row.assigner) ?? row.creator;
   return {
-    kind: reverify ? QaTaskKind.enum.reverify : QaTaskKind.enum.fix,
+    kind,
     id: row.id,
     key: qaBugKey(row.seq),
     title: row.title,
