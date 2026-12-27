@@ -38,7 +38,13 @@ const MentionList = lazy(async () => ({
 const ESCAPE_KEY = 'Escape';
 
 const CELL_FIELD =
-  '[&>div]:min-h-0 [&>div]:rounded-none [&>div]:border [&>div]:border-transparent [&>div]:bg-transparent [&>div]:px-2 [&>div]:py-1 [&>div]:focus-within:border-border-focus [&>div]:focus-within:shadow-focus [&_textarea]:text-body-sm [&_input]:text-body-sm';
+  '[&>div]:min-h-0 [&>div]:rounded-none [&>div]:border [&>div]:border-transparent [&>div]:bg-transparent [&>div]:px-2 [&>div]:py-1 [&_textarea]:text-body-sm [&_input]:text-body-sm';
+
+const FIELD_FOCUS =
+  '[&>div]:focus-within:border-border-focus [&>div]:focus-within:shadow-focus';
+
+const CELL_FOCUS =
+  '[&>div]:focus-within:border-transparent [&>div]:focus-within:shadow-none';
 
 const PANEL_FIELD =
   '[&>div]:min-h-6 [&>div]:rounded-none [&>div]:border-transparent [&>div]:bg-transparent [&>div]:px-0 [&>div]:py-0 [&>div]:shadow-none [&>div]:focus-within:border-transparent [&>div]:focus-within:shadow-focus [&_textarea]:min-h-6 [&_textarea]:text-body [&_input]:text-body [&_textarea]:field-sizing-content [&_textarea]:overflow-hidden [&_textarea]:whitespace-pre-wrap';
@@ -209,7 +215,9 @@ export function QaTcCellInput(props: QaTcCellInputProps) {
   const anchor = `--qa-tc-mention-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const cell = useCellMention(props, anchor);
   useQaTcAutoHeight(frame, cell.input.view.text, multiline && !props.panel);
-  const fieldClass = props.panel ? PANEL_FIELD : CELL_FIELD;
+  const fieldClass = props.panel
+    ? PANEL_FIELD
+    : cx(CELL_FIELD, props.point ? CELL_FOCUS : FIELD_FOCUS);
   const shared = {
     'aria-label': label,
     readOnly,

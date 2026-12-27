@@ -91,9 +91,13 @@ function focusClickedCell(event: MouseEvent) {
   ) {
     return;
   }
-  cellElementOf(event.target)
-    ?.querySelector<HTMLElement>('input, textarea, button')
-    ?.focus({ preventScroll: true });
+  const field = cellElementOf(event.target)?.querySelector<HTMLElement>(
+    'input, textarea, button',
+  );
+  if (field) {
+    event.preventDefault();
+    field.focus({ preventScroll: true });
+  }
 }
 
 function singleCellRange(range: QaTcRange | null): boolean {

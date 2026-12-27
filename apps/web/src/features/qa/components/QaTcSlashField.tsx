@@ -115,7 +115,6 @@ export function QaTcSlashField({
   return (
     <div
       ref={frame}
-      className="relative"
       style={{ anchorName: anchor }}
       data-qa-tc-slash-open={items.length > 0 || undefined}
       onBlur={slash.end}
