@@ -4,14 +4,21 @@ import {
   ErrorCode,
   QaBugIntent,
   QaBugKind,
+  type QaBugOwnerPart,
+  qaBugSeverityOf,
+  QaBugStatus,
+  qaBugSubmitReady,
+  qaBugUrgentOf,
 } from '@polaris/schema';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import type { TenantClient } from '@/infra/prisma/index.ts';
+import { memberName } from '@/modules/qa-case/qa-bug-flow.ts';
 import {
   resolveBugLinks,
   type ResolvedBugLink,
 } from '@/modules/qa-case/qa-bug-links.ts';
 
+const SUBMIT_INVALID = '제목, 기능 영역, 심각도를 입력해 주세요.';
 const CASE_INVALID = '같은 프로젝트의 QA 건만 연결할 수 있습니다.';
 const ASSET_INVALID = '업로드가 확인된 같은 프로젝트 파일만 붙일 수 있습니다.';
 
@@ -43,11 +50,66 @@ export function blank(value: string | null | undefined): string | null {
 }
 
 export function writeStatus(
-  intent: CreateQaBugInput['intent'],
+  input: CreateQaBugInput,
 ): 'awaiting_fix' | 'drafting' {
-  return intent === QaBugIntent.enum.submit ? 'awaiting_fix' : 'drafting';
+  return input.intent === QaBugIntent.enum.submit
+    ? QaBugStatus.enum.awaiting_fix
+    : QaBugStatus.enum.drafting;
 }
 
+/** 올릴 때 필요한 칸 확인, 임시 저장은 통과 */
+export function assertSubmitReady(input: CreateQaBugInput): void {
+  if (
+    input.intent === QaBugIntent.enum.submit &&
+    !qaBugSubmitReady({ ...input, severity: qaBugSeverityOf(input) })
+  ) {
+    throw new AppError(
+      ErrorCode.QaBugSubmitInvalid,
+      HttpStatus.BAD_REQUEST,
+      SUBMIT_INVALID,
+    );
+  }
+}
+
+/** 종류와 상관없이 같은 칸의 저장 값, 보내지 않은 담당 파트는 저장된 값 유지 */
+export function commonFields(
+  input: Pick<
+    CreateQaBugInput,
+    | 'kind'
+    | 'title'
+    | 'featureArea'
+    | 'severity'
+    | 'environment'
+    | 'ownerPart'
+    | 'urgent'
+  >,
+  storedPart: QaBugOwnerPart | null = null,
+) {
+  return {
+    kind: input.kind,
+    title: input.title,
+    featureArea: blank(input.featureArea),
+    severity: qaBugSeverityOf(input),
+    environment: input.environment ?? null,
+    ownerPart: input.ownerPart === undefined ? storedPart : input.ownerPart,
+    urgent: qaBugUrgentOf(input),
+  };
+}
+
+/** 담당 개발자와 올릴 때 남기는 지정한 사람 */
+export function assigneeFields(
+  input: CreateQaBugInput,
+  userId: string,
+  storedId: string | null = null,
+) {
+  const assigneeId =
+    input.assigneeId === undefined ? storedId : input.assigneeId;
+  const assigned =
+    assigneeId !== null && input.intent === QaBugIntent.enum.submit;
+  return { assigneeId, assignedById: assigned ? userId : null };
+}
+
+/** 종류별 저장 값, 다른 종류의 칸은 비움, 장애 전용 칸은 쓰지 않음 */
 export function kindFields(input: CreateQaBugInput) {
   const empty = {
     deviceInfo: null as string | null,
@@ -60,11 +122,6 @@ export function kindFields(input: CreateQaBugInput) {
     wantedChange: null as string | null,
     requestReason: null as string | null,
     keepImpact: null as string | null,
-    symptom: null as string | null,
-    impactScope: null as string | null,
-    followUp: null as string | null,
-    urgentAction: null as string | null,
-    rootAction: null as string | null,
   };
   if (input.kind === QaBugKind.enum.bug) {
     return {
@@ -86,14 +143,7 @@ export function kindFields(input: CreateQaBugInput) {
       keepImpact: blank(input.keepImpact),
     };
   }
-  return {
-    ...empty,
-    symptom: blank(input.symptom),
-    impactScope: blank(input.impactScope),
-    followUp: blank(input.followUp),
-    urgentAction: blank(input.urgentAction),
-    rootAction: blank(input.rootAction),
-  };
+  return empty;
 }
 
 export async function caseSeq(
@@ -193,6 +243,9 @@ export async function prepareWrite(
   const seq = await caseSeq(tx, projectId, input.qaCaseId);
   const links = await resolveBugLinks(tx, projectId, input.links ?? []);
   await assertAssets(tx, projectId, input.attachments ?? []);
+  if (input.assigneeId) {
+    await memberName(tx, input.assigneeId);
+  }
   return { seq, links };
 }
 

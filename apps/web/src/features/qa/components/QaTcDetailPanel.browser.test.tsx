@@ -264,7 +264,7 @@ describe('TC 상세 패널', () => {
         screen
           .getByRole('complementary')
           .element()
-          .querySelector('[data-qa-tc-mention-tag]')
+          .querySelector('[data-person-tag]')
           ?.textContent?.includes(MEMBER.name),
       )
       .toBe(true);

@@ -12,6 +12,7 @@ import {
   renderArchitecture,
   seedArchitecture,
 } from '@/editors/architecture/testing/architecture-fixture';
+import { CANVAS_ZOOM_VARIABLE } from '@/editors/canvas/lib/canvas-config';
 import { loadWebFont } from '@/shared/fonts';
 import { catchDownloadNames } from '@/shared/testing/catch-downloads';
 import { UNDO_KEYS } from '@/shared/testing/keys';
@@ -28,6 +29,8 @@ const DRAG_STEPS = 10;
 /** 가짜 키. 비밀 검사 도구에 걸리지 않게 나눠 적는다 */
 const FAKE_KEY = ['sk', 'live', 'a1b2c3d4e5'].join('_');
 const JUA_FILES = '*jua*.woff*';
+/** 구성도를 화면에 맞추기 전 배율 */
+const UNFITTED_ZOOM = '1';
 
 const nodeOf = (doc: Y.Doc, id: string) =>
   selectArchitecture(doc).nodes.find((node) => node.id === id);
@@ -237,6 +240,9 @@ describe('아키텍처 개요 편집기(D14)', () => {
         await button.click();
       };
       const canvas = document.querySelector<HTMLElement>('.react-flow')!;
+      await expect
+        .poll(() => canvas.style.getPropertyValue(CANVAS_ZOOM_VARIABLE))
+        .not.toBe(UNFITTED_ZOOM);
       const style = canvas.style.cssText;
       await exportPng();
       await expect

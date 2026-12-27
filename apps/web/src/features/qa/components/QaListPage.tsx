@@ -1,4 +1,4 @@
-import type { QaCase } from '@polaris/schema';
+import type { QaCaseListItem } from '@polaris/schema';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { CreateQaCaseDialog } from '@/features/qa/components/CreateQaCaseDialog';
@@ -67,7 +67,7 @@ function EmptyNotice({ children }: { children: string }) {
 interface ListBodyProps {
   ws: string;
   projectKey: string;
-  items: readonly QaCase[] | undefined;
+  items: readonly QaCaseListItem[] | undefined;
   error: unknown;
   loading: boolean;
   status: QaStatusFilter;
@@ -210,9 +210,7 @@ function QaListReady({
   const list = useQaCases(ws, projectKey, project.data?.id);
   const members = useMembers(ws);
   const canCreate = useCanCreateQa(ws);
-  const [status, setStatus] = useState<QaStatusFilter>(
-    QA_STATUS_FILTER.preparing,
-  );
+  const [status, setStatus] = useState<QaStatusFilter>(QA_STATUS_FILTER.active);
   const [assignee, setAssignee] = useState<QaAssigneeFilter>(
     QA_ASSIGNEE_FILTER_ALL,
   );

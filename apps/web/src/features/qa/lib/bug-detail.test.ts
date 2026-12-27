@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { parseQaBugKey, QA_BUG_KEY_KIND } from '@/features/qa/lib/bug-key';
 import {
   bugAssignable,
+  bugDraftEditable,
   bugHoldKind,
   bugReassignable,
+  bugBodyEditable,
+  bugSupplementable,
   bugWorkKind,
   QA_BUG_HOLD,
   QA_BUG_WORK,
@@ -67,6 +70,67 @@ describe('버그 상세 작업 표시', () => {
     ).toBe(QA_BUG_WORK.none);
   });
 
+  it('2차 테스트는 요청 대상과 다른 팀원에게 열고 담당 개발자는 요청 대상일 때만 연다', () => {
+    const waiting = { status: 'awaiting_reverify', reporterId: OTHER } as const;
+    const dev = { ...waiting, userId: ME, assigneeId: ME };
+    expect(bugWorkKind({ ...waiting, userId: 'user-pm', assigneeId: ME })).toBe(
+      QA_BUG_WORK.reverify,
+    );
+    expect(bugWorkKind(dev)).toBe(QA_BUG_WORK.none);
+    expect(bugWorkKind({ ...dev, verifierId: ME })).toBe(QA_BUG_WORK.reverify);
+  });
+
+  it('초안은 쓴 사람만 이어서 작성하고 장애 종류는 제외한다', () => {
+    const mine = {
+      kind: 'bug',
+      status: 'drafting',
+      userId: ME,
+      reporterId: ME,
+    } as const;
+    expect(bugDraftEditable(mine)).toBe(true);
+    expect(bugDraftEditable({ ...mine, kind: 'improvement' })).toBe(true);
+    expect(bugDraftEditable({ ...mine, kind: 'incident' })).toBe(false);
+    expect(bugDraftEditable({ ...mine, status: 'awaiting_fix' })).toBe(false);
+    expect(bugDraftEditable({ ...mine, userId: OTHER })).toBe(false);
+    expect(bugDraftEditable({ ...mine, userId: undefined })).toBe(false);
+  });
+
+  it('보완은 재현 필요일 때 보고한 사람에게만 연다', () => {
+    const mine = { userId: ME, reporterId: ME };
+    expect(bugSupplementable({ ...mine, status: 'needs_repro' })).toBe(true);
+    expect(bugSupplementable({ ...mine, status: 'awaiting_fix' })).toBe(false);
+    expect(
+      bugSupplementable({
+        userId: OTHER,
+        reporterId: ME,
+        status: 'needs_repro',
+      }),
+    ).toBe(false);
+  });
+
+  it('제목 옆 본문 고치기는 진행 중인 리포트의 보고한 사람에게만 연다', () => {
+    const mine = { kind: 'bug', userId: ME, reporterId: ME } as const;
+    for (const status of [
+      'awaiting_fix',
+      'fixing',
+      'awaiting_reverify',
+    ] as const) {
+      expect(bugBodyEditable({ ...mine, status })).toBe(true);
+      expect(bugBodyEditable({ ...mine, status, userId: OTHER })).toBe(false);
+      expect(bugBodyEditable({ ...mine, status, kind: 'incident' })).toBe(
+        false,
+      );
+    }
+    for (const status of [
+      'drafting',
+      'needs_repro',
+      'done',
+      'on_hold',
+    ] as const) {
+      expect(bugBodyEditable({ ...mine, status })).toBe(false);
+    }
+  });
+
   it('보류와 다시 열기는 지정한 사람에게만 연다', () => {
     const mine = { userId: ME, assignerId: ME };
     expect(bugHoldKind({ ...mine, status: 'needs_repro' })).toBe(
@@ -101,16 +165,20 @@ describe('버그 상세 작업 표시', () => {
     expect(bugAssignable('on_hold')).toBe(false);
   });
 
-  it('담당 바꾸기는 담당이 있을 때 지정한 사람에게만 연다', () => {
-    const mine = { userId: ME, assignerId: ME, assigneeId: OTHER };
-    expect(bugReassignable({ ...mine, status: 'fixing' })).toBe(true);
-    expect(bugReassignable({ ...mine, status: 'on_hold' })).toBe(false);
-    expect(
-      bugReassignable({ ...mine, status: 'fixing', assigneeId: null }),
-    ).toBe(false);
-    expect(bugReassignable({ ...mine, status: 'fixing', userId: OTHER })).toBe(
-      false,
-    );
+  it('담당 바꾸기는 담당이 있고 진행 중일 때 연다', () => {
+    const assigned = { assigneeId: OTHER };
+    for (const status of [
+      'awaiting_fix',
+      'needs_repro',
+      'fixing',
+      'awaiting_reverify',
+    ] as const) {
+      expect(bugReassignable({ ...assigned, status })).toBe(true);
+    }
+    for (const status of ['drafting', 'done', 'on_hold'] as const) {
+      expect(bugReassignable({ ...assigned, status })).toBe(false);
+    }
+    expect(bugReassignable({ status: 'fixing', assigneeId: null })).toBe(false);
   });
 
   it('BUG 번호만 상세 주소로 받는다', () => {

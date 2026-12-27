@@ -21,6 +21,7 @@ import {
   QaTcColumnMenu,
   QaTcEnvColumnTitle,
 } from '@/features/qa/components/QaTcEnvColumns';
+import { QaTcBlockerCell } from '@/features/qa/components/QaTcBlockerCell';
 import { QaTcRowName } from '@/features/qa/components/QaTcRowName';
 export {
   QA_TC_CELL,
@@ -203,6 +204,7 @@ export function QaTcRowView({
       )}
     >
       <QaTcRowName row={row} index={index} columns={columns} ctx={ctx} />
+      <QaTcBlockerCell row={row} index={index} ctx={ctx} />
       {columns.map((column, columnIndex) => (
         <QaTcDataCell
           key={column.id}

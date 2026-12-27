@@ -5,10 +5,16 @@ import { PrdInfoField } from './prd.ts';
 import { PrdTableKey } from './prd-table.ts';
 import { PlanningKind } from './project.ts';
 import {
+  refineScreenCanvasOp,
+  ScreenCanvasEditOpOptions,
+} from './screen-canvas-ops.ts';
+import {
   AcceptanceFields,
   FeatureSpecFields,
   ScreenStateKind,
 } from './screen-spec.ts';
+
+export { ScreenCanvasEditOp } from './screen-canvas-ops.ts';
 
 export const PLANNING_OPS_MAX = 50;
 
@@ -236,6 +242,14 @@ export const ScreenSpecEditOp = z.discriminatedUnion('op', [
 ]);
 export type ScreenSpecEditOp = z.infer<typeof ScreenSpecEditOp>;
 
+export const ScreenEditOp = z
+  .discriminatedUnion('op', [
+    ...ScreenSpecEditOp.options,
+    ...ScreenCanvasEditOpOptions,
+  ])
+  .superRefine(refineScreenCanvasOp);
+export type ScreenEditOp = z.infer<typeof ScreenEditOp>;
+
 export const DocumentProposalOpsPayload = z.discriminatedUnion('kind', [
   z.object({
     version: z.literal(1),
@@ -260,7 +274,7 @@ export const DocumentProposalOpsPayload = z.discriminatedUnion('kind', [
   z.object({
     version: z.literal(1),
     kind: z.literal(PlanningKind.enum.screens),
-    ops: z.array(ScreenSpecEditOp).min(1).max(PLANNING_OPS_MAX),
+    ops: z.array(ScreenEditOp).min(1).max(PLANNING_OPS_MAX),
   }),
 ]);
 export type DocumentProposalOpsPayload = z.infer<

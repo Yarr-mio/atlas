@@ -61,6 +61,9 @@ export const FOCUS_DURATION_MS = 300;
 
 export const PERCENT = 100;
 
+/** 페이지가 하나뿐인 캔버스(IA · 정책 정의표 · 화면 설계)의 pointerPage */
+export const SINGLE_CANVAS_PAGE = 'document';
+
 const ZOOM_INDEX = 2;
 
 /** 지금 배율. transform = [x, y, zoom] */

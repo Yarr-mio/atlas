@@ -24,13 +24,14 @@ import {
 } from '@polaris/schema';
 import * as Y from 'yjs';
 import { AppError } from '@/common/errors/app-error.ts';
-import { replaceMarkdown } from '@/modules/dev-doc/dev-doc-agent-write-helpers.ts';
-import { applyMarkdownInverse } from '@/modules/dev-doc/markdown-edit.ts';
+import { markdownInverseChange } from '@/modules/dev-doc/markdown-inverse.ts';
+import { writeMarkdownChange } from '@/modules/dev-doc/markdown-section-range.ts';
 import {
   isXmlBlocksWrapper,
   snapshotYdocItemFields,
   XML_BLOCKS_KEY,
 } from '@/modules/document/ydoc-item-snapshot.ts';
+import { assertScreenCanvasRevertInvariants } from '@/modules/document/screen-revert-invariants.ts';
 
 const REVERT_CONFLICT = '현재 문서 상태와 충돌해 되돌릴 수 없습니다.';
 
@@ -188,7 +189,7 @@ function restorePrdSection(
 function applySingleInverseOp(doc: Y.Doc, op: DocumentInverseOp): void {
   switch (op.kind) {
     case InverseOp.MarkdownReplace:
-      replaceMarkdown(doc, applyMarkdownInverse(selectMarkdown(doc), op));
+      writeMarkdownChange(doc, markdownInverseChange(selectMarkdown(doc), op));
       return;
     case InverseOp.YdocItemDelete:
       assertEqualCanonical(
@@ -240,6 +241,7 @@ export function applyInverseOps(
   for (let i = ops.length - 1; i >= 0; i -= 1) {
     applySingleInverseOp(doc, ops[i]!);
   }
+  assertScreenCanvasRevertInvariants(doc, ops);
 }
 
 export interface RevertibleInverseRow {

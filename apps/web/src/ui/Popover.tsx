@@ -19,6 +19,7 @@ export interface PopoverProps {
   label?: string;
   className?: string;
   onOpen?: (panel: HTMLDivElement) => void;
+  onOpenChange?: (open: boolean) => void;
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
 }
 
@@ -29,6 +30,7 @@ export function Popover({
   label,
   className,
   onOpen,
+  onOpenChange,
   onKeyDown,
 }: PopoverProps) {
   const id = useId();
@@ -42,6 +44,7 @@ export function Popover({
   const handleToggle = (event: ToggleEvent<HTMLDivElement>) => {
     const isOpen = event.newState === TOGGLE_STATE.open;
     setOpen(isOpen);
+    onOpenChange?.(isOpen);
     if (isOpen) {
       onOpen?.(event.currentTarget);
     }

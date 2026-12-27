@@ -77,6 +77,13 @@ describe('PlanningProposalMetaTools', () => {
       .execute(principal, { projectKey: 'ATLAS', kind: 'prd' });
     expect(listByTarget).toHaveBeenCalledTimes(1);
 
+    const listProposals = defs.find((d) => d.name === ToolName.ListProposals)!;
+    expect(listProposals.description).toContain('documentId 또는 kind');
+    expect(
+      await listProposals.execute(principal, { projectKey: 'ATLAS' }),
+    ).toMatchObject({ ok: false, code: 'request.invalid' });
+    expect(listByTarget).toHaveBeenCalledTimes(1);
+
     await defs
       .find((d) => d.name === ToolName.LinkItems)!
       .execute(principal, {

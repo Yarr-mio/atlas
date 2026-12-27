@@ -1,8 +1,10 @@
 import {
   type CommentQaBugInput,
   type FixQaBugInput,
+  QaBugKind,
   QaBugLinkKind,
   QaBugReverifyResult,
+  qaBugRoundLabel,
   QaBugStatus,
   type ReverifyQaBugInput,
 } from '@polaris/schema';
@@ -11,13 +13,17 @@ import {
   type FlowActor,
   type FlowTx,
   loadOpen,
+  memberName,
   reload,
 } from '@/modules/qa-case/qa-bug-flow.ts';
 import {
   actionForbidden,
   assertActor,
   assertStatus,
+  assertTester,
+  assertWritableKind,
   bugNotFound,
+  causeMissing,
 } from '@/modules/qa-case/qa-bug-guard.ts';
 import { notifyQaBug, QA_BUG_INBOX } from '@/modules/qa-case/qa-bug-inbox.ts';
 import { resolveBugLinks } from '@/modules/qa-case/qa-bug-links.ts';
@@ -43,6 +49,11 @@ export async function fixBug(
   const current = await loadOpen(tx, actor.projectId, bugId);
   assertActor(actor.userId, current.assigneeId);
   assertStatus(current.status, [QaBugStatus.enum.fixing]);
+  const cause = blank(input.cause);
+  if (current.kind === QaBugKind.enum.bug && !cause) {
+    throw causeMissing();
+  }
+  const verifier = await verifierOf(tx, current, input.verifierId);
   const round = current.fixes.length + 1;
   const links = await resolveFixLinks(tx, actor.projectId, input.links ?? []);
   await tx.qaBugFix.create({
@@ -50,12 +61,13 @@ export async function fixBug(
       workspaceId: actor.workspaceId,
       bugReportId: current.id,
       round,
-      cause: input.cause,
+      cause: cause ?? '',
       action: input.action,
       extraAction: blank(input.extraAction),
       deploy: blank(input.deploy),
       links,
       via: blankVia(input.via),
+      verifierId: verifier.id,
       createdBy: actor.userId,
     },
   });
@@ -68,16 +80,16 @@ export async function fixBug(
     bugReportId: current.id,
     actorId: actor.userId,
     via: input.via,
-    body: fixBody(
-      round,
-      links.map((item) => item.label),
-    ),
+    body: fixBody(current.kind, round, [
+      ...links.map((item) => item.label),
+      `2차 테스트 요청 ${verifier.name}`,
+    ]),
   });
   const recipients = await notifyQaBug(tx, {
     workspaceId: actor.workspaceId,
     bugReportId: current.id,
     actorId: actor.userId,
-    candidateIds: [current.createdBy],
+    candidateIds: [verifier.id],
     kind: QA_BUG_INBOX.reverify,
   });
   return { row: await reload(tx, current.id), recipients };
@@ -104,9 +116,23 @@ async function resolveFixLinks(
   );
 }
 
-function fixBody(round: number, labels: readonly string[]): string {
-  const extra = labels.length > 0 ? ` · ${labels.join(' · ')}` : '';
-  return `수정함 · ${round}차 해결${extra}`;
+/** 2차 테스트 요청 대상, 고르지 않으면 보고한 사람 */
+async function verifierOf(
+  tx: FlowTx,
+  current: QaBugDetailRow,
+  verifierId: string | undefined,
+): Promise<{ id: string; name: string }> {
+  return verifierId === undefined
+    ? current.creator
+    : { id: verifierId, name: await memberName(tx, verifierId) };
+}
+
+function fixBody(
+  kind: QaBugKind,
+  round: number,
+  labels: readonly string[],
+): string {
+  return ['수정함', qaBugRoundLabel(kind, round), ...labels].join(' · ');
 }
 
 /** 재검증 결과, MCP가 재사용할 함수 */
@@ -117,12 +143,25 @@ export async function reverifyBug(
   input: ReverifyQaBugInput,
 ): Promise<{ row: QaBugDetailRow; recipients: string[]; passed: boolean }> {
   const current = await loadOpen(tx, actor.projectId, bugId);
-  assertActor(actor.userId, current.createdBy);
+  assertTester(actor.userId, {
+    assigneeId: current.assigneeId,
+    verifierId: current.fixes.at(-1)?.verifier?.id ?? current.createdBy,
+  });
   assertStatus(current.status, [QaBugStatus.enum.awaiting_reverify]);
   if (input.result === QaBugReverifyResult.enum.pass) {
     return passReverify(tx, actor, current, input);
   }
   return failReverify(tx, actor, current, input);
+}
+
+/** 재검증 통과 기록, 메모는 입력했을 때만 추가 */
+function passBody(input: ReverifyQaBugInput): string {
+  const memo = blank(input.memo);
+  return [
+    '재검증을 통과했습니다',
+    `환경 ${input.environment.toUpperCase()}`,
+    ...(memo ? [memo] : []),
+  ].join(' · ');
 }
 
 async function passReverify(
@@ -140,7 +179,7 @@ async function passReverify(
     bugReportId: current.id,
     actorId: actor.userId,
     via: input.via,
-    body: `재검증을 통과했습니다 · ${input.environment.toUpperCase()}`,
+    body: passBody(input),
   });
   return { row: await reload(tx, current.id), recipients: [], passed: true };
 }
@@ -206,13 +245,13 @@ async function failReverify(
   return { row: await reload(tx, current.id), recipients, passed: false };
 }
 
-/** 기록 남기기 */
+/** 기록 남기기, 멘션된 팀원에게 알림 */
 export async function commentBug(
   tx: FlowTx,
   actor: FlowActor,
   bugId: string,
   input: CommentQaBugInput,
-): Promise<QaBugDetailRow> {
+): Promise<{ row: QaBugDetailRow; recipients: string[] }> {
   const row = await tx.qaBugReport.findFirst({
     where: { id: bugId, projectId: actor.projectId },
     include: BUG_DETAIL_INCLUDE,
@@ -223,14 +262,25 @@ export async function commentBug(
   ) {
     throw bugNotFound();
   }
-  await writeBugActivity(tx, {
+  assertWritableKind(row.kind);
+  const mentioned = await writeBugActivity(tx, {
     workspaceId: actor.workspaceId,
     bugReportId: row.id,
     actorId: actor.userId,
     via: input.via,
     body: input.body,
   });
-  return reload(tx, row.id);
+  const recipients =
+    row.status === QaBugStatus.enum.drafting
+      ? []
+      : await notifyQaBug(tx, {
+          workspaceId: actor.workspaceId,
+          bugReportId: row.id,
+          actorId: actor.userId,
+          candidateIds: mentioned,
+          kind: QA_BUG_INBOX.mention,
+        });
+  return { row: await reload(tx, row.id), recipients };
 }
 
 export async function noteMissingTc(

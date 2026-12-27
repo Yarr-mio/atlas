@@ -40,10 +40,12 @@ export function openDocPlace(
 export function treeExpansion(
   filter: DevDocFilter,
   open: OpenDocPlace | null,
+  focusedBranchId?: string,
 ): TreeExpansion {
   return {
     isFolderExpanded: (branchId) =>
       open?.branchId === branchId ||
+      focusedBranchId === branchId ||
       !filter.collapsedBranchIds.includes(branchId),
     isCategoryExpanded: (branchId, category) =>
       (open !== null && samePlace(open, branchId, category)) ||

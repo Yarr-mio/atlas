@@ -24,13 +24,58 @@ afterEach(() => {
 describe('L01 QA 건 목록', () => {
   useViewport({ width: 1280, height: 800 });
 
-  it('준비 건을 보이고 다른 상태는 기본 필터에서 뺀다', async () => {
+  it('준비 건이 없어도 진행 중인 건을 처음부터 보인다', async () => {
+    const active = [
+      qaListCase(5, '진행 건', 'in_progress', QA_LIST_HANEUL),
+      qaListCase(4, '1차 건', 'first_test', QA_LIST_HANEUL),
+      qaListCase(3, '2차 건', 'second_test', QA_LIST_HANEUL),
+      qaListCase(2, '확인 건', 'awaiting_confirmation', QA_LIST_HANEUL),
+    ];
+    stubQaList({
+      items: [...active, qaListCase(1, '끝난 건', 'done', QA_LIST_SEOYEON)],
+    });
+    const { screen } = await renderQaList(PAGE);
+    const table = screen.getByRole('table', { name: 'QA 건' });
+    for (const { name } of active) {
+      await expect.element(table.getByText(name)).toBeVisible();
+    }
+    await expect.element(table.getByText('끝난 건')).not.toBeInTheDocument();
+  });
+
+  it('상태 필터는 미완료가 기본이고 단계 순서로 고른다', async () => {
+    stubQaList({ items: [] });
+    const { screen } = await renderQaList(PAGE);
+    const status = screen.getByRole('combobox', { name: '상태' });
+    await expect.element(status).toHaveTextContent('상태: 미완료');
+    await status.click();
+    await expect
+      .element(screen.getByRole('option', { name: '상태: 전체' }))
+      .toBeVisible();
+    expect(
+      screen
+        .getByRole('option')
+        .elements()
+        .map((option) => option.textContent),
+    ).toEqual([
+      '상태: 미완료',
+      '상태: 전체',
+      '상태: 준비',
+      '상태: 진행 중',
+      '상태: 1차 테스트',
+      '상태: 2차 테스트',
+      '상태: 확인 대기',
+      '상태: 완료',
+    ]);
+  });
+
+  it('목록 칸을 보이고 고른 상태만 남긴다', async () => {
     stubQaList({
       items: [
-        qaListCase(2, '로그인 흐름', 'preparing', QA_LIST_HANEUL),
+        {
+          ...qaListCase(2, '로그인 흐름', 'preparing', QA_LIST_HANEUL),
+          openBugCount: 7,
+        },
         qaListCase(4, '진행 건', 'in_progress', QA_LIST_HANEUL),
-        qaListCase(3, '테스트 건', 'first_test', QA_LIST_HANEUL),
-        qaListCase(1, '끝난 건', 'done', QA_LIST_SEOYEON),
       ],
     });
     const { screen } = await renderQaList(PAGE);
@@ -44,12 +89,11 @@ describe('L01 QA 건 목록', () => {
     await expect.element(table.getByText('열린 버그')).toBeVisible();
     await expect.element(table.getByText('QA-2')).toBeVisible();
     await expect.element(table.getByText('로그인 흐름')).toBeVisible();
-    await expect.element(table.getByText('0').first()).toBeVisible();
+    await expect
+      .element(table.getByRole('cell', { name: '7', exact: true }))
+      .toBeVisible();
     await expect.element(table.getByText('준비')).toBeVisible();
-    await expect.element(table.getByText('12/10')).toBeVisible();
-    await expect.element(table.getByText('진행 건')).not.toBeInTheDocument();
-    await expect.element(table.getByText('테스트 건')).not.toBeInTheDocument();
-    await expect.element(table.getByText('끝난 건')).not.toBeInTheDocument();
+    await expect.element(table.getByText('12/10').first()).toBeVisible();
 
     await screen.getByRole('combobox', { name: '상태' }).click();
     await screen.getByRole('option', { name: '상태: 진행 중' }).click();

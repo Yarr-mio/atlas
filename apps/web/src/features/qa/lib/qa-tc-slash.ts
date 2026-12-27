@@ -107,6 +107,23 @@ export function qaTcSlashItems(
   return source.filter((item) => matches(item, query));
 }
 
+/** Enter로 고를 첫 항목, 이름이 검색어로 시작하는 것 우선 */
+export function qaTcSlashBestIndex(
+  items: readonly QaTcSlashItem[],
+  query: string,
+): number {
+  const byLabel = items.findIndex((item) =>
+    item.label.toLowerCase().startsWith(query),
+  );
+  if (byLabel >= 0) {
+    return byLabel;
+  }
+  const byKey = items.findIndex((item) =>
+    item.keys.split(' ').some((key) => key.startsWith(query)),
+  );
+  return Math.max(byKey, 0);
+}
+
 export function slashQuery(value: string): string | null {
   if (!value.startsWith('/')) {
     return null;

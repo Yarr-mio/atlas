@@ -172,7 +172,9 @@ describe('F01 연결된 앱 · F02 PAT · H02/H03 모달', () => {
     const screen = await render(
       <ConnectedAppsView grants={[oauthGrant]} now={now} onRevoke={onRevoke} />,
     );
-    await expect.element(screen.getByText('Claude Code')).toBeVisible();
+    await expect
+      .element(screen.getByRole('cell', { name: 'Claude Code' }))
+      .toBeVisible();
     await expect.element(screen.getByText('Polaris · 전체')).toBeVisible();
     await expect.element(screen.getByText('QA 쓰기')).toBeVisible();
     await screen.getByRole('button', { name: '연결 해제' }).click();
@@ -221,12 +223,13 @@ describe('F01 연결된 앱 · F02 PAT · H02/H03 모달', () => {
     });
   });
 
-  it('H03 발급 완료 모달이 1회 표시 경고를 보여 준다', async () => {
+  it('H03 발급 완료 모달이 1회 표시 경고와 MCP JSON 복사 블록을 보여 준다', async () => {
     const issuedScreen = await render(
       <PatIssuedDialog
         open
         tokenName="Local Agent"
         token="pat_secret_once"
+        serverUrl="https://atlas.example.com/mcp"
         onClose={vi.fn()}
       />,
     );
@@ -235,6 +238,12 @@ describe('F01 연결된 앱 · F02 PAT · H02/H03 모달', () => {
       .toBeVisible();
     await expect
       .element(issuedScreen.getByText(/다시 표시되지 않습니다/))
+      .toBeVisible();
+    await expect
+      .element(issuedScreen.getByText(/Bearer pat_secret_once/))
+      .toBeVisible();
+    await expect
+      .element(issuedScreen.getByRole('button', { name: '설정 복사' }))
       .toBeVisible();
   });
 });

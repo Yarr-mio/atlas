@@ -15,9 +15,11 @@ import {
   tokenOf,
   WorkspaceFixture,
 } from './support/workspace-fixture.ts';
+import { untilLockWaiters } from './support/lock-wait.ts';
 import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
 const WS = 'acme';
+const GUESTS = 4;
 
 let testDb: TestDatabase;
 let auth: AuthApp;
@@ -78,6 +80,40 @@ describe('초대 링크 복사 (F05 · W2-D5)', () => {
     });
     expect(accepted.status).toBe(201);
     expect(await t.memberRole('legacy@example.com')).toBe('member');
+  });
+
+  it('1회용 링크를 여러 명이 동시에 수락하면 한 명만 들어온다', async () => {
+    const { url, link } = await t.createLink(1);
+    const emails = Array.from(
+      { length: GUESTS },
+      (_, index) => `guest${index}@example.com`,
+    );
+    const sessions = await Promise.all(
+      emails.map((email) => t.createUser(email)),
+    );
+    // 모두 아직 쓰지 않은 초대를 읽고 초대 행 잠금 앞에 모인 뒤에 풀어 준다
+    const { accepting } = await testDb.prisma.$transaction(async (tx) => {
+      await tx.workspaceInvite.update({
+        where: { id: link.id },
+        data: { useCount: 0 },
+      });
+      const accepts = sessions.map((session) =>
+        t.post('/invites/current/accept', { session, invite: tokenOf(url) }),
+      );
+      await untilLockWaiters(testDb, GUESTS);
+      return { accepting: accepts };
+    });
+    const responses = await Promise.all(accepting);
+
+    const rejected = responses.filter(({ status }) => status !== 201);
+    expect(rejected).toHaveLength(GUESTS - 1);
+    for (const response of rejected) {
+      expect(response.status).toBe(410);
+      expect(await response.json()).toMatchObject({ code: 'invite.invalid' });
+    }
+    const roles = await Promise.all(emails.map((email) => t.memberRole(email)));
+    expect(roles.filter(Boolean)).toEqual(['member']);
+    expect((await t.inviteRow(link.id)).useCount).toBe(1);
   });
 
   it('링크를 끄면 암호문도 지운다', async () => {

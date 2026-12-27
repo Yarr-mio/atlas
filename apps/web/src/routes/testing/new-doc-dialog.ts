@@ -86,6 +86,7 @@ export const refOf = ({
 });
 
 interface Replies {
+  repositories?: FakeDevDocs['repositories'];
   createDoc?: () => ApiReply | undefined;
   suggest?: (call: ApiCall) => ApiReply | Promise<ApiReply>;
   link?: (call: ApiCall) => ApiReply | Promise<ApiReply>;
@@ -142,7 +143,7 @@ function stubServer(
 export async function openDialog(replies: Replies = {}) {
   const store: FakeDevDocs = {
     common: fakeCommonDocs(),
-    repositories: [],
+    repositories: replies.repositories ?? [],
     branches: [
       fakeBranch('feat/ATLAS-21-chat', { docs: [fakeDoc('plan', OTHER_DOC)] }),
       fakeBranch('feat/other'),

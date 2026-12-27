@@ -131,7 +131,13 @@ export const QaCase = z.object({
 });
 export type QaCase = z.infer<typeof QaCase>;
 
-export const QaCaseList = z.object({ items: z.array(QaCase) });
+/** 목록의 QA 건, 버그 리포트 목록의 열림과 같은 기준으로 센 열린 버그 수 */
+export const QaCaseListItem = QaCase.extend({
+  openBugCount: z.int().nonnegative(),
+});
+export type QaCaseListItem = z.infer<typeof QaCaseListItem>;
+
+export const QaCaseList = z.object({ items: z.array(QaCaseListItem) });
 export type QaCaseList = z.infer<typeof QaCaseList>;
 
 /** 화면 표기용 QA 번호 */

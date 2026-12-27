@@ -25,6 +25,7 @@ export {
   FIT_VIEW_OPTIONS,
   LOD_ZOOM,
   PERCENT,
+  SINGLE_CANVAS_PAGE,
   TOP_BAR_FIT_VIEW_OPTIONS,
   VIEW_MARGIN,
 } from '@/editors/canvas/lib/canvas-config';

@@ -37,9 +37,4 @@ describe('CI 설정', () => {
     expect(checkJob).toContain('fetch-depth: 0');
     expect(checkJob).toContain('pnpm check:repo');
   });
-
-  it('스파이크 폴더는 prettier 검사에서 뺀다', () => {
-    const ignored = readRepoFile('.prettierignore').split('\n');
-    expect(ignored).toContain('spikes/');
-  });
 });

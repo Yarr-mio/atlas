@@ -112,6 +112,8 @@ export interface SelectProps<T extends string> {
   value: T;
   options: readonly SelectOption<T>[];
   onChange: (value: T) => void;
+  /** 목록이 열리고 닫힐 때 알린다 */
+  onOpenChange?: (open: boolean) => void;
   size?: SelectSize;
   disabled?: boolean;
   /** 트리거 너비. 기본은 칸을 채움(FILL), 내용에 맞추려면 w-fit */
@@ -127,6 +129,7 @@ export function Select<T extends string>({
   value,
   options: items,
   onChange,
+  onOpenChange,
   size = 'md',
   disabled,
   className = 'w-full',
@@ -146,6 +149,7 @@ export function Select<T extends string>({
         label={label}
         className="min-w-[anchor-size(width)]!"
         onOpen={focusSelectedOption}
+        onOpenChange={onOpenChange}
         onKeyDown={moveFocus}
         trigger={(popover) => (
           <SelectTrigger

@@ -8,6 +8,15 @@ import type { CreateQaBugInput, QaBugListQuery } from '@polaris/schema';
 import { qaBugApi } from '@/features/qa/api/bugs';
 import { wsKeys } from '@/shared/query/keys';
 
+/** 조건별 목록 캐시 키 */
+export function qaBugsKey(
+  ws: string,
+  projectId: string,
+  query: QaBugListQuery,
+) {
+  return [...wsKeys.qaBugs(ws, projectId), query] as const;
+}
+
 export function useQaBugs(
   ws: string,
   projectKey: string,
@@ -15,7 +24,7 @@ export function useQaBugs(
   query: QaBugListQuery,
 ) {
   return useQuery({
-    queryKey: [...wsKeys.qaBugs(ws, projectId ?? ''), query] as const,
+    queryKey: qaBugsKey(ws, projectId ?? '', query),
     queryFn:
       projectId === undefined
         ? skipToken
@@ -23,6 +32,7 @@ export function useQaBugs(
   });
 }
 
+/** 작성 창에 채울 초안, 닫으면 캐시를 비워 열 때마다 새로 조회 */
 export function useQaBug(
   ws: string,
   projectKey: string,
@@ -35,6 +45,7 @@ export function useQaBug(
       projectId === undefined || bugId === undefined
         ? skipToken
         : () => qaBugApi.get(ws, projectKey, bugId),
+    gcTime: 0,
   });
 }
 

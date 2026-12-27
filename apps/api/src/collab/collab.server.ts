@@ -12,8 +12,10 @@ import type { IncomingMessage, Server as HttpServer } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { collabHooks } from '@/collab/collab-hooks.ts';
 import { unloadDocuments } from '@/collab/unload-documents.ts';
+import { withQaIncidentCollab } from '@/collab/qa-incident-collab-hooks.ts';
 import { withQaTcCollab } from '@/collab/qa-tc-collab-hooks.ts';
 import { CollabDependencies } from '@/collab/collab-dependencies.ts';
+import { QaIncidentCollabService } from '@/modules/qa-case/qa-incident-collab.service.ts';
 import { QaTcCollabServices } from '@/modules/qa-case/qa-tc-collab-access.ts';
 import type { CollabContext } from '@/modules/document/collab-context.ts';
 
@@ -48,8 +50,11 @@ export class CollabServer implements OnApplicationBootstrap, OnModuleDestroy {
       stopOnSignals: false,
       websocketOptions: { maxPayload: COLLAB_MAX_MESSAGE_BYTES },
       extensions: [
-        withQaTcCollab(collabHooks({ access, content, store }), () =>
-          this.moduleRef.get(QaTcCollabServices, { strict: false }),
+        withQaIncidentCollab(
+          withQaTcCollab(collabHooks({ access, content, store }), () =>
+            this.moduleRef.get(QaTcCollabServices, { strict: false }),
+          ),
+          () => this.moduleRef.get(QaIncidentCollabService, { strict: false }),
         ),
       ],
     });

@@ -25,6 +25,8 @@ interface FieldsProps {
   tree: DevDocTree;
   form: NewDevDocForm;
   onChange: (next: NewDevDocForm) => void;
+  /** 위치 · 레포 목록이 열리고 닫힐 때 알린다 */
+  onListOpenChange: (open: boolean) => void;
 }
 
 export interface NewDevDocFieldsProps extends FieldsProps {
@@ -34,7 +36,12 @@ export interface NewDevDocFieldsProps extends FieldsProps {
 }
 
 /** 위치가 "새 브랜치 폴더"일 때: 레포(2개 이상이면 직접 고름, 결정 6) · 브랜치 이름 */
-function NewBranchFields({ tree, form, onChange }: FieldsProps) {
+function NewBranchFields({
+  tree,
+  form,
+  onChange,
+  onListOpenChange,
+}: FieldsProps) {
   return (
     <>
       {showsRepositorySplit(tree.repositories.length) && (
@@ -47,6 +54,7 @@ function NewBranchFields({ tree, form, onChange }: FieldsProps) {
             label: `${alias} · ${fullName}`,
           }))}
           onChange={(repositoryId) => onChange({ ...form, repositoryId })}
+          onOpenChange={onListOpenChange}
         />
       )}
       <Input
@@ -62,7 +70,7 @@ function NewBranchFields({ tree, form, onChange }: FieldsProps) {
   );
 }
 
-function PathPreview({ tree, form }: Omit<FieldsProps, 'onChange'>) {
+function PathPreview({ tree, form }: Pick<FieldsProps, 'tree' | 'form'>) {
   return (
     <div className="flex flex-col gap-1 rounded-control bg-surface-muted px-3 py-2.5">
       <span className="text-caption text-text-tertiary">파일명 미리보기</span>
@@ -89,6 +97,7 @@ export function NewDevDocFields({
   form,
   message,
   onChange,
+  onListOpenChange,
   onSubmit,
   children,
 }: NewDevDocFieldsProps) {
@@ -109,9 +118,15 @@ export function NewDevDocFields({
         value={form.location}
         options={locationOptions(tree)}
         onChange={(location) => onChange({ ...form, location })}
+        onOpenChange={onListOpenChange}
       />
       {isNewBranchLocation(form) && (
-        <NewBranchFields tree={tree} form={form} onChange={onChange} />
+        <NewBranchFields
+          tree={tree}
+          form={form}
+          onChange={onChange}
+          onListOpenChange={onListOpenChange}
+        />
       )}
       {!common && (
         <CategoryTabs

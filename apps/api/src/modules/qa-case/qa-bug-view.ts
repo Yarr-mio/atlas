@@ -1,4 +1,5 @@
 import {
+  PlanningKind,
   qaBugKey,
   qaCaseKey,
   type QaBugReport,
@@ -6,6 +7,7 @@ import {
 } from '@polaris/schema';
 import type { TenantClient } from '@/infra/prisma/index.ts';
 import { liveTcLabel } from '@/modules/qa-case/qa-bug-links.ts';
+import type { QaTcWorkbookCache } from '@/modules/qa-case/qa-bug-tc-cache.ts';
 
 const PERSON = { select: { id: true, name: true } } as const;
 
@@ -21,7 +23,7 @@ export const BUG_DETAIL_INCLUDE = {
   assigner: PERSON,
   fixes: {
     orderBy: { round: 'asc' as const },
-    include: { creator: PERSON, failActor: PERSON },
+    include: { creator: PERSON, failActor: PERSON, verifier: PERSON },
   },
   activities: {
     orderBy: { createdAt: 'asc' as const },
@@ -40,6 +42,7 @@ export type QaBugRow = {
   ownerPart: QaBugReport['ownerPart'];
   status: QaBugReport['status'];
   reopened: boolean;
+  urgent: boolean;
   qaCaseId: string | null;
   qaCaseSeq: number | null;
   deviceInfo: string | null;
@@ -89,21 +92,6 @@ async function linkDeleted(
   projectId: string,
   link: QaBugRow['links'][number],
 ): Promise<boolean> {
-  if (link.kind === QaBugLinkKind.enum.planning) {
-    if (!link.documentId || !link.itemKey) {
-      return true;
-    }
-    const row = await tx.anchor.findFirst({
-      where: {
-        documentId: link.documentId,
-        itemKey: link.itemKey,
-        deleted: false,
-        document: { projectId, deletedAt: null },
-      },
-      select: { id: true },
-    });
-    return row === null;
-  }
   if (link.kind === QaBugLinkKind.enum.dev_doc) {
     if (!link.devDocId) {
       return true;
@@ -127,12 +115,42 @@ async function linkDeleted(
   return false;
 }
 
-async function toTcLink(
+/** 항목이 남아 있으면 이동할 문서 종류, 없으면 지워진 대상 */
+async function toPlanningLink(
   tx: ViewTx,
   projectId: string,
   link: QaBugRow['links'][number],
 ): Promise<QaBugReport['links'][number]> {
-  const live = await liveTcLabel(tx, projectId, link);
+  const row =
+    link.documentId && link.itemKey
+      ? await tx.anchor.findFirst({
+          where: {
+            documentId: link.documentId,
+            itemKey: link.itemKey,
+            deleted: false,
+            document: { projectId, deletedAt: null },
+          },
+          select: { document: { select: { type: true } } },
+        })
+      : null;
+  return {
+    kind: QaBugLinkKind.enum.planning,
+    id: link.id,
+    deleted: row === null,
+    label: link.label,
+    documentId: link.documentId ?? '',
+    itemKey: link.itemKey ?? '',
+    documentKind: PlanningKind.safeParse(row?.document?.type).data ?? null,
+  };
+}
+
+async function toTcLink(
+  tx: ViewTx,
+  projectId: string,
+  link: QaBugRow['links'][number],
+  tcCache?: QaTcWorkbookCache,
+): Promise<QaBugReport['links'][number]> {
+  const live = await liveTcLabel(tx, projectId, link, tcCache);
   return {
     kind: QaBugLinkKind.enum.tc,
     id: link.id,
@@ -150,16 +168,6 @@ function storedLink(
   link: QaBugRow['links'][number],
   deleted: boolean,
 ): QaBugReport['links'][number] {
-  if (link.kind === QaBugLinkKind.enum.planning) {
-    return {
-      kind: link.kind,
-      id: link.id,
-      deleted,
-      label: link.label,
-      documentId: link.documentId ?? '',
-      itemKey: link.itemKey ?? '',
-    };
-  }
   if (link.kind === QaBugLinkKind.enum.dev_doc) {
     return {
       kind: link.kind,
@@ -191,9 +199,13 @@ async function toLink(
   tx: ViewTx,
   projectId: string,
   link: QaBugRow['links'][number],
+  tcCache?: QaTcWorkbookCache,
 ): Promise<QaBugReport['links'][number]> {
   if (link.kind === QaBugLinkKind.enum.tc) {
-    return toTcLink(tx, projectId, link);
+    return toTcLink(tx, projectId, link, tcCache);
+  }
+  if (link.kind === QaBugLinkKind.enum.planning) {
+    return toPlanningLink(tx, projectId, link);
   }
   return storedLink(link, await linkDeleted(tx, projectId, link));
 }
@@ -203,10 +215,11 @@ export async function toQaBugReport(
   tx: ViewTx,
   projectId: string,
   row: QaBugRow,
+  tcCache?: QaTcWorkbookCache,
 ): Promise<QaBugReport> {
   const links = [];
   for (const link of row.links) {
-    links.push(await toLink(tx, projectId, link));
+    links.push(await toLink(tx, projectId, link, tcCache));
   }
   return {
     id: row.id,
@@ -220,6 +233,7 @@ export async function toQaBugReport(
     ownerPart: row.ownerPart,
     status: row.status,
     reopened: row.reopened,
+    urgent: row.urgent,
     qaCaseId: row.qaCaseId,
     qaCaseKey: row.qaCaseSeq === null ? null : qaCaseKey(row.qaCaseSeq),
     deviceInfo: row.deviceInfo,

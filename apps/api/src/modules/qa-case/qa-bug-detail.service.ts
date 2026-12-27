@@ -41,6 +41,7 @@ import { inboxChanges } from '@/modules/qa-case/qa-bug-inbox.ts';
 import { reassignBug } from '@/modules/qa-case/qa-bug-reassign.ts';
 import { markLinkedTcPass } from '@/modules/qa-case/qa-bug-tc-pass.ts';
 import { BUG_DETAIL_INCLUDE } from '@/modules/qa-case/qa-bug-view.ts';
+import type { WriteTx } from '@/modules/qa-case/qa-bug-write.ts';
 import {
   WorkspaceAccess,
   type WorkspaceActor,
@@ -232,17 +233,17 @@ export class QaBugDetailService {
     params: QaBugParam,
     input: CommentQaBugInput,
   ): Promise<QaBugDetail> {
-    return this.run(userId, params, async (tx, actor) => ({
-      row: await commentBug(tx, actor, params.bugId, input),
-      recipients: [],
-    }));
+    return this.run(userId, params, (tx, actor) =>
+      commentBug(tx, actor, params.bugId, input),
+    );
   }
 
-  private async run(
+  /** 권한 확인, 한 트랜잭션 쓰기, 커밋 뒤 실시간 알림 */
+  async run(
     userId: string,
     params: QaBugParam,
     write: (
-      tx: FlowTx,
+      tx: WriteTx,
       actor: FlowActor,
     ) => Promise<{
       row: Parameters<typeof toQaBugDetail>[2];
@@ -253,7 +254,7 @@ export class QaBugDetailService {
     const project = await this.projects.find(actorUser, params.projectKey);
     const tenant = this.tenant(actorUser);
     const written = await tenant.$transaction((tx) =>
-      write(tx as FlowTx, flowActor(actorUser, userId, project.id)),
+      write(tx as WriteTx, flowActor(actorUser, userId, project.id)),
     );
     this.publish(actorUser, {
       projectId: project.id,

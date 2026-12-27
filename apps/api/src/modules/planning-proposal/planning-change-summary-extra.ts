@@ -6,10 +6,11 @@ import {
   type IaEditOp,
   PolicyColumnRole,
   type PolicyEditOp,
-  type ScreenSpecEditOp,
+  type ScreenEditOp,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import { snapshotYdocItemFields } from '@/modules/document/ydoc-item-snapshot.ts';
+import { SCREEN_CANVAS_SUMMARIES } from '@/modules/planning-proposal/planning-screen-summary.ts';
 
 const MAX_SNIPPET_LEN = 120;
 const SHORT_ID_LEN = 8;
@@ -227,7 +228,7 @@ export const FLOW_SUMMARIES: SummaryBuilder<FlowEditOp> = {
     }),
 };
 
-export const SCREEN_SUMMARIES: SummaryBuilder<ScreenSpecEditOp> = {
+export const SCREEN_SUMMARIES: SummaryBuilder<ScreenEditOp> = {
   add_description: (op) =>
     mk(op.op, '디스크립션 추가', { after: clipSummary(op.title) }),
   update_description: (op, doc) => {
@@ -280,4 +281,5 @@ export const SCREEN_SUMMARIES: SummaryBuilder<ScreenSpecEditOp> = {
     mk(op.op, '인수 기준 삭제', {
       targetLabel: itemLabelOf(doc, op.acceptanceId),
     }),
+  ...SCREEN_CANVAS_SUMMARIES,
 };

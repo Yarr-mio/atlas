@@ -1,11 +1,13 @@
 import type { QaCase } from '@polaris/schema';
-import { useRef, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
+import { EditQaCaseDialog } from '@/features/qa/components/EditQaCaseDialog';
 import { QaCaseDetailLayout } from '@/features/qa/components/QaCaseDetailLayout';
+import { QaCompletionActions } from '@/features/qa/components/QaCompletionActions';
 import { QaCaseTabBody } from '@/features/qa/components/QaCaseTabBody';
 import { QaStatusField } from '@/features/qa/components/QaStatusField';
+import { useCanEditQa } from '@/features/qa/hooks/use-can-edit-qa';
 import { useQaCaseBySeq } from '@/features/qa/hooks/use-qa-case';
 import {
-  QA_DETAIL_TAB_BUGS,
   QA_DETAIL_TAB_DEFAULT,
   QA_DETAIL_TAB_LABEL,
   QA_DETAIL_TABS,
@@ -21,7 +23,7 @@ import {
 import { useProject } from '@/features/project';
 import { UnviewableDocument } from '@/features/unviewable-document';
 import { ApiError, errorMessage, HttpStatus } from '@/shared/api-client';
-import { cx, Skeleton } from '@/ui';
+import { Button, cx, Skeleton } from '@/ui';
 import { FOCUS_RING } from '@/ui/focus';
 
 const NOT_FOUND = 'QA 건을 찾을 수 없습니다';
@@ -69,12 +71,15 @@ function DetailHeader({
   ws,
   projectKey,
   projectId,
+  onEdit,
 }: {
   item: QaCase;
   ws: string;
   projectKey: string;
   projectId: string | undefined;
+  onEdit: () => void;
 }) {
+  const canEdit = useCanEditQa(ws);
   return (
     <header className="flex flex-wrap items-center gap-3 border-b border-border-subtle bg-surface px-8 py-5">
       <h1 className="min-w-0 text-h1 font-semibold text-text">
@@ -86,6 +91,17 @@ function DetailHeader({
         projectId={projectId}
         item={item}
       />
+      <div className="ml-auto flex items-center gap-2.5">
+        {canEdit && (
+          <Button size="sm" variant="secondary" onClick={onEdit}>
+            수정
+          </Button>
+        )}
+        <QaCompletionActions
+          item={item}
+          scope={{ ws, projectKey, projectId, qaCaseId: item.id }}
+        />
+      </div>
     </header>
   );
 }
@@ -144,6 +160,19 @@ function DetailMeta({ item }: { item: QaCase }) {
   );
 }
 
+interface DetailBodyProps {
+  item: QaCase;
+  tab: QaDetailTab;
+  panel: QaDetailPanel | null;
+  onTabChange: (tab: QaDetailTab) => void;
+  onPanelChange: (panel: QaDetailPanel | null) => void;
+  ws: string;
+  projectKey: string;
+  projectId: string | undefined;
+  undoScope: RefObject<HTMLDivElement | null>;
+  onEdit: () => void;
+}
+
 function DetailBody({
   item,
   tab,
@@ -154,17 +183,8 @@ function DetailBody({
   projectKey,
   projectId,
   undoScope,
-}: {
-  item: QaCase;
-  tab: QaDetailTab;
-  panel: QaDetailPanel | null;
-  onTabChange: (tab: QaDetailTab) => void;
-  onPanelChange: (panel: QaDetailPanel | null) => void;
-  ws: string;
-  projectKey: string;
-  projectId: string | undefined;
-  undoScope: RefObject<HTMLDivElement | null>;
-}) {
+  onEdit,
+}: DetailBodyProps) {
   const cases = tab === QA_DETAIL_TAB_DEFAULT;
   return (
     <QaCaseDetailLayout undoScope={undoScope}>
@@ -174,15 +194,14 @@ function DetailBody({
           ws={ws}
           projectKey={projectKey}
           projectId={projectId}
+          onEdit={onEdit}
         />
         <DetailTabs current={tab} onChange={onTabChange} />
         <DetailMeta item={item} />
         <section
           role="tabpanel"
           aria-label={QA_DETAIL_TAB_LABEL[tab]}
-          className={
-            cases || tab === QA_DETAIL_TAB_BUGS ? 'px-8 py-5' : 'px-8 py-16'
-          }
+          className="px-8 py-5"
         >
           <QaCaseTabBody
             cases={cases}
@@ -201,6 +220,25 @@ function DetailBody({
   );
 }
 
+/** 상세 본문과 TC 시트 되돌리기 범위 밖의 수정 창 */
+function EditableDetail(props: Omit<DetailBodyProps, 'onEdit'>) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <>
+      <DetailBody {...props} onEdit={() => setEditing(true)} />
+      {editing && (
+        <EditQaCaseDialog
+          ws={props.ws}
+          projectKey={props.projectKey}
+          projectId={props.projectId}
+          item={props.item}
+          onClose={() => setEditing(false)}
+        />
+      )}
+    </>
+  );
+}
+
 function detailFallback(
   project: ReturnType<typeof useProject>,
   detail: ReturnType<typeof useQaCaseBySeq>,
@@ -211,8 +249,9 @@ function detailFallback(
   if (isNotFound(detail.error)) {
     return <Notice>{NOT_FOUND}</Notice>;
   }
+  // 다시 읽기만 실패하면 화면과 작성 중 입력 유지
   const error = detail.error ?? project.error;
-  if (error) {
+  if (error && !detail.data) {
     return (
       <p role="alert" className="px-8 py-6 text-body-sm text-text-danger">
         {errorMessage(error, LOAD_FAILED)}
@@ -247,7 +286,7 @@ export function QaCaseDetailPage({
     return <DetailSkeleton />;
   }
   return (
-    <DetailBody
+    <EditableDetail
       item={detail.data}
       tab={tab}
       panel={panel}

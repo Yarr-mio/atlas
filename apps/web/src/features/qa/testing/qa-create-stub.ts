@@ -133,7 +133,9 @@ function getReply(path: string, project: Project, items: QaCase[]): ApiReply {
     return { body: { items: [HANEUL, SEOYEON] } };
   }
   if (path === LIST_PATH) {
-    return { body: { items } };
+    return {
+      body: { items: items.map((item) => ({ ...item, openBugCount: 0 })) },
+    };
   }
   return (
     sourceReply(path) ?? {

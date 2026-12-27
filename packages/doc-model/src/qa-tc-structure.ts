@@ -35,18 +35,11 @@ export const QaTcKey = {
   TypeName: 'columnType',
   Options: 'options',
   Links: 'links',
+  Blocker: 'blocker',
 } as const;
 
 export function isQaTcEnvColumn(item: ItemMap): boolean {
   return item.get(QaTcKey.Kind) === QaTcColumnKind.envResult;
-}
-
-/** 일반 열 뒤에 환경별 결과 열을 모은 순서 */
-export function orderQaTcColumns(columns: readonly QaTcEntry[]): QaTcEntry[] {
-  return [
-    ...columns.filter((column) => !isQaTcEnvColumn(column.item)),
-    ...columns.filter((column) => isQaTcEnvColumn(column.item)),
-  ];
 }
 
 export const qaTcCellKey = (columnId: string): string =>
@@ -136,9 +129,9 @@ export function projectQaTc(doc: Y.Doc): QaTcContent {
   const sheets = qaTcEntries(doc, QaTcItemType.sheet).map((sheet) => ({
     id: sheet.id,
     name: qaTcText(sheet.item, QaTcKey.Name),
-    columns: orderQaTcColumns(
-      qaTcChildren(doc, sheet.id, QaTcItemType.column),
-    ).map((column) => projectColumn(column)),
+    columns: qaTcChildren(doc, sheet.id, QaTcItemType.column).map((column) =>
+      projectColumn(column),
+    ),
     rows: qaTcChildren(doc, sheet.id, QaTcItemType.row).map((row) => {
       const columns = new Set(
         qaTcChildren(doc, sheet.id, QaTcItemType.column).map(
@@ -168,6 +161,7 @@ export function projectQaTc(doc: Y.Doc): QaTcContent {
         note: qaTcText(row.item, QaTcKey.Note),
         cells,
         ...(links && links.length > 0 ? { links } : {}),
+        ...(row.item.get(QaTcKey.Blocker) === true ? { blocker: true } : {}),
       };
     }),
   }));

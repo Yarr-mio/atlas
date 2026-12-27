@@ -32,11 +32,9 @@ const SECOND = '둘째 편집';
 const LABEL = '1.0.1';
 
 let fx: VersionFixture;
-let failures: StoreFailures;
 
 beforeAll(async () => {
   fx = await VersionFixture.start(() => true);
-  failures = injectStoreFailures(fx.auth.app);
 }, CONTAINER_TIMEOUT_MS);
 
 afterAll(async () => {
@@ -92,7 +90,7 @@ async function savingFailed(
 async function unloadWhileRetrying(
   owner: VersionTeam,
   auth = fx.auth,
-  injected = failures,
+  injected = injectStoreFailures(auth.app),
 ): Promise<void> {
   const { documentId } = owner.target;
   const tab = await connect(auth.baseUrl, documentId, owner.cookie);
@@ -104,7 +102,7 @@ async function unloadWhileRetrying(
 }
 
 describe('문서를 내리기 전 저장이 다시 시도하는 사이 (W12-10)', () => {
-  it(
+  it.concurrent(
     '서버가 쓴 내용이 남는다',
     async () => {
       const owner = await fx.team();
@@ -123,7 +121,7 @@ describe('문서를 내리기 전 저장이 다시 시도하는 사이 (W12-10)'
     TEST_TIMEOUT_MS,
   );
 
-  it(
+  it.concurrent(
     '잠깐 연 탭에서 고친 내용이 남는다',
     async () => {
       const owner = await fx.team();
@@ -143,7 +141,7 @@ describe('문서를 내리기 전 저장이 다시 시도하는 사이 (W12-10)'
     TEST_TIMEOUT_MS,
   );
 
-  it(
+  it.concurrent(
     '복원한 내용이 남는다',
     async () => {
       const owner = await fx.team();
@@ -162,7 +160,7 @@ describe('문서를 내리기 전 저장이 다시 시도하는 사이 (W12-10)'
     TEST_TIMEOUT_MS,
   );
 
-  it(
+  it.concurrent(
     '태그에서 저장하지 못한 편집이 빠지지 않는다',
     async () => {
       const owner = await fx.team();
@@ -192,7 +190,7 @@ describe('서버를 끌 때 저장하지 못한 문서가 있으면 (W12-10)', (
     return { owner, auth, injected: injectStoreFailures(auth.app) };
   }
 
-  it(
+  it.concurrent(
     '다시 시도 중인 저장을 마치고 꺼진다',
     async () => {
       const { owner, auth, injected } = await start();
@@ -203,7 +201,7 @@ describe('서버를 끌 때 저장하지 못한 문서가 있으면 (W12-10)', (
     TEST_TIMEOUT_MS,
   );
 
-  it(
+  it.concurrent(
     '모두 나간 뒤 메모리에 남은 문서도 저장하고 꺼진다',
     async () => {
       const { owner, auth, injected } = await start();
@@ -220,7 +218,7 @@ describe('서버를 끌 때 저장하지 못한 문서가 있으면 (W12-10)', (
     TEST_TIMEOUT_MS,
   );
 
-  it(
+  it.concurrent(
     '끝내 저장하지 못하면 문서 id만 로그에 남기고 정해진 시간 안에 꺼진다',
     async () => {
       const { owner, auth, injected } = await start();

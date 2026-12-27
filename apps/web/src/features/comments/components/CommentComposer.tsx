@@ -24,6 +24,11 @@ export interface CommentComposerProps {
   onCancel?: () => void;
   /** 보내기 버튼 왼쪽에 둘 것(이슈 타임라인의 종류 고르기 상자) */
   extraActions?: ReactNode;
+  /** 입력 칸 이름과 안내, 기본은 댓글 문구 */
+  label?: string;
+  placeholder?: string;
+  /** 멘션 후보를 입력 칸 위에 표시 */
+  listAbove?: boolean;
 }
 
 interface ComposerActionsProps {
@@ -67,6 +72,9 @@ export function CommentComposer({
   onSubmit,
   onCancel,
   extraActions,
+  label = COMPOSER_LABEL,
+  placeholder = PLACEHOLDER,
+  listAbove = false,
 }: CommentComposerProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const input = useMentionInput(inputRef, members, initial, enterSends);
@@ -81,8 +89,8 @@ export function CommentComposer({
       <div className="relative">
         <textarea
           ref={inputRef}
-          aria-label={COMPOSER_LABEL}
-          placeholder={PLACEHOLDER}
+          aria-label={label}
+          placeholder={placeholder}
           value={input.text}
           rows={2}
           onChange={(event) =>
@@ -99,6 +107,7 @@ export function CommentComposer({
             members={input.candidates}
             active={input.active}
             onPick={input.pick}
+            above={listAbove}
           />
         )}
       </div>

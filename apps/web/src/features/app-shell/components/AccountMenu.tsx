@@ -5,7 +5,7 @@ import { logout } from '@/features/auth';
 import { Avatar, cx, Menu, MenuItem, MenuSeparator } from '@/ui';
 import { FOCUS_RING } from '@/ui/focus';
 
-/** G05 계정 메뉴. 연결된 앱은 웨이브 15 */
+/** G05 계정 메뉴 */
 export function AccountMenu() {
   const { me } = useShellData();
   const navigate = useNavigate();
@@ -48,7 +48,12 @@ export function AccountMenu() {
       >
         개인 설정
       </MenuItem>
-      <MenuItem icon={<Bot />} disabled onSelect={() => undefined}>
+      <MenuItem
+        icon={<Bot />}
+        onSelect={() =>
+          void navigate({ to: '/me/settings', search: { tab: 'apps' } })
+        }
+      >
         연결된 앱
       </MenuItem>
       <MenuSeparator />

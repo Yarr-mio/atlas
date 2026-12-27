@@ -1,6 +1,7 @@
 import { QaBugStatus } from '@polaris/schema';
 import { Link } from '@tanstack/react-router';
 import { useProject } from '@/features/project';
+import { QaBugTitle } from '@/features/qa/components/QaBugTitle';
 import { useQaBugs } from '@/features/qa/hooks/use-qa-bugs';
 import {
   QA_BUG_STATUS_LABEL,
@@ -51,9 +52,7 @@ export function QaTcBugList({
               <span className="shrink-0 text-caption text-text-tertiary">
                 {item.key}
               </span>
-              <span className="min-w-0 flex-1 truncate text-body-sm text-text">
-                {item.title}
-              </span>
+              <QaBugTitle item={item} className="min-w-0 flex-1" />
               <Badge tone={QA_BUG_STATUS_TONE[item.status]}>
                 {QA_BUG_STATUS_LABEL[item.status]}
               </Badge>

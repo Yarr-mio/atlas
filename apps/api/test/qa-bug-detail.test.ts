@@ -28,6 +28,7 @@ import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 const FORBIDDEN = 403;
 const CONFLICT = 409;
 const REPRO_MEMO = '기기 정보가 필요함';
+const REPRO_RECORD = `재현 필요 · 정보 부족 · ${REPRO_MEMO}`;
 const COMMENT_BODY = '재현 경로를 확인했습니다';
 
 let testDb: TestDatabase;
@@ -281,18 +282,18 @@ describe('버그 리포트 상세 흐름', () => {
     });
     const stolen = await callBugs(`/${bug.id}/needs-repro`, f.member.cookie, {
       method: 'POST',
-      body: { memo: REPRO_MEMO },
+      body: { reason: 'missing_info', memo: REPRO_MEMO },
     });
     expect(stolen.status).toBe(FORBIDDEN);
 
     const sent = await callBugs(`/${bug.id}/needs-repro`, f.owner.cookie, {
       method: 'POST',
-      body: { memo: REPRO_MEMO },
+      body: { reason: 'missing_info', memo: REPRO_MEMO },
     });
     expect(sent.status).toBe(CREATED);
     const after = (await sent.json()) as QaBugDetail;
     expect(after.status).toBe('needs_repro');
-    expect(after.activities.some((item) => item.body === REPRO_MEMO)).toBe(
+    expect(after.activities.some((item) => item.body === REPRO_RECORD)).toBe(
       true,
     );
 

@@ -248,4 +248,48 @@ describe('renderPlanningAiMd', () => {
       `- linkId: ${linkId} (one_way) ${nodeA} -> ${nodeB} (이동)`,
     );
   });
+
+  it('screens 문서의 디자인 캔버스 노드 구조 요약을 포함한다', () => {
+    const frameId = '00000000-0000-4000-8000-000000000601';
+    const btnId = '00000000-0000-4000-8000-000000000602';
+    const result = renderPlanningAiMd(
+      baseContent({
+        items: {
+          [frameId]: {
+            type: 'frame',
+            pos: 'a',
+            parent: null,
+            x: 0,
+            y: 0,
+            width: 1280,
+            height: 800,
+            name: 'F01-v2',
+            screenId: 'F01-v2',
+            start: true,
+          },
+          [btnId]: {
+            type: 'text',
+            pos: 'b',
+            parent: frameId,
+            x: 20,
+            y: 20,
+            width: 120,
+            height: 24,
+            name: '',
+            text: '연결하기',
+            clickAction: 'navigate',
+            clickTarget: frameId,
+          },
+        },
+      }),
+      PlanningKind.enum.screens,
+    );
+    expect(result.markdown).toContain('## 구조 요약');
+    expect(result.markdown).toContain(
+      `- nodeId: ${frameId} (frame) parent=root rect=(0,0,1280,800) name="F01-v2" screenId=F01-v2 start`,
+    );
+    expect(result.markdown).toContain(
+      `- nodeId: ${btnId} (text) parent=${frameId} rect=(20,20,120,24) click=navigate:${frameId} text="연결하기"`,
+    );
+  });
 });

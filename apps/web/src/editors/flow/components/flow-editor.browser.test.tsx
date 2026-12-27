@@ -16,6 +16,10 @@ import {
   stepsOf,
   useDesktopViewport,
 } from '@/editors/flow/testing/flow-editor-fixture';
+import {
+  composeWithEnter,
+  endComposing,
+} from '@/shared/testing/composing-enter';
 import { UNDO_KEYS } from '@/shared/testing/keys';
 import { HALF } from '@/shared/geometry';
 import { overlaps } from '@/shared/testing/rect';
@@ -177,6 +181,23 @@ describe('사용자 흐름 편집기', () => {
     await screen.getByRole('group', { name: '진입\n화면 단계' }).dblClick();
     await userEvent.keyboard('취소될 이름{Escape}');
     expect(stepsOf(doc, flowId)[0]!.title).toBe('진입\n화면');
+  });
+
+  it('단계 이름은 한글 조합 중 Enter로 확정되지 않고, 조합이 끝난 뒤 Enter로 확정된다(FL-6)', async () => {
+    const { doc, flowId } = seededDoc();
+    const { screen } = await renderEditor(doc);
+    await screen.getByRole('group', { name: '시작 단계' }).click();
+    await userEvent.keyboard('{F2}');
+    const name = screen.getByRole('textbox', { name: '단계 이름' });
+    await expect.element(name).toHaveFocus();
+
+    await composeWithEnter('진입');
+    await expect.element(name).toHaveFocus();
+    expect(stepsOf(doc, flowId)[0]!.title).toBe('시작');
+    await endComposing('진입');
+    await userEvent.keyboard('{Enter}');
+    await expect.element(name).not.toBeInTheDocument();
+    expect(stepsOf(doc, flowId)[0]!.title).toBe('진입');
   });
 
   it('0ms로 몰아 쳐도 바로 타자 텍스트는 하나만 생기고 빈 텍스트가 남지 않는다(FL-5 · O4)', async () => {

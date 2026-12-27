@@ -64,6 +64,8 @@ export const QaTcRow = z.object({
   note: NoteText,
   cells: z.record(Id, CellText),
   links: QaTcRowLinks.optional(),
+  /** 배포 차단 TC, 표시하지 않으면 칸 없음 */
+  blocker: z.boolean().optional(),
 });
 export type QaTcRow = z.infer<typeof QaTcRow>;
 

@@ -6,6 +6,8 @@ import { useQaTargetSearch } from '@/features/qa/hooks/use-qa-target-search';
 import { targetLabel } from '@/features/qa/lib/create-refs';
 import { Button, Input, Popover } from '@/ui';
 
+const DELETED_SUFFIX = '(삭제됨)';
+
 export interface QaTargetFieldProps {
   ws: string;
   projectKey: string;
@@ -15,6 +17,11 @@ export interface QaTargetFieldProps {
 
 function sameTarget(left: LinkTarget, right: LinkTarget): boolean {
   return left.documentId === right.documentId && left.itemKey === right.itemKey;
+}
+
+function chipLabel(target: LinkTarget): string {
+  const label = targetLabel(target);
+  return target.deleted ? `${label} ${DELETED_SUFFIX}` : label;
 }
 
 function TargetOptions({
@@ -100,7 +107,7 @@ export function QaTargetField(props: QaTargetFieldProps) {
         {props.value.map((target) => (
           <QaPickChip
             key={`${target.documentId}:${target.itemKey}`}
-            label={targetLabel(target)}
+            label={chipLabel(target)}
             removeLabel={`${targetLabel(target)} 대상에서 빼기`}
             onRemove={() =>
               props.onChange(

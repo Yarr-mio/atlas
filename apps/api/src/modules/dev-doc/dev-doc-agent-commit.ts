@@ -20,11 +20,22 @@ import {
 } from '@/modules/dev-doc/dev-doc-agent-write-helpers.ts';
 import {
   applyMarkdownEdit,
+  hasTargetSection,
+  knownRange,
+  locksTargetSection,
   type MarkdownEditOp,
 } from '@/modules/dev-doc/markdown-edit.ts';
+import {
+  type DevDocSectionSummary,
+  summarizeSections,
+} from '@/modules/dev-doc/markdown-section-lock.ts';
+import { writeMarkdownChange } from '@/modules/dev-doc/markdown-section-range.ts';
 import { documentHash } from '@/modules/document/document-hash.ts';
 import type { StoreMeta } from '@/modules/document/document-store-steps.ts';
 import type { LiveDocuments } from '@/modules/document/live-documents.ts';
+
+const SECTION_LOCK_HINT =
+  '문서가 다른 변경으로 수정되었습니다. 다시 읽은 뒤, 고칠 절의 sectionHash를 expectedSectionHash로 보내면 다른 절이 바뀌어도 수정할 수 있습니다.';
 
 function assertValid(
   doc: Y.Doc,
@@ -118,8 +129,8 @@ export async function commitMarkdownEditToLive(
   req: MarkdownEditCommitRequest,
 ) {
   let changeId: string | null = null;
-  let rev = '';
-  let nextMarkdown = '';
+  let rev: string | null = null;
+  let sections: DevDocSectionSummary[] = [];
   const meta: StoreMeta = {
     actor: { userId: req.userId, viaGrantId: req.viaGrantId },
     onChangeCreated: (id) => {
@@ -137,12 +148,28 @@ export async function commitMarkdownEditToLive(
     keepUndo: true,
     write: (doc) => {
       ensureSchemaVersion(doc);
-      assertBaseRev(req.baseRev, revInDoc(doc, DEV_DOC_DOCUMENT_TYPE));
-      const edited = applyMarkdownEdit(selectMarkdown(doc), req.op);
-      nextMarkdown = edited.nextMarkdown;
-      meta.inverseOps = { version: 1, ops: [edited.inverseOp] };
-      replaceMarkdown(doc, edited.nextMarkdown);
-      rev = assertValid(doc, DEV_DOC_DOCUMENT_TYPE);
+      const sectionLocked = locksTargetSection(req.op);
+      const revBefore = revInDoc(doc, DEV_DOC_DOCUMENT_TYPE);
+      if (!sectionLocked) {
+        assertBaseRev(
+          req.baseRev,
+          revBefore,
+          hasTargetSection(req.op) ? SECTION_LOCK_HINT : undefined,
+        );
+      }
+      const { change, inverseOp, nextMarkdown } = applyMarkdownEdit(
+        selectMarkdown(doc),
+        req.op,
+      );
+      sections = summarizeSections(
+        nextMarkdown,
+        knownRange(req.op, change, sectionLocked || req.baseRev !== undefined),
+      );
+      meta.inverseOps = { version: 1, ops: [inverseOp] };
+      writeMarkdownChange(doc, change);
+      const revAfter = assertValid(doc, DEV_DOC_DOCUMENT_TYPE);
+      // AI가 모르는 변경이 섞인 문서의 rev를 주면, 그 rev로 문서 전체 잠금을 통과한다(#439)
+      rev = req.baseRev === revBefore ? revAfter : null;
     },
     meta,
   });
@@ -153,7 +180,7 @@ export async function commitMarkdownEditToLive(
       VALIDATION_ERROR,
     );
   }
-  return { changeId, rev, nextMarkdown };
+  return { changeId, rev, sections };
 }
 
 export interface ApiSpecCommitRequest {

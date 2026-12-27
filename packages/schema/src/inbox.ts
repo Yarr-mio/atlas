@@ -30,6 +30,11 @@ export const InboxKind = z.enum([
   'qa_bug_reopened',
   'qa_bug_needs_assign',
   'qa_bug_on_hold',
+  'qa_bug_repro_supplied',
+  'qa_case_completion',
+  'qa_case_returned',
+  'qa_bug_reassigned',
+  'qa_bug_edited',
 ]);
 export type InboxKind = z.infer<typeof InboxKind>;
 
@@ -52,6 +57,11 @@ export const INBOX_RESOLVES_ON_OPEN: Readonly<Record<InboxKind, boolean>> = {
   qa_bug_reopened: true,
   qa_bug_needs_assign: true,
   qa_bug_on_hold: true,
+  qa_bug_repro_supplied: true,
+  qa_case_completion: true,
+  qa_case_returned: true,
+  qa_bug_reassigned: true,
+  qa_bug_edited: true,
 };
 
 /** 팝오버 탭: 미해결 · 해결됨 */
@@ -135,6 +145,8 @@ export const InboxTarget = z.discriminatedUnion('type', [
     seq: z.number().int().positive(),
     bugKey: z.string(),
     title: z.string(),
+    /** 리포트의 현재 긴급 표시 */
+    urgent: z.boolean(),
   }),
   /** plan_change(받은 사람) · schedule_impact(보낸 사람)가 함께 쓰는 대상 */
   z.object({

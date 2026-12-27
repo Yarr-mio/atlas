@@ -118,7 +118,44 @@ export const INBOX_KIND_DISPLAY: Readonly<Record<InboxKind, KindDisplay>> = {
     action: '보류',
     link: '버그 리포트 열기',
   },
+  [InboxKind.enum.qa_bug_repro_supplied]: {
+    label: '보완 완료',
+    tone: 'info',
+    action: '재현 정보 보완',
+    link: '버그 리포트 열기',
+  },
+  [InboxKind.enum.qa_case_completion]: {
+    label: '완료 확인',
+    tone: 'info',
+    action: '완료 확인 요청',
+    link: 'QA 건 열기',
+  },
+  [InboxKind.enum.qa_case_returned]: {
+    label: '되돌리기',
+    tone: 'info',
+    action: '완료 요청 되돌림',
+    link: 'QA 건 열기',
+  },
+  [InboxKind.enum.qa_bug_reassigned]: {
+    label: '담당 변경',
+    tone: 'info',
+    action: '담당 변경',
+    link: '버그 리포트 열기',
+  },
+  [InboxKind.enum.qa_bug_edited]: {
+    label: '본문 수정',
+    tone: 'info',
+    action: '본문 수정',
+    link: '버그 리포트 열기',
+  },
 };
+
+/** 버그 리포트의 멘션은 댓글이 아니라 기록 */
+function bugActionOf(kind: InboxKind): string {
+  return kind === InboxKind.enum.mention
+    ? '기록'
+    : INBOX_KIND_DISPLAY[kind].action;
+}
 
 /** 무엇: `PRD v1.1.0 승인` · `FR-01 · 공고 저장 · PRD 댓글`(멘션은 대상 이름이 있으면 앞에, W10 결정 3+) */
 export function inboxTitle(item: InboxItem): string {
@@ -141,7 +178,7 @@ export function inboxTitle(item: InboxItem): string {
     return `${target.qaCaseKey} ${target.name} · ${action}`;
   }
   if (target.type === InboxTargetType.QaBug) {
-    return `${target.bugKey} ${target.title} · ${action}`;
+    return `${target.bugKey} ${target.title} · ${bugActionOf(item.kind)}`;
   }
   if (target.deleted) {
     return `${DELETED_DOCUMENT_LABEL} · ${action}`;
@@ -152,6 +189,13 @@ export function inboxTitle(item: InboxItem): string {
     : DEV_DOC_LABEL;
   const title = `${kind} ${action}`;
   return target.targetLabel ? `${target.targetLabel} · ${title}` : title;
+}
+
+/** 이동 문구, 버그 리포트 기록의 멘션은 리포트로 이동 */
+export function inboxLink({ kind, target }: InboxItem): string {
+  return target.type === InboxTargetType.QaBug
+    ? '버그 리포트 열기'
+    : INBOX_KIND_DISPLAY[kind].link;
 }
 
 /** 멘션한 댓글 글 · 인계 요약 · 일정 영향 메모(따옴표), 승인 취소 이유(W10 결정 7). 승인 · 담당 지정 항목은 없다 */
@@ -177,6 +221,11 @@ export function inboxExcerpt(item: InboxItem): string | null {
 /** 누가 · 언제: `하늘 · 방금` */
 export function inboxMeta(item: InboxItem, now: Date): string {
   return `${item.actor?.name ?? SYSTEM_ACTOR} · ${relativeTimeLabel(item.createdAt, now)}`;
+}
+
+/** 긴급 버그 리포트의 알림 여부 */
+export function inboxUrgent({ target }: InboxItem): boolean {
+  return target.type === InboxTargetType.QaBug && target.urgent;
 }
 
 /** 탭 문구: `미해결 n` · `해결됨` */

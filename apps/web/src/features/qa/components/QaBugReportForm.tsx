@@ -1,27 +1,20 @@
-import {
-  AnchorKind,
-  QaBugEnvironment,
-  QaBugKind,
-  QaBugOwnerPart,
-  QaBugSeverity,
-} from '@polaris/schema';
-import { type FormEvent, type KeyboardEvent, type RefObject } from 'react';
-import { QaBugAreaField } from '@/features/qa/components/QaBugAreaField';
+import { AnchorKind, QaBugKind } from '@polaris/schema';
+import type { FormEvent, KeyboardEvent, RefObject } from 'react';
+import { QaBugAssigneeField } from '@/features/qa/components/QaBugAssigneeField';
 import { QaBugAttachField } from '@/features/qa/components/QaBugAttachField';
+import { QaBugCommonSelects } from '@/features/qa/components/QaBugCommonSelects';
 import { QaBugKindFields } from '@/features/qa/components/QaBugKindFields';
 import { QaBugLinkField } from '@/features/qa/components/QaBugLinkField';
 import { QaBugSegment } from '@/features/qa/components/QaBugSegment';
+import { QaBugUrgentField } from '@/features/qa/components/QaBugUrgentField';
 import { useQaTargetSearch } from '@/features/qa/hooks/use-qa-target-search';
 import { switchBugKind, type QaBugForm } from '@/features/qa/lib/bug-form';
-import {
-  QA_BUG_ENV_LABEL,
-  QA_BUG_KIND_LABEL,
-  QA_BUG_PART_LABEL,
-  QA_BUG_SEVERITY_LABEL,
-} from '@/features/qa/lib/bug-labels';
-import { Input, Select } from '@/ui';
+import { QA_BUG_KIND_LABEL } from '@/features/qa/lib/bug-labels';
+import { Input } from '@/ui';
 
 const ENTER = 'Enter';
+/** 작성할 수 있는 종류, 장애는 장애 리포트 메뉴에서 작성 */
+const WRITABLE_KINDS = [QaBugKind.enum.bug, QaBugKind.enum.improvement];
 
 export const QA_BUG_FORM_ID = 'qa-bug-report';
 
@@ -48,6 +41,8 @@ export interface QaBugReportFormProps {
   onChange: (patch: Partial<QaBugForm>) => void;
   onKind: (kind: QaBugForm['kind']) => void;
   onSubmit: () => void;
+  /** 올린 리포트의 본문 보완, 종류 제외 */
+  supplement?: boolean;
 }
 
 /** 작성 모달 본문 칸 */
@@ -62,6 +57,7 @@ export function QaBugReportForm({
   onChange,
   onKind,
   onSubmit,
+  supplement = false,
 }: QaBugReportFormProps) {
   const areas = useQaTargetSearch({
     ws,
@@ -105,6 +101,7 @@ export function QaBugReportForm({
         areasReady={!areas.isPending}
         onChange={onChange}
         onKind={onKind}
+        supplement={supplement}
       />
     </form>
   );
@@ -120,6 +117,7 @@ function FormFields({
   areasReady,
   onChange,
   onKind,
+  supplement,
 }: {
   ws: string;
   projectKey: string;
@@ -130,33 +128,33 @@ function FormFields({
   areasReady: boolean;
   onChange: (patch: Partial<QaBugForm>) => void;
   onKind: (kind: QaBugForm['kind']) => void;
+  supplement: boolean;
 }) {
   return (
     <>
-      <div className="flex flex-col gap-1.5">
-        <span className="text-body-sm font-medium text-text">종류</span>
-        <QaBugSegment
-          label="종류"
-          value={form.kind}
-          options={QaBugKind.options.map((kind) => ({
-            value: kind,
-            label: QA_BUG_KIND_LABEL[kind],
-          }))}
-          onChange={onKind}
-          className="w-62"
-        />
-      </div>
+      {!supplement && <KindField value={form.kind} onChange={onKind} />}
       <Input
         label="제목"
         value={form.title}
         onChange={(event) => onChange({ title: event.currentTarget.value })}
       />
-      <CommonSelects
+      <QaBugUrgentField form={form} change={onChange} />
+      <QaBugCommonSelects
         form={form}
         change={onChange}
         areas={areas}
         areasReady={areasReady}
-      />
+      >
+        {!supplement && (
+          <QaBugAssigneeField
+            ws={ws}
+            projectKey={projectKey}
+            projectId={projectId}
+            value={form.assigneeId}
+            onChange={(assigneeId) => onChange({ assigneeId })}
+          />
+        )}
+      </QaBugCommonSelects>
       <QaBugKindFields form={form} change={onChange} />
       <FormExtras
         ws={ws}
@@ -167,6 +165,30 @@ function FormFields({
         onChange={onChange}
       />
     </>
+  );
+}
+
+function KindField({
+  value,
+  onChange,
+}: {
+  value: QaBugForm['kind'];
+  onChange: (kind: QaBugForm['kind']) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-body-sm font-medium text-text">종류</span>
+      <QaBugSegment
+        label="종류"
+        value={value}
+        options={WRITABLE_KINDS.map((kind) => ({
+          value: kind,
+          label: QA_BUG_KIND_LABEL[kind],
+        }))}
+        onChange={onChange}
+        className="w-62"
+      />
+    </div>
   );
 }
 
@@ -208,62 +230,6 @@ function FormExtras({
         </p>
       )}
     </>
-  );
-}
-
-function CommonSelects({
-  form,
-  change,
-  areas,
-  areasReady,
-}: {
-  form: QaBugForm;
-  change: (patch: Partial<QaBugForm>) => void;
-  areas: readonly string[];
-  areasReady: boolean;
-}) {
-  return (
-    <div className="flex flex-wrap items-end gap-3">
-      <QaBugAreaField
-        value={form.featureArea}
-        items={areas}
-        ready={areasReady}
-        onChange={(featureArea) => change({ featureArea })}
-      />
-      <Select
-        label="심각도"
-        className="w-fit"
-        value={form.severity}
-        placeholder="선택"
-        options={QaBugSeverity.options.map((value) => ({
-          value,
-          label: QA_BUG_SEVERITY_LABEL[value],
-        }))}
-        onChange={(severity) => change({ severity })}
-      />
-      <Select
-        label="발생 환경"
-        className="w-fit"
-        value={form.environment ?? ''}
-        placeholder="선택"
-        options={QaBugEnvironment.options.map((value) => ({
-          value,
-          label: QA_BUG_ENV_LABEL[value],
-        }))}
-        onChange={(environment) => change({ environment })}
-      />
-      <Select
-        label="담당 파트"
-        className="w-fit"
-        value={form.ownerPart ?? ''}
-        placeholder="선택"
-        options={QaBugOwnerPart.options.map((value) => ({
-          value,
-          label: QA_BUG_PART_LABEL[value],
-        }))}
-        onChange={(ownerPart) => change({ ownerPart })}
-      />
-    </div>
   );
 }
 

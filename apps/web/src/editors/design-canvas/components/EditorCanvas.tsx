@@ -1,7 +1,7 @@
 import type { ScreenNodeView } from '@polaris/doc-model';
 import { type ReactNode, type RefObject, useCallback } from 'react';
 import type * as Y from 'yjs';
-import { Canvas, type CanvasView } from '@/editors/canvas';
+import { Canvas, type CanvasView, SINGLE_CANVAS_PAGE } from '@/editors/canvas';
 import {
   CanvasZoomBinding,
   type DesignCommands,
@@ -47,6 +47,21 @@ export interface EditorCanvasProps {
   initialFitIds: readonly string[] | undefined;
 }
 
+interface TopBarExtraProps {
+  preview: ReactNode;
+  onShortcuts: () => void;
+}
+
+/** 오른쪽 위 막대 끝: `▶ 미리보기` · 단축키 표 버튼 */
+function TopBarExtra({ preview, onShortcuts }: TopBarExtraProps) {
+  return (
+    <>
+      {preview}
+      <ShortcutsButton onClick={onShortcuts} />
+    </>
+  );
+}
+
 /** 공통 캔버스 + 도구 화면. 레이어 열 · 패널과 같은 선택을 쓴다 */
 export function EditorCanvas({
   doc,
@@ -81,6 +96,7 @@ export function EditorCanvas({
         fitBelowTopBar
         {...(initialFitIds ? { initialFitIds } : {})}
         viewRef={viewRef}
+        pointerPage={SINGLE_CANVAS_PAGE}
         {...tools.tool.pointerProps}
         panels={
           <>
@@ -92,12 +108,10 @@ export function EditorCanvas({
               onPin={onPin}
               topBarAssets={uiAssets}
               topBarExtra={
-                <>
-                  {preview}
-                  <ShortcutsButton
-                    onClick={() => commands.shortcuts.setOpen(true)}
-                  />
-                </>
+                <TopBarExtra
+                  preview={preview}
+                  onShortcuts={() => commands.shortcuts.setOpen(true)}
+                />
               }
             />
             {selectionLayer && <SelectionLayer {...selectionLayer} />}

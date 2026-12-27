@@ -3,6 +3,7 @@ import type { TenantClient } from '@/infra/prisma/index.ts';
 import {
   INBOX_SENDS_MAIL,
   INBOX_SOURCE,
+  type InboxSourceColumn,
   inboxSourceData,
 } from '@/modules/inbox/inbox-source.ts';
 
@@ -22,6 +23,8 @@ export interface InboxNotice {
   kind: InboxKind;
   /** kind의 원천 행 id(INBOX_SOURCE) */
   sourceId: string;
+  /** 기본 원천이 아닌 칸, 버그 리포트 기록의 멘션 */
+  column?: InboxSourceColumn;
   /** 한 사람. 받는 사람에서 빠진다 */
   actorId: string | null;
   /** 받을 후보. 겹쳐도 한 사람 한 행 */
@@ -58,7 +61,8 @@ export async function deliverInbox(
     select: { userId: true },
   });
   const recipientIds = members.map(({ userId }) => userId);
-  const source = inboxSourceData(notice.kind, notice.sourceId);
+  const column = notice.column ?? INBOX_SOURCE[notice.kind];
+  const source = inboxSourceData(notice.kind, notice.sourceId, column);
   const created = await tx.inboxItem.createManyAndReturn({
     data: recipientIds.map((recipientId) => ({
       workspaceId: notice.workspaceId,
@@ -80,7 +84,7 @@ export async function deliverInbox(
     where: {
       recipientId: { in: repeated },
       kind: notice.kind,
-      [INBOX_SOURCE[notice.kind]]: notice.sourceId,
+      [column]: notice.sourceId,
     },
     data: {
       resolvedAt: null,
@@ -112,4 +116,18 @@ export async function withdrawInbox(
   });
   await tx.inboxItem.deleteMany({ where });
   return [...new Set(rows.map(({ recipientId }) => recipientId))];
+}
+
+/** 원천의 일이 끝나 볼 필요가 없어진 받은함 행을 해결로 바꾸고 받는 사람 반환 */
+export async function resolveInbox(
+  tx: Pick<TenantClient, 'inboxItem'>,
+  kind: InboxKind,
+  sourceId: string,
+): Promise<string[]> {
+  const rows = await tx.inboxItem.updateManyAndReturn({
+    where: { kind, [INBOX_SOURCE[kind]]: sourceId, resolvedAt: null },
+    data: { resolvedAt: new Date() },
+    select: { recipientId: true },
+  });
+  return rows.map(({ recipientId }) => recipientId);
 }

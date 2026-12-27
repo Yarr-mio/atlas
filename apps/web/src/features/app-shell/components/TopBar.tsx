@@ -22,7 +22,7 @@ function Breadcrumb({ extra }: { extra: readonly string[] }) {
   );
 }
 
-/** 이슈 메뉴(L11)는 프로젝트 안에서만. 검색 입구는 라우트가 넣고, 종은 팀 안에서만, 접속자는 문서 화면이 TopBarPresence로 채운다 */
+/** 이슈 메뉴(L11)는 주소의 프로젝트나 직전 프로젝트가 있을 때만 켠다. 검색 입구는 라우트가 넣고, 종은 팀 안에서만, 접속자는 문서 화면이 TopBarPresence로 채운다 */
 function TopBarActions({
   ws,
   projectKey,

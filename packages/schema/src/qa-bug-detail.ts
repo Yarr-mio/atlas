@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { QaBugActivityDetail, QaBugReproReason } from './qa-bug-activity.ts';
 import {
   OptionalShort,
   OptionalText,
@@ -7,8 +8,10 @@ import {
   QA_BUG_VIA_MAX,
   QaBugEnvironment,
   QaBugLinkKind,
+  QaBugOwnerPart,
   QaBugPerson,
   QaBugReport,
+  QaBugSeverity,
 } from './qa-bug.ts';
 import { QaBugBranchLinkInput, QaBugGitHubLinkInput } from './qa-bug-input.ts';
 
@@ -44,6 +47,8 @@ export const QaBugFix = z.object({
   deploy: z.string().nullable(),
   links: z.array(QaBugFixLink),
   via: z.string().nullable(),
+  /** 2차 테스트 요청 대상, 실제 수행자와 다를 수 있음 */
+  verifier: QaBugPerson,
   failMemo: z.string().nullable(),
   failEnvironment: QaBugEnvironment.nullable(),
   failBy: QaBugPerson.nullable(),
@@ -56,7 +61,9 @@ export const QaBugActivity = z.object({
   id: z.uuid(),
   actor: QaBugPerson,
   via: z.string().nullable(),
+  /** 멘션 표기 그대로, 댓글과 같은 표기 */
   body: z.string(),
+  detail: QaBugActivityDetail.nullable(),
   createdAt: z.iso.datetime(),
 });
 export type QaBugActivity = z.infer<typeof QaBugActivity>;
@@ -79,7 +86,21 @@ export type AssignQaBugInput = z.infer<typeof AssignQaBugInput>;
 export const ReassignQaBugInput = z.object({ assigneeId: z.uuid() });
 export type ReassignQaBugInput = z.infer<typeof ReassignQaBugInput>;
 
+/** 심각도와 담당 파트 수정, 보낸 칸만 바꾸고 웹 전용이라 via 없음 */
+export const TriageQaBugInput = z
+  .object({
+    severity: QaBugSeverity.optional(),
+    ownerPart: QaBugOwnerPart.nullable().optional(),
+  })
+  .refine(
+    ({ severity, ownerPart }) =>
+      severity !== undefined || ownerPart !== undefined,
+    { message: '바꿀 값이 필요합니다.' },
+  );
+export type TriageQaBugInput = z.infer<typeof TriageQaBugInput>;
+
 export const NeedsReproQaBugInput = z.object({
+  reason: QaBugReproReason,
   memo: RequiredText,
   via: OptionalVia,
 });
@@ -116,11 +137,14 @@ export const StartFixQaBugInput = z.object({
 export type StartFixQaBugInput = z.infer<typeof StartFixQaBugInput>;
 
 export const FixQaBugInput = z.object({
-  cause: RequiredText,
+  /** 일반 버그만 필수 */
+  cause: OptionalText,
   action: RequiredText,
   extraAction: OptionalText,
   deploy: OptionalShort,
   links: z.array(QaBugFixLinkInput).max(QA_BUG_FIX_LINKS_MAX).optional(),
+  /** 2차 테스트 요청 대상, 없으면 보고한 사람 */
+  verifierId: z.uuid().optional(),
   via: OptionalVia,
 });
 export type FixQaBugInput = z.infer<typeof FixQaBugInput>;

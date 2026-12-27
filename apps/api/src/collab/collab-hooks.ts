@@ -1,11 +1,6 @@
 import type { Extension } from '@hocuspocus/server';
-import {
-  type CollabDenyReason,
-  type CollabSignal,
-  CollabSignalType,
-  ErrorCode,
-} from '@polaris/schema';
-import { AppError } from '@/common/errors/app-error.ts';
+import { type CollabSignal, CollabSignalType } from '@polaris/schema';
+import { denyReason, rejectedSignal } from '@/collab/collab-signals.ts';
 import type {
   CollabContext,
   StoreTarget,
@@ -23,13 +18,6 @@ export interface CollabServices {
   access: DocumentAccessService;
   content: DocumentContentService;
   store: DocumentStoreService;
-}
-
-function denyReason(error: unknown): CollabDenyReason {
-  return error instanceof AppError &&
-    error.code === ErrorCode.AuthUnauthenticated
-    ? 'unauthenticated'
-    : 'not_found';
 }
 
 function targetOf(context: CollabContext): StoreTarget {
@@ -54,14 +42,6 @@ function noteAuthor(
   if (userId) {
     store.noteAuthor(documentName, userId);
   }
-}
-
-function rejectedSignal(paths: string[]): string {
-  const signal: CollabSignal = {
-    type: CollabSignalType.enum.store_rejected,
-    paths,
-  };
-  return JSON.stringify(signal);
 }
 
 type StoreHooks = Pick<

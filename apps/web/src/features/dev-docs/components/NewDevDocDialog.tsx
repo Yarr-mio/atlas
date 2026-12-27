@@ -23,6 +23,24 @@ export interface NewDevDocDialogProps {
   onCreated: (devDocId: string) => void;
 }
 
+interface NewDocButtonsProps {
+  disabled: boolean;
+  onCancel: () => void;
+}
+
+function NewDocButtons({ disabled, onCancel }: NewDocButtonsProps) {
+  return (
+    <>
+      <Button variant="secondary" onClick={onCancel}>
+        취소
+      </Button>
+      <Button type="submit" form={NEW_DOC_FORM_ID} disabled={disabled}>
+        만들기
+      </Button>
+    </>
+  );
+}
+
 /**
  * D03 새 문서: 위치 한 칸(공통 문서 · 브랜치 폴더 · 새 브랜치 폴더) → 카테고리(폴더 문서만) · 제목 →
  * 파일명 미리보기 → 기획 연결 제안(폴더 문서만, D-17) → 만들기. 경로는 서버가 정한다(D-2)
@@ -61,24 +79,22 @@ export function NewDevDocDialog({
       doc.create({ request, links: suggestions.picked });
     }
   };
-  const footer = (
-    <>
-      <Button variant="secondary" onClick={onClose}>
-        취소
-      </Button>
-      <Button
-        type="submit"
-        form={NEW_DOC_FORM_ID}
-        disabled={!request || pending}
-      >
-        만들기
-      </Button>
-    </>
-  );
   return (
-    <Dialog open={open} onClose={onClose} title={TITLE} footer={footer}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={TITLE}
+      footer={
+        <NewDocButtons disabled={!request || pending} onCancel={onClose} />
+      }
+    >
       {fields && (
-        <NewDevDocFields {...fields} message={doc.message} onSubmit={submit}>
+        <NewDevDocFields
+          {...fields}
+          message={doc.message}
+          onListOpenChange={suggestions.hold}
+          onSubmit={submit}
+        >
           <PlanningSuggestions {...suggestions} />
         </NewDevDocFields>
       )}

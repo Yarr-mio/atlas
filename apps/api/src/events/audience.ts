@@ -24,6 +24,7 @@ const AUDIENCE: Record<SseEntity, Audience> = {
   [SseEntity.enum.planning_approver]: Audience.Team,
   [SseEntity.enum.qa_case]: Audience.Team,
   [SseEntity.enum.qa_bug]: Audience.Team,
+  [SseEntity.enum.qa_incident]: Audience.Team,
   [SseEntity.enum.inbox_item]: Audience.Self,
   [SseEntity.enum.comment]: Audience.Team,
   [SseEntity.enum.project_repository]: Audience.Team,

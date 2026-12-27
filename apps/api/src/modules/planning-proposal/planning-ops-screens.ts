@@ -14,7 +14,8 @@ import {
 import {
   classifyPlanningOpKind,
   type DocumentProposalChangeSummary,
-  type ScreenSpecEditOp,
+  ProposalOpKind,
+  type ScreenEditOp,
 } from '@polaris/schema';
 import type * as Y from 'yjs';
 import {
@@ -24,6 +25,12 @@ import {
   type PlanningOpApplyResult,
   recordItemRestore,
 } from '@/modules/planning-proposal/planning-ops-common.ts';
+import {
+  applyScreenCanvasOp,
+  createCanvasBatchContext,
+  flushPendingCanvasClicks,
+  type ScreenCanvasBatchContext,
+} from '@/modules/planning-proposal/planning-ops-screen-canvas.ts';
 
 const ScreenOp = {
   AddDescription: 'add_description',
@@ -41,7 +48,7 @@ const ScreenOp = {
 
 function applyDescriptionOp(
   doc: Y.Doc,
-  op: ScreenSpecEditOp,
+  op: ScreenEditOp,
   out: PlanningOpApplyResult,
 ): boolean {
   if (op.op === ScreenOp.AddDescription) {
@@ -78,7 +85,7 @@ function applyDescriptionOp(
 
 function applyStateOp(
   doc: Y.Doc,
-  op: ScreenSpecEditOp,
+  op: ScreenEditOp,
   out: PlanningOpApplyResult,
 ): boolean {
   if (op.op === ScreenOp.AddState) {
@@ -112,7 +119,7 @@ function applyStateOp(
 
 function applyFeatureAndAcceptanceOp(
   doc: Y.Doc,
-  op: ScreenSpecEditOp,
+  op: ScreenEditOp,
   out: PlanningOpApplyResult,
 ): void {
   switch (op.op) {
@@ -154,22 +161,63 @@ function applyFeatureAndAcceptanceOp(
   }
 }
 
-/** 화면 명세 텍스트 · 핀 · 연결 명세만 수정한다(도형 · 좌표 편집 제외) */
+/** 연산 하나를 적용한다. 클릭 전환은 flushPendingCanvasClicks에서 한꺼번에 잇는다 */
+export function applyScreenSpecOp(
+  doc: Y.Doc,
+  op: ScreenEditOp,
+  out: PlanningOpApplyResult,
+  ctx: ScreenCanvasBatchContext,
+): void {
+  if (
+    !applyScreenCanvasOp(doc, op, out, ctx) &&
+    !applyDescriptionOp(doc, op, out) &&
+    !applyStateOp(doc, op, out)
+  ) {
+    applyFeatureAndAcceptanceOp(doc, op, out);
+  }
+}
+
+/** 화면 명세 텍스트 · 핀 · 연결 명세 및 캔버스 도형 · 레이아웃을 수정한다(W14-05 · W14-08) */
 export function applyScreenSpecOps(
   doc: Y.Doc,
-  ops: readonly ScreenSpecEditOp[],
+  ops: readonly ScreenEditOp[],
 ): PlanningOpApplyResult {
   const out = createApplyResult();
+  const canvasCtx = createCanvasBatchContext();
   for (const op of ops) {
-    if (!applyDescriptionOp(doc, op, out) && !applyStateOp(doc, op, out)) {
-      applyFeatureAndAcceptanceOp(doc, op, out);
-    }
+    applyScreenSpecOp(doc, op, out, canvasCtx);
   }
+  flushPendingCanvasClicks(doc, canvasCtx);
   return out;
 }
 
+const CanvasTargetOp = {
+  AddNode: 'add_node',
+  UpdateNode: 'update_node',
+  MoveNode: 'move_node',
+  SetClickAction: 'set_click_action',
+  SetStartScreen: 'set_start_screen',
+  DeleteNodes: 'delete_nodes',
+} as const;
+
+function collectCanvasTargets(op: ScreenEditOp, ids: Set<string>): void {
+  if (
+    op.op === CanvasTargetOp.UpdateNode ||
+    op.op === CanvasTargetOp.MoveNode ||
+    op.op === CanvasTargetOp.SetClickAction
+  ) {
+    ids.add(op.nodeId);
+  } else if (op.op === CanvasTargetOp.SetStartScreen && op.frameId !== null) {
+    ids.add(op.frameId);
+  } else if (op.op === CanvasTargetOp.DeleteNodes) {
+    for (const id of op.nodeIds) {
+      ids.add(id);
+    }
+  }
+}
+
 export function screenSpecTargetAnchorIds(
-  ops: readonly ScreenSpecEditOp[],
+  ops: readonly ScreenEditOp[],
 ): string[] {
   const ids = new Set<string>();
   for (const op of ops) {
@@ -190,15 +238,15 @@ export function screenSpecTargetAnchorIds(
       op.op === ScreenOp.DeleteAcceptance
     ) {
       ids.add(op.acceptanceId);
+    } else {
+      collectCanvasTargets(op, ids);
     }
   }
   return [...ids];
 }
 
 const SCREEN_SUMMARY_LABEL: {
-  [K in ScreenSpecEditOp['op']]: (
-    op: Extract<ScreenSpecEditOp, { op: K }>,
-  ) => string;
+  [K in ScreenEditOp['op']]: (op: Extract<ScreenEditOp, { op: K }>) => string;
 } = {
   add_description: (op) => `디스크립션 추가 (${op.title})`,
   update_description: () => '디스크립션 수정',
@@ -212,15 +260,25 @@ const SCREEN_SUMMARY_LABEL: {
   add_acceptance: () => '인수 기준 추가',
   update_acceptance: () => '인수 기준 수정',
   delete_acceptance: () => '인수 기준 삭제',
+  add_node: (op) => `캔버스 노드 추가 (${op.type})`,
+  update_node: () => '캔버스 노드 수정',
+  move_node: () => '캔버스 노드 이동',
+  set_click_action: () => '클릭 동작 설정',
+  set_start_screen: () => '시작 화면 설정',
+  delete_nodes: (op) => `캔버스 노드 ${op.nodeIds.length}건 삭제`,
 };
 
 export function summarizeScreenSpecOps(
-  ops: readonly ScreenSpecEditOp[],
+  ops: readonly ScreenEditOp[],
 ): DocumentProposalChangeSummary[] {
   return ops.map((op) => {
     const labelFn = SCREEN_SUMMARY_LABEL[op.op] as (
-      item: ScreenSpecEditOp,
+      item: ScreenEditOp,
     ) => string;
-    return makeSummary(classifyPlanningOpKind(op.op), labelFn(op));
+    const isStartAdd = op.op === CanvasTargetOp.AddNode && op.start === true;
+    return makeSummary(
+      isStartAdd ? ProposalOpKind.enum.edit : classifyPlanningOpKind(op.op),
+      labelFn(op),
+    );
   });
 }

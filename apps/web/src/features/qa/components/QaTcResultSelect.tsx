@@ -14,6 +14,7 @@ import {
   QaTcResultMenu,
   resultChoice,
 } from '@/features/qa/components/QaTcResultMenu';
+import { CellMarks } from '@/features/qa/components/QaTcCellFrame';
 import { Badge, cx } from '@/ui';
 
 const RING: Record<string, string> = {
@@ -153,12 +154,7 @@ export function QaTcResultSelect({
   const choosing = point === undefined || keys.isEditing(point);
   return (
     <div
-      className={cx(
-        'relative flex min-h-9 items-center gap-1 px-2',
-        selected && 'bg-surface-selected',
-        marks.active && 'ring-1 ring-inset ring-border-focus',
-        here[0] && cx('ring-2 ring-inset', RING[here[0].color]),
-      )}
+      className="flex min-h-9 items-center gap-1 px-2"
       data-tc-row={point?.row}
       data-tc-col={point?.col}
       data-tc-selected={selected || undefined}
@@ -171,6 +167,7 @@ export function QaTcResultSelect({
         startEditing: keys.startEditing,
       })}
     >
+      <CellMarks marks={marks} peers={here} />
       <ResultControl
         label={label}
         value={value}

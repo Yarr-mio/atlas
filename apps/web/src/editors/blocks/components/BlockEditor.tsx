@@ -27,6 +27,10 @@ export interface BlockEditorProps {
   createSetup: () => BlockEditorSetup;
   /** `/` 메뉴 항목. blockMenuItems()에 문서가 더할 블록을 끼워 만든다 */
   menuItems: readonly BlockMenuItem[];
+  /** 글 중간의 `/`에서도 메뉴를 열지(장애 리포트) */
+  inlineSlash?: boolean;
+  /** `@`로 멘션할 팀원 항목(장애 리포트). 없으면 `@`는 보통 글자다 */
+  mentionItems?: readonly BlockMenuItem[];
   /** 왼쪽 블록 손잡이(PRD+6)를 둘지 */
   handle: boolean;
   /** 화면을 만들면 바로 입력을 받을지(정책 셀) */
@@ -67,6 +71,8 @@ export function BlockEditor({
   label,
   createSetup,
   menuItems,
+  inlineSlash,
+  mentionItems,
   handle,
   autoFocus,
   className,
@@ -81,7 +87,11 @@ export function BlockEditor({
     awareness,
     autoFocus,
   });
-  const menu = useSlashMenu(view, state, menuKeysRef, menuItems);
+  const menu = useSlashMenu(view, state, menuKeysRef, {
+    items: menuItems,
+    inline: inlineSlash,
+    mentions: mentionItems,
+  });
   const pointer = useBlockPointer(view, state, handle);
   const menuBox = view && menu ? caretBox(view, menu.slash.to) : null;
 

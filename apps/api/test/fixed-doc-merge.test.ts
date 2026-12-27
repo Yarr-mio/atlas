@@ -8,15 +8,7 @@ import {
   updateEnvVar,
 } from '@polaris/doc-model';
 import { SseEntity } from '@polaris/schema';
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { RealtimeBus } from '@/infra/realtime/index.ts';
 import { LiveDocuments } from '@/modules/document/live-documents.ts';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
@@ -61,10 +53,6 @@ afterAll(async () => {
   await testDb.stop();
 });
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
 const tenant = () => testDb.db.tenant(f.workspaceId);
 
 const renderBecomes = (documentId: string, text: string) =>
@@ -79,10 +67,25 @@ const pendingOf = async (documentId: string, itemKey: string) =>
   (await tenant().anchor.findFirst({ where: { documentId, itemKey } }))
     ?.pendingNames;
 
+/** 이 문서를 고치는 다음 요청 한 번을 저장 거부로 돌려준다. 함께 도는 다른 테스트의 문서는 그대로 고친다 */
+function rejectNextReplace(documentId: string): { rejected: boolean } {
+  const live = auth.app.get(LiveDocuments);
+  const replace = live.replace.bind(live);
+  const outcome = { rejected: false };
+  live.replace = (replacement) => {
+    if (outcome.rejected || replacement.target.documentId !== documentId) {
+      return replace(replacement);
+    }
+    outcome.rejected = true;
+    return Promise.resolve({ ok: false, paths: ['items'] });
+  };
+  return outcome;
+}
+
 const rename = (client: CollabClient, id: string, path: string) =>
   idOf(updateApiEndpoint(client.doc, id, { path }));
 
-describe('두 사람의 편집이 겹친 환경 · 배포(AC-CM-07)', () => {
+describe.concurrent('두 사람의 편집이 겹친 환경 · 배포(AC-CM-07)', () => {
   it(
     '비밀 전환과 예시 입력이 겹쳐도 저장되고, 예시는 읽히지 않고 다른 편집은 남는다',
     async () => {
@@ -111,6 +114,11 @@ describe('두 사람의 편집이 겹친 환경 · 배포(AC-CM-07)', () => {
         where: { documentId },
       });
       expect(render.content).not.toContain(EXAMPLE);
+      const anchors = await tenant().anchor.findMany({ where: { documentId } });
+      expect(anchors.map(({ kind, label }) => [kind, label]).sort()).toEqual([
+        ['env_var', 'DATABASE_URL'],
+        ['environment', 'staging'],
+      ]);
       const again = await connect(auth.baseUrl, documentId, f.member.cookie);
       const { environments, envVars } = selectEnvironment(again.doc);
       expect(environments.map(({ name }) => name)).toEqual(['staging']);
@@ -144,23 +152,26 @@ describe('두 사람의 편집이 겹친 환경 · 배포(AC-CM-07)', () => {
       text.insert(text.length, '제목이 아닌 글');
       await renderBecomes(documentId, '제목이 아닌 글');
       expect(told()).toBe(1);
+      publish.mockRestore();
       client.close();
     },
     TEST_TIMEOUT_MS,
   );
 });
 
-describe('고정 문서 항목 이름 변경의 링크 수정', () => {
+describe.concurrent('고정 문서 항목 이름 변경의 링크 수정', () => {
   async function setup(prefix: string) {
     const key = await freshProject(f, prefix);
     const { client, documentId } = await openFixedDoc(f, key, 'api_spec');
     const add = (path: string) =>
       idOf(addApiEndpoint(client.doc, { method: 'get', path }));
     const [a, b] = [add('/a'), add('/b')];
-    await renderBecomes(documentId, 'GET /b');
     const plan = await newDoc(f, key, '계획');
     const body = plan.documents.human!;
-    await appendBody(f, body, '\n[[API 명세#GET /a|A]] [[API 명세#GET /b|B]]');
+    await Promise.all([
+      renderBecomes(documentId, 'GET /b'),
+      appendBody(f, body, '\n[[API 명세#GET /a|A]] [[API 명세#GET /b|B]]'),
+    ]);
     return { client, documentId, a, b, body };
   }
 
@@ -168,11 +179,9 @@ describe('고정 문서 항목 이름 변경의 링크 수정', () => {
     '링크가 든 문서의 저장이 거부되면 옛 이름을 남기고 다음 저장이 다시 고친다',
     async () => {
       const { client, documentId, a, b, body } = await setup('F');
-      const replace = vi
-        .spyOn(auth.app.get(LiveDocuments), 'replace')
-        .mockResolvedValueOnce({ ok: false, paths: ['items'] });
+      const outcome = rejectNextReplace(body);
       rename(client, a, '/a2');
-      await waitFor(() => replace.mock.calls.length === 1, STORE_TIMEOUT_MS);
+      await waitFor(() => outcome.rejected, STORE_TIMEOUT_MS);
       expect(await pendingOf(documentId, a)).toEqual(['GET /a']);
 
       updateApiEndpoint(client.doc, b, { summary: '다음 저장' });

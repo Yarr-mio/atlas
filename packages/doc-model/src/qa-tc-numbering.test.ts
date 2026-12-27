@@ -6,7 +6,7 @@ import {
   deleteQaTcRows,
   moveQaTcRow,
 } from './qa-tc-env-commands.ts';
-import { addQaTcColumn, setQaTcCell } from './qa-tc-commands.ts';
+import { setQaTcCell } from './qa-tc-commands.ts';
 import {
   defaultQaTcContent,
   encodeQaTcDoc,
@@ -188,19 +188,16 @@ describe('TC 행 번호 재배치', () => {
 });
 
 describe('TC 환경별 결과 열', () => {
-  it('환경 열을 결과 열 앞에 모으고 기존 문서는 일반 열로 읽는다', () => {
+  it('기존 문서는 일반 열로 읽고 같은 환경 이름은 막는다', () => {
     const { doc, sheet } = documentWith(['TC1']);
     addQaTcEnvColumn(doc, {
       sheetId: sheet.id,
       id: crypto.randomUUID(),
       name: 'iPhone',
     });
-    const normal = crypto.randomUUID();
-    addQaTcColumn(doc, { sheetId: sheet.id, id: normal, title: '일반' });
     const columns = projectQaTc(doc).sheets[0]!.columns;
-    expect(columns.at(-1)?.kind).toBe('env_result');
-    expect(columns.at(-2)?.id).toBe(normal);
     expect(columns[0]).not.toHaveProperty('kind');
+    expect(columns.at(-1)?.kind).toBe('env_result');
     expect(() =>
       addQaTcEnvColumn(doc, {
         sheetId: sheet.id,

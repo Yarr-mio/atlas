@@ -165,7 +165,8 @@ function bodyBlock(node: PrdNode): ExportBlock[] {
   return convert && isElement(node) ? [convert(node)] : [];
 }
 
-function bodyBlocks(nodes: readonly PrdNode[]): ExportBlock[] {
+/** 본문 블록 JSON을 내보낼 블록으로 바꿈, 장애 리포트도 사용 */
+export function bodyBlocks(nodes: readonly PrdNode[]): ExportBlock[] {
   return nodes.flatMap(bodyBlock);
 }
 

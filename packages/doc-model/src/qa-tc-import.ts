@@ -9,6 +9,7 @@ import * as Y from 'yjs';
 import { addQaTcSheet } from './qa-tc-commands.ts';
 import {
   setQaTcColumnOptions,
+  setQaTcRowBlocker,
   setQaTcRowLinks,
 } from './qa-tc-column-commands.ts';
 import { initializeQaTcDoc, qaTcCellKey, QaTcKey } from './qa-tc-structure.ts';
@@ -84,6 +85,9 @@ function restoreRow(
   }, origin);
   if (row.links && row.links.length > 0) {
     setQaTcRowLinks(doc, { sheetId, rowId: row.id, links: row.links }, origin);
+  }
+  if (row.blocker) {
+    setQaTcRowBlocker(doc, { sheetId, rowId: row.id, blocker: true }, origin);
   }
 }
 

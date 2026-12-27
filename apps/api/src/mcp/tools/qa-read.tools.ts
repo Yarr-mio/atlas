@@ -162,9 +162,11 @@ export class QaReadTools implements McpToolGroup {
       const guidance = workbook
         ? [
             '시트 행 상세는 read_qa_tc로 분할 조회하고, 에이전트 초안 시트 추가는 edit_qa_tc를 사용하세요.',
+            '연결된 버그 리포트는 list_qa_bug_reports(qaCaseId)로 조회하세요.',
           ]
         : [
             '이 QA 건에는 아직 TC 통합 문서가 없습니다. 웹에서 통합 문서를 만든 뒤 read_qa_tc · edit_qa_tc를 호출하세요.',
+            '연결된 버그 리포트는 list_qa_bug_reports(qaCaseId)로 조회하세요.',
           ];
       return {
         ok: true,

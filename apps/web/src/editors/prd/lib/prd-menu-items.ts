@@ -1,11 +1,11 @@
-import type { Node, NodeType } from 'prosemirror-model';
+import type { Node, NodeType, Schema } from 'prosemirror-model';
 import type { EditorView } from 'prosemirror-view';
 import {
   type BlockMenuItem,
   blockMenuItems,
   replaceParagraph,
 } from '@/editors/blocks';
-import { prdNodes } from '@/editors/prd/lib/prd-schema';
+import { tableNodesOf } from '@/editors/prd/lib/prd-schema';
 
 /** PRD만 `/` 메뉴에 더하는 항목(PRD-6) */
 export const PrdBlockId = {
@@ -19,7 +19,7 @@ const TABLE_COLUMNS = 2;
 /** 표 첫 칸 문단 안까지 들어가는 깊이(table > row > cell > paragraph) */
 const TABLE_FIRST_TEXT_DEPTH = 4;
 
-function emptyRow(cell: NodeType): Node {
+function emptyRow(row: NodeType, cell: NodeType): Node {
   const cells = Array.from({ length: TABLE_COLUMNS }, () => {
     const filled = cell.createAndFill();
     if (!filled) {
@@ -27,14 +27,15 @@ function emptyRow(cell: NodeType): Node {
     }
     return filled;
   });
-  return prdNodes.table_row.create(null, cells);
+  return row.create(null, cells);
 }
 
-function emptyTable(): Node {
-  return prdNodes.table.create(null, [
-    emptyRow(prdNodes.table_header),
+function emptyTable(schema: Schema): Node {
+  const nodes = tableNodesOf(schema);
+  return nodes.table.create(null, [
+    emptyRow(nodes.table_row, nodes.table_header),
     ...Array.from({ length: TABLE_BODY_ROWS }, () =>
-      emptyRow(prdNodes.table_cell),
+      emptyRow(nodes.table_row, nodes.table_cell),
     ),
   ]);
 }

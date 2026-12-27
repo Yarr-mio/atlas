@@ -79,15 +79,25 @@ export type QaBugAttachmentInput = z.infer<typeof QaBugAttachmentInput>;
 const Links = z.array(QaBugLinkInput).max(QA_BUG_LINKS_MAX);
 const Attachments = z.array(QaBugAttachmentInput).max(QA_BUG_ATTACHMENTS_MAX);
 
-const CommonWrite = {
+const ContentWrite = {
   title: QaBugTitle,
   featureArea: QaBugFeatureArea.nullable().optional(),
   severity: QaBugSeverity.nullable().optional(),
   environment: QaBugEnvironment.nullable().optional(),
   ownerPart: QaBugOwnerPart.nullable().optional(),
-  qaCaseId: z.uuid().nullable().optional(),
+  /** 긴급 표시, 보완에서 빠지면 저장된 값 유지 */
+  urgent: z.boolean().optional(),
+  /** 보완에서 빠지면 저장된 연결 유지 */
   links: Links.optional(),
+  /** 보완에서 빠지면 저장된 첨부 유지 */
   attachments: Attachments.optional(),
+};
+
+const CommonWrite = {
+  ...ContentWrite,
+  qaCaseId: z.uuid().nullable().optional(),
+  /** 초안 수정에서 빠지면 저장된 값을 유지하는 담당 개발자 */
+  assigneeId: z.uuid().nullable().optional(),
 };
 
 const BugFields = {
@@ -106,14 +116,7 @@ const ImprovementFields = {
   keepImpact: OptionalText,
 };
 
-const IncidentFields = {
-  symptom: OptionalText,
-  impactScope: OptionalText,
-  followUp: OptionalText,
-  urgentAction: OptionalText,
-  rootAction: OptionalText,
-};
-
+/** 장애는 서버가 안내와 함께 거절하도록 종류만 받음, 전용 칸 없음 */
 export const CreateQaBugInput = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal(QaBugKind.enum.bug),
@@ -131,10 +134,28 @@ export const CreateQaBugInput = z.discriminatedUnion('kind', [
     kind: z.literal(QaBugKind.enum.incident),
     intent: QaBugIntent,
     ...CommonWrite,
-    ...IncidentFields,
   }),
 ]);
 export type CreateQaBugInput = z.infer<typeof CreateQaBugInput>;
 
 export const UpdateQaBugInput = CreateQaBugInput;
 export type UpdateQaBugInput = z.infer<typeof UpdateQaBugInput>;
+
+/** 재현 필요 리포트의 본문 보완, 종류와 QA 건은 바꾸지 않음 */
+export const SupplementQaBugInput = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal(QaBugKind.enum.bug),
+    ...ContentWrite,
+    ...BugFields,
+  }),
+  z.object({
+    kind: z.literal(QaBugKind.enum.improvement),
+    ...ContentWrite,
+    ...ImprovementFields,
+  }),
+  z.object({
+    kind: z.literal(QaBugKind.enum.incident),
+    ...ContentWrite,
+  }),
+]);
+export type SupplementQaBugInput = z.infer<typeof SupplementQaBugInput>;

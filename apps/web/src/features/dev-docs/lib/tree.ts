@@ -63,6 +63,29 @@ export interface TreeViewOptions {
   showArchived?: boolean;
   /** 이 레포 묶음들만(비어 있으면 전체). 레포 구분이 보일 때(2개 이상)만 쓰고, 없는 레포는 무시한다 */
   repositoryIds?: readonly string[];
+  /** 주소로 고른 브랜치 폴더, 보관과 레포 필터에 걸려도 표시 */
+  focusedBranchId?: string | undefined;
+}
+
+/** 레포 필터로 고른 레포, 주소로 고른 폴더의 레포도 포함, 전체를 보일 때는 빈 목록 */
+function chosenRepositories(
+  tree: DevDocTree,
+  repositoryIds: readonly string[],
+  focusedBranchId: string | undefined,
+): ProjectRepository[] {
+  const chosen = tree.repositories.filter(({ id }) =>
+    repositoryIds.includes(id),
+  );
+  const focused = tree.branches.find(({ id }) => id === focusedBranchId);
+  if (chosen.length === 0 || !focused) {
+    return chosen;
+  }
+  const home = focused.repository?.id;
+  return tree.repositories.some(({ id }) => id === home)
+    ? tree.repositories.filter(
+        (item) => item.id === home || chosen.includes(item),
+      )
+    : [];
 }
 
 /**
@@ -71,20 +94,25 @@ export interface TreeViewOptions {
  */
 export function devDocTreeView(
   tree: DevDocTree,
-  { showArchived = false, repositoryIds = [] }: TreeViewOptions = {},
+  {
+    showArchived = false,
+    repositoryIds = [],
+    focusedBranchId,
+  }: TreeViewOptions = {},
 ): DevDocTreeView {
   const branches = tree.branches
     .filter(
-      ({ status }) => showArchived || status === DevBranchStatus.enum.active,
+      ({ id, status }) =>
+        showArchived ||
+        status === DevBranchStatus.enum.active ||
+        id === focusedBranchId,
     )
     .map(treeBranch);
   const split = showsRepositorySplit(tree.repositories.length);
   if (!split) {
     return { split, groups: [{ repository: null, branches }] };
   }
-  const chosen = tree.repositories.filter(({ id }) =>
-    repositoryIds.includes(id),
-  );
+  const chosen = chosenRepositories(tree, repositoryIds, focusedBranchId);
   if (chosen.length > 0) {
     return {
       split,

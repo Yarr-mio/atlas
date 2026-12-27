@@ -24,6 +24,10 @@ afterEach(() => {
 
 type Screen = Awaited<ReturnType<typeof renderAt>>['screen'];
 
+function heightOf(target: ReturnType<Screen['getByRole']>) {
+  return target.element().getBoundingClientRect().height;
+}
+
 async function pickKind(screen: Screen, kind: string) {
   await screen.getByRole('combobox', { name: '기록 종류' }).click();
   await screen.getByRole('option', { name: kind }).click();
@@ -114,11 +118,33 @@ describe('이슈 진행 기록 · 인계(E04 · E05)', () => {
       .toHaveAttribute('aria-current', 'true');
   });
 
-  it('머리의 `인계…`로도 인계 창을 연다', async () => {
+  it('머리의 `인계`로도 인계 창을 연다', async () => {
     const { screen } = await renderAt(ISSUE_PATH);
-    await screen.getByRole('button', { name: '인계…' }).click();
+    await screen.getByRole('button', { name: '인계', exact: true }).click();
     await expect
       .element(screen.getByRole('dialog', { name: '인계' }))
       .toBeVisible();
+  });
+
+  it.each([
+    ['진척', '기록'],
+    ['댓글', '남기기'],
+  ])('%s을 고르면 종류 상자와 버튼의 높이가 같다', async (kind, submit) => {
+    const { screen } = await renderAt(ISSUE_PATH);
+    await pickKind(screen, kind);
+    const picker = screen.getByRole('combobox', { name: '기록 종류' });
+    const button = screen.getByRole('button', { name: submit, exact: true });
+    await expect.element(button).toBeVisible();
+    expect(heightOf(picker)).toBe(heightOf(button));
+  });
+
+  it('진행 기록 입력칸과 종류 상자의 높이가 같다', async () => {
+    const { screen } = await renderAt(ISSUE_PATH);
+    const input = screen.getByRole('textbox', { name: '진행 기록' });
+    await expect.element(input).toBeVisible();
+    const picker = screen.getByRole('combobox', { name: '기록 종류' });
+    expect(input.element().parentElement?.getBoundingClientRect().height).toBe(
+      heightOf(picker),
+    );
   });
 });

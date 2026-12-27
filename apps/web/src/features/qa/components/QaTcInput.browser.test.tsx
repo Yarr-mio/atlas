@@ -168,8 +168,8 @@ describe('TC 입력과 시트 추가', () => {
     const input = screen.getByRole('textbox', { name: '1행 테스트 항목' });
     await expect.element(input).toBeVisible();
     await userEvent.click(input);
-    const box = input.element().parentElement!;
-    const style = getComputedStyle(box);
+    const cell = input.element().closest('[data-tc-row]')!;
+    const style = getComputedStyle(cell.firstElementChild!);
     expect(style.borderTopWidth).not.toBe('0px');
     expect(style.borderTopColor).not.toBe('rgba(0, 0, 0, 0)');
     expect(style.boxShadow).not.toBe('none');

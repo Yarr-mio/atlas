@@ -214,6 +214,7 @@ export function useFlowCanvas(input: FlowCanvasInput) {
       onSelectedIdsChange: selection.setSelectedIds,
       pointerTool: toPointerTool(tools.tool),
       onPaneClick: interactions.onPaneClick,
+      isTyping: editing.isTyping,
     },
   };
 }

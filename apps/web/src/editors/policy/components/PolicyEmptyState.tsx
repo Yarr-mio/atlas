@@ -6,13 +6,13 @@ export interface PolicyEmptyStateProps {
   onImportCsv: () => void;
 }
 
-/** 빈 정책 정의표(C23): 가운데 카드 */
+/** 빈 정책 정의표(C23): 가운데 카드. 캔버스 안(panels)에 둬서 카드 위에서도 팀원 포인터가 이어진다 */
 export function PolicyEmptyState({
   onAddTable,
   onImportCsv,
 }: PolicyEmptyStateProps) {
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+    <div className="pointer-events-none absolute inset-0 z-canvas-hint flex items-center justify-center">
       <section
         aria-label="빈 정책 정의표"
         className="pointer-events-auto flex w-90 flex-col items-center gap-2 rounded-card border border-dashed border-border bg-surface px-6 py-8 text-center shadow-card"

@@ -18,6 +18,7 @@ import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
 import { CommonDevDocService } from '@/modules/dev-doc/common-dev-doc.service.ts';
 import { DevDocAgentWriteService } from '@/modules/dev-doc/dev-doc-agent-write.service.ts';
 import { DevDocService } from '@/modules/dev-doc/dev-doc.service.ts';
+import { hasTargetSection } from '@/modules/dev-doc/markdown-edit.ts';
 
 const CreateDevDocToolInput = z.object({
   projectKey: ProjectKey,
@@ -43,15 +44,30 @@ const EditDevDocToolInput = z.object({
   devDocId: z.uuid(),
   op: EditDevDocOp,
   variant: MarkdownVariant.optional(),
-  baseRev: z.string().min(1).optional(),
+  baseRev: z
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+      '문서 전체 잠금. 새 섹션 추가나 sectionTitle 없는 str_replace에 사용',
+    ),
   sectionTitle: z.string().min(1).optional(),
   sectionIndex: z.number().int().min(0).optional(),
-  expectedSectionHash: z.string().min(1).optional(),
+  expectedSectionHash: z
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+      '대상 섹션 잠금. 본문을 읽을 때 받은 sections[].sectionHash. 함께 보낸 baseRev보다 우선. 새 섹션 추가나 sectionTitle 없는 str_replace에는 쓸 수 없음',
+    ),
   content: z.string().optional(),
   appendToExisting: z.boolean().optional(),
   oldStr: z.string().optional(),
   newStr: z.string().optional(),
 });
+
+const SECTION_LOCK_WITHOUT_TARGET =
+  'expectedSectionHash는 이미 있는 섹션을 고칠 때만 쓸 수 있습니다. 새 섹션 추가나 sectionTitle 없는 str_replace는 baseRev로 잠그세요.';
 
 function invalidInput(message: string): McpToolResult<never> {
   return { ok: false, code: 'agent.invalid_input', message };
@@ -92,7 +108,7 @@ export class DevDocWriteTools implements McpToolGroup {
         name: 'edit_dev_doc',
         title: '개발·공통 문서 수정',
         description:
-          'H2 섹션 단위(replace_section · append_section · delete_section) 또는 str_replace로 개발/공통 문서를 수정합니다 (write 스코프 필요, H2 섹션 해시 잠금 및 역연산 저장).',
+          'H2 섹션 단위(replace_section · append_section · delete_section) 또는 str_replace로 개발/공통 문서를 수정합니다 (write 스코프 필요, 역연산 저장). 읽은 뒤 바뀐 내용을 덮어쓰지 않으려면 read_dev_doc의 sections[].sectionHash를 expectedSectionHash로 보내세요. 그 섹션이 그대로면 사람이 다른 섹션을 고치는 중이어도 수정됩니다. 수정 응답의 sections에는 방금 쓴 섹션에만 sectionHash가 있으니, 다른 섹션은 본문을 읽을 때 받은 값을 쓰거나 다시 읽으세요. 수정 응답의 rev는 함께 보낸 baseRev가 수정 직전 문서와 같았을 때만 있고, 아니면 null입니다. null이면 baseRev로 잠그기 전에 문서를 다시 읽으세요. baseRev는 문서 전체를 잠가 다른 섹션만 바뀌어도 document.rev_conflict가 납니다.',
         inputSchema: EditDevDocToolInput,
         readOnly: false,
         execute: (principal, args) => this.runEditDevDoc(principal, args),
@@ -254,6 +270,9 @@ function isFailure(value: unknown): value is McpToolResult<never> {
 function validateEditInput(
   input: z.infer<typeof EditDevDocToolInput>,
 ): McpToolResult<never> | null {
+  if (input.expectedSectionHash !== undefined && !hasTargetSection(input)) {
+    return invalidInput(SECTION_LOCK_WITHOUT_TARGET);
+  }
   if (input.op === EditDevDocOp.enum.str_replace) {
     return input.oldStr !== undefined && input.newStr !== undefined
       ? null

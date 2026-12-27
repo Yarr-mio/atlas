@@ -7,13 +7,11 @@ import type {
   connectedPayload,
 } from '@hocuspocus/server';
 import {
-  type CollabDenyReason,
   type CollabSignal,
   CollabSignalType,
-  ErrorCode,
   QA_TC_COLLAB_PREFIX,
 } from '@polaris/schema';
-import { AppError } from '@/common/errors/app-error.ts';
+import { denyReason, rejectedSignal } from '@/collab/collab-signals.ts';
 import { pickPresenceColor } from '@/collab/presence.ts';
 import type { CollabContext } from '@/modules/document/collab-context.ts';
 import {
@@ -61,24 +59,9 @@ function captureRejected(
   });
 }
 
-function denyReason(error: unknown): CollabDenyReason {
-  return error instanceof AppError &&
-    error.code === ErrorCode.AuthUnauthenticated
-    ? 'unauthenticated'
-    : 'not_found';
-}
-
 const CONTENT_REPLACED = JSON.stringify({
   type: CollabSignalType.enum.content_replaced,
 } satisfies CollabSignal);
-
-function rejectedSignal(paths: string[]): string {
-  const signal: CollabSignal = {
-    type: CollabSignalType.enum.store_rejected,
-    paths,
-  };
-  return JSON.stringify(signal);
-}
 
 async function callHook(
   hooks: Extension,

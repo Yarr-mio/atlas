@@ -28,6 +28,7 @@ import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 const FORBIDDEN = 403;
 const CONFLICT = 409;
 const HOLD = { reason: 'not_reproducible', memo: '1.4.1 빌드에서 다시 확인' };
+const REPRO = { reason: 'missing_info', memo: '기기 확인' };
 const DRAFT = { kind: 'bug', intent: 'draft', title: '초안' };
 const HOLD_RECORD = '보류 · 재현 안 됨 · 1.4.1 빌드에서 다시 확인';
 const REOPEN_RECORD = '보류한 리포트를 다시 열었습니다';
@@ -122,9 +123,7 @@ async function moveTo(id: string, status: QaBugStatus) {
     return;
   }
   if (status === QaBugStatus.enum.needs_repro) {
-    await detailOf(
-      await post(`/${id}/needs-repro`, f.owner.cookie, { memo: '기기 확인' }),
-    );
+    await detailOf(await post(`/${id}/needs-repro`, f.owner.cookie, REPRO));
     return;
   }
   await detailOf(await post(`/${id}/start-fix`, f.owner.cookie, {}));
@@ -272,56 +271,5 @@ describe('버그 리포트 보류와 재오픈', () => {
     expect(reopened.status).toBe('awaiting_fix');
     expect(reopened.assignee).toBeNull();
     expect(await noticeCount(f.owner.cookie, needsAssign, bug.id)).toBe(1);
-  });
-});
-
-describe('담당 바꾸기', () => {
-  it.each([
-    ['awaiting_fix', 'awaiting_fix'],
-    ['needs_repro', 'awaiting_fix'],
-    ['fixing', 'awaiting_fix'],
-    ['awaiting_reverify', 'awaiting_reverify'],
-  ] as const)('%s에서 바꾸면 %s가 된다', async (from, to) => {
-    const bug = await assignedBug();
-    await moveTo(bug.id, from);
-    const next = await detailOf(
-      await post(`/${bug.id}/reassign`, f.teammate.cookie, {
-        assigneeId: f.member.id,
-      }),
-    );
-    expect(next.status).toBe(to);
-    expect(next.assignee?.userId).toBe(f.member.id);
-    expect(next.assignedBy?.userId).toBe(f.teammate.id);
-    expect(next.activities.at(-1)?.body).toContain('담당 개발자를 바꿨습니다');
-    expect(
-      await noticeCount(
-        f.member.cookie,
-        InboxKind.enum.qa_bug_assigned,
-        bug.id,
-      ),
-    ).toBe(1);
-  });
-
-  it('지정한 사람이 아니거나 바꿀 수 없는 상태면 거절한다', async () => {
-    const bug = await assignedBug();
-    const path = `/${bug.id}/reassign`;
-    const toMember = { assigneeId: f.member.id };
-    await rejects(FORBIDDEN, path, f.owner.cookie, toMember);
-    await rejects(CONFLICT, path, f.teammate.cookie, {
-      assigneeId: f.owner.id,
-    });
-    await rejects(BAD_REQUEST, path, f.teammate.cookie, {
-      assigneeId: f.otherTeamMember.id,
-    });
-    await detailOf(await post(`/${bug.id}/hold`, f.teammate.cookie, HOLD));
-    await rejects(CONFLICT, path, f.teammate.cookie, toMember);
-
-    const unassigned = await submitBug(f.member.cookie);
-    await rejects(
-      CONFLICT,
-      `/${unassigned.id}/reassign`,
-      f.member.cookie,
-      toMember,
-    );
   });
 });

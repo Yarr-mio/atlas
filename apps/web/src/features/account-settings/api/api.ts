@@ -5,9 +5,7 @@ import {
   IdentityList,
   Me,
   MyAgentGrantList,
-  ProjectList,
   type UpdateMeInput,
-  WorkspaceList,
 } from '@polaris/schema';
 import { apiRequest, NoContent } from '@/shared/api-client';
 
@@ -22,9 +20,6 @@ export const accountApi = {
     apiRequest(`/me/sessions/${id}`, NoContent, { method: 'DELETE' }),
   revokeOtherSessions: () =>
     apiRequest('/me/sessions', NoContent, { method: 'DELETE' }),
-  workspaces: () => apiRequest('/me/workspaces', WorkspaceList),
-  workspaceProjects: (ws: string) =>
-    apiRequest(`/workspaces/${encodeURIComponent(ws)}/projects`, ProjectList),
   agentGrants: () => apiRequest('/me/agent-grants', MyAgentGrantList),
   revokeAgentGrant: (id: string) =>
     apiRequest(`/me/agent-grants/${encodeURIComponent(id)}`, NoContent, {
