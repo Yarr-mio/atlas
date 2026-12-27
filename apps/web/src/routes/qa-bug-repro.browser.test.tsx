@@ -102,6 +102,9 @@ describe('재현 정보 보완', () => {
     await expect
       .element(dialog.getByRole('radiogroup', { name: '종류' }))
       .not.toBeInTheDocument();
+    await expect
+      .element(dialog.getByRole('combobox', { name: '담당 파트' }))
+      .not.toBeInTheDocument();
     await dialog.getByLabelText('재현 절차').fill(STEPS);
     await dialog.getByRole('button', { name: '저장' }).click();
     await expect.element(dialog).not.toBeInTheDocument();
@@ -109,6 +112,7 @@ describe('재현 정보 보완', () => {
     expect(saved?.body).toMatchObject({ kind: 'bug', reproSteps: STEPS });
     expect(saved?.body).not.toHaveProperty('links');
     expect(saved?.body).not.toHaveProperty('attachments');
+    expect(saved?.body).not.toHaveProperty('ownerPart');
 
     await expect.element(screen.getByText('이전: 뒤로가기')).toBeVisible();
     await expect.element(screen.getByText(`변경: ${STEPS}`)).toBeVisible();

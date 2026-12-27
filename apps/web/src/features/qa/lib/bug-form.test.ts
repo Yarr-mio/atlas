@@ -70,6 +70,15 @@ describe('버그 리포트 작성 값', () => {
     expect(removed.attachments).toEqual([]);
   });
 
+  it('담당 파트는 보내지 않고 보완의 심각도는 바꿨을 때만 보낸다', () => {
+    const form = { ...emptyBugForm('bug'), severity: 'major' as const };
+    expect(bugWriteInput(form, 'submit')).not.toHaveProperty('ownerPart');
+    expect(bugSupplementInput(form, form)).not.toHaveProperty('severity');
+    expect(
+      bugSupplementInput({ ...form, severity: 'minor' }, form).severity,
+    ).toBe('minor');
+  });
+
   it('담당을 고르지 않으면 null로 보내고 보완에는 담당을 보내지 않는다', () => {
     const form = { ...emptyBugForm('bug'), title: '동의 풀림' };
     expect(bugWriteInput(form, 'submit').assigneeId).toBeNull();
