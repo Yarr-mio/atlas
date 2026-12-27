@@ -76,7 +76,7 @@ export async function reload(
   });
 }
 
-/** 올리기 뒤 기록과 담당 없는 할당 알림 */
+/** 올리기 기록과 담당 유무에 따른 알림 */
 export async function afterSubmit(
   tx: FlowTx,
   actor: FlowActor,
@@ -88,13 +88,35 @@ export async function afterSubmit(
   if (!row || row.status === QaBugStatus.enum.drafting) {
     return [];
   }
+  const name = row.assigneeId ? await memberName(tx, row.assigneeId) : null;
   await writeBugActivity(tx, {
     workspaceId: actor.workspaceId,
     bugReportId: bugId,
     actorId: actor.userId,
-    body: '리포트를 올렸습니다',
+    body:
+      name === null
+        ? '리포트를 올렸습니다'
+        : `리포트를 올리고 ${name}에게 할당했습니다`,
   });
-  return notifyNeedsAssign(tx, actor, row);
+  return row.assigneeId
+    ? notifyAssigned(tx, actor, bugId, row.assigneeId)
+    : notifyNeedsAssign(tx, actor, row);
+}
+
+/** 담당 개발자에게 보내는 지정 알림 */
+function notifyAssigned(
+  tx: FlowTx,
+  actor: FlowActor,
+  bugId: string,
+  assigneeId: string,
+): Promise<string[]> {
+  return notifyQaBug(tx, {
+    workspaceId: actor.workspaceId,
+    bugReportId: bugId,
+    actorId: actor.userId,
+    candidateIds: [assigneeId],
+    kind: QA_BUG_INBOX.assigned,
+  });
 }
 
 /** 담당 없는 리포트의 할당 필요 알림, 받는 사람은 QA 건을 만든 사람, 그 사람이 직접 한 일이면 QA 건 담당자 */
@@ -143,7 +165,10 @@ export async function assignerCandidates(
 }
 
 /** 같은 팀 팀원 이름, 팀원이 아니면 거절 */
-export async function memberName(tx: FlowTx, userId: string): Promise<string> {
+export async function memberName(
+  tx: Pick<FlowTx, 'workspaceMember'>,
+  userId: string,
+): Promise<string> {
   const member = await tx.workspaceMember.findFirst({
     where: { userId },
     include: { user: { select: { name: true } } },
@@ -182,13 +207,12 @@ export async function assignBug(
     via: input.via,
     body: `${name}에게 할당했습니다`,
   });
-  const recipients = await notifyQaBug(tx, {
-    workspaceId: actor.workspaceId,
-    bugReportId: current.id,
-    actorId: actor.userId,
-    candidateIds: [input.assigneeId],
-    kind: QA_BUG_INBOX.assigned,
-  });
+  const recipients = await notifyAssigned(
+    tx,
+    actor,
+    current.id,
+    input.assigneeId,
+  );
   return { row: await reload(tx, current.id), recipients };
 }
 

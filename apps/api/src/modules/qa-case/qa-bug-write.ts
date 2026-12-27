@@ -11,6 +11,7 @@ import {
 } from '@polaris/schema';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import type { TenantClient } from '@/infra/prisma/index.ts';
+import { memberName } from '@/modules/qa-case/qa-bug-flow.ts';
 import {
   resolveBugLinks,
   type ResolvedBugLink,
@@ -91,6 +92,19 @@ export function commonFields(
     ownerPart: input.ownerPart ?? null,
     urgent: qaBugUrgentOf(input),
   };
+}
+
+/** 담당 개발자와 올릴 때 남기는 지정한 사람 */
+export function assigneeFields(
+  input: CreateQaBugInput,
+  userId: string,
+  storedId: string | null = null,
+) {
+  const assigneeId =
+    input.assigneeId === undefined ? storedId : input.assigneeId;
+  const assigned =
+    assigneeId !== null && input.intent === QaBugIntent.enum.submit;
+  return { assigneeId, assignedById: assigned ? userId : null };
 }
 
 /** 종류별 저장 값, 다른 종류의 칸은 비움, 장애 전용 칸은 쓰지 않음 */
@@ -227,6 +241,9 @@ export async function prepareWrite(
   const seq = await caseSeq(tx, projectId, input.qaCaseId);
   const links = await resolveBugLinks(tx, projectId, input.links ?? []);
   await assertAssets(tx, projectId, input.attachments ?? []);
+  if (input.assigneeId) {
+    await memberName(tx, input.assigneeId);
+  }
   return { seq, links };
 }
 

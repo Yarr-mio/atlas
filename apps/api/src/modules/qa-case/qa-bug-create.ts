@@ -2,6 +2,7 @@ import { type CreateQaBugInput, QaBugIntent } from '@polaris/schema';
 import { afterSubmit } from '@/modules/qa-case/qa-bug-flow.ts';
 import { BUG_INCLUDE } from '@/modules/qa-case/qa-bug-view.ts';
 import {
+  assigneeFields,
   commonFields,
   kindFields,
   missingProject,
@@ -74,6 +75,7 @@ function createData(
     qaCaseId: input.qaCaseId ?? null,
     qaCaseSeq,
     createdBy: args.userId,
+    ...assigneeFields(input, args.userId),
     ...kindFields(input),
   };
 }

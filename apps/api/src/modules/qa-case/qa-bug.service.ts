@@ -27,6 +27,7 @@ import { BUG_INCLUDE, toQaBugReport } from '@/modules/qa-case/qa-bug-view.ts';
 import type { QaTcWorkbookCache } from '@/modules/qa-case/qa-bug-tc-cache.ts';
 import {
   assertSubmitReady,
+  assigneeFields,
   commonFields,
   kindFields,
   prepareWrite,
@@ -229,6 +230,7 @@ export class QaBugService {
         status: writeStatus(args.input),
         qaCaseId: args.input.qaCaseId ?? null,
         qaCaseSeq: prepared.seq,
+        ...assigneeFields(args.input, args.userId, current.assigneeId),
         ...kindFields(args.input),
       },
     });
