@@ -52,6 +52,7 @@ export const QaBugActivityType = {
   Resubmit: 'resubmit',
   UrgentAction: 'urgent_action',
   Triage: 'triage',
+  Edit: 'edit',
 } as const;
 
 /** 문장 외에 화면이 읽는 기록 값, 일반 기록은 null */
@@ -72,6 +73,10 @@ export const QaBugActivityDetail = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal(QaBugActivityType.Triage),
+    changes: z.array(QaBugChange),
+  }),
+  z.object({
+    type: z.literal(QaBugActivityType.Edit),
     changes: z.array(QaBugChange),
   }),
 ]);

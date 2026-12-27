@@ -1,5 +1,6 @@
 import {
   type CreateQaBugInput,
+  QA_BUG_ASSIGNABLE,
   QaBugActivityType,
   type QaBugChange,
   QaBugChangeField,
@@ -23,6 +24,7 @@ import {
   assertActor,
   assertStatus,
   kindFixed,
+  statusConflict,
   supplementMissing,
 } from '@/modules/qa-case/qa-bug-guard.ts';
 import { notifyQaBug, QA_BUG_INBOX } from '@/modules/qa-case/qa-bug-inbox.ts';
@@ -37,7 +39,9 @@ import {
   type WriteTx,
 } from '@/modules/qa-case/qa-bug-write.ts';
 
-const SUPPLEMENT_FROM = [QaBugStatus.enum.needs_repro];
+const RESUBMIT_FROM = [QaBugStatus.enum.needs_repro];
+const REPRO_BODY = '재현 정보를 보완했습니다';
+const EDIT_BODY = '리포트 본문을 고쳤습니다';
 
 /** 본문 칸은 작성과 같은 규칙, 심각도와 긴급 표시는 빠지면 저장된 값 유지 */
 function writeInput(
@@ -99,16 +103,16 @@ function joined(names: readonly string[]): string | null {
   return names.length === 0 ? null : names.join(' · ');
 }
 
-/** 보고자의 재현 정보 보완, 상태 유지, 이전 값과 바뀐 값 기록 */
+/** 보고자의 제목과 본문 수정, 상태 유지, 이전 값과 바뀐 값 기록, 재현 필요면 재현 정보 보완 */
 export async function supplementBug(
   tx: WriteTx,
   actor: FlowActor,
   bugId: string,
   input: SupplementQaBugInput,
-): Promise<QaBugDetailRow> {
+): Promise<{ row: QaBugDetailRow; recipients: string[] }> {
   const current = await loadOpen(tx, actor.projectId, bugId);
   assertActor(actor.userId, current.createdBy);
-  assertStatus(current.status, SUPPLEMENT_FROM);
+  assertStatus(current.status, QA_BUG_ASSIGNABLE);
   if (input.kind !== current.kind) {
     throw kindFixed();
   }
@@ -123,17 +127,56 @@ export async function supplementBug(
     ...(await replaceFiles(tx, actor, current, input)),
   ];
   if (changes.length === 0) {
-    return current;
+    return { row: current, recipients: [] };
   }
-  await tx.qaBugReport.update({ where: { id: current.id }, data: values });
+  // 그 사이 상태나 다른 팀원이 고치는 값이 바뀌었으면 갱신 0건
+  const { count } = await tx.qaBugReport.updateMany({
+    where: {
+      id: current.id,
+      status: current.status,
+      severity: current.severity,
+      ownerPart: current.ownerPart,
+    },
+    data: values,
+  });
+  if (count === 0) {
+    throw statusConflict();
+  }
   await writeBugActivity(tx, {
     workspaceId: actor.workspaceId,
     bugReportId: current.id,
     actorId: actor.userId,
-    body: '재현 정보를 보완했습니다',
-    detail: { type: QaBugActivityType.Supplement, changes },
+    ...editRecord(current.status, changes),
   });
-  return reload(tx, current.id);
+  const recipients = await notifyEdited(tx, actor, current);
+  return { row: await reload(tx, current.id), recipients };
+}
+
+function editRecord(status: QaBugStatus, changes: QaBugChange[]) {
+  return status === QaBugStatus.enum.needs_repro
+    ? {
+        body: REPRO_BODY,
+        detail: { type: QaBugActivityType.Supplement, changes },
+      }
+    : { body: EDIT_BODY, detail: { type: QaBugActivityType.Edit, changes } };
+}
+
+/** 담당 개발자에게 보내는 본문 수정 알림, 재현 필요는 다시 올릴 때 알리므로 제외 */
+async function notifyEdited(
+  tx: WriteTx,
+  actor: FlowActor,
+  { id, status, assigneeId }: QaBugDetailRow,
+): Promise<string[]> {
+  if (assigneeId === null || status === QaBugStatus.enum.needs_repro) {
+    return [];
+  }
+  return notifyQaBug(tx, {
+    workspaceId: actor.workspaceId,
+    bugReportId: id,
+    actorId: actor.userId,
+    candidateIds: [assigneeId],
+    kind: QA_BUG_INBOX.edited,
+  });
 }
 
 /** 보낸 연결과 첨부만 바꾸고 바뀐 이름 반환 */
@@ -178,7 +221,7 @@ export async function resubmitBug(
 ): Promise<{ row: QaBugDetailRow; recipients: string[] }> {
   const current = await loadOpen(tx, actor.projectId, bugId);
   assertActor(actor.userId, current.createdBy);
-  assertStatus(current.status, SUPPLEMENT_FROM);
+  assertStatus(current.status, RESUBMIT_FROM);
   const activities = current.activities.map((item) => ({
     actor: { userId: item.actor.id },
     detail: detailOf(item.detail),
