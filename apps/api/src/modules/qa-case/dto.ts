@@ -21,6 +21,7 @@ import {
   ReverifyQaBugInput,
   StartFixQaBugInput,
   SupplementQaBugInput,
+  TriageQaBugInput,
   UpdateQaBugInput,
   UpdateQaCaseInput,
   QaTcHistoryQuery,
@@ -58,6 +59,7 @@ export class SupplementQaBugDto {
 }
 export class AssignQaBugDto extends createZodDto(AssignQaBugInput) {}
 export class ReassignQaBugDto extends createZodDto(ReassignQaBugInput) {}
+export class TriageQaBugDto extends createZodDto(TriageQaBugInput) {}
 export class NeedsReproQaBugDto extends createZodDto(NeedsReproQaBugInput) {}
 export class HoldQaBugDto extends createZodDto(HoldQaBugInput) {}
 export class StartFixQaBugDto extends createZodDto(StartFixQaBugInput) {}

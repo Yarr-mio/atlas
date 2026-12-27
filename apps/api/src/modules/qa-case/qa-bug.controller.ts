@@ -36,6 +36,7 @@ import {
   ReverifyQaBugDto,
   StartFixQaBugDto,
   SupplementQaBugDto,
+  TriageQaBugDto,
   UpdateQaBugDto,
 } from '@/modules/qa-case/dto.ts';
 import { QaBugDetailService } from '@/modules/qa-case/qa-bug-detail.service.ts';
@@ -155,6 +156,15 @@ export class QaBugController {
     @Body() body: ReassignQaBugDto,
   ): Promise<QaBugDetail> {
     return this.detail.reassign(session.userId, params, body);
+  }
+
+  @Post(':bugId/triage')
+  triage(
+    @CurrentSession() session: ActiveSession,
+    @Param() params: QaBugParamDto,
+    @Body() body: TriageQaBugDto,
+  ): Promise<QaBugDetail> {
+    return this.kinds.triage(session.userId, params, body);
   }
 
   @Post(':bugId/needs-repro')
