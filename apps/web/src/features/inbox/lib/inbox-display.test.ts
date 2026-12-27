@@ -206,6 +206,9 @@ describe('종 배지 · 탭', () => {
     expect(inboxTitle({ ...assigned, kind: 'qa_bug_repro_supplied' })).toBe(
       'BUG-12 동의 풀림 · 재현 정보 보완',
     );
+    expect(inboxTitle({ ...assigned, kind: 'qa_bug_reassigned' })).toBe(
+      'BUG-12 동의 풀림 · 담당 변경',
+    );
     const mention: InboxItem = { ...assigned, kind: 'mention' };
     expect(inboxTitle(mention)).toBe('BUG-12 동의 풀림 · 기록');
     expect(inboxLink(mention)).toBe('버그 리포트 열기');

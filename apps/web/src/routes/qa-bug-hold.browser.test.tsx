@@ -83,7 +83,12 @@ function stubBug(extra: Partial<QaBugDetail> = {}): ApiCall[] {
       return { body: item };
     }
     if (call.path === `${BUG_PATH}/reassign`) {
-      item = { ...item, status: 'awaiting_fix', assignee: SEOYEON };
+      item = {
+        ...item,
+        status: 'awaiting_fix',
+        assignee: SEOYEON,
+        assignedBy: ME,
+      };
       return { body: item };
     }
     if (call.path.endsWith('/qa-bugs/assignee-options')) {
@@ -167,6 +172,32 @@ describe('버그 리포트 보류', () => {
       .element(menu.getByRole('menuitem', { name: '민석' }))
       .toBeVisible();
   });
+
+  it.each([
+    ['지정한 사람도 담당자도 아닌 팀원', DEV],
+    ['담당자', ME],
+  ])(
+    '%s도 담당을 바꾸고 새로 지정한 사람으로 보류할 수 있다',
+    async (_, assignee) => {
+      const calls = stubBug({ assignee, assignedBy: DEV });
+      const { screen } = await renderAt(`${PROJECT_PATH}/qa/bugs/BUG-12`);
+      const reassign = screen.getByRole('button', { name: '담당 바꾸기' });
+      await expect.element(reassign).toBeVisible();
+      const hold = screen.getByRole('button', { name: '보류' });
+      await expect.element(hold).not.toBeInTheDocument();
+      await reassign.click();
+      await screen
+        .getByRole('menu', { name: '담당 개발자' })
+        .getByRole('menuitem', { name: '서연' })
+        .click();
+      await expect.element(hold).toBeVisible();
+      expect(calls).toContainEqual({
+        method: HttpMethod.Post,
+        path: `${BUG_PATH}/reassign`,
+        body: { assigneeId: SEOYEON.userId },
+      });
+    },
+  );
 
   it('담당을 지정하면 보류가 속성 머리의 담당 바꾸기 옆에 있다', async () => {
     stubBug();

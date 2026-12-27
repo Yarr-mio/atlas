@@ -43,7 +43,13 @@ export function QaBugDetailPanel(props: QaBugDetailPanelProps) {
             {item.assignee && (
               <QaBugHoldAction {...assigner} button={{ size: 'sm' }} />
             )}
-            <QaBugReassignMenu {...assigner} />
+            <QaBugReassignMenu
+              item={item}
+              ws={ws}
+              projectKey={projectKey}
+              projectId={projectId}
+              pending={pending}
+            />
           </div>
         )}
       </header>

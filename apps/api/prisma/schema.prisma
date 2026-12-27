@@ -211,6 +211,7 @@ enum InboxKind {
   qa_bug_repro_supplied
   qa_case_completion
   qa_case_returned
+  qa_bug_reassigned
 
   @@map("inbox_kind")
 }

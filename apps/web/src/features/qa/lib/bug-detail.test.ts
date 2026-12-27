@@ -141,16 +141,20 @@ describe('버그 상세 작업 표시', () => {
     expect(bugAssignable('on_hold')).toBe(false);
   });
 
-  it('담당 바꾸기는 담당이 있을 때 지정한 사람에게만 연다', () => {
-    const mine = { userId: ME, assignerId: ME, assigneeId: OTHER };
-    expect(bugReassignable({ ...mine, status: 'fixing' })).toBe(true);
-    expect(bugReassignable({ ...mine, status: 'on_hold' })).toBe(false);
-    expect(
-      bugReassignable({ ...mine, status: 'fixing', assigneeId: null }),
-    ).toBe(false);
-    expect(bugReassignable({ ...mine, status: 'fixing', userId: OTHER })).toBe(
-      false,
-    );
+  it('담당 바꾸기는 담당이 있고 진행 중일 때 연다', () => {
+    const assigned = { assigneeId: OTHER };
+    for (const status of [
+      'awaiting_fix',
+      'needs_repro',
+      'fixing',
+      'awaiting_reverify',
+    ] as const) {
+      expect(bugReassignable({ ...assigned, status })).toBe(true);
+    }
+    for (const status of ['drafting', 'done', 'on_hold'] as const) {
+      expect(bugReassignable({ ...assigned, status })).toBe(false);
+    }
+    expect(bugReassignable({ status: 'fixing', assigneeId: null })).toBe(false);
   });
 
   it('BUG 번호만 상세 주소로 받는다', () => {
