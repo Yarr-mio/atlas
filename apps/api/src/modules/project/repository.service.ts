@@ -67,6 +67,14 @@ export function toRepository(row: RepositoryRow): ProjectRepository {
   };
 }
 
+/** 감사 로그에 남기는 레포 이름 */
+export function repositoryAuditLabel(
+  projectKey: string,
+  { owner, name, alias }: Pick<RepositoryRow, 'owner' | 'name' | 'alias'>,
+): string {
+  return `${projectKey} · ${alias} (${repositoryFullName(owner, name)})`;
+}
+
 /** 살아 있는(해제하지 않은) 레포, 등록 순. 개발 문서 트리 · 브랜치 폴더도 읽는다 */
 export function liveRepositories(
   tenant: Pick<TenantClient, 'projectRepository'>,
@@ -95,7 +103,7 @@ function aliasTaken(): AppError {
 }
 
 /**
- * 프로젝트 레포 수동 등록(D-13 · F09 · D10): 목록 · 추가 · 별칭 변경 · 해제.
+ * 프로젝트 레포 수동 등록(D-13 · F09 · D10): 추가 · 별칭 변경 · 해제.
  * 바꾸면 감사 로그에 남긴다. 해제는 deleted_at이고 그 레포의 브랜치 폴더는 "레포 없음"으로 보인다(문서는 남음)
  */
 @Injectable()
@@ -115,17 +123,6 @@ export class RepositoryService {
     this.access = access;
     this.projects = projects;
     this.events = events;
-  }
-
-  async list(
-    userId: string,
-    { ws, projectKey }: ProjectParam,
-  ): Promise<ProjectRepository[]> {
-    const actor = await this.access.actorFor(ws, userId);
-    const project = await this.projects.find(actor, projectKey);
-    return (await liveRepositories(this.tenant(actor), project.id)).map(
-      toRepository,
-    );
   }
 
   async create(
@@ -306,7 +303,7 @@ export class RepositoryService {
       action: change.action,
       targetType: AuditTarget.Repository,
       targetId: change.row.id,
-      targetLabel: `${change.projectKey} · ${change.row.alias} (${repositoryFullName(change.row.owner, change.row.name)})`,
+      targetLabel: repositoryAuditLabel(change.projectKey, change.row),
       metadata: { projectId: change.projectId, ...change.metadata },
     });
   }

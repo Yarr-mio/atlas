@@ -5,11 +5,13 @@ import { z } from 'zod';
 const RawProjectSettings = z.object({
   agentDirectEdit: z.boolean().catch(false).optional(),
   agentPlanningWritePolicy: PlanningWritePolicy.optional().catch(undefined),
+  issueAutoTransition: z.boolean().optional().catch(undefined),
 });
 
 export interface ProjectSettings {
   agentPlanningWritePolicy: PlanningWritePolicy;
   agentDirectEdit: boolean;
+  issueAutoTransition: boolean;
 }
 
 export function readProjectSettings(value: unknown): ProjectSettings {
@@ -26,6 +28,7 @@ export function readProjectSettings(value: unknown): ProjectSettings {
     agentDirectEdit:
       agentPlanningWritePolicy === PlanningWritePolicy.enum.direct_all ||
       agentPlanningWritePolicy === PlanningWritePolicy.enum.propose_creates,
+    issueAutoTransition: raw.issueAutoTransition ?? true,
   };
 }
 

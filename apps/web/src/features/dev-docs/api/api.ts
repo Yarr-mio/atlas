@@ -5,6 +5,7 @@ import {
   DevBranch,
   DevDocHead,
   DevDocTree,
+  GitHubConnectStart,
   ProjectRepository,
   ProjectRepositoryList,
   type UpdateRepositoryInput,
@@ -76,6 +77,13 @@ export const repositoryApi = {
       repositoryPath(ws, projectKey, repositoryId),
       ProjectRepository,
       { method: 'PATCH', body: JSON.stringify(input) },
+    ),
+  /** GitHub App 연결을 시작한다. 브라우저가 갈 GitHub 주소를 준다 */
+  connectApp: (ws: string, projectKey: string, repositoryId: string) =>
+    apiRequest(
+      `${repositoryPath(ws, projectKey, repositoryId)}/github-app`,
+      GitHubConnectStart,
+      { method: 'POST' },
     ),
   remove: (ws: string, projectKey: string, repositoryId: string) =>
     apiRequest(repositoryPath(ws, projectKey, repositoryId), NoContent, {

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '@/modules/auth/auth.module.ts';
+import { GitHubAppModule } from '@/modules/github/github-app.module.ts';
 import { IssueController } from '@/modules/issue/issue.controller.ts';
 import { IssueMoveService } from '@/modules/issue/issue-move.service.ts';
 import { IssueProgressController } from '@/modules/issue/issue-progress.controller.ts';
@@ -27,7 +28,13 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
 
 /** 이슈(W13): 이슈 · 라벨 API, 휴지통 대상, 타임라인(원천은 댓글 · 진행 기록이 등록), 진행 기록 · 점유 · 인계 */
 @Module({
-  imports: [AuthModule, WorkspaceModule, ProjectModule, TrashModule],
+  imports: [
+    AuthModule,
+    WorkspaceModule,
+    ProjectModule,
+    TrashModule,
+    GitHubAppModule,
+  ],
   controllers: [
     IssueTeamController,
     IssueController,

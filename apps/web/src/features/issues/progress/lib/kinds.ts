@@ -8,7 +8,7 @@ export const KIND_TONE: Readonly<Record<StatusUpdateKind, BadgeTone>> = {
   [StatusUpdateKind.enum.blocked]: 'danger',
   [StatusUpdateKind.enum.handoff]: 'review',
   [StatusUpdateKind.enum.done]: 'success',
-  [StatusUpdateKind.enum.system]: 'neutral',
+  [StatusUpdateKind.enum.system]: 'review',
 };
 
 /** 인계 창 값 → 기록 입력. 비운 칸은 보내지 않는다 */

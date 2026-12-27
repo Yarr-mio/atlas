@@ -10,6 +10,7 @@ import type {
   DevDocStatus,
   DevDocTreeBranch,
   DevDocTreeDoc,
+  ProjectGitHubApp,
   ProjectRepository,
 } from '@polaris/schema';
 import {
@@ -129,6 +130,8 @@ export interface FakeDevDocs {
   /** 공통 문서 id → 본문 문서 id. 없으면 물을 때마다 새로 만든다 */
   bodies?: Record<string, string>;
   repositories: ProjectRepository[];
+  /** 없으면 서버에 GitHub App 설정이 없다 */
+  githubApp?: ProjectGitHubApp;
   branches: DevDocTreeBranch[];
   /** 저장한 트리 필터(없으면 기본값). PATCH로 바뀐다 */
   filter?: DevDocFilter;
@@ -270,6 +273,10 @@ function replyDocs(
   return found ? { body: found } : NOT_FOUND;
 }
 
+function replyRepositories({ repositories, githubApp }: FakeDevDocs): ApiReply {
+  return { body: { items: repositories, githubApp: githubApp ?? null } };
+}
+
 /** /repositories · /dev-branches · /dev-docs · /dev-doc-filter 호출에 답한다. 다른 호출은 undefined */
 export function replyDevDocs(
   store: FakeDevDocs,
@@ -278,7 +285,7 @@ export function replyDevDocs(
   const [, resource, id, sub, subId] = DEV_PATH.exec(call.path) ?? [];
   const post = call.method === HttpMethod.Post;
   if (resource === RESOURCE.repositories && !post) {
-    return { body: { items: store.repositories } };
+    return replyRepositories(store);
   }
   if (resource === RESOURCE.branches) {
     if (id !== undefined) {

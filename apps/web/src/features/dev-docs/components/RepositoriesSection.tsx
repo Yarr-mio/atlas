@@ -1,9 +1,10 @@
 import {
+  type GitHubConnectResult,
   type ProjectRepository,
+  type ProjectRepositoryList,
   REPOSITORY_ALIAS_MAX,
   RepositoryAlias,
   RepositoryFullName,
-  RepositorySource,
 } from '@polaris/schema';
 import { Plus } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
@@ -12,15 +13,13 @@ import {
   useInvalidateRepositories,
   useRepositories,
 } from '@/features/dev-docs/hooks/use-dev-docs';
+import { RepositoryRow } from '@/features/dev-docs/components/RepositoryRow';
+import { ConnectResultNotice } from '@/features/dev-docs/github-app';
 import { useAction } from '@/shared/use-action';
-import { Badge, Button, Card, Dialog, Input } from '@/ui';
+import { Button, Card, Dialog, Input } from '@/ui';
 
 const EMPTY =
   '연결한 레포가 없습니다. 레포가 없어도 개발 문서는 쓸 수 있습니다.';
-const SOURCE_LABEL: Record<RepositorySource, string> = {
-  manual: '수동 등록',
-  github_app: 'App 설치됨',
-};
 const ADD_FORM_ID = 'add-repository';
 const ALIAS_FORM_ID = 'repository-alias';
 
@@ -197,42 +196,6 @@ function RemoveDialog({
   );
 }
 
-function RepositoryRow({
-  repository,
-  onEdit,
-}: {
-  repository: ProjectRepository;
-  onEdit: (editing: Editing) => void;
-}) {
-  return (
-    <li className="flex items-center gap-3 py-1.5">
-      <Badge tone="outline">{repository.alias}</Badge>
-      <span className="min-w-0 flex-1 truncate text-body text-text">
-        {repository.fullName}
-      </span>
-      <span className="text-caption text-text-tertiary">
-        {SOURCE_LABEL[repository.source]}
-      </span>
-      <Button
-        variant="ghost"
-        size="sm"
-        aria-label={`${repository.alias} 별칭 변경`}
-        onClick={() => onEdit({ kind: EDIT.alias, repository })}
-      >
-        별칭 변경
-      </Button>
-      <Button
-        variant="ghost"
-        size="sm"
-        aria-label={`${repository.alias} 연결 해제`}
-        onClick={() => onEdit({ kind: EDIT.remove, repository })}
-      >
-        해제
-      </Button>
-    </li>
-  );
-}
-
 function EditingDialog({
   editing,
   ...base
@@ -246,20 +209,53 @@ function EditingDialog({
   return <RemoveDialog {...base} repository={editing.repository} />;
 }
 
+function RepositoryList({
+  ws,
+  projectKey,
+  list,
+  onEdit,
+}: Omit<DialogBaseProps, 'onClose'> & {
+  list: ProjectRepositoryList | undefined;
+  onEdit: (editing: Editing) => void;
+}) {
+  if (!list || list.items.length === 0) {
+    return <p className="text-body-sm text-text-tertiary">{EMPTY}</p>;
+  }
+  return (
+    <ul aria-label="연결한 레포" className="flex flex-col">
+      {list.items.map((repository) => (
+        <RepositoryRow
+          key={repository.id}
+          ws={ws}
+          projectKey={projectKey}
+          repository={repository}
+          app={list.githubApp}
+          onEditAlias={() => onEdit({ kind: EDIT.alias, repository })}
+          onRemove={() => onEdit({ kind: EDIT.remove, repository })}
+        />
+      ))}
+    </ul>
+  );
+}
+
 export interface RepositoriesSectionProps {
   ws: string;
   projectKey: string;
+  /** GitHub에서 App 연결을 마치고 돌아온 결과 */
+  connectResult?: GitHubConnectResult;
+  onConnectResultDismiss: () => void;
 }
 
 /** F09 · D10 프로젝트 레포(D-13): 목록 · 수동 등록 · 별칭 변경 · 해제. 서버가 감사 로그에 남긴다 */
 export function RepositoriesSection({
   ws,
   projectKey,
+  connectResult,
+  onConnectResultDismiss,
 }: RepositoriesSectionProps) {
   const { data } = useRepositories(ws, projectKey);
   const reload = useInvalidateRepositories(ws);
   const [editing, setEditing] = useState<Editing>();
-  const repositories = data?.items ?? [];
   const close = () => {
     setEditing(undefined);
     reload();
@@ -278,19 +274,18 @@ export function RepositoriesSection({
         </Button>
       }
     >
-      {repositories.length === 0 ? (
-        <p className="text-body-sm text-text-tertiary">{EMPTY}</p>
-      ) : (
-        <ul aria-label="연결한 레포" className="flex flex-col">
-          {repositories.map((repository) => (
-            <RepositoryRow
-              key={repository.id}
-              repository={repository}
-              onEdit={setEditing}
-            />
-          ))}
-        </ul>
+      {connectResult && (
+        <ConnectResultNotice
+          result={connectResult}
+          onDismiss={onConnectResultDismiss}
+        />
       )}
+      <RepositoryList
+        ws={ws}
+        projectKey={projectKey}
+        list={data}
+        onEdit={setEditing}
+      />
       {editing && (
         <EditingDialog
           ws={ws}

@@ -196,6 +196,9 @@ export const AuditAction = {
   RepositoryAdd: 'project.repository_add',
   RepositoryAliasChange: 'project.repository_alias_change',
   RepositoryRemove: 'project.repository_remove',
+  RepositoryAppConnect: 'project.repository_app_connect',
+  /** 앱 해제 · 레포 제외. GitHub가 알려 온 것이라 actor가 없다 */
+  RepositoryAppDisconnect: 'project.repository_app_disconnect',
 } as const;
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
 

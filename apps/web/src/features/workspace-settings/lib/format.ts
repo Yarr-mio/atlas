@@ -45,6 +45,8 @@ const AUDIT_ACTION_LABEL: Readonly<Record<AuditAction, string>> = {
   [AuditAction.RepositoryAdd]: '레포 연결',
   [AuditAction.RepositoryAliasChange]: '레포 별칭 변경',
   [AuditAction.RepositoryRemove]: '레포 연결 해제',
+  [AuditAction.RepositoryAppConnect]: 'GitHub App 연결',
+  [AuditAction.RepositoryAppDisconnect]: 'GitHub App 연결 끊김',
 };
 
 const isAuditAction = (action: string): action is AuditAction =>

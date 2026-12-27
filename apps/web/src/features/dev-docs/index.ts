@@ -23,6 +23,10 @@ export {
   parseDevDocsSearch,
   parseNewDevDocSearch,
 } from '@/features/dev-docs/lib/links';
+export {
+  parseProjectSettingsSearch,
+  type ProjectSettingsSearch,
+} from '@/features/dev-docs/github-app/lib/settings-search';
 export type { DevDocsParams } from '@/features/dev-docs/lib/links';
 export {
   type DevDocSearch,

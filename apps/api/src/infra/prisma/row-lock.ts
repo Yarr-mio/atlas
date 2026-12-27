@@ -69,3 +69,12 @@ export async function lockIssues(
   const ids = [...new Set(issueIds)].sort();
   await tx.$queryRaw`SELECT id FROM issue WHERE workspace_id = ${workspaceId}::uuid AND id = ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE`;
 }
+
+/** 트랜잭션이 끝날 때까지 GitHub PR 행을 잠가 같은 PR의 웹훅 · 읽어 채우기를 차례로 세운다. 행이 없으면 아무것도 잠그지 않는다 */
+export async function lockGitHubPullRequest(
+  tx: Pick<Prisma.TransactionClient, '$queryRaw'>,
+  workspaceId: string,
+  url: string,
+): Promise<void> {
+  await tx.$queryRaw`SELECT url FROM github_pull_request WHERE workspace_id = ${workspaceId}::uuid AND url = ${url} FOR UPDATE`;
+}

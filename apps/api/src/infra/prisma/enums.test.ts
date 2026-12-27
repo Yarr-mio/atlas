@@ -15,6 +15,7 @@ import {
   LinkKind,
   LinkOrigin,
   PlanningKind,
+  PullRequestState,
   RepositorySource,
   StatusUpdateKind,
   WorkspaceRole as SchemaWorkspaceRole,
@@ -29,6 +30,7 @@ import {
   DevDocKind as DevDocKindEnum,
   DocumentType,
   DocumentVariant as DocumentVariantEnum,
+  GitHubPullRequestState,
   InboxKind as InboxKindEnum,
   IssuePriority as IssuePriorityEnum,
   IssueStatus as IssueStatusEnum,
@@ -66,6 +68,9 @@ describe('Prisma enum ↔ 공유 상수 (ERD E-6)', () => {
     expect(Object.values(DocumentVariantEnum)).toEqual(DocumentVariant.options);
     expect(Object.values(DevDocExternalLinkKindEnum)).toEqual(
       DevDocExternalLinkKind.options,
+    );
+    expect(Object.values(GitHubPullRequestState)).toEqual(
+      PullRequestState.options,
     );
   });
 
