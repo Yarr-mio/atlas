@@ -21,6 +21,8 @@ export interface LoginFacts {
   invite: HeldInvite | null;
   /** SIGNUP_ALLOWLIST에 있음 (AC-8) */
   allowlisted: boolean;
+  /** PUBLIC_SIGNUP이 켜져 있음 (AC-8) */
+  publicSignup: boolean;
 }
 
 export const DecisionKind = {
@@ -85,7 +87,7 @@ function decideSignup(email: string, facts: LoginFacts): LoginDecision {
   if (facts.invite) {
     return decideInviteSignup(email, facts.invite);
   }
-  if (facts.allowlisted) {
+  if (facts.allowlisted || facts.publicSignup) {
     return { kind: DecisionKind.Signup, email, next: SignupNext.CreateTeam };
   }
   return reject(LoginRejection.enum.invite_required);

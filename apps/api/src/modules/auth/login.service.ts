@@ -59,15 +59,17 @@ export class LoginService {
   private readonly db: Database;
   private readonly sessions: SessionService;
   private readonly allowlist: ReadonlySet<string>;
+  private readonly publicSignup: boolean;
 
   constructor(
     @Inject(Database) db: Database,
     @Inject(SessionService) sessions: SessionService,
-    @Inject(ENV) env: Pick<Env, 'SIGNUP_ALLOWLIST'>,
+    @Inject(ENV) env: Pick<Env, 'SIGNUP_ALLOWLIST' | 'PUBLIC_SIGNUP'>,
   ) {
     this.db = db;
     this.sessions = sessions;
     this.allowlist = new Set(env.SIGNUP_ALLOWLIST);
+    this.publicSignup = env.PUBLIC_SIGNUP;
   }
 
   /** 가입 · 연결이 동시 요청과 경합해 유일 제약을 어기면 한 번 다시 판정해 먼저 검사할 때와 같은 결과를 낸다 */
@@ -125,6 +127,7 @@ export class LoginService {
       emailOwnerId: emailOwner?.id ?? null,
       invite: await this.heldInvite(context.inviteToken),
       allowlisted: attempt.email !== null && this.allowlist.has(attempt.email),
+      publicSignup: this.publicSignup,
     };
   }
 

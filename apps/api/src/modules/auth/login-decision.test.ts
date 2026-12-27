@@ -1,16 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { decideLogin, type LoginFacts } from '@/modules/auth/login-decision.ts';
 
-const NONE: LoginFacts = {
+const OFF: LoginFacts = {
   verifiedEmail: 'a@example.com',
   identityOwnerId: null,
   linkingUserId: null,
   emailOwnerId: null,
   invite: null,
   allowlisted: false,
+  publicSignup: false,
 };
+const ON: LoginFacts = { ...OFF, publicSignup: true };
 
-describe('decideLogin (로그인 판정 순서)', () => {
+describe.each([
+  { signup: '꺼짐', NONE: OFF },
+  { signup: '켜짐', NONE: ON },
+])('decideLogin (로그인 판정 순서) · 공개 가입 $signup', ({ NONE }) => {
   it('인증된 이메일이 없으면 무엇보다 먼저 거부한다 (AC-4)', () => {
     expect(
       decideLogin({ ...NONE, verifiedEmail: null, identityOwnerId: 'u1' }),
@@ -104,11 +109,21 @@ describe('decideLogin (로그인 판정 순서)', () => {
       next: 'create_team',
     });
   });
+});
 
-  it('그 외는 초대가 필요하다 (AC-8)', () => {
-    expect(decideLogin(NONE)).toEqual({
+describe('decideLogin · 초대도 허용 목록도 없는 첫 로그인 (AC-8)', () => {
+  it('공개 가입이 꺼져 있으면 초대가 필요하다', () => {
+    expect(decideLogin(OFF)).toEqual({
       kind: 'reject',
       reason: 'invite_required',
+    });
+  });
+
+  it('공개 가입이 켜져 있으면 가입 후 팀 만들기로 간다', () => {
+    expect(decideLogin(ON)).toEqual({
+      kind: 'signup',
+      email: 'a@example.com',
+      next: 'create_team',
     });
   });
 });

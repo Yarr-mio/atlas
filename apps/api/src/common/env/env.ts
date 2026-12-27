@@ -21,6 +21,9 @@ const EmailList = z
       .filter((email) => email.length > 0),
   );
 
+/** 켜고 끄는 설정. 글자 그대로 true · false만 받는다(1 · yes · 빈 값은 시작 오류) */
+const Toggle = z.enum(['true', 'false']);
+
 /** 비어 있으면 설정 안 함으로 본다 (.env.example의 빈 키) */
 const OptionalText = z
   .string()
@@ -56,6 +59,10 @@ const EnvSchema = z
     GITHUB_CLIENT_SECRET: OptionalText,
     /** 공개 가입 전 초대 없이 가입할 수 있는 이메일 (AC-8) */
     SIGNUP_ALLOWLIST: EmailList,
+    /** 켜면 초대 · 허용 목록 없이도 누구나 가입한다. 기본은 꺼짐 (AC-8) */
+    PUBLIC_SIGNUP: Toggle.default(Toggle.enum.false).transform(
+      (value) => value === Toggle.enum.true,
+    ),
     MAIL_TRANSPORT: MailTransport.default(MailTransport.enum.mailpit),
     MAIL_FROM: z.email().default(DEFAULT_MAIL_FROM),
     MAIL_FROM_NAME: z.string().min(1).default(DEFAULT_MAIL_FROM_NAME),
