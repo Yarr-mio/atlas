@@ -41,6 +41,21 @@ const DONE = qaCase('끝난 건', 'done', HANEUL);
 const ITEMS = [PREPARING, ACTIVE, FIRST, SECOND, WAITING, DONE];
 
 describe('filterQaCases', () => {
+  it('미완료는 나머지 상태를 모두 남기고 담당자로도 거른다', () => {
+    const names = (assignee: string) =>
+      filterQaCases(ITEMS, QA_STATUS_FILTER.active, assignee).map(
+        (item) => item.name,
+      );
+    expect(names(QA_ASSIGNEE_FILTER_ALL)).toEqual([
+      '준비 건',
+      '진행 건',
+      '1차 건',
+      '2차 건',
+      '확인 건',
+    ]);
+    expect(names(HANEUL)).toEqual(['준비 건', '진행 건', '2차 건']);
+  });
+
   it('진행 중은 진행 중 건만 남긴다', () => {
     expect(
       filterQaCases(

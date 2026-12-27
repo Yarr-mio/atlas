@@ -14,6 +14,8 @@ const ASSIGNEE_PREFIX = '담당: ';
 const DUE_PREFIX = '마감: ';
 
 const STATUS_OPTIONS: SelectOption<QaStatusFilter>[] = [
+  { value: QA_STATUS_FILTER.active, label: `${STATUS_PREFIX}미완료` },
+  { value: QA_STATUS_FILTER.all, label: `${STATUS_PREFIX}전체` },
   {
     value: QA_STATUS_FILTER.preparing,
     label: `${STATUS_PREFIX}${QA_STATUS_LABEL.preparing}`,
@@ -22,7 +24,6 @@ const STATUS_OPTIONS: SelectOption<QaStatusFilter>[] = [
     value: QA_STATUS_FILTER.inProgress,
     label: `${STATUS_PREFIX}${QA_STATUS_LABEL.in_progress}`,
   },
-  { value: QA_STATUS_FILTER.all, label: `${STATUS_PREFIX}전체` },
   {
     value: QA_STATUS_FILTER.firstTest,
     label: `${STATUS_PREFIX}${QA_STATUS_LABEL.first_test}`,

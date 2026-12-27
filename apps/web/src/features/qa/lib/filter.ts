@@ -1,10 +1,12 @@
 import { type QaCase, QaCaseStatus as Status } from '@polaris/schema';
 
-/** 목록 상태 필터. `all`만 묶음이고 나머지는 QA 건 상태와 같다 */
+/** 화면에 보이는 순서의 목록 상태 필터 */
 export const QA_STATUS_FILTER = {
+  /** 완료를 뺀 모든 상태 */
+  active: 'active',
+  all: 'all',
   preparing: Status.enum.preparing,
   inProgress: Status.enum.in_progress,
-  all: 'all',
   firstTest: Status.enum.first_test,
   secondTest: Status.enum.second_test,
   awaitingConfirmation: Status.enum.awaiting_confirmation,
@@ -22,6 +24,9 @@ export type QaAssigneeFilter = string;
 export function matchesStatus(item: QaCase, filter: QaStatusFilter): boolean {
   if (filter === QA_STATUS_FILTER.all) {
     return true;
+  }
+  if (filter === QA_STATUS_FILTER.active) {
+    return item.status !== Status.enum.done;
   }
   return item.status === filter;
 }
