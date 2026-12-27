@@ -21,7 +21,7 @@ import type { BadgeTone } from '@/ui';
 export const QA_MINE_FILTER_ALL = 'all';
 export type QaMineFilter = typeof QA_MINE_FILTER_ALL | QaTaskKind;
 
-/** 할 일 분류, 재검증과 수정은 모두 리포트 */
+/** 할 일 분류, 재검증, 수정, 할당 필요는 모두 리포트 */
 export const QA_TASK_GROUP = {
   case: 'case',
   tc: 'tc',
@@ -41,6 +41,7 @@ const GROUP_OF: Record<QaTaskKind, QaTaskGroup> = {
   test: QA_TASK_GROUP.tc,
   reverify: QA_TASK_GROUP.report,
   fix: QA_TASK_GROUP.report,
+  assign: QA_TASK_GROUP.report,
 };
 
 export const QA_TASK_LABEL: Record<QaTaskKind, string> = {
@@ -48,6 +49,7 @@ export const QA_TASK_LABEL: Record<QaTaskKind, string> = {
   test: '테스트',
   reverify: '재검증',
   fix: '수정',
+  assign: '할당 필요',
 };
 
 export const QA_TASK_TONE: Record<QaTaskKind, BadgeTone> = {
@@ -55,6 +57,7 @@ export const QA_TASK_TONE: Record<QaTaskKind, BadgeTone> = {
   test: 'review',
   reverify: 'success',
   fix: 'warning',
+  assign: 'danger',
 };
 
 const NOT_RUN = '미실행';

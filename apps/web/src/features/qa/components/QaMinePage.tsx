@@ -97,7 +97,7 @@ function MineBody({
   return <QaTaskTable items={visible} ws={ws} projectKey={projectKey} />;
 }
 
-/** L12 내 할 일, 담당한 QA 건, 미실행 TC, 재검증하고 수정할 리포트 */
+/** L12 내 할 일, 담당한 QA 건, 미실행 TC, 재검증하거나 수정하거나 담당을 정할 리포트 */
 export function QaMinePage({ ws, projectKey }: QaMinePageProps) {
   const project = useProject(ws, projectKey);
   const tasks = useQaTasks(ws, projectKey, project.data?.id);
