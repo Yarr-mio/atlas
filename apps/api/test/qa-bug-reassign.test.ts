@@ -1,4 +1,3 @@
-import { setTimeout } from 'node:timers/promises';
 import { InboxKind, type QaBugDetail } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -10,7 +9,6 @@ import {
 import { BAD_REQUEST, CREATED } from './support/qa-case-fixture.ts';
 import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
-const OVERLAP_MS = 500;
 const HOLD = { reason: 'not_reproducible', memo: '1.4.1 빌드에서 다시 확인' };
 const REPRO = { reason: 'missing_info', memo: '기기 확인' };
 const FIX = { cause: '원인', action: '조치' };
@@ -49,21 +47,6 @@ function changedNotices(cookie: string, bugId: string): Promise<number> {
 
 function assignedNotices(cookie: string, bugId: string): Promise<number> {
   return t.noticeCount(cookie, InboxKind.enum.qa_bug_assigned, bugId);
-}
-
-/** 리포트 행을 잠근 동안 요청을 보내 모두 같은 값을 읽게 함 */
-async function whileRowLocked(
-  id: string,
-  send: () => Promise<Response>[],
-): Promise<Response[]> {
-  const tenant = t.f.testDb.db.tenant(t.f.workspaceId);
-  const { requests } = await tenant.$transaction(async (tx) => {
-    await tx.qaBugReport.update({ where: { id }, data: { urgent: false } });
-    const sent = send();
-    await setTimeout(OVERLAP_MS);
-    return { requests: sent };
-  });
-  return Promise.all(requests);
 }
 
 /** 기록에 남은 이전 담당과 새 담당 */
@@ -183,7 +166,7 @@ describe('담당 바꾸기', () => {
     const { f } = t;
     const bug = await t.assigned('bug');
     const path = `/${bug.id}/reassign`;
-    const responses = await whileRowLocked(bug.id, () => [
+    const responses = await t.whileRowLocked(bug.id, () => [
       t.post(path, f.owner.cookie, { assigneeId: f.teammate.id }),
       t.post(path, f.teammate.cookie, { assigneeId: f.member.id }),
     ]);

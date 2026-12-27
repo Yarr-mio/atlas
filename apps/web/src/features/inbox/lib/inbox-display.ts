@@ -142,6 +142,12 @@ export const INBOX_KIND_DISPLAY: Readonly<Record<InboxKind, KindDisplay>> = {
     action: '담당 변경',
     link: '버그 리포트 열기',
   },
+  [InboxKind.enum.qa_bug_edited]: {
+    label: '본문 수정',
+    tone: 'info',
+    action: '본문 수정',
+    link: '버그 리포트 열기',
+  },
 };
 
 /** 버그 리포트의 멘션은 댓글이 아니라 기록 */

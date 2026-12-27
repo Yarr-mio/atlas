@@ -12,7 +12,7 @@ import {
 } from '@/modules/qa-case/qa-bug-supplement.ts';
 import { triageBug } from '@/modules/qa-case/qa-bug-triage.ts';
 
-/** 재현 정보 보완과 재제출, 심각도와 담당 파트 수정 */
+/** 제목과 본문 수정, 재제출, 심각도와 담당 파트 수정 */
 @Injectable()
 export class QaBugKindService {
   private readonly detail: QaBugDetailService;
@@ -26,10 +26,9 @@ export class QaBugKindService {
     params: QaBugParam,
     input: SupplementQaBugInput,
   ): Promise<QaBugDetail> {
-    return this.detail.run(userId, params, async (tx, actor) => ({
-      row: await supplementBug(tx, actor, params.bugId, input),
-      recipients: [],
-    }));
+    return this.detail.run(userId, params, (tx, actor) =>
+      supplementBug(tx, actor, params.bugId, input),
+    );
   }
 
   triage(

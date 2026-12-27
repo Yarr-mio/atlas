@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import type {
   InboxKind,
   InboxList,
@@ -19,6 +20,8 @@ import { startTestDatabase } from './test-database.ts';
 
 export const FORBIDDEN = 403;
 export const CONFLICT = 409;
+
+const OVERLAP_MS = 500;
 
 const BASE = {
   bug: { kind: 'bug', title: '동의 풀림', severity: 'major' },
@@ -132,6 +135,21 @@ export class QaBugFixture {
     return this.ok(`/${bug.id}/assign`, this.f.teammate.cookie, {
       assigneeId: this.f.owner.id,
     });
+  }
+
+  /** 리포트 행을 잠근 동안 요청을 보내 모두 같은 값을 읽게 함 */
+  async whileRowLocked(
+    id: string,
+    send: () => Promise<Response>[],
+  ): Promise<Response[]> {
+    const tenant = this.f.testDb.db.tenant(this.f.workspaceId);
+    const { requests } = await tenant.$transaction(async (tx) => {
+      await tx.qaBugReport.update({ where: { id }, data: { urgent: false } });
+      const sent = send();
+      await setTimeout(OVERLAP_MS);
+      return { requests: sent };
+    });
+    return Promise.all(requests);
   }
 
   async noticeCount(

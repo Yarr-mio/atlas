@@ -76,6 +76,21 @@ export function bugSupplementable(input: {
   );
 }
 
+/** 제목 옆 본문 고치기, 보고한 사람 전용, 재현 필요는 보완 영역의 버튼 사용 */
+export function bugBodyEditable(input: {
+  kind: QaBugKind;
+  status: Status;
+  userId: string;
+  reporterId: string;
+}): boolean {
+  return (
+    !bugReadOnly(input) &&
+    bugAssignable(input.status) &&
+    input.status !== QaBugStatus.enum.needs_repro &&
+    input.userId === input.reporterId
+  );
+}
+
 export const QA_BUG_HOLD = {
   none: 'none',
   hold: 'hold',
