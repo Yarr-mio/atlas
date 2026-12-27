@@ -5,6 +5,7 @@ import {
   bugDraftEditable,
   bugHoldKind,
   bugReassignable,
+  bugBodyEditable,
   bugSupplementable,
   bugWorkKind,
   QA_BUG_HOLD,
@@ -105,6 +106,29 @@ describe('버그 상세 작업 표시', () => {
         status: 'needs_repro',
       }),
     ).toBe(false);
+  });
+
+  it('제목 옆 본문 고치기는 진행 중인 리포트의 보고한 사람에게만 연다', () => {
+    const mine = { kind: 'bug', userId: ME, reporterId: ME } as const;
+    for (const status of [
+      'awaiting_fix',
+      'fixing',
+      'awaiting_reverify',
+    ] as const) {
+      expect(bugBodyEditable({ ...mine, status })).toBe(true);
+      expect(bugBodyEditable({ ...mine, status, userId: OTHER })).toBe(false);
+      expect(bugBodyEditable({ ...mine, status, kind: 'incident' })).toBe(
+        false,
+      );
+    }
+    for (const status of [
+      'drafting',
+      'needs_repro',
+      'done',
+      'on_hold',
+    ] as const) {
+      expect(bugBodyEditable({ ...mine, status })).toBe(false);
+    }
   });
 
   it('보류와 다시 열기는 지정한 사람에게만 연다', () => {

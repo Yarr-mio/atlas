@@ -7,6 +7,11 @@ import {
 } from '@/features/qa/lib/bug-labels';
 import { bugRecentLabel } from '@/features/qa/lib/bug-time';
 
+/** 비어 있던 이전 값도 보이는 기록 */
+const EMPTY_SHOWN = new Set<string>([
+  QaBugActivityType.Triage,
+  QaBugActivityType.Edit,
+]);
 const ENV_VIA = new Set<string>(Object.values(QA_BUG_ENV_LABEL));
 
 function viaLabel(via: string | null): string {
@@ -16,17 +21,13 @@ function viaLabel(via: string | null): string {
   return ENV_VIA.has(via) ? ` · 환경 ${via}` : ` · via ${via}`;
 }
 
-/** 보완, 긴급 조치, 심각도와 담당 파트 수정의 이전 값과 바뀐 값 */
+/** 보완, 긴급 조치, 본문과 심각도, 담당 파트 수정의 이전 값과 바뀐 값 */
 function Changes({ item }: { item: QaBugActivity }) {
   const { detail } = item;
-  if (
-    detail?.type !== QaBugActivityType.Supplement &&
-    detail?.type !== QaBugActivityType.UrgentAction &&
-    detail?.type !== QaBugActivityType.Triage
-  ) {
+  if (detail === null || !('changes' in detail)) {
     return null;
   }
-  const showEmpty = detail.type === QaBugActivityType.Triage;
+  const showEmpty = EMPTY_SHOWN.has(detail.type);
   return (
     <dl className="mt-1 flex flex-col gap-2 rounded-control bg-surface-muted px-3 py-2">
       {detail.changes.map(({ field, before, after }) => (
