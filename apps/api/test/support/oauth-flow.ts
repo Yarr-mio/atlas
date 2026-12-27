@@ -11,6 +11,8 @@ export interface OAuthFlowOptions {
   mode?: 'login' | 'link';
   session?: string;
   invite?: string;
+  /** MCP 연결 도중 로그인으로 넘어올 때 남은 복귀 경로 쿠키 */
+  oauthReturn?: string;
 }
 
 /** 시작 → 가짜 제공자 → 콜백까지 한 번 돈다 */
@@ -18,7 +20,7 @@ export async function oauthFlow(
   auth: AuthApp,
   provider: OAuthProvider,
   who: ProviderProfile,
-  { mode = 'login', session, invite }: OAuthFlowOptions = {},
+  { mode = 'login', session, invite, oauthReturn }: OAuthFlowOptions = {},
 ): Promise<Response> {
   const start = await fetch(`${auth.baseUrl}/auth/${provider}/${mode}`, {
     redirect: 'manual',
@@ -39,6 +41,7 @@ export async function oauthFlow(
           [AuthCookie.OAuthFlow]: cookiesOf(start).get(AuthCookie.OAuthFlow),
           [AuthCookie.Session]: session,
           [AuthCookie.Invite]: invite,
+          [AuthCookie.OAuthReturn]: oauthReturn,
         }),
         'user-agent': TEST_USER_AGENT,
       },

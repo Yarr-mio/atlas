@@ -16,6 +16,7 @@ const API_ENV = {
   DATABASE_URL: E2E.databaseUrl,
   APP_ORIGIN: E2E.webUrl,
   MAIL_TRANSPORT: 'mailpit',
+  PUBLIC_SIGNUP: 'true',
   INVITE_LINK_KEY: randomBytes(INVITE_LINK_KEY_BYTES).toString('base64'),
   S3_BUCKET: 'polaris-e2e',
   S3_REGION: 'us-east-1',
