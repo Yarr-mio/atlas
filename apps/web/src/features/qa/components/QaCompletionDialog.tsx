@@ -4,13 +4,14 @@ import {
   qaCompletionMet,
 } from '@polaris/schema';
 import { useState } from 'react';
+import { QaDialog } from '@/features/qa/components/QaDialog';
 import { QaCompletionConditions } from '@/features/qa/components/QaCompletionConditions';
 import {
   type QaCompletionScope,
   useQaCompletion,
 } from '@/features/qa/hooks/use-qa-completion';
 import { errorMessage } from '@/shared/api-client';
-import { Button, Dialog, Skeleton, TextArea } from '@/ui';
+import { Button, Skeleton, TextArea } from '@/ui';
 
 const TITLE = '완료 요청';
 const MEMO_LABEL = '남은 문제';
@@ -54,7 +55,7 @@ export function QaCompletionDialog({
   const { data, error: loadError } = useQaCompletion(scope);
   const unmet = data !== undefined && !qaCompletionMet(data);
   return (
-    <Dialog
+    <QaDialog
       open
       onClose={onClose}
       title={TITLE}
@@ -92,6 +93,6 @@ export function QaCompletionDialog({
           <ErrorText>{errorMessage(error, REQUEST_FAILED)}</ErrorText>
         )}
       </div>
-    </Dialog>
+    </QaDialog>
   );
 }

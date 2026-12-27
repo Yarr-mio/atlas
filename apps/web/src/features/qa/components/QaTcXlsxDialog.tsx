@@ -1,9 +1,10 @@
 import type { QaTcSheet } from '@polaris/schema';
 import { useState } from 'react';
+import { QaDialog } from '@/features/qa/components/QaDialog';
 import { QaTcXlsxPreview } from '@/features/qa/components/QaTcXlsxPreview';
 import type { useQaTcXlsx } from '@/features/qa/hooks/use-qa-tc-xlsx';
 import { applyXlsxEnvColumns } from '@/features/qa/lib/qa-tc-xlsx-env';
-import { Button, Dialog, Select } from '@/ui';
+import { Button, Select } from '@/ui';
 
 function suggestedColumns(
   preview: ReturnType<typeof useQaTcXlsx>['preview'],
@@ -140,7 +141,7 @@ function XlsxDialogBody({
     setChoice({ source: preview, ids });
   };
   return (
-    <Dialog
+    <QaDialog
       open
       onClose={xlsx.close}
       size="large"
@@ -161,6 +162,6 @@ function XlsxDialogBody({
         toggle={toggle}
         error={error}
       />
-    </Dialog>
+    </QaDialog>
   );
 }

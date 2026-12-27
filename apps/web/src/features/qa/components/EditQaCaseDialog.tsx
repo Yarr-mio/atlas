@@ -1,9 +1,10 @@
 import type { QaCase } from '@polaris/schema';
+import { QaDialog } from '@/features/qa/components/QaDialog';
 import { QaCaseForm } from '@/features/qa/components/QaCaseForm';
 import { useEditQaDialog } from '@/features/qa/hooks/use-edit-qa-dialog';
 import { useKeepDialogOnPopoverEsc } from '@/features/qa/hooks/use-keep-dialog-on-popover-esc';
 import { useMembers } from '@/features/workspace-settings';
-import { Button, Dialog } from '@/ui';
+import { Button } from '@/ui';
 
 const FORM_ID = 'edit-qa-case';
 
@@ -28,7 +29,7 @@ export function EditQaCaseDialog({
   useKeepDialogOnPopoverEsc(true);
 
   return (
-    <Dialog
+    <QaDialog
       open
       onClose={onClose}
       title="QA 건 수정"
@@ -56,6 +57,6 @@ export function EditQaCaseDialog({
         onChange={dialog.changeForm}
         onSubmit={dialog.submit}
       />
-    </Dialog>
+    </QaDialog>
   );
 }

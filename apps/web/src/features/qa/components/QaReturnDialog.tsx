@@ -1,7 +1,8 @@
 import { QA_COMPLETION_MEMO_MAX } from '@polaris/schema';
 import { useState } from 'react';
+import { QaDialog } from '@/features/qa/components/QaDialog';
 import { errorMessage } from '@/shared/api-client';
-import { Button, Dialog, TextArea } from '@/ui';
+import { Button, TextArea } from '@/ui';
 
 const TITLE = '되돌리기';
 const REASON_LABEL = '이유 (선택)';
@@ -22,7 +23,7 @@ export function QaReturnDialog({
 }) {
   const [memo, setMemo] = useState('');
   return (
-    <Dialog
+    <QaDialog
       open
       onClose={onClose}
       title={TITLE}
@@ -52,6 +53,6 @@ export function QaReturnDialog({
           </p>
         )}
       </div>
-    </Dialog>
+    </QaDialog>
   );
 }
