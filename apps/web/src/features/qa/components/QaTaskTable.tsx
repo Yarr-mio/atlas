@@ -65,7 +65,7 @@ function taskLink(task: QaTask, ws: string, projectKey: string) {
 
 function isBugTask(task: QaTask): task is QaBugTask {
   return (
-    task.kind === QaTaskKind.enum.fix || task.kind === QaTaskKind.enum.reverify
+    task.kind !== QaTaskKind.enum.case && task.kind !== QaTaskKind.enum.test
   );
 }
 

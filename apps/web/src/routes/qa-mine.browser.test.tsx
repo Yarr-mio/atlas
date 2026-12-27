@@ -40,6 +40,13 @@ const TASKS: QaTask[] = [
     fixRound: 1,
     qaCaseKey: null,
   }),
+  bugTask({
+    id: '0193f6b0-0000-7000-8000-0000000000b3',
+    key: 'BUG-16',
+    title: '버튼 안 눌림',
+    kind: 'assign',
+    qaCaseKey: null,
+  }),
   caseTask(),
   testTask(),
 ];
@@ -106,6 +113,7 @@ describe('L12 내 할 일', () => {
     ['테스트', /뒤로가기 후 동의 유지/],
     ['재검증', /문구 오타/],
     ['수정', /동의 풀림/],
+    ['할당 필요', /버튼 안 눌림/],
   ])('%s 필터는 그 종류만 보인다', async (label, title) => {
     const { screen } = await renderMine();
     await screen.getByRole('combobox', { name: '할 일' }).click();
@@ -121,7 +129,7 @@ describe('L12 내 할 일', () => {
   it.each([
     ['QA 건', [/저장 목록 개편/]],
     ['TC', [/뒤로가기 후 동의 유지/]],
-    ['리포트', [/동의 풀림/, /문구 오타/]],
+    ['리포트', [/동의 풀림/, /문구 오타/, /버튼 안 눌림/]],
   ])('분류 %s만 보인다', async (label, titles) => {
     const { screen } = await renderMine();
     await screen.getByRole('combobox', { name: '분류' }).click();
@@ -157,6 +165,7 @@ describe('L12 내 할 일', () => {
       { sheet: TASK_SHEET_ID, row: TASK_ROW_ID },
     ],
     [/문구 오타/, '/qa/bugs/BUG-15', {}],
+    [/버튼 안 눌림/, '/qa/bugs/BUG-16', {}],
   ])('%s를 누르면 해당 화면으로 간다', async (title, path, search) => {
     const { screen, router } = await renderMine();
     await screen.getByRole('link', { name: title }).click();

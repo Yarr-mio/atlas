@@ -6,7 +6,6 @@ import {
   type QaBugTask,
   QaCaseStatus,
   type QaTask,
-  QaTaskKind,
 } from '@polaris/schema';
 import { Database, type TenantClient } from '@/infra/prisma/index.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
@@ -26,13 +25,20 @@ const FIX_STATUSES = [
   QaBugStatus.enum.needs_repro,
 ];
 
-/** 긴급 먼저, 수정 다음 재검증, 같은 종류는 최근 순 */
+/** 내가 맡은 일 다음에 팀 모두의 할당 필요 */
+const BUG_ORDER: Record<QaBugTask['kind'], number> = {
+  fix: 0,
+  reverify: 1,
+  assign: 2,
+};
+
+/** 긴급 먼저, 종류 순서대로, 같은 종류는 최근 순 */
 function compareBugs(a: QaBugTask, b: QaBugTask): number {
   if (a.urgent !== b.urgent) {
     return a.urgent ? -1 : 1;
   }
   if (a.kind !== b.kind) {
-    return a.kind === QaTaskKind.enum.fix ? -1 : 1;
+    return BUG_ORDER[a.kind] - BUG_ORDER[b.kind];
   }
   return b.updatedAt.localeCompare(a.updatedAt);
 }
@@ -79,6 +85,7 @@ export class QaTaskService {
         kind: { not: QaBugKind.enum.incident },
         OR: [
           { assigneeId: userId, status: { in: FIX_STATUSES } },
+          { assigneeId: null, status: QaBugStatus.enum.awaiting_fix },
           { status: reverify, createdBy: userId },
           { status: reverify, fixes: { some: { verifierId: userId } } },
         ],

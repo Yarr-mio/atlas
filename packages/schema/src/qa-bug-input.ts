@@ -96,6 +96,8 @@ const ContentWrite = {
 const CommonWrite = {
   ...ContentWrite,
   qaCaseId: z.uuid().nullable().optional(),
+  /** 초안 수정에서 빠지면 저장된 값을 유지하는 담당 개발자 */
+  assigneeId: z.uuid().nullable().optional(),
 };
 
 const BugFields = {

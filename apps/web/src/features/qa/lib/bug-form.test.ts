@@ -70,6 +70,14 @@ describe('버그 리포트 작성 값', () => {
     expect(removed.attachments).toEqual([]);
   });
 
+  it('담당을 고르지 않으면 null로 보내고 보완에는 담당을 보내지 않는다', () => {
+    const form = { ...emptyBugForm('bug'), title: '동의 풀림' };
+    expect(bugWriteInput(form, 'submit').assigneeId).toBeNull();
+    const chosen = { ...form, assigneeId: 'user' };
+    expect(bugWriteInput(chosen, 'draft').assigneeId).toBe('user');
+    expect(bugSupplementInput(chosen, form)).not.toHaveProperty('assigneeId');
+  });
+
   it('임시 저장은 제목만, 올리기는 기능 영역과 심각도도 본다', () => {
     const draft = { ...emptyBugForm('bug'), title: '제목' };
     expect(draftReady(emptyBugForm('bug'))).toBe(false);

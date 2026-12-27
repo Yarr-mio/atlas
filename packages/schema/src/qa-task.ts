@@ -3,8 +3,8 @@ import { QaCasePerson, QaCaseStatus } from './qa.ts';
 import { QaBugKind, QaBugStatus } from './qa-bug.ts';
 import { QaTcResult } from './qa-tc.ts';
 
-/** 내 할 일 종류, 화면 문구 담당, 테스트, 재검증, 수정 */
-export const QaTaskKind = z.enum(['case', 'test', 'reverify', 'fix']);
+/** 내 할 일 종류, 화면 문구 담당, 테스트, 재검증, 수정, 할당 필요 */
+export const QaTaskKind = z.enum(['case', 'test', 'reverify', 'fix', 'assign']);
 export type QaTaskKind = z.infer<typeof QaTaskKind>;
 
 const TaskBase = {
@@ -40,7 +40,7 @@ export type QaTestTask = z.infer<typeof QaTestTask>;
 
 export const QaBugTask = z.object({
   ...TaskBase,
-  kind: QaTaskKind.extract(['reverify', 'fix']),
+  kind: QaTaskKind.extract(['reverify', 'fix', 'assign']),
   bugKind: QaBugKind,
   status: QaBugStatus,
   reopened: z.boolean(),

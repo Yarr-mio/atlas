@@ -142,6 +142,59 @@ describe('내 할 일의 리포트', () => {
   });
 });
 
+describe('할당 필요', () => {
+  it('담당 없는 리포트는 팀원 모두에게 보이고 지정하면 담당자의 수정으로 바뀐다', async () => {
+    const { owner, member, teammate } = t.f;
+    const bug = await t.submit('bug');
+    for (const user of [owner, member, teammate]) {
+      expect(
+        (await tasksOf(user.cookie)).find((item) => item.id === bug.id),
+      ).toMatchObject({
+        kind: 'assign',
+        status: 'awaiting_fix',
+        qaCaseKey: null,
+        requestedBy: { userId: member.id },
+      });
+    }
+
+    await t.ok(`/${bug.id}/assign`, teammate.cookie, { assigneeId: owner.id });
+    expect(await kindOf(owner.cookie, bug.id)).toBe('fix');
+    expect(await kindOf(member.cookie, bug.id)).toBeUndefined();
+    expect(await kindOf(teammate.cookie, bug.id)).toBeUndefined();
+  });
+
+  it('내가 맡은 수정 다음에 온다', async () => {
+    const mine = await t.assigned('bug');
+    const open = await t.submit('bug');
+    const ids = (await tasksOf(t.f.owner.cookie)).map(({ id }) => id);
+    expect(ids).toContain(open.id);
+    expect(ids.indexOf(mine.id)).toBeLessThan(ids.indexOf(open.id));
+  });
+
+  it('작성 중, 보류, 완료와 장애 종류는 보이지 않는다', async () => {
+    const { member } = t.f;
+    const draft = await t.ok('', member.cookie, {
+      kind: 'bug',
+      intent: 'draft',
+      title: '초안',
+    });
+    const held = await t.submit('bug');
+    await t.ok(`/${held.id}/hold`, member.cookie, {
+      reason: 'duplicate',
+      memo: '중복',
+    });
+    const done = await t.submit('bug');
+    await t.f.testDb.db.tenant(t.f.workspaceId).qaBugReport.updateMany({
+      where: { id: done.id },
+      data: { status: 'done' },
+    });
+    const incident = await t.incident();
+    for (const { id } of [draft, held, done, incident]) {
+      expect(await kindOf(member.cookie, id)).toBeUndefined();
+    }
+  });
+});
+
 describe('내 할 일의 QA 건과 TC', () => {
   it('담당자 모두에게 미실행 TC를 보이고 결과가 있는 행과 빈 행은 뺀다', async () => {
     const { owner, member, teammate } = t.f;
