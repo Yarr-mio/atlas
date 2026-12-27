@@ -51,6 +51,7 @@ export const QaBugActivityType = {
   Supplement: 'supplement',
   Resubmit: 'resubmit',
   UrgentAction: 'urgent_action',
+  Triage: 'triage',
 } as const;
 
 /** 문장 외에 화면이 읽는 기록 값, 일반 기록은 null */
@@ -69,6 +70,10 @@ export const QaBugActivityDetail = z.discriminatedUnion('type', [
     type: z.literal(QaBugActivityType.UrgentAction),
     changes: z.array(QaBugChange),
   }),
+  z.object({
+    type: z.literal(QaBugActivityType.Triage),
+    changes: z.array(QaBugChange),
+  }),
 ]);
 export type QaBugActivityDetail = z.infer<typeof QaBugActivityDetail>;
 
@@ -77,7 +82,21 @@ interface ActivityLike {
   detail: QaBugActivityDetail | null;
 }
 
-/** 마지막 보완 요청 뒤 보고자의 보완이나 기록 유무, 요청 값이 없는 예전 기록은 통과 */
+const TRIAGE_FIELDS: readonly QaBugChangeField[] = [
+  QaBugChangeField.enum.severity,
+  QaBugChangeField.enum.owner_part,
+];
+
+/** 심각도와 담당 파트만 바뀐 기록 */
+function triageOnly(detail: QaBugActivityDetail | null): boolean {
+  return (
+    detail !== null &&
+    'changes' in detail &&
+    detail.changes.every(({ field }) => TRIAGE_FIELDS.includes(field))
+  );
+}
+
+/** 마지막 보완 요청 뒤 보고자의 보완이나 기록 유무, 심각도와 담당 파트만 고친 기록은 제외, 요청 값이 없는 예전 기록은 통과 */
 export function qaBugSupplemented(
   activities: readonly ActivityLike[],
   reporterId: string,
@@ -87,6 +106,11 @@ export function qaBugSupplemented(
   );
   return (
     last < 0 ||
-    activities.slice(last + 1).some(({ actor }) => actor.userId === reporterId)
+    activities
+      .slice(last + 1)
+      .some(
+        ({ actor, detail }) =>
+          actor.userId === reporterId && !triageOnly(detail),
+      )
   );
 }

@@ -28,6 +28,23 @@ describe('버그 리포트 보완 판정', () => {
     expect(qaBugSupplemented([...answered, REQUEST], REPORTER)).toBe(false);
   });
 
+  it('심각도와 담당 파트만 고친 기록은 보완으로 보지 않는다', () => {
+    const severity = { field: 'severity', before: 'major', after: 'minor' };
+    const part = { field: 'owner_part', before: null, after: 'backend' };
+    const steps = { field: 'repro_steps', before: null, after: '가입' };
+    const judge = (type: 'triage' | 'supplement', changes: unknown[]) =>
+      qaBugSupplemented(
+        [
+          REQUEST,
+          record(REPORTER, QaBugActivityDetail.parse({ type, changes })),
+        ],
+        REPORTER,
+      );
+    expect(judge('triage', [severity, part])).toBe(false);
+    expect(judge('supplement', [severity])).toBe(false);
+    expect(judge('supplement', [severity, steps])).toBe(true);
+  });
+
   it('요청 값이 없는 예전 기록은 막지 않는다', () => {
     expect(qaBugSupplemented([record(DEV)], REPORTER)).toBe(true);
   });
