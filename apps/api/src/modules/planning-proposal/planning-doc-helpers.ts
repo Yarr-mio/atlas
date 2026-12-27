@@ -1,7 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 import { checkDocument, ensureSchemaVersion } from '@polaris/doc-model';
+import type { DocumentContent } from '@polaris/schema';
 import {
-  type DocumentProposalOpsPayload,
   DocumentProposalStatus,
   ErrorCode,
   PlanningKind,
@@ -11,12 +11,9 @@ import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import type { TenantClient } from '@/infra/prisma/index.ts';
 import { documentHash } from '@/modules/document/document-hash.ts';
 import type { DocumentSeedService } from '@/modules/document/document-seed.service.ts';
-import type { PlanningOpApplyResult } from '@/modules/planning-proposal/planning-ops-common.ts';
-import { applyPlanningPayload } from '@/modules/planning-proposal/planning-ops-dispatcher.ts';
 import type { LiveDocuments } from '@/modules/document/live-documents.ts';
 
 const DOCUMENT_NOT_FOUND = '기획 문서를 찾을 수 없습니다.';
-const VALIDATION_ERROR = '문서 검증에 실패했습니다.';
 const REV_CONFLICT =
   '문서가 다른 변경으로 수정되었습니다. 다시 읽고 시도하세요.';
 const OPEN_LIMIT_EXCEEDED = '문서당 열린 제안 한도를 초과했습니다.';
@@ -60,12 +57,20 @@ export async function resolvePlanningDoc(
   };
 }
 
-/** 잠금 안에서 DB 최신 상태(또는 열린 Y.Doc)를 다시 읽어 작업 사본을 만든다 (W14-05 #2) */
+/** 잠금 안에서 열린 Y.Doc(있으면 DB 조회 생략) 또는 DB 최신 상태로 작업 사본을 만든다 (W14-05 #2) */
 export async function loadFreshWorkingStateDoc(
   tenant: TenantClient,
   deps: { live: LiveDocuments; seed: DocumentSeedService },
   docInfo: ResolvedPlanningDoc,
-): Promise<{ doc: Y.Doc; state: Uint8Array; rev: string | null }> {
+): Promise<{
+  doc: Y.Doc;
+  content: DocumentContent | null;
+  rev: string | null;
+}> {
+  const openDoc = deps.live.open(docInfo.id);
+  if (openDoc) {
+    return loadWorkingStateDoc(deps, docInfo, openDoc);
+  }
   const content = await tenant.documentContent.findUnique({
     where: { documentId: docInfo.id },
     select: { state: true, contentHash: true },
@@ -94,8 +99,14 @@ export function assertPlanningBaseRev(
 export async function loadWorkingStateDoc(
   deps: { live: LiveDocuments; seed: DocumentSeedService },
   docInfo: ResolvedPlanningDoc,
-): Promise<{ doc: Y.Doc; state: Uint8Array; rev: string | null }> {
-  const openDoc = deps.live.open(docInfo.id);
+  knownOpenDoc?: Y.Doc | null,
+): Promise<{
+  doc: Y.Doc;
+  content: DocumentContent | null;
+  rev: string | null;
+}> {
+  const openDoc =
+    knownOpenDoc !== undefined ? knownOpenDoc : deps.live.open(docInfo.id);
   const work = new Y.Doc({ gc: true });
   const rawState = openDoc ? Y.encodeStateAsUpdate(openDoc) : docInfo.dbState;
   if (rawState) {
@@ -116,41 +127,13 @@ export async function loadWorkingStateDoc(
     );
   }
   const check = checkDocument(work, docInfo.kind);
-  const rev = check.ok ? documentHash(check.content) : docInfo.dbHash;
-  return { doc: work, state: Y.encodeStateAsUpdate(work), rev };
-}
-
-export function validatePlanningClone(
-  baseState: Uint8Array,
-  payload: DocumentProposalOpsPayload,
-): { result: PlanningOpApplyResult; nextState: Uint8Array; nextRev: string } {
-  const clone = new Y.Doc({ gc: true });
-  try {
-    Y.applyUpdate(clone, baseState);
-    ensureSchemaVersion(clone);
-    const result = applyPlanningPayload(clone, payload);
-    const check = checkDocument(clone, payload.kind);
-    if (!check.ok) {
-      throw new AppError(
-        ErrorCode.DocumentValidationFailed,
-        HttpStatus.BAD_REQUEST,
-        VALIDATION_ERROR,
-        {
-          errors: check.paths.map((path) => ({
-            path,
-            message: VALIDATION_ERROR,
-          })),
-        },
-      );
-    }
-    return {
-      result,
-      nextState: Y.encodeStateAsUpdate(clone),
-      nextRev: documentHash(check.content),
-    };
-  } finally {
-    clone.destroy();
+  const canReuseHash =
+    !openDoc && docInfo.dbState !== null && docInfo.dbHash !== null;
+  let rev = docInfo.dbHash;
+  if (check.ok && !canReuseHash) {
+    rev = documentHash(check.content);
   }
+  return { doc: work, content: check.ok ? check.content : null, rev };
 }
 
 export async function snapshotAnchorHashes(

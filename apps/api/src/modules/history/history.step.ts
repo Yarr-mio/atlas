@@ -96,6 +96,26 @@ function contentOf(state: Uint8Array | null): DocumentContent | null {
   return check.ok ? check.content : null;
 }
 
+/** 호출자가 미리 넘긴 직전 문서 내용이 있으면 DB 바이트를 다시 풀지 않는다 */
+function resolvePreviousContent(input: StoreStepInput): DocumentContent | null {
+  if (input.meta?.previousContent !== undefined) {
+    return input.meta.previousContent;
+  }
+  return contentOf(input.previousState);
+}
+
+function previousMarkdownOf(input: StoreStepInput): string | null {
+  if (input.meta?.previousContent !== undefined) {
+    const { previousContent } = input.meta;
+    return previousContent
+      ? textWithoutNul(previousContent.markdown ?? '')
+      : null;
+  }
+  return input.previousState
+    ? textWithoutNul(decoded(input.previousState, selectMarkdown))
+    : null;
+}
+
 /**
  * Markdown 개발 문서: 절(H2) 단위 비교(D-12).
  * 작성자 없는 첫 저장은 서버가 템플릿을 채운 시작점이라 이력으로 남기지 않는다(#268 덧붙임)
@@ -104,23 +124,22 @@ function markdownSummary(
   input: StoreStepInput,
   markdown: string,
 ): DocumentChangeSummary | null {
+  const previous = previousMarkdownOf(input);
   const hasActor = input.authors.length > 0 || input.meta?.actor !== undefined;
-  if (input.previousState === null && !hasActor) {
+  if (previous === null && !hasActor) {
     return null;
   }
-  const previous = input.previousState
-    ? textWithoutNul(decoded(input.previousState, selectMarkdown))
-    : '';
-  const sections = diffMarkdownSections(previous, markdown);
+  const sections = diffMarkdownSections(previous ?? '', markdown);
   return sections.length === 0 ? null : { items: [], sections };
 }
 
 /** 공통 고정 문서(CM-6): 바뀐 anchor + 설명 글(아키텍처 · 환경)의 바뀐 절 */
 function fixedDocSummary(
-  { previousState, content }: StoreStepInput,
+  input: StoreStepInput,
   kind: FixedDevDocKind,
 ): DocumentChangeSummary | null {
-  const previous = contentOf(previousState);
+  const { content } = input;
+  const previous = resolvePreviousContent(input);
   const items = diffFixedDoc(previous, content, kind);
   const sections = diffMarkdownSections(
     previous?.markdown ?? '',
@@ -131,7 +150,7 @@ function fixedDocSummary(
 
 /** 구조화 문서: 항목(anchor) 단위 비교 */
 function itemSummary(input: StoreStepInput): DocumentChangeSummary | null {
-  const items = diffItems(contentOf(input.previousState), input.content);
+  const items = diffItems(resolvePreviousContent(input), input.content);
   return items.length === 0 ? null : { items, sections: [] };
 }
 
@@ -158,6 +177,13 @@ export class HistoryStep implements DocumentStoreStep {
   ) {
     this.judge = judge;
     this.bus = bus;
+  }
+
+  needsPreviousState(input: StoreInput): boolean {
+    if (input.meta?.previousContent !== undefined) {
+      return false;
+    }
+    return this.judge(input.target) || input.meta?.inverseOps !== undefined;
   }
 
   async run(input: StoreStepInput, tx: StoreTx): Promise<void> {

@@ -17,7 +17,11 @@ export interface StoreActor {
 export interface StoreMeta {
   actor?: StoreActor;
   inverseOps?: DocumentInversePayload;
+  /** 변경 직전 미리 풀어 둔 문서 내용. 넘기면 DB previous.state 재조회와 Y.Doc 재디코딩을 생략한다 */
+  previousContent?: DocumentContent | null;
   onChangeCreated?: (changeId: string) => void;
+  /** 저장 시 1회 계산한 contentHash를 호출자에게 돌려준다(중복 해싱 방지) */
+  onStored?: (stored: { contentHash: string }) => void;
 }
 
 /** 저장 트랜잭션 안의 클라이언트 */
@@ -50,6 +54,8 @@ export interface StoreStepInput extends StoreInput {
 /** 저장 트랜잭션에 끼우는 단계. 실패하면 트랜잭션 전체가 되돌아가고 다시 시도된다 */
 export interface DocumentStoreStep {
   readonly name: string;
+  /** true를 돌려주면 커밋 전 previousState(bytea)를 DB에서 조회한다 */
+  needsPreviousState?(input: StoreInput): boolean;
   run(input: StoreStepInput, tx: StoreTx): Promise<void>;
   /** 저장 트랜잭션이 커밋된 뒤 한 번 부른다. SSE 발행처럼 트랜잭션 밖에서 할 일(ST-11) */
   afterCommit?(input: StoreInput): void;
