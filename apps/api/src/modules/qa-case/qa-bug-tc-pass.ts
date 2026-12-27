@@ -1,4 +1,9 @@
-import { projectQaTc, setQaTcCell, setQaTcRowField } from '@polaris/doc-model';
+import {
+  isQaTcSecondRound,
+  projectQaTc,
+  setQaTcCell,
+  setQaTcRowField,
+} from '@polaris/doc-model';
 import {
   QaBugLinkKind,
   QaTcActorKind,
@@ -9,7 +14,6 @@ import type * as Y from 'yjs';
 import { QA_TC_CONTEXT_KIND } from '@/modules/qa-case/qa-tc-collab-access.ts';
 import type { QaTcLiveDocuments } from '@/modules/qa-case/qa-tc-live.ts';
 
-const SECOND_MARK = '2차';
 const PASS_LABEL = '성공';
 
 export interface TcPassLink {
@@ -70,7 +74,7 @@ function applyPass(document: Y.Doc, sheetId: string, rowId: string): boolean {
   if (!sheet || !row) {
     return false;
   }
-  const column = sheet.columns.find((item) => isSecondRound(item));
+  const column = sheet.columns.find((item) => isQaTcSecondRound(item));
   if (column) {
     setQaTcCell(document, {
       sheetId,
@@ -87,12 +91,6 @@ function applyPass(document: Y.Doc, sheetId: string, rowId: string): boolean {
     value: QaTcResult.enum.pass,
   });
   return true;
-}
-
-function isSecondRound(column: { title: string; label: string }): boolean {
-  return (
-    column.title.includes(SECOND_MARK) || column.label.includes(SECOND_MARK)
-  );
 }
 
 function passValue(kind: string | undefined): string {

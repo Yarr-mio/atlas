@@ -49,6 +49,7 @@ import { CanvasToolbar } from '@/editors/canvas/components/CanvasToolbar';
 import { CommentToolKeys } from '@/editors/canvas/components/CommentToolKeys';
 import { CommentToolProvider } from '@/editors/canvas/hooks/comment-tool';
 import { useCanvasCommentTool } from '@/editors/canvas/hooks/use-canvas-comment-tool';
+import { CanvasPointers } from '@/editors/canvas/pointers';
 import { CanvasZoomControls } from '@/editors/canvas/components/CanvasZoomControls';
 import { useCanvasCapture } from '@/editors/canvas/hooks/use-canvas-capture';
 import { useCanvasFlow } from '@/editors/canvas/hooks/use-canvas-flow';
@@ -206,8 +207,44 @@ function CanvasZoomBinding({
   return null;
 }
 
+interface CanvasOverlaysProps extends CanvasFlowProps {
+  scope: RefObject<HTMLDivElement | null>;
+  fitOptions: FitViewOptions;
+}
+
+/** 노드 위에 떠 있는 것: 개수 · 도구 모음 · 편집기 막대 · 댓글 층 · 확대 조절 · 포인터 층 */
+function CanvasOverlays(props: CanvasOverlaysProps) {
+  const { count, toolbar, panels, zoomPosition, pointerPage } = props;
+  return (
+    <>
+      {count !== undefined && (
+        <Panel
+          position="bottom-left"
+          className="text-body-sm text-text-tertiary"
+        >
+          {count}
+        </Panel>
+      )}
+      {toolbar && <CanvasToolbar {...toolbar} />}
+      {panels}
+      <CanvasCommentLayer />
+      <CanvasZoomControls
+        {...(zoomPosition ? { position: zoomPosition } : {})}
+        fitOptions={props.fitOptions}
+      />
+      {pointerPage !== undefined && (
+        <CanvasPointers
+          scope={props.scope}
+          page={pointerPage}
+          isTyping={props.isTyping}
+        />
+      )}
+    </>
+  );
+}
+
 function CanvasFlow(props: CanvasFlowProps) {
-  const { toolbar, count, onDeleteEdge, panels, nodes, zoomPosition } = props;
+  const { onDeleteEdge, nodes } = props;
   const { flow, validate, edgeActions } = useFlowProps(props);
   const fitOptions = props.fitBelowTopBar
     ? TOP_BAR_FIT_VIEW_OPTIONS
@@ -248,21 +285,7 @@ function CanvasFlow(props: CanvasFlowProps) {
         <Background variant={BackgroundVariant.Dots} />
         <CanvasZoomBinding target={root} />
         <CommentToolKeys scope={root} enabled={!props.commentTool} />
-        {count !== undefined && (
-          <Panel
-            position="bottom-left"
-            className="text-body-sm text-text-tertiary"
-          >
-            {count}
-          </Panel>
-        )}
-        {toolbar && <CanvasToolbar {...toolbar} />}
-        {panels}
-        <CanvasCommentLayer />
-        <CanvasZoomControls
-          {...(zoomPosition ? { position: zoomPosition } : {})}
-          fitOptions={fitOptions}
-        />
+        <CanvasOverlays {...props} scope={root} fitOptions={fitOptions} />
       </ReactFlow>
     </CanvasEdgeContext>
   );

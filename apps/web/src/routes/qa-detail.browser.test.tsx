@@ -161,7 +161,7 @@ describe('QA 건 상세', () => {
       .toHaveTextContent('2차 테스트');
   });
 
-  it('탭을 바꾸면 주소가 바뀌고 다른 탭 내용은 준비 중이다', async () => {
+  it('탭을 바꾸면 주소와 내용이 바뀐다', async () => {
     const { screen, router } = await renderAt(`${PROJECT_PATH}/qa/QA-3`);
     await expect
       .element(screen.getByRole('tab', { name: '테스트 케이스' }))
@@ -193,8 +193,12 @@ describe('QA 건 상세', () => {
     await screen.getByRole('tab', { name: '진행 · 확인' }).click();
     expect(router.state.location.search).toEqual({ tab: 'progress' });
     await expect
-      .element(screen.getByRole('tabpanel', { name: '진행 · 확인' }))
-      .toHaveTextContent('준비 중');
+      .element(
+        screen
+          .getByRole('tabpanel', { name: '진행 · 확인' })
+          .getByText('배포 차단 TC 모두 통과'),
+      )
+      .toBeVisible();
 
     await screen.getByRole('tab', { name: '테스트 케이스' }).click();
     expect(router.state.location.search).toEqual({});

@@ -1,6 +1,7 @@
 import {
   CreateQaBugInput,
   CreateQaCaseInput,
+  CreateQaIncidentInput,
   ProjectParam,
   QaBugListQuery,
   QaBugParam,
@@ -8,14 +9,19 @@ import {
   QaCaseListQuery,
   QaCaseParam,
   QaCaseSeqParam,
+  QaIncidentSeqParam,
   AssignQaBugInput,
   CommentQaBugInput,
   FixQaBugInput,
   HoldQaBugInput,
   NeedsReproQaBugInput,
   ReassignQaBugInput,
+  RequestQaCompletionInput,
+  ReturnQaCompletionInput,
   ReverifyQaBugInput,
   StartFixQaBugInput,
+  SupplementQaBugInput,
+  TriageQaBugInput,
   UpdateQaBugInput,
   UpdateQaCaseInput,
   QaTcHistoryQuery,
@@ -29,6 +35,12 @@ export class QaCaseSeqParamDto extends createZodDto(QaCaseSeqParam) {}
 export class QaCaseListQueryDto extends createZodDto(QaCaseListQuery) {}
 export class CreateQaCaseDto extends createZodDto(CreateQaCaseInput) {}
 export class UpdateQaCaseDto extends createZodDto(UpdateQaCaseInput) {}
+export class RequestQaCompletionDto extends createZodDto(
+  RequestQaCompletionInput,
+) {}
+export class ReturnQaCompletionDto extends createZodDto(
+  ReturnQaCompletionInput,
+) {}
 export class QaTcWorkbookParamDto extends createZodDto(QaTcWorkbookParam) {}
 export class QaTcHistoryQueryDto extends createZodDto(QaTcHistoryQuery) {}
 export class QaBugProjectParamDto extends createZodDto(ProjectParam) {}
@@ -42,8 +54,12 @@ export class CreateQaBugDto {
 export class UpdateQaBugDto {
   static readonly schema = UpdateQaBugInput;
 }
+export class SupplementQaBugDto {
+  static readonly schema = SupplementQaBugInput;
+}
 export class AssignQaBugDto extends createZodDto(AssignQaBugInput) {}
 export class ReassignQaBugDto extends createZodDto(ReassignQaBugInput) {}
+export class TriageQaBugDto extends createZodDto(TriageQaBugInput) {}
 export class NeedsReproQaBugDto extends createZodDto(NeedsReproQaBugInput) {}
 export class HoldQaBugDto extends createZodDto(HoldQaBugInput) {}
 export class StartFixQaBugDto extends createZodDto(StartFixQaBugInput) {}
@@ -53,3 +69,7 @@ export class CommentQaBugDto extends createZodDto(CommentQaBugInput) {}
 export class ReverifyQaBugDto {
   static readonly schema = ReverifyQaBugInput;
 }
+export class QaIncidentProjectParamDto extends createZodDto(ProjectParam) {}
+export class QaIncidentSeqParamDto extends createZodDto(QaIncidentSeqParam) {}
+export class CreateQaIncidentDto extends createZodDto(CreateQaIncidentInput) {}
+export class QaTaskProjectParamDto extends createZodDto(ProjectParam) {}

@@ -71,6 +71,21 @@ describe('역할별 can() 거부', () => {
     }
   });
 
+  it('member는 초대를 다시 보내지 못한다: 메일이 나가지 않고 받은 링크도 그대로다', async () => {
+    const email = 'waiting@example.com';
+    await t.inviteEmail(email);
+    const id = await t.pendingInviteId(email);
+    const before = await t.inviteRow(id);
+    const sent = auth.mailer.sent.length;
+
+    const res = await asMember('POST', `/invites/${id}/resend`);
+
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: 'auth.forbidden' });
+    expect(auth.mailer.sent).toHaveLength(sent);
+    expect(await t.inviteRow(id)).toEqual(before);
+  });
+
   it('member는 멤버 목록 · 지침을 읽는다', async () => {
     expect((await asMember('GET', '/members')).status).toBe(200);
     expect((await asMember('GET', '/agent-guide')).status).toBe(200);

@@ -164,7 +164,8 @@ describe('TC 결과 라벨과 접속 색', () => {
     const resultCell = viewer
       .getByRole('combobox', { name: '1행 상태' })
       .element()
-      .closest('.ring-inset');
+      .closest('[data-tc-row]')!
+      .querySelector('.ring-inset');
     expect(resultCell).not.toBeNull();
     expect(
       getComputedStyle(resultCell!).getPropertyValue('--tw-ring-color'),

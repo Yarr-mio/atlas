@@ -145,6 +145,7 @@ describe('새 문서 창의 기획 연결 제안(D03 · D-17)', () => {
         }),
       });
     await title.fill('채팅 설계');
+    await expect.element(section).toBeVisible();
     await dialog.getByRole('combobox', { name: /위치/ }).click();
     await screen.getByRole('option', { name: /새 브랜치 폴더/ }).click();
     const branch = dialog.getByRole('textbox', { name: /브랜치 이름/ });

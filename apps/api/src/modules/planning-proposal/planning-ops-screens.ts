@@ -29,6 +29,7 @@ import {
   applyScreenCanvasOp,
   createCanvasBatchContext,
   flushPendingCanvasClicks,
+  type ScreenCanvasBatchContext,
 } from '@/modules/planning-proposal/planning-ops-screen-canvas.ts';
 
 const ScreenOp = {
@@ -160,6 +161,22 @@ function applyFeatureAndAcceptanceOp(
   }
 }
 
+/** 연산 하나를 적용한다. 클릭 전환은 flushPendingCanvasClicks에서 한꺼번에 잇는다 */
+export function applyScreenSpecOp(
+  doc: Y.Doc,
+  op: ScreenEditOp,
+  out: PlanningOpApplyResult,
+  ctx: ScreenCanvasBatchContext,
+): void {
+  if (
+    !applyScreenCanvasOp(doc, op, out, ctx) &&
+    !applyDescriptionOp(doc, op, out) &&
+    !applyStateOp(doc, op, out)
+  ) {
+    applyFeatureAndAcceptanceOp(doc, op, out);
+  }
+}
+
 /** 화면 명세 텍스트 · 핀 · 연결 명세 및 캔버스 도형 · 레이아웃을 수정한다(W14-05 · W14-08) */
 export function applyScreenSpecOps(
   doc: Y.Doc,
@@ -168,13 +185,7 @@ export function applyScreenSpecOps(
   const out = createApplyResult();
   const canvasCtx = createCanvasBatchContext();
   for (const op of ops) {
-    if (
-      !applyScreenCanvasOp(doc, op, out, canvasCtx) &&
-      !applyDescriptionOp(doc, op, out) &&
-      !applyStateOp(doc, op, out)
-    ) {
-      applyFeatureAndAcceptanceOp(doc, op, out);
-    }
+    applyScreenSpecOp(doc, op, out, canvasCtx);
   }
   flushPendingCanvasClicks(doc, canvasCtx);
   return out;

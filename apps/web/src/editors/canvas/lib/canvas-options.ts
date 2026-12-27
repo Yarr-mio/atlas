@@ -89,13 +89,20 @@ export interface CanvasPointerOptions {
   onPaneClick?: (at: CanvasPoint) => void;
   /** 댓글 도구를 편집기 도구로 쥔다. 없으면 캔버스가 쥐고 C · Esc를 받는다 [디자인] */
   commentTool?: CanvasCommentTool;
+  /**
+   * 팀원 마우스 포인터 · 커서챗(CM-9 · CM-10)을 켠다. 같은 문서에서 같은 값을 넘긴 사람끼리 보인다.
+   * 페이지가 하나인 문서는 SINGLE_CANVAS_PAGE [IA · 정책 · 흐름 · 디자인]
+   */
+  pointerPage?: string;
+  /** 지금 친 글자를 편집기가 이어 받는 중인지. 그러면 `/`도 커서챗이 아니라 글자다 [흐름: 바로 타자 FL-5] */
+  isTyping?: () => boolean;
 }
 
 /** 캔버스 위에 떠 있는 편집기 막대 */
 export interface CanvasChromeOptions {
   /** 아래 가운데 도구 모음(DS-9) [IA · 정책] */
   toolbar?: CanvasToolbarProps;
-  /** 편집기가 직접 그리는 떠 있는 막대(React Flow Panel). 가장자리 여백이 도구 모음과 같다 [흐름] */
+  /** 편집기가 직접 그리는 떠 있는 막대(React Flow Panel). 가장자리 여백이 도구 모음과 같다 [정책(빈 안내) · 흐름 · 디자인] */
   panels?: ReactNode;
   /** 왼쪽 아래 개수 글자(예: "표 3 · 표 관계 2 · 행 관계 1") [IA · 정책 · 흐름 · 디자인] */
   count?: ReactNode;

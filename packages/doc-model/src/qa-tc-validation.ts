@@ -76,7 +76,8 @@ function validRow(item: ItemMap): boolean {
     textLimit(item, QaTcKey.Name, QA_TC_NAME_MAX) &&
     textLimit(item, QaTcKey.Note, QA_TC_NOTE_MAX) &&
     (result === null || QaTcResult.safeParse(result).success) &&
-    validLinks(item)
+    validLinks(item) &&
+    validBlocker(item)
   );
 }
 
@@ -103,6 +104,11 @@ function validColumnMeta(item: ItemMap): boolean {
 function validLinks(item: ItemMap): boolean {
   const links = parseStored(item.get(QaTcKey.Links));
   return links === undefined || QaTcRowLinks.safeParse(links).success;
+}
+
+function validBlocker(item: ItemMap): boolean {
+  const blocker = item.get(QaTcKey.Blocker);
+  return blocker === undefined || typeof blocker === 'boolean';
 }
 
 function validCells(item: ItemMap): boolean {

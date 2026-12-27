@@ -3,9 +3,11 @@ import {
   QaBugKind,
   QaBugLinkKind,
   QaBugSeverity,
+  qaBugUrgentOf,
   type CreateQaBugInput,
   type QaBugLinkInput,
   type QaBugReport,
+  type SupplementQaBugInput,
 } from '@polaris/schema';
 
 export interface QaBugFormLink {
@@ -24,9 +26,11 @@ export interface QaBugForm {
   title: string;
   featureArea: string;
   severity: QaBugSeverity | '';
+  urgent: boolean;
   environment: CreateQaBugInput['environment'] | '';
-  ownerPart: CreateQaBugInput['ownerPart'] | '';
   qaCaseId: string | null;
+  /** 담당 개발자 id 또는 지정 안 함을 뜻하는 빈 값 */
+  assigneeId: string;
   deviceInfo: string;
   repro: NonNullable<Extract<CreateQaBugInput, { kind: 'bug' }>['repro']> | '';
   reproSteps: string;
@@ -37,11 +41,6 @@ export interface QaBugForm {
   wantedChange: string;
   requestReason: string;
   keepImpact: string;
-  symptom: string;
-  impactScope: string;
-  followUp: string;
-  urgentAction: string;
-  rootAction: string;
   links: QaBugFormLink[];
   attachments: QaBugFormAttachment[];
 }
@@ -60,9 +59,10 @@ export function emptyBugForm(
     featureArea: '',
     severity:
       kind === QaBugKind.enum.improvement ? QaBugSeverity.enum.improvement : '',
+    urgent: false,
     environment: '',
-    ownerPart: '',
     qaCaseId,
+    assigneeId: '',
     deviceInfo: '',
     repro: '',
     reproSteps: '',
@@ -73,11 +73,6 @@ export function emptyBugForm(
     wantedChange: '',
     requestReason: '',
     keepImpact: '',
-    symptom: '',
-    impactScope: '',
-    followUp: '',
-    urgentAction: '',
-    rootAction: '',
     links: [],
     attachments: [],
   };
@@ -89,8 +84,9 @@ export function formFromReport(report: QaBugReport): QaBugForm {
     title: report.title,
     featureArea: text(report.featureArea),
     severity: report.severity ?? '',
+    urgent: report.urgent,
     environment: report.environment ?? '',
-    ownerPart: report.ownerPart ?? '',
+    assigneeId: report.assignee?.userId ?? '',
     deviceInfo: text(report.deviceInfo),
     repro: report.repro ?? '',
     reproSteps: text(report.reproSteps),
@@ -101,11 +97,6 @@ export function formFromReport(report: QaBugReport): QaBugForm {
     wantedChange: text(report.wantedChange),
     requestReason: text(report.requestReason),
     keepImpact: text(report.keepImpact),
-    symptom: text(report.symptom),
-    impactScope: text(report.impactScope),
-    followUp: text(report.followUp),
-    urgentAction: text(report.urgentAction),
-    rootAction: text(report.rootAction),
     links: report.links.map((link) => ({
       key: link.id,
       label: link.label,
@@ -142,6 +133,17 @@ function linkInputOf(link: QaBugReport['links'][number]): QaBugLinkInput {
   return { kind: QaBugLinkKind.enum.github_pr, url: link.url };
 }
 
+/** 종류에 맞는 심각도, 개선 제안은 Improvement 고정, 나머지는 Improvement 제외 */
+export function bugSeverity(
+  form: Pick<QaBugForm, 'kind' | 'severity'>,
+): QaBugSeverity | '' {
+  const { improvement } = QaBugSeverity.enum;
+  if (form.kind === QaBugKind.enum.improvement) {
+    return improvement;
+  }
+  return form.severity === improvement ? '' : form.severity;
+}
+
 export function switchBugKind(form: QaBugForm, kind: QaBugKind): QaBugForm {
   const severity =
     kind === QaBugKind.enum.improvement && form.severity === ''
@@ -160,10 +162,11 @@ function commonPayload(form: QaBugForm) {
   return {
     title: form.title,
     featureArea: emptyToNull(form.featureArea),
-    severity: emptyToNull(form.severity),
+    severity: emptyToNull(bugSeverity(form)),
+    urgent: qaBugUrgentOf(form),
     environment: emptyToNull(form.environment),
-    ownerPart: emptyToNull(form.ownerPart),
     qaCaseId: form.qaCaseId,
+    assigneeId: emptyToNull(form.assigneeId),
     links: form.links.map((item) => item.input),
     attachments: form.attachments,
   };
@@ -197,14 +200,32 @@ export function bugWriteInput(
       keepImpact: form.keepImpact,
     };
   }
+  return { kind: QaBugKind.enum.incident, ...common };
+}
+
+function sameValue(left: unknown, right: unknown): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+/** 보완 저장 값, 바꾸지 않은 심각도와 연결, 첨부, 담당은 빼서 저장된 값 유지 */
+export function bugSupplementInput(
+  form: QaBugForm,
+  initial: QaBugForm,
+): SupplementQaBugInput {
+  const { links, attachments, ...input } = bugWriteInput(
+    form,
+    QaBugIntent.enum.submit,
+  );
+  delete input.assigneeId;
+  if (form.severity === initial.severity) {
+    delete input.severity;
+  }
   return {
-    kind: QaBugKind.enum.incident,
-    ...common,
-    symptom: form.symptom,
-    impactScope: form.impactScope,
-    followUp: form.followUp,
-    urgentAction: form.urgentAction,
-    rootAction: form.rootAction,
+    ...input,
+    ...(sameValue(form.links, initial.links) ? {} : { links }),
+    ...(sameValue(form.attachments, initial.attachments)
+      ? {}
+      : { attachments }),
   };
 }
 
@@ -216,6 +237,6 @@ export function submitReady(form: QaBugForm): boolean {
   return (
     form.title.trim() !== '' &&
     form.featureArea.trim() !== '' &&
-    form.severity !== ''
+    bugSeverity(form) !== ''
   );
 }

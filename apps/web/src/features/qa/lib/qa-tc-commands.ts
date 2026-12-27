@@ -8,6 +8,7 @@ import {
   setQaTcColumnOptions,
   setQaTcColumnType,
   setQaTcNamedField,
+  setQaTcRowBlocker,
   setQaTcRowField,
   setQaTcRowLinks,
 } from '@polaris/doc-model';
@@ -77,6 +78,7 @@ export interface QaTcActions extends QaTcEnvActions {
     rowId: string,
     links: readonly QaTcRowLink[],
   ) => void;
+  setRowBlocker: (sheetId: string, rowId: string, blocker: boolean) => void;
 }
 
 function run(action: () => void, onError: (message: string) => void): void {
@@ -233,7 +235,10 @@ function columnExtras(
   doc: Y.Doc,
   onError: (message: string) => void,
   origin?: UndoOrigin,
-): Pick<QaTcActions, 'setColumnType' | 'setColumnOptions' | 'setRowLinks'> {
+): Pick<
+  QaTcActions,
+  'setColumnType' | 'setColumnOptions' | 'setRowLinks' | 'setRowBlocker'
+> {
   return {
     setColumnType: (sheetId, columnId, columnType) =>
       run(
@@ -248,6 +253,11 @@ function columnExtras(
     setRowLinks: (sheetId, rowId, links) =>
       run(
         () => setQaTcRowLinks(doc, { sheetId, rowId, links }, origin),
+        onError,
+      ),
+    setRowBlocker: (sheetId, rowId, blocker) =>
+      run(
+        () => setQaTcRowBlocker(doc, { sheetId, rowId, blocker }, origin),
         onError,
       ),
   };

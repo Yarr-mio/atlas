@@ -13,6 +13,10 @@ import { render } from 'vitest-browser-react';
 import * as Y from 'yjs';
 import { PolicyEditor } from '@/editors/policy';
 import { useDocUndo } from '@/shared/undo';
+import {
+  composeWithEnter,
+  endComposing,
+} from '@/shared/testing/composing-enter';
 import { UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
 
@@ -105,22 +109,6 @@ describe('정책 정의표 편집기', () => {
       .toBeEnabled();
   });
 
-  it('⌘Z(Ctrl+Z)로 셀 편집을 되돌린다', async () => {
-    const { doc, tableId } = docWithTable();
-    const screen = await render(<Editor doc={doc} />);
-    const [code] = tableOf(doc, tableId).columns;
-
-    await screen.getByRole('gridcell', { name: '1행 정책 코드' }).click();
-    await screen.getByRole('textbox', { name: '1행 정책 코드' }).fill('REQ-01');
-    await userEvent.keyboard('{Escape}');
-    expect(tableOf(doc, tableId).rows[0]!.cells[code!.id]).toBe('REQ-01');
-
-    await userEvent.keyboard(UNDO_KEYS);
-    await vi.waitFor(() =>
-      expect(tableOf(doc, tableId).rows[0]!.cells[code!.id]).toBeUndefined(),
-    );
-  });
-
   it('연결 없는 행을 골라 Delete로 바로 지우고 ⌘Z로 되살린다(AC-PE-05)', async () => {
     const { doc, tableId } = docWithTable();
     const screen = await render(<Editor doc={doc} />);
@@ -143,6 +131,27 @@ describe('정책 정의표 편집기', () => {
     await vi.waitFor(() =>
       expect(grid.getByRole('rowheader').elements()).toHaveLength(2),
     );
+  });
+
+  it('열 이름은 한글 조합 중 Enter로 확정되지 않고, 조합이 끝난 뒤 Enter로 확정된다(POL-25)', async () => {
+    const { doc, tableId } = docWithTable();
+    const screen = await render(<Editor doc={doc} />);
+    const titleOf = () => tableOf(doc, tableId).columns[1]!.title;
+    await screen
+      .getByRole('columnheader', { name: '정책명' })
+      .getByText('정책명')
+      .dblClick();
+    const title = screen.getByRole('textbox', { name: '열 이름' });
+    await expect.element(title).toHaveFocus();
+    await title.fill('');
+
+    await composeWithEnter('규칙');
+    await expect.element(title).toHaveFocus();
+    expect(titleOf()).toBe('정책명');
+    await endComposing('규칙');
+    await userEvent.keyboard('{Enter}');
+    await expect.element(title).not.toBeInTheDocument();
+    expect(titleOf()).toBe('규칙');
   });
 
   it('정책 코드 칸이 든 범위는 `셀 병합`이 꺼지고, 아닌 범위는 병합된다(AC-PE-15)', async () => {

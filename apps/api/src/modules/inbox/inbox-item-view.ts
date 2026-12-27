@@ -78,6 +78,7 @@ export const INBOX_ITEM_SELECT = {
       id: true,
       seq: true,
       title: true,
+      urgent: true,
       project: { select: { key: true } },
     },
   },
@@ -130,6 +131,7 @@ export interface InboxItemRow {
     id: string;
     seq: number;
     title: string;
+    urgent: boolean;
     project: { key: string };
   } | null;
 }
@@ -249,6 +251,7 @@ function qaBugTargetOf(
     seq: bug.seq,
     bugKey: qaBugKey(bug.seq),
     title: bug.title,
+    urgent: bug.urgent,
   };
 }
 

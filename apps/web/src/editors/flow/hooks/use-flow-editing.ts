@@ -18,11 +18,8 @@ function isEmptyText(doc: Y.Doc, id: string): boolean {
   );
 }
 
-/**
- * 그 자리 이름 · 글 편집(FL-5 · FL-6). 마치면(value) 저장하고, 취소(null)면 그대로 둔다.
- * 글이 빈 텍스트는 캔버스에 남기지 않는다(R-6). 마치지 않고 다른 항목 편집으로 넘어가도 지운다
- */
-export function useFlowEditing(doc: Y.Doc, undoOrigin: UndoOrigin) {
+/** 지금 편집 중인 항목 */
+function useEditingState() {
   const [editing, setEditing] = useState<FlowEditing | null>(null);
   // 0ms 연타는 다시 그리기 전에 다음 키가 오므로 지금 편집을 state가 아닌 ref로 읽는다
   const current = useRef<FlowEditing | null>(null);
@@ -30,6 +27,20 @@ export function useFlowEditing(doc: Y.Doc, undoOrigin: UndoOrigin) {
     current.current = next;
     setEditing(next);
   }, []);
+  /** 바로 타자(FL-5)로 연 입력칸이 글자를 받는 중인지. 포커스를 받기 전도 포함한다 */
+  const isTyping = useCallback(
+    () => current.current?.initial !== undefined,
+    [],
+  );
+  return { editing, current, change, isTyping };
+}
+
+/**
+ * 그 자리 이름 · 글 편집(FL-5 · FL-6). 마치면(value) 저장하고, 취소(null)면 그대로 둔다.
+ * 글이 빈 텍스트는 캔버스에 남기지 않는다(R-6). 마치지 않고 다른 항목 편집으로 넘어가도 지운다
+ */
+export function useFlowEditing(doc: Y.Doc, undoOrigin: UndoOrigin) {
+  const { editing, current, change, isTyping } = useEditingState();
   const dropIfEmpty = useCallback(
     (id: string) => {
       if (isEmptyText(doc, id)) {
@@ -46,7 +57,7 @@ export function useFlowEditing(doc: Y.Doc, undoOrigin: UndoOrigin) {
         dropIfEmpty(previous.id);
       }
     },
-    [change, dropIfEmpty],
+    [current, change, dropIfEmpty],
   );
   const finishEditing = useCallback(
     (value: string | null) => {
@@ -60,7 +71,7 @@ export function useFlowEditing(doc: Y.Doc, undoOrigin: UndoOrigin) {
       }
       dropIfEmpty(finished.id);
     },
-    [doc, undoOrigin, change, dropIfEmpty],
+    [doc, undoOrigin, current, change, dropIfEmpty],
   );
   /** 바로 타자로 연 입력칸이 아직 포커스를 받기 전에 온 글자를 그 칸에 잇는다. 이었으면 true */
   const continueTyping = useCallback(
@@ -72,7 +83,13 @@ export function useFlowEditing(doc: Y.Doc, undoOrigin: UndoOrigin) {
       change({ ...typing, initial: typing.initial + char });
       return true;
     },
-    [change],
+    [current, change],
   );
-  return { editing, startEditing, finishEditing, continueTyping };
+  return {
+    editing,
+    startEditing,
+    finishEditing,
+    isTyping,
+    continueTyping,
+  };
 }

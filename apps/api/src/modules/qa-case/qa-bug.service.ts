@@ -2,7 +2,6 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   type CreateQaBugInput,
   ErrorCode,
-  QA_BUG_OPEN_EXCLUDED,
   QaBugIntent,
   QaBugLinkKind,
   QaBugListFilter,
@@ -10,7 +9,6 @@ import {
   type QaBugParam,
   type QaBugReport,
   QaBugStatus,
-  qaBugSubmitReady,
   SseOp,
   type UpdateQaBugInput,
 } from '@polaris/schema';
@@ -20,10 +18,17 @@ import { qaBugChanged, RealtimeBus } from '@/infra/realtime/index.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
 import { insertBug } from '@/modules/qa-case/qa-bug-create.ts';
 import { afterSubmit } from '@/modules/qa-case/qa-bug-flow.ts';
+import {
+  assertInputKind,
+  assertWritableKind,
+} from '@/modules/qa-case/qa-bug-guard.ts';
 import { inboxChanges } from '@/modules/qa-case/qa-bug-inbox.ts';
 import { BUG_INCLUDE, toQaBugReport } from '@/modules/qa-case/qa-bug-view.ts';
+import type { QaTcWorkbookCache } from '@/modules/qa-case/qa-bug-tc-cache.ts';
 import {
-  blank,
+  assertSubmitReady,
+  assigneeFields,
+  commonFields,
   kindFields,
   prepareWrite,
   replaceAttachments,
@@ -31,13 +36,13 @@ import {
   writeStatus,
   type WriteTx,
 } from '@/modules/qa-case/qa-bug-write.ts';
+import { OPEN_BUG } from '@/modules/qa-case/qa-case-bugs.ts';
 import {
   WorkspaceAccess,
   type WorkspaceActor,
 } from '@/modules/workspace/workspace-access.service.ts';
 
 const BUG_NOT_FOUND = '버그 리포트를 찾을 수 없습니다.';
-const SUBMIT_INVALID = '제목, 기능 영역, 심각도를 입력해 주세요.';
 const DRAFT_FORBIDDEN = '작성 중인 리포트는 작성자만 고칠 수 있습니다.';
 
 function bugNotFound(): AppError {
@@ -58,7 +63,7 @@ function listWhere(projectId: string, userId: string, query: QaBugListQuery) {
         }),
     ...(query.status === undefined ? {} : { status: query.status }),
     ...(query.filter === QaBugListFilter.enum.open && query.status === undefined
-      ? { status: { notIn: [...QA_BUG_OPEN_EXCLUDED] } }
+      ? OPEN_BUG
       : {}),
     OR: [{ status: { not: QaBugStatus.enum.drafting } }, { createdBy: userId }],
   };
@@ -97,11 +102,44 @@ export class QaBugService {
       include: BUG_INCLUDE,
       orderBy: { seq: 'desc' },
     });
+    const tcCache: QaTcWorkbookCache = new Map();
     const items: QaBugReport[] = [];
     for (const row of rows) {
-      items.push(await toQaBugReport(tenant, project.id, row));
+      items.push(await toQaBugReport(tenant, project.id, row, tcCache));
     }
     return items;
+  }
+
+  /** DB skip/take 페이지네이션 + 요청 단위 TC 워크북 캐시로 필요한 행만 변환한다 */
+  async listPage(
+    userId: string,
+    target: { ws: string; projectKey: string },
+    query: QaBugListQuery,
+    page: { offset: number; limit: number },
+  ): Promise<{ total: number; items: QaBugReport[] }> {
+    const { actor, project } = await this.scope(
+      userId,
+      target.ws,
+      target.projectKey,
+    );
+    const tenant = this.tenant(actor);
+    const where = listWhere(project.id, userId, query);
+    const [total, rows] = await Promise.all([
+      tenant.qaBugReport.count({ where }),
+      tenant.qaBugReport.findMany({
+        where,
+        include: BUG_INCLUDE,
+        orderBy: { seq: 'desc' },
+        skip: page.offset,
+        take: page.limit,
+      }),
+    ]);
+    const tcCache: QaTcWorkbookCache = new Map();
+    const items: QaBugReport[] = [];
+    for (const row of rows) {
+      items.push(await toQaBugReport(tenant, project.id, row, tcCache));
+    }
+    return { total, items };
   }
 
   async create(
@@ -112,7 +150,8 @@ export class QaBugService {
   ): Promise<QaBugReport> {
     const actor = await this.access.authorize(ws, userId, 'qa.create');
     const project = await this.projects.find(actor, projectKey);
-    this.assertIntent(input);
+    assertInputKind(input.kind);
+    assertSubmitReady(input);
     const tenant = this.tenant(actor);
     const written = await tenant.$transaction((tx) =>
       insertBug(tx, { actor, projectId: project.id, userId, input }),
@@ -129,7 +168,7 @@ export class QaBugService {
   ): Promise<QaBugReport> {
     const actor = await this.access.authorize(params.ws, userId, 'qa.edit');
     const project = await this.projects.find(actor, params.projectKey);
-    this.assertIntent(input);
+    assertSubmitReady(input);
     const tenant = this.tenant(actor);
     const written = await tenant.$transaction(async (tx) => {
       const row = await this.writeDraft(tx, {
@@ -181,19 +220,17 @@ export class QaBugService {
         DRAFT_FORBIDDEN,
       );
     }
+    assertWritableKind(current.kind);
+    assertInputKind(args.input.kind);
     const prepared = await prepareWrite(tx, args.projectId, args.input);
     await tx.qaBugReport.update({
       where: { id: current.id },
       data: {
-        kind: args.input.kind,
-        title: args.input.title,
-        featureArea: blank(args.input.featureArea),
-        severity: args.input.severity ?? null,
-        environment: args.input.environment ?? null,
-        ownerPart: args.input.ownerPart ?? null,
-        status: writeStatus(args.input.intent),
+        ...commonFields(args.input, current.ownerPart),
+        status: writeStatus(args.input),
         qaCaseId: args.input.qaCaseId ?? null,
         qaCaseSeq: prepared.seq,
+        ...assigneeFields(args.input, args.userId, current.assigneeId),
         ...kindFields(args.input),
       },
     });
@@ -208,16 +245,6 @@ export class QaBugService {
       where: { id: current.id },
       include: BUG_INCLUDE,
     });
-  }
-
-  private assertIntent(input: CreateQaBugInput): void {
-    if (input.intent === QaBugIntent.enum.submit && !qaBugSubmitReady(input)) {
-      throw new AppError(
-        ErrorCode.QaBugSubmitInvalid,
-        HttpStatus.BAD_REQUEST,
-        SUBMIT_INVALID,
-      );
-    }
   }
 
   private async scope(userId: string, ws: string, projectKey: string) {

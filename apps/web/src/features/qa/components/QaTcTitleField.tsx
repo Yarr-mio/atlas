@@ -1,13 +1,11 @@
 import { QA_TC_TITLE_MAX, type QaTcColumn } from '@polaris/schema';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { QaTcCellInput } from '@/features/qa/components/QaTcCellInput';
 import type { QaTcGridContext } from '@/features/qa/components/QaTcGridParts';
-import {
-  QaTcSlashMenu,
-  slashQuery,
-} from '@/features/qa/components/QaTcSlashMenu';
+import { QaTcSlashField } from '@/features/qa/components/QaTcSlashField';
 import type { QaTcLocation } from '@/features/qa/hooks/use-qa-tc-selection';
-import { QaTcSlashKind } from '@/features/qa/lib/qa-tc-slash';
+import { useQaTcSlash } from '@/features/qa/hooks/use-qa-tc-slash';
+import { QaTcSlashKind, slashQuery } from '@/features/qa/lib/qa-tc-slash';
 import { columnHeadLabel } from '@/features/qa/lib/qa-tc-view';
 
 export function QaTcTitleField({
@@ -23,12 +21,21 @@ export function QaTcTitleField({
   ctx: QaTcGridContext;
   location: QaTcLocation;
 }) {
+  const slash = useQaTcSlash();
   const [draft, setDraft] = useState<string | null>(null);
   const value = draft ?? column.title;
-  const query = slashQuery(value);
-  const anchor = `--qa-tc-title-slash-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
-    <div className="relative" style={{ anchorName: anchor }}>
+    <QaTcSlashField
+      slash={slash}
+      query={slashQuery(value)}
+      columnsOnly
+      onPick={(pick) => {
+        if (pick.kind === QaTcSlashKind.column) {
+          ctx.actions.setColumnType(ctx.sheetId, column.id, pick.type);
+        }
+        setDraft(null);
+      }}
+    >
       <QaTcCellInput
         label={`${head} 열 제목`}
         value={value}
@@ -38,22 +45,12 @@ export function QaTcTitleField({
         location={location}
         peers={ctx.peers}
         onLocate={ctx.onLocate}
-        onWrite={(next) => writeTitle(next, column, ctx, setDraft)}
+        onWrite={(next) => {
+          slash.track(next, value);
+          writeTitle(next, column, ctx, setDraft);
+        }}
       />
-      {query !== null && !ctx.readOnly && (
-        <QaTcSlashMenu
-          query={query}
-          columnsOnly
-          anchor={anchor}
-          onPick={(pick) => {
-            if (pick.kind === QaTcSlashKind.column) {
-              ctx.actions.setColumnType(ctx.sheetId, column.id, pick.type);
-            }
-            setDraft(null);
-          }}
-        />
-      )}
-    </div>
+    </QaTcSlashField>
   );
 }
 

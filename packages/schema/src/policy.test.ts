@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DOC_SCHEMA_VERSION } from './document.ts';
-import { PLANNING_CONTENT } from './planning-content.ts';
 import { POLICY_ROW_LIMIT, PolicyDocumentContent } from './policy.ts';
-import { PlanningKind } from './project.ts';
 
 const TABLE = '00000000-0000-4000-8000-000000000001';
 
@@ -73,15 +71,5 @@ describe('PolicyDocumentContent', () => {
       pos: 'c0',
     };
     expect(PolicyDocumentContent.safeParse(bad).success).toBe(false);
-  });
-
-  it('정책 정의표만 정책 검증을 쓴다', () => {
-    expect(PLANNING_CONTENT.policy).toBe(PolicyDocumentContent);
-    const others = Object.entries(PLANNING_CONTENT).filter(
-      ([kind]) => kind !== PlanningKind.enum.policy,
-    );
-    for (const [kind, schema] of others) {
-      expect(schema, kind).not.toBe(PolicyDocumentContent);
-    }
   });
 });

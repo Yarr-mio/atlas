@@ -176,6 +176,7 @@ function FlowCanvas({
             count={`단계 ${steps.length} · 연결선 ${edges.length}`}
             origin={undoOrigin}
             viewRef={state.viewRef}
+            pointerPage={flow.id}
             keepSelectionVisible
             {...state.canvasProps}
             panels={

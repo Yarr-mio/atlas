@@ -6,6 +6,7 @@ import {
 } from '@polaris/schema';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight, FileText } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { BranchFolderMenu } from '@/features/dev-docs/branch-menu';
 import { GitHubMark } from '@/features/dev-docs/components/GitHubMark';
 import { devDocLink, type DevDocsParams } from '@/features/dev-docs/lib/links';
@@ -42,6 +43,8 @@ function DocRow({
 
 /** 폴더 · 카테고리 접기 상태와 바꾸기. 열린 문서의 자리는 접혀 있어도 펼쳐 보인다 */
 export interface FolderExpansion extends TreeExpansion {
+  /** 주소로 고른 브랜치 폴더 */
+  focusedBranchId: string | undefined;
   toggleFolder: (branchId: string) => void;
   toggleCategory: (branchId: string, category: DevDocCategory) => void;
 }
@@ -102,16 +105,37 @@ interface BranchRowsProps {
   expansion: FolderExpansion;
 }
 
+/** 주소로 고른 폴더를 사이드바에서 보이는 자리로 스크롤 */
+function useRevealFolder(focused: boolean) {
+  const ref = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (focused) {
+      ref.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [focused]);
+  return ref;
+}
+
 /** 폴더 줄(▸ 브랜치 이름 · 보관 · 담당 · 메뉴) → 카테고리(문서 수) → 문서 */
 function BranchRows({ params, item, expansion }: BranchRowsProps) {
   const { branch, categories } = item;
   const expanded = expansion.isFolderExpanded(branch.id);
+  const focused = expansion.focusedBranchId === branch.id;
+  const ref = useRevealFolder(focused);
   return (
-    <li>
-      <div className={cx(ROW_CLASS, INDENT.folder, 'group/folder pr-1')}>
+    <li ref={ref}>
+      <div
+        className={cx(
+          ROW_CLASS,
+          INDENT.folder,
+          'group/folder pr-1',
+          focused && 'bg-surface-selected font-medium',
+        )}
+      >
         <button
           type="button"
           aria-expanded={expanded}
+          aria-current={focused || undefined}
           onClick={() => expansion.toggleFolder(branch.id)}
           className={cx(
             FOCUS_RING,

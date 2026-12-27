@@ -52,6 +52,7 @@ beforeAll(async () => {
   testDb = await startTestDatabase();
   auth = await startAuthApp(testDb.databaseUrl);
   f = await startQaCaseFixture(testDb, auth);
+  injectRewriteFailures();
 }, CONTAINER_TIMEOUT_MS);
 
 afterAll(async () => {
@@ -85,10 +86,17 @@ async function readHead(key: string, devDocId: string): Promise<DevDocHead> {
   return (await response.json()) as DevDocHead;
 }
 
-function failRewritesOnce() {
-  return vi
-    .spyOn(auth.app.get(DevDocLinkRenameService), 'rewrite')
-    .mockRejectedValueOnce(new Error(REWRITE_FAILED));
+/** 링크 수정을 한 번 실패시킬 옛 파일명 */
+const failingNames = new Set<string>();
+
+/** failingNames에 든 이름의 링크 수정만 한 번 실패시킨다. 함께 도는 다른 테스트의 이름 변경은 그대로 둔다 */
+function injectRewriteFailures(): void {
+  const links = auth.app.get(DevDocLinkRenameService);
+  const rewrite = links.rewrite.bind(links);
+  links.rewrite = (rename) =>
+    failingNames.delete(rename.from)
+      ? Promise.reject(new Error(REWRITE_FAILED))
+      : rewrite(rename);
 }
 
 const DEV_DOCUMENT = 'dev_document';
@@ -100,7 +108,7 @@ function moveToTrash(key: string, targetId: string) {
   });
 }
 
-describe('이름 변경 복구(W11 결정 3)', () => {
+describe.concurrent('이름 변경 복구(W11 결정 3)', () => {
   it(
     '휴지통에 같은 파일명 문서가 있어도 보통 이름 바꾸기는 본문 링크 · 백링크를 새 이름으로 고친다(#295 리뷰)',
     async () => {
@@ -131,7 +139,7 @@ describe('이름 변경 복구(W11 결정 3)', () => {
       const source = await newDoc(f, key, '출발');
       const body = source.documents.human!;
       await appendBody(f, body, `\n[[${target.fileName}]]`);
-      failRewritesOnce();
+      failingNames.add(target.fileName);
 
       const failed = await rename(key, target.id, '새 이름');
       expect(failed).toMatchObject({ title: '새 이름', linksRewritten: false });
@@ -166,7 +174,7 @@ describe('이름 변경 복구(W11 결정 3)', () => {
       const toA = await newDoc(f, key, 'a를 건 문서');
       const toB = await newDoc(f, key, 'b를 건 문서');
       await appendBody(f, toA.documents.human!, `\n[[${target.fileName}]]`);
-      failRewritesOnce();
+      failingNames.add(target.fileName);
       const b = await rename(key, target.id, '비');
       expect(b.linksRewritten).toBe(false);
       await appendBody(f, toB.documents.human!, `\n[[${b.fileName}]]`);
@@ -191,7 +199,7 @@ describe('이름 변경 복구(W11 결정 3)', () => {
     async () => {
       const key = await freshProject(f, 'Y');
       const target = await newDoc(f, key, '빼앗길 이름');
-      failRewritesOnce();
+      failingNames.add(target.fileName);
       const renamed = await rename(key, target.id, '바뀐 이름');
       expect(renamed.linksRewritten).toBe(false);
       const claimer = await newDoc(f, key, '빼앗길 이름');
@@ -236,10 +244,10 @@ describe('이름 변경 알림(W12-fix4)', () => {
       original(workspaceId, ...changes);
     });
 
-    await rename(key, doc.id, '바뀐 문서');
+    const renamed = await rename(key, doc.id, '바뀐 문서');
     expect(await Promise.all(pendingAtPublish)).toEqual([false]);
 
-    failRewritesOnce();
+    failingNames.add(renamed.fileName);
     await rename(key, doc.id, '또 바뀐 문서');
     expect(await Promise.all(pendingAtPublish)).toEqual([false, true]);
     await rename(key, doc.id, '또 바뀐 문서');

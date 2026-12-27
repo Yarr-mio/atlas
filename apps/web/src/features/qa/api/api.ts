@@ -10,6 +10,14 @@ function qaCasesPath(ws: string, projectKey: string): string {
   return `/workspaces/${encodeURIComponent(ws)}/projects/${encodeURIComponent(projectKey)}/qa-cases`;
 }
 
+export function qaCasePath(
+  ws: string,
+  projectKey: string,
+  qaCaseId: string,
+): string {
+  return `${qaCasesPath(ws, projectKey)}/${encodeURIComponent(qaCaseId)}`;
+}
+
 export const qaCaseApi = {
   list: (ws: string, projectKey: string) =>
     apiRequest(qaCasesPath(ws, projectKey), QaCaseList),
@@ -26,12 +34,8 @@ export const qaCaseApi = {
     qaCaseId: string,
     input: UpdateQaCaseInput,
   ) =>
-    apiRequest(
-      `${qaCasesPath(ws, projectKey)}/${encodeURIComponent(qaCaseId)}`,
-      QaCase,
-      {
-        method: 'PATCH',
-        body: JSON.stringify(input),
-      },
-    ),
+    apiRequest(qaCasePath(ws, projectKey, qaCaseId), QaCase, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    }),
 };

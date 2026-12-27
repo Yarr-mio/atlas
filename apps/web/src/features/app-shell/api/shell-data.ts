@@ -1,13 +1,12 @@
 import type { Role } from '@polaris/policy';
-import { WorkspaceList } from '@polaris/schema';
 import {
   type QueryClient,
   queryOptions,
   useSuspenseQuery,
 } from '@tanstack/react-query';
-import { apiRequest, nullIfUnauthorized } from '@/shared/api-client';
-import { meKeys } from '@/shared/query/keys';
+import { nullIfUnauthorized } from '@/shared/api-client';
 import { meQuery as baseMeQuery } from '@/shared/query/me-query';
+import { workspacesQuery as baseWorkspacesQuery } from '@/shared/query/workspaces-query';
 
 export interface ShellWorkspace {
   slug: string;
@@ -34,13 +33,7 @@ const READ_BY_GUARD = Number.POSITIVE_INFINITY;
 const meQuery = queryOptions({ ...baseMeQuery, staleTime: READ_BY_GUARD });
 
 const workspacesQuery = queryOptions({
-  queryKey: meKeys.workspaces,
-  queryFn: async (): Promise<ShellWorkspace[]> =>
-    (await apiRequest('/workspaces', WorkspaceList)).items.map((item) => ({
-      slug: item.slug,
-      name: item.name,
-      role: item.role,
-    })),
+  ...baseWorkspacesQuery,
   staleTime: READ_BY_GUARD,
 });
 

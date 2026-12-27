@@ -78,6 +78,10 @@ describe('받은함 원천 제약', () => {
     'qa_bug_reopened',
     'qa_bug_needs_assign',
     'qa_bug_on_hold',
+    'qa_bug_repro_supplied',
+    'qa_bug_reassigned',
+    'qa_bug_edited',
+    'mention',
   ])('버그 리포트 알림 %s을 저장한다', async (kind) => {
     expect(await insertInbox({ kind, bugReportId })).toBe(1);
   });
@@ -95,5 +99,11 @@ describe('받은함 원천 제약', () => {
     await expect(insertInbox({ kind: 'qa_bug_assigned' })).rejects.toThrow(
       SOURCE_CHECK,
     );
+    await expect(
+      insertInbox({ kind: 'qa_case_completion', bugReportId }),
+    ).rejects.toThrow(SOURCE_CHECK);
+    await expect(
+      insertInbox({ kind: 'qa_case_returned', bugReportId }),
+    ).rejects.toThrow(SOURCE_CHECK);
   });
 });

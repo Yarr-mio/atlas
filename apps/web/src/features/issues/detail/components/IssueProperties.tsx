@@ -1,9 +1,7 @@
 import {
-  ISSUE_PRIORITY_LABEL,
   type IssueDetail,
   type IssueLink,
   IssueLinkKind,
-  IssuePriority,
 } from '@polaris/schema';
 import { useNavigate } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
@@ -14,6 +12,7 @@ import {
   ChildrenRow,
   ParentRow,
 } from '@/features/issues/detail/components/IssueTreeRows';
+import { PriorityPicker } from '@/features/issues/detail/components/PriorityPicker';
 import { StatusPicker } from '@/features/issues/detail/components/StatusPicker';
 import {
   assigneeChange,
@@ -26,15 +25,10 @@ import { useNewLabel } from '@/features/issues/detail/hooks/use-new-label';
 import { linksOf } from '@/features/issues/detail/lib/issue-display';
 import { useLabels } from '@/features/issues/hooks/use-issues';
 import { issueLink, type IssueTarget } from '@/features/issues/lib/links';
-import { Select } from '@/ui';
 
 const ROW_CLASS =
   'grid min-h-8 grid-cols-[5.25rem_1fr] items-start gap-x-2 py-1 text-body-sm';
 const NONE = '없음';
-const PRIORITY_OPTIONS = IssuePriority.options.map((priority) => ({
-  value: priority,
-  label: ISSUE_PRIORITY_LABEL[priority],
-}));
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -117,13 +111,8 @@ function FieldRows({
         />
       </Row>
       <Row label="우선순위">
-        <Select
-          label="우선순위"
-          hideLabel
-          size="sm"
-          className="w-fit"
-          value={issue.priority}
-          options={PRIORITY_OPTIONS}
+        <PriorityPicker
+          priority={issue.priority}
           onChange={(priority) => onSave(fixedPatch({ priority }))}
         />
       </Row>

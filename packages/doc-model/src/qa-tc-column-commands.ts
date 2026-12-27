@@ -94,3 +94,13 @@ export function setQaTcRowLinks(
     origin,
   );
 }
+
+/** 배포 차단 TC 표시 저장 */
+export function setQaTcRowBlocker(
+  doc: Y.Doc,
+  target: { sheetId: string; rowId: string; blocker: boolean },
+  origin?: unknown,
+): void {
+  const item = rowItem(doc, target.sheetId, target.rowId);
+  doc.transact(() => item.set(QaTcKey.Blocker, target.blocker), origin);
+}

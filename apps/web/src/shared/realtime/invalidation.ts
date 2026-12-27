@@ -60,9 +60,20 @@ export const INVALIDATION: Record<SseEntity, Invalidation> = {
     wsKeys.allVersions(ws),
   ],
   qa_case: ({ projectId }, ws) =>
-    projectId === undefined ? [] : [wsKeys.qaCases(ws, projectId)],
+    projectId === undefined
+      ? []
+      : [wsKeys.qaCases(ws, projectId), wsKeys.qaTasks(ws, projectId)],
+  /** QA 건 목록의 열린 버그 수와 완료 조건도 다시 읽음 */
   qa_bug: ({ projectId }, ws) =>
-    projectId === undefined ? [] : [wsKeys.qaBugs(ws, projectId)],
+    projectId === undefined
+      ? []
+      : [
+          wsKeys.qaBugs(ws, projectId),
+          wsKeys.qaCases(ws, projectId),
+          wsKeys.qaTasks(ws, projectId),
+        ],
+  qa_incident: ({ projectId }, ws) =>
+    projectId === undefined ? [] : [wsKeys.qaIncidents(ws, projectId)],
   inbox_item: (_event, ws) => [wsKeys.inbox(ws)],
   comment: ({ docId }, ws) =>
     docId === undefined ? [] : [wsKeys.comments(ws, docId)],

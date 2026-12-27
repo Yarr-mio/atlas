@@ -6,13 +6,9 @@ import {
   type QaTcSheet,
 } from '@polaris/schema';
 import { qaTcColumnTypeOf } from '@polaris/doc-model';
-import { useId } from 'react';
 import { QaTcCellInput } from '@/features/qa/components/QaTcCellInput';
 import { QaTcSelectCell } from '@/features/qa/components/QaTcSelectCell';
-import {
-  QaTcSlashMenu,
-  slashQuery,
-} from '@/features/qa/components/QaTcSlashMenu';
+import { QaTcSlashField } from '@/features/qa/components/QaTcSlashField';
 import { QaTcStatusCell } from '@/features/qa/components/QaTcStatusCell';
 import { QaTcUrlCell } from '@/features/qa/components/QaTcUrlCell';
 import type {
@@ -21,8 +17,12 @@ import type {
 } from '@/features/qa/hooks/use-qa-tc-selection';
 import type { QaTcActions } from '@/features/qa/lib/qa-tc-commands';
 import { useQaTcFormatCaret } from '@/features/qa/hooks/use-qa-tc-format-caret';
+import {
+  useQaTcSlash,
+  type QaTcSlash,
+} from '@/features/qa/hooks/use-qa-tc-slash';
 import { qaTcDateInput } from '@/features/qa/lib/qa-tc-date';
-import { QA_TC_PERSON_AT } from '@/features/qa/lib/qa-tc-slash';
+import { QA_TC_PERSON_AT, slashQuery } from '@/features/qa/lib/qa-tc-slash';
 import { qaTcSlashWrite } from '@/features/qa/lib/qa-tc-slash-pick';
 import { QA_TC_EMPTY_PANEL } from '@/features/qa/lib/qa-tc-view';
 
@@ -40,29 +40,33 @@ interface PanelColumnProps {
 
 export function QaTcPanelColumn(props: PanelColumnProps) {
   const { sheet, row, column, readOnly, actions } = props;
+  const slash = useQaTcSlash();
   const value = row.cells[column.id] ?? '';
   const type = qaTcColumnTypeOf(column);
+  const stored = (next: string) =>
+    type === QaTcColumnType.date ? qaTcDateInput(next) : next;
   const write = (next: string) =>
-    actions.setCell(
-      sheet.id,
-      row.id,
-      column.id,
-      type === QaTcColumnType.date ? qaTcDateInput(next) : next,
-    );
+    actions.setCell(sheet.id, row.id, column.id, stored(next));
   const location = { sheetId: sheet.id, rowId: row.id, columnId: column.id };
   const query = slashQuery(value);
-  if (query !== null && !readOnly) {
+  const typed = (next: string) => {
+    slash.track(stored(next), value);
+    write(next);
+  };
+  if ((query !== null || slash.active) && !readOnly) {
     return (
       <PanelSlash
         {...props}
         value={value}
         query={query}
+        slash={slash}
         location={location}
-        write={write}
+        write={typed}
+        onPicked={write}
       />
     );
   }
-  return panelBody({ ...props, value, location, write });
+  return panelBody({ ...props, value, location, write: typed });
 }
 
 function panelBody({
@@ -130,6 +134,7 @@ function PanelSlash({
   title,
   value,
   query,
+  slash,
   readOnly,
   location,
   peers,
@@ -137,12 +142,14 @@ function PanelSlash({
   onLocate,
   onEscape,
   write,
+  onPicked,
 }: {
   sheet: QaTcSheet;
   column: QaTcColumn;
   title: string;
   value: string;
-  query: string;
+  query: string | null;
+  slash: QaTcSlash;
   readOnly: boolean;
   location: QaTcLocation;
   peers: readonly QaTcPeerSelection[];
@@ -150,10 +157,20 @@ function PanelSlash({
   onLocate: (location: QaTcLocation | null) => void;
   onEscape: () => void;
   write: (value: string) => void;
+  onPicked: (value: string) => void;
 }) {
-  const anchor = `--qa-tc-panel-slash-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
-    <div className="relative" style={{ anchorName: anchor }}>
+    <QaTcSlashField
+      slash={slash}
+      query={query}
+      onPick={(pick) =>
+        onPicked(
+          qaTcSlashWrite(pick, (next) =>
+            actions.setColumnType(sheet.id, column.id, next),
+          ),
+        )
+      }
+    >
       <PanelText
         title={title}
         value={value}
@@ -165,18 +182,7 @@ function PanelSlash({
         onEscape={onEscape}
         write={write}
       />
-      <QaTcSlashMenu
-        query={query}
-        anchor={anchor}
-        onPick={(pick) =>
-          write(
-            qaTcSlashWrite(pick, (next) =>
-              actions.setColumnType(sheet.id, column.id, next),
-            ),
-          )
-        }
-      />
-    </div>
+    </QaTcSlashField>
   );
 }
 

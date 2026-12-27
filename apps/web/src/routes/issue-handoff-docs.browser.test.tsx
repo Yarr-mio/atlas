@@ -37,7 +37,7 @@ afterEach(() => {
 type Screen = Awaited<ReturnType<typeof renderAt>>['screen'];
 
 async function openHandoff(screen: Screen) {
-  await screen.getByRole('button', { name: '인계…' }).click();
+  await screen.getByRole('button', { name: '인계', exact: true }).click();
   const dialog = screen.getByRole('dialog', { name: '인계', exact: true });
   await dialog.getByRole('textbox', { name: '다음 할 일' }).fill('이어서');
   return dialog;

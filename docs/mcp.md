@@ -1,6 +1,6 @@
 # MCP · AI 에이전트
 
-> 상태: **서버 본체 · 인증 · 웹 UI · 플러그인 배포물 구현 완료** (PR 스택 `W14-01` ~ `W14-07`). QA 버그 리포트 도구와 `qa-tc-agent-operations.ts` 확장, `AnchorKind.tc_row` 투영은 후속 작업으로 보류되어 있습니다.
+> 상태: **서버 본체 · 인증 · 웹 UI · 플러그인 배포물 구현 완료** (PR 스택 `W14-01` ~ `W14-10`). `qa-tc-agent-operations.ts` 확장과 `AnchorKind.tc_row` 투영은 후속 작업으로 보류되어 있습니다.
 
 ## 한 줄 요약
 
@@ -56,11 +56,13 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 
 - `DocWriteMutex.run(documentId, ...)`으로 문서별 쓰기 직렬화
 - `baseRev` + `anchor` 해시 낙관적 잠금, 전체 덮어쓰기 금지, 요청당 `ops[]` 최대 50개 원자적 적용
+- 개발/공통 문서(`edit_dev_doc`)는 절 단위로 잠급니다. `read_dev_doc`의 `sections[].sectionHash`를 `expectedSectionHash`로 보내면 그 절이 그대로일 때만 수정하고, 다른 절의 변경은 충돌로 보지 않습니다. AI가 읽지 않은 변경을 덮지 않도록 읽기 · 수정 응답은 잠금 값을 가려서 줍니다. 나눠 읽으면 그 응답에 온전히 든 절에만, 수정 응답은 방금 쓴 절에만(잠그지 않고 일부만 고쳤으면 제외) `sectionHash`가 있습니다. 수정 응답의 `rev`는 보낸 `baseRev`가 수정 직전 문서와 같았을 때만 있고, 아니면 `null`입니다. 나눠 읽은 응답의 `rev`와 충돌 응답의 `current`는 AI가 읽지 않은 내용까지 포함한 값이라, 문서를 다 읽지 않고 잠금 값으로 쓰면 안 됩니다. 절을 지정하지 않은 수정은 `baseRev`(문서 전체)로 잠급니다
+- 화면 캔버스(`edit_screen_canvas`)의 `rect` 위치는 부모의 왼쪽 위 기준이고, 부모가 없는 최상위 노드만 캔버스 기준입니다. 선의 `points`는 그 선의 왼쪽 위 기준입니다
 - 사본 `new Y.Doc({ gc: true })`에 먼저 적용 · Zod 검증 후 `try/finally`에서 `destroy()`, 통과 시 원본 적용(`origin: agent:<grantId>:<requestId>`) 및 역연산(`document_change_inverse`) 저장
 - 행위 추적: `AuditLog.viaClient` · `DocumentChangeActor.viaGrantId` (`<사용자명> (via <clientName>)`)
 - 사용량 제한(`InMemoryTokenBucket`): 토큰당 분당 읽기 `120` / 쓰기 `30`, 팀당 분당 쓰기 `300`, 응답 약 `20,000` 토큰(`40,000`자) 초과 시 분할
 
-## 구현된 MCP 도구 38종
+## 구현된 MCP 도구 41종
 
 | 묶음 (개수)            | 도구                                                                                                                                                                                                                                     |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -70,7 +72,7 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 | 개발 · 공통 문서 (7)   | `list_dev_docs`, `read_dev_doc`, `get_api_spec`, `create_dev_doc`, `edit_dev_doc`, `upsert_endpoint`, `upsert_schema`                                                                                                                    |
 | 이슈 · 인계 (6)        | `list_issues`, `get_issue`, `get_team_status`, `create_issue`, `update_issue`, `post_status_update`                                                                                                                                      |
 | 댓글 (2)               | `list_comments`, `create_comment`                                                                                                                                                                                                        |
-| QA (5)                 | `list_qa_cases`, `get_qa_case`, `read_qa_tc`, `edit_qa_tc`, `update_qa_case`                                                                                                                                                             |
+| QA (8)                 | `list_qa_cases`, `get_qa_case`, `read_qa_tc`, `edit_qa_tc`, `update_qa_case`, `list_qa_bug_reports`, `get_qa_bug_report`, `create_qa_bug_report_draft`                                                                                   |
 
 ## 웹 UI
 
@@ -85,10 +87,9 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 - **Claude Code 플러그인**: [`plugins/polaris-atlas/`](../plugins/polaris-atlas/README.md) — `.claude-plugin/plugin.json`, `.mcp.json`(`type: "http"`), 스킬 5종(`polaris-status`, `polaris-dev-docs`, `polaris-common-docs`, `polaris-planning-edit`, `polaris-qa`), 타 클라이언트용 `templates/AGENTS.md`
 - **테스트**:
   - 단위/통합: `apps/api/src/mcp/**`, `apps/api/test/mcp-server.test.ts`, `mcp-oauth.test.ts`, `mcp-tools.test.ts`, `mcp-dev-doc-write.test.ts`, `mcp-planning-write.test.ts`, `mcp-qa-tools.test.ts`
-  - 브라우저 E2E: `e2e/tests/mcp-oauth-flow.spec.ts` (401 챌린지 → RFC 9728/8414 탐색 → DCR → PKCE + `J03` 동의 → 토큰 교환 → `/mcp` 38개 도구 · `get_context` → 리프레시 로테이션 → 폐기)
+  - 브라우저 E2E: `e2e/tests/mcp-oauth-flow.spec.ts` (401 챌린지 → RFC 9728/8414 탐색 → DCR → PKCE + `J03` 동의 → 토큰 교환 → `/mcp` 41개 도구 · `get_context` → 리프레시 로테이션 → 폐기)
 
 ## 보류 · 후속 항목
 
-- **QA 버그 리포트 도구 2종**(`list_qa_bug_reports`, `create_qa_bug_report_draft`): 백엔드 버그 리포트 모델/모듈 구현 후 추가
 - **`apps/api/src/modules/qa-case/qa-tc-agent-operations.ts` 확장**: QA 담당자 확인 전까지 새 시트 추가 + 해당 시트 셀 입력만 허용
 - **`AnchorKind.tc_row` 투영**: 기획 항목 ↔ TC 행 역참조 연동

@@ -2,8 +2,10 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { secretRanges } from './secret-text.ts';
 
 /** 붙여넣은 글마다 편집 화면에서 도는 판정이라 어떤 글에도 멈추면 안 된다 */
-const LONG_TEXT = 300_000;
-/** 기계의 빠르기와 상관없이 가리려고, 지금 코드에서 가장 오래 걸리는 글과 견준다. 느린 옛 코드는 400배를 넘었다 */
+const LONG_TEXT = 40_000;
+/** 끝을 찾아 멀리 훑는 느림은 약해서 이만큼 길어야 배수로 드러난다. 오래 걸려 FAR_PIECES만 잰다 */
+const FAR_TEXT = 300_000;
+/** 기계의 빠르기와 상관없이 가리려고, 지금 코드에서 가장 오래 걸리는 글과 견준다. 느린 옛 코드는 12배를 넘었다 */
 const MAX_RATIO = 4;
 const BASE_RUNS = 5;
 /** 모든 글이 똑같이 느려지면 배수로는 보이지 않는다. 느린 CI에서도 넉넉한 CPU 시간 */
@@ -122,6 +124,22 @@ const PIECES: readonly string[] = [
   'aB3',
 ];
 
+/** 시작만 되풀이되고 끝이 없는 글. 시작마다 끝을 찾아 글 끝까지 훑으면 느려진다 */
+const FAR_PIECES: readonly string[] = [
+  HEAD,
+  '-----BEGIN ',
+  `-----END ${KEY}`,
+  'DEK-Info: ',
+  '://',
+  '://a:',
+  'eyJaaaaaaaa.',
+  'KEY=',
+  'KEY: a,b',
+  'API_TOKEN="',
+  '**TOKEN:** ',
+  '](',
+];
+
 /** CPU 시간(ms). 함께 도는 다른 테스트의 부하는 세지 않는다 */
 function timeOf(text: string): number {
   const startedAt = process.threadCpuUsage();
@@ -145,8 +163,10 @@ function baseTime(length: number): number {
 
 describe('비밀 값 판정의 속도', { timeout: WAIT_MS }, () => {
   let base = 0;
+  let farBase = 0;
   beforeAll(() => {
     base = baseTime(LONG_TEXT);
+    farBase = baseTime(FAR_TEXT);
   }, WAIT_MS);
 
   it('견주는 글도 길이에 비례해 걸린다', () => {
@@ -154,7 +174,7 @@ describe('비밀 값 판정의 속도', { timeout: WAIT_MS }, () => {
     expect(base / baseTime(LONG_TEXT / GROWTH)).toBeLessThan(MAX_GROWTH);
   });
 
-  it.each(PIECES)('30만 자: %j', (piece) => {
+  it.each(PIECES)('긴 글: %j', (piece) => {
     for (const head of [
       '',
       HEAD,
@@ -168,6 +188,13 @@ describe('비밀 값 판정의 속도', { timeout: WAIT_MS }, () => {
     ]) {
       const spent = timeOf(`${head}${fill(piece, LONG_TEXT)}!`);
       expect(spent / base, JSON.stringify(head)).toBeLessThan(MAX_RATIO);
+    }
+  });
+
+  it.each(FAR_PIECES)('끝이 없는 아주 긴 글: %j', (piece) => {
+    for (const head of ['', `${HEAD}\n${RUN}\n`]) {
+      const spent = timeOf(`${head}${fill(piece, FAR_TEXT)}!`);
+      expect(spent / farBase, JSON.stringify(head)).toBeLessThan(MAX_RATIO);
     }
   });
 

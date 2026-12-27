@@ -12,6 +12,10 @@ import {
   RECT_B,
   viewOf,
 } from '@/editors/design-canvas/selection/components/selection-fixture';
+import {
+  composeWithEnter,
+  endComposing,
+} from '@/shared/testing/composing-enter';
 import { UNDO_KEYS } from '@/shared/testing/keys';
 import { useViewport } from '@/shared/testing/viewport';
 
@@ -118,6 +122,22 @@ describe('디자인 캔버스 배치 · 이름 · 단축키 표 (W06-07 · CV-23
     await userEvent.keyboard('취소{Escape}');
     await expect.element(input).not.toBeInTheDocument();
     expect(viewOf(doc, seeded.memo).name).toBe('M');
+  });
+
+  it('레이어 이름은 한글 조합 중 Enter로 확정되지 않고, 조합이 끝난 뒤 Enter로 확정된다', async () => {
+    const { doc, seeded, scope } = await openSelection();
+    await pick(scope, ['M']);
+    await userEvent.keyboard('{F2}');
+    const input = scope.getByRole('textbox', { name: '레이어 이름' });
+    await expect.element(input).toHaveFocus();
+
+    await composeWithEnter('메모');
+    await expect.element(input).toHaveFocus();
+    expect(viewOf(doc, seeded.memo).name).toBe('M');
+    await endComposing('메모');
+    await userEvent.keyboard('{Enter}');
+    await expect.element(input).not.toBeInTheDocument();
+    expect(viewOf(doc, seeded.memo).name).toBe('메모');
   });
 
   it('? · 오른쪽 위 단추로 운영체제에 맞는 단축키 표를 연다', async () => {

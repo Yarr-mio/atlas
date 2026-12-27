@@ -1,5 +1,5 @@
 import { defaultQaTcContent } from '@polaris/doc-model';
-import type { Member, QaCase } from '@polaris/schema';
+import type { Member, QaCase, QaCaseListItem } from '@polaris/schema';
 import { fakeProjects } from '@/shared/testing/fake-projects';
 import {
   HttpMethod,
@@ -40,7 +40,7 @@ export function qaListCase(
   name: string,
   status: QaCase['status'],
   assignee: Member,
-): QaCase {
+): QaCaseListItem {
   return {
     id: crypto.randomUUID(),
     seq,
@@ -56,11 +56,12 @@ export function qaListCase(
     createdBy: { userId: assignee.userId, name: assignee.name },
     createdAt: '2026-12-10T00:00:00.000Z',
     updatedAt: '2026-12-10T00:00:00.000Z',
+    openBugCount: 0,
   };
 }
 
 export interface QaListStub {
-  items?: QaCase[];
+  items?: QaCaseListItem[];
   listStatus?: number;
   listDetail?: string;
   delayList?: boolean;

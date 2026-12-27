@@ -6,6 +6,14 @@ import {
 } from '@/features/qa/api/create-sources';
 import type { QaRefPick } from '@/features/qa/lib/create-refs';
 
+/** 개발 문서와 브랜치 후보 */
+export function useQaDevDocTree(ws: string, projectKey: string) {
+  return useQuery({
+    queryKey: ['qa-create-tree', ws, projectKey],
+    queryFn: () => qaCreateSourceApi.tree(ws, projectKey),
+  });
+}
+
 /** 만들기 창에서 고른 문서의 개발 담당 */
 export function useQaAutoAssignees(
   ws: string,
@@ -13,10 +21,7 @@ export function useQaAutoAssignees(
   picks: readonly QaRefPick[],
   targets: readonly LinkTarget[],
 ) {
-  const tree = useQuery({
-    queryKey: ['qa-create-tree', ws, projectKey],
-    queryFn: () => qaCreateSourceApi.tree(ws, projectKey),
-  });
+  const tree = useQaDevDocTree(ws, projectKey);
   const auto = useQuery({
     queryKey: [
       'qa-auto-assignees',

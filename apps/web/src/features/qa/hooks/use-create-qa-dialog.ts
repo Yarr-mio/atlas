@@ -1,5 +1,5 @@
 import { QaCaseScale } from '@polaris/schema';
-import { type FormEvent, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useCreateQaCase } from '@/features/qa/hooks/use-create-qa-case';
 import { useQaAutoAssignees } from '@/features/qa/hooks/use-qa-auto-assignees';
 import { mergeAutoAssignees } from '@/features/qa/lib/auto-assign';
@@ -51,7 +51,6 @@ export function useCreateQaDialog(
   const [form, setForm] = useState<CreateQaCaseForm>(EMPTY_FORM);
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
   const [message, setMessage] = useState<string>();
-  const composingRef = useRef(false);
   const create = useCreateQaCase(ws, projectKey, projectId);
   const sources = useQaAutoAssignees(ws, projectKey, form.refs, form.targets);
   const shown = shownForm(form, sources.autoIds, skipped);
@@ -63,9 +62,8 @@ export function useCreateQaDialog(
     setForm(next);
   };
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (composingRef.current || create.isPending || !canSubmitCreate(shown)) {
+  const submit = () => {
+    if (create.isPending || !canSubmitCreate(shown)) {
       return;
     }
     setMessage(undefined);
@@ -80,7 +78,6 @@ export function useCreateQaDialog(
     autoIds: sources.autoIds,
     tree: sources.tree.data,
     message,
-    composingRef,
     blocked: !canSubmitCreate(shown) || create.isPending,
     changeForm,
     submit,

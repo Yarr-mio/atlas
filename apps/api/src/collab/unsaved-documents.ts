@@ -1,19 +1,22 @@
 import type { Document } from '@hocuspocus/server';
 import type { StoreTarget } from '@/modules/document/collab-context.ts';
-import type {
-  DocumentStoreService,
-  StoreResult,
-} from '@/modules/document/document-store.service.ts';
+import type { StoreResult } from '@/modules/document/document-store.service.ts';
+
+interface DocumentStore<Target> {
+  store(target: Target, document: Document): Promise<StoreResult>;
+}
 
 /**
  * 다시 시도까지 끝내 저장하지 못한 문서를 기억한다. 그런 문서는 내리기 전에 한 번 더 저장하고,
  * 또 실패하면 던져서 메모리에 둔다(Hocuspocus는 beforeUnloadDocument가 던지면 내리지 않는다)
  */
-export function unsavedDocuments(store: DocumentStoreService) {
-  const unsaved = new Map<string, StoreTarget>();
+export function unsavedDocuments<Target = StoreTarget>(
+  store: DocumentStore<Target>,
+) {
+  const unsaved = new Map<string, Target>();
 
   async function save(
-    target: StoreTarget,
+    target: Target,
     document: Document,
   ): Promise<StoreResult> {
     try {

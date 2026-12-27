@@ -30,7 +30,31 @@ function PeerMarks({ peers }: { peers: readonly QaTcPeerSelection[] }) {
   );
 }
 
-/** 셀 입력칸의 선택 표시와 접속자 표시 */
+/** 셀 전체 높이의 선택 배경과 테두리 */
+export function CellMarks({
+  marks,
+  peers,
+  className,
+}: {
+  marks: { selected: boolean; active: boolean };
+  peers: readonly QaTcPeerSelection[];
+  className?: string;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cx(
+        'pointer-events-none absolute inset-0 -z-10',
+        marks.selected && 'bg-surface-selected',
+        marks.active && 'ring-1 ring-inset ring-border-focus',
+        peers[0] && cx('ring-2 ring-inset', RING[peers[0].color]),
+        className,
+      )}
+    />
+  );
+}
+
+/** 입력칸의 선택 표시와 접속자 표시 */
 export function CellFrame({
   point,
   marks,
@@ -44,20 +68,34 @@ export function CellFrame({
   children: ReactNode;
   frame: RefObject<HTMLDivElement | null>;
 }) {
+  if (!point) {
+    return (
+      <div
+        ref={frame}
+        className={cx(
+          'relative h-full',
+          peers[0] && cx('ring-2 ring-inset', RING[peers[0].color]),
+        )}
+      >
+        {children}
+        <PeerMarks peers={peers} />
+      </div>
+    );
+  }
   return (
     <div
       ref={frame}
-      className={cx(
-        'relative h-full',
-        marks.selected && 'bg-surface-selected',
-        marks.active && 'ring-1 ring-inset ring-border-focus',
-        peers[0] && cx('ring-2 ring-inset', RING[peers[0].color]),
-      )}
-      data-tc-row={point?.row}
-      data-tc-col={point?.col}
+      className="group/cell"
+      data-tc-row={point.row}
+      data-tc-col={point.col}
       data-tc-selected={marks.selected || undefined}
     >
-      {children}
+      <CellMarks
+        marks={marks}
+        peers={peers}
+        className="border border-transparent group-focus-within/cell:border-border-focus group-focus-within/cell:shadow-focus"
+      />
+      <div className="relative">{children}</div>
       <PeerMarks peers={peers} />
     </div>
   );

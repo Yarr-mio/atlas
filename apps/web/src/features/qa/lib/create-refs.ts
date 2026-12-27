@@ -7,6 +7,8 @@ import {
 export const QA_REF_KIND = {
   doc: 'doc',
   branch: 'branch',
+  /** 원래 문서나 브랜치의 id가 없는 저장된 이름 */
+  saved: 'saved',
 } as const;
 export type QaRefKind = (typeof QA_REF_KIND)[keyof typeof QA_REF_KIND];
 
@@ -30,6 +32,19 @@ export function refLabels(picks: readonly QaRefPick[]): string[] {
     }
   }
   return labels;
+}
+
+/** 이미 고른 항목이거나 저장된 이름과 같은 후보 */
+export function refPicked(
+  picks: readonly QaRefPick[],
+  candidate: QaRefPick,
+): boolean {
+  const [label] = refLabels([candidate]);
+  return picks.some((pick) =>
+    pick.kind === QA_REF_KIND.saved
+      ? pick.label === label
+      : pick.id === candidate.id && pick.kind === candidate.kind,
+  );
 }
 
 /** 기획 항목 표시 이름 */

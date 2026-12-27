@@ -29,7 +29,7 @@ describe('설명 미리보기가 실패할 때(E04)', () => {
     const body = screen.getByRole('region', { name: '설명' });
     await expect.element(body.getByText(BODY)).toBeVisible();
     await expect
-      .element(screen.getByRole('button', { name: '인계…' }))
+      .element(screen.getByRole('button', { name: '인계', exact: true }))
       .toBeVisible();
     await body.getByRole('button', { name: '고치기' }).click();
     await expect

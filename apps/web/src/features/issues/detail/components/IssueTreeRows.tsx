@@ -1,15 +1,18 @@
 import type { IssueDetail, IssueSummary } from '@polaris/schema';
 import { Link } from '@tanstack/react-router';
+import { ChevronDown, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { ISSUE_STATUS_TONE } from '@/features/issues/detail/lib/issue-display';
 import { LazyNewIssueDialog as NewIssueDialog } from '@/features/issues/components/LazyIssues';
 import { issueLink, type IssueTarget } from '@/features/issues/lib/links';
 import { errorMessage } from '@/shared/api-client';
-import { Badge, Button, Select } from '@/ui';
+import { Badge, Button, cx, Popover, Select } from '@/ui';
+import { FOCUS_RING } from '@/ui/focus';
 
 const NONE = '';
 const NO_PARENT = '없음';
 const PARENT_LABEL = '상위 이슈';
+const CHILDREN_LABEL = '하위 이슈';
 const ATTACH_LABEL = '하위 이슈 연결';
 const HAS_CHILDREN = '하위 이슈가 있어 상위를 둘 수 없습니다';
 const IS_CHILD = '하위 이슈는 한 단계까지라 하위를 둘 수 없습니다';
@@ -65,13 +68,13 @@ function ChildList({
   target,
   issue,
 }: Pick<ChildrenRowProps, 'target' | 'issue'>) {
-  if (issue.children.length === 0) {
-    return <span className="text-body-sm text-text-tertiary">{NO_PARENT}</span>;
-  }
   return (
-    <ul aria-label="하위 이슈" className="flex flex-col gap-1">
+    <ul
+      aria-label={CHILDREN_LABEL}
+      className="flex max-h-48 flex-col overflow-y-auto border-b border-border-subtle pb-1"
+    >
       {issue.children.map((child) => (
-        <li key={child.number} className="flex items-center gap-1.5">
+        <li key={child.number} className="flex h-8 items-center gap-1.5 px-2">
           <Link
             {...issueLink(target, child.key)}
             className="min-w-0 flex-1 truncate text-body-sm text-text-accent hover:underline"
@@ -98,7 +101,6 @@ function AttachSelect({
         label={ATTACH_LABEL}
         hideLabel
         size="sm"
-        className="w-fit"
         disabled={attaching}
         value={NONE}
         placeholder={ATTACH_LABEL}
@@ -122,27 +124,66 @@ function AttachSelect({
   );
 }
 
-/** 하위 이슈: 목록(상태) + 만들기(상위를 이 이슈로 둔 새 이슈 창) · 연결(상위 없는 이슈를 하위로) */
-export function ChildrenRow(props: ChildrenRowProps) {
-  const { target, issue, onCreated } = props;
-  const [creating, setCreating] = useState(false);
+/** 개수 ⌄를 누르면 하위 이슈 목록(상태) · 만들기 · 연결 */
+function ChildrenPopover({
+  onCreate,
+  ...props
+}: ChildrenRowProps & { onCreate: () => void }) {
+  const { target, issue } = props;
+  const count = issue.children.length;
+  const summary = count === 0 ? NO_PARENT : `${count}개`;
   return (
-    <div className="flex flex-col gap-1.5">
-      <ChildList target={target} issue={issue} />
-      {issue.parent ? (
-        <span className="text-caption text-text-tertiary">{IS_CHILD}</span>
-      ) : (
-        <div className="flex flex-wrap items-center gap-1.5">
+    <Popover
+      role="dialog"
+      label={CHILDREN_LABEL}
+      trigger={(trigger) => (
+        <button
+          type="button"
+          aria-label={`${CHILDREN_LABEL}: ${summary}`}
+          className={cx(
+            FOCUS_RING,
+            'inline-flex items-center gap-1 rounded-sm pt-0.5 text-body-sm',
+            count === 0 ? 'text-text-tertiary' : 'text-text',
+          )}
+          {...trigger}
+        >
+          {summary}
+          <ChevronDown aria-hidden className="size-4 text-icon-subtle" />
+        </button>
+      )}
+    >
+      {(close) => (
+        <div className="flex w-72 flex-col gap-1.5 p-1">
+          {count > 0 && <ChildList target={target} issue={issue} />}
           <Button
-            variant="secondary"
+            variant="ghost"
             size="sm"
-            onClick={() => setCreating(true)}
+            className="self-start"
+            leadingIcon={<Plus aria-hidden />}
+            onClick={() => {
+              close();
+              onCreate();
+            }}
           >
             하위 이슈 만들기
           </Button>
           <AttachSelect {...props} />
         </div>
       )}
+    </Popover>
+  );
+}
+
+/** 하위 이슈: 만들기는 상위를 이 이슈로 둔 새 이슈 창, 연결은 상위 없는 이슈를 하위로 */
+export function ChildrenRow(props: ChildrenRowProps) {
+  const { target, issue, onCreated } = props;
+  const [creating, setCreating] = useState(false);
+  if (issue.parent) {
+    return <span className="text-caption text-text-tertiary">{IS_CHILD}</span>;
+  }
+  return (
+    <>
+      <ChildrenPopover {...props} onCreate={() => setCreating(true)} />
       <NewIssueDialog
         ws={target.ws}
         projectKey={target.projectKey}
@@ -154,6 +195,6 @@ export function ChildrenRow(props: ChildrenRowProps) {
           onCreated(key);
         }}
       />
-    </div>
+    </>
   );
 }

@@ -10,6 +10,7 @@ import {
   QA_BUG_STATUS_TONE,
   QA_BUG_UNASSIGNED,
 } from '@/features/qa/lib/bug-labels';
+import { QaBugTitle } from '@/features/qa/components/QaBugTitle';
 import { bugRecentLabel } from '@/features/qa/lib/bug-time';
 
 const COLUMNS: TableColumn[] = [
@@ -53,9 +54,7 @@ function QaBugRow({
           <Badge tone={QA_BUG_KIND_TONE[item.kind]}>
             {QA_BUG_KIND_LABEL[item.kind]}
           </Badge>
-          <span className="truncate text-body-sm font-medium text-text">
-            {item.title}
-          </span>
+          <QaBugTitle item={item} className="min-w-0 font-medium" />
         </div>
       </td>
       <td className="px-3 py-3 text-body-sm text-text-secondary">

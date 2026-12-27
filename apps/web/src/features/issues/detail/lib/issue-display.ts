@@ -1,6 +1,7 @@
 import {
   type IssueLink,
   IssueLinkKind,
+  type IssuePriority,
   type IssueStatus,
   type LinkTarget,
   PLANNING_KIND_LABEL,
@@ -15,6 +16,14 @@ export const ISSUE_STATUS_TONE: Readonly<Record<IssueStatus, BadgeTone>> = {
   in_review: 'review',
   done: 'success',
   canceled: 'neutral',
+};
+
+/** 우선순위 배지 색: 긴급 · 높음만 색, 나머지는 회색 */
+export const ISSUE_PRIORITY_TONE: Readonly<Record<IssuePriority, BadgeTone>> = {
+  urgent: 'danger',
+  high: 'warning',
+  medium: 'neutral',
+  low: 'neutral',
 };
 
 const NAME_SEPARATOR = ' · ';

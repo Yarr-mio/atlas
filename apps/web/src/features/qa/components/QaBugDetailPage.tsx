@@ -30,7 +30,8 @@ export function QaBugDetailPage({ ws, projectKey, seq }: QaBugDetailPageProps) {
   if (isNotFound(project.error) || isNotFound(detail.error)) {
     return <UnviewableDocument />;
   }
-  if (detail.error) {
+  // 다시 읽기만 실패하면 화면과 작성 중 입력 유지
+  if (detail.error && !detail.data) {
     return (
       <p role="alert" className="px-8 py-6 text-body-sm text-text-danger">
         {errorMessage(detail.error, LOAD_FAILED)}
@@ -81,7 +82,13 @@ function DetailReady({
   }
   return (
     <div className="flex h-full min-h-0 bg-surface">
-      <QaBugDetailBody item={item} ws={ws} projectKey={projectKey} />
+      <QaBugDetailBody
+        item={item}
+        ws={ws}
+        projectKey={projectKey}
+        projectId={projectId}
+        userId={me.data.id}
+      />
       <ReadyPanel
         ws={ws}
         projectKey={projectKey}
@@ -123,12 +130,13 @@ function ReadyPanel({
       projectId={projectId}
       userId={userId}
       pending={actions.pending}
-      comment={actions.comment}
-      onComment={actions.setComment}
-      onCommentSubmit={() =>
-        actions.write.mutate(
-          { body: actions.comment.trim() },
-          { onSuccess: () => actions.setComment(''), onError: actions.onError },
+      onComment={(body) =>
+        actions.write.mutateAsync({ body }).then(
+          () => true,
+          (error: unknown) => {
+            actions.onError(error);
+            return false;
+          },
         )
       }
       onAssign={(assigneeId) =>
@@ -167,23 +175,22 @@ function ReadyDialogs({
   return (
     <>
       <QaBugNeedsReproDialog
+        key={`repro-${item.status}`}
         open={actions.reproOpen}
         pending={actions.needsPending}
         onClose={() => actions.setReproOpen(false)}
-        onSubmit={(memo) =>
-          actions.needs.mutate(
-            { memo },
-            {
-              onSuccess: () => actions.setReproOpen(false),
-              onError: actions.onError,
-            },
-          )
+        onSubmit={(input) =>
+          actions.needs.mutate(input, {
+            onSuccess: () => actions.setReproOpen(false),
+            onError: actions.onError,
+          })
         }
       />
       <QaBugFixDialog
+        key={`fix-${item.fixRound}`}
+        item={item}
         open={actions.fixOpen}
         pending={actions.fixPending}
-        round={item.fixRound + 1}
         ws={ws}
         projectKey={projectKey}
         onClose={() => actions.setFixOpen(false)}

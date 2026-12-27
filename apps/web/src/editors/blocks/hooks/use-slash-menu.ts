@@ -1,6 +1,6 @@
 import type { EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { type RefObject, useLayoutEffect, useState } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useState } from 'react';
 import {
   applyBlock,
   type BlockMenuItem,
@@ -8,6 +8,7 @@ import {
 } from '@/editors/blocks/lib/block-menu';
 import type { MenuKeyHandler } from '@/editors/blocks/lib/block-plugins';
 import {
+  mentionQueryOf,
   type SlashQuery,
   slashQueryOf,
 } from '@/editors/blocks/lib/slash-query';
@@ -73,8 +74,11 @@ function openMenu(
   slash: SlashQuery,
   cursor: Cursor,
   allItems: readonly BlockMenuItem[],
-): SlashMenu {
+): SlashMenu | null {
   const items = filterBlocks(allItems, slash.query);
+  if (slash.inline && items.length === 0) {
+    return null;
+  }
   const index = cursor.query === slash.query ? cursor.index : 0;
   return {
     slash,
@@ -84,22 +88,41 @@ function openMenu(
   };
 }
 
+export interface SlashMenuSource {
+  items: readonly BlockMenuItem[];
+  inline?: boolean | undefined;
+  /** 있으면 `@`로 여는 팀원 항목 */
+  mentions?: readonly BlockMenuItem[] | undefined;
+}
+
+function openQueryOf(
+  state: EditorState,
+  inline: boolean | undefined,
+  mentions: boolean,
+): SlashQuery | null {
+  return (
+    slashQueryOf(state, inline) ?? (mentions ? mentionQueryOf(state) : null)
+  );
+}
+
 /**
  * `/` 블록 메뉴 상태(PRD-6): items 중 친 글자로 거르고, 방향키로 옮기고, Enter로 고르고, Esc로 닫는다.
- * 포커스는 편집기에 남고 키는 menuKeysRef로 먼저 받는다
+ * 포커스는 편집기에 남고 키는 menuKeysRef로 먼저 받는다.
+ * inline이면 글 중간의 `/`에서도 열고, 편집기를 벗어나면 닫는다
  */
 export function useSlashMenu(
   view: EditorView | null,
   state: EditorState | null,
   menuKeysRef: RefObject<MenuKeyHandler | null>,
-  items: readonly BlockMenuItem[],
+  { items, inline, mentions }: SlashMenuSource,
 ): SlashMenu | null {
   const [cursor, setCursor] = useState<Cursor>({ query: '', index: 0 });
   const [dismissed, setDismissed] = useState<SlashQuery | null>(null);
-  const slash = state ? slashQueryOf(state) : null;
+  const hasMentions = mentions !== undefined;
+  const slash = state ? openQueryOf(state, inline, hasMentions) : null;
   const menu =
     view && slash && !isDismissed(slash, dismissed)
-      ? openMenu(view, slash, cursor, items)
+      ? openMenu(view, slash, cursor, (slash.mention ? mentions : items) ?? [])
       : null;
 
   const onKey = menu
@@ -113,6 +136,17 @@ export function useSlashMenu(
   useLayoutEffect(() => {
     menuKeysRef.current = onKey;
   });
+
+  useEffect(() => {
+    if (!view || !inline) {
+      return undefined;
+    }
+    const { dom } = view;
+    const onBlur = () =>
+      setDismissed(openQueryOf(view.state, inline, hasMentions));
+    dom.addEventListener('blur', onBlur);
+    return () => dom.removeEventListener('blur', onBlur);
+  }, [view, inline, hasMentions]);
 
   return menu;
 }

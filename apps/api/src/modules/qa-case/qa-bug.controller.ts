@@ -16,6 +16,7 @@ import type {
   QaBugList,
   QaBugReport,
   ReverifyQaBugInput,
+  SupplementQaBugInput,
   UpdateQaBugInput,
 } from '@polaris/schema';
 import { CurrentSession, SessionGuard } from '@/modules/auth/session.guard.ts';
@@ -34,9 +35,12 @@ import {
   ReassignQaBugDto,
   ReverifyQaBugDto,
   StartFixQaBugDto,
+  SupplementQaBugDto,
+  TriageQaBugDto,
   UpdateQaBugDto,
 } from '@/modules/qa-case/dto.ts';
 import { QaBugDetailService } from '@/modules/qa-case/qa-bug-detail.service.ts';
+import { QaBugKindService } from '@/modules/qa-case/qa-bug-kind.service.ts';
 import { QaBugService } from '@/modules/qa-case/qa-bug.service.ts';
 
 /** 프로젝트 안 버그 리포트 목록, 조회, 작성, 상세 작업 */
@@ -45,13 +49,16 @@ import { QaBugService } from '@/modules/qa-case/qa-bug.service.ts';
 export class QaBugController {
   private readonly bugs: QaBugService;
   private readonly detail: QaBugDetailService;
+  private readonly kinds: QaBugKindService;
 
   constructor(
     @Inject(QaBugService) bugs: QaBugService,
     @Inject(QaBugDetailService) detail: QaBugDetailService,
+    @Inject(QaBugKindService) kinds: QaBugKindService,
   ) {
     this.bugs = bugs;
     this.detail = detail;
+    this.kinds = kinds;
   }
 
   @Get()
@@ -151,6 +158,15 @@ export class QaBugController {
     return this.detail.reassign(session.userId, params, body);
   }
 
+  @Post(':bugId/triage')
+  triage(
+    @CurrentSession() session: ActiveSession,
+    @Param() params: QaBugParamDto,
+    @Body() body: TriageQaBugDto,
+  ): Promise<QaBugDetail> {
+    return this.kinds.triage(session.userId, params, body);
+  }
+
   @Post(':bugId/needs-repro')
   needsRepro(
     @CurrentSession() session: ActiveSession,
@@ -158,6 +174,27 @@ export class QaBugController {
     @Body() body: NeedsReproQaBugDto,
   ): Promise<QaBugDetail> {
     return this.detail.needsRepro(session.userId, params, body);
+  }
+
+  @Post(':bugId/supplement')
+  supplement(
+    @CurrentSession() session: ActiveSession,
+    @Param() params: QaBugParamDto,
+    @Body() body: SupplementQaBugDto,
+  ): Promise<QaBugDetail> {
+    return this.kinds.supplement(
+      session.userId,
+      params,
+      body as SupplementQaBugInput,
+    );
+  }
+
+  @Post(':bugId/resubmit')
+  resubmit(
+    @CurrentSession() session: ActiveSession,
+    @Param() params: QaBugParamDto,
+  ): Promise<QaBugDetail> {
+    return this.kinds.resubmit(session.userId, params);
   }
 
   @Post(':bugId/start-fix')

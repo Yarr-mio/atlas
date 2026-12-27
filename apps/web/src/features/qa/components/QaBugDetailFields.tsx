@@ -1,4 +1,5 @@
 import { QaBugKind, type QaBugDetail } from '@polaris/schema';
+import type { ReactNode } from 'react';
 import { QA_BUG_REPRO_LABEL } from '@/features/qa/lib/bug-labels';
 
 function Field({ label, value }: { label: string; value: string | null }) {
@@ -29,7 +30,14 @@ function Pair({
 }
 
 /** 종류별 본문 칸, 작성 모달과 같은 배치 */
-export function QaBugDetailFields({ item }: { item: QaBugDetail }) {
+export function QaBugDetailFields({
+  item,
+  followUpDocs,
+}: {
+  item: QaBugDetail;
+  /** 장애 후속 절차 아래 문서 연결 */
+  followUpDocs: ReactNode;
+}) {
   if (item.kind === QaBugKind.enum.bug) {
     return (
       <div className="flex flex-col gap-4">
@@ -66,14 +74,18 @@ export function QaBugDetailFields({ item }: { item: QaBugDetail }) {
   return (
     <div className="flex flex-col gap-4">
       <Field label="증상" value={item.symptom} />
-      <Pair
-        left={{ label: '영향 범위', value: item.impactScope }}
-        right={{ label: '후속 절차', value: item.followUp }}
-      />
-      <Pair
-        left={{ label: '긴급 조치', value: item.urgentAction }}
-        right={{ label: '근본 조치', value: item.rootAction }}
-      />
+      <div className="grid grid-cols-2 gap-6">
+        <Field label="영향 범위" value={item.impactScope} />
+        <div className="col-start-2 flex min-w-0 flex-col gap-1">
+          <p className="text-caption text-text-tertiary">후속 절차</p>
+          {item.followUp && (
+            <p className="whitespace-pre-wrap text-body-sm text-text">
+              {item.followUp}
+            </p>
+          )}
+          {followUpDocs}
+        </div>
+      </div>
     </div>
   );
 }

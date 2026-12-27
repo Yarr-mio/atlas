@@ -23,7 +23,8 @@ import {
 const RECT_FRAME = { x: 0, y: 0, width: 400, height: 300 };
 const RECT_BOX = { x: 10, y: 20, width: 100, height: 40 };
 const NEW_X = 50;
-const CLOSURE_TOTAL = 3;
+/** 프레임 + 디스크립션. 버튼은 앞선 move_node로 빠진다(#440) */
+const CLOSURE_TOTAL = 2;
 
 const newDoc = () => {
   const doc = new Y.Doc();

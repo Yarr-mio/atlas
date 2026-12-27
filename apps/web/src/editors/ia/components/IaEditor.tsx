@@ -13,6 +13,7 @@ import {
   Canvas,
   type CanvasToolbarProps,
   type CanvasView,
+  SINGLE_CANVAS_PAGE,
 } from '@/editors/canvas';
 import { IaAutoFit } from '@/editors/ia/components/IaAutoFit';
 import { IaDeleteDialog } from '@/editors/ia/components/IaDeleteDialog';
@@ -201,6 +202,7 @@ export function IaEditor(props: IaEditorProps) {
           toolbar={ia.empty ? undefined : toolbar}
           origin={undoOrigin}
           viewRef={viewRef}
+          pointerPage={SINGLE_CANVAS_PAGE}
           keepSelectionVisible
           {...canvas}
           selectedId={editing.selectedId}

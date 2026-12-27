@@ -39,14 +39,23 @@ const FULL_WIDTH_PERCENT = 100;
 /** Word 기본 쪽(A4 · 여백 1인치)의 본문 폭(px · twip) */
 const PAGE_CONTENT_WIDTH = 600;
 const PAGE_CONTENT_TWIPS = 9026;
+/** 목록 한 단 들여쓰기와 표 칸 양쪽 여백(px), 이미지가 넘지 않을 폭 계산 */
+const INDENT_STEP_PX = 48;
+const CELL_PADDING_PX = 15;
 
 interface BlockContext {
   /** 목록 안 깊이(0 = 목록 밖) */
   readonly depth: number;
   readonly quote: boolean;
+  /** 이미지가 넘지 않을 폭(px) */
+  readonly width: number;
 }
 
-const TOP: BlockContext = { depth: 0, quote: false };
+const TOP: BlockContext = {
+  depth: 0,
+  quote: false,
+  width: PAGE_CONTENT_WIDTH,
+};
 
 /** 문서 블록 → Word 문단 · 표. 번호 목록마다 instance를 새로 매겨 1부터 센다 */
 class DocxBuilder {
@@ -131,14 +140,25 @@ class DocxBuilder {
       const body = first?.type === ExportBlockType.Paragraph ? rest : item;
       return [
         ...head,
-        ...this.blocks(body, { ...context, depth: context.depth + 1 }),
+        ...this.blocks(body, {
+          ...context,
+          depth: context.depth + 1,
+          width: context.width - INDENT_STEP_PX,
+        }),
       ];
     });
   }
 
-  private table(block: Extract<ExportBlock, { type: 'table' }>): DocxTable {
+  private table(
+    block: Extract<ExportBlock, { type: 'table' }>,
+    context: BlockContext,
+  ): DocxTable {
     const { Table, TableRow, TableCell, WidthType, Paragraph } = this.docx;
     const columns = Math.max(1, ...block.rows.map((row) => row.cells.length));
+    const inCell = {
+      ...TOP,
+      width: context.width / columns - CELL_PADDING_PX,
+    };
     return new Table({
       width: { size: FULL_WIDTH_PERCENT, type: WidthType.PERCENTAGE },
       // 표 폭을 퍼센트로만 두면 Word 밖(미리보기 · 다른 편집기)에서 내용 폭으로 줄어 열 폭도 적는다
@@ -153,7 +173,7 @@ class DocxBuilder {
             children: row.cells.map((cell) => {
               const content = this.blocks(
                 row.header ? boldCell(cell) : cell,
-                TOP,
+                inCell,
               );
               return new TableCell({
                 children: content.length > 0 ? content : [new Paragraph({})],
@@ -182,7 +202,7 @@ class DocxBuilder {
         { alignment },
       );
     }
-    const width = exportImageWidth(block, image, PAGE_CONTENT_WIDTH);
+    const width = exportImageWidth(block, image, context.width);
     return this.paragraph(
       [
         new ImageRun({
@@ -223,7 +243,7 @@ class DocxBuilder {
       case ExportBlockType.Rule:
         return [this.rule(context)];
       case ExportBlockType.Table:
-        return [this.table(block)];
+        return [this.table(block, context)];
       case ExportBlockType.Image:
         return [this.image(block, context)];
     }

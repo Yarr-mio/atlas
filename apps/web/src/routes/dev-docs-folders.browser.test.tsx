@@ -1,3 +1,4 @@
+import { DEFAULT_DEV_DOC_FILTER } from '@polaris/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { useViewport } from '@/shared/testing/viewport';
@@ -110,6 +111,29 @@ describe('브랜치 폴더 접기(D9)', () => {
     await userEvent.keyboard('{Enter}');
     await expect
       .element(screen.getByRole('menu', { name: 'feat/mine 폴더 메뉴' }))
+      .toBeVisible();
+  });
+
+  it('주소로 고른 브랜치 폴더는 접어 뒀어도 펼치고 고른 표시를 한다', async () => {
+    const store = twoFolders();
+    const chosen = store.branches[1];
+    store.filter = {
+      ...DEFAULT_DEV_DOC_FILTER,
+      mine: true,
+      collapsedBranchIds: [chosen?.id ?? ''],
+    };
+    stubDevDocs(store);
+    const { screen } = await renderAt(
+      `${DOCS_PATH}?branchId=${chosen?.id ?? ''}`,
+    );
+    const folder = areaNav(screen).getByRole('button', {
+      name: 'feat/other',
+      exact: true,
+    });
+    await expect.element(folder).toHaveAttribute('aria-expanded', 'true');
+    await expect.element(folder).toHaveAttribute('aria-current', 'true');
+    await expect
+      .element(areaNav(screen).getByText('2026-12-19-분석'))
       .toBeVisible();
   });
 });

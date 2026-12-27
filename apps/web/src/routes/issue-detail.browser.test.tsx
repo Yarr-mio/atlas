@@ -98,8 +98,8 @@ describe('이슈 상세(E04)', () => {
     await userEvent.keyboard('{Enter}');
     await userEvent.keyboard('{Escape}');
 
-    await panel.getByRole('combobox', { name: '우선순위' }).click();
-    await screen.getByRole('option', { name: '높음' }).click();
+    await panel.getByRole('button', { name: /^우선순위: / }).click();
+    await screen.getByRole('menuitemradio', { name: '높음' }).click();
 
     await expect
       .poll(() => store.detail.patches.map(({ version: _v, ...rest }) => rest))

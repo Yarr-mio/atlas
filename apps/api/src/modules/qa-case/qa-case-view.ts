@@ -52,7 +52,7 @@ export interface QaCaseRow {
   targets: { anchor: TargetRow }[];
 }
 
-function dateOnly(value: Date): string {
+export function dateOnly(value: Date): string {
   return value.toISOString().slice(0, ISO_DATE_LENGTH);
 }
 

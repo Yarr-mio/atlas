@@ -64,6 +64,28 @@ export const PresenceUser = z.object({
 });
 export type PresenceUser = z.infer<typeof PresenceUser>;
 
+/** awareness 칸: 캔버스 위 내 마우스 포인터(CM-9). 캔버스를 벗어나면 null */
+export const CANVAS_POINTER_FIELD = 'canvasPointer';
+export const CanvasPointer = z.object({
+  /** 같은 문서 안에서 보고 있는 페이지(사용자 흐름은 흐름 ID). 같은 페이지끼리만 보인다 */
+  page: z.string().min(1),
+  /** 캔버스 좌표. 보는 사람마다 배율 · 화면 위치가 달라도 같은 자리다 */
+  x: z.number(),
+  y: z.number(),
+});
+export type CanvasPointer = z.infer<typeof CanvasPointer>;
+
+/** awareness 칸: 포인터 옆 커서챗(CM-10). 문서 · DB에 저장하지 않는다. 말이 없으면 null */
+export const CURSOR_CHAT_FIELD = 'cursorChat';
+/** 커서챗 한마디 길이 상한(글자) */
+export const CURSOR_CHAT_MAX_LENGTH = 100;
+export const CursorChat = z.object({
+  /** 말마다 새 값. 같은 글을 다시 보내도 새 말로 센다 */
+  id: z.uuid(),
+  text: z.string().trim().min(1).max(CURSOR_CHAT_MAX_LENGTH),
+});
+export type CursorChat = z.infer<typeof CursorChat>;
+
 /** 서버 → 웹 stateless 메시지 종류. store_rejected는 저장 검증 실패(D07), presence_self는 내 접속자 정보(C-13) */
 export const CollabSignalType = z.enum([
   'store_rejected',

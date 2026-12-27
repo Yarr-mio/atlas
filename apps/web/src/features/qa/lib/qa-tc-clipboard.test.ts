@@ -45,6 +45,27 @@ describe('TC 붙여넣기와 복제', () => {
     );
   });
 
+  it('환경별 결과 열이 일반 열 사이에 있어도 보이는 순서대로 복사하고 붙여넣는다', () => {
+    const { sheet } = sheetOf();
+    const [first, env, last] = sheet.columns;
+    env!.kind = 'env_result';
+    sheet.rows[0]!.cells = {
+      [first!.id]: '앞',
+      [env!.id]: 'pass',
+      [last!.id]: '뒤',
+    };
+    const text = copyRange(sheet, range(0, 1, 0, 3));
+    expect(text).toBe('앞\t성공\t뒤');
+    const plan = planPaste(sheet, range(1, 1), text, newId);
+    expect(
+      plan.writes.map((write) => [write.column.columnId, write.value]),
+    ).toEqual([
+      [first!.id, '앞'],
+      [env!.id, 'pass'],
+      [last!.id, '뒤'],
+    ]);
+  });
+
   it('결과 문구를 저장 값으로 바꾸고 알 수 없는 문구는 건너뛴다', () => {
     const { sheet } = sheetOf();
     const resultCol = sheet.columns.length + 1;

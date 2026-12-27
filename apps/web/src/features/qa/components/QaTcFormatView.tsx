@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import {
   QaTcFormatBlockKind,
   qaTcFormatBlocks,
@@ -38,12 +39,15 @@ export function QaTcFormatView({
   onEdit,
 }: {
   value: string;
-  onEdit?: () => void;
+  onEdit?: (event: MouseEvent) => void;
 }) {
   const blocks = qaTcFormatBlocks(value);
   return (
     <div
-      className="min-h-7 cursor-text px-2 py-1 text-body-sm text-text"
+      className={cx(
+        'min-h-7 cursor-text px-2 py-1 text-body-sm text-text',
+        onEdit && 'after:absolute after:inset-0',
+      )}
       onClick={onEdit}
     >
       {blocks.map((block, index) => {

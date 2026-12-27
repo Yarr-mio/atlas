@@ -12,21 +12,17 @@ export function QaBugReassignMenu({
   ws,
   projectKey,
   projectId,
-  userId,
   pending,
 }: {
   item: QaBugDetail;
   ws: string;
   projectKey: string;
   projectId: string | undefined;
-  userId: string;
   pending: boolean;
 }) {
   const shown = bugReassignable({
     status: item.status,
-    userId,
     assigneeId: item.assignee?.userId ?? null,
-    assignerId: item.assignedBy?.userId ?? null,
   });
   const options = useQaBugAssignees(ws, projectKey, projectId, shown);
   const { reassign } = useAssignerActions(ws, projectKey, projectId, item.id);

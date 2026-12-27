@@ -1,17 +1,14 @@
 import { useId, useLayoutEffect, useRef } from 'react';
 import {
   QA_TC_TYPE_GROUP,
-  qaTcSlashItems,
   type QaTcSlashItem,
-  type QaTcSlashPick,
 } from '@/features/qa/lib/qa-tc-slash';
 import { cx } from '@/ui';
-
-export { slashQuery } from '@/features/qa/lib/qa-tc-slash';
 
 const MENU_LABEL = '칸 메뉴';
 const NO_MATCH = '일치하는 항목이 없습니다';
 const NO_GROUP = '';
+const ACTIVE_OPTION = '[aria-selected="true"]';
 
 function grouped(items: readonly QaTcSlashItem[]): [string, QaTcSlashItem[]][] {
   const groups: [string, QaTcSlashItem[]][] = [];
@@ -44,24 +41,32 @@ function useSlashPopover(panel: { current: HTMLDivElement | null }) {
 }
 
 export function QaTcSlashMenu({
-  query,
-  columnsOnly = false,
+  items,
+  active,
   anchor,
+  onActive,
   onPick,
 }: {
-  query: string;
-  columnsOnly?: boolean;
+  items: readonly QaTcSlashItem[];
+  active: number;
   anchor: string;
-  onPick: (pick: QaTcSlashPick) => void;
+  onActive: (index: number) => void;
+  onPick: (item: QaTcSlashItem) => void;
 }) {
-  const items = qaTcSlashItems(query, columnsOnly);
+  const activeItem = items[active];
   const panel = useRef<HTMLDivElement>(null);
   const listId = useId();
   useSlashPopover(panel);
+  useLayoutEffect(() => {
+    panel.current
+      ?.querySelector(ACTIVE_OPTION)
+      ?.scrollIntoView({ block: 'nearest' });
+  }, [activeItem?.id]);
   return (
     <div
       ref={panel}
       popover="manual"
+      onMouseDown={(event) => event.preventDefault()}
       style={{ positionAnchor: anchor }}
       className="inset-auto m-0 mt-1 max-h-96 w-52 overflow-auto rounded-control border border-border bg-surface p-1 text-left shadow-popover [position-area:block-end_span-inline-end] [position-try-fallbacks:flip-block,flip-inline]"
     >
@@ -76,7 +81,9 @@ export function QaTcSlashMenu({
               key={group}
               group={group}
               items={groupItems}
+              activeId={activeItem?.id}
               divide={group === QA_TC_TYPE_GROUP}
+              onActive={(item) => onActive(items.indexOf(item))}
               onPick={onPick}
             />
           ))
@@ -89,13 +96,17 @@ export function QaTcSlashMenu({
 function SlashGroup({
   group,
   items,
+  activeId,
   divide,
+  onActive,
   onPick,
 }: {
   group: string;
   items: readonly QaTcSlashItem[];
+  activeId: string | undefined;
   divide: boolean;
-  onPick: (pick: QaTcSlashPick) => void;
+  onActive: (item: QaTcSlashItem) => void;
+  onPick: (item: QaTcSlashItem) => void;
 }) {
   return (
     <div>
@@ -109,13 +120,15 @@ function SlashGroup({
         <div
           key={item.id}
           role="option"
-          aria-selected={false}
+          aria-selected={item.id === activeId}
           className={cx(
-            'cursor-pointer rounded-sm px-2 py-1.5 text-left text-body-sm text-text hover:bg-surface-selected',
+            'cursor-pointer rounded-sm px-2 py-1.5 text-left text-body-sm text-text',
+            item.id === activeId && 'bg-surface-selected',
           )}
+          onMouseMove={() => item.id !== activeId && onActive(item)}
           onMouseDown={(event) => {
             event.preventDefault();
-            onPick(item.pick);
+            onPick(item);
           }}
         >
           {item.label}

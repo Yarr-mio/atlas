@@ -35,6 +35,7 @@ export function savedBug(status: string, extra: Record<string, unknown> = {}) {
     severity: 'major',
     status,
     reopened: false,
+    urgent: false,
     links: [],
     attachments: [],
     createdBy: { userId: '0193f6b0-0000-7000-8000-000000000001', name: '하늘' },

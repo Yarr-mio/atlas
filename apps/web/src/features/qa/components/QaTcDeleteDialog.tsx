@@ -1,4 +1,5 @@
-import { Button, Dialog } from '@/ui';
+import { QaDialog } from '@/features/qa/components/QaDialog';
+import { Button } from '@/ui';
 
 export type QaTcDeleteKind = 'sheet' | 'row' | 'column';
 
@@ -28,7 +29,7 @@ export function QaTcDeleteDialog({
 }: QaTcDeleteDialogProps) {
   const current = kind ?? 'row';
   return (
-    <Dialog
+    <QaDialog
       open={kind !== null}
       onClose={onCancel}
       size="small"

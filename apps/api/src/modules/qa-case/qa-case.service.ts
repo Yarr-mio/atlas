@@ -3,19 +3,25 @@ import {
   type CreateQaCaseInput,
   ErrorCode,
   type QaCase,
+  type QaCaseListItem,
   type QaCaseListQuery,
   type QaCaseParam,
   SseOp,
   type UpdateQaCaseInput,
 } from '@polaris/schema';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
-import { Database, type TenantClient } from '@/infra/prisma/index.ts';
+import {
+  Database,
+  lockQaCase,
+  type TenantClient,
+} from '@/infra/prisma/index.ts';
 import { qaCaseChanged, RealtimeBus } from '@/infra/realtime/index.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
 import {
   inboxChanges,
   notifyQaAssigned,
 } from '@/modules/qa-case/qa-case-inbox.ts';
+import { openBugCounts } from '@/modules/qa-case/qa-case-bugs.ts';
 import {
   replaceTargets,
   resolveTargetIds,
@@ -50,6 +56,15 @@ function assigneeNotMember(): AppError {
   );
 }
 
+/** 저장 전에 없던 담당자, 담당을 바꾸지 않는 수정이면 빈 목록 */
+function addedAssigneeIds(
+  current: readonly { userId: string }[],
+  next: readonly string[] = [],
+): string[] {
+  const before = new Set(current.map((row) => row.userId));
+  return next.filter((id) => !before.has(id));
+}
+
 /** QA 건 목록/생성/상세/수정이며 원본은 PostgreSQL이고 MCP도 이 서비스를 부름 */
 @Injectable()
 export class QaCaseService {
@@ -75,9 +90,10 @@ export class QaCaseService {
     ws: string,
     projectKey: string,
     query: QaCaseListQuery,
-  ): Promise<QaCase[]> {
+  ): Promise<QaCaseListItem[]> {
     const { actor, project } = await this.scope(userId, ws, projectKey);
-    const rows = await this.tenant(actor).qaCase.findMany({
+    const tenant = this.tenant(actor);
+    const rows = await tenant.qaCase.findMany({
       where: {
         projectId: project.id,
         ...(query.status === undefined ? {} : { status: query.status }),
@@ -88,7 +104,11 @@ export class QaCaseService {
       include: CASE_INCLUDE,
       orderBy: { seq: 'desc' },
     });
-    return rows.map(toQaCase);
+    const counts = await openBugCounts(tenant, project.id);
+    return rows.map((row) => ({
+      ...toQaCase(row),
+      openBugCount: counts.get(row.id) ?? 0,
+    }));
   }
 
   async create(
@@ -165,7 +185,8 @@ export class QaCaseService {
     if (input.assigneeIds !== undefined) {
       await this.assertAssignees(actor, input.assigneeIds);
     }
-    const row = await this.tenant(actor).$transaction(async (tx) => {
+    const written = await this.tenant(actor).$transaction(async (tx) => {
+      await lockQaCase(tx, actor.workspaceId, params.qaCaseId);
       const current = await tx.qaCase.findFirst({
         where: { id: params.qaCaseId, projectId: project.id },
         include: { assignees: { select: { userId: true } } },
@@ -180,17 +201,25 @@ export class QaCaseService {
         qaCaseId: current.id,
         input,
       });
-      return tx.qaCase.findFirstOrThrow({
+      const inboxRecipients = await notifyQaAssigned(tx, {
+        workspaceId: actor.workspaceId,
+        qaCaseId: current.id,
+        actorId: userId,
+        assigneeIds: addedAssigneeIds(current.assignees, input.assigneeIds),
+      });
+      const row = await tx.qaCase.findFirstOrThrow({
         where: { id: current.id, projectId: project.id },
         include: CASE_INCLUDE,
       });
+      return { row, inboxRecipients };
     });
     this.publish(actor, {
       projectId: project.id,
-      qaCaseId: row.id,
+      qaCaseId: written.row.id,
       op: SseOp.enum.updated,
+      inboxRecipients: written.inboxRecipients,
     });
-    return toQaCase(row);
+    return toQaCase(written.row);
   }
 
   private async scope(userId: string, ws: string, projectKey: string) {

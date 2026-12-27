@@ -113,7 +113,8 @@ function tabFallback({
       />
     );
   }
-  if (workbook.isError) {
+  // 다시 읽기만 실패하면 열어 둔 시트 유지
+  if (workbook.isError && !workbook.data) {
     return (
       <p
         role="alert"

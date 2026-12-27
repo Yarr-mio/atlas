@@ -1,4 +1,5 @@
 import {
+  QaBugActivityDetail,
   QaBugEnvironment,
   type QaBugDetail,
   type QaBugFixLink,
@@ -19,6 +20,12 @@ type ViewTx = Pick<
 function fixLinksOf(value: unknown): QaBugFixLink[] {
   const parsed = QaBugFixLinkSchema.array().safeParse(value);
   return parsed.success ? parsed.data : [];
+}
+
+/** 값이 없거나 읽을 수 없으면 일반 기록 */
+export function detailOf(value: unknown): QaBugActivityDetail | null {
+  const parsed = QaBugActivityDetail.safeParse(value);
+  return parsed.success ? parsed.data : null;
 }
 
 function failEnvOf(
@@ -46,11 +53,13 @@ export type QaBugDetailRow = QaBugRow & {
     createdAt: Date;
     creator: { id: string; name: string };
     failActor: { id: string; name: string } | null;
+    verifier: { id: string; name: string } | null;
   }[];
   activities: {
     id: string;
     via: string | null;
     body: string;
+    detail: unknown;
     createdAt: Date;
     actor: { id: string; name: string };
   }[];
@@ -76,6 +85,7 @@ export async function toQaBugDetail(
       deploy: fix.deploy,
       links: fixLinksOf(fix.links),
       via: fix.via,
+      verifier: personOf(fix.verifier) ?? report.createdBy,
       failMemo: fix.failMemo,
       failEnvironment: failEnvOf(fix.failEnvironment),
       failBy: personOf(fix.failActor),
@@ -87,6 +97,7 @@ export async function toQaBugDetail(
       actor: { userId: item.actor.id, name: item.actor.name },
       via: item.via,
       body: item.body,
+      detail: detailOf(item.detail),
       createdAt: item.createdAt.toISOString(),
     })),
   };

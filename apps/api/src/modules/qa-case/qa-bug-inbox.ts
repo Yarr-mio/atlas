@@ -25,6 +25,7 @@ export function notifyQaBug(
     workspaceId: notice.workspaceId,
     kind: notice.kind,
     sourceId: notice.bugReportId,
+    column: 'bugReportId',
     actorId: notice.actorId,
     candidateIds: notice.candidateIds,
     repeat: InboxRepeat.Reopen,
@@ -33,9 +34,13 @@ export function notifyQaBug(
 
 export const QA_BUG_INBOX = {
   assigned: InboxKind.enum.qa_bug_assigned,
+  reassigned: InboxKind.enum.qa_bug_reassigned,
+  edited: InboxKind.enum.qa_bug_edited,
   needsRepro: InboxKind.enum.qa_bug_needs_repro,
   reverify: InboxKind.enum.qa_bug_reverify,
   reopened: InboxKind.enum.qa_bug_reopened,
   needsAssign: InboxKind.enum.qa_bug_needs_assign,
   onHold: InboxKind.enum.qa_bug_on_hold,
+  reproSupplied: InboxKind.enum.qa_bug_repro_supplied,
+  mention: InboxKind.enum.mention,
 } as const;

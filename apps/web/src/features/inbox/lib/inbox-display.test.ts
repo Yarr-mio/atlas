@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { inboxBadgeText } from '@/features/inbox/lib/inbox-badge';
 import {
   inboxExcerpt,
+  inboxLink,
   inboxMeta,
   inboxTabLabel,
   inboxTitle,
@@ -171,6 +172,12 @@ describe('종 배지 · 탭', () => {
       },
     };
     expect(inboxTitle(assigned)).toBe('QA-3 로그인 흐름 · 담당 지정');
+    expect(inboxTitle({ ...assigned, kind: 'qa_case_completion' })).toBe(
+      'QA-3 로그인 흐름 · 완료 확인 요청',
+    );
+    expect(inboxTitle({ ...assigned, kind: 'qa_case_returned' })).toBe(
+      'QA-3 로그인 흐름 · 완료 요청 되돌림',
+    );
     expect(inboxExcerpt(assigned)).toBeNull();
   });
 
@@ -185,6 +192,7 @@ describe('종 배지 · 탭', () => {
         seq: 12,
         bugKey: 'BUG-12',
         title: '동의 풀림',
+        urgent: false,
       },
     };
     expect(inboxTitle(assigned)).toBe('BUG-12 동의 풀림 · 담당 지정');
@@ -195,5 +203,17 @@ describe('종 배지 · 탭', () => {
     expect(inboxTitle({ ...assigned, kind: 'qa_bug_on_hold' })).toBe(
       'BUG-12 동의 풀림 · 보류',
     );
+    expect(inboxTitle({ ...assigned, kind: 'qa_bug_repro_supplied' })).toBe(
+      'BUG-12 동의 풀림 · 재현 정보 보완',
+    );
+    expect(inboxTitle({ ...assigned, kind: 'qa_bug_reassigned' })).toBe(
+      'BUG-12 동의 풀림 · 담당 변경',
+    );
+    expect(inboxTitle({ ...assigned, kind: 'qa_bug_edited' })).toBe(
+      'BUG-12 동의 풀림 · 본문 수정',
+    );
+    const mention: InboxItem = { ...assigned, kind: 'mention' };
+    expect(inboxTitle(mention)).toBe('BUG-12 동의 풀림 · 기록');
+    expect(inboxLink(mention)).toBe('버그 리포트 열기');
   });
 });

@@ -2,7 +2,6 @@ import { HttpStatus } from '@nestjs/common';
 import {
   checkDocument,
   ensureSchemaVersion,
-  markdownTextOf,
   selectMarkdown,
 } from '@polaris/doc-model';
 import {
@@ -17,6 +16,7 @@ import * as Y from 'yjs';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import type { TenantClient } from '@/infra/prisma/index.ts';
 import { devDocNotFound } from '@/modules/dev-doc/dev-doc-scope.ts';
+import { writeMarkdownChange } from '@/modules/dev-doc/markdown-section-range.ts';
 import { documentHash } from '@/modules/document/document-hash.ts';
 
 export const VALIDATION_ERROR = '문서 검증에 실패했습니다.';
@@ -26,32 +26,11 @@ const REV_CONFLICT =
 const VARIANT_NOT_FOUND = '이 문서에는 고른 본문이 없습니다.';
 
 export function replaceMarkdown(doc: Y.Doc, next: string): void {
-  const text = markdownTextOf(doc);
-  const current = selectMarkdown(doc);
-  if (current === next) {
-    return;
-  }
-  const maxPrefix = Math.min(current.length, next.length);
-  let prefix = 0;
-  while (prefix < maxPrefix && current[prefix] === next[prefix]) {
-    prefix += 1;
-  }
-  const maxSuffix = Math.min(current.length - prefix, next.length - prefix);
-  let suffix = 0;
-  while (
-    suffix < maxSuffix &&
-    current[current.length - 1 - suffix] === next[next.length - 1 - suffix]
-  ) {
-    suffix += 1;
-  }
-  const deleteLen = current.length - prefix - suffix;
-  if (deleteLen > 0) {
-    text.delete(prefix, deleteLen);
-  }
-  const insertText = next.slice(prefix, next.length - suffix);
-  if (insertText.length > 0) {
-    text.insert(prefix, insertText);
-  }
+  writeMarkdownChange(doc, {
+    start: 0,
+    end: selectMarkdown(doc).length,
+    text: next,
+  });
 }
 
 export function currentRevOf(
@@ -85,12 +64,13 @@ export function currentRevOf(
 export function assertBaseRev(
   expected: string | undefined,
   current: string | null,
+  message: string = REV_CONFLICT,
 ): void {
   if (expected !== undefined && expected !== current) {
     throw new AppError(
       ErrorCode.DocumentRevConflict,
       HttpStatus.CONFLICT,
-      REV_CONFLICT,
+      message,
       { current: { rev: current } },
     );
   }

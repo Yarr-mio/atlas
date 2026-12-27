@@ -16,6 +16,7 @@ import {
 } from './support/test-database.ts';
 import { AuthCookie } from '@/modules/auth/auth-cookies.ts';
 import { type OAuthFlowOptions, oauthFlow } from './support/oauth-flow.ts';
+import { signedInUser } from './support/signed-in-user.ts';
 import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
 let testDb: TestDatabase;
@@ -286,5 +287,22 @@ describe('세션 (S-1, F03)', () => {
     const out = await api('/auth/logout', first, { method: 'POST' });
     expect(out.status).toBe(204);
     expect((await api('/me', first)).status).toBe(401);
+  });
+
+  it('다른 사용자의 기기는 끊을 수 없다: 404이고 그 세션은 살아 있다', async () => {
+    const { session: mine } = await signUpOwner(ALLOWED_EMAIL);
+    const other = await signedInUser(testDb, auth);
+    const { id: otherSessionId } = await testDb.prisma.session.findFirstOrThrow(
+      {
+        where: { userId: other.id },
+      },
+    );
+
+    const res = await api(`/me/sessions/${otherSessionId}`, mine, {
+      method: 'DELETE',
+    });
+
+    expect(res.status).toBe(404);
+    expect((await api('/me', other.session)).status).toBe(200);
   });
 });

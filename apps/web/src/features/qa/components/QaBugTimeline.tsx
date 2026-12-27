@@ -1,21 +1,55 @@
-import type { QaBugActivity } from '@polaris/schema';
-import { QA_BUG_ENV_LABEL } from '@/features/qa/lib/bug-labels';
+import { QaBugActivityType, type QaBugActivity } from '@polaris/schema';
+import { CommentBody } from '@/features/comments';
+import {
+  bugChangeValue,
+  QA_BUG_CHANGE_LABEL,
+  QA_BUG_ENV_LABEL,
+} from '@/features/qa/lib/bug-labels';
 import { bugRecentLabel } from '@/features/qa/lib/bug-time';
 
+/** 비어 있던 이전 값도 보이는 기록 */
+const EMPTY_SHOWN = new Set<string>([
+  QaBugActivityType.Triage,
+  QaBugActivityType.Edit,
+]);
 const ENV_VIA = new Set<string>(Object.values(QA_BUG_ENV_LABEL));
 
 function viaLabel(via: string | null): string {
   if (!via) {
     return '';
   }
-  return ENV_VIA.has(via) ? ` · ${via}` : ` · via ${via}`;
+  return ENV_VIA.has(via) ? ` · 환경 ${via}` : ` · via ${via}`;
 }
 
-function meta(item: QaBugActivity): string {
-  return `${item.actor.name}${viaLabel(item.via)} · ${bugRecentLabel(item.createdAt)}`;
+/** 보완, 긴급 조치, 본문과 심각도, 담당 파트 수정의 이전 값과 바뀐 값 */
+function Changes({ item }: { item: QaBugActivity }) {
+  const { detail } = item;
+  if (detail === null || !('changes' in detail)) {
+    return null;
+  }
+  const showEmpty = EMPTY_SHOWN.has(detail.type);
+  return (
+    <dl className="mt-1 flex flex-col gap-2 rounded-control bg-surface-muted px-3 py-2">
+      {detail.changes.map(({ field, before, after }) => (
+        <div key={field} className="flex flex-col gap-0.5">
+          <dt className="text-caption text-text-tertiary">
+            {QA_BUG_CHANGE_LABEL[field]}
+          </dt>
+          {(before !== null || showEmpty) && (
+            <dd className="text-body-sm break-words whitespace-pre-wrap text-text-secondary">
+              이전: {bugChangeValue(field, before)}
+            </dd>
+          )}
+          <dd className="text-body-sm break-words whitespace-pre-wrap text-text">
+            변경: {bugChangeValue(field, after)}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
-/** 원형 점과 세로선 기록 */
+/** 원형 점과 세로선 기록, 멘션 강조 */
 export function QaBugTimeline({ items }: { items: readonly QaBugActivity[] }) {
   return (
     <section className="flex flex-col gap-3">
@@ -30,10 +64,12 @@ export function QaBugTimeline({ items }: { items: readonly QaBugActivity[] }) {
               )}
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5 pb-4">
-              <p className="text-caption text-text-tertiary">{meta(item)}</p>
-              <p className="whitespace-pre-wrap text-body-sm text-text">
-                {item.body}
-              </p>
+              <span className="text-caption text-text-tertiary">
+                <span className="font-medium text-text">{item.actor.name}</span>
+                {`${viaLabel(item.via)} · ${bugRecentLabel(item.createdAt)}`}
+              </span>
+              <CommentBody body={item.body} />
+              <Changes item={item} />
             </div>
           </li>
         ))}

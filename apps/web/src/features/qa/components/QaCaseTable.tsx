@@ -1,4 +1,4 @@
-import type { QaCase } from '@polaris/schema';
+import type { QaCaseListItem } from '@polaris/schema';
 import { Link, useNavigate } from '@tanstack/react-router';
 import type { MouseEvent } from 'react';
 import { useQaTcCounts } from '@/features/qa/hooks/use-qa-tc-counts';
@@ -23,9 +23,6 @@ const COLUMNS: TableColumn[] = [
   { label: '마감', width: 'w-20' },
 ];
 
-/** 버그 리포트 없음, 열린 버그 수 0 */
-const OPEN_BUG_COUNT = 0;
-
 function detailLink(ws: string, projectKey: string, qaKey: string) {
   return {
     to: '/w/$ws/p/$projectKey/qa/$qaKey' as const,
@@ -44,7 +41,7 @@ function QaCaseRow({
   projectKey,
   tcCount,
 }: {
-  item: QaCase;
+  item: QaCaseListItem;
   ws: string;
   projectKey: string;
   tcCount: number | undefined;
@@ -88,14 +85,14 @@ function QaCaseRow({
         </span>
       </td>
       <td className="text-text-secondary">{countLabel(tcCount)}</td>
-      <td className="text-text-secondary">{OPEN_BUG_COUNT}</td>
+      <td className="text-text-secondary">{item.openBugCount}</td>
       <td className="text-text-secondary">{dueOnLabel(item.dueOn)}</td>
     </tr>
   );
 }
 
 export interface QaCaseTableProps {
-  items: readonly QaCase[];
+  items: readonly QaCaseListItem[];
   ws: string;
   projectKey: string;
   projectId: string | undefined;

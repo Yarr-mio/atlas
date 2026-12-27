@@ -125,7 +125,7 @@ describe('TC 자동 줄바꿈 표시', () => {
     await expect
       .poll(() => overlay()!.scrollHeight - overlay()!.clientHeight)
       .toBeLessThanOrEqual(1);
-    const tag = overlay()!.querySelector('[data-qa-tc-mention-tag]')!;
+    const tag = overlay()!.querySelector('[data-person-tag]')!;
     expect(tag.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       overlay()!.getBoundingClientRect().bottom + 1,
     );
@@ -213,7 +213,7 @@ describe('TC 담당자 태그 복사와 유지', () => {
     first.setSelectionRange(0, 0);
     await userEvent.keyboard('시작 ');
     await expect.poll(() => second().value).toBe('시작 앞 @김하늘 뒤');
-    expect(storedCell(server.doc)).toBe(`시작 앞 ${TOKEN} 뒤`);
+    await expect.poll(() => storedCell(server.doc)).toBe(`시작 앞 ${TOKEN} 뒤`);
 
     const sheet = projectQaTc(server.doc).sheets[0]!;
     setQaTcCell(server.doc, {
@@ -228,7 +228,7 @@ describe('TC 담당자 태그 복사와 유지', () => {
     first.blur();
     const tag = document
       .querySelector('[data-testid="client-b"]')!
-      .querySelector('[data-qa-tc-mention-tag]')!;
+      .querySelector('[data-person-tag]')!;
     const input = second();
     expect(getComputedStyle(input).color).toBe('rgba(0, 0, 0, 0)');
     expect(tag.textContent).toContain('김하늘');
@@ -238,7 +238,7 @@ describe('TC 담당자 태그 복사와 유지', () => {
         () =>
           document
             .querySelector('[data-testid="client-b"]')!
-            .querySelectorAll('[data-qa-tc-mention-tag]').length,
+            .querySelectorAll('[data-person-tag]').length,
       )
       .toBe(1);
     server.provider.destroy();
