@@ -34,6 +34,7 @@ export function notifyQaBug(
 
 export const QA_BUG_INBOX = {
   assigned: InboxKind.enum.qa_bug_assigned,
+  reassigned: InboxKind.enum.qa_bug_reassigned,
   needsRepro: InboxKind.enum.qa_bug_needs_repro,
   reverify: InboxKind.enum.qa_bug_reverify,
   reopened: InboxKind.enum.qa_bug_reopened,
