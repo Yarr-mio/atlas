@@ -16,15 +16,17 @@ function viaLabel(via: string | null): string {
   return ENV_VIA.has(via) ? ` · 환경 ${via}` : ` · via ${via}`;
 }
 
-/** 보완과 긴급 조치의 이전 값과 바뀐 값 */
+/** 보완, 긴급 조치, 심각도와 담당 파트 수정의 이전 값과 바뀐 값 */
 function Changes({ item }: { item: QaBugActivity }) {
   const { detail } = item;
   if (
     detail?.type !== QaBugActivityType.Supplement &&
-    detail?.type !== QaBugActivityType.UrgentAction
+    detail?.type !== QaBugActivityType.UrgentAction &&
+    detail?.type !== QaBugActivityType.Triage
   ) {
     return null;
   }
+  const showEmpty = detail.type === QaBugActivityType.Triage;
   return (
     <dl className="mt-1 flex flex-col gap-2 rounded-control bg-surface-muted px-3 py-2">
       {detail.changes.map(({ field, before, after }) => (
@@ -32,7 +34,7 @@ function Changes({ item }: { item: QaBugActivity }) {
           <dt className="text-caption text-text-tertiary">
             {QA_BUG_CHANGE_LABEL[field]}
           </dt>
-          {before !== null && (
+          {(before !== null || showEmpty) && (
             <dd className="text-body-sm break-words whitespace-pre-wrap text-text-secondary">
               이전: {bugChangeValue(field, before)}
             </dd>

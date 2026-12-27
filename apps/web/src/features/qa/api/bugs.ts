@@ -14,6 +14,7 @@ import {
   type ReverifyQaBugInput,
   type StartFixQaBugInput,
   type SupplementQaBugInput,
+  type TriageQaBugInput,
   type UpdateQaBugInput,
 } from '@polaris/schema';
 import { apiRequest } from '@/shared/api-client';
@@ -77,6 +78,17 @@ export const qaBugApi = {
   ) =>
     apiRequest(
       `${bugsPath(ws, projectKey)}/${encodeURIComponent(bugId)}/reassign`,
+      QaBugDetail,
+      { method: 'POST', body: JSON.stringify(input) },
+    ),
+  triage: (
+    ws: string,
+    projectKey: string,
+    bugId: string,
+    input: TriageQaBugInput,
+  ) =>
+    apiRequest(
+      `${bugsPath(ws, projectKey)}/${encodeURIComponent(bugId)}/triage`,
       QaBugDetail,
       { method: 'POST', body: JSON.stringify(input) },
     ),
