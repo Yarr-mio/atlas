@@ -18,7 +18,8 @@ const REVERIFY = bugTask({
   fixRound: 1,
   deploy: 'STG 1.4.1',
 });
-const ALL: QaTask[] = [bugTask(), REVERIFY, caseTask(), testTask()];
+const ASSIGN = bugTask({ kind: 'assign' });
+const ALL: QaTask[] = [bugTask(), REVERIFY, ASSIGN, caseTask(), testTask()];
 
 describe('내 할 일 필터', () => {
   const kinds = (...input: [QaMineGroup, QaMineFilter]) =>
@@ -26,7 +27,7 @@ describe('내 할 일 필터', () => {
 
   it('전체는 순서대로 모두, 종류를 고르면 그 종류만 남긴다', () => {
     expect(filterQaTasks(ALL, 'all', 'all')).toEqual(ALL);
-    for (const kind of ['case', 'test', 'reverify', 'fix'] as const) {
+    for (const kind of ['case', 'test', 'reverify', 'fix', 'assign'] as const) {
       expect(kinds('all', kind)).toEqual([kind]);
     }
   });
@@ -34,12 +35,12 @@ describe('내 할 일 필터', () => {
   it('분류로 묶고 할 일로 더 좁힌다', () => {
     expect(kinds('case', 'all')).toEqual(['case']);
     expect(kinds('tc', 'all')).toEqual(['test']);
-    expect(kinds('report', 'all')).toEqual(['fix', 'reverify']);
+    expect(kinds('report', 'all')).toEqual(['fix', 'reverify', 'assign']);
     expect(kinds('report', 'reverify')).toEqual(['reverify']);
   });
 
   it('분류를 바꾸면 그 안에 있는 할 일만 유지한다', () => {
-    expect(qaTaskKindsOf('report')).toEqual(['reverify', 'fix']);
+    expect(qaTaskKindsOf('report')).toEqual(['reverify', 'fix', 'assign']);
     expect(qaTaskFilterIn('report', 'fix')).toBe('fix');
     expect(qaTaskFilterIn('tc', 'fix')).toBe('all');
     expect(qaTaskFilterIn('all', 'fix')).toBe('fix');
