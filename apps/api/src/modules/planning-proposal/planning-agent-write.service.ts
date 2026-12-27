@@ -1,20 +1,17 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   type AgentScope,
   DOCUMENT_PROPOSAL_OPEN_LIMIT,
   type DocumentContent,
   type DocumentProposalOpsPayload,
   DocumentProposalStatus,
-  ErrorCode,
   type PlanningAgentEditResult,
   type PlanningKind,
   type ProjectParam,
   SseOp,
 } from '@polaris/schema';
-import { AppError } from '@/common/errors/app-error.ts';
 import type { Prisma, TenantClient } from '@/infra/prisma/index.ts';
 import { documentProposalChanged } from '@/infra/realtime/index.ts';
-import type { StoreMeta } from '@/modules/document/document-store-steps.ts';
 import {
   assertPlanningBaseRev,
   assertProposalOpenQuota,
@@ -24,7 +21,6 @@ import {
 } from '@/modules/planning-proposal/planning-doc-helpers.ts';
 import {
   type AnyPlanningOp,
-  applyPlanningPayload,
   buildOpsPayload,
   partitionPlanningOps,
 } from '@/modules/planning-proposal/planning-ops-dispatcher.ts';
@@ -33,6 +29,8 @@ import {
   PlanningScope,
 } from '@/modules/planning-proposal/planning-runtime.ts';
 import {
+  commitDirectPlanningOps,
+  type DirectCommitResult,
   type StagedProposal,
   stagePlanningClone,
 } from '@/modules/planning-proposal/planning-stage-clone.ts';
@@ -40,8 +38,6 @@ import {
   effectivePlanningWritePolicy,
   readProjectSettings,
 } from '@/modules/project/project-settings.ts';
-
-const VALIDATION_ERROR = '문서 검증에 실패했습니다.';
 
 export interface PlanningEditInput {
   kind: PlanningKind;
@@ -61,6 +57,18 @@ interface ProposalCreateReq {
   baseRev: string;
   intent: string;
   staged: StagedProposal;
+}
+
+function mergeStaged(
+  staged: StagedProposal | null,
+  applied: DirectCommitResult | null,
+): StagedProposal | null {
+  if (!staged) {
+    return null;
+  }
+  return applied?.postDirectProposal
+    ? { ...staged, ...applied.postDirectProposal }
+    : staged;
 }
 
 /** 기획 문서 5종 에이전트 쓰기(4단 정책 판정 · 혼합 요청 사전 검증 · 사본 검증 · 역연산/제안 저장, W14-05) */
@@ -137,20 +145,26 @@ export class PlanningAgentWriteService {
     actor: { userId: string; grant: AgentGrantContext },
   ): Promise<PlanningAgentEditResult> {
     const applied = req.directPayload
-      ? await this.commitDirectOps(docInfo, req.directPayload, {
-          userId: actor.userId,
-          grantId: actor.grant.grantId,
-          previousContent: req.previousContent,
+      ? await commitDirectPlanningOps(this.runtime.live, {
+          docInfo,
+          payload: req.directPayload,
+          proposedPayload: req.staged?.payload ?? null,
+          actor: {
+            userId: actor.userId,
+            grantId: actor.grant.grantId,
+            previousContent: req.previousContent,
+          },
         })
       : null;
-    const proposal = req.staged
+    const finalStaged = mergeStaged(req.staged, applied);
+    const proposal = finalStaged
       ? await this.persistProposalRow(
           tenant,
           docInfo,
           {
-            baseRev: applied?.rev ?? req.staged.baseRev,
+            baseRev: applied?.rev ?? finalStaged.baseRev,
             intent: req.intent,
-            staged: req.staged,
+            staged: finalStaged,
           },
           actor,
         )
@@ -159,7 +173,7 @@ export class PlanningAgentWriteService {
       documentId: docInfo.id,
       kind: docInfo.kind,
       policy: req.policy,
-      applied,
+      applied: applied?.summary ?? null,
       proposal,
     };
   }
@@ -215,56 +229,6 @@ export class PlanningAgentWriteService {
     } finally {
       work.doc.destroy();
     }
-  }
-
-  private async commitDirectOps(
-    docInfo: ResolvedPlanningDoc,
-    payload: DocumentProposalOpsPayload,
-    actor: {
-      userId: string;
-      grantId: string;
-      previousContent: DocumentContent | null;
-    },
-  ) {
-    let changeId: string | null = null;
-    let rev = '';
-    let createdIds: string[] = [];
-    const meta: StoreMeta = {
-      actor: { userId: actor.userId, viaGrantId: actor.grantId },
-      previousContent: actor.previousContent,
-      onChangeCreated: (id) => {
-        changeId = id;
-      },
-      onStored: ({ contentHash }) => {
-        rev = contentHash;
-      },
-    };
-    const stored = await this.runtime.live.replace({
-      target: {
-        workspaceId: docInfo.workspaceId,
-        projectId: docInfo.projectId,
-        documentId: docInfo.id,
-        documentType: docInfo.kind,
-      },
-      userId: actor.userId,
-      keepUndo: true,
-      write: (doc) => {
-        const applied = applyPlanningPayload(doc, payload);
-        createdIds = applied.createdIds;
-        if (applied.inverseOps.length > 0) {
-          meta.inverseOps = { version: 1, ops: applied.inverseOps };
-        }
-      },
-      meta,
-    });
-    if (!stored.ok) {
-      throw new AppError(
-        ErrorCode.DocumentValidationFailed,
-        HttpStatus.BAD_REQUEST,
-        VALIDATION_ERROR,
-      );
-    }
-    return { opsCount: payload.ops.length, changeId, rev, createdIds };
   }
 
   private async persistProposalRow(

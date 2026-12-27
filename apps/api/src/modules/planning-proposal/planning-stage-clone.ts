@@ -1,9 +1,16 @@
 import { HttpStatus } from '@nestjs/common';
 import { checkDocument } from '@polaris/doc-model';
-import { type DocumentProposalOpsPayload, ErrorCode } from '@polaris/schema';
+import {
+  type DocumentContent,
+  type DocumentProposalOpsPayload,
+  ErrorCode,
+} from '@polaris/schema';
 import type * as Y from 'yjs';
 import { AppError } from '@/common/errors/app-error.ts';
 import { documentHash } from '@/modules/document/document-hash.ts';
+import type { StoreMeta } from '@/modules/document/document-store-steps.ts';
+import type { LiveDocuments } from '@/modules/document/live-documents.ts';
+import type { ResolvedPlanningDoc } from '@/modules/planning-proposal/planning-doc-helpers.ts';
 import {
   applyPlanningPayload,
   summarizePlanningPayload,
@@ -17,6 +24,20 @@ export interface StagedProposal {
   baseAnchorHashes: Record<string, string>;
   changes: ReturnType<typeof summarizePlanningPayload>;
   payload: DocumentProposalOpsPayload;
+}
+
+export interface DirectCommitResult {
+  summary: {
+    opsCount: number;
+    changeId: string | null;
+    rev: string;
+    createdIds: string[];
+  };
+  rev: string;
+  postDirectProposal: Pick<
+    StagedProposal,
+    'baseAnchorHashes' | 'changes'
+  > | null;
 }
 
 export interface StagePlanningInput {
@@ -45,6 +66,17 @@ function validateInPlace(doc: Y.Doc, payload: DocumentProposalOpsPayload) {
   return check.content;
 }
 
+/** 커밋된 Y.Doc 상태를 기준으로 제안 해시와 변경 요약을 추출한다 */
+export function snapshotProposedState(
+  doc: Y.Doc,
+  proposedPayload: DocumentProposalOpsPayload,
+): Pick<StagedProposal, 'baseAnchorHashes' | 'changes'> {
+  return {
+    baseAnchorHashes: computeProposalTargetHashes(doc, proposedPayload),
+    changes: summarizePlanningPayload(proposedPayload, doc),
+  };
+}
+
 /**
  * 이미 만들어 둔 임시 Y.Doc 사본 하나를 제자리에서 재사용해
  * 바로 반영분 검증 → 제안 해시/요약 추출 → 제안분 검증까지 1회 클론으로 끝낸다.
@@ -63,16 +95,81 @@ export function stagePlanningClone(
   if (!proposedPayload) {
     return null;
   }
-  const baseAnchorHashes = computeProposalTargetHashes(
-    workDoc,
-    proposedPayload,
-  );
-  const changes = summarizePlanningPayload(proposedPayload, workDoc);
+  const snapshot = snapshotProposedState(workDoc, proposedPayload);
   validateInPlace(workDoc, proposedPayload);
   return {
     baseRev: proposalBaseRev,
-    baseAnchorHashes,
-    changes,
+    ...snapshot,
     payload: proposedPayload,
   };
+}
+
+export interface DirectCommitRequest {
+  docInfo: ResolvedPlanningDoc;
+  payload: DocumentProposalOpsPayload;
+  proposedPayload: DocumentProposalOpsPayload | null;
+  actor: {
+    userId: string;
+    grantId: string;
+    previousContent: DocumentContent | null;
+  };
+}
+
+/**
+ * 직접 반영분을 라이브 문서에 커밋하고, 혼합 요청이면 실제 커밋된 UUID가 담긴
+ * 직후 Y.Doc 상태로 제안 해시·요약을 다시 추출한다(추가 클론 0회).
+ */
+export async function commitDirectPlanningOps(
+  live: LiveDocuments,
+  req: DirectCommitRequest,
+): Promise<DirectCommitResult> {
+  const { docInfo, payload, proposedPayload, actor } = req;
+  const out = {
+    changeId: null as string | null,
+    rev: '',
+    createdIds: [] as string[],
+    postDirectProposal: null as DirectCommitResult['postDirectProposal'],
+  };
+  const meta: StoreMeta = {
+    actor: { userId: actor.userId, viaGrantId: actor.grantId },
+    previousContent: actor.previousContent,
+    onChangeCreated: (id) => (out.changeId = id),
+    onStored: ({ contentHash }) => (out.rev = contentHash),
+  };
+  const target = {
+    workspaceId: docInfo.workspaceId,
+    projectId: docInfo.projectId,
+    documentId: docInfo.id,
+    documentType: docInfo.kind,
+  };
+  const stored = await live.replace({
+    target,
+    userId: actor.userId,
+    keepUndo: true,
+    write: (doc) => {
+      const applied = applyPlanningPayload(doc, payload);
+      out.createdIds = applied.createdIds;
+      if (applied.inverseOps.length > 0) {
+        meta.inverseOps = { version: 1, ops: applied.inverseOps };
+      }
+      if (proposedPayload) {
+        out.postDirectProposal = snapshotProposedState(doc, proposedPayload);
+      }
+    },
+    meta,
+  });
+  if (!stored.ok) {
+    throw new AppError(
+      ErrorCode.DocumentValidationFailed,
+      HttpStatus.BAD_REQUEST,
+      VALIDATION_ERROR,
+    );
+  }
+  const summary = {
+    opsCount: payload.ops.length,
+    changeId: out.changeId,
+    rev: out.rev,
+    createdIds: out.createdIds,
+  };
+  return { summary, rev: out.rev, postDirectProposal: out.postDirectProposal };
 }

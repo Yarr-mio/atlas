@@ -96,17 +96,24 @@ function contentOf(state: Uint8Array | null): DocumentContent | null {
   return check.ok ? check.content : null;
 }
 
-/** 호출자가 미리 넘긴 직전 문서 내용이 있으면 DB 바이트를 다시 풀지 않는다 */
+/** 미저장 사람 편집이 함께 커밋될 때는 라이브 스냅샷 대신 DB 직전 저장본과 비교해야 한다 */
+function canReusePreviousContent(input: StoreInput): boolean {
+  return (
+    input.meta?.previousContent !== undefined && input.authors.length === 0
+  );
+}
+
+/** 호출자가 미리 넘긴 직전 문서 내용이 있고 미저장 편집이 없을 때만 DB 바이트를 다시 풀지 않는다 */
 function resolvePreviousContent(input: StoreStepInput): DocumentContent | null {
-  if (input.meta?.previousContent !== undefined) {
-    return input.meta.previousContent;
+  if (canReusePreviousContent(input)) {
+    return input.meta?.previousContent ?? null;
   }
   return contentOf(input.previousState);
 }
 
 function previousMarkdownOf(input: StoreStepInput): string | null {
-  if (input.meta?.previousContent !== undefined) {
-    const { previousContent } = input.meta;
+  if (canReusePreviousContent(input)) {
+    const previousContent = input.meta?.previousContent;
     return previousContent
       ? textWithoutNul(previousContent.markdown ?? '')
       : null;
@@ -180,7 +187,7 @@ export class HistoryStep implements DocumentStoreStep {
   }
 
   needsPreviousState(input: StoreInput): boolean {
-    if (input.meta?.previousContent !== undefined) {
+    if (canReusePreviousContent(input)) {
       return false;
     }
     return this.judge(input.target) || input.meta?.inverseOps !== undefined;

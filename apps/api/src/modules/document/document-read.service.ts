@@ -1,18 +1,22 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { checkDocument, renderPlanningAiMd } from '@polaris/doc-model';
 import {
   DOC_SCHEMA_VERSION,
   type DocumentContent,
   type DocumentVersionParam,
-  ErrorCode,
   PlanningKind,
   type ProjectParam,
 } from '@polaris/schema';
-import * as Y from 'yjs';
-import { AppError, notFoundError } from '@/common/errors/app-error.ts';
-import { Database, type TenantClient } from '@/infra/prisma/index.ts';
+import type * as Y from 'yjs';
+import { notFoundError } from '@/common/errors/app-error.ts';
+import { Database } from '@/infra/prisma/index.ts';
 import { DocumentContentService } from '@/modules/document/document-content.service.ts';
 import { documentHash } from '@/modules/document/document-hash.ts';
+import {
+  decodePlanningState,
+  findPlanningDocRow,
+  type PlanningDocReadRow,
+} from '@/modules/document/document-read-helpers.ts';
 import { LiveDocuments } from '@/modules/document/live-documents.ts';
 import {
   type CachedPlanningRender,
@@ -22,7 +26,6 @@ import { ProjectService } from '@/modules/project/project.service.ts';
 import { WorkspaceAccess } from '@/modules/workspace/workspace-access.service.ts';
 
 const DOCUMENT_NOT_FOUND = '문서를 찾을 수 없습니다.';
-const UNREADABLE_DOCUMENT = '저장된 문서 내용을 읽을 수 없습니다.';
 const PLANNING_ORDER: readonly PlanningKind[] = PlanningKind.options;
 
 const EMPTY_CONTENT: DocumentContent = {
@@ -60,43 +63,6 @@ interface PlanningDocListRow {
   content: { contentHash: string | null; updatedAt: Date } | null;
 }
 
-interface PlanningDocReadRow {
-  id: string;
-  type: string;
-  updatedAt: Date;
-  content: {
-    contentHash: string | null;
-    updatedAt: Date;
-    state?: Uint8Array;
-  } | null;
-}
-
-async function findPlanningDocRow(
-  tenant: TenantClient,
-  projectId: string,
-  documentId: string,
-  includeState: boolean,
-): Promise<PlanningDocReadRow | null> {
-  return tenant.document.findFirst({
-    where: {
-      id: documentId,
-      projectId,
-      deletedAt: null,
-      type: { in: [...PLANNING_ORDER] },
-    },
-    select: {
-      id: true,
-      type: true,
-      updatedAt: true,
-      content: {
-        select: includeState
-          ? { contentHash: true, updatedAt: true, state: true }
-          : { contentHash: true, updatedAt: true },
-      },
-    },
-  });
-}
-
 function toPlanningSummary(row: PlanningDocListRow): PlanningDocumentSummary {
   const version = row.currentVersion;
   const content = row.content;
@@ -111,24 +77,6 @@ function toPlanningSummary(row: PlanningDocListRow): PlanningDocumentSummary {
     rev: content ? content.contentHash : null,
     updatedAt: lastUpdated.toISOString(),
   };
-}
-
-function decodeState(state: Uint8Array, kind: PlanningKind): DocumentContent {
-  const doc = new Y.Doc();
-  try {
-    Y.applyUpdate(doc, state);
-    const check = checkDocument(doc, kind);
-    if (!check.ok) {
-      throw new AppError(
-        ErrorCode.ServerInternal,
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        UNREADABLE_DOCUMENT,
-      );
-    }
-    return check.content;
-  } finally {
-    doc.destroy();
-  }
 }
 
 export const DOCUMENT_READ_ACCESS = Symbol('DOCUMENT_READ_ACCESS');
@@ -206,8 +154,8 @@ export class DocumentReadService {
     const actor = await this.access.actorFor(ws, userId);
     const project = await this.projects.find(actor, projectKey);
     const tenant = this.db.tenant(actor.workspaceId);
-    const openDoc = this.live.open(documentId);
-    const includeState = openDoc === null && !this.renderCache.has(documentId);
+    const includeState =
+      this.live.open(documentId) === null && !this.renderCache.has(documentId);
     const docRow = await findPlanningDocRow(
       tenant,
       project.id,
@@ -218,20 +166,19 @@ export class DocumentReadService {
       throw notFoundError(DOCUMENT_NOT_FOUND);
     }
     const kind = PlanningKind.parse(docRow.type);
-    const rendered = await this.resolveRender(
+    const resolved = await this.resolveRender(
       { workspaceId: actor.workspaceId, projectId: project.id },
       docRow,
       kind,
-      openDoc,
     );
     return {
       documentId: docRow.id,
       projectKey: project.key,
       kind,
-      rev: rendered.rev,
-      updatedAt: (docRow.content?.updatedAt ?? docRow.updatedAt).toISOString(),
-      anchorCount: rendered.anchorCount,
-      markdown: rendered.markdown,
+      rev: resolved.render.rev,
+      updatedAt: resolved.updatedAt.toISOString(),
+      anchorCount: resolved.render.anchorCount,
+      markdown: resolved.render.markdown,
     };
   }
 
@@ -267,30 +214,62 @@ export class DocumentReadService {
   private async resolveStoredContent(
     workspaceId: string,
     docRow: PlanningDocReadRow,
-  ): Promise<{ state: Uint8Array; contentHash: string | null } | null> {
+  ): Promise<{
+    state: Uint8Array;
+    contentHash: string | null;
+    updatedAt: Date;
+  } | null> {
     if (docRow.content?.state !== undefined) {
       return {
         state: docRow.content.state,
         contentHash: docRow.content.contentHash,
+        updatedAt: docRow.content.updatedAt,
       };
     }
     return this.db.tenant(workspaceId).documentContent.findUnique({
       where: { documentId: docRow.id },
-      select: { state: true, contentHash: true },
+      select: { state: true, contentHash: true, updatedAt: true },
     });
+  }
+
+  private async resolveStoredRender(
+    workspaceId: string,
+    docRow: PlanningDocReadRow,
+    kind: PlanningKind,
+  ): Promise<{ render: CachedPlanningRender; updatedAt: Date }> {
+    const contentRow = docRow.content!;
+    const cached = this.renderCache.get(docRow.id, contentRow.contentHash);
+    if (cached) {
+      return { render: cached, updatedAt: contentRow.updatedAt };
+    }
+    const stored = await this.resolveStoredContent(workspaceId, docRow);
+    const content = stored
+      ? decodePlanningState(stored.state, kind)
+      : EMPTY_CONTENT;
+    return {
+      render: this.renderFromContent(
+        docRow.id,
+        content,
+        kind,
+        stored?.contentHash ?? null,
+      ),
+      updatedAt: stored?.updatedAt ?? contentRow.updatedAt,
+    };
   }
 
   private async resolveRender(
     scope: { workspaceId: string; projectId: string },
     docRow: PlanningDocReadRow,
     kind: PlanningKind,
-    openDoc: Y.Doc | null,
-  ): Promise<CachedPlanningRender> {
-    if (openDoc) {
-      const liveRender = this.readLiveRender(docRow.id, openDoc, kind);
-      if (liveRender) {
-        return liveRender;
-      }
+  ): Promise<{ render: CachedPlanningRender; updatedAt: Date }> {
+    const rowUpdatedAt = docRow.content?.updatedAt ?? docRow.updatedAt;
+    // DB 조회 중 열린 라이브 문서를 놓치지 않도록 매번 다시 확인한다
+    const openDoc = this.live.open(docRow.id);
+    const liveRender = openDoc
+      ? this.readLiveRender(docRow.id, openDoc, kind)
+      : null;
+    if (liveRender) {
+      return { render: liveRender, updatedAt: rowUpdatedAt };
     }
     if (docRow.content === null) {
       const seeded = await this.contents.ensureInitialPlanningContent({
@@ -299,19 +278,15 @@ export class DocumentReadService {
         documentId: docRow.id,
         documentType: kind,
       });
-      return this.renderFromContent(docRow.id, seeded ?? EMPTY_CONTENT, kind);
+      return {
+        render: this.renderFromContent(
+          docRow.id,
+          seeded ?? EMPTY_CONTENT,
+          kind,
+        ),
+        updatedAt: rowUpdatedAt,
+      };
     }
-    const cached = this.renderCache.get(docRow.id, docRow.content.contentHash);
-    if (cached) {
-      return cached;
-    }
-    const stored = await this.resolveStoredContent(scope.workspaceId, docRow);
-    const content = stored ? decodeState(stored.state, kind) : EMPTY_CONTENT;
-    return this.renderFromContent(
-      docRow.id,
-      content,
-      kind,
-      stored?.contentHash ?? null,
-    );
+    return this.resolveStoredRender(scope.workspaceId, docRow, kind);
   }
 }

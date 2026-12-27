@@ -4,6 +4,9 @@ import {
   type DocumentContent,
 } from '@polaris/schema';
 import { describe, expect, it, vi } from 'vitest';
+import * as Y from 'yjs';
+import { ensureSchemaVersion } from '@polaris/doc-model';
+import { replaceMarkdown } from '@/modules/dev-doc/dev-doc-agent-write-helpers.ts';
 import type { RealtimeBus } from '@/infra/realtime/index.ts';
 import type {
   StoreInput,
@@ -117,5 +120,57 @@ describe('HistoryStep', () => {
       sections: [{ title: '개요', kind: 'updated' }],
     });
     expect(onChangeCreated).toHaveBeenCalledWith('change-1');
+  });
+
+  it('미저장 사람 편집(authors 존재)이 함께 커밋되면 previousContent를 무시하고 DB previousState와 비교한다', async () => {
+    const dbDoc = new Y.Doc();
+    ensureSchemaVersion(dbDoc);
+    replaceMarkdown(dbDoc, '## A\n초기 A\n\n## B\n초기 B\n');
+    const previousState = new Uint8Array(Y.encodeStateAsUpdate(dbDoc));
+    dbDoc.destroy();
+
+    const create = vi
+      .fn<(args: { data: { summary: unknown } }) => Promise<{ id: string }>>()
+      .mockResolvedValue({ id: 'change-2' });
+    const tx = {
+      documentChange: { create },
+      documentChangeActor: {
+        createMany: vi.fn().mockResolvedValue({ count: 2 }),
+      },
+      agentGrant: { findMany: vi.fn().mockResolvedValue([]) },
+    } as unknown as StoreTx;
+
+    const input = makeInput(
+      {
+        authors: ['human-1'],
+        content: {
+          meta: { schemaVersion: DOC_SCHEMA_VERSION },
+          items: {},
+          links: {},
+          markdown: '## A\n사람 수정 A\n\n## B\n에이전트 수정 B\n',
+        },
+        meta: {
+          actor: { userId: 'agent-1', viaGrantId: null },
+          previousContent: {
+            meta: { schemaVersion: DOC_SCHEMA_VERSION },
+            items: {},
+            links: {},
+            markdown: '## A\n사람 수정 A\n\n## B\n초기 B\n',
+          },
+        },
+      },
+      previousState,
+    );
+
+    expect(step.needsPreviousState(input)).toBe(true);
+    await step.run(input, tx);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0]?.[0]?.data?.summary).toEqual({
+      items: [],
+      sections: [
+        { title: 'A', kind: 'updated' },
+        { title: 'B', kind: 'updated' },
+      ],
+    });
   });
 });
