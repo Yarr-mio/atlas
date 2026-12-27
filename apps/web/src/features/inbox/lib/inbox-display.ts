@@ -136,6 +136,12 @@ export const INBOX_KIND_DISPLAY: Readonly<Record<InboxKind, KindDisplay>> = {
     action: '완료 요청 되돌림',
     link: 'QA 건 열기',
   },
+  [InboxKind.enum.qa_bug_reassigned]: {
+    label: '담당 변경',
+    tone: 'info',
+    action: '담당 변경',
+    link: '버그 리포트 열기',
+  },
 };
 
 /** 버그 리포트의 멘션은 댓글이 아니라 기록 */

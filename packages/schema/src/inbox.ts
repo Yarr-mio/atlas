@@ -33,6 +33,7 @@ export const InboxKind = z.enum([
   'qa_bug_repro_supplied',
   'qa_case_completion',
   'qa_case_returned',
+  'qa_bug_reassigned',
 ]);
 export type InboxKind = z.infer<typeof InboxKind>;
 
@@ -58,6 +59,7 @@ export const INBOX_RESOLVES_ON_OPEN: Readonly<Record<InboxKind, boolean>> = {
   qa_bug_repro_supplied: true,
   qa_case_completion: true,
   qa_case_returned: true,
+  qa_bug_reassigned: true,
 };
 
 /** 팝오버 탭: 미해결 · 해결됨 */
