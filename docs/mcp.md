@@ -14,7 +14,7 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
   - `apps/api/src/modules/oauth/`: 자체 구현 OAuth 2.1 인가 서버(외부 `oidc-provider` 미사용). RFC 9728(`/.well-known/oauth-protected-resource` 및 `/mcp` 경로 별칭), RFC 8414(`/.well-known/oauth-authorization-server`), RFC 8707(`resource` 검증), RFC 7009(`/oauth/revoke`), PKCE `S256` 필수, CIMD 우선 + DCR 병행, Refresh Rotation(재사용 탐지 시 패밀리 전체 즉시 폐기).
   - `apps/api/src/modules/agent-grant/`: OAuth · PAT 공통 `agent_grant` 저장(SHA-256 해시만 저장), 즉시 폐기(`RevocationBus`), 개인 통합 조회/해제(`/me/agent-grants`).
 - **제안 · 역연산**: `apps/api/src/modules/planning-proposal/` (`document_proposal` 큐, 4단 정책 분리, anchor 해시 충돌 판정, 수락/거절 API) + `document_change_inverse`(역연산 8종 복구).
-- **만료 정리**: 만료된 지 하루가 지난 OAuth 앱 등록 · 인가 코드 · 토큰을 1시간마다 지웁니다(`OAuthCleanup`). 문서 변경 · 댓글 · 진행 기록 등을 남긴 토큰과 PAT, 한 번이라도 연결한 앱의 등록은 지우지 않습니다.
+- **만료 정리**: 만료된 지 하루가 지난 OAuth 앱 등록 · 인가 코드 · 토큰을 1시간마다 지웁니다(`OAuthCleanup`). 문서 변경 · 댓글 · 진행 기록 등을 남긴 토큰과 PAT, 한 번이라도 연결한 DCR 앱의 등록은 지우지 않습니다. CIMD 앱의 정보는 캐시라서 지워도 다음 연결 때 다시 조회합니다.
 - **1:1 도구 테스트 규칙(T-2)**: `apps/api/src/mcp/tools/*.ts`마다 동명 `*.test.ts`를 유지합니다.
 
 ## 권한 · 스코프 6종 · 4단 정책
