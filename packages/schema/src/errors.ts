@@ -83,6 +83,7 @@ export const ErrorCode = {
   AgentTokenRevoked: 'agent.token_revoked',
   AgentScopeInsufficient: 'agent.scope_insufficient',
   AgentRateLimited: 'agent.rate_limited',
+  AgentPolicyDenied: 'agent.policy_denied',
   DocumentRevConflict: 'document.rev_conflict',
   DocumentRevertConflict: 'document.revert_conflict',
   DocumentAlreadyReverted: 'document.already_reverted',
