@@ -1,4 +1,5 @@
 # 로컬 개발용 Postgres · Mailpit · S3 호환 저장소. pnpm db:up → pnpm db:migrate
+# 비밀번호가 레포에 공개된 개발용이라 포트는 127.0.0.1에만 연다. 주소를 빼면 같은 네트워크의 다른 기기에서도 접속된다
 services:
   postgres:
     image: postgres:17
@@ -7,7 +8,7 @@ services:
       POSTGRES_PASSWORD: polaris
       POSTGRES_DB: polaris
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
 
@@ -15,7 +16,7 @@ services:
   mailpit:
     image: axllent/mailpit:v1.34.1
     ports:
-      - '8025:8025'
+      - '127.0.0.1:8025:8025'
 
   # 로컬 S3 호환 저장소(파일 업로드, S-10). versitygw: 서명을 검증한다. 버킷 polaris-assets를 함께 만든다
   # 값은 apps/api/.env.example의 S3_*와 맞춘다. 웹 개발 서버(5173)에서 바로 올릴 수 있게 CORS를 연다
@@ -28,7 +29,7 @@ services:
       ROOT_SECRET_KEY: polaris-local
       VGW_CORS_ALLOW_ORIGIN: http://localhost:5173
     ports:
-      - '7070:7070'
+      - '127.0.0.1:7070:7070'
     volumes:
       - s3-data:/srv
 
