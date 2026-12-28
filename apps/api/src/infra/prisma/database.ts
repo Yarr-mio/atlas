@@ -9,6 +9,7 @@ import {
   type DevDocSearchRow,
   searchDevDocs,
 } from '@/infra/prisma/dev-doc-search.ts';
+import { deleteExpiredOAuthGrants } from '@/infra/prisma/expired-grants.ts';
 import type { PrismaClient } from '@/infra/prisma/generated/client.ts';
 import { WorkspaceRole } from '@/infra/prisma/generated/enums.ts';
 import { PrismaService } from '@/infra/prisma/prisma.service.ts';
@@ -144,6 +145,19 @@ export class Database {
       select: { workspaceId: true },
     });
     return row?.workspaceId ?? null;
+  }
+
+  /** before 이전에 만료된 인가 코드를 모든 팀에서 지운다(테넌트 범위 밖 쓰기, OAuth 정리 전용) */
+  async deleteExpiredOAuthCodes(before: Date): Promise<number> {
+    const { count } = await this.prisma.oAuthAuthCode.deleteMany({
+      where: { expiresAt: { lt: before } },
+    });
+    return count;
+  }
+
+  /** before 이전에 만료된 OAuth 토큰을 모든 팀에서 지운다(테넌트 범위 밖 쓰기, OAuth 정리 전용). 한 일이 남은 토큰은 둔다 */
+  async deleteExpiredOAuthGrants(before: Date): Promise<number> {
+    return deleteExpiredOAuthGrants(this.prisma, before);
   }
 
   /** 내 에이전트 자격 목록(여러 팀을 건너므로 팀 범위 밖 조회) */

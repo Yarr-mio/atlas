@@ -206,6 +206,14 @@ export class OAuthClientService {
     });
   }
 
+  /** before 이전에 만료된 등록을 지운다. 만료일이 없는 등록(한 번이라도 연결한 앱)은 남는다 */
+  async deleteExpired(before: Date): Promise<number> {
+    const { count } = await this.db.global.oAuthClient.deleteMany({
+      where: { expiresAt: { lt: before } },
+    });
+    return count;
+  }
+
   private async fetchAndCacheCimd(
     clientId: string,
   ): Promise<ResolvedOAuthClient> {
