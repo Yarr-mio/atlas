@@ -14,6 +14,7 @@ import {
 } from '@polaris/schema';
 import { z } from 'zod';
 import type { McpPrincipal } from '@/mcp/core/mcp-principal.ts';
+import { planningEditFor } from '@/mcp/core/write-receipt.ts';
 import type {
   McpToolDefinition,
   McpToolGroup,
@@ -171,7 +172,7 @@ export class PlanningWriteTools implements McpToolGroup {
           scopes: principal.scopes,
         },
       );
-      return { ok: true, data };
+      return { ok: true, data: planningEditFor(principal, data) };
     });
   }
 }
