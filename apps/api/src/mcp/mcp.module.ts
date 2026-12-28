@@ -4,6 +4,7 @@ import { McpOriginGuard } from '@/mcp/auth/mcp-origin.guard.ts';
 import { McpRequestLimitGuard } from '@/mcp/auth/mcp-request-limit.guard.ts';
 import { MCP_TOOL_GROUPS, type McpToolGroup } from '@/mcp/core/mcp-tool.ts';
 import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
+import { McpWriteAudit } from '@/mcp/core/mcp-write-audit.ts';
 import { InMemoryTokenBucket, RATE_LIMITER } from '@/mcp/core/rate-limiter.ts';
 import { McpController } from '@/mcp/mcp.controller.ts';
 import { McpServerFactory } from '@/mcp/mcp.server.ts';
@@ -76,6 +77,7 @@ const TOOL_GROUP_CLASSES = [
     McpRequestLimitGuard,
     { provide: RATE_LIMITER, useClass: InMemoryTokenBucket },
     McpToolGuard,
+    McpWriteAudit,
     ...TOOL_GROUP_CLASSES,
     {
       provide: MCP_TOOL_GROUPS,
