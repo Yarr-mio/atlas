@@ -102,6 +102,7 @@ function assertPkceAndResponseType(
 /** OAuth 2.1 인가 요청 검증 · 동의 화면 맥락 · 승인/거부 처리 */
 @Injectable()
 export class OAuthService {
+  /** 인가 서버 식별자(issuer)로도 쓴다. 메타데이터의 issuer와 글자까지 같아야 한다(RFC 9207) */
   readonly appOrigin: string;
   readonly secureCookies: boolean;
   private readonly db: Database;
@@ -229,6 +230,7 @@ export class OAuthService {
       return buildRedirectUrl(validated.redirectUri, {
         error: 'access_denied',
         state: validated.state,
+        iss: this.appOrigin,
       });
     }
 
@@ -268,6 +270,7 @@ export class OAuthService {
     return buildRedirectUrl(validated.redirectUri, {
       code: rawCode,
       state: validated.state,
+      iss: this.appOrigin,
     });
   }
 }
