@@ -25,6 +25,7 @@ export const authorizeQs = (clientId: string, extra?: Record<string, string>) =>
     redirect_uri: OAUTH_REDIRECT_URI,
     code_challenge: OAUTH_CHALLENGE,
     code_challenge_method: 'S256',
+    state: 'state-123',
     ...extra,
   }).toString();
 

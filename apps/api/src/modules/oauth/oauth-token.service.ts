@@ -206,7 +206,7 @@ export class OAuthTokenService {
     body: Record<string, unknown>,
   ): Promise<OAuthTokenResponse> {
     const refreshToken = requiredString(body, 'refresh_token');
-    const clientId = optionalString(body, 'client_id');
+    const clientId = requiredString(body, 'client_id');
     assertResourceMatch(optionalString(body, 'resource'), this.mcpResource);
 
     const refreshHash = sha256Hex(refreshToken);
@@ -237,13 +237,13 @@ export class OAuthTokenService {
     tx: TenantTx,
     workspaceId: string,
     refreshHash: string,
-    clientId: string | null,
+    clientId: string,
   ): Promise<
     | { reused: true; revokedIds: string[] }
     | { reused: false; revokedIds: string[]; response: OAuthTokenResponse }
   > {
     const current = await tx.agentGrant.findUnique({ where: { refreshHash } });
-    if (!current || (clientId !== null && current.clientId !== clientId)) {
+    if (!current || current.clientId !== clientId) {
       throw new OAuthProtocolError(
         'invalid_grant',
         '유효하지 않은 리프레시 토큰입니다.',

@@ -30,7 +30,7 @@ const PKCE_METHOD_S256 = 'S256';
 export interface ValidatedAuthorizeRequest {
   client: ResolvedOAuthClient;
   redirectUri: string;
-  state: string | null;
+  state: string;
   codeChallenge: string;
   requestedScopes: AgentScope[];
   resource: string;
@@ -44,6 +44,14 @@ function queryString(
   return typeof value === 'string' && value.trim().length > 0
     ? value.trim()
     : null;
+}
+
+function requiredState(query: Record<string, unknown>): string {
+  const state = queryString(query, 'state');
+  if (!state) {
+    throw new OAuthProtocolError('invalid_request', 'state가 필요합니다.');
+  }
+  return state;
 }
 
 function parseScopes(rawScope: string | null): AgentScope[] {
@@ -102,6 +110,7 @@ function assertPkceAndResponseType(
 /** OAuth 2.1 인가 요청 검증 · 동의 화면 맥락 · 승인/거부 처리 */
 @Injectable()
 export class OAuthService {
+  /** 인가 서버 식별자(issuer)로도 쓴다. 메타데이터의 issuer와 글자까지 같아야 한다(RFC 9207) */
   readonly appOrigin: string;
   readonly secureCookies: boolean;
   private readonly db: Database;
@@ -156,7 +165,7 @@ export class OAuthService {
     return {
       client,
       redirectUri,
-      state: queryString(query, 'state'),
+      state: requiredState(query),
       codeChallenge,
       requestedScopes: parseScopes(queryString(query, 'scope')),
       resource: this.mcpResource,
@@ -229,6 +238,7 @@ export class OAuthService {
       return buildRedirectUrl(validated.redirectUri, {
         error: 'access_denied',
         state: validated.state,
+        iss: this.appOrigin,
       });
     }
 
@@ -268,6 +278,7 @@ export class OAuthService {
     return buildRedirectUrl(validated.redirectUri, {
       code: rawCode,
       state: validated.state,
+      iss: this.appOrigin,
     });
   }
 }
