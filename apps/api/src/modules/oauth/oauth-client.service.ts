@@ -2,13 +2,15 @@ import { HttpStatus, Inject, Injectable, Optional } from '@nestjs/common';
 import { OAuthClientKind } from '@polaris/schema';
 import { newRandomToken } from '@/common/crypto/token.ts';
 import { Database, type Prisma } from '@/infra/prisma/index.ts';
+import { type CimdFetcher, fetchPinned } from '@/modules/oauth/cimd-fetch.ts';
 import {
-  assertPublicCimdAddress,
   CIMD_DNS_LOOKUP,
   defaultDnsLookup,
+  type DnsAddress,
   type DnsLookupLike,
   parseCimdJson,
   readResponseTextWithLimit,
+  resolvePublicCimdAddresses,
 } from '@/modules/oauth/cimd-net.ts';
 import { OAuthProtocolError } from '@/modules/oauth/oauth-error.ts';
 import { isValidRedirectUri, UrlScheme } from '@/modules/oauth/pkce.ts';
@@ -49,8 +51,6 @@ export interface DcrClientResponse {
   client_uri?: string;
   logo_uri?: string;
 }
-
-type FetchLike = typeof fetch;
 
 function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -141,16 +141,16 @@ function toResolved(row: {
 @Injectable()
 export class OAuthClientService {
   private readonly db: Database;
-  private readonly fetcher: FetchLike;
+  private readonly fetcher: CimdFetcher;
   private readonly dnsLookup: DnsLookupLike;
 
   constructor(
     @Inject(Database) db: Database,
-    @Optional() @Inject(CIMD_FETCHER) fetcher?: FetchLike,
+    @Optional() @Inject(CIMD_FETCHER) fetcher?: CimdFetcher,
     @Optional() @Inject(CIMD_DNS_LOOKUP) dnsLookup?: DnsLookupLike,
   ) {
     this.db = db;
-    this.fetcher = fetcher ?? globalThis.fetch;
+    this.fetcher = fetcher ?? fetchPinned;
     this.dnsLookup = dnsLookup ?? defaultDnsLookup;
   }
 
@@ -221,8 +221,11 @@ export class OAuthClientService {
   private async fetchAndCacheCimd(
     clientId: string,
   ): Promise<ResolvedOAuthClient> {
-    await assertPublicCimdAddress(clientId, this.dnsLookup);
-    const rawText = await this.readCimdText(clientId);
+    const addresses = await resolvePublicCimdAddresses(
+      clientId,
+      this.dnsLookup,
+    );
+    const rawText = await this.readCimdText(clientId, addresses);
     const body = parseCimdJson(rawText, clientId);
     const clientName = parseClientName(body['client_name']);
     const redirectUris = parseRedirectUris(body['redirect_uris']);
@@ -264,15 +267,16 @@ export class OAuthClientService {
     return toResolved(saved);
   }
 
-  private async readCimdText(url: string): Promise<string> {
+  private async readCimdText(
+    url: string,
+    addresses: readonly DnsAddress[],
+  ): Promise<string> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), CIMD_FETCH_TIMEOUT_MS);
     try {
       const response = await this.fetcher(url, {
-        method: 'GET',
-        headers: { accept: 'application/json' },
+        addresses,
         signal: controller.signal,
-        redirect: 'error',
       });
       if (!response.ok) {
         throw new OAuthProtocolError(
@@ -293,6 +297,7 @@ export class OAuthClientService {
       );
     } finally {
       clearTimeout(timer);
+      controller.abort();
     }
   }
 }
