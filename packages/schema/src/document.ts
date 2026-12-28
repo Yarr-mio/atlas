@@ -4,6 +4,7 @@ import { PrdContent } from './prd.ts';
 
 const MEBIBYTE = 1_048_576;
 const MAX_MESSAGE_MEBIBYTES = 16;
+const AGENT_DOCUMENT_MEBIBYTES = 2;
 
 /** 문서 Y.Doc 구조 버전. 서버가 불러올 때 이 버전으로 맞춘다(저장 S-5) */
 export const DOC_SCHEMA_VERSION = 1;
@@ -13,6 +14,12 @@ export const COLLAB_PATH = '/collab';
 
 /** 웹소켓 메시지 최대 크기: 문서 10MB + 첫 동기화 여유(저장 노트 "남은 질문") */
 export const COLLAB_MAX_MESSAGE_BYTES = MAX_MESSAGE_MEBIBYTES * MEBIBYTE;
+
+/**
+ * 에이전트가 쓸 수 있는 Markdown 문서 크기(Y.Doc 바이트, 설계서 5-3). 사람의 편집은 막지 않는다.
+ * 협업 편집은 저장이 거절돼도 화면에 남아 있어, 막으면 쓴 내용을 잃은 줄 모르게 된다
+ */
+export const AGENT_DOCUMENT_MAX_BYTES = AGENT_DOCUMENT_MEBIBYTES * MEBIBYTE;
 
 /** 항목 공통 속성: 순서는 분수 인덱스 `pos`, 삭제는 소프트 삭제 `deleted`(S-5) */
 export const DocItem = z.looseObject({
