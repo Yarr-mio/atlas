@@ -59,6 +59,53 @@ describe('OAuthClientService', () => {
     expect(saved.data.expiresAt).toBeInstanceOf(Date);
   });
 
+  it.each([
+    ['글자 방향 바꾸기', 'Claude Code\u202Eppa'],
+    ['보이지 않는 문자', 'Claude\u200B Code'],
+    ['줄바꿈', 'Claude Code\n확인된 앱'],
+    ['줄 구분자', 'Claude Code\u2028확인된 앱'],
+    ['제어 문자', 'Claude\u0007Code'],
+    ['한글 채움 문자', 'Claude Code\u3164'],
+  ])(
+    '앱 이름에 %s 문자가 있으면 DCR · CIMD 모두 거부한다',
+    async (_label, name) => {
+      const { db, oAuthClient } = createFakeDb();
+      const fetcher = vi.fn<typeof fetch>(() =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({
+              client_id: CIMD_URL,
+              client_name: name,
+              redirect_uris: ['http://127.0.0.1/callback'],
+            }),
+            { status: 200 },
+          ),
+        ),
+      );
+      const service = new OAuthClientService(db, fetcher, PUBLIC_DNS);
+      await expect(
+        service.registerDcr({
+          client_name: name,
+          redirect_uris: ['http://127.0.0.1/callback'],
+        }),
+      ).rejects.toMatchObject({ code: 'invalid_client_metadata' });
+      await expect(service.resolveClient(CIMD_URL)).rejects.toMatchObject({
+        code: 'invalid_client_metadata',
+      });
+      expect(oAuthClient.create).not.toHaveBeenCalled();
+      expect(oAuthClient.upsert).not.toHaveBeenCalled();
+    },
+  );
+
+  it('앱 이름의 이어진 공백은 한 칸으로 줄여 저장한다', async () => {
+    const { db } = createFakeDb();
+    const created = await new OAuthClientService(db).registerDcr({
+      client_name: '  My\u00A0\u2003  CLI ',
+      redirect_uris: ['http://127.0.0.1/callback'],
+    });
+    expect(created.client_name).toBe('My CLI');
+  });
+
   it('CIMD 문서를 가져와 verified=false로 캐시하고 재호출 시 fetch를 생략한다', async () => {
     const { db } = createFakeDb();
     const fetcher = vi.fn<CimdFetcher>(() =>

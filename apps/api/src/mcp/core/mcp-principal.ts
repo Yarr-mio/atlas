@@ -6,7 +6,10 @@ export interface McpPrincipal {
   actor: WorkspaceActor;
   userName: string;
   userEmail: string;
+  /** 지금 토큰의 행. 리프레시하면 바뀐다. 이력 · 작성자 기록에 쓴다 */
   grantId: string;
+  /** 앱 연결 하나. 리프레시로 토큰이 바뀌어도 같다. 사용량 한도는 이 값으로 센다 */
+  connectionId: string;
   grantType: AgentGrantType;
   clientName: string | null;
   scopes: ReadonlySet<AgentScope>;

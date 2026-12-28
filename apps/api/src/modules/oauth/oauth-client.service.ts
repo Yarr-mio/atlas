@@ -24,6 +24,12 @@ const CIMD_FETCH_TIMEOUT_MS = 5_000;
 const CIMD_MAX_BYTES = 65_536;
 const CLIENT_NAME_MAX = 120;
 const REDIRECT_URIS_MAX = 20;
+/**
+ * 보이지 않거나 글자 순서 · 줄을 바꾸는 문자(제어 · 서식 · 줄 구분 · 한글 채움).
+ * 동의 화면에서 다른 앱 이름이나 배지처럼 보이게 만들 수 있어 이름에 받지 않는다
+ */
+const HIDDEN_NAME_CHARS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\u115F\u1160\u3164\uFFA0]/u;
+const NAME_SPACES = /\s+/gu;
 
 export interface ResolvedOAuthClient {
   clientId: string;
@@ -102,7 +108,13 @@ function parseClientName(value: unknown): string {
       'client_name은 1자 이상 120자 이하여야 합니다.',
     );
   }
-  return trimmed;
+  if (HIDDEN_NAME_CHARS.test(trimmed)) {
+    throw new OAuthProtocolError(
+      'invalid_client_metadata',
+      'client_name에 줄바꿈이나 보이지 않는 문자를 쓸 수 없습니다.',
+    );
+  }
+  return trimmed.replace(NAME_SPACES, ' ');
 }
 
 function toResolved(row: {

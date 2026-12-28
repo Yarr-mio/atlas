@@ -8,6 +8,7 @@ import { vi } from 'vitest';
 import { AppModule } from '@/app.module.ts';
 import { INVITE_LINK_KEY_BYTES } from '@/common/env/env.ts';
 import { configureHttpBodyLimits } from '@/common/http/body-limit.ts';
+import { configureTrustProxy } from '@/common/http/trust-proxy.ts';
 import { MAILER, type Mailer, type MailMessage } from '@/infra/mail/index.ts';
 import type { StorageSettings } from './test-storage.ts';
 import {
@@ -84,6 +85,8 @@ export interface AuthAppOptions {
   storage?: StorageSettings;
   /** PUBLIC_SIGNUP 값. 비우면 환경 변수를 지워 서버 기본값으로 둔다 */
   publicSignup?: string;
+  /** TRUST_PROXY_HOPS 값. 비우면 프록시를 믿지 않는다 */
+  trustProxyHops?: number;
   /** provider를 이 값으로 바꾼다 */
   overrides?: readonly { provide: unknown; useValue: unknown }[];
 }
@@ -94,6 +97,7 @@ export async function startAuthApp(
     realMailer = false,
     storage,
     publicSignup,
+    trustProxyHops,
     overrides = [],
   }: AuthAppOptions = {},
 ): Promise<AuthApp> {
@@ -131,6 +135,7 @@ export async function startAuthApp(
     forceCloseConnections: true,
   });
   configureHttpBodyLimits(app);
+  configureTrustProxy(app, trustProxyHops);
   await app.listen(0);
   return {
     app,

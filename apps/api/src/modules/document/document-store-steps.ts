@@ -17,6 +17,8 @@ export interface StoreActor {
 export interface StoreMeta {
   actor?: StoreActor;
   inverseOps?: DocumentInversePayload;
+  /** 이력을 남기지 않는 기획 문서여도 이 저장은 남긴다(에이전트의 되돌리기처럼 역연산이 없는 쓰기) */
+  keepRecord?: boolean;
   /** 변경 직전 미리 풀어 둔 문서 내용. 넘기면 DB previous.state 재조회와 Y.Doc 재디코딩을 생략한다 */
   previousContent?: DocumentContent | null;
   onChangeCreated?: (changeId: string) => void;
