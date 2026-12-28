@@ -9,6 +9,7 @@ import {
 } from '@polaris/schema';
 import { z } from 'zod';
 import type { McpPrincipal } from '@/mcp/core/mcp-principal.ts';
+import { devDocEditFor } from '@/mcp/core/write-receipt.ts';
 import type {
   McpToolDefinition,
   McpToolGroup,
@@ -233,7 +234,7 @@ export class DevDocWriteTools implements McpToolGroup {
         input,
         principal.grantId,
       );
-      return { ok: true, data };
+      return { ok: true, data: devDocEditFor(principal, data) };
     });
   }
 

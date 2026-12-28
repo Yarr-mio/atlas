@@ -59,7 +59,7 @@ describe('IssueWriteTools', () => {
 
   it('post_status_update는 viaGrantId를 전달하고 타인 점유 시 warnings를 붙인다', async () => {
     const post = vi.fn().mockResolvedValue({
-      update: { id: 'u-1' },
+      update: { id: 'u-1', links: [] },
       issue: { key: 'ATLAS-1' },
       otherClaim: { userId: 'u-2', name: '민석' },
     });

@@ -2,11 +2,20 @@ import type {
   AgentScope,
   CommentThread,
   IssueDetail,
+  PlanningAgentEditResult,
   QaCase,
+  StatusUpdateItem,
 } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
 import type { McpPrincipal } from '@/mcp/core/mcp-principal.ts';
-import { issueFor, qaCaseFor, threadFor } from '@/mcp/core/write-receipt.ts';
+import {
+  devDocEditFor,
+  issueFor,
+  planningEditFor,
+  qaCaseFor,
+  statusUpdateFor,
+  threadFor,
+} from '@/mcp/core/write-receipt.ts';
 
 const withScopes = (...scopes: AgentScope[]) =>
   ({ scopes: new Set(scopes) }) as unknown as McpPrincipal;
@@ -57,4 +66,78 @@ describe('쓰기 결과에 담는 내용', () => {
       expect(JSON.stringify(receipt)).not.toContain('남이 쓴');
     },
   );
+});
+
+const PLANNING_EDIT = {
+  documentId: 'doc-1',
+  kind: 'prd',
+  policy: 'propose_all',
+  applied: null,
+  proposal: {
+    id: 'proposal-1',
+    status: 'open',
+    opsCount: 1,
+    changes: [{ label: 'PRD 표 행 수정', before: '남이 쓴 행' }],
+  },
+} as unknown as PlanningAgentEditResult;
+
+const DEV_DOC_EDIT = {
+  devDocId: 'dev-1',
+  rev: 'rev-2',
+  sections: [
+    { index: 0, title: '남이 쓴 절', heading: true, offset: 0 },
+    {
+      index: 1,
+      title: '방금 쓴 절',
+      heading: true,
+      offset: 10,
+      sectionHash: 'hash-1',
+    },
+  ],
+};
+
+const STATUS_UPDATE = {
+  id: 'update-1',
+  summary: '방금 쓴 요약',
+  links: [
+    { kind: 'dev_doc', devDocId: 'dev-1', title: '남이 쓴 문서 이름' },
+    { kind: 'text', text: '방금 쓴 글' },
+  ],
+} as unknown as StatusUpdateItem;
+
+describe('쓰기 결과에 딸린 다른 사람의 글', () => {
+  const reader = withScopes('read', 'write', 'issue:write');
+  const writer = withScopes('write', 'propose', 'issue:write');
+
+  it('read가 있으면 전체를 준다', () => {
+    expect(planningEditFor(reader, PLANNING_EDIT)).toBe(PLANNING_EDIT);
+    expect(devDocEditFor(reader, DEV_DOC_EDIT)).toBe(DEV_DOC_EDIT);
+    expect(statusUpdateFor(reader, STATUS_UPDATE)).toBe(STATUS_UPDATE);
+  });
+
+  it('기획 문서: 고치기 전 글이 든 변경 요약을 빼고 제안 번호와 상태는 준다', () => {
+    expect(planningEditFor(writer, PLANNING_EDIT)).toEqual({
+      ...PLANNING_EDIT,
+      proposal: { id: 'proposal-1', status: 'open', opsCount: 1 },
+    });
+    const applied = { ...PLANNING_EDIT, proposal: null };
+    expect(planningEditFor(writer, applied)).toEqual(applied);
+  });
+
+  it('개발 문서: 방금 쓴 절만 준다', () => {
+    expect(devDocEditFor(writer, DEV_DOC_EDIT)).toEqual({
+      ...DEV_DOC_EDIT,
+      sections: [DEV_DOC_EDIT.sections[1]],
+    });
+  });
+
+  it('진행 기록: 관련 문서의 이름을 뺀다', () => {
+    expect(statusUpdateFor(writer, STATUS_UPDATE)).toEqual({
+      ...STATUS_UPDATE,
+      links: [
+        { kind: 'dev_doc', devDocId: 'dev-1' },
+        { kind: 'text', text: '방금 쓴 글' },
+      ],
+    });
+  });
 });

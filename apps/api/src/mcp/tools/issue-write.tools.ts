@@ -25,7 +25,11 @@ import type {
   McpToolResult,
 } from '@/mcp/core/mcp-tool.ts';
 import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
-import { issueConflictFor, issueFor } from '@/mcp/core/write-receipt.ts';
+import {
+  issueConflictFor,
+  issueFor,
+  statusUpdateFor,
+} from '@/mcp/core/write-receipt.ts';
 import { IssueProgressService } from '@/modules/issue/issue-progress.service.ts';
 import { IssueService } from '@/modules/issue/issue.service.ts';
 
@@ -220,8 +224,15 @@ export class IssueWriteTools implements McpToolGroup {
       const warnings = result.otherClaim
         ? [`현재 ${result.otherClaim.name}님이 이 이슈를 점유 중이었습니다.`]
         : [];
-      const issue = issueFor(principal, result.issue);
-      return { ok: true, data: { ...result, issue, warnings } };
+      return {
+        ok: true,
+        data: {
+          update: statusUpdateFor(principal, result.update),
+          issue: issueFor(principal, result.issue),
+          otherClaim: result.otherClaim,
+          warnings,
+        },
+      };
     });
   }
 }

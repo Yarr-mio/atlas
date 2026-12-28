@@ -12,7 +12,9 @@ const SHEET_ID = randomUUID();
 const COL_ID = randomUUID();
 const ROW_ID = randomUUID();
 
-function makePrincipal(): McpPrincipal {
+const QA_SCOPES = [AgentScope.enum.read, AgentScope.enum['qa:write']];
+
+function makePrincipal(scopes: AgentScope[] = QA_SCOPES): McpPrincipal {
   return {
     actor: {
       workspaceId: 'ws-1',
@@ -26,7 +28,7 @@ function makePrincipal(): McpPrincipal {
     grantId: 'grant-qa-1',
     grantType: 'pat',
     clientName: 'PAT',
-    scopes: new Set([AgentScope.enum.read, AgentScope.enum['qa:write']]),
+    scopes: new Set(scopes),
     projectIds: new Set(),
   };
 }
@@ -125,5 +127,30 @@ describe('QaWriteTools', () => {
     });
     expect(allowed.ok).toBe(true);
     expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it('read가 없으면 update_qa_case 응답에 QA 건의 내용을 싣지 않는다', async () => {
+    const qaCase = {
+      id: CASE_ID,
+      seq: 1,
+      key: 'QA-1',
+      status: 'in_progress',
+      name: '남이 쓴 이름',
+    };
+    const tools = new QaWriteTools(
+      makeGuard(),
+      { update: vi.fn().mockResolvedValue(qaCase) } as unknown as QaCaseService,
+      {} as QaTcService,
+    );
+    const input = { projectKey: 'ATLAS', qaCaseId: CASE_ID, build: '1.2.0' };
+
+    const receipt = await tools.runUpdateQaCase(
+      makePrincipal([AgentScope.enum['qa:write']]),
+      input,
+    );
+    const { name: _name, ...rest } = qaCase;
+    expect(receipt).toEqual({ ok: true, data: { qaCase: rest } });
+    const full = await tools.runUpdateQaCase(makePrincipal(), input);
+    expect(full).toEqual({ ok: true, data: { qaCase } });
   });
 });
