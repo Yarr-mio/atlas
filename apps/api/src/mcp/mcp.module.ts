@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { McpBearerGuard } from '@/mcp/auth/mcp-bearer.guard.ts';
 import { McpOriginGuard } from '@/mcp/auth/mcp-origin.guard.ts';
+import { McpRequestLimitGuard } from '@/mcp/auth/mcp-request-limit.guard.ts';
 import { MCP_TOOL_GROUPS, type McpToolGroup } from '@/mcp/core/mcp-tool.ts';
 import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
 import { McpWriteAudit } from '@/mcp/core/mcp-write-audit.ts';
@@ -73,6 +74,7 @@ const TOOL_GROUP_CLASSES = [
   providers: [
     McpOriginGuard,
     McpBearerGuard,
+    McpRequestLimitGuard,
     { provide: RATE_LIMITER, useClass: InMemoryTokenBucket },
     McpToolGuard,
     McpWriteAudit,
