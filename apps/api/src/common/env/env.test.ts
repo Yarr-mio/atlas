@@ -47,9 +47,42 @@ describe('parseEnv', () => {
       }),
     ).toThrow(/MAIL_TRANSPORT/);
     expect(
-      parseEnv({ ...BASE, NODE_ENV: 'production', MAIL_TRANSPORT: 'ses' })
-        .MAIL_TRANSPORT,
+      parseEnv({
+        ...BASE,
+        NODE_ENV: 'production',
+        MAIL_TRANSPORT: 'ses',
+        TRUST_PROXY_HOPS: '1',
+      }).MAIL_TRANSPORT,
     ).toBe('ses');
+  });
+
+  it('TRUST_PROXY_HOPS는 0 이상의 작은 정수만 받는다', () => {
+    expect(parseEnv({ ...BASE, TRUST_PROXY_HOPS: '1' }).TRUST_PROXY_HOPS).toBe(
+      1,
+    );
+    expect(parseEnv({ ...BASE, TRUST_PROXY_HOPS: '0' }).TRUST_PROXY_HOPS).toBe(
+      0,
+    );
+    expect(
+      parseEnv({ ...BASE, TRUST_PROXY_HOPS: '' }).TRUST_PROXY_HOPS,
+    ).toBeUndefined();
+    for (const wrong of ['true', '-1', '1.5', '99', ' ']) {
+      expect(() => parseEnv({ ...BASE, TRUST_PROXY_HOPS: wrong })).toThrow(
+        /TRUST_PROXY_HOPS/,
+      );
+    }
+  });
+
+  it('운영에서 TRUST_PROXY_HOPS를 적지 않으면 시작을 막는다', () => {
+    const production = {
+      ...BASE,
+      NODE_ENV: 'production',
+      MAIL_TRANSPORT: 'ses',
+    };
+    expect(() => parseEnv(production)).toThrow(/TRUST_PROXY_HOPS/);
+    expect(
+      parseEnv({ ...production, TRUST_PROXY_HOPS: '0' }).TRUST_PROXY_HOPS,
+    ).toBe(0);
   });
 
   it('SIGNUP_ALLOWLIST를 소문자 배열로 바꾼다', () => {

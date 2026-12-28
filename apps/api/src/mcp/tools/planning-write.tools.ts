@@ -21,6 +21,7 @@ import type {
   McpToolResult,
 } from '@/mcp/core/mcp-tool.ts';
 import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
+import { fitsWriteLimit, WRITE_TOO_LONG } from '@/mcp/core/write-limits.ts';
 import { PlanningAgentWriteService } from '@/modules/planning-proposal/planning-agent-write.service.ts';
 import type { AnyPlanningOp } from '@/modules/planning-proposal/planning-ops-dispatcher.ts';
 
@@ -30,7 +31,11 @@ function makeEditInput<T extends z.ZodTypeAny>(opSchema: T) {
     documentId: z.uuid().optional(),
     baseRev: z.string().min(1).optional(),
     intent: z.string().trim().min(1).max(PROPOSAL_INTENT_MAX),
-    ops: z.array(opSchema).min(1).max(PLANNING_OPS_MAX),
+    ops: z
+      .array(opSchema)
+      .min(1)
+      .max(PLANNING_OPS_MAX)
+      .refine(fitsWriteLimit, WRITE_TOO_LONG),
   });
 }
 

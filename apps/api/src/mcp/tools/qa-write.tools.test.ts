@@ -26,6 +26,7 @@ function makePrincipal(scopes: AgentScope[] = QA_SCOPES): McpPrincipal {
     userName: '테스터',
     userEmail: 'test@example.com',
     grantId: 'grant-qa-1',
+    connectionId: 'grant-qa-1',
     grantType: 'pat',
     clientName: 'PAT',
     scopes: new Set(scopes),

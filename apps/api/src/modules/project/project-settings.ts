@@ -45,3 +45,19 @@ export function effectivePlanningWritePolicy(
   }
   return projectPolicy;
 }
+
+/** 에이전트가 기획 문서에 더하는 내용이 제안 없이 바로 반영되는 정책인지 */
+export function createsGoDirect(policy: PlanningWritePolicy): boolean {
+  return (
+    policy === PlanningWritePolicy.enum.propose_edits ||
+    policy === PlanningWritePolicy.enum.direct_all
+  );
+}
+
+/** 에이전트가 기획 문서의 기존 내용을 고치거나 지우는 일이 제안 없이 바로 반영되는 정책인지 */
+export function editsGoDirect(policy: PlanningWritePolicy): boolean {
+  return (
+    policy === PlanningWritePolicy.enum.propose_creates ||
+    policy === PlanningWritePolicy.enum.direct_all
+  );
+}

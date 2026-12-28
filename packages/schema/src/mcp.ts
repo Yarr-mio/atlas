@@ -155,6 +155,17 @@ export type McpContextOutput = z.infer<typeof McpContextOutput>;
 export const OAuthClientKind = z.enum(['cimd', 'dcr', 'static']);
 export type OAuthClientKind = z.infer<typeof OAuthClientKind>;
 
+const LOOPBACK_HOSTS: ReadonlySet<string> = new Set([
+  '127.0.0.1',
+  'localhost',
+  '[::1]',
+]);
+
+/** 사용자 자신의 컴퓨터로만 돌아오는 주소인지. `URL.hostname`을 넣는다 */
+export function isLoopbackHost(hostname: string): boolean {
+  return LOOPBACK_HOSTS.has(hostname.toLowerCase());
+}
+
 /** OAuth 2.1 동의 화면 결정 */
 export const OAuthConsentDecision = z.enum(['approve', 'deny']);
 export type OAuthConsentDecision = z.infer<typeof OAuthConsentDecision>;

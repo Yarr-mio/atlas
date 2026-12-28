@@ -20,6 +20,7 @@ function makePrincipal(overrides: Partial<McpPrincipal> = {}): McpPrincipal {
     userName: '효찬',
     userEmail: 'test@example.com',
     grantId: 'grant-1',
+    connectionId: 'grant-1',
     grantType: 'pat',
     clientName: 'PAT',
     scopes: new Set(['read', 'issue:write']),

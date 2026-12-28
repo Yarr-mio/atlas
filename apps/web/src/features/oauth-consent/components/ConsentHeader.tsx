@@ -1,4 +1,5 @@
 import { OAuthClientKind, type OAuthConsentContext } from '@polaris/schema';
+import { sendsAccessOutside } from '@/features/oauth-consent/lib/external-access';
 import { Badge } from '@/ui';
 
 function hostOf(raw: string): string {
@@ -22,6 +23,19 @@ function clientBadge(client: OAuthConsentContext['client']): {
   return { label: '미확인 앱', tone: 'warning' };
 }
 
+function ExternalAccessNote({ host }: { host: string }) {
+  return (
+    <p
+      role="note"
+      className="rounded-control bg-status-warning-bg px-3 py-2 text-caption text-status-warning-fg"
+    >
+      허용하면 내 컴퓨터가 아니라 <strong className="break-all">{host}</strong>{' '}
+      서버가 이 계정의 권한을 받습니다. 직접 연결을 시작했고 아는 주소일 때만,
+      필요한 프로젝트와 권한을 골라 허용하세요.
+    </p>
+  );
+}
+
 /** OAuth 동의 화면 상단: 앱 이름 · 신뢰 배지 · 출처/이동 주소 */
 export function ConsentHeader({
   client,
@@ -43,7 +57,7 @@ export function ConsentHeader({
         </span>
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-h2 font-semibold text-text">
+            <h1 className="min-w-0 text-h2 font-semibold break-words text-text">
               {client.clientName}
             </h1>
             <Badge tone={badge.tone}>{badge.label}</Badge>
@@ -56,13 +70,16 @@ export function ConsentHeader({
       <dl className="flex flex-col gap-0.5 rounded-control border border-border-subtle bg-surface-subtle px-3 py-2 text-caption text-text-secondary">
         <div className="flex gap-1.5">
           <dt className="shrink-0 font-medium text-text">앱 출처:</dt>
-          <dd className="truncate">{clientHost}</dd>
+          <dd className="min-w-0 break-all">{clientHost}</dd>
         </div>
         <div className="flex gap-1.5">
           <dt className="shrink-0 font-medium text-text">이동 주소:</dt>
-          <dd className="truncate">{hostOf(redirectUri)}</dd>
+          <dd className="min-w-0 break-all">{hostOf(redirectUri)}</dd>
         </div>
       </dl>
+      {sendsAccessOutside({ client, redirectUri }) && (
+        <ExternalAccessNote host={hostOf(redirectUri)} />
+      )}
     </div>
   );
 }

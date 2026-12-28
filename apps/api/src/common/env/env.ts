@@ -7,6 +7,8 @@ const DEFAULT_MAILPIT_URL = 'http://localhost:8025';
 const DEFAULT_MAIL_FROM = 'no-reply@polaris.local';
 const DEFAULT_MAIL_FROM_NAME = 'Polaris Atlas';
 const LIST_SEPARATOR = ',';
+/** 이보다 많은 프록시를 거치는 배치는 없다. 오타로 큰 수를 넣는 것을 막는다 */
+const MAX_TRUST_PROXY_HOPS = 5;
 
 /** AES-256 키 길이. INVITE_LINK_KEY는 이 길이를 base64로 적은 값 */
 export const INVITE_LINK_KEY_BYTES = 32;
@@ -35,6 +37,14 @@ const OptionalUrl = z
   .union([z.literal(''), z.url()])
   .optional()
   .transform((value) => (value === '' ? undefined : value));
+
+/** 0 이상의 정수를 글자로 적은 값. 비어 있으면 설정 안 함(공백 · true는 시작 오류) */
+const OptionalProxyHops = z
+  .string()
+  .regex(/^\d*$/, { message: '앞에 있는 프록시 수를 숫자로 적는다.' })
+  .optional()
+  .transform((value) => (value ? Number(value) : undefined))
+  .pipe(z.number().max(MAX_TRUST_PROXY_HOPS).optional());
 
 const RSA_KEY_TYPE = 'rsa';
 
@@ -74,6 +84,8 @@ const EnvSchema = z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+    /** API 앞에 있는 프록시(nginx) 수. 요청자 IP별 한도가 이 값으로 IP를 정한다 */
+    TRUST_PROXY_HOPS: OptionalProxyHops,
     /** 사용자가 여는 웹 주소. API는 그 아래 /api로 프록시된다 */
     APP_ORIGIN: z.url().default(DEFAULT_APP_ORIGIN),
     GOOGLE_CLIENT_ID: OptionalText,
@@ -152,6 +164,16 @@ const EnvSchema = z
     {
       path: ['MAIL_TRANSPORT'],
       message: '운영(NODE_ENV=production)에서는 MAIL_TRANSPORT=ses여야 한다.',
+    },
+  )
+  .refine(
+    (env) =>
+      env.NODE_ENV !== NodeEnv.enum.production ||
+      env.TRUST_PROXY_HOPS !== undefined,
+    {
+      path: ['TRUST_PROXY_HOPS'],
+      message:
+        '운영(NODE_ENV=production)에서는 앞에 있는 프록시 수를 적는다(프록시가 없으면 0).',
     },
   );
 

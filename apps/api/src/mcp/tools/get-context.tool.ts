@@ -19,6 +19,7 @@ import {
   RATE_LIMITER,
   type RateLimiter,
 } from '@/mcp/core/rate-limiter.ts';
+import { UNTRUSTED_CONTENT_NOTICE } from '@/mcp/core/agent-text.ts';
 import { effectivePlanningWritePolicy } from '@/modules/project/project-settings.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
 import { AgentGuideService } from '@/modules/workspace/agent-guide.service.ts';
@@ -27,6 +28,7 @@ export const GET_CONTEXT_TOOL_NAME = 'get_context';
 const MS_PER_SECOND = 1000;
 
 const BASE_GUIDANCE = [
+  UNTRUSTED_CONTENT_NOTICE,
   '기획 문서는 전체 덮어쓰기를 할 수 없으며, 항목 ID(anchor) 단위 연산만 사용합니다.',
   '각 프로젝트의 effectivePlanningWritePolicy가 propose_all이면 추가 포함 모든 수정이 제안으로 저장됩니다.',
   '버전 태그·승인·복원·영구 삭제·QA 완료 확정은 에이전트에게 허용되지 않습니다.',
@@ -72,7 +74,7 @@ export class GetContextTool implements McpToolGroup {
     }
 
     const limit = await this.rateLimiter.consume(
-      `read:${principal.grantId}`,
+      `read:${principal.connectionId}`,
       McpRateRules.tokenRead,
     );
     if (!limit.allowed) {

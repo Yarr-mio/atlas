@@ -50,29 +50,30 @@ afterAll(async () => {
 describe('OAuth 2.1 보안 회귀 테스트 (#10 · #16)', () => {
   it('인가 코드와 리프레시 토큰 동시 교환 시 1회만 허용되고 재사용은 폐기된다', async () => {
     const clientId = await registerDcrClient(auth, 'Race Client');
-    const code = await approveAuthCode(auth, {
-      team,
-      cookie: member.cookie,
-      clientId,
-    });
+    const issueCode = () =>
+      approveAuthCode(auth, { team, cookie: member.cookie, clientId });
+    const exchangeCode = (code: string) =>
+      postOAuthJson(auth, OAUTH_TOKEN_PATH, {
+        grant_type: 'authorization_code',
+        code,
+        code_verifier: OAUTH_VERIFIER,
+        redirect_uri: OAUTH_REDIRECT_URI,
+        client_id: clientId,
+        resource: OAUTH_RESOURCE,
+      });
+    const code = await issueCode();
     const codeAttempts = await Promise.all(
-      Array.from({ length: CONCURRENCY }, () =>
-        postOAuthJson(auth, OAUTH_TOKEN_PATH, {
-          grant_type: 'authorization_code',
-          code,
-          code_verifier: OAUTH_VERIFIER,
-          redirect_uri: OAUTH_REDIRECT_URI,
-          client_id: clientId,
-          resource: OAUTH_RESOURCE,
-        }),
-      ),
+      Array.from({ length: CONCURRENCY }, () => exchangeCode(code)),
     );
     const codeOk = codeAttempts.filter((r) => r.status === OK);
     const codeFail = codeAttempts.filter((r) => r.status === BAD_REQUEST);
     expect(codeOk).toHaveLength(1);
     expect(codeFail).toHaveLength(CONCURRENCY - 1);
 
-    const first = (await codeOk[0]!.json()) as {
+    // 위의 연결은 코드 재사용으로 이미 끊겼으므로, 새 코드로 연결해 리프레시 토큰을 본다
+    const exchanged = await exchangeCode(await issueCode());
+    expect(exchanged.status).toBe(OK);
+    const first = (await exchanged.json()) as {
       access_token: string;
       refresh_token: string;
     };
@@ -86,16 +87,14 @@ describe('OAuth 2.1 보안 회귀 테스트 (#10 · #16)', () => {
       ),
     );
     const refreshOk = refreshAttempts.filter((r) => r.status === OK);
-    expect(refreshOk.length).toBeLessThanOrEqual(1);
-    if (refreshOk.length === 1) {
-      const rotated = (await refreshOk[0]!.json()) as { access_token: string };
-      const after = await mcpCall(
-        auth,
-        { jsonrpc: '2.0', id: 1, method: 'tools/list' },
-        { authorization: `Bearer ${rotated.access_token}` },
-      );
-      expect(after.status).toBe(UNAUTHORIZED);
-    }
+    expect(refreshOk).toHaveLength(1);
+    const rotated = (await refreshOk[0]!.json()) as { access_token: string };
+    const after = await mcpCall(
+      auth,
+      { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+      { authorization: `Bearer ${rotated.access_token}` },
+    );
+    expect(after.status).toBe(UNAUTHORIZED);
   });
 
   it('DCR은 허용 필드만 저장·만료시각 설정하고 과다 요청은 429로 제한한다', async () => {

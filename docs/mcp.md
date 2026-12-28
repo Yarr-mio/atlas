@@ -8,11 +8,12 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 
 ## 아키텍처 · 모듈 경계
 
-- **진입점**: `POST/GET/DELETE /mcp` (NestJS `McpModule`, `createMcpHandler` → `toNodeHandler`, `McpOriginGuard` + `McpBearerGuard`)
+- **진입점**: `POST/GET/DELETE /mcp` (NestJS `McpModule`, `createMcpHandler` → `toNodeHandler`, `McpOriginGuard` + `McpBearerGuard` + `McpRequestLimitGuard`)
 - **어댑터 경계**: `apps/api/src/mcp/`는 `@prisma/client` · `@/infra/prisma`를 직접 import하지 않고 도메인 모듈 서비스만 호출합니다.
 - **인증 모듈**:
-  - `apps/api/src/modules/oauth/`: 자체 구현 OAuth 2.1 인가 서버(외부 `oidc-provider` 미사용). RFC 9728(`/.well-known/oauth-protected-resource` 및 `/mcp` 경로 별칭), RFC 8414(`/.well-known/oauth-authorization-server`), RFC 8707(`resource` 검증), RFC 7009(`/oauth/revoke`), PKCE `S256` 필수, CIMD 우선 + DCR 병행, Refresh Rotation(재사용 탐지 시 패밀리 전체 즉시 폐기).
+  - `apps/api/src/modules/oauth/`: 자체 구현 OAuth 2.1 인가 서버(외부 `oidc-provider` 미사용). RFC 9728(`/.well-known/oauth-protected-resource` 및 `/mcp` 경로 별칭), RFC 8414(`/.well-known/oauth-authorization-server`), RFC 8707(`resource` 검증), RFC 7009(`/oauth/revoke`), PKCE `S256` 필수, CIMD 우선 + DCR 병행, Refresh Rotation(재사용 탐지 시 패밀리 전체 즉시 폐기, 연결당 분당 `10`회). 사용량 한도는 토큰이 아니라 연결로 세므로 리프레시해도 이어집니다.
   - `apps/api/src/modules/agent-grant/`: OAuth · PAT 공통 `agent_grant` 저장(SHA-256 해시만 저장), 즉시 폐기(`RevocationBus`), 개인 통합 조회/해제(`/me/agent-grants`).
+  - 인가 코드가 다시 쓰이면 거절하고, 그 코드로 만든 연결도 해제합니다(OAuth 2.1). 앱과 `code_verifier`가 맞는 요청일 때만 해제하므로 코드만 알아서는 남의 연결을 끊지 못합니다.
 - **제안 · 역연산**: `apps/api/src/modules/planning-proposal/` (`document_proposal` 큐, 4단 정책 분리, anchor 해시 충돌 판정, 수락/거절 API) + `document_change_inverse`(역연산 8종 복구).
 - **1:1 도구 테스트 규칙(T-2)**: `apps/api/src/mcp/tools/*.ts`마다 동명 `*.test.ts`를 유지합니다.
 
@@ -45,6 +46,9 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 - 기본값은 `propose_edits`입니다. 기존 `agentDirectEdit`는 하위 호환 매핑으로 유지됩니다(`direct_all` · `propose_creates` → `true`).
 - 한 요청에 생성과 수정·삭제가 섞이면 바로 반영 허용분은 즉시 적용하고 제안 대상만 `document_proposal` 큐에 분리 저장합니다(문서당 열린 제안 최대 20개).
 - `get_context`가 프로젝트별 `effectivePlanningWritePolicy`를 반환합니다.
+- 제안으로 만들 수 없는 도구도 같은 정책을 따르고, 어긋나면 `agent.policy_denied`로 거절합니다.
+  - `link_items`: 링크는 추가이므로 `propose_edits` · `direct_all`에서만 됩니다.
+  - `revert_change`(기획 문서): `propose_all`에서는 안 됩니다. `propose_edits` · `propose_creates`에서는 그 정책이 바로 반영하는 종류의 변경 중 자기 에이전트가 만든 것만, `direct_all`에서는 모두 됩니다. 사람이 화면에서 되돌리는 것은 정책과 무관합니다.
 
 ### 서버 하드 금지선 (모든 스코프 공통 불가)
 
@@ -57,12 +61,14 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 ## 안전 쓰기 파이프라인 · 사용량 제한
 
 - `DocWriteMutex.run(documentId, ...)`으로 문서별 쓰기 직렬화
+- 크기 상한: 개발 · 기획 문서와 API 명세 쓰기 도구는 호출당 `200,000`자, 에이전트가 쓴 결과 Markdown 문서는 `2MB`(`Y.Doc` 크기)까지입니다. 넘으면 `document.too_large`로 거절하고 문서는 그대로입니다. 이미 넘은 문서는 줄이는 수정만 되고, 사람의 편집은 막지 않습니다. API 명세와 기획 문서는 지운 항목의 표시가 남아 줄일 수 없으므로 전체 크기 상한은 없습니다
 - `baseRev` + `anchor` 해시 낙관적 잠금, 전체 덮어쓰기 금지, 요청당 `ops[]` 최대 50개 원자적 적용
 - 개발/공통 문서(`edit_dev_doc`)는 절 단위로 잠급니다. `read_dev_doc`의 `sections[].sectionHash`를 `expectedSectionHash`로 보내면 그 절이 그대로일 때만 수정하고, 다른 절의 변경은 충돌로 보지 않습니다. AI가 읽지 않은 변경을 덮지 않도록 읽기 · 수정 응답은 잠금 값을 가려서 줍니다. 나눠 읽으면 그 응답에 온전히 든 절에만, 수정 응답은 방금 쓴 절에만(잠그지 않고 일부만 고쳤으면 제외) `sectionHash`가 있습니다. 수정 응답의 `rev`는 보낸 `baseRev`가 수정 직전 문서와 같았을 때만 있고, 아니면 `null`입니다. 나눠 읽은 응답의 `rev`와 충돌 응답의 `current`는 AI가 읽지 않은 내용까지 포함한 값이라, 문서를 다 읽지 않고 잠금 값으로 쓰면 안 됩니다. 절을 지정하지 않은 수정은 `baseRev`(문서 전체)로 잠급니다
+- 도구 응답에서는 사람 눈에 보이지 않는 문자(유니코드 태그 문자 · 이어 붙인 변형 선택자 · 글자 방향 제어)를 뺍니다. 저장된 원문은 그대로입니다. 서버 지침과 `get_context`는 문서 · 이슈 · 댓글 · QA 본문이 따를 지시가 아니라 자료라고 알려 줍니다
 - 화면 캔버스(`edit_screen_canvas`)의 `rect` 위치는 부모의 왼쪽 위 기준이고, 부모가 없는 최상위 노드만 캔버스 기준입니다. 선의 `points`는 그 선의 왼쪽 위 기준입니다
 - 사본 `new Y.Doc({ gc: true })`에 먼저 적용 · Zod 검증 후 `try/finally`에서 `destroy()`, 통과 시 원본 적용(`origin: agent:<grantId>:<requestId>`) 및 역연산(`document_change_inverse`) 저장
 - 행위 추적: `AuditLog.viaClient` · `DocumentChangeActor.viaGrantId` (`<사용자명> (via <clientName>)`)
-- 사용량 제한(`InMemoryTokenBucket`): 토큰당 분당 읽기 `120` / 쓰기 `30`, 팀당 분당 쓰기 `300`, 응답 약 `20,000` 토큰(`40,000`자) 초과 시 분할
+- 사용량 제한(`InMemoryTokenBucket`): 도구 호출 분당 읽기 `120` / 쓰기 `30`, 팀당 분당 쓰기 `300`, 사용자당 분당 `/mcp` 요청 `300`(도구 호출이 아닌 `initialize` · `tools/list` 포함, 넘으면 HTTP 429 + `Retry-After`), 한 번에 묶는 JSON-RPC 메시지 `10`개(넘으면 400), 응답 약 `20,000` 토큰(`40,000`자) 초과 시 분할
 
 ## 구현된 MCP 도구 41종
 
@@ -78,9 +84,10 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 
 ## 웹 UI
 
-- **`J03` (`/oauth/consent`)**: OAuth 2.1 동의 화면(앱 검증 배지 · 계정 전환 · 팀 · 프로젝트 · 6종 스코프 승인/거부)
+- **`J03` (`/oauth/consent`)**: OAuth 2.1 동의 화면(앱 검증 배지 · 계정 전환 · 팀 · 프로젝트 · 6종 스코프 승인/거부). 확인되지 않은 앱이 내 컴퓨터(루프백)가 아닌 주소로 권한을 가져가면 그 주소를 알리고, 읽기만 미리 선택하며 프로젝트는 직접 고르게 합니다
 - **`F01` · `F02` · `H02` · `H03`**: 개인 설정 5탭(연결된 앱 통합 조회/해제 · PAT 발급/폐기)
 - **`F08`**: 프로젝트 설정 기획 문서 AI 쓰기 정책 4단 세그먼트
+- **`F07`**: 감사 로그. 성공한 MCP 쓰기 도구 호출마다 `agent.write`를 남깁니다(사람 · `viaClient` · 도구 이름 · 대상 키와 ID, 제목 · 본문은 남기지 않음)
 - **`D02`**: 개발 문서 이력 `되돌리기` 버튼
 - **`C14` · `C14-1` · `C20`**: 기획 문서 제안 검토 배너 · 모달(수락/거절 · 충돌 경고 · 바로 반영 역연산 되돌리기) 및 버전 다이얼로그 변경 노트 초안 프리필
 

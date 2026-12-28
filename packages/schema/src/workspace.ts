@@ -183,6 +183,8 @@ export const AuditAction = {
   AgentGuideUpdate: 'workspace.agent_guide_update',
   AgentGrantCreate: 'agent_grant.create',
   AgentGrantRevoke: 'agent_grant.revoke',
+  /** 에이전트가 MCP 쓰기 도구를 불러 성공했다. 어느 도구 · 대상인지는 metadata에 있다 */
+  AgentWrite: 'agent.write',
   TrashMove: 'trash.move',
   TrashRestore: 'trash.restore',
   TrashPurge: 'trash.purge',

@@ -1,12 +1,16 @@
-import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { AuditAction, MCP_PATH } from '@polaris/schema';
 import { newRandomToken, sha256Hex } from '@/common/crypto/token.ts';
 import { ENV } from '@/common/env/env.module.ts';
 import type { Env } from '@/common/env/env.ts';
-import { Database } from '@/infra/prisma/index.ts';
+import { Database, type OAuthAuthCode } from '@/infra/prisma/index.ts';
 import { RevocationBus, RevocationKind } from '@/infra/realtime/index.ts';
+import { connectionIdOf } from '@/modules/agent-grant/agent-grant-helpers.ts';
 import { OAuthClientService } from '@/modules/oauth/oauth-client.service.ts';
+import {
+  issueGrantForCode,
+  revokeGrantsOfCode,
+} from '@/modules/oauth/oauth-code-grant.ts';
 import { OAuthProtocolError } from '@/modules/oauth/oauth-error.ts';
 import {
   ACCESS_TOKEN_PREFIX,
@@ -26,6 +30,7 @@ import {
   type TenantTx,
 } from '@/modules/oauth/oauth-token-helpers.ts';
 import { verifyPkceS256 } from '@/modules/oauth/pkce.ts';
+import { RefreshLimiter } from '@/modules/oauth/refresh-limiter.ts';
 import { AuditTarget, recordAudit } from '@/modules/workspace/audit.service.ts';
 
 interface AuthCodeExchangeInput {
@@ -35,6 +40,16 @@ interface AuthCodeExchangeInput {
   clientId: string;
 }
 
+type CodeResult =
+  { reused: true; revokedIds: string[] } | { reused: false; scopes: string[] };
+
+function codeRejected(): OAuthProtocolError {
+  return new OAuthProtocolError(
+    'invalid_grant',
+    '인가 코드 검증에 실패했습니다.',
+  );
+}
+
 /** OAuth 2.1 토큰 발급 · 리프레시 로테이션/재사용 탐지 · RFC 7009 폐기 */
 @Injectable()
 export class OAuthTokenService {
@@ -42,6 +57,7 @@ export class OAuthTokenService {
   private readonly revocations: RevocationBus;
   private readonly clients: OAuthClientService;
   private readonly mcpResource: string;
+  private readonly refreshLimiter = new RefreshLimiter();
 
   constructor(
     @Inject(Database) db: Database,
@@ -133,13 +149,17 @@ export class OAuthTokenService {
 
     const accessToken = `${ACCESS_TOKEN_PREFIX}${newRandomToken()}`;
     const refreshToken = `${REFRESH_TOKEN_PREFIX}${newRandomToken()}`;
-    const scopes = await this.consumeCode(workspaceId, {
+    const result = await this.consumeCode(workspaceId, {
       ...input,
       accessToken,
       refreshToken,
     });
+    if (result.reused) {
+      this.broadcastRevocations(workspaceId, result.revokedIds);
+      throw codeRejected();
+    }
     await this.clients.markDcrUsed(input.clientId);
-    return buildTokenResponse(accessToken, refreshToken, scopes);
+    return buildTokenResponse(accessToken, refreshToken, result.scopes);
   }
 
   private consumeCode(
@@ -148,58 +168,43 @@ export class OAuthTokenService {
       accessToken: string;
       refreshToken: string;
     },
-  ): Promise<string[]> {
+  ): Promise<CodeResult> {
     const now = new Date();
     const codeHash = sha256Hex(input.code);
     return this.db.tenant(workspaceId).$transaction(async (tx) => {
       const row = await tx.oAuthAuthCode.findUnique({ where: { codeHash } });
-      if (
-        !row ||
-        row.consumedAt !== null ||
-        row.expiresAt.getTime() <= now.getTime() ||
-        row.clientId !== input.clientId ||
-        row.redirectUri !== input.redirectUri ||
-        normalizeResource(row.resource) !== this.mcpResource ||
-        !verifyPkceS256(input.codeVerifier, row.codeChallenge)
-      ) {
-        throw new OAuthProtocolError(
-          'invalid_grant',
-          '인가 코드 검증에 실패했습니다.',
-        );
+      if (!row || !this.matchesCode(row, input)) {
+        throw codeRejected();
       }
       const consumed = await tx.oAuthAuthCode.updateMany({
-        where: { id: row.id, consumedAt: null },
+        where: { id: row.id, consumedAt: null, expiresAt: { gt: now } },
         data: { consumedAt: now },
       });
-      if (consumed.count === 0) {
-        throw new OAuthProtocolError(
-          'invalid_grant',
-          '인가 코드가 이미 사용되었습니다.',
-        );
+      if (consumed.count > 0) {
+        await issueGrantForCode(tx, row, {
+          accessToken: input.accessToken,
+          refreshToken: input.refreshToken,
+          resource: this.mcpResource,
+          now,
+        });
+        return { reused: false, scopes: row.scopes };
       }
-      const created = await createOAuthGrantRow(tx, {
-        workspaceId,
-        userId: row.userId,
-        clientName: row.clientName,
-        clientId: row.clientId,
-        accessToken: input.accessToken,
-        refreshToken: input.refreshToken,
-        familyId: randomUUID(),
-        resource: this.mcpResource,
-        scopes: row.scopes,
-        projectIds: row.projectIds,
-        now,
-      });
-      await recordAudit(tx, {
-        workspaceId,
-        actorUserId: row.userId,
-        action: AuditAction.AgentGrantCreate,
-        targetType: AuditTarget.AgentGrant,
-        targetId: created.id,
-        targetLabel: created.name,
-      });
-      return row.scopes;
+      // 만료로 못 쓴 코드에는 만든 연결이 없어 해제되는 것도 없다
+      return { reused: true, revokedIds: await revokeGrantsOfCode(tx, row) };
     });
+  }
+
+  /** 코드를 받은 앱이 보낸 요청인지. 코드만 훔친 사람은 code_verifier를 몰라 통과하지 못한다 */
+  private matchesCode(
+    row: OAuthAuthCode,
+    input: AuthCodeExchangeInput,
+  ): boolean {
+    return (
+      row.clientId === input.clientId &&
+      row.redirectUri === input.redirectUri &&
+      normalizeResource(row.resource) === this.mcpResource &&
+      verifyPkceS256(input.codeVerifier, row.codeChallenge)
+    );
   }
 
   private async exchangeRefreshToken(
@@ -264,6 +269,7 @@ export class OAuthTokenService {
         '팀 멤버십이 유효하지 않습니다.',
       );
     }
+    await this.refreshLimiter.assertAllowed(connectionIdOf(current));
     const newAccess = `${ACCESS_TOKEN_PREFIX}${newRandomToken()}`;
     const newRefresh = `${REFRESH_TOKEN_PREFIX}${newRandomToken()}`;
     const rotated = await tx.agentGrant.updateMany({

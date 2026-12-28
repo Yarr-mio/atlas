@@ -1,17 +1,32 @@
-import type { AgentScope, OAuthConsentContext } from '@polaris/schema';
+import { AgentScope, type OAuthConsentContext } from '@polaris/schema';
 import { useState } from 'react';
+import { sendsAccessOutside } from '@/features/oauth-consent/lib/external-access';
 
 const toggleItem = <T>(list: readonly T[], item: T): T[] =>
   list.includes(item)
     ? list.filter((entry) => entry !== item)
     : [...list, item];
 
+/** 미리 선택해 둘 권한. 외부 서버로 넘어가는 요청이면 읽기만 */
+function initialScopes(
+  requested: readonly AgentScope[],
+  readOnly: boolean,
+): AgentScope[] {
+  if (requested.length === 0) {
+    return [AgentScope.enum.read];
+  }
+  return readOnly
+    ? requested.filter((scope) => scope === AgentScope.enum.read)
+    : [...requested];
+}
+
 export function useConsentState(context: OAuthConsentContext, busy?: boolean) {
   const [wsSlug, setWsSlug] = useState(context.workspaces[0]?.slug ?? '');
-  const [allProjects, setAllProjects] = useState(true);
+  const outside = sendsAccessOutside(context);
+  const [allProjects, setAllProjects] = useState(!outside);
   const [projectIds, setProjectIds] = useState<string[]>([]);
   const [scopes, setScopes] = useState<AgentScope[]>(() =>
-    context.requestedScopes.length > 0 ? context.requestedScopes : ['read'],
+    initialScopes(context.requestedScopes, outside),
   );
   const canApprove =
     !busy &&
@@ -27,7 +42,7 @@ export function useConsentState(context: OAuthConsentContext, busy?: boolean) {
   };
   const changeWs = (next: string) => {
     setWsSlug(next);
-    setAllProjects(true);
+    setAllProjects(!outside);
     setProjectIds([]);
   };
   const toggleAll = (checked: boolean) => {
