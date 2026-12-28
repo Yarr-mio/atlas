@@ -5,6 +5,9 @@ export const MCP_WRITE_TEXT_MAX = 200_000;
 
 export const WRITE_TOO_LONG = `한 번에 ${MCP_WRITE_TEXT_MAX.toLocaleString('en-US')}자까지 쓸 수 있습니다. 나누어 보내세요.`;
 
+/** 절 제목 하나의 글자 수 상한 */
+export const MCP_SECTION_TITLE_MAX = 1_000;
+
 /** 문서 본문처럼 길이 제한이 따로 없는 글 */
 export const WriteText = z.string().max(MCP_WRITE_TEXT_MAX, WRITE_TOO_LONG);
 

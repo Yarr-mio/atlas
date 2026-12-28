@@ -1,13 +1,11 @@
 import { HttpStatus } from '@nestjs/common';
+import { MARKDOWN_SHARE } from '@polaris/doc-model';
 import { AGENT_DOCUMENT_MAX_BYTES, ErrorCode } from '@polaris/schema';
 import * as Y from 'yjs';
 import { AppError } from '@/common/errors/app-error.ts';
 import type { ContentReplacement } from '@/modules/document/live-documents.ts';
 
 const BYTES_PER_MEGABYTE = 1_048_576;
-/** 도구 호출 하나로 늘어날 수 있는 크기보다 넉넉한 값(200,000자 × 한글 3바이트 = 600KB) */
-const TRIAL_MARGIN_BYTES = BYTES_PER_MEGABYTE;
-const TRIAL_FROM_BYTES = AGENT_DOCUMENT_MAX_BYTES - TRIAL_MARGIN_BYTES;
 
 const TOO_LARGE = `문서가 ${AGENT_DOCUMENT_MAX_BYTES / BYTES_PER_MEGABYTE}MB를 넘어 저장하지 않았습니다. 내용을 줄이거나 문서를 나누세요.`;
 
@@ -37,9 +35,9 @@ function assertFits(
 }
 
 /**
- * 에이전트를 거친 쓰기(제안 수락 포함)에 크기 상한을 건다. 사람의 쓰기는 그대로 둔다.
- * 열린 문서에 썼다가 되돌리면 지운 글이 문서에 남아 계속 커지므로, 큰 문서는 사본에서 먼저 확인한다.
- * 작은 문서는 한 번에 상한까지 커질 수 없어 사본을 만들지 않는다
+ * 에이전트를 거친 쓰기에 크기 상한을 건다. 사람의 쓰기는 그대로 둔다.
+ * 열린 문서에 썼다가 되돌리면 지운 글이 문서에 남아 계속 커지므로 사본에서 먼저 확인한다.
+ * 구조화 문서(API 명세 · 기획)는 지운 항목도 `deleted` 표시로 남는다. 상한에 닿으면 줄일 방법이 없어 빼 둔다
  */
 export function limitAgentWrite(
   replacement: ContentReplacement,
@@ -50,9 +48,8 @@ export function limitAgentWrite(
   return {
     ...replacement,
     write: (doc) => {
-      const state = Y.encodeStateAsUpdate(doc);
-      if (state.byteLength > TRIAL_FROM_BYTES) {
-        assertFits(state, replacement.write);
+      if (doc.share.has(MARKDOWN_SHARE)) {
+        assertFits(Y.encodeStateAsUpdate(doc), replacement.write);
       }
       replacement.write(doc);
     },

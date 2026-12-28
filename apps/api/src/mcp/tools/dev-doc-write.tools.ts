@@ -15,7 +15,7 @@ import type {
   McpToolResult,
 } from '@/mcp/core/mcp-tool.ts';
 import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
-import { WriteText } from '@/mcp/core/write-limits.ts';
+import { MCP_SECTION_TITLE_MAX, WriteText } from '@/mcp/core/write-limits.ts';
 import { CommonDevDocService } from '@/modules/dev-doc/common-dev-doc.service.ts';
 import { DevDocAgentWriteService } from '@/modules/dev-doc/dev-doc-agent-write.service.ts';
 import { DevDocService } from '@/modules/dev-doc/dev-doc.service.ts';
@@ -52,7 +52,7 @@ const EditDevDocToolInput = z.object({
     .describe(
       '문서 전체 잠금. 새 섹션 추가나 sectionTitle 없는 str_replace에 사용',
     ),
-  sectionTitle: z.string().min(1).optional(),
+  sectionTitle: z.string().min(1).max(MCP_SECTION_TITLE_MAX).optional(),
   sectionIndex: z.number().int().min(0).optional(),
   expectedSectionHash: z
     .string()

@@ -37,6 +37,15 @@ const CASES: [string, (text: string) => Record<string, unknown>][] = [
     }),
   ],
   [
+    'edit_dev_doc',
+    (sectionTitle) => ({
+      devDocId: UUID,
+      op: 'append_section',
+      sectionTitle,
+      content: '본문',
+    }),
+  ],
+  [
     'edit_prd',
     (text) => ({
       intent: '추가',

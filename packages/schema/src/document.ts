@@ -16,7 +16,7 @@ export const COLLAB_PATH = '/collab';
 export const COLLAB_MAX_MESSAGE_BYTES = MAX_MESSAGE_MEBIBYTES * MEBIBYTE;
 
 /**
- * 에이전트가 쓸 수 있는 문서 크기(저장된 Y.Doc 바이트, 설계서 5-3). 사람의 편집은 막지 않는다.
+ * 에이전트가 쓸 수 있는 Markdown 문서 크기(Y.Doc 바이트, 설계서 5-3). 사람의 편집은 막지 않는다.
  * 협업 편집은 저장이 거절돼도 화면에 남아 있어, 막으면 쓴 내용을 잃은 줄 모르게 된다
  */
 export const AGENT_DOCUMENT_MAX_BYTES = AGENT_DOCUMENT_MEBIBYTES * MEBIBYTE;
