@@ -61,6 +61,9 @@ const BROWSER_TEST_DEPS = [
   '@codemirror/view',
 ];
 
+/** 로컬에서는 웹 · API 테스트가 함께 돌아 메모리가 바닥나지 않도록 각각 코어의 절반만 쓴다 */
+const LOCAL_MAX_WORKERS = '50%';
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { tsconfigPaths: true },
@@ -69,6 +72,7 @@ export default defineConfig({
   server: { proxy: API_PROXY },
   preview: { proxy: API_PROXY },
   test: {
+    maxWorkers: process.env.CI ? undefined : LOCAL_MAX_WORKERS,
     projects: [
       {
         extends: true,
