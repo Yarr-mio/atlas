@@ -87,6 +87,7 @@ export const ErrorCode = {
   DocumentRevertConflict: 'document.revert_conflict',
   DocumentAlreadyReverted: 'document.already_reverted',
   DocumentValidationFailed: 'document.validation_failed',
+  DocumentTooLarge: 'document.too_large',
   ProposalLimitExceeded: 'proposal.limit_exceeded',
   ProposalConflict: 'proposal.conflict',
   ProposalNotOpen: 'proposal.not_open',
