@@ -13,6 +13,7 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 - **인증 모듈**:
   - `apps/api/src/modules/oauth/`: 자체 구현 OAuth 2.1 인가 서버(외부 `oidc-provider` 미사용). RFC 9728(`/.well-known/oauth-protected-resource` 및 `/mcp` 경로 별칭), RFC 8414(`/.well-known/oauth-authorization-server`), RFC 8707(`resource` 검증), RFC 7009(`/oauth/revoke`), PKCE `S256` 필수, CIMD 우선 + DCR 병행, Refresh Rotation(재사용 탐지 시 패밀리 전체 즉시 폐기, 연결당 분당 `10`회). 사용량 한도는 토큰이 아니라 연결로 세므로 리프레시해도 이어집니다.
   - `apps/api/src/modules/agent-grant/`: OAuth · PAT 공통 `agent_grant` 저장(SHA-256 해시만 저장), 즉시 폐기(`RevocationBus`), 개인 통합 조회/해제(`/me/agent-grants`).
+  - 인가 코드가 다시 쓰이면 거절하고, 그 코드로 만든 연결도 해제합니다(OAuth 2.1). 앱과 `code_verifier`가 맞는 요청일 때만 해제하므로 코드만 알아서는 남의 연결을 끊지 못합니다.
 - **제안 · 역연산**: `apps/api/src/modules/planning-proposal/` (`document_proposal` 큐, 4단 정책 분리, anchor 해시 충돌 판정, 수락/거절 API) + `document_change_inverse`(역연산 8종 복구).
 - **1:1 도구 테스트 규칙(T-2)**: `apps/api/src/mcp/tools/*.ts`마다 동명 `*.test.ts`를 유지합니다.
 

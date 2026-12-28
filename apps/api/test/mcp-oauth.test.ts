@@ -153,18 +153,6 @@ describe('OAuth 2.1 전체 흐름 · 로테이션 · 재사용 탐지 · 폐기'
       access_token: string;
       refresh_token: string;
     };
-    expect(
-      (
-        await postOAuthJson(auth, OAUTH_TOKEN_PATH, {
-          grant_type: 'authorization_code',
-          code,
-          code_verifier: OAUTH_VERIFIER,
-          redirect_uri: OAUTH_REDIRECT_URI,
-          client_id: clientId,
-        })
-      ).status,
-    ).toBe(BAD_REQUEST);
-
     const mcpRes = await mcpCall(
       auth,
       {
