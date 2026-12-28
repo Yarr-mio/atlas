@@ -43,6 +43,9 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 - 기본값은 `propose_edits`입니다. 기존 `agentDirectEdit`는 하위 호환 매핑으로 유지됩니다(`direct_all` · `propose_creates` → `true`).
 - 한 요청에 생성과 수정·삭제가 섞이면 바로 반영 허용분은 즉시 적용하고 제안 대상만 `document_proposal` 큐에 분리 저장합니다(문서당 열린 제안 최대 20개).
 - `get_context`가 프로젝트별 `effectivePlanningWritePolicy`를 반환합니다.
+- 제안으로 만들 수 없는 도구도 같은 정책을 따르고, 어긋나면 `agent.policy_denied`로 거절합니다.
+  - `link_items`: 링크는 추가이므로 `propose_edits` · `direct_all`에서만 됩니다.
+  - `revert_change`(기획 문서): `propose_all`에서는 안 됩니다. `propose_edits` · `propose_creates`에서는 그 정책이 바로 반영하는 종류의 변경 중 자기 에이전트가 만든 것만, `direct_all`에서는 모두 됩니다. 사람이 화면에서 되돌리는 것은 정책과 무관합니다.
 
 ### 서버 하드 금지선 (모든 스코프 공통 불가)
 
