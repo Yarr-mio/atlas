@@ -59,6 +59,7 @@ const makePrincipal = (scopes: AgentScope[]): McpPrincipal => ({
   userName: '테스터',
   userEmail: 'test@example.com',
   grantId: 'grant-qa-bug',
+  connectionId: 'grant-qa-bug',
   grantType: 'pat',
   clientName: 'PAT',
   scopes: new Set(scopes),

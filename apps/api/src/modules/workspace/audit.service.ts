@@ -1,5 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { AuditAction, AuditList, AuditLogQuery } from '@polaris/schema';
+import {
+  AgentGrantType,
+  AuditAction,
+  type AuditList,
+  type AuditLogQuery,
+} from '@polaris/schema';
 import {
   decodePageCursor,
   encodePageCursor,
@@ -19,7 +24,10 @@ export const AuditTarget = {
   Version: 'version',
   Repository: 'repository',
   AgentGrant: 'agent_grant',
+  McpTool: 'mcp_tool',
 } as const;
+
+const LABEL_SEPARATOR = ' · ';
 
 export interface AuditRecord {
   workspaceId: string;
@@ -28,7 +36,30 @@ export interface AuditRecord {
   targetType: string;
   targetId: string | null;
   targetLabel: string;
+  /** 사람이 에이전트를 거쳐 했으면 그 에이전트 이름 */
+  viaClient?: string | null;
   metadata?: Record<string, string | number | null>;
+}
+
+/** 성공한 MCP 쓰기 도구 호출 하나 */
+export interface AgentWriteRecord {
+  workspaceId: string;
+  userId: string;
+  grantId: string;
+  tool: string;
+  /** 대상의 키 · 번호 · ID만. 제목 · 본문 같은 내용은 넣지 않는다 */
+  refs: Readonly<Record<string, string | number>>;
+}
+
+/** 문서 이력의 "via" 이름과 같은 규칙: PAT는 사람이 붙인 이름, OAuth는 앱 이름 */
+function viaNameOf(grant: {
+  grantType: string;
+  name: string;
+  clientName: string | null;
+}): string {
+  return grant.grantType === AgentGrantType.enum.pat
+    ? grant.name
+    : (grant.clientName ?? grant.name);
 }
 
 /** 감사 로그를 남긴다(B-7). 바꾸는 쓰기와 같은 트랜잭션 클라이언트로 부른다 */
@@ -53,6 +84,31 @@ export class AuditService {
   ) {
     this.db = db;
     this.access = access;
+  }
+
+  /**
+   * 에이전트 쓰기를 남긴다. 도메인 쓰기가 커밋된 뒤에 따로 남기므로 부르는 쪽이 실패를 처리한다.
+   * 연결을 끊은 뒤에도 읽을 수 있게 에이전트 이름을 그때의 값으로 적는다
+   */
+  async recordAgentWrite(entry: AgentWriteRecord): Promise<void> {
+    const client = this.db.tenant(entry.workspaceId);
+    const grant = await client.agentGrant.findFirst({
+      where: { id: entry.grantId },
+      select: { grantType: true, name: true, clientName: true },
+    });
+    const viaClient = grant ? viaNameOf(grant) : null;
+    await recordAudit(client, {
+      workspaceId: entry.workspaceId,
+      actorUserId: entry.userId,
+      viaClient,
+      action: AuditAction.AgentWrite,
+      targetType: AuditTarget.McpTool,
+      targetId: null,
+      targetLabel: [viaClient, entry.tool, entry.refs['projectKey']]
+        .filter((part) => part !== null && part !== undefined)
+        .join(LABEL_SEPARATOR),
+      metadata: { tool: entry.tool, grantId: entry.grantId, ...entry.refs },
+    });
   }
 
   /** 최신순. 커서 비교는 Prisma cursor(커서 행의 정렬 키를 DB가 읽음)로 한다 */

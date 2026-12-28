@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createsGoDirect,
+  editsGoDirect,
   effectivePlanningWritePolicy,
   readProjectSettings,
 } from '@/modules/project/project-settings.ts';
@@ -113,5 +115,17 @@ describe('effectivePlanningWritePolicy', () => {
     expect(
       effectivePlanningWritePolicy('propose_all', new Set(['read', 'write'])),
     ).toBe('propose_all');
+  });
+});
+
+describe('정책별 바로 반영 범위', () => {
+  it.each([
+    ['propose_all', false, false],
+    ['propose_edits', true, false],
+    ['propose_creates', false, true],
+    ['direct_all', true, true],
+  ] as const)('%s: 추가 %s · 수정 %s', (policy, creates, edits) => {
+    expect(createsGoDirect(policy)).toBe(creates);
+    expect(editsGoDirect(policy)).toBe(edits);
   });
 });

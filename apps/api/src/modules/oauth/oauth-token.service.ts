@@ -5,6 +5,7 @@ import { ENV } from '@/common/env/env.module.ts';
 import type { Env } from '@/common/env/env.ts';
 import { Database, type OAuthAuthCode } from '@/infra/prisma/index.ts';
 import { RevocationBus, RevocationKind } from '@/infra/realtime/index.ts';
+import { connectionIdOf } from '@/modules/agent-grant/agent-grant-helpers.ts';
 import { OAuthClientService } from '@/modules/oauth/oauth-client.service.ts';
 import {
   issueGrantForCode,
@@ -29,6 +30,7 @@ import {
   type TenantTx,
 } from '@/modules/oauth/oauth-token-helpers.ts';
 import { verifyPkceS256 } from '@/modules/oauth/pkce.ts';
+import { RefreshLimiter } from '@/modules/oauth/refresh-limiter.ts';
 import { AuditTarget, recordAudit } from '@/modules/workspace/audit.service.ts';
 
 interface AuthCodeExchangeInput {
@@ -55,6 +57,7 @@ export class OAuthTokenService {
   private readonly revocations: RevocationBus;
   private readonly clients: OAuthClientService;
   private readonly mcpResource: string;
+  private readonly refreshLimiter = new RefreshLimiter();
 
   constructor(
     @Inject(Database) db: Database,
@@ -266,6 +269,7 @@ export class OAuthTokenService {
         '팀 멤버십이 유효하지 않습니다.',
       );
     }
+    await this.refreshLimiter.assertAllowed(connectionIdOf(current));
     const newAccess = `${ACCESS_TOKEN_PREFIX}${newRandomToken()}`;
     const newRefresh = `${REFRESH_TOKEN_PREFIX}${newRandomToken()}`;
     const rotated = await tx.agentGrant.updateMany({

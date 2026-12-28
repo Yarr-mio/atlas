@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { McpPrincipal } from '@/mcp/core/mcp-principal.ts';
 import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
 import { InMemoryTokenBucket } from '@/mcp/core/rate-limiter.ts';
+import { MCP_WRITE_TEXT_MAX } from '@/mcp/core/write-limits.ts';
 import { DevDocWriteTools } from '@/mcp/tools/dev-doc-write.tools.ts';
 import type { CommonDevDocService } from '@/modules/dev-doc/common-dev-doc.service.ts';
 import type { DevDocAgentWriteService } from '@/modules/dev-doc/dev-doc-agent-write.service.ts';
@@ -31,6 +32,7 @@ function principal(scopes: string[]): McpPrincipal {
     userName: '효찬',
     userEmail: 'test@example.com',
     grantId: 'grant-1',
+    connectionId: 'grant-1',
     grantType: 'pat',
     clientName: 'PAT',
     scopes: new Set(scopes) as McpPrincipal['scopes'],
@@ -61,6 +63,28 @@ describe('DevDocWriteTools', () => {
       content: '새 본문',
     });
     expect(res).toMatchObject({ ok: false, code: 'agent.scope_insufficient' });
+  });
+
+  it.each([
+    ['content', { op: 'replace_section', sectionTitle: '개요' }],
+    ['newStr', { op: 'str_replace', oldStr: 'a' }],
+    ['oldStr', { op: 'str_replace', newStr: 'a' }],
+  ])('한 번에 쓰는 %s가 너무 길면 거절한다', async (field, args) => {
+    const editMarkdown = vi.fn();
+    const tools = new DevDocWriteTools(
+      makeGuard(),
+      {} as DevDocService,
+      {} as CommonDevDocService,
+      { editMarkdown } as unknown as DevDocAgentWriteService,
+    );
+    const res = await tools.runEditDevDoc(principal(['write']), {
+      projectKey: 'ATLAS',
+      devDocId: DEV_DOC_ID,
+      ...args,
+      [field]: '가'.repeat(MCP_WRITE_TEXT_MAX + 1),
+    });
+    expect(res).toMatchObject({ ok: false, code: 'agent.invalid_input' });
+    expect(editMarkdown).not.toHaveBeenCalled();
   });
 
   it('공통 문서 생성 후 초기 마크다운을 viaGrantId와 함께 기록한다', async () => {
