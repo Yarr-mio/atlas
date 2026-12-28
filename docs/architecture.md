@@ -74,4 +74,4 @@ web 안: routes → features → editors → ui     (거꾸로 import 금지, sh
 
 - **로컬**: `docker-compose.yml`이 Postgres · Mailpit(메일 확인) · S3 호환 저장소를 띄운다. API와 웹은 `pnpm dev`로 띄운다.
 - **운영**: 아직 없다. EC2 1대 + Docker Compose(nginx · web · api · db)로 계획했다. 모니터링 · DB 백업 · 이미지 레지스트리 · 배포 방식은 인프라 담당이 정한다.
-- 로컬과 운영의 차이: 메일 SES, S3는 역할(IAM)로 접근, nginx 웹소켓 프록시, 운영용 `INVITE_LINK_KEY` 등 비밀 값.
+- 로컬과 운영의 차이: 메일 SES, S3는 역할(IAM)로 접근, nginx 웹소켓 프록시, nginx 수에 맞춘 `TRUST_PROXY_HOPS`(요청자 IP별 한도), 운영용 `INVITE_LINK_KEY` 등 비밀 값.

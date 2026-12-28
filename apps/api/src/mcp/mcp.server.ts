@@ -12,6 +12,7 @@ import {
   type McpToolDefinition,
   type McpToolGroup,
 } from '@/mcp/core/mcp-tool.ts';
+import { McpWriteAudit } from '@/mcp/core/mcp-write-audit.ts';
 
 const SERVER_INSTRUCTIONS = [
   'Polaris Atlas 원격 MCP 서버입니다.',
@@ -55,9 +56,14 @@ function errorContent(
 export class McpServerFactory implements OnModuleDestroy {
   private readonly logger = new Logger(McpServerFactory.name);
   private readonly tools: readonly McpToolDefinition[];
+  private readonly writeAudit: McpWriteAudit;
   readonly handler: ReturnType<typeof createMcpHandler>;
 
-  constructor(@Inject(MCP_TOOL_GROUPS) toolGroups: readonly McpToolGroup[]) {
+  constructor(
+    @Inject(MCP_TOOL_GROUPS) toolGroups: readonly McpToolGroup[],
+    @Inject(McpWriteAudit) writeAudit: McpWriteAudit,
+  ) {
+    this.writeAudit = writeAudit;
     this.tools = toolGroups.flatMap((group) => group.definitions());
     this.handler = createMcpHandler(
       (ctx) => this.createServer(extractPrincipal(ctx.authInfo?.extra)),
@@ -100,6 +106,13 @@ export class McpServerFactory implements OnModuleDestroy {
         const result = await tool.execute(principal, args);
         if (!result.ok) {
           return errorContent(result.code, result.message, result.details);
+        }
+        if (!tool.readOnly) {
+          await this.writeAudit.record(principal, {
+            tool: tool.name,
+            args,
+            data: result.data,
+          });
         }
         return {
           content: [{ type: 'text' as const, text: toolText(result.data) }],
