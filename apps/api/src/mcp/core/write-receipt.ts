@@ -4,6 +4,7 @@ import {
   ErrorCode,
   type IssueDetail,
   type PlanningAgentEditResult,
+  type QaBugReport,
   type QaCase,
   type StatusUpdateItem,
   StatusUpdateLinkKind,
@@ -29,6 +30,12 @@ export function qaCaseFor(principal: McpPrincipal, qaCase: QaCase) {
   return canRead(principal) ? qaCase : { id, seq, key, status };
 }
 
+/** 초안에 연결한 항목의 이름은 서버가 찾아 붙인 다른 사람의 글이다 */
+export function qaBugFor(principal: McpPrincipal, report: QaBugReport) {
+  const { id, seq, key, status } = report;
+  return canRead(principal) ? report : { id, seq, key, status };
+}
+
 export function threadFor(principal: McpPrincipal, thread: CommentThread) {
   const { id, documentId, status } = thread;
   return canRead(principal) ? thread : { id, documentId, status };
@@ -46,19 +53,21 @@ export function planningEditFor(
   return { ...result, proposal: { id, status, opsCount } };
 }
 
-/** 절 목록에는 다른 절의 제목도 들어 있다. sectionHash는 방금 쓴 절에만 있다 */
+/**
+ * 방금 쓴 절(sectionHash가 있는 절)의 위치와 잠금 값만 준다.
+ * 일부만 고친 절에는 원래 있던 글이 남아 있어, 방금 쓴 절의 제목도 다른 사람의 글일 수 있다
+ */
 export function devDocEditFor<T extends { sections: DevDocSectionSummary[] }>(
   principal: McpPrincipal,
   result: T,
-): T {
-  return canRead(principal)
-    ? result
-    : {
-        ...result,
-        sections: result.sections.filter(
-          ({ sectionHash }) => sectionHash !== undefined,
-        ),
-      };
+) {
+  if (canRead(principal)) {
+    return result;
+  }
+  const sections = result.sections
+    .filter(({ sectionHash }) => sectionHash !== undefined)
+    .map(({ index, offset, sectionHash }) => ({ index, offset, sectionHash }));
+  return { ...result, sections };
 }
 
 /** 기록은 방금 쓴 글이고, 관련 문서의 이름만 다른 사람이 쓴 글이다 */

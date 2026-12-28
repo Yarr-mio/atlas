@@ -3,6 +3,7 @@ import type {
   CommentThread,
   IssueDetail,
   PlanningAgentEditResult,
+  QaBugReport,
   QaCase,
   StatusUpdateItem,
 } from '@polaris/schema';
@@ -12,6 +13,7 @@ import {
   devDocEditFor,
   issueFor,
   planningEditFor,
+  qaBugFor,
   qaCaseFor,
   statusUpdateFor,
   threadFor,
@@ -39,6 +41,15 @@ const QA_CASE = {
   refs: ['남이 쓴 참조'],
 } as unknown as QaCase;
 
+const QA_BUG = {
+  id: 'bug-1',
+  seq: 3,
+  key: 'BUG-3',
+  status: 'drafting',
+  title: '방금 쓴 제목',
+  links: [{ kind: 'dev_doc', title: '남이 쓴 문서 이름' }],
+} as unknown as QaBugReport;
+
 const THREAD = {
   id: 'thread-1',
   documentId: 'doc-1',
@@ -50,6 +61,7 @@ const THREAD = {
 const CASES = [
   ['이슈', (p: McpPrincipal) => issueFor(p, ISSUE), ISSUE],
   ['QA 건', (p: McpPrincipal) => qaCaseFor(p, QA_CASE), QA_CASE],
+  ['QA 버그 초안', (p: McpPrincipal) => qaBugFor(p, QA_BUG), QA_BUG],
   ['댓글 대화', (p: McpPrincipal) => threadFor(p, THREAD), THREAD],
 ] as const;
 
@@ -124,10 +136,10 @@ describe('쓰기 결과에 딸린 다른 사람의 글', () => {
     expect(planningEditFor(writer, applied)).toEqual(applied);
   });
 
-  it('개발 문서: 방금 쓴 절만 준다', () => {
+  it('개발 문서: 방금 쓴 절의 위치와 잠금 값만 준다', () => {
     expect(devDocEditFor(writer, DEV_DOC_EDIT)).toEqual({
       ...DEV_DOC_EDIT,
-      sections: [DEV_DOC_EDIT.sections[1]],
+      sections: [{ index: 1, offset: 10, sectionHash: 'hash-1' }],
     });
   });
 

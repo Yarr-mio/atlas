@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { AgentScope, DevDocCategory, ErrorCode } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
@@ -65,6 +66,24 @@ async function createTeammateIssue(): Promise<number> {
   return ((await res.json()) as { number: number }).number;
 }
 
+/** 제목과 첫 절에 팀원이 쓴 글이 있는 개발 문서 */
+async function createTeammateDoc(): Promise<string> {
+  const created = await callMcpTool<{ devDoc: { id: string } }>(
+    auth,
+    await tokenWith(['write']),
+    'create_dev_doc',
+    {
+      projectKey: PROJECT_KEY,
+      title: TITLE,
+      branchName: `feat/write-only-${randomUUID()}`,
+      category: DevDocCategory.enum.design,
+      markdown: `## ${TITLE}\n${BODY}\n\n## 할 일\n처음\n`,
+    },
+  );
+  expect(created.isError, JSON.stringify(created.body)).toBe(false);
+  return created.body.devDoc.id;
+}
+
 function expectNoContent(body: unknown): void {
   const text = JSON.stringify(body);
   expect(text).not.toContain(TITLE);
@@ -106,6 +125,7 @@ describe('read 스코프가 없는 토큰의 이슈 쓰기 응답', () => {
       number,
       kind: 'start',
       summary: '작업 시작',
+      links: [await createTeammateDoc()],
     });
     expect(posted.isError).toBe(false);
     expect(posted.body.update.summary).toBe('작업 시작');
@@ -158,43 +178,70 @@ describe('read 스코프가 없는 토큰의 문서 쓰기 응답', () => {
     expect(JSON.stringify(full.body)).toContain(PRD_AUTHOR);
   });
 
-  it('개발 문서를 고치면 방금 쓴 절만 준다', async () => {
-    const [writer, reader] = await Promise.all([
-      tokenWith(['write']),
-      tokenWith(['read', 'write']),
-    ]);
-    const created = await callMcpTool<{ devDoc: { id: string } }>(
-      auth,
-      reader,
-      'create_dev_doc',
-      {
+  it('개발 문서를 고치면 방금 쓴 절의 위치와 잠금 값만 준다', async () => {
+    const devDocId = await createTeammateDoc();
+    const edit = async (scopes: AgentScope[], args: Record<string, unknown>) =>
+      callMcpTool<{
+        code?: string;
+        details?: { current: { rev: string } };
+        sections: { title?: string; sectionHash?: string }[];
+      }>(auth, await tokenWith(scopes), 'edit_dev_doc', {
         projectKey: PROJECT_KEY,
-        title: '쓰기 전용 토큰',
-        branchName: 'feat/write-only-scope',
-        category: DevDocCategory.enum.design,
-        markdown: `## ${TITLE}\n${BODY}\n\n## 할 일\n처음\n`,
-      },
-    );
-    const edit = (token: string) =>
-      callMcpTool<{ sections: { title: string }[] }>(
+        devDocId,
+        ...args,
+      });
+    const replace = {
+      op: 'replace_section',
+      sectionTitle: '할 일',
+      content: BODY,
+    };
+
+    const receipt = await edit(['write'], { ...replace, content: '바꿈' });
+    expect(receipt.isError, JSON.stringify(receipt.body)).toBe(false);
+    expect(receipt.body.sections).toHaveLength(1);
+    expect(receipt.body.sections[0]!.sectionHash).toBeTruthy();
+    expectNoContent(receipt.body);
+
+    // 절 전체를 잠그고 앞부분만 고치면, 뒤에 있던 글이 새 절의 제목이 될 수 있다
+    await edit(['write'], replace);
+    const conflict = await edit(['write'], { ...replace, baseRev: 'stale' });
+    expect(conflict.body.code).toBe(ErrorCode.DocumentRevConflict);
+    const split = await edit(['write'], {
+      op: 'str_replace',
+      baseRev: conflict.body.details!.current.rev,
+      sectionTitle: '할 일',
+      oldStr: '## 할 일\n',
+      newStr: '## 할 일\n## ',
+    });
+    expect(split.isError, JSON.stringify(split.body)).toBe(false);
+    expectNoContent(split.body);
+
+    const full = await edit(['read', 'write'], replace);
+    expect(full.body.sections.map(({ title }) => title)).toContain(TITLE);
+  });
+
+  it('QA 버그 초안에 연결한 문서의 이름을 싣지 않는다', async () => {
+    const devDocId = await createTeammateDoc();
+    const draft = async (scopes: AgentScope[]) =>
+      callMcpTool<{ report: { id: string; key: string; status: string } }>(
         auth,
-        token,
-        'edit_dev_doc',
+        await tokenWith(scopes),
+        'create_qa_bug_report_draft',
         {
           projectKey: PROJECT_KEY,
-          devDocId: created.body.devDoc.id,
-          op: 'replace_section',
-          sectionTitle: '할 일',
-          content: '바꿈',
+          kind: 'bug',
+          title: '버그',
+          links: [{ kind: 'dev_doc', devDocId }],
         },
       );
 
-    const receipt = await edit(writer);
+    const receipt = await draft(['qa:write']);
     expect(receipt.isError, JSON.stringify(receipt.body)).toBe(false);
-    expect(receipt.body.sections.map(({ title }) => title)).toEqual(['할 일']);
+    expect(receipt.body.report).toMatchObject({ status: 'drafting' });
+    expect(receipt.body.report.key).toMatch(/^BUG-/);
     expectNoContent(receipt.body);
 
-    const full = await edit(reader);
-    expect(full.body.sections.map(({ title }) => title)).toContain(TITLE);
+    const full = await draft(['read', 'qa:write']);
+    expect(JSON.stringify(full.body)).toContain(TITLE);
   });
 });
