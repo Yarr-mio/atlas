@@ -218,6 +218,17 @@ export class OAuthClientService {
     });
   }
 
+  /**
+   * before 이전에 만료된 등록을 지운다. 직접 등록한(DCR) 앱은 한 번 연결하면 만료일이 없어져 남는다.
+   * 앱 정보 주소(CIMD)로 온 앱은 캐시라서, 지워도 다음에 연결할 때 다시 조회한다
+   */
+  async deleteExpired(before: Date): Promise<number> {
+    const { count } = await this.db.global.oAuthClient.deleteMany({
+      where: { expiresAt: { lt: before } },
+    });
+    return count;
+  }
+
   private async fetchAndCacheCimd(
     clientId: string,
   ): Promise<ResolvedOAuthClient> {
