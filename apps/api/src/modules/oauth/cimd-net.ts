@@ -96,11 +96,11 @@ export function isPrivateIp(ip: string): boolean {
 export const defaultDnsLookup: DnsLookupLike = (hostname, options) =>
   lookup(hostname, options);
 
-/** CIMD URL 형식과 DNS 해석 결과 IP가 모두 공인 주소인지 검증한다 */
-export async function assertPublicCimdAddress(
+/** CIMD URL 형식과 DNS 해석 결과 IP가 모두 공인 주소인지 검증하고, 그 주소들을 돌려준다 */
+export async function resolvePublicCimdAddresses(
   urlString: string,
   lookupFn: DnsLookupLike,
-): Promise<void> {
+): Promise<DnsAddress[]> {
   if (!isSafeCimdUrl(urlString)) {
     throw new OAuthProtocolError(
       'invalid_client_metadata',
@@ -126,6 +126,7 @@ export async function assertPublicCimdAddress(
       '허용되지 않는 CIMD 클라이언트 주소입니다.',
     );
   }
+  return addresses;
 }
 
 /** 스트림을 읽으면서 바이트 상한을 넘기면 즉시 중단한다 */

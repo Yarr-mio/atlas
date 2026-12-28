@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import {
+  isLoopbackHost,
   OAUTH_CODE_CHALLENGE_MAX,
   OAUTH_CODE_CHALLENGE_MIN,
 } from '@polaris/schema';
@@ -11,7 +12,6 @@ export const UrlScheme = {
 
 const ROOT_PATH = '/';
 const PKCE_VERIFIER_PATTERN = /^[A-Za-z0-9\-._~]+$/;
-const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const IPV4_PART_COUNT = 4;
 const IPV4_MAX_OCTET = 255;
 const OCTET_10 = 10;
@@ -50,10 +50,6 @@ function parseUrl(raw: string): URL | null {
   } catch {
     return null;
   }
-}
-
-function isLoopbackHost(hostname: string): boolean {
-  return LOOPBACK_HOSTS.has(hostname.toLowerCase());
 }
 
 /** OAuth 2.1 redirect_uri 검증: HTTPS 또는 루프백 HTTP만 허용, fragment 금지 */

@@ -9,12 +9,14 @@ import {
 } from '@polaris/schema';
 import { z } from 'zod';
 import type { McpPrincipal } from '@/mcp/core/mcp-principal.ts';
+import { devDocEditFor } from '@/mcp/core/write-receipt.ts';
 import type {
   McpToolDefinition,
   McpToolGroup,
   McpToolResult,
 } from '@/mcp/core/mcp-tool.ts';
 import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
+import { MCP_SECTION_TITLE_MAX, WriteText } from '@/mcp/core/write-limits.ts';
 import { CommonDevDocService } from '@/modules/dev-doc/common-dev-doc.service.ts';
 import { DevDocAgentWriteService } from '@/modules/dev-doc/dev-doc-agent-write.service.ts';
 import { DevDocService } from '@/modules/dev-doc/dev-doc.service.ts';
@@ -28,7 +30,7 @@ const CreateDevDocToolInput = z.object({
   branchName: DevBranchName.optional(),
   repositoryId: z.uuid().nullable().optional(),
   category: DevDocCategory.optional(),
-  markdown: z.string().optional(),
+  markdown: WriteText.optional(),
   variant: MarkdownVariant.optional(),
 });
 
@@ -51,7 +53,7 @@ const EditDevDocToolInput = z.object({
     .describe(
       '문서 전체 잠금. 새 섹션 추가나 sectionTitle 없는 str_replace에 사용',
     ),
-  sectionTitle: z.string().min(1).optional(),
+  sectionTitle: z.string().min(1).max(MCP_SECTION_TITLE_MAX).optional(),
   sectionIndex: z.number().int().min(0).optional(),
   expectedSectionHash: z
     .string()
@@ -60,10 +62,10 @@ const EditDevDocToolInput = z.object({
     .describe(
       '대상 섹션 잠금. 본문을 읽을 때 받은 sections[].sectionHash. 함께 보낸 baseRev보다 우선. 새 섹션 추가나 sectionTitle 없는 str_replace에는 쓸 수 없음',
     ),
-  content: z.string().optional(),
+  content: WriteText.optional(),
   appendToExisting: z.boolean().optional(),
-  oldStr: z.string().optional(),
-  newStr: z.string().optional(),
+  oldStr: WriteText.optional(),
+  newStr: WriteText.optional(),
 });
 
 const SECTION_LOCK_WITHOUT_TARGET =
@@ -233,7 +235,7 @@ export class DevDocWriteTools implements McpToolGroup {
         input,
         principal.grantId,
       );
-      return { ok: true, data };
+      return { ok: true, data: devDocEditFor(principal, data) };
     });
   }
 

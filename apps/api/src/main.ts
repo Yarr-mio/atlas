@@ -6,6 +6,7 @@ import { AppModule } from '@/app.module.ts';
 import { ENV } from '@/common/env/env.module.ts';
 import type { Env } from '@/common/env/env.ts';
 import { configureHttpBodyLimits } from '@/common/http/body-limit.ts';
+import { configureTrustProxy } from '@/common/http/trust-proxy.ts';
 import { shutDownOnSignals } from '@/common/shutdown.ts';
 
 async function bootstrap(): Promise<void> {
@@ -17,6 +18,7 @@ async function bootstrap(): Promise<void> {
   configureHttpBodyLimits(app);
   app.useLogger(app.get(Logger));
   const env = app.get<symbol, Env>(ENV);
+  configureTrustProxy(app, env.TRUST_PROXY_HOPS);
   shutDownOnSignals(app);
   await app.listen(env.PORT);
 }

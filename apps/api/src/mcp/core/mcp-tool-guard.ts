@@ -81,7 +81,7 @@ export class McpToolGuard {
       };
     }
     const limit = await this.rateLimiter.consume(
-      `read:${principal.grantId}`,
+      `read:${principal.connectionId}`,
       McpRateRules.tokenRead,
     );
     return this.limitFailure(limit);
@@ -106,7 +106,7 @@ export class McpToolGuard {
       };
     }
     const tokenLimit = await this.rateLimiter.consume(
-      `write:${principal.grantId}`,
+      `write:${principal.connectionId}`,
       McpRateRules.tokenWrite,
     );
     const tokenFailure = this.limitFailure(tokenLimit);

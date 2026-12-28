@@ -16,6 +16,7 @@ import type {
   McpToolResult,
 } from '@/mcp/core/mcp-tool.ts';
 import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
+import { threadFor } from '@/mcp/core/write-receipt.ts';
 import { CommentService } from '@/modules/comment/comment.service.ts';
 import { IssueCommentService } from '@/modules/comment/issue-comment.service.ts';
 import { IssueTimelineService } from '@/modules/issue/issue-timeline.ts';
@@ -196,7 +197,7 @@ export class CommentTools implements McpToolGroup {
         { ...docParams, threadId: input.threadId },
         { body: input.body },
       );
-      return { ok: true, data };
+      return { ok: true, data: threadFor(principal, data) };
     }
     if (!input.target) {
       return invalidInput(
@@ -212,6 +213,6 @@ export class CommentTools implements McpToolGroup {
         body: input.body,
       },
     );
-    return { ok: true, data };
+    return { ok: true, data: threadFor(principal, data) };
   }
 }
