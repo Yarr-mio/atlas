@@ -16,6 +16,7 @@ import type {
   McpToolResult,
 } from '@/mcp/core/mcp-tool.ts';
 import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
+import { fitsWriteLimit, WRITE_TOO_LONG } from '@/mcp/core/write-limits.ts';
 import { DevDocAgentWriteService } from '@/modules/dev-doc/dev-doc-agent-write.service.ts';
 import { DocumentRevertService } from '@/modules/document/document-revert.service.ts';
 
@@ -43,37 +44,41 @@ const ResponseInputSchema = z.object({
   fields: z.array(FieldInputSchema).optional(),
 });
 
-const UpsertEndpointToolInput = z.object({
-  projectKey: ProjectKey,
-  baseRev: z.string().min(1).optional(),
-  endpointId: z.uuid().optional(),
-  method: ApiMethod,
-  path: z.string().min(1),
-  summary: z.string().optional(),
-  description: z.string().optional(),
-  repoAlias: z.string().nullable().optional(),
-  status: ApiStatus.optional(),
-  auth: ApiAuth.optional(),
-  requestContentType: z.string().optional(),
-  requestSchema: z.uuid().nullable().optional(),
-  requestExample: z.string().optional(),
-  tags: z.array(z.string()).optional(),
-  errors: z.array(z.string()).optional(),
-  params: z.array(ParamInputSchema).optional(),
-  responses: z.array(ResponseInputSchema).optional(),
-  requestFields: z.array(FieldInputSchema).optional(),
-});
+const UpsertEndpointToolInput = z
+  .object({
+    projectKey: ProjectKey,
+    baseRev: z.string().min(1).optional(),
+    endpointId: z.uuid().optional(),
+    method: ApiMethod,
+    path: z.string().min(1),
+    summary: z.string().optional(),
+    description: z.string().optional(),
+    repoAlias: z.string().nullable().optional(),
+    status: ApiStatus.optional(),
+    auth: ApiAuth.optional(),
+    requestContentType: z.string().optional(),
+    requestSchema: z.uuid().nullable().optional(),
+    requestExample: z.string().optional(),
+    tags: z.array(z.string()).optional(),
+    errors: z.array(z.string()).optional(),
+    params: z.array(ParamInputSchema).optional(),
+    responses: z.array(ResponseInputSchema).optional(),
+    requestFields: z.array(FieldInputSchema).optional(),
+  })
+  .refine(fitsWriteLimit, WRITE_TOO_LONG);
 
-const UpsertSchemaToolInput = z.object({
-  projectKey: ProjectKey,
-  baseRev: z.string().min(1).optional(),
-  schemaId: z.uuid().optional(),
-  name: z.string().min(1),
-  kind: ApiSchemaKind.optional(),
-  description: z.string().optional(),
-  erdTable: z.uuid().nullable().optional(),
-  fields: z.array(FieldInputSchema).optional(),
-});
+const UpsertSchemaToolInput = z
+  .object({
+    projectKey: ProjectKey,
+    baseRev: z.string().min(1).optional(),
+    schemaId: z.uuid().optional(),
+    name: z.string().min(1),
+    kind: ApiSchemaKind.optional(),
+    description: z.string().optional(),
+    erdTable: z.uuid().nullable().optional(),
+    fields: z.array(FieldInputSchema).optional(),
+  })
+  .refine(fitsWriteLimit, WRITE_TOO_LONG);
 
 const RevertChangeToolInput = z.object({
   projectKey: ProjectKey,
