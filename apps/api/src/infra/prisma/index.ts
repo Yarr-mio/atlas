@@ -26,6 +26,7 @@ export type {
   AuthIdentity,
   Document,
   Link,
+  OAuthAuthCode,
   Project,
   Session,
   TrashItem,
