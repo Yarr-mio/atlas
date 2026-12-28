@@ -74,7 +74,7 @@ export class GetContextTool implements McpToolGroup {
     }
 
     const limit = await this.rateLimiter.consume(
-      `read:${principal.grantId}`,
+      `read:${principal.connectionId}`,
       McpRateRules.tokenRead,
     );
     if (!limit.allowed) {

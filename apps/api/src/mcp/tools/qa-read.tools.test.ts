@@ -34,6 +34,7 @@ function makePrincipal(): McpPrincipal {
     userName: '테스터',
     userEmail: 'test@example.com',
     grantId: 'grant-1',
+    connectionId: 'grant-1',
     grantType: 'pat',
     clientName: 'PAT',
     scopes: new Set([AgentScope.enum.read]),
