@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Database } from '@/infra/prisma/index.ts';
+import type { CimdFetcher } from '@/modules/oauth/cimd-fetch.ts';
 import { OAuthClientService } from '@/modules/oauth/oauth-client.service.ts';
 import { OAuthProtocolError } from '@/modules/oauth/oauth-error.ts';
 
@@ -60,7 +61,7 @@ describe('OAuthClientService', () => {
 
   it('CIMD 문서를 가져와 verified=false로 캐시하고 재호출 시 fetch를 생략한다', async () => {
     const { db } = createFakeDb();
-    const fetcher = vi.fn<typeof fetch>(() =>
+    const fetcher = vi.fn<CimdFetcher>(() =>
       Promise.resolve(
         new Response(
           JSON.stringify({
@@ -86,7 +87,7 @@ describe('OAuthClientService', () => {
 
   it('CIMD 문서의 client_id 불일치 · 사설 URL · 사설 DNS IP를 거부한다', async () => {
     const { db } = createFakeDb();
-    const fetcher = vi.fn<typeof fetch>(() =>
+    const fetcher = vi.fn<CimdFetcher>(() =>
       Promise.resolve(
         new Response(
           JSON.stringify({
@@ -110,12 +111,38 @@ describe('OAuthClientService', () => {
     const imdsLookup = vi.fn(() =>
       Promise.resolve([{ address: '169.254.169.254', family: 4 }]),
     );
-    const ssrfFetcher = vi.fn<typeof fetch>();
+    const ssrfFetcher = vi.fn<CimdFetcher>();
     const ssrfService = new OAuthClientService(db, ssrfFetcher, imdsLookup);
     await expect(ssrfService.resolveClient(CIMD_URL)).rejects.toThrow(
       OAuthProtocolError,
     );
     expect(ssrfFetcher).not.toHaveBeenCalled();
+  });
+
+  it('CIMD 문서는 검사한 주소로만 연결하고 이름을 다시 조회하지 않는다', async () => {
+    const { db } = createFakeDb();
+    const lookup = vi
+      .fn(PUBLIC_DNS)
+      .mockImplementationOnce(PUBLIC_DNS)
+      .mockImplementation(() =>
+        Promise.resolve([{ address: '10.0.0.5', family: 4 }]),
+      );
+    const fetcher = vi.fn<CimdFetcher>(() =>
+      Promise.resolve(
+        Response.json({
+          client_id: CIMD_URL,
+          client_name: 'Claude Code',
+          redirect_uris: ['http://127.0.0.1/callback'],
+        }),
+      ),
+    );
+
+    await new OAuthClientService(db, fetcher, lookup).resolveClient(CIMD_URL);
+
+    expect(lookup).toHaveBeenCalledOnce();
+    expect(fetcher.mock.calls[0]?.[1].addresses).toEqual([
+      { address: '93.184.216.34', family: 4 },
+    ]);
   });
 
   it('CIMD 스트림 응답이 64KB를 넘으면 끝까지 읽지 않고 중단한다', async () => {
@@ -130,7 +157,7 @@ describe('OAuthClientService', () => {
         }
       },
     });
-    const fetcher = vi.fn<typeof fetch>(() =>
+    const fetcher = vi.fn<CimdFetcher>(() =>
       Promise.resolve(new Response(stream, { status: 200 })),
     );
     const service = new OAuthClientService(db, fetcher, PUBLIC_DNS);
