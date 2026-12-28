@@ -25,6 +25,7 @@ import type {
   McpToolResult,
 } from '@/mcp/core/mcp-tool.ts';
 import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
+import { issueConflictFor, issueFor } from '@/mcp/core/write-receipt.ts';
 import { IssueProgressService } from '@/modules/issue/issue-progress.service.ts';
 import { IssueService } from '@/modules/issue/issue.service.ts';
 
@@ -110,7 +111,7 @@ export class IssueWriteTools implements McpToolGroup {
         name: 'update_issue',
         title: '이슈 수정',
         description:
-          'version 낙관적 잠금으로 이슈 필드/상태를 수정합니다. 버전 불일치 시 issue.version_conflict와 현재 값(details.current)을 반환합니다.',
+          'version 낙관적 잠금으로 이슈 필드/상태를 수정합니다. 버전 불일치 시 issue.version_conflict와 현재 값(details.current)을 반환합니다. read 스코프가 없으면 이슈 내용 대신 번호 · 상태 · version만 반환합니다.',
         inputSchema: UpdateIssueToolInput,
         readOnly: false,
         execute: (principal, args) => this.runUpdateIssue(principal, args),
@@ -150,7 +151,7 @@ export class IssueWriteTools implements McpToolGroup {
         { ws: principal.actor.slug, projectKey: resolved.project.key },
         input,
       );
-      return { ok: true, data };
+      return { ok: true, data: issueFor(principal, data) };
     });
   }
 
@@ -165,7 +166,7 @@ export class IssueWriteTools implements McpToolGroup {
     if (denied) {
       return denied;
     }
-    return this.guard.run(async () => {
+    const result = await this.guard.run<unknown>(async () => {
       const { projectKey, number, ...fields } =
         UpdateIssueToolInput.parse(rawArgs);
       const resolved = await this.guard.resolveProject(principal, projectKey);
@@ -182,8 +183,9 @@ export class IssueWriteTools implements McpToolGroup {
         },
         input,
       );
-      return { ok: true, data };
+      return { ok: true, data: issueFor(principal, data) };
     });
+    return issueConflictFor(principal, result);
   }
 
   async runPostStatus(
@@ -218,7 +220,8 @@ export class IssueWriteTools implements McpToolGroup {
       const warnings = result.otherClaim
         ? [`현재 ${result.otherClaim.name}님이 이 이슈를 점유 중이었습니다.`]
         : [];
-      return { ok: true, data: { ...result, warnings } };
+      const issue = issueFor(principal, result.issue);
+      return { ok: true, data: { ...result, issue, warnings } };
     });
   }
 }

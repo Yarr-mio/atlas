@@ -31,6 +31,8 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 | `issue:write` | 이슈 생성 · 수정 · 진행/막힘/인계 기록                                   |
 | `qa:write`    | QA 건 보조 수정 · TC 새 시트 초안 추가(`qa-tc-agent-*`) · 추적 링크 연결 |
 
+`read`가 없는 토큰의 이슈 · QA 건 · 댓글 쓰기 응답(버전 충돌 포함)에는 내용 대신 번호 · 상태 · 버전만 담습니다.
+
 ### 기획 문서 4단 쓰기 정책 (`Project.settings.agentPlanningWritePolicy`)
 
 | UI 라벨            | Enum 값           | 추가만 포함 | 기존 수정 · 삭제 포함       |
