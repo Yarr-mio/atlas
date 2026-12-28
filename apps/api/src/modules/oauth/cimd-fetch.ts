@@ -44,7 +44,10 @@ function toResponse(message: IncomingMessage): Response {
   });
 }
 
-/** 검사한 주소로만 연결하는 GET. TLS 인증서는 원래 이름으로 확인하고 리다이렉트는 따라가지 않는다 */
+/**
+ * 검사한 주소로만 연결하는 GET. TLS 인증서는 원래 이름으로 확인하고 리다이렉트는 따라가지 않는다.
+ * 본문을 끝까지 읽지 않으면 연결이 남으므로, 부르는 쪽은 다 쓴 뒤 signal을 중단한다
+ */
 export const fetchPinned: CimdFetcher = (url, { addresses, signal }) =>
   new Promise((resolve, reject) => {
     const outgoing = request(
@@ -65,5 +68,9 @@ export const fetchPinned: CimdFetcher = (url, { addresses, signal }) =>
       },
     );
     outgoing.on('error', reject);
+    // 101 응답처럼 오류 없이 연결만 닫히는 경우도 끝낸다. 응답을 받은 뒤라면 아무 일도 없다
+    outgoing.on('close', () => {
+      reject(new Error('응답을 받기 전에 연결이 닫혔습니다.'));
+    });
     outgoing.end();
   });

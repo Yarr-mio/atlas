@@ -119,6 +119,24 @@ describe('OAuthClientService', () => {
     expect(ssrfFetcher).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['실패 응답', () => new Response('없음', { status: 404 })],
+    ['정상 응답', () => Response.json({ client_id: '다른 앱' })],
+  ])('%s을 받은 뒤 연결을 끊는다', async (_name, respond) => {
+    const { db } = createFakeDb();
+    const signals: AbortSignal[] = [];
+    const fetcher: CimdFetcher = (_url, { signal }) => {
+      signals.push(signal);
+      return Promise.resolve(respond());
+    };
+    const service = new OAuthClientService(db, fetcher, PUBLIC_DNS);
+
+    await expect(service.resolveClient(CIMD_URL)).rejects.toThrow(
+      OAuthProtocolError,
+    );
+    expect(signals.map(({ aborted }) => aborted)).toEqual([true]);
+  });
+
   it('CIMD 문서는 검사한 주소로만 연결하고 이름을 다시 조회하지 않는다', async () => {
     const { db } = createFakeDb();
     const lookup = vi

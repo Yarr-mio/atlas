@@ -10,21 +10,26 @@ import { createServer as createTcpServer } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchPinned } from '@/modules/oauth/cimd-fetch.ts';
 
-const transport = vi.hoisted(() => ({ plain: true }));
+const transport = vi.hoisted(() => ({
+  plain: true,
+  options: [] as object[],
+}));
 
 /** 인증서 없이 시험하려고 HTTPS만 HTTP로 바꾼다. 주소 고정(lookup)은 실제 연결에 그대로 쓰인다 */
 vi.mock('node:https', async (importOriginal) => {
   const original = await importOriginal<typeof import('node:https')>();
   return {
     ...original,
-    request: (url: URL, options: RequestOptions, onResponse: never) =>
-      transport.plain
+    request: (url: URL, options: RequestOptions, onResponse: never) => {
+      transport.options.push(options);
+      return transport.plain
         ? httpRequest(
             url.href.replace('https:', 'http:'),
             { ...options, agent: undefined },
             onResponse,
           )
-        : original.request(url, options, onResponse),
+        : original.request(url, options, onResponse);
+    },
   };
 });
 
@@ -39,6 +44,7 @@ const servers: { close: () => unknown }[] = [];
 
 afterEach(() => {
   transport.plain = true;
+  transport.options = [];
   for (const server of servers.splice(0)) {
     server.close();
   }
@@ -113,7 +119,58 @@ describe('fetchPinned', () => {
     await expect(pending).rejects.toThrow();
   });
 
-  it('TLS에서는 원래 이름을 알리고, 인증서를 확인하지 못하면 실패한다', async () => {
+  it('중단하면 읽지 않은 응답의 연결도 끊는다', async () => {
+    let closed = (): void => undefined;
+    const disconnected = new Promise<void>((resolve) => {
+      closed = resolve;
+    });
+    const url = await serve((_req, res) => {
+      res.on('close', closed);
+      res.writeHead(404);
+      res.write('끝나지 않는 본문');
+    });
+    const controller = new AbortController();
+    const response = await fetchPinned(url, {
+      addresses: [LOOPBACK],
+      signal: controller.signal,
+    });
+    expect(response.status).toBe(404);
+
+    controller.abort();
+    await disconnected;
+  });
+
+  it('다른 프로토콜로 바꾸자는 응답은 기다리지 않고 실패한다', async () => {
+    const port = await listen(
+      createTcpServer((socket) => {
+        socket.on('error', () => undefined);
+        socket.once('data', () => {
+          socket.write(
+            'HTTP/1.1 101 Switching Protocols\r\nconnection: upgrade\r\nupgrade: x\r\n\r\n',
+          );
+        });
+      }),
+    );
+    await expect(
+      fetchPinned(`https://${HOST}:${port}/client.json`, {
+        addresses: [LOOPBACK],
+        signal: AbortSignal.timeout(TLS_WAIT_MS),
+      }),
+    ).rejects.toThrow();
+  });
+
+  it('TLS 인증서 확인을 끄지 않는다', async () => {
+    const url = await serve((_req, res) => res.end('ok'));
+    await fetchPinned(url, {
+      addresses: [LOOPBACK],
+      signal: AbortSignal.timeout(TLS_WAIT_MS),
+    });
+    expect(transport.options).toHaveLength(1);
+    expect(transport.options[0]).not.toHaveProperty('rejectUnauthorized');
+    expect(transport.options[0]).not.toHaveProperty('checkServerIdentity');
+  });
+
+  it('TLS에서는 원래 이름을 알리고, 연결이 끊기면 실패한다', async () => {
     transport.plain = false;
     const received: Buffer[] = [];
     const port = await listen(

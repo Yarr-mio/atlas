@@ -285,6 +285,7 @@ export class OAuthClientService {
       );
     } finally {
       clearTimeout(timer);
+      controller.abort();
     }
   }
 }
