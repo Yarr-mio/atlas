@@ -99,6 +99,32 @@ describe('/mcp 요청 수 제한', () => {
     expect((await send(other, pings(1))).status).toBe(OK);
   });
 
+  it('서버가 본문을 읽지 못한 요청은 처리하지 않는다', async () => {
+    const user = await createMember({ testDb, auth }, team, 'member');
+    const token = await tokenOf(user, 'Unparsed');
+    // 끝의 NBSP 때문에 본문이 해석되지 않지만, MCP SDK는 원문을 직접 읽어 처리한다
+    const res = await mcpCall(auth, pings(MCP_BATCH_MAX + 1), {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json\u00a0',
+    });
+    expect(res.status).toBe(BAD_REQUEST);
+    expect(await res.json()).toMatchObject({ code: ErrorCode.RequestInvalid });
+  });
+
+  it('너무 큰 묶음을 되풀이해 보내도 한도에 걸린다', async () => {
+    const user = await createMember({ testDb, auth }, team, 'member');
+    const token = await tokenOf(user, 'Oversized');
+    const attempts = MCP_USER_REQUEST_PER_MIN / MCP_BATCH_MAX + 5;
+    const statuses = await Promise.all(
+      Array.from({ length: attempts }, async () => {
+        const res = await send(token, pings(MCP_BATCH_MAX + 1));
+        return res.status;
+      }),
+    );
+    expect(statuses).toContain(BAD_REQUEST);
+    expect(statuses).toContain(TOO_MANY_REQUESTS);
+  });
+
   it('토큰이 없는 요청은 한도와 무관하게 401', async () => {
     const res = await mcpCall(auth, pings(MCP_BATCH_MAX + 1));
     expect(res.status).toBe(UNAUTHORIZED);

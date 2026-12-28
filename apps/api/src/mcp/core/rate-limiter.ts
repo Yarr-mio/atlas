@@ -3,7 +3,7 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 export const MCP_TOKEN_READ_PER_MIN = 120;
 export const MCP_TOKEN_WRITE_PER_MIN = 30;
 export const MCP_WORKSPACE_WRITE_PER_MIN = 300;
-/** 사용자당 분당 `/mcp` 요청 수. 도구 한도(읽기 120 · 쓰기 30)를 다 쓰는 에이전트 둘을 함께 돌려도 남는다 */
+/** 사용자당 분당 `/mcp` 요청 수. 도구 한도(읽기 120 · 쓰기 30)를 다 쓰는 에이전트 둘까지 받는 값이다 */
 export const MCP_USER_REQUEST_PER_MIN = 300;
 /** 한 HTTP 요청에 묶어 보낼 수 있는 JSON-RPC 메시지 수 */
 export const MCP_BATCH_MAX = 10;
