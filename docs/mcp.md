@@ -8,7 +8,7 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 
 ## 아키텍처 · 모듈 경계
 
-- **진입점**: `POST/GET/DELETE /mcp` (NestJS `McpModule`, `createMcpHandler` → `toNodeHandler`, `McpOriginGuard` + `McpBearerGuard`)
+- **진입점**: `POST/GET/DELETE /mcp` (NestJS `McpModule`, `createMcpHandler` → `toNodeHandler`, `McpOriginGuard` + `McpBearerGuard` + `McpRequestLimitGuard`)
 - **어댑터 경계**: `apps/api/src/mcp/`는 `@prisma/client` · `@/infra/prisma`를 직접 import하지 않고 도메인 모듈 서비스만 호출합니다.
 - **인증 모듈**:
   - `apps/api/src/modules/oauth/`: 자체 구현 OAuth 2.1 인가 서버(외부 `oidc-provider` 미사용). RFC 9728(`/.well-known/oauth-protected-resource` 및 `/mcp` 경로 별칭), RFC 8414(`/.well-known/oauth-authorization-server`), RFC 8707(`resource` 검증), RFC 7009(`/oauth/revoke`), PKCE `S256` 필수, CIMD 우선 + DCR 병행, Refresh Rotation(재사용 탐지 시 패밀리 전체 즉시 폐기).
@@ -60,7 +60,7 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 - 화면 캔버스(`edit_screen_canvas`)의 `rect` 위치는 부모의 왼쪽 위 기준이고, 부모가 없는 최상위 노드만 캔버스 기준입니다. 선의 `points`는 그 선의 왼쪽 위 기준입니다
 - 사본 `new Y.Doc({ gc: true })`에 먼저 적용 · Zod 검증 후 `try/finally`에서 `destroy()`, 통과 시 원본 적용(`origin: agent:<grantId>:<requestId>`) 및 역연산(`document_change_inverse`) 저장
 - 행위 추적: `AuditLog.viaClient` · `DocumentChangeActor.viaGrantId` (`<사용자명> (via <clientName>)`)
-- 사용량 제한(`InMemoryTokenBucket`): 토큰당 분당 읽기 `120` / 쓰기 `30`, 팀당 분당 쓰기 `300`, 응답 약 `20,000` 토큰(`40,000`자) 초과 시 분할
+- 사용량 제한(`InMemoryTokenBucket`): 토큰당 분당 읽기 `120` / 쓰기 `30`, 팀당 분당 쓰기 `300`, 사용자당 분당 `/mcp` 요청 `300`(도구 호출이 아닌 `initialize` · `tools/list` 포함, 넘으면 HTTP 429 + `Retry-After`), 한 번에 묶는 JSON-RPC 메시지 `10`개(넘으면 400), 응답 약 `20,000` 토큰(`40,000`자) 초과 시 분할
 
 ## 구현된 MCP 도구 41종
 

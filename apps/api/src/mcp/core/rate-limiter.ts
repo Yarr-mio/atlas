@@ -3,6 +3,10 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 export const MCP_TOKEN_READ_PER_MIN = 120;
 export const MCP_TOKEN_WRITE_PER_MIN = 30;
 export const MCP_WORKSPACE_WRITE_PER_MIN = 300;
+/** 사용자당 분당 `/mcp` 요청 수. 도구 한도(읽기 120 · 쓰기 30)를 다 쓰는 에이전트 둘을 함께 돌려도 남는다 */
+export const MCP_USER_REQUEST_PER_MIN = 300;
+/** 한 HTTP 요청에 묶어 보낼 수 있는 JSON-RPC 메시지 수 */
+export const MCP_BATCH_MAX = 10;
 const MS_PER_MINUTE = 60_000;
 const STALE_WINDOW_MULTIPLIER = 2;
 const SWEEP_THRESHOLD = 1000;
@@ -30,6 +34,10 @@ export const RATE_LIMITER = Symbol('RATE_LIMITER');
 export const RATE_LIMIT_CLOCK = Symbol('RATE_LIMIT_CLOCK');
 
 export const McpRateRules = {
+  userRequest: {
+    capacity: MCP_USER_REQUEST_PER_MIN,
+    refillPerMinute: MCP_USER_REQUEST_PER_MIN,
+  },
   tokenRead: {
     capacity: MCP_TOKEN_READ_PER_MIN,
     refillPerMinute: MCP_TOKEN_READ_PER_MIN,
