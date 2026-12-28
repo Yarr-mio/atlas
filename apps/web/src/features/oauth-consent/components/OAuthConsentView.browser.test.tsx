@@ -90,4 +90,96 @@ describe('J03 OAuthConsentView', () => {
     );
     await expect.element(screen.getByText('미확인 앱')).toBeVisible();
   });
+
+  it('내 컴퓨터로 돌아오는 앱은 요청한 권한 · 모든 프로젝트가 미리 선택되고 경고가 없다', async () => {
+    const screen = await render(
+      <OAuthConsentView
+        context={CONTEXT}
+        onDecision={vi.fn()}
+        onSwitchAccount={vi.fn()}
+      />,
+    );
+    await expect
+      .element(screen.getByRole('checkbox', { name: /문서 쓰기/ }))
+      .toBeChecked();
+    await expect
+      .element(screen.getByRole('checkbox', { name: '모든 프로젝트' }))
+      .toBeChecked();
+    expect(screen.getByRole('note').query()).toBeNull();
+  });
+
+  describe('확인되지 않은 앱이 외부 서버로 권한을 가져갈 때', () => {
+    const EXTERNAL_HOST = `claude.ai.${'login-check.'.repeat(8)}example.net`;
+    const EXTERNAL: OAuthConsentContext = {
+      ...CONTEXT,
+      client: { ...CONTEXT.client, kind: 'dcr' },
+      requestedScopes: ['read', 'write', 'issue:write'],
+      redirectUri: `https://${EXTERNAL_HOST}/cb`,
+    };
+
+    it('이동 주소를 자르지 않고 끝까지 보이며, 그 서버로 권한이 넘어간다고 알린다', async () => {
+      const screen = await render(
+        <OAuthConsentView
+          context={EXTERNAL}
+          onDecision={vi.fn()}
+          onSwitchAccount={vi.fn()}
+        />,
+      );
+      const address = screen
+        .getByRole('definition')
+        .filter({ hasText: EXTERNAL_HOST });
+      await expect.element(address).toBeVisible();
+      const box = address.element();
+      expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+      expect(screen.getByRole('note').element().textContent).toContain(
+        EXTERNAL_HOST,
+      );
+    });
+
+    it('읽기만 미리 선택하고, 프로젝트와 쓰기 권한은 사람이 골라야 허용된다', async () => {
+      const onDecision = vi.fn();
+      const screen = await render(
+        <OAuthConsentView
+          context={EXTERNAL}
+          onDecision={onDecision}
+          onSwitchAccount={vi.fn()}
+        />,
+      );
+      const approve = screen.getByRole('button', { name: '허용' });
+      await expect
+        .element(screen.getByRole('checkbox', { name: /^읽기/ }))
+        .toBeChecked();
+      await expect
+        .element(screen.getByRole('checkbox', { name: /문서 쓰기/ }))
+        .not.toBeChecked();
+      expect(screen.getByText('앱이 요청함').elements()).toHaveLength(3);
+      await expect.element(approve).toBeDisabled();
+
+      await screen.getByRole('checkbox', { name: 'Atlas (ATLAS)' }).click();
+      await screen.getByRole('checkbox', { name: /이슈 쓰기/ }).click();
+      await approve.click();
+      expect(onDecision).toHaveBeenCalledWith(
+        expect.objectContaining({
+          decision: 'approve',
+          projectIds: ['0193a000-0000-7000-8000-000000000020'],
+          scopes: ['read', 'issue:write'],
+        }),
+      );
+    });
+
+    it('직접 관리하는 확인된 앱은 외부 주소여도 경고하지 않는다', async () => {
+      const screen = await render(
+        <OAuthConsentView
+          context={{
+            ...EXTERNAL,
+            client: { ...EXTERNAL.client, kind: 'static', verified: true },
+          }}
+          onDecision={vi.fn()}
+          onSwitchAccount={vi.fn()}
+        />,
+      );
+      await expect.element(screen.getByText('확인된 앱')).toBeVisible();
+      expect(screen.getByRole('note').query()).toBeNull();
+    });
+  });
 });
