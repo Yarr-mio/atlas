@@ -51,6 +51,7 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 - 제안으로 만들 수 없는 도구도 같은 정책을 따르고, 어긋나면 `agent.policy_denied`로 거절합니다.
   - `link_items`: 링크는 추가이므로 `propose_edits` · `direct_all`에서만 됩니다.
   - `revert_change`(기획 문서): `propose_all`에서는 안 됩니다. `propose_edits` · `propose_creates`에서는 그 정책이 바로 반영하는 종류의 변경 중 자기 에이전트가 만든 것만, `direct_all`에서는 모두 됩니다. 사람이 화면에서 되돌리는 것은 정책과 무관합니다.
+- `revert_change`로 지울 항목에 그 뒤 추가된 내용(표의 행 · 열에 쓴 글 · 흐름의 단계 · 연결선 · 화면 상태 · 인수 기준 · API 응답 등)이 딸려 있으면 `document.revert_conflict`로 거절하고 문서는 그대로 둡니다. 화면에서 되돌릴 때도 같습니다. 딸린 내용을 먼저 지우거나 되돌리면 됩니다. IA 하위 노드는 한 단계 위로 올라와 남으므로 막지 않습니다.
 
 ### 서버 하드 금지선 (모든 스코프 공통 불가)
 

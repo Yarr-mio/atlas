@@ -31,6 +31,7 @@ import {
   snapshotYdocItemFields,
   XML_BLOCKS_KEY,
 } from '@/modules/document/ydoc-item-snapshot.ts';
+import { assertNoLaterContent } from '@/modules/document/revert-dependents.ts';
 import { assertScreenCanvasRevertInvariants } from '@/modules/document/screen-revert-invariants.ts';
 
 const REVERT_CONFLICT = '현재 문서 상태와 충돌해 되돌릴 수 없습니다.';
@@ -242,6 +243,7 @@ export function applyInverseOps(
     applySingleInverseOp(doc, ops[i]!);
   }
   assertScreenCanvasRevertInvariants(doc, ops);
+  assertNoLaterContent(doc, ops);
 }
 
 export interface RevertibleInverseRow {

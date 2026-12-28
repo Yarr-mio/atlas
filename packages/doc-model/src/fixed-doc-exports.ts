@@ -58,6 +58,7 @@ export {
   moveFixedItem,
 } from './fixed-doc-commands.ts';
 export { fixedDocDependents } from './fixed-doc-dependents.ts';
+export { visibleDependents } from './visible-dependents.ts';
 export {
   diffFixedDoc,
   findFixedDocItem,
