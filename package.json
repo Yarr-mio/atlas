@@ -12,7 +12,7 @@
     "db:up": "docker compose up -d",
     "db:migrate": "pnpm --filter @polaris/api db:migrate",
     "e2e": "pnpm --filter @polaris/e2e e2e",
-    "check": "prettier --write . --log-level warn && turbo run typecheck lint test --affected && pnpm check:repo",
+    "check": "prettier --write . --log-level warn && turbo run typecheck lint test --affected --concurrency=2 && pnpm check:repo",
     "check:repo": "node scripts/check-repo.ts",
     "check:bundle": "node scripts/check-bundle-size.ts",
     "loop:notify": "node scripts/loop/notify-discord.ts"
