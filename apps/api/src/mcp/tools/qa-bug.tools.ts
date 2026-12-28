@@ -5,6 +5,7 @@ import {
   type QaBugListQuery,
 } from '@polaris/schema';
 import type { McpPrincipal } from '@/mcp/core/mcp-principal.ts';
+import { qaBugFor } from '@/mcp/core/write-receipt.ts';
 import type {
   McpToolDefinition,
   McpToolGroup,
@@ -206,7 +207,7 @@ export class QaBugTools implements McpToolGroup {
       return {
         ok: true,
         data: {
-          report,
+          report: qaBugFor(principal, report),
           guidance: [
             '버그 리포트 초안(drafting)이 생성되었습니다. 이 초안은 작성자(토큰 주인)에게만 보입니다.',
             '작성자가 웹의 버그 리포트 목록에서 필터를 "상태: 작성 중"으로 바꿔 초안을 열고, 검토한 뒤 정식으로 등록(submit)하도록 안내하세요.',

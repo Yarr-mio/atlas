@@ -55,6 +55,14 @@ export function tokenExpired(): AppError {
   );
 }
 
+/** 리프레시로 행이 바뀌어도 같은 앱 연결의 ID. PAT는 행 하나가 연결 하나다 */
+export function connectionIdOf(row: {
+  id: string;
+  refreshFamilyId: string | null;
+}): string {
+  return row.refreshFamilyId ?? row.id;
+}
+
 export function toMcpPrincipal(row: GrantWithMember): McpPrincipal {
   return {
     actor: {
@@ -67,6 +75,7 @@ export function toMcpPrincipal(row: GrantWithMember): McpPrincipal {
     userName: row.member.user.name,
     userEmail: row.member.user.email,
     grantId: row.id,
+    connectionId: connectionIdOf(row),
     grantType: AgentGrantType.parse(row.grantType),
     clientName: row.clientName,
     scopes: new Set(row.scopes.map((scope) => AgentScope.parse(scope))),

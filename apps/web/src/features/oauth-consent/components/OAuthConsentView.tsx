@@ -6,7 +6,7 @@ import type {
 import { ConsentHeader } from '@/features/oauth-consent/components/ConsentHeader';
 import { useConsentState } from '@/features/oauth-consent/hooks/use-consent-state';
 import { AGENT_SCOPES } from '@/shared/agent-scopes';
-import { Button, Select } from '@/ui';
+import { Badge, Button, Select } from '@/ui';
 
 export interface OAuthConsentViewProps {
   context: OAuthConsentContext;
@@ -90,9 +90,11 @@ function ConsentProjects(props: {
 
 function ConsentScopes({
   scopes,
+  requestedScopes,
   onToggle,
 }: {
   scopes: AgentScope[];
+  requestedScopes: readonly AgentScope[];
   onToggle: (scope: AgentScope) => void;
 }) {
   return (
@@ -113,7 +115,12 @@ function ConsentScopes({
               onChange={() => onToggle(meta.scope)}
             />
             <span className="flex flex-col">
-              <span className="font-medium">{meta.label}</span>
+              <span className="flex items-center gap-1.5 font-medium">
+                {meta.label}
+                {requestedScopes.includes(meta.scope) && (
+                  <Badge>앱이 요청함</Badge>
+                )}
+              </span>
               <span className="text-caption text-text-tertiary">
                 {meta.description}
               </span>
@@ -165,7 +172,11 @@ function ConsentScopeForm(props: {
         onToggleAll={props.onToggleAll}
         onToggleProject={props.onToggleProject}
       />
-      <ConsentScopes scopes={props.scopes} onToggle={props.onToggleScope} />
+      <ConsentScopes
+        scopes={props.scopes}
+        requestedScopes={props.context.requestedScopes}
+        onToggle={props.onToggleScope}
+      />
     </>
   );
 }

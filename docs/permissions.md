@@ -62,6 +62,8 @@ packages/policy/src/actions.ts   역할 → 허용 액션 목록
     | `agentGrantWorkspace(tokenHash)`                   | 에이전트 토큰 해시 → 팀 id       | 토큰만으로는 팀을 모른다  |
     | `agentGrantWorkspaceByRefresh(refreshHash)`        | 리프레시 토큰 해시 → 팀 id       | 토큰만으로는 팀을 모른다  |
     | `oauthAuthCodeWorkspace(codeHash)`                 | OAuth 인가 코드 해시 → 팀 id     | 코드만으로는 팀을 모른다  |
+    | `deleteExpiredOAuthCodes(before)`                  | 만료된 인가 코드 정리            | 여러 팀을 건넌다          |
+    | `deleteExpiredOAuthGrants(before)`                 | 만료된 OAuth 토큰 정리           | 여러 팀을 건넌다          |
     | `myAgentGrants(userId)`                            | 내 에이전트 자격 목록            | 여러 팀을 건넌다          |
     | `myAgentGrantWorkspace(userId, grantId)`           | 내 에이전트 자격 → 팀 id         | 여러 팀을 건넌다          |
     | `documentWorkspace(documentId)`                    | 문서 id → 팀 id(문서 연결 인증)  | actor를 정하기 전이다     |

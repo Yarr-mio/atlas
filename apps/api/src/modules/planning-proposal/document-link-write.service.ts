@@ -10,6 +10,10 @@ import type * as Y from 'yjs';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import type { StoreMeta } from '@/modules/document/document-store-steps.ts';
 import {
+  createsGoDirect,
+  readProjectSettings,
+} from '@/modules/project/project-settings.ts';
+import {
   PlanningLive,
   PlanningScope,
 } from '@/modules/planning-proposal/planning-runtime.ts';
@@ -19,6 +23,8 @@ const TARGET_NOT_FOUND = '대상 항목을 찾을 수 없습니다.';
 const SOURCE_NOT_PLANNING = '출발 문서는 기획 문서여야 합니다.';
 const SOURCE_ITEM_NOT_FOUND = '출발 문서에서 항목을 찾을 수 없습니다.';
 const VALIDATION_ERROR = '링크를 추가할 수 없습니다.';
+const POLICY_DENIED =
+  '이 프로젝트는 AI가 기획 문서에 더하는 내용을 제안으로만 받습니다. 추적 링크는 제안으로 만들 수 없으니 사람에게 연결을 요청하세요.';
 
 export interface LinkItemsWriteInput {
   sourceDocumentId: string;
@@ -57,6 +63,7 @@ export class DocumentLinkWriteService {
       'document.edit',
     );
     const project = await this.scope.projects.find(actor, params.projectKey);
+    assertLinkAllowed(project.settings);
     const tenant = this.scope.db.tenant(actor.workspaceId);
     const { sourceKind, acknowledgedHash } = await this.validateTargets(
       tenant,
@@ -163,6 +170,18 @@ export class DocumentLinkWriteService {
       );
     }
     return { created, linkId, changeId };
+  }
+}
+
+/** 링크는 기획 문서에 더하는 내용이다. 스코프(write · qa:write)는 도구가 먼저 확인한다 */
+function assertLinkAllowed(settings: unknown): void {
+  const policy = readProjectSettings(settings).agentPlanningWritePolicy;
+  if (!createsGoDirect(policy)) {
+    throw new AppError(
+      ErrorCode.AgentPolicyDenied,
+      HttpStatus.FORBIDDEN,
+      POLICY_DENIED,
+    );
   }
 }
 

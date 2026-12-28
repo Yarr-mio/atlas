@@ -32,6 +32,7 @@ function principal(scopes: string[]): McpPrincipal {
     userName: '효찬',
     userEmail: 'test@example.com',
     grantId: 'grant-1',
+    connectionId: 'grant-1',
     grantType: 'pat',
     clientName: 'PAT',
     scopes: new Set(scopes) as McpPrincipal['scopes'],
@@ -114,5 +115,41 @@ describe('CommentTools', () => {
     });
     expect(issueRes).toEqual({ ok: true, data: { id: 'ic-1' } });
     expect(createIssue).toHaveBeenCalledTimes(1);
+  });
+
+  it('read가 없으면 문서 답글 응답에 다른 사람의 댓글을 싣지 않는다', async () => {
+    const thread = {
+      id: THREAD_ID,
+      documentId: DOC_ID,
+      status: 'open',
+      messages: [{ body: '남이 쓴 댓글' }],
+    };
+    const tools = new CommentTools(
+      makeGuard(),
+      {
+        reply: vi.fn().mockResolvedValue(thread),
+        create: vi.fn().mockResolvedValue(thread),
+      } as unknown as CommentService,
+      {} as IssueCommentService,
+      {} as IssueTimelineService,
+    );
+    const input = {
+      projectKey: 'ATLAS',
+      targetType: 'document',
+      documentId: DOC_ID,
+      threadId: THREAD_ID,
+      body: '답글',
+    };
+
+    const receipt = await tools.runCreateComment(principal(['comment']), input);
+    expect(receipt).toEqual({
+      ok: true,
+      data: { id: THREAD_ID, documentId: DOC_ID, status: 'open' },
+    });
+    const full = await tools.runCreateComment(
+      principal(['read', 'comment']),
+      input,
+    );
+    expect(full).toEqual({ ok: true, data: thread });
   });
 });

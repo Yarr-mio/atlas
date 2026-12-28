@@ -33,6 +33,7 @@ const AUDIT_ACTION_LABEL: Readonly<Record<AuditAction, string>> = {
   [AuditAction.AgentGuideUpdate]: '에이전트 지침 변경',
   [AuditAction.AgentGrantCreate]: '에이전트 토큰 발급',
   [AuditAction.AgentGrantRevoke]: '에이전트 토큰 폐기',
+  [AuditAction.AgentWrite]: '에이전트로 쓰기',
   [AuditAction.TrashMove]: '휴지통으로 이동',
   [AuditAction.TrashRestore]: '휴지통에서 복원',
   [AuditAction.TrashPurge]: '영구 삭제',

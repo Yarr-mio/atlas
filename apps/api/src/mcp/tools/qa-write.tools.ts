@@ -15,6 +15,7 @@ import type {
   McpToolResult,
 } from '@/mcp/core/mcp-tool.ts';
 import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
+import { qaCaseFor } from '@/mcp/core/write-receipt.ts';
 import { QaCaseService } from '@/modules/qa-case/qa-case.service.ts';
 import { QaTcService } from '@/modules/qa-case/qa-tc.service.ts';
 
@@ -183,7 +184,7 @@ export class QaWriteTools implements McpToolGroup {
         },
         patch,
       );
-      return { ok: true, data: { qaCase } };
+      return { ok: true, data: { qaCase: qaCaseFor(principal, qaCase) } };
     });
   }
 }

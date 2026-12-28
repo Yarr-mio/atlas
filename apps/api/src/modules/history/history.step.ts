@@ -171,6 +171,11 @@ function summaryOf(input: StoreStepInput): DocumentChangeSummary | null {
     : markdownSummary(input, content.markdown);
 }
 
+/** 이력 대상이 아닌 문서라도 기록할 저장인지: 역연산이 있는 바로 반영 · 에이전트의 되돌리기 */
+function mustRecord({ meta }: StoreInput): boolean {
+  return meta?.inverseOps !== undefined || meta?.keepRecord === true;
+}
+
 /** 저장 트랜잭션의 L2 단계(W03-05 · W11-06): 직전 저장과 비교한 요약 + 작성자 기록, 커밋 뒤 SSE */
 @Injectable()
 export class HistoryStep implements DocumentStoreStep {
@@ -190,12 +195,12 @@ export class HistoryStep implements DocumentStoreStep {
     if (canReusePreviousContent(input)) {
       return false;
     }
-    return this.judge(input.target) || input.meta?.inverseOps !== undefined;
+    return this.judge(input.target) || mustRecord(input);
   }
 
   async run(input: StoreStepInput, tx: StoreTx): Promise<void> {
     const isHistoryDoc = this.judge(input.target);
-    if (!isHistoryDoc && input.meta?.inverseOps === undefined) {
+    if (!isHistoryDoc && !mustRecord(input)) {
       return;
     }
     const summary = isHistoryDoc
