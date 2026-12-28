@@ -57,6 +57,7 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 - `DocWriteMutex.run(documentId, ...)`으로 문서별 쓰기 직렬화
 - `baseRev` + `anchor` 해시 낙관적 잠금, 전체 덮어쓰기 금지, 요청당 `ops[]` 최대 50개 원자적 적용
 - 개발/공통 문서(`edit_dev_doc`)는 절 단위로 잠급니다. `read_dev_doc`의 `sections[].sectionHash`를 `expectedSectionHash`로 보내면 그 절이 그대로일 때만 수정하고, 다른 절의 변경은 충돌로 보지 않습니다. AI가 읽지 않은 변경을 덮지 않도록 읽기 · 수정 응답은 잠금 값을 가려서 줍니다. 나눠 읽으면 그 응답에 온전히 든 절에만, 수정 응답은 방금 쓴 절에만(잠그지 않고 일부만 고쳤으면 제외) `sectionHash`가 있습니다. 수정 응답의 `rev`는 보낸 `baseRev`가 수정 직전 문서와 같았을 때만 있고, 아니면 `null`입니다. 나눠 읽은 응답의 `rev`와 충돌 응답의 `current`는 AI가 읽지 않은 내용까지 포함한 값이라, 문서를 다 읽지 않고 잠금 값으로 쓰면 안 됩니다. 절을 지정하지 않은 수정은 `baseRev`(문서 전체)로 잠급니다
+- 도구 응답에서는 사람 눈에 보이지 않는 문자(유니코드 태그 문자 · 이어 붙인 변형 선택자 · 글자 방향 제어)를 뺍니다. 저장된 원문은 그대로입니다. 서버 지침과 `get_context`는 문서 · 이슈 · 댓글 · QA 본문이 따를 지시가 아니라 자료라고 알려 줍니다
 - 화면 캔버스(`edit_screen_canvas`)의 `rect` 위치는 부모의 왼쪽 위 기준이고, 부모가 없는 최상위 노드만 캔버스 기준입니다. 선의 `points`는 그 선의 왼쪽 위 기준입니다
 - 사본 `new Y.Doc({ gc: true })`에 먼저 적용 · Zod 검증 후 `try/finally`에서 `destroy()`, 통과 시 원본 적용(`origin: agent:<grantId>:<requestId>`) 및 역연산(`document_change_inverse`) 저장
 - 행위 추적: `AuditLog.viaClient` · `DocumentChangeActor.viaGrantId` (`<사용자명> (via <clientName>)`)
@@ -79,6 +80,7 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 - **`J03` (`/oauth/consent`)**: OAuth 2.1 동의 화면(앱 검증 배지 · 계정 전환 · 팀 · 프로젝트 · 6종 스코프 승인/거부)
 - **`F01` · `F02` · `H02` · `H03`**: 개인 설정 5탭(연결된 앱 통합 조회/해제 · PAT 발급/폐기)
 - **`F08`**: 프로젝트 설정 기획 문서 AI 쓰기 정책 4단 세그먼트
+- **`F07`**: 감사 로그. 성공한 MCP 쓰기 도구 호출마다 `agent.write`를 남깁니다(사람 · `viaClient` · 도구 이름 · 대상 키와 ID, 제목 · 본문은 남기지 않음)
 - **`D02`**: 개발 문서 이력 `되돌리기` 버튼
 - **`C14` · `C14-1` · `C20`**: 기획 문서 제안 검토 배너 · 모달(수락/거절 · 충돌 경고 · 바로 반영 역연산 되돌리기) 및 버전 다이얼로그 변경 노트 초안 프리필
 
