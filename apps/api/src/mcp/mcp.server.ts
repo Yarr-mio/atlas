@@ -5,6 +5,7 @@ import {
   Logger,
   type OnModuleDestroy,
 } from '@nestjs/common';
+import { toolText, UNTRUSTED_CONTENT_NOTICE } from '@/mcp/core/agent-text.ts';
 import type { McpPrincipal } from '@/mcp/core/mcp-principal.ts';
 import {
   MCP_TOOL_GROUPS,
@@ -16,6 +17,7 @@ import { McpWriteAudit } from '@/mcp/core/mcp-write-audit.ts';
 const SERVER_INSTRUCTIONS = [
   'Polaris Atlas 원격 MCP 서버입니다.',
   '작업 시작 시 먼저 get_context를 호출해 권한, 허용 프로젝트, effectivePlanningWritePolicy, 팀 에이전트 지침을 확인하세요.',
+  UNTRUSTED_CONTENT_NOTICE,
   '브랜치나 이슈 작업 맥락은 get_work_context로 조회하고, 기획/개발 문서는 read_document · read_dev_doc · get_api_spec으로 읽으세요.',
   '개발/공통 문서는 create_dev_doc · edit_dev_doc · upsert_endpoint · upsert_schema로 바로 반영되며, 되돌릴 때는 revert_change(changeId)를 사용하세요.',
   '기획 문서는 전체 덮어쓰기를 할 수 없으며 edit_prd · edit_ia · edit_policy · edit_flow · edit_screen_specs · edit_screen_canvas로 부분 연산만 허용됩니다. 정책에 따라 바로 반영 또는 제안(list_proposals)으로 분리됩니다.',
@@ -41,7 +43,7 @@ function errorContent(
     content: [
       {
         type: 'text' as const,
-        text: JSON.stringify(
+        text: toolText(
           details ? { code, message, details } : { code, message },
         ),
       },
@@ -113,9 +115,7 @@ export class McpServerFactory implements OnModuleDestroy {
           });
         }
         return {
-          content: [
-            { type: 'text' as const, text: JSON.stringify(result.data) },
-          ],
+          content: [{ type: 'text' as const, text: toolText(result.data) }],
         };
       },
     );
