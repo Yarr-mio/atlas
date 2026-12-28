@@ -101,23 +101,30 @@ describe('인가 응답의 iss (RFC 9207)', () => {
   });
 });
 
-describe('state 필수', () => {
-  const authorize = (state: string) =>
+describe('state는 선택 (MCP 규격에서 필수가 아니다)', () => {
+  const authorize = (extra: Record<string, string>) =>
     fetch(
-      `${auth.baseUrl}${OAUTH_AUTHORIZE_PATH}?${authorizeQs(clientId, { state })}`,
+      `${auth.baseUrl}${OAUTH_AUTHORIZE_PATH}?${authorizeQs(clientId, extra)}`,
       { redirect: 'manual' },
     );
 
-  it('state가 없는 인가 요청은 동의 화면으로 보내지 않는다', async () => {
-    await expectError(await authorize(''), 'invalid_request');
-    expect((await authorize('state-123')).status).toBe(FOUND);
+  it('보낸 state는 승인 · 거부 응답에 그대로 돌려준다', async () => {
+    expect((await authorize({ state: 'state-123' })).status).toBe(FOUND);
+    for (const decision of ['approve', 'deny']) {
+      const params = await redirectParams(await decide({ decision }));
+      expect(params.get('state')).toBe('state-123');
+    }
   });
 
-  it('동의 화면을 거치지 않고 결정만 보내도 거절한다', async () => {
-    await expectError(
-      await decide({ decision: 'approve', state: undefined }),
-      'invalid_request',
-    );
+  it('보내지 않아도 연결되고, 응답에 state를 만들어 넣지 않는다', async () => {
+    expect((await authorize({})).status).toBe(FOUND);
+    for (const decision of ['approve', 'deny']) {
+      const params = await redirectParams(
+        await decide({ decision, state: undefined }),
+      );
+      expect(params.has('state')).toBe(false);
+      expect(params.get('iss')).toBeTruthy();
+    }
   });
 });
 

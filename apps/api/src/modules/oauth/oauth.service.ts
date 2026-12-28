@@ -30,7 +30,7 @@ const PKCE_METHOD_S256 = 'S256';
 export interface ValidatedAuthorizeRequest {
   client: ResolvedOAuthClient;
   redirectUri: string;
-  state: string;
+  state: string | null;
   codeChallenge: string;
   requestedScopes: AgentScope[];
   resource: string;
@@ -44,14 +44,6 @@ function queryString(
   return typeof value === 'string' && value.trim().length > 0
     ? value.trim()
     : null;
-}
-
-function requiredState(query: Record<string, unknown>): string {
-  const state = queryString(query, 'state');
-  if (!state) {
-    throw new OAuthProtocolError('invalid_request', 'state가 필요합니다.');
-  }
-  return state;
 }
 
 function parseScopes(rawScope: string | null): AgentScope[] {
@@ -165,7 +157,7 @@ export class OAuthService {
     return {
       client,
       redirectUri,
-      state: requiredState(query),
+      state: queryString(query, 'state'),
       codeChallenge,
       requestedScopes: parseScopes(queryString(query, 'scope')),
       resource: this.mcpResource,

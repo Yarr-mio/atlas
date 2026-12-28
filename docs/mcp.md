@@ -10,7 +10,7 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 
 - **진입점**: `POST/GET/DELETE /mcp` (NestJS `McpModule`, `createMcpHandler` → `toNodeHandler`, `McpOriginGuard` + `McpBearerGuard`)
 - **어댑터 경계**: `apps/api/src/mcp/`는 `@prisma/client` · `@/infra/prisma`를 직접 import하지 않고 도메인 모듈 서비스만 호출합니다.
-- **OAuth 요청 규칙**: 인가 요청에는 `state`가, 토큰 교환과 리프레시에는 `client_id`가 필요합니다. 없으면 `invalid_request`로 거절합니다. 인가 응답(승인 · 거부)에는 `iss`를 담습니다(RFC 9207).
+- **OAuth 요청 규칙**: 토큰 교환과 리프레시에는 `client_id`가 필요합니다. 없으면 `invalid_request`로 거절합니다. 인가 응답(승인 · 거부)에는 `iss`를 담습니다(RFC 9207). `state`는 선택이고, 보내면 그대로 돌려줍니다. MCP 규격에서 필수가 아니어서 보내지 않는 앱이 있고, 위조 요청은 필수인 PKCE가 막습니다.
 - **인증 모듈**:
   - `apps/api/src/modules/oauth/`: 자체 구현 OAuth 2.1 인가 서버(외부 `oidc-provider` 미사용). RFC 9728(`/.well-known/oauth-protected-resource` 및 `/mcp` 경로 별칭), RFC 8414(`/.well-known/oauth-authorization-server`), RFC 8707(`resource` 검증), RFC 7009(`/oauth/revoke`), PKCE `S256` 필수, CIMD 우선 + DCR 병행, Refresh Rotation(재사용 탐지 시 패밀리 전체 즉시 폐기).
   - `apps/api/src/modules/agent-grant/`: OAuth · PAT 공통 `agent_grant` 저장(SHA-256 해시만 저장), 즉시 폐기(`RevocationBus`), 개인 통합 조회/해제(`/me/agent-grants`).
