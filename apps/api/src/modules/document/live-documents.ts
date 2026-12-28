@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type * as Y from 'yjs';
+import { limitAgentWrite } from '@/modules/document/agent-document-size.ts';
 import type { StoreTarget } from '@/modules/document/collab-context.ts';
 import type { StoreMeta } from '@/modules/document/document-store-steps.ts';
 import type {
@@ -71,6 +72,6 @@ export class LiveDocuments {
     if (!this.server) {
       return Promise.reject(new Error(NOT_ATTACHED));
     }
-    return this.server.replace(replacement);
+    return this.server.replace(limitAgentWrite(replacement));
   }
 }
