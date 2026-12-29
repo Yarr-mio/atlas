@@ -69,3 +69,7 @@ const ZOOM_INDEX = 2;
 /** 지금 배율. transform = [x, y, zoom] */
 export const selectZoom = (state: ViewportStore): number =>
   state.transform[ZOOM_INDEX];
+
+/** 노드 내용을 생략하고 단순 상자로 그리는 배율인지 */
+export const isBelowLod = (state: ViewportStore): boolean =>
+  selectZoom(state) < LOD_ZOOM;
