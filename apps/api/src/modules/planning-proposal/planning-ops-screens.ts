@@ -11,17 +11,11 @@ import {
   updateScreenDescription,
   updateScreenState,
 } from '@polaris/doc-model';
-import {
-  classifyPlanningOpKind,
-  type DocumentProposalChangeSummary,
-  ProposalOpKind,
-  type ScreenEditOp,
-} from '@polaris/schema';
+import { type ScreenEditOp } from '@polaris/schema';
 import type * as Y from 'yjs';
 import {
   assertFound,
   createApplyResult,
-  makeSummary,
   type PlanningOpApplyResult,
   recordItemRestore,
   recordCreatedWithParts,
@@ -243,42 +237,4 @@ export function screenSpecTargetAnchorIds(
     }
   }
   return [...ids];
-}
-
-const SCREEN_SUMMARY_LABEL: {
-  [K in ScreenEditOp['op']]: (op: Extract<ScreenEditOp, { op: K }>) => string;
-} = {
-  add_description: (op) => `디스크립션 추가 (${op.title})`,
-  update_description: () => '디스크립션 수정',
-  delete_description: () => '디스크립션 삭제',
-  add_state: (op) => `화면 상태 추가 (${op.name})`,
-  update_state: () => '화면 상태 수정',
-  delete_state: () => '화면 상태 삭제',
-  add_feature: (op) =>
-    `기능 명세 추가${op.fields.name ? ` (${op.fields.name})` : ''}`,
-  update_feature: () => '기능 명세 수정',
-  add_acceptance: () => '인수 기준 추가',
-  update_acceptance: () => '인수 기준 수정',
-  delete_acceptance: () => '인수 기준 삭제',
-  add_node: (op) => `캔버스 노드 추가 (${op.type})`,
-  update_node: () => '캔버스 노드 수정',
-  move_node: () => '캔버스 노드 이동',
-  set_click_action: () => '클릭 동작 설정',
-  set_start_screen: () => '시작 화면 설정',
-  delete_nodes: (op) => `캔버스 노드 ${op.nodeIds.length}건 삭제`,
-};
-
-export function summarizeScreenSpecOps(
-  ops: readonly ScreenEditOp[],
-): DocumentProposalChangeSummary[] {
-  return ops.map((op) => {
-    const labelFn = SCREEN_SUMMARY_LABEL[op.op] as (
-      item: ScreenEditOp,
-    ) => string;
-    const isStartAdd = op.op === CanvasTargetOp.AddNode && op.start === true;
-    return makeSummary(
-      isStartAdd ? ProposalOpKind.enum.edit : classifyPlanningOpKind(op.op),
-      labelFn(op),
-    );
-  });
 }

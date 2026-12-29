@@ -28,12 +28,23 @@ export type DocumentProposalChangeParam = z.infer<
   typeof DocumentProposalChangeParam
 >;
 
+/** 변경을 펼쳤을 때 보여 줄 전체 내용. 추가는 전이, 삭제는 후가 null이다 */
+export const DocumentProposalChangeDetail = z.object({
+  before: z.string().nullable(),
+  after: z.string().nullable(),
+});
+export type DocumentProposalChangeDetail = z.infer<
+  typeof DocumentProposalChangeDetail
+>;
+
 export const DocumentProposalChangeSummary = z.object({
   opKind: ProposalOpKind,
   label: z.string(),
   targetLabel: z.string().optional(),
   before: z.string().optional(),
   after: z.string().optional(),
+  /** 길어서 웹의 제안 검토에만 싣는다. 바뀌는 글이 없으면 없다 */
+  detail: DocumentProposalChangeDetail.optional(),
 });
 export type DocumentProposalChangeSummary = z.infer<
   typeof DocumentProposalChangeSummary

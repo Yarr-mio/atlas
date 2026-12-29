@@ -82,17 +82,20 @@ export async function loadFreshWorkingStateDoc(
   });
 }
 
+export const planningRevConflict = (current: string | null): AppError =>
+  new AppError(
+    ErrorCode.DocumentRevConflict,
+    HttpStatus.CONFLICT,
+    REV_CONFLICT,
+    { current: { rev: current } },
+  );
+
 export function assertPlanningBaseRev(
   expected: string | undefined,
   current: string | null,
 ): void {
   if (expected !== undefined && expected !== current) {
-    throw new AppError(
-      ErrorCode.DocumentRevConflict,
-      HttpStatus.CONFLICT,
-      REV_CONFLICT,
-      { current: { rev: current } },
-    );
+    throw planningRevConflict(current);
   }
 }
 

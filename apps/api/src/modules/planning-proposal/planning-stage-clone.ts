@@ -108,6 +108,8 @@ export interface DirectCommitRequest {
   docInfo: ResolvedPlanningDoc;
   payload: DocumentProposalOpsPayload;
   proposedPayload: DocumentProposalOpsPayload | null;
+  /** 열린 문서에 쓰기 직전에 부른다. 던지면 아무것도 쓰지 않는다 */
+  assertWritable: (doc: Y.Doc) => void;
   actor: {
     userId: string;
     grantId: string;
@@ -147,6 +149,7 @@ export async function commitDirectPlanningOps(
     userId: actor.userId,
     keepUndo: true,
     write: (doc) => {
+      req.assertWritable(doc);
       const applied = applyPlanningPayload(doc, payload);
       out.createdIds = applied.createdIds;
       if (applied.inverseOps.length > 0) {

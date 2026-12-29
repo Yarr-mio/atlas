@@ -15,6 +15,7 @@ import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import type { TenantClient } from '@/infra/prisma/index.ts';
 import { documentProposalChanged } from '@/infra/realtime/index.ts';
 import type { StoreMeta } from '@/modules/document/document-store-steps.ts';
+import type { SummaryOptions } from '@/modules/planning-proposal/planning-change-summary.ts';
 import {
   applyPlanningPayload,
   summarizePlanningPayload,
@@ -84,7 +85,8 @@ function viaOf(row: ProposalRow): string | null {
 export function toProposalItem(
   row: ProposalRow,
   conflictAnchors: string[],
-  workDoc?: Y.Doc,
+  workDoc: Y.Doc,
+  options: SummaryOptions = {},
 ): DocumentProposalItem {
   const payload = DocumentProposalOpsPayload.parse(row.opsJson);
   const conflicted =
@@ -101,7 +103,7 @@ export function toProposalItem(
     intent: row.intent,
     baseRev: row.baseRev,
     opsCount: payload.ops.length,
-    changes: summarizePlanningPayload(payload, workDoc),
+    changes: summarizePlanningPayload(payload, workDoc, options),
     author: { userId: row.author.id, name: row.author.name, via: viaOf(row) },
     conflicted,
     conflictAnchors,

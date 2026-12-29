@@ -10,16 +10,11 @@ import {
   updateIaLink,
   updateIaNode,
 } from '@polaris/doc-model';
-import {
-  classifyPlanningOpKind,
-  type DocumentProposalChangeSummary,
-  type IaEditOp,
-} from '@polaris/schema';
+import { type IaEditOp } from '@polaris/schema';
 import type * as Y from 'yjs';
 import {
   assertFound,
   createApplyResult,
-  makeSummary,
   type PlanningOpApplyResult,
   recordItemRestore,
 } from '@/modules/planning-proposal/planning-ops-common.ts';
@@ -144,24 +139,4 @@ export function iaTargetAnchorIds(ops: readonly IaEditOp[]): string[] {
     }
   }
   return [...ids];
-}
-
-const IA_SUMMARY_LABEL: {
-  [K in IaEditOp['op']]: (op: Extract<IaEditOp, { op: K }>) => string;
-} = {
-  add_node: (op) => `IA 노드 추가 (${op.title})`,
-  update_node: (op) => `IA 노드 수정${op.title ? ` (${op.title})` : ''}`,
-  delete_node: () => 'IA 노드 삭제',
-  add_link: (op) => `IA 이동 연결 추가${op.title ? ` (${op.title})` : ''}`,
-  update_link: () => 'IA 이동 연결 수정',
-  delete_link: () => 'IA 이동 연결 삭제',
-};
-
-export function summarizeIaOps(
-  ops: readonly IaEditOp[],
-): DocumentProposalChangeSummary[] {
-  return ops.map((op) => {
-    const labelFn = IA_SUMMARY_LABEL[op.op] as (item: IaEditOp) => string;
-    return makeSummary(classifyPlanningOpKind(op.op), labelFn(op));
-  });
 }

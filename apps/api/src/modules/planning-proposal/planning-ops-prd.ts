@@ -8,19 +8,12 @@ import {
   setPrdCell,
   setPrdInfo,
 } from '@polaris/doc-model';
-import {
-  classifyPlanningOpKind,
-  type DocumentProposalChangeSummary,
-  type PrdColumn,
-  type PrdEditOp,
-  PrdNodeType,
-} from '@polaris/schema';
+import { type PrdColumn, type PrdEditOp, PrdNodeType } from '@polaris/schema';
 import * as Y from 'yjs';
 import {
   assertFound,
   createApplyResult,
   hasTargetId,
-  makeSummary,
   type PlanningOpApplyResult,
   recordItemRestore,
 } from '@/modules/planning-proposal/planning-ops-common.ts';
@@ -157,24 +150,4 @@ export function prdTargetAnchorIds(
     }
   }
   return [...ids];
-}
-
-const PRD_SUMMARY_LABEL: {
-  [K in PrdEditOp['op']]: (op: Extract<PrdEditOp, { op: K }>) => string;
-} = {
-  set_info: (op) => `문서 정보 수정 (${op.field})`,
-  update_section: (op) =>
-    `PRD 절 ${op.mode === SectionMode.Replace ? '교체' : '추가'} (${op.sectionKey ?? op.sectionId ?? ''})`,
-  add_row: (op) => `PRD 표 행 추가 (${op.table})`,
-  update_row: () => 'PRD 표 행 수정',
-  delete_row: () => 'PRD 표 행 삭제',
-};
-
-export function summarizePrdOps(
-  ops: readonly PrdEditOp[],
-): DocumentProposalChangeSummary[] {
-  return ops.map((op) => {
-    const labelFn = PRD_SUMMARY_LABEL[op.op] as (item: PrdEditOp) => string;
-    return makeSummary(classifyPlanningOpKind(op.op), labelFn(op));
-  });
 }

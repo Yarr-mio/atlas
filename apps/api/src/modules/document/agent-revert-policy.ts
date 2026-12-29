@@ -1,12 +1,21 @@
 import { HttpStatus } from '@nestjs/common';
+import { readablePrdBody } from '@polaris/doc-model';
 import {
   type DocumentInverseOp,
   ErrorCode,
   PlanningKind,
   PlanningWritePolicy,
+  type PrdNode,
+  ProposalOpKind,
   type StoredDocumentType,
 } from '@polaris/schema';
 import { AppError } from '@/common/errors/app-error.ts';
+import {
+  changeKindOf,
+  type FieldChange,
+  filledText,
+} from '@/modules/document/content-change.ts';
+import { itemFieldChanges } from '@/modules/document/item-field-changes.ts';
 import {
   createsGoDirect,
   editsGoDirect,
@@ -15,11 +24,57 @@ import {
 const POLICY_DENIED =
   '이 프로젝트의 AI 쓰기 정책에서는 이 변경을 바로 되돌릴 수 없습니다. 사람에게 되돌리기를 요청하세요.';
 
-/** 더한 것을 되돌리는 역연산. 나머지는 고치거나 지운 것을 되돌린다 */
-const UNDO_CREATE_KINDS: ReadonlySet<DocumentInverseOp['kind']> = new Set([
-  'ydoc_item_delete',
-  'ydoc_link_delete',
-]);
+const InverseKind = {
+  ItemDelete: 'ydoc_item_delete',
+  LinkDelete: 'ydoc_link_delete',
+  ItemRestore: 'ydoc_item_restore',
+  InfoRestore: 'prd_info_restore',
+  SectionRestore: 'prd_section_restore',
+  CellRestore: 'policy_cell_restore',
+} as const;
+
+/** 되돌릴 변경이 고친 칸의 전 · 후. 칸을 고친 변경이 아니면 빈 목록 */
+function editedFields(op: DocumentInverseOp): FieldChange[] {
+  switch (op.kind) {
+    case InverseKind.ItemRestore:
+      return itemFieldChanges(op.previousFields.type, {
+        before: op.previousFields,
+        after: op.afterFields ?? {},
+      });
+    case InverseKind.InfoRestore:
+      return [
+        {
+          before: filledText(op.previousValue),
+          after: filledText(op.afterValue),
+        },
+      ];
+    case InverseKind.SectionRestore:
+      return [
+        {
+          before: readablePrdBody(op.previousBlocks as PrdNode[]),
+          after: readablePrdBody((op.afterBlocks ?? []) as PrdNode[]),
+        },
+      ];
+    case InverseKind.CellRestore:
+      return [
+        {
+          before: filledText(op.previousText),
+          after: filledText(op.afterText),
+        },
+      ];
+    default:
+      return [];
+  }
+}
+
+/** 되돌릴 변경이 추가였는지. 새 항목을 더했거나 빈 칸을 채운 것(배지 · 쓰기 정책과 같은 기준) */
+function undoesCreate(op: DocumentInverseOp): boolean {
+  return (
+    op.kind === InverseKind.ItemDelete ||
+    op.kind === InverseKind.LinkDelete ||
+    changeKindOf(editedFields(op)) === ProposalOpKind.enum.create
+  );
+}
 
 export interface AgentRevertRequest {
   userId: string;
@@ -49,9 +104,7 @@ function mayRevert(request: AgentRevertRequest): boolean {
   return (
     isOwn &&
     ops.every((op) =>
-      UNDO_CREATE_KINDS.has(op.kind)
-        ? createsGoDirect(policy)
-        : editsGoDirect(policy),
+      undoesCreate(op) ? createsGoDirect(policy) : editsGoDirect(policy),
     )
   );
 }

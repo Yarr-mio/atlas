@@ -2,6 +2,7 @@ import {
   addPrdRow,
   ensureSchemaVersion,
   seedPrd,
+  setPrdCell,
   setPrdInfo,
 } from '@polaris/doc-model';
 import {
@@ -215,7 +216,8 @@ describe('W14-05 제안·요약·목록 보강 (#7 #8 #9 #25)', () => {
     const ydoc = new Y.Doc();
     ensureSchemaVersion(ydoc);
     seedPrd(ydoc, { product: '혼합', author: '효찬' });
-    const existingRowId = addPrdRow(ydoc, 'functional', { title: '기존행' });
+    const existingRowId = addPrdRow(ydoc, 'functional');
+    setPrdCell(ydoc, { rowId: existingRowId, column: 'title' }, '기존행');
     const state = new Uint8Array(Y.encodeStateAsUpdate(ydoc));
     ydoc.destroy();
     await tenant.documentContent.create({

@@ -18,19 +18,9 @@ export { ScreenCanvasEditOp } from './screen-canvas-ops.ts';
 
 export const PLANNING_OPS_MAX = 50;
 
+/** 변경 종류. 연산 이름이 아니라 대상의 이전 상태로 가른다(api planningOpKinds) */
 export const ProposalOpKind = z.enum(['create', 'edit', 'delete']);
 export type ProposalOpKind = z.infer<typeof ProposalOpKind>;
-
-/** 작업 op 이름 → 생성 / 수정 / 삭제 분류(4단 정책 판정용) */
-export function classifyPlanningOpKind(op: string): ProposalOpKind {
-  if (op.startsWith('add_')) {
-    return ProposalOpKind.enum.create;
-  }
-  if (op.startsWith('delete_')) {
-    return ProposalOpKind.enum.delete;
-  }
-  return ProposalOpKind.enum.edit;
-}
 
 const PointSchema = z.object({
   x: z.number().finite(),

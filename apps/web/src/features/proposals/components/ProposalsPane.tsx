@@ -37,8 +37,8 @@ function ProposalDetail({
     ? `${proposal.author.name} (via ${proposal.author.via})`
     : proposal.author.name;
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-3 rounded-control border border-border-subtle p-4">
-      <div className="flex items-start justify-between gap-2">
+    <div className="flex min-h-64 min-w-0 flex-1 flex-col gap-3 rounded-control border border-border-subtle p-4 max-md:flex-none">
+      <div className="flex shrink-0 items-start justify-between gap-2">
         <div>
           <p className="text-body-sm font-semibold text-text">
             {proposal.intent}
@@ -50,13 +50,17 @@ function ProposalDetail({
       {proposal.conflicted && (
         <ConflictAlert anchors={proposal.conflictAnchors} />
       )}
-      <ProposalChangeList proposalId={proposal.id} changes={proposal.changes} />
+      <ProposalChangeList
+        key={proposal.id}
+        proposalId={proposal.id}
+        changes={proposal.changes}
+      />
       {errorText && (
         <p role="alert" className="text-body-sm text-text-danger">
           {errorText}
         </p>
       )}
-      <div className="mt-auto flex justify-end gap-2 pt-2">
+      <div className="mt-auto flex shrink-0 justify-end gap-2 pt-2">
         <Button
           variant="secondary"
           disabled={busy}
@@ -122,7 +126,7 @@ function ProposalList({
   onSelect: (id: string) => void;
 }) {
   return (
-    <ul className="flex w-56 shrink-0 flex-col gap-1.5 max-md:w-full">
+    <ul className="flex w-56 shrink-0 flex-col gap-1.5 overflow-y-auto max-md:w-full max-md:overflow-visible">
       {proposals.map((item) => (
         <li key={item.id}>
           <button
@@ -148,7 +152,7 @@ function ProposalList({
   );
 }
 
-/** 제안 목록과 고른 제안의 변경 · 수락 · 거절(C14-1) */
+/** 제안 목록과 고른 제안의 변경 · 수락 · 거절(C14-1). 변경 목록만 스크롤되어 제목과 버튼은 늘 보인다 */
 export function ProposalsPane({
   proposals,
   documentId,
@@ -164,14 +168,14 @@ export function ProposalsPane({
     proposals.find((item) => item.id === selectedId) ?? proposals[0] ?? null;
   const departedError = departedErrorText(proposals, decision);
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 max-md:flex-none">
       {departedError && (
         <p role="alert" className="text-body-sm text-text-danger">
           {departedError}
         </p>
       )}
       {selected ? (
-        <div className="flex gap-4 max-md:flex-col">
+        <div className="flex min-h-0 flex-1 gap-4 max-md:flex-none max-md:flex-col">
           <ProposalList
             proposals={proposals}
             selectedId={selected.id}
