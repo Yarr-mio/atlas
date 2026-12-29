@@ -40,7 +40,7 @@ export class DocumentProposalController {
     @CurrentSession() session: ActiveSession,
     @Param() params: PlanningDocumentParamDto,
   ) {
-    return this.proposals.list(session.userId, params);
+    return this.proposals.list(session.userId, params, { withDetail: true });
   }
 
   @Get('revertible-changes')

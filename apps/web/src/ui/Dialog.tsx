@@ -15,6 +15,9 @@ const SIZE_CLASS: Record<DialogSize, string> = {
   large: 'w-[min(880px,calc(100vw-32px))]',
 };
 
+/** 높이를 고정한 창. 화면이 낮으면 화면 안에 맞춘다 */
+const FIXED_HEIGHT_CLASS = 'h-[min(680px,calc(100dvh-32px))]';
+
 interface DialogHeaderProps {
   title: string;
   titleId: string;
@@ -64,6 +67,8 @@ export interface DialogProps {
   title: string;
   description?: string;
   size?: DialogSize;
+  /** 내용이 늘고 줄어도 창 높이를 그대로 둔다. 안의 목록이 남는 높이를 나눠 갖고 따로 스크롤한다 */
+  fixedHeight?: boolean;
   footer?: ReactNode;
   children?: ReactNode;
 }
@@ -74,6 +79,7 @@ export function Dialog({
   title,
   description,
   size = 'default',
+  fixedHeight = false,
   footer,
   children,
 }: DialogProps) {
@@ -90,9 +96,15 @@ export function Dialog({
       className={cx(
         'm-auto max-h-[calc(100dvh-32px)] overflow-hidden rounded-modal bg-surface p-0 text-text shadow-modal backdrop:bg-surface-overlay',
         SIZE_CLASS[size],
+        fixedHeight && FIXED_HEIGHT_CLASS,
       )}
     >
-      <div className="flex max-h-[calc(100dvh-32px)] flex-col">
+      <div
+        className={cx(
+          'flex max-h-[calc(100dvh-32px)] flex-col',
+          fixedHeight && 'h-full',
+        )}
+      >
         <DialogHeader
           title={title}
           titleId={titleId}
@@ -101,7 +113,14 @@ export function Dialog({
           onClose={onClose}
         />
         {children && (
-          <div className="min-h-0 overflow-y-auto px-6 py-4">{children}</div>
+          <div
+            className={cx(
+              'min-h-0 overflow-y-auto px-6 py-4',
+              fixedHeight && 'flex flex-1 flex-col',
+            )}
+          >
+            {children}
+          </div>
         )}
         {footer && (
           <footer className="flex justify-end gap-2 px-6 pt-2 pb-6">

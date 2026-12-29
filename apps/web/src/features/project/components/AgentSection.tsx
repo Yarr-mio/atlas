@@ -20,13 +20,13 @@ const POLICY_OPTIONS: readonly PolicyOption[] = [
     value: 'propose_edits',
     label: '수정만 제안',
     description:
-      '새 항목 추가는 바로 반영되고, 기존 내용 수정·삭제는 제안으로 올라갑니다.',
+      '새로 더하거나 빈 곳을 채우면 바로 반영되고, 있던 내용 수정·삭제는 제안으로 올라갑니다.',
   },
   {
     value: 'propose_creates',
     label: '생성만 제안',
     description:
-      '새 항목 생성은 제안으로 올라가고, 기존 내용 수정·삭제는 바로 반영됩니다.',
+      '새로 더하거나 빈 곳을 채우면 제안으로 올라가고, 있던 내용 수정·삭제는 바로 반영됩니다.',
   },
   {
     value: 'direct_all',

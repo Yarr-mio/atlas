@@ -30,7 +30,7 @@ function ChangesPane({
     );
   }
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto max-md:flex-none">
       {revert.error && (
         <p role="alert" className="text-body-sm text-text-danger">
           {errorMessageOf(revert.error, '되돌리기에 실패했습니다.')}
@@ -75,7 +75,7 @@ function ChangesPane({
   );
 }
 
-/** 제안 집중 검토(C14-1 · C20) 및 바로 반영 변경 되돌리기 모달 */
+/** 제안 집중 검토(C14-1 · C14-2 · C14-3 · C20) 및 바로 반영 변경 되돌리기 모달. 닫기는 X · Esc로 한다 */
 export function ProposalReviewModal({
   documentId,
   initialTab,
@@ -94,17 +94,13 @@ export function ProposalReviewModal({
     <Dialog
       open
       size="large"
+      fixedHeight
       onClose={onClose}
       title="에이전트 제안 검토"
       description="제안을 단위로 수락/거절하거나 바로 반영된 변경을 역연산으로 되돌립니다."
-      footer={
-        <Button variant="secondary" onClick={onClose}>
-          닫기
-        </Button>
-      }
     >
-      <div className="flex flex-col gap-4">
-        <div className="flex gap-2 border-b border-border-subtle pb-2">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 max-md:flex-none">
+        <div className="flex shrink-0 gap-2 border-b border-border-subtle pb-2">
           <Button
             size="sm"
             variant={tab === ReviewTab.Proposals ? 'primary' : 'ghost'}

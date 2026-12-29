@@ -1,10 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { visibleDependents } from '@polaris/doc-model';
-import {
-  type DocumentInverseOp,
-  type DocumentProposalChangeSummary,
-  ErrorCode,
-} from '@polaris/schema';
+import { type DocumentInverseOp, ErrorCode } from '@polaris/schema';
 import * as Y from 'yjs';
 import { AppError } from '@/common/errors/app-error.ts';
 import { snapshotYdocItemFields } from '@/modules/document/ydoc-item-snapshot.ts';
@@ -65,13 +61,6 @@ export function snapshotTextFields(
 ): Record<string, unknown> | null {
   const fields = snapshotYdocItemFields(doc, itemId);
   return Object.keys(fields).length > 0 ? fields : null;
-}
-
-export function makeSummary(
-  opKind: DocumentProposalChangeSummary['opKind'],
-  label: string,
-): DocumentProposalChangeSummary {
-  return { opKind, label };
 }
 
 export function paragraphElements(text: string): Y.XmlElement[] {

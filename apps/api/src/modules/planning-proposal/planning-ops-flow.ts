@@ -10,17 +10,11 @@ import {
   setFlowLabel,
   updateFlowInfo,
 } from '@polaris/doc-model';
-import {
-  classifyPlanningOpKind,
-  type DocumentProposalChangeSummary,
-  type FlowEditOp,
-  FlowItemType,
-} from '@polaris/schema';
+import { type FlowEditOp, FlowItemType } from '@polaris/schema';
 import type * as Y from 'yjs';
 import {
   assertFound,
   createApplyResult,
-  makeSummary,
   type PlanningOpApplyResult,
   recordItemRestore,
   recordCreatedWithParts,
@@ -211,27 +205,4 @@ export function flowTargetAnchorIds(ops: readonly FlowEditOp[]): string[] {
     }
   }
   return [...ids];
-}
-
-const FLOW_SUMMARY_LABEL: {
-  [K in FlowEditOp['op']]: (op: Extract<FlowEditOp, { op: K }>) => string;
-} = {
-  add_flow: (op) => `흐름 추가${op.title ? ` (${op.title})` : ''}`,
-  update_flow: () => '흐름 정보 수정',
-  delete_flow: () => '흐름 삭제',
-  add_step: (op) =>
-    `흐름 단계 추가${op.title ? ` (${op.title})` : ` (${op.stepType})`}`,
-  update_label: () => '흐름 항목 텍스트 수정',
-  add_edge: (op) => `흐름 연결선 추가${op.label ? ` (${op.label})` : ''}`,
-  add_note: () => '흐름 메모/텍스트 추가',
-  delete_items: (op) => `흐름 항목 ${op.itemIds.length}건 삭제`,
-};
-
-export function summarizeFlowOps(
-  ops: readonly FlowEditOp[],
-): DocumentProposalChangeSummary[] {
-  return ops.map((op) => {
-    const labelFn = FLOW_SUMMARY_LABEL[op.op] as (item: FlowEditOp) => string;
-    return makeSummary(classifyPlanningOpKind(op.op), labelFn(op));
-  });
 }

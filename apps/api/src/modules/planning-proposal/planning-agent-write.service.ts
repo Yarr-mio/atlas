@@ -7,22 +7,24 @@ import {
   DocumentProposalStatus,
   type PlanningAgentEditResult,
   type PlanningKind,
+  type PlanningWritePolicy,
   type ProjectParam,
   SseOp,
 } from '@polaris/schema';
+import type * as Y from 'yjs';
 import type { Prisma, TenantClient } from '@/infra/prisma/index.ts';
 import { documentProposalChanged } from '@/infra/realtime/index.ts';
 import {
   assertPlanningBaseRev,
   assertProposalOpenQuota,
   loadFreshWorkingStateDoc,
+  planningRevConflict,
   type ResolvedPlanningDoc,
   resolvePlanningDoc,
 } from '@/modules/planning-proposal/planning-doc-helpers.ts';
 import {
   type AnyPlanningOp,
   buildOpsPayload,
-  partitionPlanningOps,
 } from '@/modules/planning-proposal/planning-ops-dispatcher.ts';
 import {
   PlanningLive,
@@ -34,6 +36,11 @@ import {
   type StagedProposal,
   stagePlanningClone,
 } from '@/modules/planning-proposal/planning-stage-clone.ts';
+import {
+  assertSplitUnchanged,
+  partitionPlanningOps,
+  PlanningSplitChangedError,
+} from '@/modules/planning-proposal/planning-write-split.ts';
 import {
   effectivePlanningWritePolicy,
   readProjectSettings,
@@ -52,6 +59,21 @@ export interface AgentGrantContext {
   clientName: string | null;
   scopes: ReadonlySet<AgentScope>;
 }
+
+interface PlanningEditRequest {
+  input: PlanningEditInput;
+  policy: PlanningWritePolicy;
+}
+
+interface SplitPayloads {
+  directPayload: DocumentProposalOpsPayload | null;
+  proposedPayload: DocumentProposalOpsPayload | null;
+  /** 열린 문서로 다시 나눠 결과가 같은지 본다 */
+  assertWritable: (doc: Y.Doc) => void;
+}
+
+/** 쓰는 사이 문서가 계속 바뀔 때 다시 나눠 보는 횟수 */
+const MAX_SPLIT_ATTEMPTS = 3;
 
 interface ProposalCreateReq {
   baseRev: string;
@@ -108,27 +130,51 @@ export class PlanningAgentWriteService {
       kind: input.kind,
       documentId: input.documentId,
     });
-    const split = partitionPlanningOps(policy, input.ops);
     return this.runtime.mutex.run(docInfo.id, () =>
-      this.executeEditUnderMutex(
+      this.editWithCurrentSplit(
         tenant,
         docInfo,
-        { input, policy, ...split },
+        { input, policy },
         { userId: actor.userId, grant },
       ),
     );
   }
 
+  /** 사람의 편집은 잠금 밖이라 나눈 뒤에도 문서가 바뀔 수 있다. 그러면 지금 상태로 처음부터 다시 나눈다 */
+  private async editWithCurrentSplit(
+    ...args: Parameters<PlanningAgentWriteService['executeEditUnderMutex']>
+  ): Promise<PlanningAgentEditResult> {
+    for (let attempt = 1; attempt <= MAX_SPLIT_ATTEMPTS; attempt += 1) {
+      try {
+        return await this.executeEditUnderMutex(...args);
+      } catch (error) {
+        if (!(error instanceof PlanningSplitChangedError)) {
+          throw error;
+        }
+      }
+    }
+    throw planningRevConflict(null);
+  }
+
+  /** 이 문서의 지금 상태로 바로 반영분과 제안분을 나눈다 */
   private splitPayloads(
-    kind: PlanningKind,
-    directOps: AnyPlanningOp[],
-    proposedOps: AnyPlanningOp[],
-  ) {
+    doc: Y.Doc,
+    { input, policy }: PlanningEditRequest,
+  ): SplitPayloads {
+    const { kind, ops } = input;
+    const payload = buildOpsPayload(kind, ops);
+    const split = partitionPlanningOps(doc, policy, payload);
+    const { directOps, proposedOps } = split;
     return {
       directPayload:
         directOps.length > 0 ? buildOpsPayload(kind, directOps) : null,
       proposedPayload:
         proposedOps.length > 0 ? buildOpsPayload(kind, proposedOps) : null,
+      assertWritable: (current) =>
+        assertSplitUnchanged(
+          split,
+          partitionPlanningOps(current, policy, payload),
+        ),
     };
   }
 
@@ -138,17 +184,19 @@ export class PlanningAgentWriteService {
     req: {
       intent: string;
       policy: string;
-      directPayload: DocumentProposalOpsPayload | null;
+      payloads: SplitPayloads;
       staged: StagedProposal | null;
       previousContent: DocumentContent | null;
     },
     actor: { userId: string; grant: AgentGrantContext },
   ): Promise<PlanningAgentEditResult> {
-    const applied = req.directPayload
+    const { directPayload, assertWritable } = req.payloads;
+    const applied = directPayload
       ? await commitDirectPlanningOps(this.runtime.live, {
           docInfo,
-          payload: req.directPayload,
+          payload: directPayload,
           proposedPayload: req.staged?.payload ?? null,
+          assertWritable,
           actor: {
             userId: actor.userId,
             grantId: actor.grant.grantId,
@@ -181,12 +229,7 @@ export class PlanningAgentWriteService {
   private async executeEditUnderMutex(
     tenant: TenantClient,
     docInfo: ResolvedPlanningDoc,
-    req: {
-      input: PlanningEditInput;
-      policy: string;
-      directOps: AnyPlanningOp[];
-      proposedOps: AnyPlanningOp[];
-    },
+    req: PlanningEditRequest,
     actor: { userId: string; grant: AgentGrantContext },
   ): Promise<PlanningAgentEditResult> {
     const work = await loadFreshWorkingStateDoc(
@@ -196,11 +239,8 @@ export class PlanningAgentWriteService {
     );
     try {
       assertPlanningBaseRev(req.input.baseRev, work.rev);
-      const { directPayload, proposedPayload } = this.splitPayloads(
-        req.input.kind,
-        req.directOps,
-        req.proposedOps,
-      );
+      const payloads = this.splitPayloads(work.doc, req);
+      const { directPayload, proposedPayload } = payloads;
       if (proposedPayload) {
         await assertProposalOpenQuota(
           tenant,
@@ -220,7 +260,7 @@ export class PlanningAgentWriteService {
         {
           intent: req.input.intent,
           policy: req.policy,
-          directPayload,
+          payloads,
           staged,
           previousContent: work.content,
         },

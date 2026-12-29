@@ -12,6 +12,7 @@ import {
   SseOp,
 } from '@polaris/schema';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
+import type { TenantClient } from '@/infra/prisma/index.ts';
 import { documentProposalChanged } from '@/infra/realtime/index.ts';
 import {
   commitAcceptedProposal,
@@ -20,6 +21,7 @@ import {
   type ProposalRow,
   toProposalItem,
 } from '@/modules/planning-proposal/accept-proposal.helper.ts';
+import type { SummaryOptions } from '@/modules/planning-proposal/planning-change-summary.ts';
 import { loadFreshWorkingStateDoc } from '@/modules/planning-proposal/planning-doc-helpers.ts';
 import {
   PlanningLive,
@@ -37,6 +39,27 @@ const RESOLVED_STATUSES: readonly DocumentProposalStatus[] = [
   DocumentProposalStatus.enum.accepted,
   DocumentProposalStatus.enum.rejected,
 ];
+
+/** 열린/충돌 제안은 개수 제한 없이 모두 가져오고 처리된 제안만 최근 것 기준으로 자른다 (#25) */
+async function loadProposalRows(
+  tenant: TenantClient,
+  documentId: string,
+): Promise<ProposalRow[]> {
+  const [activeRows, resolvedRows] = await Promise.all([
+    tenant.documentProposal.findMany({
+      where: { documentId, status: { in: [...ACTIVE_STATUSES] } },
+      orderBy: [{ createdAt: 'desc' }],
+      select: PROPOSAL_SELECT,
+    }) as unknown as Promise<ProposalRow[]>,
+    tenant.documentProposal.findMany({
+      where: { documentId, status: { in: [...RESOLVED_STATUSES] } },
+      orderBy: [{ createdAt: 'desc' }],
+      take: PROPOSAL_LIST_LIMIT,
+      select: PROPOSAL_SELECT,
+    }) as unknown as Promise<ProposalRow[]>,
+  ]);
+  return [...activeRows, ...resolvedRows];
+}
 
 /** 기획 문서 에이전트 제안 조회 · 수락 · 거절 서비스 (W14-05) */
 @Injectable()
@@ -74,9 +97,11 @@ export class DocumentProposalService {
     return this.list(userId, { ...params, documentId: doc.id });
   }
 
+  /** 전체 내용(withDetail)은 길어서 사람이 검토할 제안에만 싣는다. 처리된 제안은 문서가 이미 바뀌어 전후를 알 수 없다 */
   async list(
     userId: string,
     params: PlanningDocumentParam,
+    { withDetail = false }: SummaryOptions = {},
   ): Promise<DocumentProposalList> {
     const actor = await this.scope.access.actorFor(params.ws, userId);
     const project = await this.scope.projects.find(actor, params.projectKey);
@@ -86,21 +111,7 @@ export class DocumentProposalService {
       select: { id: true, type: true },
     });
     if (!doc) throw notFoundError(DOCUMENT_NOT_FOUND);
-    // 열린/충돌 제안은 개수 제한 없이 모두 가져오고 처리된 제안만 최근 것 기준으로 자른다 (#25)
-    const [activeRows, resolvedRows] = await Promise.all([
-      tenant.documentProposal.findMany({
-        where: { documentId: doc.id, status: { in: [...ACTIVE_STATUSES] } },
-        orderBy: [{ createdAt: 'desc' }],
-        select: PROPOSAL_SELECT,
-      }) as unknown as Promise<ProposalRow[]>,
-      tenant.documentProposal.findMany({
-        where: { documentId: doc.id, status: { in: [...RESOLVED_STATUSES] } },
-        orderBy: [{ createdAt: 'desc' }],
-        take: PROPOSAL_LIST_LIMIT,
-        select: PROPOSAL_SELECT,
-      }) as unknown as Promise<ProposalRow[]>,
-    ]);
-    const rows = [...activeRows, ...resolvedRows];
+    const rows = await loadProposalRows(tenant, doc.id);
     const work = await loadFreshWorkingStateDoc(
       tenant,
       { live: this.runtime.live, seed: this.runtime.seed },
@@ -123,7 +134,9 @@ export class DocumentProposalService {
                 row.baseAnchorHashes,
               )
             : [];
-        return toProposalItem(row, conflicts, work.doc);
+        return toProposalItem(row, conflicts, work.doc, {
+          withDetail: withDetail && ACTIVE_STATUSES.includes(row.status),
+        });
       });
       const openCount = items.filter(
         (i) =>

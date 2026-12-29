@@ -11,14 +11,13 @@ import { applyInverseOps } from '@/modules/document/document-inverse-ops.ts';
 import {
   applyPlanningPayload,
   buildOpsPayload,
-  isDirectAllowed,
-  partitionPlanningOps,
   summarizePlanningPayload,
 } from '@/modules/planning-proposal/planning-ops-dispatcher.ts';
 import {
   computeProposalTargetHashes,
   detectProposalConflicts,
 } from '@/modules/planning-proposal/planning-target-hashes.ts';
+import { partitionPlanningOps } from '@/modules/planning-proposal/planning-write-split.ts';
 
 const RECT_FRAME = { x: 0, y: 0, width: 400, height: 300 };
 const RECT_BOX = { x: 10, y: 20, width: 100, height: 40 };
@@ -101,24 +100,21 @@ describe('screen canvas proposal & revert fixes (#27 #28 #30 #31 #32 #33)', () =
       type: 'rectangle',
       rect: RECT_BOX,
     };
-    expect(
-      isDirectAllowed(PlanningWritePolicy.enum.propose_edits, startFrame),
-    ).toBe(false);
-    expect(
-      isDirectAllowed(PlanningWritePolicy.enum.propose_creates, startFrame),
-    ).toBe(false);
-    expect(
-      isDirectAllowed(PlanningWritePolicy.enum.propose_all, startFrame),
-    ).toBe(false);
-    expect(
-      isDirectAllowed(PlanningWritePolicy.enum.direct_all, startFrame),
-    ).toBe(true);
+    const { propose_edits, propose_creates, propose_all, direct_all } =
+      PlanningWritePolicy.enum;
+    const doc = newDoc();
+    const directWith = (policy: PlanningWritePolicy) =>
+      partitionPlanningOps(doc, policy, makePayload([startFrame])).directOps;
+    expect(directWith(propose_edits)).toEqual([]);
+    expect(directWith(propose_creates)).toEqual([]);
+    expect(directWith(propose_all)).toEqual([]);
+    expect(directWith(direct_all)).toEqual([startFrame]);
 
-    const split = partitionPlanningOps(PlanningWritePolicy.enum.propose_edits, [
-      startFrame,
-      childBtn,
-      unrelated,
-    ]);
+    const split = partitionPlanningOps(
+      doc,
+      propose_edits,
+      makePayload([startFrame, childBtn, unrelated]),
+    );
     expect(split.directOps).toEqual([unrelated]);
     expect(split.proposedOps).toEqual([startFrame, childBtn]);
   });

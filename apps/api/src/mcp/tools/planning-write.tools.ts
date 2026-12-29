@@ -64,7 +64,7 @@ const TOOL_SPECS: readonly ToolSpec[] = [
     name: 'edit_prd',
     title: 'PRD 부분 편집 · 제안',
     description:
-      'PRD 문서의 문서 정보 · 절 본문 · 표 행을 ops[] 단위로 편집합니다. 프로젝트 정책과 스코프 교집합에 따라 바로 반영되거나 제안으로 분리 저장됩니다.',
+      'PRD 문서의 문서 정보 · 절 본문 · 표 행을 ops[] 단위로 편집합니다. 프로젝트 정책과 스코프 교집합에 따라 바로 반영되거나 제안으로 분리 저장됩니다. 빈 절을 채우면 추가, 내용이 있는 절에 덧붙이거나 바꾸면 수정으로 판정합니다.',
     kind: PlanningKind.enum.prd,
     schema: EditPrdInput,
   },

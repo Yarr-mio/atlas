@@ -6,6 +6,7 @@ import {
   seedFlow,
   seedIa,
   seedPrd,
+  setPrdCell,
 } from '@polaris/doc-model';
 import { PlanningKind, PlanningWritePolicy } from '@polaris/schema';
 import * as Y from 'yjs';
@@ -95,6 +96,7 @@ export async function seedPlanningFixture(
         writtenOn: '2026-12-24',
       });
       prdRowId = addPrdRow(doc, 'functional');
+      setPrdCell(doc, { rowId: prdRowId, column: 'title' }, '초기 기능');
     },
   );
   await tenant.anchor.create({
