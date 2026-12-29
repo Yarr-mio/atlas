@@ -58,6 +58,8 @@ export const DocumentInverseOp = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('ydoc_item_delete'),
     itemId: z.uuid(),
+    /** 추가한 항목에 딸려 함께 만든 항목. 그 뒤 따로 지웠으면 되돌릴 때 건너뛴다 */
+    part: z.literal(true).optional(),
     afterFields: z.record(z.string(), z.unknown()).optional(),
   }),
   z.object({

@@ -187,12 +187,24 @@ function restorePrdSection(
   });
 }
 
+/** 함께 만든 항목을 그 뒤 따로 지웠는지(기능 명세의 화면 연결 떼기 등). 더 지울 것이 없다 */
+function isRemovedPart(
+  doc: Y.Doc,
+  op: Extract<DocumentInverseOp, { kind: 'ydoc_item_delete' }>,
+): boolean {
+  const item = doc.getMap<Y.Map<unknown>>(DocShare.Items).get(op.itemId);
+  return op.part === true && item?.get('deleted') === true;
+}
+
 function applySingleInverseOp(doc: Y.Doc, op: DocumentInverseOp): void {
   switch (op.kind) {
     case InverseOp.MarkdownReplace:
       writeMarkdownChange(doc, markdownInverseChange(selectMarkdown(doc), op));
       return;
     case InverseOp.YdocItemDelete:
+      if (isRemovedPart(doc, op)) {
+        return;
+      }
       assertEqualCanonical(
         snapshotYdocItemFields(doc, op.itemId),
         op.afterFields,
@@ -268,10 +280,11 @@ export function mapRevertibleRow(
   row: RevertibleInverseRow,
 ): RevertiblePlanningChangeItem {
   const parsed = DocumentInversePayload.safeParse(row.inverseOpsJson);
+  const ops = parsed.success ? parsed.data.ops : [];
   return {
     changeId: row.changeId,
     at: row.createdAt.toISOString(),
-    opsCount: parsed.success ? parsed.data.ops.length : 0,
+    opsCount: ops.filter((op) => !('part' in op)).length,
     revertedAt: row.revertedAt?.toISOString() ?? null,
     actors: row.change.actors.map(({ user, viaClientName, viaGrant }) => ({
       userId: user.id,

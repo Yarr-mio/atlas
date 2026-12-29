@@ -17,7 +17,7 @@ description: Polaris Atlas의 공통 문서(API 명세 · 엔드포인트 · 데
 - `list_dev_docs` / `read_dev_doc` (`read`): ERD · 아키텍처 · 환경 등 기타 공통 문서를 확인합니다.
 - `upsert_endpoint` (`write`): API 엔드포인트 명세를 추가하거나 수정합니다(바로 반영 + 역연산 저장).
 - `upsert_schema` (`write`): 데이터 스키마 명세를 추가하거나 수정합니다(바로 반영 + 역연산 저장).
-- `revert_change` (`write`): 잘못 반영된 변경의 `changeId`를 역연산으로 되돌립니다.
+- `revert_change` (`write`): 잘못 반영된 변경의 `changeId`를 역연산으로 되돌립니다. 추가한 엔드포인트 · 스키마에 나중에 더한 응답 · 필드나 그 스키마를 고른 곳이 있으면 `document.revert_conflict`로 거절됩니다. 직접 이어서 추가한 내용이면 나중 `changeId`부터 되돌리고, 사람이 쓴 내용이면 지우지 말고 사용자에게 알리세요.
 
 ## 원칙
 

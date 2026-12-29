@@ -1,7 +1,9 @@
 import {
   FlowItemType,
   IaItemType,
+  POLICY_CELL_PREFIX,
   PolicyItemType,
+  SCREEN_DESCRIPTION_TYPE,
   ScreenSpecType,
   SetCellPrefix,
 } from '@polaris/schema';
@@ -10,6 +12,8 @@ import { FlowKey } from './flow-structure.ts';
 import { cellTextOf } from './policy-cell-body.ts';
 import { PolicyKey } from './policy-structure.ts';
 import { ScreenSpecKey } from './screen-spec.ts';
+import { ScreenDescriptionKey } from './screens-descriptions.ts';
+import { ScreenKey } from './screens-structure.ts';
 import { isLive, type ItemMap, itemsOf } from './structure.ts';
 
 const TYPE_KEY = 'type';
@@ -33,6 +37,7 @@ const PLACEMENT_CELLS_BY_TYPE: Readonly<Record<string, readonly string[]>> = {
   [FlowItemType.enum.flow_text]: [FlowKey.Flow],
   [FlowItemType.enum.flow_memo]: [FlowKey.Flow],
   [FlowItemType.enum.flow_edge]: [FlowKey.Flow, FlowKey.From, FlowKey.To],
+  [SCREEN_DESCRIPTION_TYPE]: [ScreenDescriptionKey.Target],
   [ScreenSpecType.enum.screen_state]: [ScreenSpecKey.Owner],
   [ScreenSpecType.enum.policy_use]: [ScreenSpecKey.Owner],
   [ScreenSpecType.enum.feature_use]: [
@@ -42,8 +47,13 @@ const PLACEMENT_CELLS_BY_TYPE: Readonly<Record<string, readonly string[]>> = {
   [ScreenSpecType.enum.acceptance_criterion]: [ScreenSpecKey.Feature],
 };
 
-/** 고른 항목의 id를 담는 칸. 고른 항목이 없으면 값이 빈다(API 명세의 공용 스키마) */
-const CHOICE_CELLS = ['requestSchema', 'schema', 'ref'] as const;
+/** 고른 항목의 id를 담는 칸. 고른 항목이 없으면 값이 빈다(API 명세의 공용 스키마 · 클릭하면 이동할 화면) */
+const CHOICE_CELLS = [
+  'requestSchema',
+  'schema',
+  'ref',
+  ScreenKey.ClickTarget,
+] as const;
 
 type Ids = ReadonlySet<string>;
 
@@ -59,17 +69,23 @@ const placementsOf = (item: ItemMap): string[] =>
     PLACEMENT_CELLS_BY_TYPE[String(item.get(TYPE_KEY))] ?? PLACEMENT_CELLS,
   );
 
+/** 칸 이름이 `앞글자 + id`면 그 id, 아니면 빈 글자 */
+const idAfter = (key: string, prefix: string): string =>
+  key.startsWith(prefix) ? key.slice(prefix.length) : '';
+
 /** ids 가운데 이 항목이 값으로 쓰는 것이 있는지: 고른 스키마 · 에러 코드, 글을 쓴 정책 열 */
 function usesAny(item: ItemMap, ids: Ids): boolean {
   if (idsIn(item, CHOICE_CELLS).some((id) => ids.has(id))) {
     return true;
   }
-  const isRow = item.get(TYPE_KEY) === PolicyItemType.enum.policy_row;
-  return [...ids].some(
-    (id) =>
-      item.get(`${SetCellPrefix.Error}${id}`) === true ||
-      (isRow && cellTextOf(item, id) !== ''),
-  );
+  return [...item.keys()].some((key) => {
+    const errorCode = idAfter(key, SetCellPrefix.Error);
+    const column = idAfter(key, POLICY_CELL_PREFIX);
+    return (
+      (ids.has(errorCode) && item.get(key) === true) ||
+      (ids.has(column) && cellTextOf(item, column) !== '')
+    );
+  });
 }
 
 /**

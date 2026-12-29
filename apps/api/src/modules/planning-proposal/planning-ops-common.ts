@@ -53,8 +53,9 @@ export function recordCreatedWithParts(
   out: PlanningOpApplyResult,
 ): void {
   out.createdIds.push(itemId);
-  for (const id of [itemId, ...visibleDependents(doc, new Set([itemId]))]) {
-    out.inverseOps.push({ kind: 'ydoc_item_delete', itemId: id });
+  out.inverseOps.push({ kind: 'ydoc_item_delete', itemId });
+  for (const id of visibleDependents(doc, new Set([itemId]))) {
+    out.inverseOps.push({ kind: 'ydoc_item_delete', itemId: id, part: true });
   }
 }
 

@@ -6,6 +6,9 @@ import { addIaNode } from './ia-node-commands.ts';
 import { setPolicyCell } from './policy-cell-commands.ts';
 import { addPolicyColumn } from './policy-column-commands.ts';
 import { addPolicyRow, addPolicyTable } from './policy-table-commands.ts';
+import { addScreenDescription } from './screens-description-commands.ts';
+import { setScreenClickAction } from './screens-click.ts';
+import { setup } from './screens-test-fixture.ts';
 import { visibleDependents } from './visible-dependents.ts';
 
 const AT = { x: 0, y: 0 };
@@ -52,6 +55,16 @@ describe('항목이 없어지면 함께 보이지 않게 되는 항목', () => {
     const parent = addIaNode(doc, { parent: null, title: '상위' })!;
     addIaNode(doc, { parent, title: '하위' });
     expect(dependents(doc, parent)).toEqual([]);
+  });
+
+  it('화면에는 그 화면으로 가는 클릭 이동과 붙은 디스크립션이 딸린다', () => {
+    const { doc, button, frameB } = setup();
+    setScreenClickAction(doc, button, { action: 'navigate', target: frameB });
+    const text = { title: '설명', body: '' };
+    const description = addScreenDescription(doc, frameB, text)!;
+    expect(dependents(doc, frameB)).toEqual([button, description]);
+    setScreenClickAction(doc, button, { action: 'back' });
+    expect(dependents(doc, frameB)).toEqual([description]);
   });
 
   it('이미 보이지 않던 항목은 세지 않는다', () => {
