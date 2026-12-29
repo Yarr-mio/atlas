@@ -23,6 +23,7 @@ import {
   makeSummary,
   type PlanningOpApplyResult,
   recordItemRestore,
+  recordCreatedWithParts,
 } from '@/modules/planning-proposal/planning-ops-common.ts';
 
 const FlowOp = {
@@ -92,8 +93,7 @@ function applyFlowStructureOp(
       if (op.title) {
         updateFlowInfo(doc, flowId, { title: op.title });
       }
-      out.createdIds.push(flowId);
-      out.inverseOps.push({ kind: 'ydoc_item_delete', itemId: flowId });
+      recordCreatedWithParts(doc, flowId, out);
       return true;
     }
     case FlowOp.UpdateFlow:

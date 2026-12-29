@@ -24,6 +24,7 @@ import {
   makeSummary,
   type PlanningOpApplyResult,
   recordItemRestore,
+  recordCreatedWithParts,
 } from '@/modules/planning-proposal/planning-ops-common.ts';
 import {
   applyScreenCanvasOp,
@@ -126,8 +127,7 @@ function applyFeatureAndAcceptanceOp(
     case ScreenOp.AddFeature: {
       const id = addFeatureSpec(doc, op.targetId, op.fields);
       assertFound(id, `대상 항목을 찾을 수 없습니다(${op.targetId}).`);
-      out.createdIds.push(id);
-      out.inverseOps.push({ kind: 'ydoc_item_delete', itemId: id });
+      recordCreatedWithParts(doc, id, out);
       break;
     }
     case ScreenOp.UpdateFeature:

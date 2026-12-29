@@ -1,4 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
+import { visibleDependents } from '@polaris/doc-model';
 import {
   type DocumentInverseOp,
   type DocumentProposalChangeSummary,
@@ -42,6 +43,19 @@ export function recordItemRestore(
       itemId,
       previousFields: fields,
     });
+  }
+}
+
+/** 추가한 항목과, 명령이 함께 만든 항목(흐름의 `시작` 단계 · 기능 명세를 쓰는 화면 연결)을 되돌릴 때 지우게 적는다 */
+export function recordCreatedWithParts(
+  doc: Y.Doc,
+  itemId: string,
+  out: PlanningOpApplyResult,
+): void {
+  out.createdIds.push(itemId);
+  out.inverseOps.push({ kind: 'ydoc_item_delete', itemId });
+  for (const id of visibleDependents(doc, new Set([itemId]))) {
+    out.inverseOps.push({ kind: 'ydoc_item_delete', itemId: id, part: true });
   }
 }
 

@@ -29,7 +29,7 @@ description: Polaris Atlas의 기획 문서 5종(PRD · IA · 정책 정의표 �
 - 연결 · 메타:
   - `link_items` (`write` / `qa:write`): 출발 `anchor` → 대상 `anchor` 추적 링크 생성
   - `write_change_note_draft` (`write`): 다음 버전 변경 노트 **초안** 저장(태그 생성 · 확정 불가)
-  - `revert_change` (`write`): 바로 반영된 에이전트 변경의 `changeId`를 역연산으로 되돌리기
+  - `revert_change` (`write`): 바로 반영된 에이전트 변경의 `changeId`를 역연산으로 되돌리기. 추가한 항목 안에 나중에 쓴 내용이 있으면 `document.revert_conflict`로 거절됩니다. 직접 이어서 추가한 내용이면 나중 `changeId`부터 되돌리고, 사람이 쓴 내용이면 지우지 말고 사용자에게 알리세요
 
 ## 핵심 규칙
 
