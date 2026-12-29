@@ -14,7 +14,6 @@ import {
   type PlanningOpReader,
   removedText,
 } from '@/modules/planning-proposal/planning-op-reader.ts';
-import { findPolicyRow } from '@/modules/planning-proposal/planning-summary-text.ts';
 
 const T = PolicyItemType.enum;
 const LIST_SEPARATOR = ', ';
@@ -74,8 +73,8 @@ function removedColumn(
   ];
 }
 
-function removedRow(doc: Y.Doc, rowId: string): FieldChange[] {
-  const found = findPolicyRow(doc, rowId);
+function removedRow(rowId: string, reader: PlanningOpReader): FieldChange[] {
+  const found = reader.findPolicyRow(rowId);
   return (found?.table.columns ?? []).map(({ id, title }) =>
     removedText(title, readableBlocks(found?.row.blocks[id] ?? [])),
   );
@@ -96,7 +95,7 @@ export const POLICY_OP_CHANGES: OpChangeReaders<PolicyEditOp> = {
     reader
       .updated(rowId, { [`${POLICY_CELL_PREFIX}${columnId}`]: value })
       .map(({ before, after }) => ({ before, after })),
-  delete_row: ({ rowId }, { doc }) => removedRow(doc, rowId),
+  delete_row: ({ rowId }, reader) => removedRow(rowId, reader),
   add_relation: ({ label, fromRowId, toRowId }, reader) =>
     reader.added(T.policy_relation, {
       title: label,

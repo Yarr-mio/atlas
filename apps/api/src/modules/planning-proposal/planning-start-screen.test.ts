@@ -1,4 +1,4 @@
-import { ensureSchemaVersion } from '@polaris/doc-model';
+import { ensureSchemaVersion, selectScreenNodes } from '@polaris/doc-model';
 import {
   PlanningKind,
   PlanningWritePolicy,
@@ -6,6 +6,7 @@ import {
 } from '@polaris/schema';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
+import { applyInverseOps } from '@/modules/document/document-inverse-ops.ts';
 import { describeConflicts } from '@/modules/planning-proposal/planning-conflict-reasons.ts';
 import {
   applyPlanningPayload,
@@ -144,6 +145,33 @@ describe('시작 화면으로 만드는 프레임: 만들기와 지정을 따로
     addFrame('로그인', { start: true });
     expect(split(propose_edits, op).directOps).toEqual([]);
     expect(split(propose_creates, op).directOps).toEqual([op]);
+  });
+
+  describe('시작 화면이 다른 화면 안으로 옮겨졌을 때', () => {
+    const startNames = () =>
+      selectScreenNodes(doc)
+        .filter(({ start }) => start)
+        .map(({ name }) => name);
+    let outer: string;
+    beforeEach(() => {
+      const home = addFrame('홈', { start: true });
+      outer = addFrame('바깥');
+      apply({ op: 'move_node', nodeId: home, parent: outer });
+    });
+
+    it('propose_edits: 사람이 정한 시작 표시를 바로 지우지 않고 제안한다', () => {
+      expect(split(propose_edits, designate(outer)).directOps).toEqual([]);
+      const { directOps } = split(propose_edits, START_FRAME);
+      apply(...(directOps as ScreenEditOp[]));
+      expect(startNames()).toEqual(['홈']);
+    });
+
+    it('지정을 바꾼 뒤 되돌리면 원래 시작 표시가 돌아온다', () => {
+      const { inverseOps } = apply(designate(outer));
+      expect(startNames()).toEqual(['바깥']);
+      applyInverseOps(doc, inverseOps);
+      expect(startNames()).toEqual(['홈']);
+    });
   });
 });
 

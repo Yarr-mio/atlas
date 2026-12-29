@@ -12,7 +12,9 @@ import { SCREEN_CANVAS_SUMMARIES } from '@/modules/planning-proposal/planning-sc
 import {
   clipSummary,
   itemLabelOf,
+  type FindPolicyRow,
   policyCellSummary,
+  policyRowFinder,
   refLabelOf,
 } from '@/modules/planning-proposal/planning-summary-text.ts';
 
@@ -23,6 +25,7 @@ export type SummaryBuilder<Op extends { op: string }> = {
     op: Extract<Op, { op: K }>,
     doc: Y.Doc,
     kind: ProposalOpKind,
+    findRow: FindPolicyRow,
   ) => ChangeText;
 };
 
@@ -31,14 +34,16 @@ export function runSummaryBuilders<Op extends { op: string }>(
   { doc, kinds }: { doc: Y.Doc; kinds: readonly ProposalOpKind[] },
   builders: SummaryBuilder<Op>,
 ): DocumentProposalChangeSummary[] {
+  const findRow = policyRowFinder(doc);
   return ops.map((op, index) => {
     const opKind = kinds[index]!;
     const build = builders[op.op as Op['op']] as (
       item: Op,
       doc: Y.Doc,
       kind: ProposalOpKind,
+      findRow: FindPolicyRow,
     ) => ChangeText;
-    const { before, ...text } = build(op, doc, opKind);
+    const { before, ...text } = build(op, doc, opKind, findRow);
     // 빈 곳을 채우는 변경에는 이전 내용이 없다
     return opKind === ProposalOpKind.enum.create || before === undefined
       ? { opKind, ...text }
@@ -119,13 +124,13 @@ export const POLICY_SUMMARIES: SummaryBuilder<PolicyEditOp> = {
       targetLabel: itemLabelOf(doc, op.tableId),
       after: policyRowText(doc, op.cells),
     }),
-  set_cell: (op, doc, kind) =>
+  set_cell: (op, doc, kind, findRow) =>
     mk(editLabel('정책 셀', kind, '작성'), {
-      ...policyCellSummary(doc, op),
+      ...policyCellSummary(doc, op, findRow),
       after: clipSummary(op.value),
     }),
-  delete_row: (op, doc) =>
-    mk('정책 행 삭제', { targetLabel: refLabelOf(doc, op.rowId) }),
+  delete_row: (op, doc, _kind, findRow) =>
+    mk('정책 행 삭제', { targetLabel: refLabelOf(doc, op.rowId, findRow) }),
   add_relation: (op) =>
     mk('정책 관계선 추가', { after: clipSummary(op.label) }),
   delete_relation: (op, doc) =>

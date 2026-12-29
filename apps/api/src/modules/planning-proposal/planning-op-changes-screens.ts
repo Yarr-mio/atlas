@@ -19,13 +19,31 @@ import {
   collectDeleteClosure,
   currentStartFrameId,
 } from '@/modules/planning-proposal/planning-ops-screen-closure.ts';
+import { clipSummary } from '@/modules/planning-proposal/planning-summary-text.ts';
 
 const T = ScreenSpecType.enum;
 const START_LABEL = '시작 화면';
 const NEW_FRAME = '새 화면';
 const DESCRIPTION_LABEL = '디스크립션';
+const ADD_NODE = 'add_node';
 
 type AddNodeOp = Extract<ScreenEditOp, { op: 'add_node' }>;
+
+/** 같은 요청에서 만드는 노드의 ref → 이름. 문서에 아직 없어 연산에서 읽는다 */
+export function addedNodeNames(
+  ops: readonly { readonly op: string }[],
+): ReadonlyMap<string, string> {
+  return new Map(
+    (ops as readonly ScreenEditOp[]).flatMap((op) => {
+      if (op.op !== ADD_NODE || op.ref === undefined) {
+        return [];
+      }
+      const { ref, type, name, text, screenId } = op;
+      const shown = clipSummary(name) ?? clipSummary(text ?? screenId);
+      return [[ref, shown ?? `이름 없는 ${SCREEN_NODE_LABEL[type]}`] as const];
+    }),
+  );
+}
 
 /** 동작 없음은 칸을 비운다 */
 const storedClick = (action: ScreenClickAction | undefined) =>
@@ -45,7 +63,7 @@ function startChange(
 }
 
 function addedNode(op: AddNodeOp, reader: PlanningOpReader): FieldChange[] {
-  const { type, name, text, screenId, screenPath, asset, points, parent } = op;
+  const { type, name, text, screenId, screenPath, asset, points } = op;
   const changes = reader.added(type, {
     type,
     name,
@@ -54,11 +72,11 @@ function addedNode(op: AddNodeOp, reader: PlanningOpReader): FieldChange[] {
     screenPath,
     asset,
     points,
-    parent,
+    parent: op.parentRef ?? op.parent,
     ...op.rect,
     ...op.design,
     clickAction: storedClick(op.clickAction),
-    clickTarget: op.clickTarget,
+    clickTarget: op.clickTargetRef ?? op.clickTarget,
   });
   return op.start === true
     ? [...changes, startChange(reader, name ?? screenId ?? NEW_FRAME)]

@@ -6,6 +6,7 @@ import {
   selectPolicyTable,
   setPolicyCell,
   setPrdCell,
+  updateScreenNode,
 } from '@polaris/doc-model';
 import { PlanningKind } from '@polaris/schema';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -94,6 +95,45 @@ describe('충돌 안내는 내부 이름 대신 사람이 읽는 말이다 (#518
     );
     expect(reason).toContain(title);
     expect(reason).toMatch(/셀이 바뀌었습니다$/);
+  });
+
+  it.each<[string, (rowId: string, tableId: string) => AnyPlanningOp]>([
+    ['행', (rowId) => ({ op: 'delete_row', rowId })],
+    ['표', (_rowId, tableId) => ({ op: 'delete_table', tableId })],
+  ])(
+    '정책: %s 삭제로 셀이 없어지면 내부 id 없이 지워졌다고 알려 준다',
+    (_target, deleteOp) => {
+      const table = addPolicyTable(doc, { title: '환불', at: { x: 0, y: 0 } });
+      const { tableId } = table;
+      const rowId = table.rowId!;
+      const column = selectPolicyTable(doc, tableId)!.columns[1]!;
+      setPolicyCell(doc, { rowId, columnId: column.id }, '14일');
+      expect(
+        reasonsAfter(
+          PlanningKind.enum.policy,
+          [{ op: 'set_cell', rowId, columnId: column.id, value: '7일' }],
+          () => apply(PlanningKind.enum.policy, deleteOp(rowId, tableId)),
+        ),
+      ).toEqual([`'${column.title}' 셀이 지워졌습니다`]);
+    },
+  );
+
+  it('시작 화면: 이름 없는 프레임도 내부 id를 보이지 않는다', () => {
+    const [unnamed, login] = apply(
+      PlanningKind.enum.screens,
+      { op: 'add_node', type: 'frame', rect: RECT },
+      { op: 'add_node', type: 'frame', rect: RECT, name: '로그인' },
+    ) as [string, string];
+    updateScreenNode(doc, unnamed, { name: '' });
+    const designate = (frameId: string): AnyPlanningOp => ({
+      op: 'set_start_screen',
+      frameId,
+    });
+    expect(
+      reasonsAfter(PlanningKind.enum.screens, [designate(login)], () =>
+        apply(PlanningKind.enum.screens, designate(unnamed)),
+      ),
+    ).toEqual(['시작 화면이 이미 이름 없는 프레임으로 정해졌습니다']);
   });
 
   it('지운 항목과 이름 없는 항목도 내부 id를 보이지 않는다', () => {

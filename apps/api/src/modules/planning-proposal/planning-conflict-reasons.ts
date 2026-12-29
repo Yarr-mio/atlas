@@ -9,8 +9,8 @@ import type * as Y from 'yjs';
 import { snapshotYdocItemFields } from '@/modules/document/ydoc-item-snapshot.ts';
 import { currentStartFrameId } from '@/modules/planning-proposal/planning-ops-screen-closure.ts';
 import {
-  itemLabelOf,
-  policyCellSummary,
+  type FindPolicyRow,
+  policyRowFinder,
   refNameOf,
 } from '@/modules/planning-proposal/planning-summary-text.ts';
 import {
@@ -25,15 +25,18 @@ const CHANGED_TARGET = '대상 항목이 바뀌었습니다';
 
 function startReason(doc: Y.Doc): string {
   const current = currentStartFrameId(doc);
-  return current === null
-    ? '시작 화면 지정이 해제되었습니다'
-    : `시작 화면이 이미 '${itemLabelOf(doc, current)}' 프레임으로 정해졌습니다`;
+  if (current === null) {
+    return '시작 화면 지정이 해제되었습니다';
+  }
+  const name = refNameOf(doc, current);
+  const frame = name === undefined ? '이름 없는' : `'${name}'`;
+  return `시작 화면이 이미 ${frame} 프레임으로 정해졌습니다`;
 }
 
-function itemReason(doc: Y.Doc, id: string): string {
+function itemReason(doc: Y.Doc, id: string, findRow: FindPolicyRow): string {
   const fields = snapshotYdocItemFields(doc, id);
   const isGone = Object.keys(fields).length === 0 || fields.deleted === true;
-  const name = refNameOf(doc, id);
+  const name = refNameOf(doc, id, findRow);
   const target = name === undefined ? '이름 없는 항목' : `'${name}' 항목`;
   return `${target}이 ${isGone ? '지워졌습니다' : '바뀌었습니다'}`;
 }
@@ -53,13 +56,20 @@ function infoReason(field: string): string {
     : '문서 정보가 바뀌었습니다';
 }
 
-function cellReason(doc: Y.Doc, place: string): string {
+function cellReason(doc: Y.Doc, place: string, findRow: FindPolicyRow): string {
   const [rowId = '', columnId = ''] = place.split(KEY_SEPARATOR);
-  const { targetLabel } = policyCellSummary(doc, { rowId, columnId });
-  return `'${targetLabel}' 셀이 바뀌었습니다`;
+  const names = [rowId, columnId]
+    .map((id) => refNameOf(doc, id, findRow))
+    .filter((name) => name !== undefined);
+  const target =
+    names.length === 0 ? '이름 없는 셀' : `'${names.join(' · ')}' 셀`;
+  const isLive = findRow(rowId)?.table.columns.some(
+    ({ id }) => id === columnId,
+  );
+  return `${target}이 ${isLive ? '바뀌었습니다' : '지워졌습니다'}`;
 }
 
-type ReasonOf = (doc: Y.Doc, rest: string) => string;
+type ReasonOf = (doc: Y.Doc, rest: string, findRow: FindPolicyRow) => string;
 
 const REASONS: readonly (readonly [string, ReasonOf])[] = [
   [START_FRAME_KEY, startReason],
@@ -73,9 +83,11 @@ const REASONS: readonly (readonly [string, ReasonOf])[] = [
   ],
 ];
 
-function reasonOf(doc: Y.Doc, key: string): string {
+function reasonOf(doc: Y.Doc, key: string, findRow: FindPolicyRow): string {
   const found = REASONS.find(([prefix]) => key.startsWith(prefix));
-  return found ? found[1](doc, key.slice(found[0].length)) : CHANGED_TARGET;
+  return found
+    ? found[1](doc, key.slice(found[0].length), findRow)
+    : CHANGED_TARGET;
 }
 
 /** 어긋난 대상의 내부 이름을 지금 문서에서 무엇이 어떻게 됐는지로 풀어 쓴다(#518) */
@@ -83,7 +95,8 @@ export function describeConflicts(
   doc: Y.Doc,
   keys: readonly string[],
 ): string[] {
-  const reasons = [...new Set(keys.map((key) => reasonOf(doc, key)))];
+  const findRow = policyRowFinder(doc);
+  const reasons = [...new Set(keys.map((key) => reasonOf(doc, key, findRow)))];
   const rest = reasons.length - MAX_REASONS;
   return rest > 0
     ? [...reasons.slice(0, MAX_REASONS), `그 밖에 ${rest}건이 더 바뀌었습니다`]
