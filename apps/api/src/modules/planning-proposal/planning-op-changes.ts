@@ -19,7 +19,10 @@ import {
   isChanged,
 } from '@/modules/document/content-change.ts';
 import { POLICY_OP_CHANGES } from '@/modules/planning-proposal/planning-op-changes-policy.ts';
-import { SCREEN_OP_CHANGES } from '@/modules/planning-proposal/planning-op-changes-screens.ts';
+import {
+  addedNodeNames,
+  SCREEN_OP_CHANGES,
+} from '@/modules/planning-proposal/planning-op-changes-screens.ts';
 import {
   type OpChangeReaders,
   PlanningOpReader,
@@ -109,9 +112,13 @@ const isStartFrame = (op: AnyOp) => 'start' in op && op.start === true;
 
 /**
  * 항목을 만드는 연산은 추가, 지우는 연산은 삭제. 고치는 연산은 바꿀 칸의 이전 상태로 가른다.
- * 시작 화면으로 만드는 프레임은 아직 통째로 수정이다. 둘로 나누는 일은 W14-fix36(#518)에서 한다
+ * 시작 화면으로 만드는 프레임은 아직 통째로 수정이다. 둘로 나누는 일은 W14-fix36(#518)에서 한다.
+ * 이름만으로 갈리는 연산은 바꿀 칸을 읽지 않는다(큰 표를 지울 때 표 전체를 읽게 된다)
  */
-function kindOf(op: AnyOp, changes: readonly FieldChange[]): ProposalOpKind {
+function kindOf(
+  op: AnyOp,
+  readChanges: () => readonly FieldChange[],
+): ProposalOpKind {
   if (op.op.startsWith(DELETE_PREFIX)) {
     return ProposalOpKind.enum.delete;
   }
@@ -120,7 +127,7 @@ function kindOf(op: AnyOp, changes: readonly FieldChange[]): ProposalOpKind {
       ? ProposalOpKind.enum.edit
       : ProposalOpKind.enum.create;
   }
-  return changeKindOf(changes);
+  return changeKindOf(readChanges());
 }
 
 /** 연산마다 지금 문서에서 추가 · 수정 · 삭제 중 무엇인지. 앞선 연산이 채운 곳도 요청 전 상태로 본다 */
@@ -129,7 +136,7 @@ export function planningOpKinds(
   { kind, ops }: DocumentProposalOpsPayload,
 ): ProposalOpKind[] {
   return ops.map((op) =>
-    kindOf(op, OP_CHANGES[kind][op.op](op, new PlanningOpReader(doc))),
+    kindOf(op, () => OP_CHANGES[kind][op.op](op, new PlanningOpReader(doc))),
   );
 }
 
@@ -167,7 +174,7 @@ export function planningOpDetails(
   { kind, ops }: DocumentProposalOpsPayload,
   kinds: readonly ProposalOpKind[],
 ): (DocumentProposalChangeDetail | null)[] {
-  const reader = new PlanningOpReader(doc);
+  const reader = new PlanningOpReader(doc, addedNodeNames(ops));
   return ops.map((op, index) =>
     detailOf(kinds[index]!, OP_CHANGES[kind][op.op](op, reader)),
   );

@@ -21,7 +21,11 @@ import {
 } from '@/modules/document/item-field-changes.ts';
 import { ITEM_FIELDS } from '@/modules/document/item-fields.ts';
 import { snapshotYdocItemFields } from '@/modules/document/ydoc-item-snapshot.ts';
-import { refLabelOf } from '@/modules/planning-proposal/planning-summary-text.ts';
+import {
+  type FindPolicyRow,
+  policyRowFinder,
+  refLabelOf,
+} from '@/modules/planning-proposal/planning-summary-text.ts';
 
 export type UpdateSectionOp = Extract<PrdEditOp, { op: 'update_section' }>;
 
@@ -66,14 +70,20 @@ export const removedText = (
  */
 export class PlanningOpReader {
   readonly doc: Y.Doc;
+  readonly findPolicyRow: FindPolicyRow;
+  private readonly refNames: ReadonlyMap<string, string>;
   private readonly writtenFields = new Map<string, ItemFields>();
   private readonly writtenSections = new Map<string, readonly PrdNode[]>();
 
-  constructor(doc: Y.Doc) {
+  /** refNames: 같은 요청에서 만들어 아직 id가 없는 항목의 ref → 이름 */
+  constructor(doc: Y.Doc, refNames: ReadonlyMap<string, string> = new Map()) {
     this.doc = doc;
+    this.findPolicyRow = policyRowFinder(doc);
+    this.refNames = refNames;
   }
 
-  readonly nameOf = (id: string): string => refLabelOf(this.doc, id);
+  readonly nameOf = (id: string): string =>
+    this.refNames.get(id) ?? refLabelOf(this.doc, id, this.findPolicyRow);
 
   added(type: string, fields: ItemFields): FieldChange[] {
     return itemFieldChanges(
