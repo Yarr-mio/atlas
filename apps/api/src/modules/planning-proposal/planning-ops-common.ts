@@ -5,13 +5,17 @@ import * as Y from 'yjs';
 import { AppError } from '@/common/errors/app-error.ts';
 import { snapshotYdocItemFields } from '@/modules/document/ydoc-item-snapshot.ts';
 
+/** 요청에서 새 노드에 붙인 이름(ref) → 만든 노드 id */
+export type CreatedRefs = ReadonlyMap<string, string>;
+
 export interface PlanningOpApplyResult {
   createdIds: string[];
+  createdRefs: CreatedRefs;
   inverseOps: DocumentInverseOp[];
 }
 
 export function createApplyResult(): PlanningOpApplyResult {
-  return { createdIds: [], inverseOps: [] };
+  return { createdIds: [], createdRefs: new Map(), inverseOps: [] };
 }
 
 export function assertFound<T>(

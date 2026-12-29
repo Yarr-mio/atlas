@@ -15,6 +15,7 @@ import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import type { TenantClient } from '@/infra/prisma/index.ts';
 import { documentProposalChanged } from '@/infra/realtime/index.ts';
 import type { StoreMeta } from '@/modules/document/document-store-steps.ts';
+import { describeConflicts } from '@/modules/planning-proposal/planning-conflict-reasons.ts';
 import type { SummaryOptions } from '@/modules/planning-proposal/planning-change-summary.ts';
 import {
   applyPlanningPayload,
@@ -26,7 +27,7 @@ import { detectProposalConflicts } from '@/modules/planning-proposal/planning-ta
 const PROPOSAL_NOT_FOUND = '제안을 찾을 수 없습니다.';
 const PROPOSAL_NOT_OPEN = '이미 처리된 제안입니다.';
 const PROPOSAL_CONFLICT =
-  '제안 이후 대상 항목이 변경되어 수락할 수 없습니다. 거절 후 다시 요청하세요.';
+  '제안한 뒤 문서가 바뀌어 수락할 수 없습니다. 지금 문서를 확인하고 제안을 거절하세요. 아직 필요한 변경이면 다시 요청하세요.';
 const VALIDATION_ERROR = '문서 검증에 실패했습니다.';
 
 export const PROPOSAL_SELECT = {
@@ -107,6 +108,7 @@ export function toProposalItem(
     author: { userId: row.author.id, name: row.author.name, via: viaOf(row) },
     conflicted,
     conflictAnchors,
+    conflictReasons: describeConflicts(workDoc, conflictAnchors),
     resolvedBy: row.resolver
       ? { userId: row.resolver.id, name: row.resolver.name }
       : null,

@@ -105,18 +105,16 @@ const OP_CHANGES = {
   screens: SCREEN_OP_CHANGES,
 } as unknown as Record<PlanningKind, Record<AnyOp['op'], ReadChanges>>;
 
-const isStartFrame = (op: AnyOp) => 'start' in op && op.start === true;
-
 /**
  * 항목을 만드는 연산은 추가, 지우는 연산은 삭제. 고치는 연산은 바꿀 칸의 이전 상태로 가른다.
- * 시작 화면으로 만드는 프레임은 아직 통째로 수정이다. 둘로 나누는 일은 W14-fix36(#518)에서 한다
+ * 새 프레임이 있던 시작 화면을 바꾸면 만들기만 하는 것이 아니라 수정이다
  */
 function kindOf(op: AnyOp, changes: readonly FieldChange[]): ProposalOpKind {
   if (op.op.startsWith(DELETE_PREFIX)) {
     return ProposalOpKind.enum.delete;
   }
   if (op.op.startsWith(ADD_PREFIX)) {
-    return isStartFrame(op)
+    return changes.some(({ before }) => before !== null)
       ? ProposalOpKind.enum.edit
       : ProposalOpKind.enum.create;
   }

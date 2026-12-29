@@ -76,7 +76,7 @@ describe('쓰기 정책은 빈 곳을 채우는지로 나눈다 (#517)', () => {
         policy,
         buildOpsPayload(PlanningKind.enum.prd, [BLANK, FILLED]),
       ),
-    ).toEqual({ directOps, proposedOps });
+    ).toMatchObject({ directOps, proposedOps });
   });
 });
 

@@ -146,12 +146,12 @@ export const SCREEN_CANVAS_SUMMARIES: CanvasSummaryBuilder = {
       after: clickText(doc, op.action, op.target),
     };
   },
-  set_start_screen: (op, doc) => {
+  set_start_screen: ({ frameId }, doc) => {
     const prevStart = currentStartFrameId(doc);
     return {
-      label: '시작 화면 설정',
-      before: prevStart ? itemLabelOf(doc, prevStart) : '없음',
-      after: op.frameId ? itemLabelOf(doc, op.frameId) : '해제',
+      label: frameId === null ? '시작 화면 해제' : '시작 화면 설정',
+      before: prevStart === null ? undefined : itemLabelOf(doc, prevStart),
+      after: frameId === null ? undefined : itemLabelOf(doc, frameId),
     };
   },
   delete_nodes: (op, doc) => summarizeDeleteNodes(op, doc),

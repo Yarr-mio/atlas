@@ -126,16 +126,17 @@ export class DocumentProposalService {
     );
     try {
       const items = rows.map((row) => {
-        const conflicts =
-          row.status === DocumentProposalStatus.enum.open
-            ? detectProposalConflicts(
-                work.doc,
-                DocumentProposalOpsPayload.parse(row.opsJson),
-                row.baseAnchorHashes,
-              )
-            : [];
+        const isActive = ACTIVE_STATUSES.includes(row.status);
+        // 수락하다 충돌로 저장된 제안도 무엇이 어긋났는지 계속 알려 준다
+        const conflicts = isActive
+          ? detectProposalConflicts(
+              work.doc,
+              DocumentProposalOpsPayload.parse(row.opsJson),
+              row.baseAnchorHashes,
+            )
+          : [];
         return toProposalItem(row, conflicts, work.doc, {
-          withDetail: withDetail && ACTIVE_STATUSES.includes(row.status),
+          withDetail: withDetail && isActive,
         });
       });
       const openCount = items.filter(

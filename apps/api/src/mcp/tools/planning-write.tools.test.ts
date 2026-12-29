@@ -86,6 +86,14 @@ describe('edit_screen_canvas 좌표 안내 (#462)', () => {
   });
 });
 
+describe('edit_screen_canvas 시작 화면 안내 (#518)', () => {
+  it('시작 화면 지정이 언제 제안이 되는지 도구 설명에 있다', () => {
+    const { description } = canvasTool();
+    expect(description).toContain('시작 화면은 문서에 하나');
+    expect(description).toContain('시작 화면 지정만 제안');
+  });
+});
+
 describe('PlanningWriteTools', () => {
   it('기획 문서 5종 쓰기 도구를 등록하고 propose/write 스코프를 전달한다', async () => {
     const applyEdit = vi.fn().mockResolvedValue({

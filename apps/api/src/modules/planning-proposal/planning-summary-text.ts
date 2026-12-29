@@ -22,13 +22,13 @@ export function clipSummary(value: unknown): string | undefined {
 
 const shortId = (id: string) => id.slice(0, SHORT_ID_LEN);
 
-export function itemLabelOf(doc: Y.Doc, id: string): string {
+function itemNameOf(doc: Y.Doc, id: string): string | undefined {
   const fields = snapshotYdocItemFields(doc, id);
-  return (
-    clipSummary(fields.title ?? fields.name ?? fields.text ?? fields.code) ??
-    shortId(id)
-  );
+  return clipSummary(fields.title ?? fields.name ?? fields.text ?? fields.code);
 }
+
+export const itemLabelOf = (doc: Y.Doc, id: string): string =>
+  itemNameOf(doc, id) ?? shortId(id);
 
 export function findPolicyRow(doc: Y.Doc, rowId: string) {
   for (const { id } of selectPolicyTableTitles(doc)) {
@@ -54,17 +54,21 @@ function rowNameOf({ table, row }: PolicyRowPlace): string | undefined {
     .find((name) => name !== undefined);
 }
 
-function policyRowLabel(doc: Y.Doc, rowId: string): string {
+function policyRowName(doc: Y.Doc, rowId: string): string | undefined {
   const place = findPolicyRow(doc, rowId);
-  return (place && rowNameOf(place)) ?? shortId(rowId);
+  return place ? rowNameOf(place) : undefined;
+}
+
+/** 항목 이름. 이름이 없거나 못 찾으면 undefined */
+export function refNameOf(doc: Y.Doc, id: string): string | undefined {
+  return snapshotYdocItemFields(doc, id).type === PolicyItemType.enum.policy_row
+    ? policyRowName(doc, id)
+    : itemNameOf(doc, id);
 }
 
 /** 다른 항목을 가리키는 칸에 보일 이름 */
-export function refLabelOf(doc: Y.Doc, id: string): string {
-  return snapshotYdocItemFields(doc, id).type === PolicyItemType.enum.policy_row
-    ? policyRowLabel(doc, id)
-    : itemLabelOf(doc, id);
-}
+export const refLabelOf = (doc: Y.Doc, id: string): string =>
+  refNameOf(doc, id) ?? shortId(id);
 
 /** 정책 셀의 자리(`행 이름 · 열 이름`)와 지금 글 */
 export function policyCellSummary(

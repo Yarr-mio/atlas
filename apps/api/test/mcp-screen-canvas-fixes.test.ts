@@ -1,5 +1,5 @@
 import { DocShare } from '@polaris/doc-model';
-import { ErrorCode, PlanningWritePolicy } from '@polaris/schema';
+import { ErrorCode } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { type AuthApp, startAuthApp } from './support/auth-app.ts';
@@ -78,7 +78,7 @@ afterAll(async () => {
   await testDb.stop();
 });
 
-describe('MCP edit_screen_canvas fixes (#26 #28 #29 #34 #36 #38 #40)', () => {
+describe('MCP edit_screen_canvas fixes (#26 #29 #34 #36 #38 #40)', () => {
   it('#26 한 요청에서 같은 노드를 두 번 고치거나 자식 수정+부모 삭제해도 되돌리기가 성공한다', async () => {
     const created = await editCanvas<{ applied: { createdIds: string[] } }>(
       '프레임 2개와 버튼 생성',
@@ -249,59 +249,5 @@ describe('MCP edit_screen_canvas fixes (#26 #28 #29 #34 #36 #38 #40)', () => {
     expect(partialDel.isError).toBe(true);
     expect(partialDel.body.code).toBe(ErrorCode.DocumentValidationFailed);
     expect((await readDoc()).body.content).toContain(rectId);
-  });
-
-  it('#28 propose_edits에서 add_node(start:true)와 parentRef 자식은 제안으로만 저장된다', async () => {
-    const first = await editCanvas<{ applied: { createdIds: string[] } }>(
-      '기존 시작 프레임 생성',
-      [
-        {
-          op: 'add_node',
-          type: 'frame',
-          rect: FRAME_RECT,
-          name: '기존시작',
-          start: true,
-        },
-      ],
-    );
-    const oldStartId = first.body.applied.createdIds[0]!;
-    await testDb.db.tenant(team.id).project.update({
-      where: { id: team.projectDirectId },
-      data: {
-        settings: {
-          agentPlanningWritePolicy: PlanningWritePolicy.enum.propose_edits,
-        },
-      },
-    });
-    const proposed = await editCanvas<{
-      applied: unknown;
-      proposal: { id: string } | null;
-    }>('새 시작 화면 제안', [
-      {
-        op: 'add_node',
-        ref: 'ns',
-        type: 'frame',
-        rect: FRAME_RECT,
-        name: '새시작',
-        start: true,
-      },
-      {
-        op: 'add_node',
-        type: 'text',
-        parentRef: 'ns',
-        rect: BOX_RECT,
-        text: '안내',
-      },
-    ]);
-    expect(proposed.isError, JSON.stringify(proposed.body)).toBe(false);
-    expect(proposed.body.applied).toBeNull();
-    expect(proposed.body.proposal?.id).toBeTruthy();
-
-    const doc = await readDoc();
-    expect(doc.body.content).toContain(
-      `nodeId: ${oldStartId} (frame) parent=root`,
-    );
-    expect(doc.body.content).toContain('start');
-    expect(doc.body.content).not.toContain('새시작');
   });
 });

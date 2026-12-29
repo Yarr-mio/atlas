@@ -5,17 +5,25 @@ import { useProposalDecision } from '@/features/proposals/hooks/use-proposals';
 import { errorMessageOf } from '@/features/proposals/lib/error-message';
 import { Badge, Button } from '@/ui';
 
-function ConflictAlert({ anchors }: { anchors: readonly string[] }) {
+/** 이미 해결된 변경일 수도 있어, 다시 요청하기 전에 지금 문서부터 확인하게 한다 */
+function ConflictAlert({ reasons }: { reasons: readonly string[] }) {
   return (
     <div
       role="alert"
       className="rounded-control bg-status-danger-bg px-3 py-2 text-body-sm text-status-danger-fg"
     >
-      제안 이후 대상 항목이 변경되어 수락할 수 없습니다. 거절 후 다시
-      요청하세요.
-      {anchors.length > 0 && (
-        <p className="mt-1 text-caption">충돌 항목: {anchors.join(', ')}</p>
+      <p>제안한 뒤 문서가 바뀌어 수락할 수 없습니다.</p>
+      {reasons.length > 0 && (
+        <ul className="my-1 list-disc pl-5 text-caption">
+          {reasons.map((reason) => (
+            <li key={reason}>{reason}</li>
+          ))}
+        </ul>
       )}
+      <p>
+        지금 문서를 확인하고 제안을 거절하세요. 아직 필요한 변경이면 다시
+        요청하세요.
+      </p>
     </div>
   );
 }
@@ -48,7 +56,7 @@ function ProposalDetail({
         {proposal.conflicted && <Badge tone="danger">충돌</Badge>}
       </div>
       {proposal.conflicted && (
-        <ConflictAlert anchors={proposal.conflictAnchors} />
+        <ConflictAlert reasons={proposal.conflictReasons} />
       )}
       <ProposalChangeList
         key={proposal.id}

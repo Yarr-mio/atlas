@@ -26,6 +26,12 @@ const isTopLevelFrame = (item: Y.Map<unknown>): boolean => {
   );
 };
 
+/** 지금 문서에 살아 있는 최상위 프레임인지. 시작 화면이 될 수 있는 것은 이것뿐이다 */
+export function isTopLevelFrameId(doc: Y.Doc, id: string): boolean {
+  const item = itemsMapOf(doc).get(id);
+  return item !== undefined && isTopLevelFrame(item);
+}
+
 /** 현재 start=true인 최상위 프레임 ID를 돌려준다(없으면 null) */
 export function currentStartFrameId(doc: Y.Doc): string | null {
   for (const [id, item] of itemsMapOf(doc).entries()) {

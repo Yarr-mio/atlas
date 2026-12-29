@@ -182,7 +182,7 @@ export function applyScreenSpecOps(
     applyScreenSpecOp(doc, op, out, canvasCtx);
   }
   flushPendingCanvasClicks(doc, canvasCtx);
-  return out;
+  return { ...out, createdRefs: canvasCtx.refMap };
 }
 
 const CanvasTargetOp = {

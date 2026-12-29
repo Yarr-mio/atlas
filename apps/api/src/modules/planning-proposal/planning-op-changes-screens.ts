@@ -23,7 +23,6 @@ import {
 const T = ScreenSpecType.enum;
 const START_LABEL = '시작 화면';
 const NEW_FRAME = '새 화면';
-const START_CLEARED = '해제';
 const DESCRIPTION_LABEL = '디스크립션';
 
 type AddNodeOp = Extract<ScreenEditOp, { op: 'add_node' }>;
@@ -32,14 +31,16 @@ type AddNodeOp = Extract<ScreenEditOp, { op: 'add_node' }>;
 const storedClick = (action: ScreenClickAction | undefined) =>
   action === ScreenClickAction.enum.none ? null : action;
 
-/** 시작 화면 지정은 늘 수정으로 다룬다. 나누는 기준은 W14-fix36(#518)에서 정한다 */
-function startChange(reader: PlanningOpReader, after: string): FieldChange {
+/** 시작 화면은 문서에 하나뿐인 칸이다. 비어 있으면 추가, 있던 것을 바꾸면 수정, 해제하면 삭제(#518) */
+function startChange(
+  reader: PlanningOpReader,
+  after: string | null,
+): FieldChange {
   const current = currentStartFrameId(reader.doc);
   return {
     label: START_LABEL,
     before: current === null ? null : reader.nameOf(current),
     after,
-    isProperty: true,
   };
 }
 
@@ -131,10 +132,7 @@ export const SCREEN_OP_CHANGES: OpChangeReaders<ScreenEditOp> = {
       clickTarget: target ?? null,
     }),
   set_start_screen: ({ frameId }, reader) => [
-    startChange(
-      reader,
-      frameId === null ? START_CLEARED : reader.nameOf(frameId),
-    ),
+    startChange(reader, frameId === null ? null : reader.nameOf(frameId)),
   ],
   delete_nodes: ({ nodeIds }, reader) => removedNodes(nodeIds, reader),
 };
