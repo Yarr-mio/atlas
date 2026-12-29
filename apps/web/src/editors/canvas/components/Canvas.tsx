@@ -50,6 +50,7 @@ import { CommentToolKeys } from '@/editors/canvas/components/CommentToolKeys';
 import { CommentToolProvider } from '@/editors/canvas/hooks/comment-tool';
 import { useCanvasCommentTool } from '@/editors/canvas/hooks/use-canvas-comment-tool';
 import { CanvasPointers } from '@/editors/canvas/pointers';
+import { CanvasOmittedNotice } from '@/editors/canvas/components/CanvasOmittedNotice';
 import { CanvasZoomControls } from '@/editors/canvas/components/CanvasZoomControls';
 import { useCanvasCapture } from '@/editors/canvas/hooks/use-canvas-capture';
 import { useCanvasFlow } from '@/editors/canvas/hooks/use-canvas-flow';
@@ -286,6 +287,7 @@ function CanvasFlow(props: CanvasFlowProps) {
         <CanvasZoomBinding target={root} />
         <CommentToolKeys scope={root} enabled={!props.commentTool} />
         <CanvasOverlays {...props} scope={root} fitOptions={fitOptions} />
+        <CanvasOmittedNotice hasNodes={flow.nodes.length > 0} />
       </ReactFlow>
     </CanvasEdgeContext>
   );

@@ -4,19 +4,15 @@ import {
   Position,
   useUpdateNodeInternals,
   useViewportStore,
-  type ViewportStore,
 } from '@xyflow/react';
 import { memo, useEffect, useRef } from 'react';
 import {
   LOD_FALLBACK_SIZE,
-  LOD_ZOOM,
-  selectZoom,
+  isBelowLod,
 } from '@/editors/canvas/lib/canvas-config';
 import { useRenderCanvasNode } from '@/editors/canvas/hooks/canvas-render-context';
 import type { CanvasFlowNode } from '@/editors/canvas/lib/canvas-types';
 import { cx } from '@/ui';
-
-const isBelowLod = (state: ViewportStore) => selectZoom(state) < LOD_ZOOM;
 
 const SELECTED_RING = 'rounded-card ring-2 ring-canvas-selection';
 
