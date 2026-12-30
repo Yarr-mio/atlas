@@ -1,8 +1,8 @@
 import { type PrdNode, PrdNodeType } from '@polaris/schema';
+import { withoutTrailingBreaks } from './trailing-breaks.ts';
 
 const N = PrdNodeType.enum;
 const LINE_BREAK = '\n';
-const TRAILING_LINE_BREAKS = /\n+$/u;
 
 /** 글이 한 줄이 되는 블록. 목록 · 인용 같은 감싸개는 안의 블록이 줄이 된다 */
 const TEXT_BLOCKS: ReadonlySet<string> = new Set([
@@ -35,7 +35,7 @@ function linesOf(nodes: readonly PrdNode[]): string[] {
 
 /** 블록 본문 → 평문: 글 블록마다 한 줄. 끝의 빈 줄은 뺀다(코드 열 · 관계 이름표 · CSV 비교) */
 export function blocksText(nodes: readonly PrdNode[]): string {
-  return linesOf(nodes).join(LINE_BREAK).replace(TRAILING_LINE_BREAKS, '');
+  return withoutTrailingBreaks(linesOf(nodes).join(LINE_BREAK));
 }
 
 /** 평문 → 블록 본문: 줄마다 문단 하나(CSV 가져오기) */

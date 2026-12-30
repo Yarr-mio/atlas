@@ -14,6 +14,7 @@ import {
 } from '@/modules/dev-doc/markdown-section-range.ts';
 
 const TYPED = '★';
+const FAST_ENOUGH_MS = 1_000;
 
 type Write = (doc: Y.Doc, markdown: string) => void;
 
@@ -175,5 +176,23 @@ describe('NUL이 든 문서 (#457)', () => {
       writeEditedMarkdown(doc, change);
     });
     expect(typed).toBe(`## A\nnew\n\n## B\nbra${TYPED}vo`);
+  });
+
+  it('글이 아닌 것이 섞여 있어도 뒤의 이모지를 깨지 않는다', () => {
+    const doc = new Y.Doc();
+    const text = markdownTextOf(doc);
+    text.insert(0, 'a\0b😀');
+    text.insertEmbed(0, {});
+    writeEditedMarkdown(doc, { start: 0, end: 0, text: '' });
+    expect(selectMarkdown(doc)).toContain('😀');
+  });
+
+  it('NUL이 아주 많아도 바로 지운다', () => {
+    const doc = new Y.Doc();
+    markdownTextOf(doc).insert(0, `## A\n${'a\0'.repeat(20_000)}`);
+    const start = performance.now();
+    writeEditedMarkdown(doc, { start: 0, end: 0, text: '' });
+    expect(performance.now() - start).toBeLessThan(FAST_ENOUGH_MS);
+    expect(selectMarkdown(doc)).toBe(`## A\n${'a'.repeat(20_000)}`);
   });
 });

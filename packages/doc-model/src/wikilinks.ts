@@ -1,4 +1,5 @@
 import type * as Y from 'yjs';
+import { maskInlineCode } from './inline-code.ts';
 import { markdownTextOf } from './markdown.ts';
 import { codeFenceTracker } from './markdown-fence.ts';
 
@@ -23,13 +24,14 @@ export interface TextEdit {
   readonly insert: string;
 }
 
-const WIKILINK = /\[\[([^\]\n]+?)\]\]/g;
-const INLINE_CODE = /(`+)[^`\n]*?\1/g;
-const HTML_COMMENT = /<!--[\s\S]*?-->/g;
+const COMMENT_OPEN = '<!--';
+const COMMENT_CLOSE = '-->';
+const LINK_OPEN_MARK = '[[';
+const LINK_CLOSE_MARK = ']]';
 const NOT_LINE_BREAK = /[^\n]/g;
 const ALIAS_MARK = '|';
 const HEADING_MARK = '#';
-const LINK_OPEN = 2;
+const LINK_OPEN = LINK_OPEN_MARK.length;
 const NO_INDEX = -1;
 
 function emptyOrNull(value: string): string | null {
@@ -39,22 +41,67 @@ function emptyOrNull(value: string): string | null {
 
 const blank = (text: string): string => text.replace(NOT_LINE_BREAK, ' ');
 
+/** 닫힌 HTML 주석을 같은 길이의 공백으로 가린다 */
+function maskComments(markdown: string): string {
+  const parts: string[] = [];
+  let at = 0;
+  for (;;) {
+    const open = markdown.indexOf(COMMENT_OPEN, at);
+    const close =
+      open === NO_INDEX
+        ? NO_INDEX
+        : markdown.indexOf(COMMENT_CLOSE, open + COMMENT_OPEN.length);
+    if (close === NO_INDEX) {
+      return parts.join('') + markdown.slice(at);
+    }
+    const end = close + COMMENT_CLOSE.length;
+    parts.push(markdown.slice(at, open), blank(markdown.slice(open, end)));
+    at = end;
+  }
+}
+
+interface LinkText {
+  readonly index: number;
+  /** `[[`와 `]]` 사이의 글 */
+  readonly inner: string;
+}
+
+/** `[[…]]` 자리들. 안에는 `]`와 줄바꿈이 없다. 끝나는 자리를 기억해 `[`가 길게 이어져도 한 번만 훑는다 */
+function linkTexts(text: string): LinkText[] {
+  const found: LinkText[] = [];
+  const stops = /[\]\n]/g;
+  let stop = NO_INDEX;
+  let index = text.indexOf(LINK_OPEN_MARK);
+  while (index !== NO_INDEX) {
+    const start = index + LINK_OPEN;
+    if (stop < start) {
+      stops.lastIndex = start;
+      stop = stops.exec(text)?.index ?? text.length;
+    }
+    const closed = stop > start && text.startsWith(LINK_CLOSE_MARK, stop);
+    if (closed) {
+      found.push({ index, inner: text.slice(start, stop) });
+    }
+    index = text.indexOf(
+      LINK_OPEN_MARK,
+      closed ? stop + LINK_CLOSE_MARK.length : index + 1,
+    );
+  }
+  return found;
+}
+
 /** 코드 블록 · 인라인 코드 · HTML 주석(템플릿 가이드)을 같은 길이의 공백으로 가린다(위치는 그대로) */
 function maskCode(markdown: string): string {
   const inCode = codeFenceTracker();
-  return markdown
-    .replace(HTML_COMMENT, blank)
+  return maskComments(markdown)
     .split('\n')
     .map((line) =>
-      inCode(line)
-        ? ' '.repeat(line.length)
-        : line.replace(INLINE_CODE, (code) => ' '.repeat(code.length)),
+      inCode(line) ? ' '.repeat(line.length) : maskInlineCode(line),
     )
     .join('\n');
 }
 
-function wikilinkAt(match: RegExpExecArray): Wikilink | null {
-  const inner = match[1]!;
+function wikilinkAt({ index, inner }: LinkText): Wikilink | null {
   const aliasAt = inner.indexOf(ALIAS_MARK);
   const reference = aliasAt === NO_INDEX ? inner : inner.slice(0, aliasAt);
   const headingAt = reference.indexOf(HEADING_MARK);
@@ -68,16 +115,16 @@ function wikilinkAt(match: RegExpExecArray): Wikilink | null {
     headingAt === NO_INDEX ? '' : reference.slice(headingAt + 1);
   const heading = emptyOrNull(rawHeading);
   return {
-    from: match.index,
-    to: match.index + match[0].length,
+    from: index,
+    to: index + LINK_OPEN + inner.length + LINK_CLOSE_MARK.length,
     target,
     targetFrom:
-      match.index + LINK_OPEN + rawTarget.length - rawTarget.trimStart().length,
+      index + LINK_OPEN + rawTarget.length - rawTarget.trimStart().length,
     heading,
     headingFrom:
       heading === null
         ? null
-        : match.index +
+        : index +
           LINK_OPEN +
           headingAt +
           1 +
@@ -90,8 +137,8 @@ function wikilinkAt(match: RegExpExecArray): Wikilink | null {
 /** 코드 밖의 위키링크들(원문 순서) */
 export function parseWikilinks(markdown: string): Wikilink[] {
   const links: Wikilink[] = [];
-  for (const match of maskCode(markdown).matchAll(WIKILINK)) {
-    const link = wikilinkAt(match);
+  for (const text of linkTexts(maskCode(markdown))) {
+    const link = wikilinkAt(text);
     if (link !== null) {
       links.push(link);
     }
