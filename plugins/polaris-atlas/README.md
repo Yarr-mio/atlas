@@ -13,7 +13,7 @@ plugins/polaris-atlas/
 │   ├── polaris-dev-docs/SKILL.md     # 개발 문서 조회 · H2 섹션 수정 · 되돌리기
 │   ├── polaris-common-docs/SKILL.md  # API 명세 · 스키마 upsert · 되돌리기
 │   ├── polaris-planning-edit/SKILL.md# 기획 5종 부분 편집 · 4단 정책 · 제안 · 변경 노트 초안
-│   └── polaris-qa/SKILL.md           # QA 건 · Y.Doc TC 분할 읽기 · 초안 시트 추가 · 담당 버그 처리
+│   └── polaris-qa/SKILL.md           # QA 건 · Y.Doc TC 분할 읽기 · 초안 시트 추가 · 버그 작성과 분류 · 담당 버그 처리
 └── templates/AGENTS.md               # 타 MCP 클라이언트(Codex · Cursor · Gemini CLI)용 지침 예시
 ```
 
@@ -83,7 +83,7 @@ gemini mcp add --scope user --transport http polaris-atlas https://atlas.example
 | `write`       | 기획 문서 쓰기(프로젝트 정책 따름) · 개발/공통 문서 직접 쓰기 · 변경 노트 초안 · 되돌리기 |
 | `comment`     | 댓글 읽기 · 작성                                                                          |
 | `issue:write` | 이슈 생성 · 수정 · 진행/인계 기록                                                         |
-| `qa:write`    | QA 건 보조 수정 · TC 새 시트 초안 추가 · 추적 링크 연결                                   |
+| `qa:write`    | QA 건 보조 수정 · TC 새 시트 초안 추가 · 버그 작성 · 분류 · 처리 · 댓글 · 추적 링크 연결  |
 
 | 프로젝트 정책(`agentPlanningWritePolicy`) | 추가      | 수정 · 삭제            |
 | ----------------------------------------- | --------- | ---------------------- |
