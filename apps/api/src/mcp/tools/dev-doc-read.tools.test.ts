@@ -214,6 +214,36 @@ describe('DevDocReadTools', () => {
     expect(await read({})).toMatchObject({ offsets, hashed: ['A', 'B'] });
   });
 
+  it('다시 읽는 사이 앞 섹션이 짧아지면 새 응답의 offset으로 한 번 더 읽어 sectionHash를 받는다 (#457)', async () => {
+    const before = `## A\n지울 글\n\n## B\n본문\n`;
+    const after = before.replace('지울 글', '');
+    const tools = new DevDocReadTools(
+      makeGuard(),
+      {} as DevDocTreeService,
+      {
+        readDevDoc: vi.fn().mockResolvedValue(markdownReading(after)),
+      } as unknown as DevDocReadService,
+      {} as FixedDocReadService,
+    );
+    const readB = async (offset: number) => {
+      const res = await tools.runReadDevDoc(principal(), {
+        projectKey: 'ATLAS',
+        devDocId: DEV_DOC_ID,
+        offset,
+      });
+      if (!res.ok) throw new Error(res.message);
+      const { sections } = res.data as {
+        sections: { offset: number; sectionHash?: string }[];
+      };
+      return sections[1]!;
+    };
+
+    const shifted = await readB(before.indexOf('## B'));
+    expect(shifted).not.toHaveProperty('sectionHash');
+    expect(shifted.offset).toBe(after.indexOf('## B'));
+    expect((await readB(shifted.offset)).sectionHash).toBeTruthy();
+  });
+
   it('고정 문서는 절 단위로 고칠 수 없어 섹션 목차를 주지 않는다 (#439)', async () => {
     const tools = new DevDocReadTools(
       makeGuard(),

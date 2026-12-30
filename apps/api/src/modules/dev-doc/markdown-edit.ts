@@ -109,17 +109,19 @@ function findTargetSection(
   return matches[0]!;
 }
 
+/** 지금 해시를 알려 주면 다시 읽지 않고 그대로 보내 읽지 않은 변경을 덮는다. 바뀌었다고만 알린다(#457) */
 function assertSectionHash(
   section: MarkdownSectionRange,
   expected?: string,
 ): void {
-  const current = markdownSectionHash(section.body);
-  if (expected !== undefined && current !== expected) {
+  if (
+    expected !== undefined &&
+    expected !== markdownSectionHash(section.body)
+  ) {
     throw new AppError(
       ErrorCode.DocumentRevConflict,
       HttpStatus.CONFLICT,
       SECTION_HASH_MISMATCH,
-      { current: { sectionHash: current } },
     );
   }
 }
