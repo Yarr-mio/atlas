@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import { FieldBadge } from '@/editors/incident';
 import { QaIncidentImage } from '@/features/qa/components/QaIncidentImage';
 import { blockPlaceholder } from '@/features/qa/lib/incident-placeholder';
+import { LinkedText } from '@/shared/linked-text';
 import type { AssetUrlResolver } from '@/shared/asset-url-cache';
 
 const N = PrdNodeType.enum;
@@ -23,7 +24,7 @@ const CELL_CLASS =
 
 function markedText(text: string, marks: object | undefined): ReactNode {
   const has = (mark: PrdMarkType) => marks !== undefined && mark in marks;
-  let node: ReactNode = text;
+  let node: ReactNode = <LinkedText text={text} />;
   if (has(M.code)) {
     node = <code className="rounded-sm bg-surface-muted px-1">{node}</code>;
   }

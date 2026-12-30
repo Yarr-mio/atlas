@@ -164,7 +164,8 @@ export class QaBugTools implements McpToolGroup {
               `다음 활동 기록은 activityOffset=${sliced.activitiesPage.nextOffset}로 다시 호출하세요.`,
             ]
           : []),
-        '초안의 정식 등록은 작성자가, 등록 뒤 상태 전이 · 완료 처리는 QA 담당자와 개발자가 웹에서 수행합니다.',
+        '담당 개발자라면 start_qa_bug_fix · record_qa_bug_fix · request_qa_bug_repro로 처리하고, 댓글은 create_qa_bug_comment로 남기세요.',
+        '초안의 정식 등록은 작성자가, 담당 지정 · 재검증 · 완료 처리는 QA 담당자와 개발자가 웹에서 수행합니다.',
       ];
       return {
         ok: true,
@@ -207,6 +208,7 @@ export class QaBugTools implements McpToolGroup {
       return {
         ok: true,
         data: {
+          bugId: report.id,
           report: qaBugFor(principal, report),
           guidance: [
             '버그 리포트 초안(drafting)이 생성되었습니다. 이 초안은 작성자(토큰 주인)에게만 보입니다.',

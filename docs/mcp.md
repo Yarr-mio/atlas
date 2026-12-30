@@ -25,16 +25,16 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 최종 권한 = can(actor, action, resource) ∩ grant.scopes ∩ grant.projectIds
 ```
 
-| 스코프        | 허용 범위                                                                |
-| ------------- | ------------------------------------------------------------------------ |
-| `read`        | 맥락 · 검색 · 링크 · 버전 비교 · 전 도메인 읽기                          |
-| `propose`     | 기획 문서 **제안만** 생성(프로젝트 설정과 무관하게 항상 `propose_all`)   |
-| `write`       | 기획 문서 쓰기(정책 따름) · 개발/공통 문서 직접 쓰기 · 노트 초안 · 복구  |
-| `comment`     | 댓글 읽기 · 작성                                                         |
-| `issue:write` | 이슈 생성 · 수정 · 진행/막힘/인계 기록                                   |
-| `qa:write`    | QA 건 보조 수정 · TC 새 시트 초안 추가(`qa-tc-agent-*`) · 추적 링크 연결 |
+| 스코프        | 허용 범위                                                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `read`        | 맥락 · 검색 · 링크 · 버전 비교 · 전 도메인 읽기                                                                            |
+| `propose`     | 기획 문서 **제안만** 생성(프로젝트 설정과 무관하게 항상 `propose_all`)                                                     |
+| `write`       | 기획 문서 쓰기(정책 따름) · 개발/공통 문서 직접 쓰기 · 노트 초안 · 복구                                                    |
+| `comment`     | 댓글 읽기 · 작성                                                                                                           |
+| `issue:write` | 이슈 생성 · 수정 · 진행/막힘/인계 기록                                                                                     |
+| `qa:write`    | QA 건 보조 수정 · TC 새 시트 초안 추가(`qa-tc-agent-*`) · 버그 초안 · 담당 개발자의 버그 처리 · 버그 댓글 · 추적 링크 연결 |
 
-`read`가 없는 토큰의 쓰기 응답에는 다른 사람이 쓴 제목 · 본문을 담지 않습니다. 이슈(버전 충돌 포함) · QA 건 · QA 버그 초안 · 문서 댓글은 번호 · 상태 · 버전만, 기획 문서 제안은 변경 요약을 빼고, 개발 문서 수정은 방금 쓴 절의 위치와 `sectionHash`만, 진행 기록은 관련 문서의 이름을 빼고 줍니다. 이슈를 점유 중이던 사람, 댓글에서 부른 사람, 개발 문서를 만든 브랜치의 이름은 `read`가 없어도 줍니다.
+`read`가 없는 토큰의 쓰기 응답에는 다른 사람이 쓴 제목 · 본문을 담지 않습니다. 이슈(버전 충돌 포함) · QA 건 · QA 버그 초안 · 문서 댓글은 번호 · 상태 · 버전만, 기획 문서 제안은 변경 요약을 빼고, 개발 문서 수정은 방금 쓴 절의 위치와 `sectionHash`만, 진행 기록은 관련 문서의 이름을 빼고 줍니다. QA 버그 처리와 댓글은 스코프와 관계없이 번호 · 상태 · 해결 회차만 줍니다. 이슈를 점유 중이던 사람, 댓글에서 부른 사람, 개발 문서를 만든 브랜치의 이름은 `read`가 없어도 줍니다.
 
 ### 기획 문서 4단 쓰기 정책 (`Project.settings.agentPlanningWritePolicy`)
 
@@ -95,17 +95,17 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 - 행위 추적: `AuditLog.viaClient` · `DocumentChangeActor.viaGrantId` (`<사용자명> (via <clientName>)`)
 - 사용량 제한(`InMemoryTokenBucket`): 도구 호출 분당 읽기 `120` / 쓰기 `30`, 팀당 분당 쓰기 `300`, 사용자당 분당 `/mcp` 요청 `300`(도구 호출이 아닌 `initialize` · `tools/list` 포함, 넘으면 HTTP 429 + `Retry-After`), 한 번에 묶는 JSON-RPC 메시지 `10`개(넘으면 400), 응답 약 `20,000` 토큰(`40,000`자) 초과 시 분할
 
-## 구현된 MCP 도구 44종
+## 구현된 MCP 도구 54종
 
-| 묶음 (개수)            | 도구                                                                                                                                                                                                                                     |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 맥락 · 검색 · 링크 (4) | `get_context`, `get_work_context`, `search`, `get_links`                                                                                                                                                                                 |
-| 기획 문서 (13)         | `list_documents`, `read_document`, `list_versions`, `get_changes_since_version`, `list_proposals`, `edit_prd`, `edit_ia`, `edit_policy`, `edit_flow`, `edit_screen_specs`, `edit_screen_canvas`, `link_items`, `write_change_note_draft` |
-| 공통 복구 (1)          | `revert_change` (기획 · 개발/공통 문서 공용, 역연산으로 바로 반영된 변경 복구)                                                                                                                                                           |
-| 개발 · 공통 문서 (10)  | `list_dev_docs`, `read_dev_doc`, `get_api_spec`, `create_dev_doc`, `edit_dev_doc`, `upsert_endpoint`, `upsert_schema`, `edit_erd`, `edit_architecture`, `edit_environment`                                                               |
-| 이슈 · 인계 (6)        | `list_issues`, `get_issue`, `get_team_status`, `create_issue`, `update_issue`, `post_status_update`                                                                                                                                      |
-| 댓글 (2)               | `list_comments`, `create_comment`                                                                                                                                                                                                        |
-| QA (8)                 | `list_qa_cases`, `get_qa_case`, `read_qa_tc`, `edit_qa_tc`, `update_qa_case`, `list_qa_bug_reports`, `get_qa_bug_report`, `create_qa_bug_report_draft`                                                                                   |
+| 묶음 (개수)            | 도구                                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 맥락 · 검색 · 링크 (4) | `get_context`, `get_work_context`, `search`, `get_links`                                                                                                                                                                                                                                                                                                                                       |
+| 기획 문서 (13)         | `list_documents`, `read_document`, `list_versions`, `get_changes_since_version`, `list_proposals`, `edit_prd`, `edit_ia`, `edit_policy`, `edit_flow`, `edit_screen_specs`, `edit_screen_canvas`, `link_items`, `write_change_note_draft`                                                                                                                                                       |
+| 공통 복구 (1)          | `revert_change` (기획 · 개발/공통 문서 공용, 역연산으로 바로 반영된 변경 복구)                                                                                                                                                                                                                                                                                                                 |
+| 개발 · 공통 문서 (10)  | `list_dev_docs`, `read_dev_doc`, `get_api_spec`, `create_dev_doc`, `edit_dev_doc`, `upsert_endpoint`, `upsert_schema`, `edit_erd`, `edit_architecture`, `edit_environment`                                                                                                                                                                                                                     |
+| 이슈 · 인계 (6)        | `list_issues`, `get_issue`, `get_team_status`, `create_issue`, `update_issue`, `post_status_update`                                                                                                                                                                                                                                                                                            |
+| 댓글 (2)               | `list_comments`, `create_comment`                                                                                                                                                                                                                                                                                                                                                              |
+| QA (18)                | `list_qa_cases`, `get_qa_case`, `read_qa_tc`, `edit_qa_tc`, `update_qa_case`, `list_qa_bug_reports`, `get_qa_bug_report`, `create_qa_bug_report_draft`, `list_my_qa_tasks`, `get_qa_completion`, `list_qa_tc_changes`, `list_qa_incident_reports`, `get_qa_incident_report`, `list_qa_bug_assignees`, `start_qa_bug_fix`, `record_qa_bug_fix`, `request_qa_bug_repro`, `create_qa_bug_comment` |
 
 ## 웹 UI
 
@@ -120,8 +120,8 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 
 - **Claude Code 플러그인**: [`plugins/polaris-atlas/`](../plugins/polaris-atlas/README.md) — `.claude-plugin/plugin.json`, `.mcp.json`(`type: "http"`), 스킬 5종(`polaris-status`, `polaris-dev-docs`, `polaris-common-docs`, `polaris-planning-edit`, `polaris-qa`), 타 클라이언트용 `templates/AGENTS.md`
 - **테스트**:
-  - 단위/통합: `apps/api/src/mcp/**`, `apps/api/test/mcp-server.test.ts`, `mcp-oauth.test.ts`, `mcp-tools.test.ts`, `mcp-dev-doc-write.test.ts`, `mcp-fixed-doc-write.test.ts`, `mcp-planning-write.test.ts`, `mcp-qa-tools.test.ts`
-  - 브라우저 E2E: `e2e/tests/mcp-oauth-flow.spec.ts` (401 챌린지 → RFC 9728/8414 탐색 → DCR → PKCE + `J03` 동의 → 토큰 교환 → `/mcp` 44개 도구 · `get_context` → 리프레시 로테이션 → 폐기)
+  - 단위/통합: `apps/api/src/mcp/**`, `apps/api/test/mcp-server.test.ts`, `mcp-oauth.test.ts`, `mcp-tools.test.ts`, `mcp-dev-doc-write.test.ts`, `mcp-fixed-doc-write.test.ts`, `mcp-planning-write.test.ts`, `mcp-qa-tools.test.ts`, `mcp-qa-flow-tools.test.ts`, `mcp-qa-progress-tools.test.ts`
+  - 브라우저 E2E: `e2e/tests/mcp-oauth-flow.spec.ts` (401 챌린지 → RFC 9728/8414 탐색 → DCR → PKCE + `J03` 동의 → 토큰 교환 → `/mcp` 54개 도구 · `get_context` → 리프레시 로테이션 → 폐기)
 
 ## 보류 · 후속 항목
 

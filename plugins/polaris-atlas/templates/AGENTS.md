@@ -22,6 +22,7 @@
 - **QA** (`list_qa_cases`, `get_qa_case`, `read_qa_tc`, `edit_qa_tc`, `update_qa_case`):
   - `edit_qa_tc`는 현재 새 시트(`add_sheet`)와 그 시트의 셀(`set_cell`) 초안 추가만 허용됩니다.
   - `update_qa_case`로 `status: 'done'` 완료 처리는 금지됩니다.
+  - 담당한 버그는 `list_my_qa_tasks` · `get_qa_bug_report`로 확인하고 `start_qa_bug_fix` · `record_qa_bug_fix` · `request_qa_bug_repro`로 처리하세요. 댓글은 `create_qa_bug_comment`로 남기고, 재검증은 웹에서 합니다.
 
 ## 하드 금지선
 

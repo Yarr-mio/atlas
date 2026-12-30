@@ -22,8 +22,12 @@ import { IssueWriteTools } from '@/mcp/tools/issue-write.tools.ts';
 import { PlanningReadTools } from '@/mcp/tools/planning-read.tools.ts';
 import { PlanningWriteTools } from '@/mcp/tools/planning-write.tools.ts';
 import { PlanningProposalMetaTools } from '@/mcp/tools/planning-proposal-meta.tools.ts';
+import { QaBugFlowTools } from '@/mcp/tools/qa-bug-flow.tools.ts';
 import { QaBugTools } from '@/mcp/tools/qa-bug.tools.ts';
+import { QaCaseProgressTools } from '@/mcp/tools/qa-case-progress.tools.ts';
+import { QaIncidentTools } from '@/mcp/tools/qa-incident.tools.ts';
 import { QaReadTools } from '@/mcp/tools/qa-read.tools.ts';
+import { QaTaskTools } from '@/mcp/tools/qa-task.tools.ts';
 import { QaWriteTools } from '@/mcp/tools/qa-write.tools.ts';
 import { AgentGrantModule } from '@/modules/agent-grant/agent-grant.module.ts';
 import { CommentModule } from '@/modules/comment/comment.module.ts';
@@ -55,6 +59,10 @@ const TOOL_GROUP_CLASSES = [
   QaReadTools,
   QaWriteTools,
   QaBugTools,
+  QaBugFlowTools,
+  QaTaskTools,
+  QaCaseProgressTools,
+  QaIncidentTools,
 ] as const;
 
 @Module({
