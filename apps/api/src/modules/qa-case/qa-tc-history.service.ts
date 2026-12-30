@@ -14,10 +14,13 @@ import {
 
 const Cursor = z.object({ changedAt: z.iso.datetime(), id: z.uuid() });
 
-function encodeCursor(changedAt: Date, id: string): string {
-  return Buffer.from(
-    JSON.stringify({ changedAt: changedAt.toISOString(), id }),
-  ).toString('base64url');
+/** 이 변경 다음부터 이어 읽는 커서 */
+export function qaTcHistoryCursor(change: {
+  id: string;
+  changedAt: string;
+}): string {
+  const { changedAt, id } = change;
+  return Buffer.from(JSON.stringify({ changedAt, id })).toString('base64url');
 }
 
 function decodeCursor(cursor: string | undefined) {
@@ -140,13 +143,12 @@ export class QaTcHistoryService {
       },
     });
     const page = rows.slice(0, query.limit);
-    const last = page.at(-1);
+    const items = page.map(groupOf);
+    const last = items.at(-1);
     return {
-      items: page.map(groupOf),
+      items,
       nextCursor:
-        rows.length > query.limit && last
-          ? encodeCursor(last.changedAt, last.id)
-          : null,
+        rows.length > query.limit && last ? qaTcHistoryCursor(last) : null,
     };
   }
 }
