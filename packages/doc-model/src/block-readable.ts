@@ -5,10 +5,10 @@ import {
   type PrdNode,
   PrdNodeType,
 } from '@polaris/schema';
+import { withoutTrailingBreaks } from './trailing-breaks.ts';
 
 const N = PrdNodeType.enum;
 const LINE_BREAK = '\n';
-const TRAILING_BLANK_LINES = /\n+$/u;
 const BULLET = '• ';
 const CELL_SEPARATOR = ' | ';
 const IMAGE_TEXT = '[이미지]';
@@ -94,10 +94,7 @@ function isBlank(node: PrdNode): boolean {
 export function readableBlocks(blocks: readonly PrdNode[]): string | null {
   return blocks.every(isBlank)
     ? null
-    : blocks
-        .flatMap(blockLines)
-        .join(LINE_BREAK)
-        .replace(TRAILING_BLANK_LINES, '');
+    : withoutTrailingBreaks(blocks.flatMap(blockLines).join(LINE_BREAK));
 }
 
 /** 처음 값으로 넣은 범위 절 소제목(`포함 범위` · `제외 범위`). 사용자가 쓴 내용이 아니다 */

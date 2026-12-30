@@ -1,23 +1,22 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   ErrorCode,
-  type IssueDetail,
-  type IssueLink,
-  IssueLinkTargetKind,
+  issueKey,
   parseIssueKey,
   type StatusUpdateItem,
 } from '@polaris/schema';
 import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import { Database, type TenantClient } from '@/infra/prisma/index.ts';
-import { IssueLinkService } from '@/modules/issue/issue-link.service.ts';
-import { findIssueDetail } from '@/modules/issue/issue-read.ts';
+import { issueNotFound } from '@/modules/issue/issue-errors.ts';
 import {
-  collectBranchRefs,
+  loadWorkContextIssues,
+  type WorkContextIssue,
+} from '@/modules/issue/issue-work-context-issues.ts';
+import {
   dedupePlanningItems,
+  loadDocPlanningItems,
   loadWorkContextBranchDocs,
-  loadWorkContextPlanningItems,
   loadWorkContextUpdates,
-  type MatchedIssueRef,
   type ProjectLite,
   type WorkContextBranchDoc,
   type WorkContextPlanningItem,
@@ -46,11 +45,17 @@ export interface WorkContextResult {
     projectKey: string | null;
   };
   projects: { id: string; key: string; name: string }[];
-  issues: { issue: IssueDetail; links: IssueLink[] }[];
+  issues: WorkContextIssue[];
   lastHandoff: StatusUpdateItem | null;
   recentUpdates: StatusUpdateItem[];
   branchDocs: WorkContextBranchDoc[];
   linkedPlanningItems: WorkContextPlanningItem[];
+}
+
+interface LoadTarget {
+  projects: ProjectLite[];
+  issueIds: readonly string[];
+  branchIds: readonly string[];
 }
 
 function isAllowed(
@@ -75,16 +80,13 @@ function assertQuery(input: WorkContextInput): void {
 export class IssueWorkContextService {
   private readonly db: Database;
   private readonly access: WorkspaceAccess;
-  private readonly issueLinks: IssueLinkService;
 
   constructor(
     @Inject(Database) db: Database,
     @Inject(WorkspaceAccess) access: WorkspaceAccess,
-    @Inject(IssueLinkService) issueLinks: IssueLinkService,
   ) {
     this.db = db;
     this.access = access;
-    this.issueLinks = issueLinks;
   }
 
   async getWorkContext(
@@ -96,13 +98,11 @@ export class IssueWorkContextService {
     const actor = await this.access.actorFor(ws, userId);
     const tenant = this.db.tenant(actor.workspaceId);
     return input.issueKey
-      ? this.byIssueKey(userId, ws, tenant, input)
-      : this.byBranch(userId, ws, tenant, input);
+      ? this.byIssueKey(tenant, input)
+      : this.byBranch(tenant, input);
   }
 
   private async byIssueKey(
-    userId: string,
-    ws: string,
     tenant: TenantClient,
     input: WorkContextInput,
   ): Promise<WorkContextResult> {
@@ -119,139 +119,129 @@ export class IssueWorkContextService {
       parsed.projectKey,
       input.allowedProjectIds,
     );
-    const detail = await findIssueDetail(tenant, project.id, parsed.number);
-    const { items: links } = await this.issueLinks.list(userId, {
-      ws,
-      projectKey: project.key,
-      number: parsed.number,
+    const row = await tenant.issue.findFirst({
+      where: { projectId: project.id, number: parsed.number, deletedAt: null },
+      select: { id: true, branches: { select: { devBranchId: true } } },
     });
-    const branchIds = links
-      .filter((link) => link.kind === IssueLinkTargetKind.Branch)
-      .map((link) => link.id);
-    const [updates, branchDocs, planning] = await Promise.all([
-      loadWorkContextUpdates(tenant, [detail.id]),
-      loadWorkContextBranchDocs(tenant, branchIds),
-      loadWorkContextPlanningItems(tenant, [detail.id], []),
-    ]);
-    const extra = await loadWorkContextPlanningItems(
-      tenant,
-      [],
-      branchDocs.map((doc) => doc.devDocId),
-    );
+    if (!row) {
+      throw issueNotFound();
+    }
+    const context = await this.load(tenant, {
+      projects: [project],
+      issueIds: [row.id],
+      branchIds: row.branches.map(({ devBranchId }) => devBranchId),
+    });
+    // 찾은 뒤 읽기 전에 지워졌다
+    if (context.issues.length === 0) {
+      throw issueNotFound();
+    }
     return {
       query: {
         branch: input.branch ?? null,
-        issueKey: detail.key,
+        issueKey: issueKey(project.key, parsed.number),
         projectKey: project.key,
       },
-      projects: [project],
-      issues: [{ issue: detail, links }],
-      lastHandoff: updates.lastHandoff,
-      recentUpdates: updates.recentUpdates,
-      branchDocs,
-      linkedPlanningItems: dedupePlanningItems([...planning, ...extra]),
+      ...context,
     };
   }
 
   private async byBranch(
-    userId: string,
-    ws: string,
     tenant: TenantClient,
     input: WorkContextInput,
   ): Promise<WorkContextResult> {
     const branchName = input.branch ?? '';
-    const scopeProjects = await this.resolveScopeProjects(tenant, input);
+    const projects = await this.resolveScopeProjects(tenant, input);
+    const inScope = { in: projects.map(({ id }) => id) };
     const branches = await tenant.devBranch.findMany({
       where: {
-        projectId: { in: scopeProjects.map((project) => project.id) },
+        projectId: inScope,
         OR: [{ name: branchName }, { slug: branchName }],
       },
       select: {
         id: true,
         issues: {
-          where: { issue: { deletedAt: null } },
-          select: {
-            issue: { select: { id: true, number: true, projectId: true } },
-          },
+          where: { issue: { deletedAt: null, projectId: inScope } },
+          select: { issueId: true },
         },
       },
     });
-    const byId = new Map(scopeProjects.map((p) => [p.id, p]));
-    const branchRefs = collectBranchRefs(branches, byId);
-    const refs =
-      branchRefs.length > 0
-        ? branchRefs
-        : await this.fallbackIssueFromBranch(tenant, branchName, byId);
-    const [issues, branchDocs] = await Promise.all([
-      this.loadIssuesWithLinks(userId, ws, tenant, refs),
-      loadWorkContextBranchDocs(
-        tenant,
-        branches.map((b) => b.id),
+    const linkedIds = [
+      ...new Set(
+        branches.flatMap(({ issues }) => issues.map(({ issueId }) => issueId)),
       ),
-    ]);
-    const issueIds = refs.map((ref) => ref.id);
-    const [updates, linkedPlanningItems] = await Promise.all([
-      loadWorkContextUpdates(tenant, issueIds),
-      loadWorkContextPlanningItems(
-        tenant,
-        issueIds,
-        branchDocs.map((doc) => doc.devDocId),
-      ),
-    ]);
+    ];
     return {
       query: {
         branch: branchName,
         issueKey: null,
         projectKey: input.projectKey ?? null,
       },
-      projects: scopeProjects,
+      ...(await this.load(tenant, {
+        projects,
+        issueIds:
+          linkedIds.length > 0
+            ? linkedIds
+            : await this.issueIdsFromName(tenant, branchName, projects),
+        branchIds: branches.map(({ id }) => id),
+      })),
+    };
+  }
+
+  /** 이슈 · 기록 · 브랜치 문서 · 기획 항목. 권한은 projects를 정할 때 이미 확인했다 */
+  private async load(
+    tenant: TenantClient,
+    { projects, issueIds, branchIds }: LoadTarget,
+  ): Promise<Omit<WorkContextResult, 'query'>> {
+    const [{ issues, planningItems, updates }, branchDocs] = await Promise.all([
+      this.loadIssues(tenant, projects, issueIds),
+      loadWorkContextBranchDocs(tenant, projects, branchIds),
+    ]);
+    const docItems = await loadDocPlanningItems(
+      tenant,
+      branchDocs.map(({ devDocId }) => devDocId),
+    );
+    return {
+      projects,
       issues,
       lastHandoff: updates.lastHandoff,
       recentUpdates: updates.recentUpdates,
       branchDocs,
-      linkedPlanningItems,
+      linkedPlanningItems: dedupePlanningItems([...planningItems, ...docItems]),
     };
   }
 
-  private async fallbackIssueFromBranch(
+  /** 기록은 실제로 읽힌 이슈의 것만 읽는다. 그 사이 지워진 이슈의 기록이 남지 않게 한다 */
+  private async loadIssues(
+    tenant: TenantClient,
+    projects: readonly ProjectLite[],
+    issueIds: readonly string[],
+  ) {
+    const loaded = await loadWorkContextIssues(tenant, projects, issueIds);
+    const updates = await loadWorkContextUpdates(
+      tenant,
+      loaded.issues.map(({ issue }) => issue.id),
+    );
+    return { ...loaded, updates };
+  }
+
+  /** 이어진 이슈가 없으면 브랜치 이름 속 이슈 키로 찾는다 */
+  private async issueIdsFromName(
     tenant: TenantClient,
     branchName: string,
-    byProjectId: ReadonlyMap<string, ProjectLite>,
-  ): Promise<MatchedIssueRef[]> {
+    projects: readonly ProjectLite[],
+  ): Promise<string[]> {
     const match = ISSUE_KEY_IN_BRANCH.exec(branchName.toUpperCase());
     const parsed = match ? parseIssueKey(match[0]) : null;
-    const project = parsed
-      ? [...byProjectId.values()].find((item) => item.key === parsed.projectKey)
-      : undefined;
-    if (!parsed || !project) {
+    const project =
+      parsed && projects.find(({ key }) => key === parsed.projectKey);
+    if (!project) {
       return [];
     }
     const row = await tenant.issue.findFirst({
       where: { projectId: project.id, number: parsed.number, deletedAt: null },
-      select: { id: true, number: true },
+      select: { id: true },
     });
-    return row ? [{ id: row.id, number: row.number, project }] : [];
-  }
-
-  private loadIssuesWithLinks(
-    userId: string,
-    ws: string,
-    tenant: TenantClient,
-    refs: readonly MatchedIssueRef[],
-  ): Promise<{ issue: IssueDetail; links: IssueLink[] }[]> {
-    return Promise.all(
-      refs.map(async (ref) => {
-        const [issue, { items: links }] = await Promise.all([
-          findIssueDetail(tenant, ref.project.id, ref.number),
-          this.issueLinks.list(userId, {
-            ws,
-            projectKey: ref.project.key,
-            number: ref.number,
-          }),
-        ]);
-        return { issue, links };
-      }),
-    );
+    return row ? [row.id] : [];
   }
 
   private async resolveAllowedProject(

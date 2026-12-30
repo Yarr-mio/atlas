@@ -164,6 +164,41 @@ describe('삭제 건수는 같은 제안의 앞선 연산을 반영한다 (#440)
     expect(conflicted.at(-1)?.label).toContain('총 3건');
   });
 
+  it('자기 하위로는 옮길 수 없으므로 그 하위를 지워도 자신은 세지 않는다', () => {
+    const { doc, login } = seed();
+    const [, inner] = applyScreens(doc, [
+      {
+        op: 'add_node',
+        ref: 'card',
+        type: 'frame',
+        parent: login,
+        rect: RECT_BOX,
+      },
+      { op: 'add_node', type: 'frame', parentRef: 'card', rect: RECT_BOX },
+    ]).createdIds as [string, string];
+    const summaries = summarizePlanningPayload(
+      makePayload([
+        { op: 'move_node', nodeId: login, parent: inner },
+        { op: 'delete_nodes', nodeIds: [inner] },
+      ]),
+      doc,
+    );
+    expect(summaries.at(-1)?.label).toBe('캔버스 노드 1건 삭제');
+  });
+
+  it('이미 지운 노드가 섞여 적용할 수 없는 삭제는 뒤 삭제의 건수를 줄이지 않는다', () => {
+    const { doc, login, home, button } = seed();
+    applyScreens(doc, [{ op: 'delete_nodes', nodeIds: [home] }]);
+    const summaries = summarizePlanningPayload(
+      makePayload([
+        { op: 'delete_nodes', nodeIds: [login, home] },
+        { op: 'delete_nodes', nodeIds: [button] },
+      ]),
+      doc,
+    );
+    expect(summaries.at(-1)?.label).toBe('캔버스 노드 1건 삭제');
+  });
+
   it('요약은 문서를 바꾸지 않고, 이미 반영된 제안도 요약한다', () => {
     const { doc, login, home, button } = seed();
     const payload = makePayload([

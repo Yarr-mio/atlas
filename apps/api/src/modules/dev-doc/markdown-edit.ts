@@ -109,17 +109,19 @@ function findTargetSection(
   return matches[0]!;
 }
 
+/** 지금 해시를 알려 주면 다시 읽지 않고 그대로 보내 읽지 않은 변경을 덮는다. 바뀌었다고만 알린다(#457) */
 function assertSectionHash(
   section: MarkdownSectionRange,
   expected?: string,
 ): void {
-  const current = markdownSectionHash(section.body);
-  if (expected !== undefined && current !== expected) {
+  if (
+    expected !== undefined &&
+    expected !== markdownSectionHash(section.body)
+  ) {
     throw new AppError(
       ErrorCode.DocumentRevConflict,
       HttpStatus.CONFLICT,
       SECTION_HASH_MISMATCH,
-      { current: { sectionHash: current } },
     );
   }
 }
@@ -137,8 +139,14 @@ function lockedTarget(
   return target;
 }
 
+/** 절을 읽는 쪽이 줄을 LF로 이어 비교한다. CRLF로 저장하면 바로 되돌려도 바뀐 글로 본다 */
+const withLf = (text: string): string => text.replaceAll('\r\n', '\n');
+
+const contentOf = ({ content = '' }: MarkdownEditOp): string =>
+  withLf(content).trimEnd();
+
 function sectionBody(op: MarkdownEditOp): string {
-  const content = (op.content ?? '').trimEnd();
+  const content = contentOf(op);
   const heading = `## ${op.sectionTitle ?? ''}`;
   return content === '' ? heading : `${heading}\n${content}`;
 }
@@ -179,7 +187,7 @@ function appendToSection(
     };
   }
   const { section } = lockedTarget(sections, op);
-  const content = (op.content ?? '').trimEnd();
+  const content = contentOf(op);
   const before = section.body.trimEnd();
   const after = content === '' ? before : `${before}\n${content}`;
   return {
@@ -255,13 +263,14 @@ function replaceString(
     };
   }
   const { section } = lockedTarget(sections, op);
-  const { change, context } = replaceSingle(section.body, before, after);
+  const sectionAfter = withLf(after);
+  const { change, context } = replaceSingle(section.body, before, sectionAfter);
   return {
     change: replaceBody(section, applyChange(section.body, change)),
     inverseOp: {
       kind: 'markdown_replace',
       before,
-      after,
+      after: sectionAfter,
       sectionTitle: op.sectionTitle,
       ...context,
     },

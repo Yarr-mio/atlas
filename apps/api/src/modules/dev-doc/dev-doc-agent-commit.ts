@@ -6,7 +6,6 @@ import {
 } from '@polaris/doc-model';
 import {
   DEV_DOC_DOCUMENT_TYPE,
-  DevDocKind,
   DOC_SCHEMA_VERSION,
   type DocumentContent,
   type DocumentInverseOp,
@@ -16,7 +15,7 @@ import {
 import type * as Y from 'yjs';
 import { AppError } from '@/common/errors/app-error.ts';
 import {
-  assertBaseRev,
+  assertReadRev,
   replaceMarkdown,
   VALIDATION_ERROR,
 } from '@/modules/dev-doc/dev-doc-agent-write-helpers.ts';
@@ -31,13 +30,16 @@ import {
   type DevDocSectionSummary,
   summarizeSections,
 } from '@/modules/dev-doc/markdown-section-lock.ts';
-import { writeMarkdownChange } from '@/modules/dev-doc/markdown-section-range.ts';
+import {
+  editableMarkdown,
+  writeEditedMarkdown,
+} from '@/modules/dev-doc/markdown-section-range.ts';
 import { documentHash } from '@/modules/document/document-hash.ts';
 import type { StoreMeta } from '@/modules/document/document-store-steps.ts';
 import type { LiveDocuments } from '@/modules/document/live-documents.ts';
 
 const SECTION_LOCK_HINT =
-  '문서가 다른 변경으로 수정되었습니다. 다시 읽은 뒤, 고칠 절의 sectionHash를 expectedSectionHash로 보내면 다른 절이 바뀌어도 수정할 수 있습니다.';
+  '문서가 다른 변경으로 수정되었습니다. 다시 읽은 뒤, 고칠 섹션의 sectionHash를 expectedSectionHash로 보내면 다른 섹션이 바뀌어도 수정할 수 있습니다. 너무 길어 sectionHash가 없는 섹션의 일부를 고칠 때는 잠금 값 없이 str_replace를 쓰세요. oldStr이 정확히 한 번 맞을 때만 수정돼 안전합니다.';
 
 function markdownSnapshot(markdown: string): DocumentContent {
   return {
@@ -48,7 +50,7 @@ function markdownSnapshot(markdown: string): DocumentContent {
   };
 }
 
-function throwValidationError(paths: readonly string[]): never {
+export function throwValidationError(paths: readonly string[]): never {
   throw new AppError(
     ErrorCode.DocumentValidationFailed,
     HttpStatus.BAD_REQUEST,
@@ -62,7 +64,7 @@ function throwValidationError(paths: readonly string[]): never {
   );
 }
 
-function revInDoc(
+export function revInDoc(
   doc: Y.Doc,
   kind: typeof DEV_DOC_DOCUMENT_TYPE | FixedDevDocKind,
 ): string | null {
@@ -158,11 +160,11 @@ export async function commitMarkdownEditToLive(
     write: (doc) => {
       ensureSchemaVersion(doc);
       const sectionLocked = locksTargetSection(req.op);
-      const current = selectMarkdown(doc);
+      const current = editableMarkdown(doc);
       if (req.baseRev !== undefined) {
         const revBefore = revInDoc(doc, DEV_DOC_DOCUMENT_TYPE);
         if (!sectionLocked) {
-          assertBaseRev(
+          assertReadRev(
             req.baseRev,
             revBefore,
             hasTargetSection(req.op) ? SECTION_LOCK_HINT : undefined,
@@ -180,7 +182,7 @@ export async function commitMarkdownEditToLive(
         knownRange(req.op, change, sectionLocked || req.baseRev !== undefined),
       );
       meta.inverseOps = { version: 1, ops: [inverseOp] };
-      writeMarkdownChange(doc, change);
+      writeEditedMarkdown(doc, change);
     },
     meta,
   });
@@ -188,67 +190,4 @@ export async function commitMarkdownEditToLive(
     throwValidationError(stored.paths);
   }
   return { changeId, rev, sections };
-}
-
-export interface ApiSpecCommitRequest {
-  workspaceId: string;
-  projectId: string;
-  documentId: string;
-  userId: string;
-  viaGrantId: string;
-  baseRev: string | undefined;
-}
-
-export async function commitApiSpecToLive<T extends object>(
-  live: LiveDocuments,
-  req: ApiSpecCommitRequest,
-  mutate: (doc: Y.Doc) => { payload: T; inverseOps: DocumentInverseOp[] },
-) {
-  let outcome: { payload: T; inverseOps: DocumentInverseOp[] } | null = null;
-  let changeId: string | null = null;
-  let rev = '';
-  const meta: StoreMeta = {
-    actor: { userId: req.userId, viaGrantId: req.viaGrantId },
-    onChangeCreated: (id) => {
-      changeId = id;
-    },
-    onStored: ({ contentHash }) => {
-      rev = contentHash;
-    },
-  };
-  const stored = await live.replace({
-    target: {
-      workspaceId: req.workspaceId,
-      projectId: req.projectId,
-      documentId: req.documentId,
-      documentType: DEV_DOC_DOCUMENT_TYPE,
-      fixedKind: DevDocKind.enum.api_spec,
-    },
-    userId: req.userId,
-    keepUndo: true,
-    write: (doc) => {
-      ensureSchemaVersion(doc);
-      if (req.baseRev !== undefined) {
-        assertBaseRev(req.baseRev, revInDoc(doc, DevDocKind.enum.api_spec));
-      }
-      const result = mutate(doc);
-      outcome = result;
-      if (result.inverseOps.length > 0) {
-        meta.inverseOps = { version: 1, ops: result.inverseOps };
-      }
-    },
-    meta,
-  });
-  if (!stored.ok) {
-    throwValidationError(stored.paths);
-  }
-  if (!outcome) {
-    throwValidationError([]);
-  }
-  return {
-    ...(outcome as { payload: T }).payload,
-    documentId: req.documentId,
-    changeId,
-    rev,
-  };
 }

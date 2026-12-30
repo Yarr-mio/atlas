@@ -1,5 +1,6 @@
 import { AgentScope } from '@polaris/schema';
 import { describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import type { McpPrincipal } from '@/mcp/core/mcp-principal.ts';
 import type { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
 import { PlanningProposalMetaTools } from '@/mcp/tools/planning-proposal-meta.tools.ts';
@@ -105,5 +106,23 @@ describe('PlanningProposalMetaTools', () => {
         changeReason: '사유',
       });
     expect(writeChangeNoteDraft).toHaveBeenCalledTimes(1);
+  });
+
+  it('list_proposals 칸 설명은 documentId와 kind 중 하나가 필요하다고 알린다', () => {
+    const listProposals = new PlanningProposalMetaTools(
+      {} as McpToolGuard,
+      {} as DocumentProposalService,
+      {} as DocumentLinkWriteService,
+      {} as VersionService,
+    )
+      .definitions()
+      .find((d) => d.name === ToolName.ListProposals)!;
+    const schema = z.toJSONSchema(listProposals.inputSchema!, { io: 'input' });
+    for (const key of ['documentId', 'kind']) {
+      expect(schema.properties?.[key]).toMatchObject({
+        description: 'documentId와 kind 중 하나는 필수',
+      });
+    }
+    expect(schema.required).toEqual(['projectKey']);
   });
 });
