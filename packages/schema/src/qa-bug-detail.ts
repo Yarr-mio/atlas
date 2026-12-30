@@ -82,11 +82,11 @@ export const AssignQaBugInput = z.object({
 });
 export type AssignQaBugInput = z.infer<typeof AssignQaBugInput>;
 
-/** 담당 바꾸기, 웹 전용이라 via 없음 */
+/** 담당 바꾸기 입력 */
 export const ReassignQaBugInput = z.object({ assigneeId: z.uuid() });
 export type ReassignQaBugInput = z.infer<typeof ReassignQaBugInput>;
 
-/** 심각도와 담당 파트 수정, 보낸 칸만 바꾸고 웹 전용이라 via 없음 */
+/** 보낸 칸만 바꾸는 심각도와 담당 파트 수정 */
 export const TriageQaBugInput = z
   .object({
     severity: QaBugSeverity.optional(),
@@ -124,7 +124,7 @@ export const QA_BUG_HOLD_REASON_LABEL: Readonly<
   next_release: '다음 배포로',
 };
 
-/** 보류, 웹 전용이라 via 없음 */
+/** 보류 사유와 메모 */
 export const HoldQaBugInput = z.object({
   reason: QaBugHoldReason,
   memo: RequiredText,

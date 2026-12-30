@@ -159,3 +159,25 @@ export const SupplementQaBugInput = z.discriminatedUnion('kind', [
   }),
 ]);
 export type SupplementQaBugInput = z.infer<typeof SupplementQaBugInput>;
+
+const PatchWrite = {
+  ...ContentWrite,
+  title: QaBugTitle.optional(),
+  /** 초안 전용 QA 건 연결 */
+  qaCaseId: z.uuid().nullable().optional(),
+};
+
+/** 저장된 종류 그대로 보낸 칸만 바꾸는 본문 수정 */
+export const PatchQaBugInput = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal(QaBugKind.enum.bug),
+    ...PatchWrite,
+    ...BugFields,
+  }),
+  z.object({
+    kind: z.literal(QaBugKind.enum.improvement),
+    ...PatchWrite,
+    ...ImprovementFields,
+  }),
+]);
+export type PatchQaBugInput = z.infer<typeof PatchQaBugInput>;
