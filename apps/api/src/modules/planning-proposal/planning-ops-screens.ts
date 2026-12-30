@@ -156,7 +156,7 @@ function applyFeatureAndAcceptanceOp(
 }
 
 /** 연산 하나를 적용한다. 클릭 전환은 flushPendingCanvasClicks에서 한꺼번에 잇는다 */
-export function applyScreenSpecOp(
+function applyScreenSpecOp(
   doc: Y.Doc,
   op: ScreenEditOp,
   out: PlanningOpApplyResult,

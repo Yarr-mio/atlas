@@ -1,6 +1,6 @@
 import type { DocumentProposalItem } from '@polaris/schema';
 import { useParams } from '@tanstack/react-router';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   type ProposalDocRef,
   proposalsApi,
@@ -33,33 +33,37 @@ export function useRevertiblePlanningChanges(documentId: string) {
   });
 }
 
+/** 목록을 다시 읽는다. 끝나는 Promise를 onSettled에 돌려주면 그때까지 처리 중으로 남아 버튼이 풀리지 않는다 */
+function useRefetchProposals({ ws, documentId }: ProposalDocRef) {
+  const client = useQueryClient();
+  return () =>
+    client.invalidateQueries({ queryKey: wsKeys.proposals(ws, documentId) });
+}
+
 function useAcceptProposal(documentId: string) {
   const ref = useProposalDocRef(documentId);
   const invalidate = useInvalidate();
+  const refetchProposals = useRefetchProposals(ref);
   return useMutation({
     mutationFn: ({ id }: DocumentProposalItem) => proposalsApi.accept(ref, id),
     onSuccess: () => {
       invalidate(wsKeys.revertibleChanges(ref.ws, documentId));
     },
     /** 충돌(409)로 실패하면 서버의 제안 상태가 바뀌므로 실패해도 목록을 다시 읽는다 */
-    onSettled: () => {
-      invalidate(wsKeys.proposals(ref.ws, documentId));
-    },
+    onSettled: refetchProposals,
   });
 }
 
 function useRejectProposal(documentId: string) {
   const ref = useProposalDocRef(documentId);
-  const invalidate = useInvalidate();
+  const refetchProposals = useRefetchProposals(ref);
   return useMutation({
     mutationFn: ({ id }: DocumentProposalItem) => proposalsApi.reject(ref, id),
-    onSettled: () => {
-      invalidate(wsKeys.proposals(ref.ws, documentId));
-    },
+    onSettled: refetchProposals,
   });
 }
 
-/** 제안 수락 · 거절. 새로 시도하면 다른 쪽의 지난 실패는 지운다 */
+/** 제안 수락 · 거절. 새로 시도하면 다른 쪽의 지난 실패는 지우므로 마지막 시도 하나만 남는다 */
 export function useProposalDecision(documentId: string) {
   const accept = useAcceptProposal(documentId);
   const reject = useRejectProposal(documentId);
@@ -77,6 +81,8 @@ export function useProposalDecision(documentId: string) {
     },
   };
 }
+
+export type ProposalDecision = ReturnType<typeof useProposalDecision>;
 
 export function useRevertPlanningChange(documentId: string) {
   const ref = useProposalDocRef(documentId);
