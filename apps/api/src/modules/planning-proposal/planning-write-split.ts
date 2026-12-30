@@ -6,6 +6,7 @@ import {
   ProposalOpKind,
   type ScreenEditOp,
 } from '@polaris/schema';
+import { screenFrameOf, selectScreenNodes } from '@polaris/doc-model';
 import type * as Y from 'yjs';
 import { planningOpKinds } from '@/modules/planning-proposal/planning-op-changes.ts';
 import type { CreatedRefs } from '@/modules/planning-proposal/planning-ops-common.ts';
@@ -13,6 +14,10 @@ import {
   type AnyPlanningOp,
   buildOpsPayload,
 } from '@/modules/planning-proposal/planning-ops-dispatcher.ts';
+import {
+  currentStartFrameId,
+  isTopLevelFrameId,
+} from '@/modules/planning-proposal/planning-ops-screen-closure.ts';
 import type { ProposedPayload } from '@/modules/planning-proposal/planning-stage-clone.ts';
 import {
   createsGoDirect,
@@ -28,6 +33,8 @@ const WriteSide = {
 type WriteSide = (typeof WriteSide)[keyof typeof WriteSide];
 
 const SET_START = 'set_start_screen';
+const SET_CLICK = 'set_click_action';
+const MOVE_NODE = 'move_node';
 
 /** 같은 요청에서 바로 만들 화면을 시작 화면으로 지정하는 제안. 화면 id는 만든 뒤에야 정해진다 */
 export interface PendingStartOp {
@@ -66,6 +73,62 @@ function writeSideOf(
   return isDirect ? WriteSide.Direct : WriteSide.Proposed;
 }
 
+/** 시작 화면이 없는데 해제하는 연산은 바뀌는 것이 없어 검토할 것도 없다. 모두 제안하는 정책만 따른다 */
+const emptyClearSide = (policy: PlanningWritePolicy): WriteSide =>
+  createsGoDirect(policy) || editsGoDirect(policy)
+    ? WriteSide.Direct
+    : WriteSide.Proposed;
+
+const isEmptyClear = (doc: Y.Doc, op: AnyPlanningOp): boolean =>
+  op.op === SET_START &&
+  op.frameId === null &&
+  currentStartFrameId(doc) === null;
+
+/** 앞선 제안을 기다릴 때: 시작 화면으로 만드는 화면은 지정만 기다리면 된다 */
+const waitingSide = (op: AnyPlanningOp): WriteSide =>
+  isStartFrame(op) ? WriteSide.StartProposed : WriteSide.Proposed;
+
+const changesStart = (op: AnyPlanningOp): boolean =>
+  op.op === SET_START || isStartFrame(op);
+
+/** 지금 문서에서는 할 수 없는지: 시작 화면과 이동할 화면은 최상위 프레임, 클릭 동작은 프레임 안의 노드여야 한다 */
+function isBlockedNow(doc: Y.Doc, op: AnyPlanningOp): boolean {
+  if (op.op === SET_START) {
+    return op.frameId !== null && !isTopLevelFrameId(doc, op.frameId);
+  }
+  return (
+    op.op === SET_CLICK &&
+    (screenFrameOf(selectScreenNodes(doc), op.nodeId) === null ||
+      (op.target !== undefined && !isTopLevelFrameId(doc, op.target)))
+  );
+}
+
+/**
+ * 앞선 연산이 제안되면 그 결과에 기대는 연산도 함께 제안한다.
+ * 먼저 반영하면 순서가 뒤집혀 요청 전체가 거절되거나 마지막에 정한 시작 화면이 달라진다
+ */
+function keepOrder(
+  doc: Y.Doc,
+  ops: readonly AnyPlanningOp[],
+  sides: readonly WriteSide[],
+): WriteSide[] {
+  let isStartWaiting = false;
+  let isMoveWaiting = false;
+  return ops.map((op, index) => {
+    const side = sides[index]!;
+    const isWaiting =
+      (isStartWaiting && changesStart(op)) ||
+      (isMoveWaiting && isBlockedNow(doc, op));
+    const next =
+      isWaiting && side === WriteSide.Direct ? waitingSide(op) : side;
+    if (next !== WriteSide.Direct) {
+      isStartWaiting ||= changesStart(op);
+      isMoveWaiting ||= op.op === MOVE_NODE;
+    }
+    return next;
+  });
+}
+
 interface SplitOp {
   readonly direct?: AnyPlanningOp;
   readonly proposed?: ProposedOp;
@@ -93,7 +156,15 @@ export function partitionPlanningOps(
 ): PlanningWriteSplit {
   const kinds = planningOpKinds(doc, payload);
   const ops: readonly AnyPlanningOp[] = payload.ops;
-  const sides = ops.map((op, index) => writeSideOf(policy, op, kinds[index]!));
+  const sides = keepOrder(
+    doc,
+    ops,
+    ops.map((op, index) =>
+      isEmptyClear(doc, op)
+        ? emptyClearSide(policy)
+        : writeSideOf(policy, op, kinds[index]!),
+    ),
+  );
   const parts = ops.map((op, index) => splitOp(op, sides[index]!));
   return {
     sides,

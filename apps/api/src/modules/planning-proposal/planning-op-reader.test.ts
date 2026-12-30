@@ -1,6 +1,7 @@
 import {
   addPolicyRow,
   addPolicyTable,
+  addScreenNode,
   DocShare,
   ensureSchemaVersion,
   selectPolicyTable,
@@ -107,6 +108,35 @@ describe('큰 정책 표에서도 문서를 행마다 다시 읽지 않는다 (#
 });
 
 describe('같은 요청에서 만드는 노드끼리의 연결 (#517)', () => {
+  it('ref가 있던 화면의 id와 같아도 그 화면은 제 이름으로 보인다', () => {
+    const doc = newDoc();
+    const login = addScreenNode(doc, {
+      type: 'frame',
+      parent: null,
+      rect: RECT,
+      name: '로그인',
+    })!;
+    const [, child, start] = summarize(doc, PlanningKind.enum.screens, [
+      {
+        op: 'add_node',
+        ref: login,
+        type: 'frame',
+        rect: RECT,
+        name: '로그인 사본',
+      },
+      {
+        op: 'add_node',
+        type: 'text',
+        parentRef: login,
+        rect: RECT,
+        text: '환영합니다',
+      },
+      { op: 'set_start_screen', frameId: login },
+    ]);
+    expect(child?.detail?.after).toContain('상위: 로그인 사본');
+    expect(start?.detail?.after).toBe('시작 화면: 로그인');
+  });
+
   it('ref로 가리킨 상위와 이동할 화면을 이름으로 보인다', () => {
     const [, button, , text] = summarize(newDoc(), PlanningKind.enum.screens, [
       {

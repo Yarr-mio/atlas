@@ -29,18 +29,23 @@ const ADD_NODE = 'add_node';
 
 type AddNodeOp = Extract<ScreenEditOp, { op: 'add_node' }>;
 
+/** ref는 AI가 정하는 글이라 있는 항목의 id와 같을 수 있다. 항목 id(uuid)와 겹치지 않게 구분한다 */
+const refKey = (ref: string | undefined) =>
+  ref === undefined ? undefined : `ref:${ref}`;
+
 /** 같은 요청에서 만드는 노드의 ref → 이름. 문서에 아직 없어 연산에서 읽는다 */
 export function addedNodeNames(
   ops: readonly { readonly op: string }[],
 ): ReadonlyMap<string, string> {
   return new Map(
     (ops as readonly ScreenEditOp[]).flatMap((op) => {
-      if (op.op !== ADD_NODE || op.ref === undefined) {
+      const key = op.op === ADD_NODE ? refKey(op.ref) : undefined;
+      if (op.op !== ADD_NODE || key === undefined) {
         return [];
       }
-      const { ref, type, name, text, screenId } = op;
+      const { type, name, text, screenId } = op;
       const shown = clipSummary(name) ?? clipSummary(text ?? screenId);
-      return [[ref, shown ?? `이름 없는 ${SCREEN_NODE_LABEL[type]}`] as const];
+      return [[key, shown ?? `이름 없는 ${SCREEN_NODE_LABEL[type]}`] as const];
     }),
   );
 }
@@ -72,11 +77,11 @@ function addedNode(op: AddNodeOp, reader: PlanningOpReader): FieldChange[] {
     screenPath,
     asset,
     points,
-    parent: op.parentRef ?? op.parent,
+    parent: refKey(op.parentRef) ?? op.parent,
     ...op.rect,
     ...op.design,
     clickAction: storedClick(op.clickAction),
-    clickTarget: op.clickTargetRef ?? op.clickTarget,
+    clickTarget: refKey(op.clickTargetRef) ?? op.clickTarget,
   });
   return op.start === true
     ? [...changes, startChange(reader, name ?? screenId ?? NEW_FRAME)]
