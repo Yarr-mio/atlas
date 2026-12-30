@@ -5,6 +5,7 @@ import {
   QaBugStatus,
   type UpdateQaBugInput,
 } from '@polaris/schema';
+import { lockQaBugReport } from '@/infra/prisma/index.ts';
 import { afterSubmit, type FlowActor } from '@/modules/qa-case/qa-bug-flow.ts';
 import {
   assertInputKind,
@@ -29,8 +30,9 @@ import {
 export type DraftWritten = Awaited<ReturnType<typeof saveDraft>>;
 type DraftRow = Awaited<ReturnType<typeof loadDraft>>;
 
-/** 작성자가 고칠 수 있는 초안 */
+/** 작성자가 고칠 수 있는 초안, 겹친 저장과 올리기가 서로를 되돌리지 않게 잠근 뒤 조회 */
 async function loadDraft(tx: WriteTx, actor: FlowActor, bugId: string) {
+  await lockQaBugReport(tx, actor.workspaceId, bugId);
   const current = await tx.qaBugReport.findFirst({
     where: { id: bugId, projectId: actor.projectId },
   });

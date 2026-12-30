@@ -1,5 +1,6 @@
 import {
   type CreateQaBugInput,
+  type PatchQaBugInput,
   QA_BUG_ASSIGNABLE,
   QaBugActivityType,
   type QaBugChange,
@@ -9,6 +10,7 @@ import {
   qaBugSupplemented,
   type SupplementQaBugInput,
 } from '@polaris/schema';
+import { lockQaBugReport } from '@/infra/prisma/index.ts';
 import { writeBugActivity } from '@/modules/qa-case/qa-bug-activity.ts';
 import {
   detailOf,
@@ -29,6 +31,7 @@ import {
 } from '@/modules/qa-case/qa-bug-guard.ts';
 import { notifyQaBug, QA_BUG_INBOX } from '@/modules/qa-case/qa-bug-inbox.ts';
 import { resolveBugLinks } from '@/modules/qa-case/qa-bug-links.ts';
+import { patchedBody } from '@/modules/qa-case/qa-bug-patch.ts';
 import {
   assertAssets,
   assertSubmitReady,
@@ -103,13 +106,34 @@ function joined(names: readonly string[]): string | null {
   return names.length === 0 ? null : names.join(' · ');
 }
 
+interface SupplementWritten {
+  row: QaBugDetailRow;
+  recipients: string[];
+}
+
+/** 읽은 뒤 바뀌지 않은 리포트만 잠금, 교착을 막도록 연결과 첨부보다 먼저 잠금 */
+async function lockUnchanged(
+  tx: WriteTx,
+  actor: FlowActor,
+  read: QaBugDetailRow,
+): Promise<void> {
+  await lockQaBugReport(tx, actor.workspaceId, read.id);
+  const { updatedAt } = await tx.qaBugReport.findFirstOrThrow({
+    where: { id: read.id },
+    select: { updatedAt: true },
+  });
+  if (updatedAt.getTime() !== read.updatedAt.getTime()) {
+    throw statusConflict();
+  }
+}
+
 /** 보고자의 제목과 본문 수정, 상태 유지, 이전 값과 바뀐 값 기록, 재현 필요면 재현 정보 보완 */
 export async function supplementBug(
   tx: WriteTx,
   actor: FlowActor,
   bugId: string,
   inputOf: (current: QaBugDetailRow) => SupplementQaBugInput,
-): Promise<{ row: QaBugDetailRow; recipients: string[] }> {
+): Promise<SupplementWritten> {
   const current = await loadOpen(tx, actor.projectId, bugId);
   assertActor(actor.userId, current.createdBy);
   assertStatus(current.status, QA_BUG_ASSIGNABLE);
@@ -119,6 +143,7 @@ export async function supplementBug(
   }
   const next = writeInput(input, current);
   assertSubmitReady(next);
+  await lockUnchanged(tx, actor, current);
   const values = {
     ...commonFields(next, current.ownerPart),
     ...kindFields(next),
@@ -130,19 +155,7 @@ export async function supplementBug(
   if (changes.length === 0) {
     return { row: current, recipients: [] };
   }
-  // 그 사이 상태나 다른 팀원이 고치는 값이 바뀌었으면 갱신 0건
-  const { count } = await tx.qaBugReport.updateMany({
-    where: {
-      id: current.id,
-      status: current.status,
-      severity: current.severity,
-      ownerPart: current.ownerPart,
-    },
-    data: values,
-  });
-  if (count === 0) {
-    throw statusConflict();
-  }
+  await tx.qaBugReport.update({ where: { id: current.id }, data: values });
   await writeBugActivity(tx, {
     workspaceId: actor.workspaceId,
     bugReportId: current.id,
@@ -152,6 +165,19 @@ export async function supplementBug(
   });
   const recipients = await notifyEdited(tx, actor, current);
   return { row: await reload(tx, current.id), recipients };
+}
+
+/** 보낸 칸만 바꾸는 본문 수정, 나머지 칸을 최신 값으로 채우도록 잠근 뒤 조회 */
+export async function patchBug(
+  tx: WriteTx,
+  actor: FlowActor,
+  bugId: string,
+  patch: PatchQaBugInput,
+): Promise<SupplementWritten> {
+  await lockQaBugReport(tx, actor.workspaceId, bugId);
+  return supplementBug(tx, actor, bugId, (current) =>
+    patchedBody(current, patch),
+  );
 }
 
 function editRecord(status: QaBugStatus, changes: QaBugChange[]) {

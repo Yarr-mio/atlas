@@ -55,6 +55,12 @@ export class QaMcpClient {
     expect(res.body.code).toBe(code);
   }
 
+  /** 성공이면 null, 거절이면 오류 코드 */
+  async refusal(...call: ToolCall): Promise<string | null> {
+    const res = await this.call<{ code: string }>(...call);
+    return res.isError ? res.body.code : null;
+  }
+
   private call<T>(...[token, name, args]: ToolCall) {
     return callMcpTool<T>(this.b.f.auth, token, name, {
       projectKey: PROJECT_KEY,

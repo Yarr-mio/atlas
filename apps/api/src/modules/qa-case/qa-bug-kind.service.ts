@@ -7,8 +7,8 @@ import type {
   TriageQaBugInput,
 } from '@polaris/schema';
 import { QaBugDetailService } from '@/modules/qa-case/qa-bug-detail.service.ts';
-import { patchedBody } from '@/modules/qa-case/qa-bug-patch.ts';
 import {
+  patchBug,
   resubmitBug,
   supplementBug,
 } from '@/modules/qa-case/qa-bug-supplement.ts';
@@ -43,10 +43,7 @@ export class QaBugKindService {
     return this.detail.run(
       userId,
       params,
-      (tx, actor) =>
-        supplementBug(tx, actor, params.bugId, (current) =>
-          patchedBody(current, input),
-        ),
+      (tx, actor) => patchBug(tx, actor, params.bugId, input),
       via,
     );
   }
