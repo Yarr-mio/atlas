@@ -6,7 +6,6 @@ import {
 } from '@polaris/doc-model';
 import {
   DEV_DOC_DOCUMENT_TYPE,
-  DevDocKind,
   DOC_SCHEMA_VERSION,
   type DocumentContent,
   type DocumentInverseOp,
@@ -16,8 +15,7 @@ import {
 import type * as Y from 'yjs';
 import { AppError } from '@/common/errors/app-error.ts';
 import {
-  assertBaseRev,
-  assertMarkdownRev,
+  assertReadRev,
   replaceMarkdown,
   VALIDATION_ERROR,
 } from '@/modules/dev-doc/dev-doc-agent-write-helpers.ts';
@@ -52,7 +50,7 @@ function markdownSnapshot(markdown: string): DocumentContent {
   };
 }
 
-function throwValidationError(paths: readonly string[]): never {
+export function throwValidationError(paths: readonly string[]): never {
   throw new AppError(
     ErrorCode.DocumentValidationFailed,
     HttpStatus.BAD_REQUEST,
@@ -66,7 +64,7 @@ function throwValidationError(paths: readonly string[]): never {
   );
 }
 
-function revInDoc(
+export function revInDoc(
   doc: Y.Doc,
   kind: typeof DEV_DOC_DOCUMENT_TYPE | FixedDevDocKind,
 ): string | null {
@@ -166,7 +164,7 @@ export async function commitMarkdownEditToLive(
       if (req.baseRev !== undefined) {
         const revBefore = revInDoc(doc, DEV_DOC_DOCUMENT_TYPE);
         if (!sectionLocked) {
-          assertMarkdownRev(
+          assertReadRev(
             req.baseRev,
             revBefore,
             hasTargetSection(req.op) ? SECTION_LOCK_HINT : undefined,
@@ -192,67 +190,4 @@ export async function commitMarkdownEditToLive(
     throwValidationError(stored.paths);
   }
   return { changeId, rev, sections };
-}
-
-export interface ApiSpecCommitRequest {
-  workspaceId: string;
-  projectId: string;
-  documentId: string;
-  userId: string;
-  viaGrantId: string;
-  baseRev: string | undefined;
-}
-
-export async function commitApiSpecToLive<T extends object>(
-  live: LiveDocuments,
-  req: ApiSpecCommitRequest,
-  mutate: (doc: Y.Doc) => { payload: T; inverseOps: DocumentInverseOp[] },
-) {
-  let outcome: { payload: T; inverseOps: DocumentInverseOp[] } | null = null;
-  let changeId: string | null = null;
-  let rev = '';
-  const meta: StoreMeta = {
-    actor: { userId: req.userId, viaGrantId: req.viaGrantId },
-    onChangeCreated: (id) => {
-      changeId = id;
-    },
-    onStored: ({ contentHash }) => {
-      rev = contentHash;
-    },
-  };
-  const stored = await live.replace({
-    target: {
-      workspaceId: req.workspaceId,
-      projectId: req.projectId,
-      documentId: req.documentId,
-      documentType: DEV_DOC_DOCUMENT_TYPE,
-      fixedKind: DevDocKind.enum.api_spec,
-    },
-    userId: req.userId,
-    keepUndo: true,
-    write: (doc) => {
-      ensureSchemaVersion(doc);
-      if (req.baseRev !== undefined) {
-        assertBaseRev(req.baseRev, revInDoc(doc, DevDocKind.enum.api_spec));
-      }
-      const result = mutate(doc);
-      outcome = result;
-      if (result.inverseOps.length > 0) {
-        meta.inverseOps = { version: 1, ops: result.inverseOps };
-      }
-    },
-    meta,
-  });
-  if (!stored.ok) {
-    throwValidationError(stored.paths);
-  }
-  if (!outcome) {
-    throwValidationError([]);
-  }
-  return {
-    ...(outcome as { payload: T }).payload,
-    documentId: req.documentId,
-    changeId,
-    rev,
-  };
 }

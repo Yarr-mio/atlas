@@ -14,8 +14,9 @@
   - 전체 덮어쓰기 금지. 최신 `rev`와 `anchor` ID 기반 부분 연산(`ops[]` 최대 50개)만 보내세요.
   - 4단 정책(`propose_all` · `propose_edits` · `propose_creates` · `direct_all`)을 따르며, 혼합 요청은 허용분만 즉시 반영되고 나머지는 제안 큐(`list_proposals`)로 분리됩니다. 비어 있던 곳을 채우면 추가, 있던 내용을 바꾸거나 덧붙이면 수정으로 판정합니다. 제안된 항목은 사용자가 수락하기 전까지 문서에 없으니 다시 만들지 마세요.
   - 다음 버전 변경 노트 초안은 `write_change_note_draft`로만 저장합니다.
-- **개발 · 공통 문서** (`create_dev_doc`, `edit_dev_doc`, `upsert_endpoint`, `upsert_schema`):
+- **개발 · 공통 문서** (`create_dev_doc`, `edit_dev_doc`, `upsert_endpoint`, `upsert_schema`, `edit_erd`, `edit_architecture`, `edit_environment`):
   - 바로 반영되며 역연산이 함께 저장됩니다. 잘못 반영 시 `revert_change(changeId)`로 되돌리세요.
+  - 공통 문서에 실제 키 · 비밀번호 · 토큰을 적지 마세요.
 - **이슈 · 댓글** (`create_issue`, `update_issue`, `post_status_update`, `create_comment`):
   - 진행 · 막힘 · 인계는 `post_status_update`로 남기세요.
 - **QA** (`list_qa_cases`, `get_qa_case`, `read_qa_tc`, `edit_qa_tc`, `update_qa_case`):

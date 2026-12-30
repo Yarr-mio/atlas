@@ -15,7 +15,6 @@ import {
   type UpsertSchemaInput,
 } from '@/modules/dev-doc/api-spec-agent-ops.ts';
 import {
-  commitApiSpecToLive,
   commitMarkdownEditToLive,
   commitMarkdownToLive,
 } from '@/modules/dev-doc/dev-doc-agent-commit.ts';
@@ -24,7 +23,7 @@ import {
   loadEditableDevDoc,
 } from '@/modules/dev-doc/dev-doc-agent-write-helpers.ts';
 import { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
-import { fillFixedDevDocs } from '@/modules/dev-doc/fixed-dev-docs.ts';
+import { commitFixedDoc } from '@/modules/dev-doc/fixed-doc-commit.ts';
 import type { MarkdownEditOp } from '@/modules/dev-doc/markdown-edit.ts';
 import { DocWriteMutex } from '@/modules/document/doc-write-mutex.ts';
 import { LiveDocuments } from '@/modules/document/live-documents.ts';
@@ -183,7 +182,7 @@ export class DevDocAgentWriteService {
     );
   }
 
-  private async mutateApiSpec<T extends object>(
+  private mutateApiSpec<T extends object>(
     req: {
       userId: string;
       params: ProjectParam;
@@ -192,37 +191,10 @@ export class DevDocAgentWriteService {
     },
     mutate: (doc: Y.Doc) => { payload: T; inverseOps: DocumentInverseOp[] },
   ) {
-    const { actor, project, tenant } = await this.scope.resolve(
-      req.userId,
-      req.params,
-      'document.edit',
-    );
-    await fillFixedDevDocs(tenant, {
-      workspaceId: actor.workspaceId,
-      projectId: project.id,
-    });
-    const docRow = await tenant.document.findFirstOrThrow({
-      where: {
-        projectId: project.id,
-        deletedAt: null,
-        variant: DocumentVariant.enum.structured,
-        devDoc: { kind: DevDocKind.enum.api_spec },
-      },
-      select: { id: true },
-    });
-    return this.mutex.run(docRow.id, () =>
-      commitApiSpecToLive(
-        this.live,
-        {
-          workspaceId: actor.workspaceId,
-          projectId: project.id,
-          documentId: docRow.id,
-          userId: actor.userId,
-          viaGrantId: req.viaGrantId,
-          baseRev: req.baseRev,
-        },
-        mutate,
-      ),
+    return commitFixedDoc(
+      { scope: this.scope, live: this.live, mutex: this.mutex },
+      { ...req, kind: DevDocKind.enum.api_spec },
+      mutate,
     );
   }
 }

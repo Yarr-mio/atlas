@@ -20,7 +20,8 @@ import { writeMarkdownChange } from '@/modules/dev-doc/markdown-section-range.ts
 import { documentHash } from '@/modules/document/document-hash.ts';
 
 export const VALIDATION_ERROR = '문서 검증에 실패했습니다.';
-const FIXED_DOC_ERROR = '고정 문서는 edit_dev_doc으로 편집할 수 없습니다.';
+const FIXED_DOC_ERROR =
+  '고정 문서는 edit_dev_doc으로 편집할 수 없습니다. API 명세는 upsert_endpoint · upsert_schema, ERD는 edit_erd, 아키텍처 개요는 edit_architecture, 환경 · 배포는 edit_environment를 쓰세요.';
 const REV_CONFLICT =
   '문서가 다른 변경으로 수정되었습니다. 다시 읽고 시도하세요.';
 const VARIANT_NOT_FOUND = '이 문서에는 고른 본문이 없습니다.';
@@ -76,8 +77,8 @@ export function assertBaseRev(
   }
 }
 
-/** Markdown 문서용. 지금 rev를 알려 주면 다시 읽지 않고 그대로 보내 읽지 않은 변경을 덮는다(#457) */
-export function assertMarkdownRev(
+/** read_dev_doc이 rev를 주는 문서용. 지금 rev를 알려 주면 다시 읽지 않고 그대로 보내 읽지 않은 변경을 덮는다(#457) */
+export function assertReadRev(
   expected: string,
   current: string | null,
   message: string = REV_CONFLICT,

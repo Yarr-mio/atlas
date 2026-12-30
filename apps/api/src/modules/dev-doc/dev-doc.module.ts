@@ -18,6 +18,7 @@ import { DevBranchService } from '@/modules/dev-doc/dev-branch.service.ts';
 import { DevDocController } from '@/modules/dev-doc/dev-doc.controller.ts';
 import { DevDocLinkController } from '@/modules/dev-doc/dev-doc-link.controller.ts';
 import { DevDocLinkRenameService } from '@/modules/dev-doc/dev-doc-link-rename.service.ts';
+import { FixedDocAgentWriteService } from '@/modules/dev-doc/fixed-doc-agent-write.service.ts';
 import { FixedDocReadService } from '@/modules/dev-doc/fixed-doc-read.service.ts';
 import { WikilinkNamesController } from '@/modules/dev-doc/wikilink-names.controller.ts';
 import { WikilinkNamesService } from '@/modules/dev-doc/wikilink-names.service.ts';
@@ -59,6 +60,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
   providers: [
     DevDocScope,
     DevDocAgentWriteService,
+    FixedDocAgentWriteService,
     DevBranchService,
     DevDocService,
     DevDocTreeService,
@@ -80,6 +82,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
   exports: [
     DevDocScope,
     DevDocAgentWriteService,
+    FixedDocAgentWriteService,
     CommonDevDocService,
     DevBranchService,
     DevDocService,
