@@ -7,7 +7,11 @@ import {
   type MarkdownEditOp,
 } from '@/modules/dev-doc/markdown-edit.ts';
 import { markdownInverseChange } from '@/modules/dev-doc/markdown-inverse.ts';
-import { writeMarkdownChange } from '@/modules/dev-doc/markdown-section-range.ts';
+import {
+  editableMarkdown,
+  writeEditedMarkdown,
+  writeMarkdownChange,
+} from '@/modules/dev-doc/markdown-section-range.ts';
 
 const TYPED = '★';
 
@@ -157,5 +161,19 @@ describe('절 수정은 다른 절의 글자를 건드리지 않는다 (#439)', 
     const copy = new Y.Doc();
     Y.applyUpdate(copy, Y.encodeStateAsUpdate(doc));
     expect(selectMarkdown(copy)).toBe('## A\n😁 끝\n');
+  });
+});
+
+describe('NUL이 든 문서 (#457)', () => {
+  it('NUL만 지우고, 다른 절에 치던 글자는 제자리에 남는다', () => {
+    const raw = '\0## A\nal\0\0pha\n\n## B\nbra\0vo\0';
+    const typed = typeWhile(raw, 'bra', (doc) => {
+      const markdown = editableMarkdown(doc);
+      expect(markdown).toBe('## A\nalpha\n\n## B\nbravo');
+      const op = { op: 'replace_section', ...NEW_A } as const;
+      const { change } = applyMarkdownEdit(markdown, op);
+      writeEditedMarkdown(doc, change);
+    });
+    expect(typed).toBe(`## A\nnew\n\n## B\nbra${TYPED}vo`);
   });
 });
