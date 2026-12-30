@@ -8,6 +8,13 @@ import {
 
 const RECENT_UPDATES_LIMIT = 5;
 
+/** 기록한 사람은 id만 읽고 이름은 readPeople로 한 번에 붙인다 */
+const UPDATE_ROW_SELECT = {
+  ...STATUS_UPDATE_SELECT,
+  actor: false,
+  actorUserId: true,
+} as const;
+
 const PLANNING_ANCHOR_SELECT = {
   id: true,
   documentId: true,
@@ -33,28 +40,32 @@ export interface ProjectLite {
   name: string;
 }
 
-export interface MatchedIssueRef {
-  id: string;
-  number: number;
-  project: ProjectLite;
+/** 사람 id → 이름 */
+export type People = ReadonlyMap<string, { id: string; name: string }>;
+
+/** 여러 행이 가리키는 사람을 한 번에 읽는다. user는 전역 테이블이라 이 팀 행에서 얻은 id만 넘긴다 */
+export async function readPeople(
+  tenant: Pick<TenantClient, 'user'>,
+  userIds: readonly string[],
+): Promise<People> {
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) {
+    return new Map();
+  }
+  const users = await tenant.user.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, name: true },
+  });
+  return new Map(users.map((user) => [user.id, user]));
 }
 
-export function collectBranchRefs(
-  branches: {
-    issues: { issue: { id: string; number: number; projectId: string } }[];
-  }[],
-  byProjectId: ReadonlyMap<string, ProjectLite>,
-): MatchedIssueRef[] {
-  const seen = new Map<string, MatchedIssueRef>();
-  for (const branch of branches) {
-    for (const { issue } of branch.issues) {
-      const project = byProjectId.get(issue.projectId);
-      if (project) {
-        seen.set(issue.id, { id: issue.id, number: issue.number, project });
-      }
-    }
+/** 외래 키가 사람 행을 보장한다 */
+export function personOf(people: People, userId: string) {
+  const person = people.get(userId);
+  if (!person) {
+    throw new Error(`사용자 행 없음: ${userId}`);
   }
-  return [...seen.values()];
+  return person;
 }
 
 export interface WorkContextPlanningItem {
@@ -83,7 +94,7 @@ export function dedupePlanningItems(
   return [...new Map(items.map((item) => [item.anchorId, item])).values()];
 }
 
-function toPlanningItem(anchor: AnchorRowLite): WorkContextPlanningItem {
+export function toPlanningItem(anchor: AnchorRowLite): WorkContextPlanningItem {
   return {
     anchorId: anchor.id,
     documentId: anchor.documentId,
@@ -110,7 +121,7 @@ export async function loadWorkContextUpdates(
       where: { issueId: { in: [...issueIds] } },
       orderBy: { createdAt: 'desc' },
       take: RECENT_UPDATES_LIMIT,
-      select: STATUS_UPDATE_SELECT,
+      select: UPDATE_ROW_SELECT,
     }),
     tenant.statusUpdate.findFirst({
       where: {
@@ -118,72 +129,77 @@ export async function loadWorkContextUpdates(
         kind: StatusUpdateKind.enum.handoff,
       },
       orderBy: { createdAt: 'desc' },
-      select: STATUS_UPDATE_SELECT,
+      select: UPDATE_ROW_SELECT,
     }),
   ]);
   const rows = handoffRow ? [...recentRows, handoffRow] : recentRows;
-  const titles = await readLinkTitles(tenant, rows);
+  const [titles, people] = await Promise.all([
+    readLinkTitles(tenant, rows),
+    readPeople(
+      tenant,
+      rows.flatMap(({ actorUserId }) => actorUserId ?? []),
+    ),
+  ]);
+  const toItem = ({ actorUserId, ...row }: (typeof rows)[number]) =>
+    toStatusUpdateItem(
+      {
+        ...row,
+        actor: actorUserId === null ? null : personOf(people, actorUserId),
+      },
+      titles,
+    );
   return {
-    recentUpdates: recentRows.map((row) => toStatusUpdateItem(row, titles)),
-    lastHandoff: handoffRow ? toStatusUpdateItem(handoffRow, titles) : null,
+    recentUpdates: recentRows.map(toItem),
+    lastHandoff: handoffRow ? toItem(handoffRow) : null,
   };
 }
 
+/** 브랜치 폴더의 살아 있는 문서. projects는 토큰 범위를 확인한 프로젝트 */
 export async function loadWorkContextBranchDocs(
   tenant: TenantClient,
+  projects: readonly ProjectLite[],
   branchIds: readonly string[],
 ): Promise<WorkContextBranchDoc[]> {
   if (branchIds.length === 0) {
     return [];
   }
   const docs = await tenant.devDoc.findMany({
-    where: { branchId: { in: [...branchIds] }, deletedAt: null },
+    where: {
+      branchId: { in: [...branchIds] },
+      projectId: { in: projects.map(({ id }) => id) },
+      deletedAt: null,
+    },
     orderBy: { fileName: 'asc' },
     select: {
       id: true,
+      projectId: true,
       title: true,
       fileName: true,
       category: true,
       kind: true,
-      project: { select: { key: true } },
     },
   });
-  return docs.map((doc) => ({
-    devDocId: doc.id,
-    projectKey: doc.project.key,
-    title: doc.title,
-    fileName: doc.fileName,
-    category: doc.category,
-    kind: doc.kind,
-  }));
+  const keys = new Map(projects.map(({ id, key }) => [id, key]));
+  return docs.flatMap(({ id, projectId, ...doc }) => {
+    const projectKey = keys.get(projectId);
+    return projectKey ? [{ devDocId: id, projectKey, ...doc }] : [];
+  });
 }
 
-export async function loadWorkContextPlanningItems(
+/** 개발 문서를 가리키는 기획 항목 */
+export async function loadDocPlanningItems(
   tenant: TenantClient,
-  issueIds: readonly string[],
   devDocIds: readonly string[],
 ): Promise<WorkContextPlanningItem[]> {
-  const [fromIssues, fromDocs] = await Promise.all([
-    issueIds.length === 0
-      ? []
-      : tenant.issueLink.findMany({
-          where: { issueId: { in: [...issueIds] }, anchorId: { not: null } },
-          select: { anchor: { select: PLANNING_ANCHOR_SELECT } },
-        }),
-    devDocIds.length === 0
-      ? []
-      : tenant.link.findMany({
-          where: {
-            target: { devDocId: { in: [...devDocIds] } },
-            source: { document: { deletedAt: null } },
-          },
-          select: { source: { select: PLANNING_ANCHOR_SELECT } },
-        }),
-  ]);
-  return dedupePlanningItems([
-    ...fromIssues.flatMap((row) =>
-      row.anchor ? [toPlanningItem(row.anchor)] : [],
-    ),
-    ...fromDocs.map((row) => toPlanningItem(row.source)),
-  ]);
+  if (devDocIds.length === 0) {
+    return [];
+  }
+  const rows = await tenant.link.findMany({
+    where: {
+      target: { devDocId: { in: [...devDocIds] } },
+      source: { document: { deletedAt: null } },
+    },
+    select: { source: { select: PLANNING_ANCHOR_SELECT } },
+  });
+  return rows.map(({ source }) => toPlanningItem(source));
 }

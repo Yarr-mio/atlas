@@ -11,6 +11,7 @@ const ENDS_WITH_LINE_BREAK = /\n$/;
 const ENDS_WITH_BLANK_LINE = /\r?\n(\r?\n)$/;
 const HIGH_SURROGATE = /[\uD800-\uDBFF]$/;
 const SECTION_JOINER = '\n\n';
+const NUL = '\0';
 
 /** 원문의 [start, end)를 text로 바꾼다. 범위 밖 글자는 건드리지 않는다 */
 export interface MarkdownChange {
@@ -163,6 +164,24 @@ function narrowChange(
   };
 }
 
+/** 고칠 본문. 저장된 본문과 읽기 응답에 없는 NUL은 빼서, 읽을 때 받은 위치 · 해시와 맞춘다(#457) */
+export function editableMarkdown(doc: Y.Doc): string {
+  return selectMarkdown(doc).replaceAll(NUL, '');
+}
+
+/** 열린 문서에서 NUL만 지운다. 지운 뒤의 본문은 editableMarkdown과 같다 */
+function removeNul(doc: Y.Doc): void {
+  const markdown = selectMarkdown(doc);
+  const target = markdownTextOf(doc);
+  let removed = 0;
+  let at = markdown.indexOf(NUL);
+  while (at !== -1) {
+    target.delete(at - removed, 1);
+    removed += 1;
+    at = markdown.indexOf(NUL, at + 1);
+  }
+}
+
 /** 열린 문서에 쓴다. 범위 밖과 바뀌지 않은 글자를 지우지 않아 사람이 치던 자리가 밀리지 않는다(#439) */
 export function writeMarkdownChange(doc: Y.Doc, change: MarkdownChange): void {
   const { start, end, text } = narrowChange(selectMarkdown(doc), change);
@@ -173,4 +192,10 @@ export function writeMarkdownChange(doc: Y.Doc, change: MarkdownChange): void {
   if (text !== '') {
     target.insert(start, text);
   }
+}
+
+/** editableMarkdown으로 구한 변경을 쓴다. 위치가 맞도록 남은 NUL을 먼저 지운다 */
+export function writeEditedMarkdown(doc: Y.Doc, change: MarkdownChange): void {
+  removeNul(doc);
+  writeMarkdownChange(doc, change);
 }

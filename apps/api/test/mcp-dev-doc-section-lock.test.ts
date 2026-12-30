@@ -105,6 +105,10 @@ describe('edit_dev_doc 절 잠금 (#439)', () => {
 
     const sameSection = await edit({ ...stale, content: 'overwrite' });
     expect(sameSection.body.code).toBe(ErrorCode.DocumentRevConflict);
+    // 지금 잠금 값을 주면 다시 읽지 않고 그대로 보내 읽지 않은 변경을 덮는다(#457)
+    for (const conflict of [revOnly, sameSection]) {
+      expect(Object.keys(conflict.body)).toEqual(['code', 'message']);
+    }
     const newSection = {
       op: 'append_section',
       sectionTitle: 'C',
