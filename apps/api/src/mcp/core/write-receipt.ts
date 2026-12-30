@@ -49,8 +49,8 @@ export function planningEditFor(
   if (canRead(principal) || !result.proposal) {
     return result;
   }
-  const { id, status, opsCount } = result.proposal;
-  return { ...result, proposal: { id, status, opsCount } };
+  const { id, status, opsCount, notice } = result.proposal;
+  return { ...result, proposal: { id, status, opsCount, notice } };
 }
 
 /**

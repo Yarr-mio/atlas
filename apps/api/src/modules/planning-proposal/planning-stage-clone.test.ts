@@ -77,7 +77,7 @@ describe('stagePlanningClone', () => {
         workDoc: doc,
         baseRev: 'base-rev-1',
         directPayload: null,
-        proposedPayload,
+        proposedPayload: () => proposedPayload,
       });
       expect(staged).not.toBeNull();
       expect(staged?.baseRev).toBe('base-rev-1');
@@ -130,7 +130,7 @@ describe('stagePlanningClone', () => {
         workDoc: doc,
         baseRev: 'old-rev',
         directPayload,
-        proposedPayload,
+        proposedPayload: () => proposedPayload,
       });
       expect(staged?.baseRev).toBe(expectedDirectRev);
       expect(staged?.baseAnchorHashes).toEqual(

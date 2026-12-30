@@ -21,11 +21,21 @@ import { snapshotYdocItemFields } from '@/modules/document/ydoc-item-snapshot.ts
 import {
   collectDeleteClosure,
   currentStartFrameId,
+  isTopLevelFrameId,
 } from '@/modules/planning-proposal/planning-ops-screen-closure.ts';
 import { contentHash } from '@/modules/projection/content-hash.ts';
 
 const MISSING_SENTINEL = '__MISSING__';
-const START_FRAME_HASH_KEY = 'screens:start';
+
+/** 어긋난 대상을 가리키는 내부 이름. 사람에게는 describeConflicts로 풀어 보여 준다 */
+export const START_FRAME_KEY = 'screens:start';
+export const ConflictKeyPrefix = {
+  Item: 'item:',
+  PrdInfo: 'prd:info:',
+  PrdSection: 'prd:section:',
+  PolicyCell: 'policy:cell:',
+  DeleteClosure: 'screens:delete-closure:',
+} as const;
 
 type HashEntry = [string, string];
 type HashMap<Op extends { op: string }> = {
@@ -39,7 +49,7 @@ function hashValue(value: unknown): string {
 function hashItem(doc: Y.Doc, id: string): HashEntry {
   const fields = snapshotYdocItemFields(doc, id);
   return [
-    `item:${id}`,
+    `${ConflictKeyPrefix.Item}${id}`,
     hashValue(Object.keys(fields).length > 0 ? fields : MISSING_SENTINEL),
   ];
 }
@@ -77,7 +87,10 @@ const none = (): HashEntry[] => [];
 
 const PRD_HASHERS: HashMap<PrdEditOp> = {
   set_info: (doc, op) => [
-    [`prd:info:${op.field}`, hashValue(selectPrdInfo(doc)[op.field] ?? '')],
+    [
+      `${ConflictKeyPrefix.PrdInfo}${op.field}`,
+      hashValue(selectPrdInfo(doc)[op.field] ?? ''),
+    ],
   ],
   update_section: (doc, op) => {
     const id =
@@ -86,7 +99,7 @@ const PRD_HASHERS: HashMap<PrdEditOp> = {
     const body = id ? prdSectionBody(doc, id) : null;
     return [
       [
-        `prd:section:${id ?? op.sectionKey ?? ''}`,
+        `${ConflictKeyPrefix.PrdSection}${id ?? op.sectionKey ?? ''}`,
         hashValue(body ? prdBodyJson(body) : MISSING_SENTINEL),
       ],
     ];
@@ -115,7 +128,7 @@ const POLICY_HASHERS: HashMap<PolicyEditOp> = {
   add_row: none,
   set_cell: (doc, op) => [
     [
-      `policy:cell:${op.rowId}:${op.columnId}`,
+      `${ConflictKeyPrefix.PolicyCell}${op.rowId}:${op.columnId}`,
       hashValue(policyCellSnapshot(doc, op.rowId, op.columnId)),
     ],
   ],
@@ -135,6 +148,21 @@ const FLOW_HASHERS: HashMap<FlowEditOp> = {
   delete_items: (doc, op) => op.itemIds.map((id) => hashItem(doc, id)),
 };
 
+const hashStart = (doc: Y.Doc): HashEntry => [
+  START_FRAME_KEY,
+  hashValue(currentStartFrameId(doc) ?? MISSING_SENTINEL),
+];
+
+/**
+ * 시작 화면으로 정할 프레임은 이름 · 위치 · 내용이 바뀌어도 된다.
+ * 지워지거나 다른 화면 안으로 들어가 시작 화면이 될 수 없을 때만 항목을 더해 충돌로 만든다
+ */
+function hashUnusableStart(doc: Y.Doc, frameId: string | null): HashEntry[] {
+  return frameId === null || isTopLevelFrameId(doc, frameId)
+    ? []
+    : [hashItem(doc, frameId)];
+}
+
 const SCREEN_HASHERS: HashMap<ScreenEditOp> = {
   add_description: none,
   update_description: (doc, op) => [hashItem(doc, op.descriptionId)],
@@ -147,30 +175,19 @@ const SCREEN_HASHERS: HashMap<ScreenEditOp> = {
   add_acceptance: none,
   update_acceptance: (doc, op) => [hashItem(doc, op.acceptanceId)],
   delete_acceptance: (doc, op) => [hashItem(doc, op.acceptanceId)],
-  add_node: (doc, op) =>
-    op.start === true
-      ? [
-          [
-            START_FRAME_HASH_KEY,
-            hashValue(currentStartFrameId(doc) ?? MISSING_SENTINEL),
-          ],
-        ]
-      : [],
+  add_node: (doc, op) => (op.start === true ? [hashStart(doc)] : []),
   update_node: (doc, op) => [hashItem(doc, op.nodeId)],
   move_node: (doc, op) => [hashItem(doc, op.nodeId)],
   set_click_action: (doc, op) => [hashItem(doc, op.nodeId)],
   set_start_screen: (doc, op) => [
-    [
-      START_FRAME_HASH_KEY,
-      hashValue(currentStartFrameId(doc) ?? MISSING_SENTINEL),
-    ],
-    ...(op.frameId ? [hashItem(doc, op.frameId)] : []),
+    hashStart(doc),
+    ...hashUnusableStart(doc, op.frameId),
   ],
   delete_nodes: (doc, op) => {
     const closure = [...collectDeleteClosure(doc, op.nodeIds)].sort();
     const seedKey = [...op.nodeIds].sort().join(',');
     return [
-      [`screens:delete-closure:${seedKey}`, hashValue(closure)],
+      [`${ConflictKeyPrefix.DeleteClosure}${seedKey}`, hashValue(closure)],
       ...closure.map((id) => hashItem(doc, id)),
     ];
   },

@@ -90,6 +90,7 @@ const PLANNING_EDIT = {
     status: 'open',
     opsCount: 1,
     changes: [{ label: 'PRD 표 행 수정', before: '남이 쓴 행' }],
+    notice: '수락 전까지 문서에 없습니다.',
   },
 } as unknown as PlanningAgentEditResult;
 
@@ -130,7 +131,12 @@ describe('쓰기 결과에 딸린 다른 사람의 글', () => {
   it('기획 문서: 고치기 전 글이 든 변경 요약을 빼고 제안 번호와 상태는 준다', () => {
     expect(planningEditFor(writer, PLANNING_EDIT)).toEqual({
       ...PLANNING_EDIT,
-      proposal: { id: 'proposal-1', status: 'open', opsCount: 1 },
+      proposal: {
+        id: 'proposal-1',
+        status: 'open',
+        opsCount: 1,
+        notice: '수락 전까지 문서에 없습니다.',
+      },
     });
     const applied = { ...PLANNING_EDIT, proposal: null };
     expect(planningEditFor(writer, applied)).toEqual(applied);

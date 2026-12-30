@@ -17,34 +17,39 @@ const [DELETED_KEY, PARENT_KEY, START_KEY, TARGET_KEY, TYPE_KEY] = [
 const isLiveYItem = (item: Y.Map<unknown>) => item.get(DELETED_KEY) !== true;
 const itemsMapOf = (doc: Y.Doc) => doc.getMap<Y.Map<unknown>>(DocShare.Items);
 
-const isTopLevelFrame = (item: Y.Map<unknown>): boolean => {
-  const parent = item.get(PARENT_KEY);
-  return (
-    isLiveYItem(item) &&
-    item.get(TYPE_KEY) === ScreenNodeType.enum.frame &&
-    (parent === null || parent === undefined)
-  );
-};
+const isLiveFrame = (item: Y.Map<unknown>): boolean =>
+  isLiveYItem(item) && item.get(TYPE_KEY) === ScreenNodeType.enum.frame;
 
-/** 현재 start=true인 최상위 프레임 ID를 돌려준다(없으면 null) */
-export function currentStartFrameId(doc: Y.Doc): string | null {
-  for (const [id, item] of itemsMapOf(doc).entries()) {
-    if (isTopLevelFrame(item) && item.get(START_KEY) === true) {
-      return id;
-    }
-  }
-  return null;
+const isTopLevelFrame = (item: Y.Map<unknown>): boolean =>
+  isLiveFrame(item) && (item.get(PARENT_KEY) ?? null) === null;
+
+/** 지금 문서에 살아 있는 최상위 프레임인지. 시작 화면이 될 수 있는 것은 이것뿐이다 */
+export function isTopLevelFrameId(doc: Y.Doc, id: string): boolean {
+  const item = itemsMapOf(doc).get(id);
+  return item !== undefined && isTopLevelFrame(item);
 }
 
-/** 현재 start=true인 최상위 프레임을 역연산에 기록한다 */
+/** 시작 표시가 있는 살아 있는 프레임. 다른 화면 안으로 옮겨도 표시는 남고, 새로 지정하면 함께 지워진다 */
+const markedStartFrames = (doc: Y.Doc) =>
+  [...itemsMapOf(doc).entries()].filter(
+    ([, item]) => isLiveFrame(item) && item.get(START_KEY) === true,
+  );
+
+/** 지금 시작 화면으로 표시된 프레임 ID(없으면 null). 여럿이면 최상위 프레임을 먼저 본다 */
+export function currentStartFrameId(doc: Y.Doc): string | null {
+  const marked = markedStartFrames(doc);
+  const [id] = marked.find(([, item]) => isTopLevelFrame(item)) ??
+    marked[0] ?? [null];
+  return id;
+}
+
+/** 지금 시작 표시가 있는 프레임을 모두 역연산에 기록한다 */
 export function snapshotStartFrames(
   doc: Y.Doc,
   out: PlanningOpApplyResult,
 ): void {
-  for (const [id, item] of itemsMapOf(doc).entries()) {
-    if (isTopLevelFrame(item) && item.get(START_KEY) === true) {
-      recordItemRestore(doc, id, out.inverseOps);
-    }
+  for (const [id] of markedStartFrames(doc)) {
+    recordItemRestore(doc, id, out.inverseOps);
   }
 }
 

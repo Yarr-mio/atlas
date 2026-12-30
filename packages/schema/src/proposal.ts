@@ -69,6 +69,8 @@ export const DocumentProposalItem = z.object({
   author: DocumentProposalActor,
   conflicted: z.boolean(),
   conflictAnchors: z.array(z.string()),
+  /** 무엇이 어긋났는지 사람이 읽는 말. conflictAnchors는 내부 이름이라 화면에 보이지 않는다 */
+  conflictReasons: z.array(z.string()),
   resolvedBy: z.object({ userId: z.uuid(), name: z.string() }).nullable(),
   resolvedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
@@ -117,6 +119,8 @@ export const PlanningAgentEditResult = z.object({
       status: DocumentProposalStatus,
       opsCount: z.number().int().nonnegative(),
       changes: z.array(DocumentProposalChangeSummary),
+      /** 에이전트가 이어서 할 일. 제안된 항목은 수락 전까지 문서에 없다 */
+      notice: z.string(),
     })
     .nullable(),
 });

@@ -73,6 +73,7 @@ export function applyPlanningPayload(
   }
   return {
     createdIds: result.createdIds,
+    createdRefs: result.createdRefs,
     inverseOps: attachAfterFieldSnapshots(
       doc,
       compactYdocInverseOps(result.inverseOps),

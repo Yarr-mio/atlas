@@ -11,6 +11,7 @@ import { documentHash } from '@/modules/document/document-hash.ts';
 import type { StoreMeta } from '@/modules/document/document-store-steps.ts';
 import type { LiveDocuments } from '@/modules/document/live-documents.ts';
 import type { ResolvedPlanningDoc } from '@/modules/planning-proposal/planning-doc-helpers.ts';
+import type { CreatedRefs } from '@/modules/planning-proposal/planning-ops-common.ts';
 import {
   applyPlanningPayload,
   summarizePlanningPayload,
@@ -19,12 +20,21 @@ import { computeProposalTargetHashes } from '@/modules/planning-proposal/plannin
 
 const VALIDATION_ERROR = '문서 검증에 실패했습니다.';
 
+/** 바로 만든 항목의 ref → id로 제안할 내용을 만든다. 제안이 그 항목을 가리킬 수 있다 */
+export type ProposedPayload = (
+  createdRefs: CreatedRefs,
+) => DocumentProposalOpsPayload;
+
+const NO_CREATED_REFS: CreatedRefs = new Map();
+
 export interface StagedProposal {
   baseRev: string;
   baseAnchorHashes: Record<string, string>;
   changes: ReturnType<typeof summarizePlanningPayload>;
   payload: DocumentProposalOpsPayload;
 }
+
+type ProposedState = Omit<StagedProposal, 'baseRev'>;
 
 export interface DirectCommitResult {
   summary: {
@@ -34,21 +44,18 @@ export interface DirectCommitResult {
     createdIds: string[];
   };
   rev: string;
-  postDirectProposal: Pick<
-    StagedProposal,
-    'baseAnchorHashes' | 'changes'
-  > | null;
+  postDirectProposal: ProposedState | null;
 }
 
 export interface StagePlanningInput {
   workDoc: Y.Doc;
   baseRev: string | null;
   directPayload: DocumentProposalOpsPayload | null;
-  proposedPayload: DocumentProposalOpsPayload | null;
+  proposedPayload: ProposedPayload | null;
 }
 
 function validateInPlace(doc: Y.Doc, payload: DocumentProposalOpsPayload) {
-  applyPlanningPayload(doc, payload);
+  const { createdRefs } = applyPlanningPayload(doc, payload);
   const check = checkDocument(doc, payload.kind);
   if (!check.ok) {
     throw new AppError(
@@ -63,17 +70,18 @@ function validateInPlace(doc: Y.Doc, payload: DocumentProposalOpsPayload) {
       },
     );
   }
-  return check.content;
+  return { content: check.content, createdRefs };
 }
 
 /** 커밋된 Y.Doc 상태를 기준으로 제안 해시와 변경 요약을 추출한다 */
-export function snapshotProposedState(
+function snapshotProposedState(
   doc: Y.Doc,
-  proposedPayload: DocumentProposalOpsPayload,
-): Pick<StagedProposal, 'baseAnchorHashes' | 'changes'> {
+  payload: DocumentProposalOpsPayload,
+): ProposedState {
   return {
-    baseAnchorHashes: computeProposalTargetHashes(doc, proposedPayload),
-    changes: summarizePlanningPayload(proposedPayload, doc),
+    baseAnchorHashes: computeProposalTargetHashes(doc, payload),
+    changes: summarizePlanningPayload(payload, doc),
+    payload,
   };
 }
 
@@ -85,29 +93,23 @@ export function stagePlanningClone(
   input: StagePlanningInput,
 ): StagedProposal | null {
   const { workDoc, baseRev, directPayload, proposedPayload } = input;
-  let proposalBaseRev = baseRev ?? '';
-  if (directPayload) {
-    const directContent = validateInPlace(workDoc, directPayload);
-    if (proposedPayload) {
-      proposalBaseRev = documentHash(directContent);
-    }
-  }
+  const direct = directPayload ? validateInPlace(workDoc, directPayload) : null;
   if (!proposedPayload) {
     return null;
   }
-  const snapshot = snapshotProposedState(workDoc, proposedPayload);
-  validateInPlace(workDoc, proposedPayload);
+  const payload = proposedPayload(direct?.createdRefs ?? NO_CREATED_REFS);
+  const snapshot = snapshotProposedState(workDoc, payload);
+  validateInPlace(workDoc, payload);
   return {
-    baseRev: proposalBaseRev,
+    baseRev: direct ? documentHash(direct.content) : (baseRev ?? ''),
     ...snapshot,
-    payload: proposedPayload,
   };
 }
 
 export interface DirectCommitRequest {
   docInfo: ResolvedPlanningDoc;
   payload: DocumentProposalOpsPayload;
-  proposedPayload: DocumentProposalOpsPayload | null;
+  proposedPayload: ProposedPayload | null;
   /** 열린 문서에 쓰기 직전에 부른다. 던지면 아무것도 쓰지 않는다 */
   assertWritable: (doc: Y.Doc) => void;
   actor: {
@@ -119,7 +121,7 @@ export interface DirectCommitRequest {
 
 /**
  * 직접 반영분을 라이브 문서에 커밋하고, 혼합 요청이면 실제 커밋된 UUID가 담긴
- * 직후 Y.Doc 상태로 제안 해시·요약을 다시 추출한다(추가 클론 0회).
+ * 직후 Y.Doc 상태로 제안 내용·해시·요약을 다시 추출한다(추가 클론 0회).
  */
 export async function commitDirectPlanningOps(
   live: LiveDocuments,
@@ -156,7 +158,10 @@ export async function commitDirectPlanningOps(
         meta.inverseOps = { version: 1, ops: applied.inverseOps };
       }
       if (proposedPayload) {
-        out.postDirectProposal = snapshotProposedState(doc, proposedPayload);
+        out.postDirectProposal = snapshotProposedState(
+          doc,
+          proposedPayload(applied.createdRefs),
+        );
       }
     },
     meta,

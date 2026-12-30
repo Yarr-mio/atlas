@@ -111,6 +111,7 @@ const SCREEN_NODE: ItemFieldTable = {
     },
   },
   clickTarget: { label: '이동할 화면', isContent: true, isRef: true },
+  start: content('시작 화면'),
   parent: parentRef,
   x: property('X'),
   y: property('Y'),

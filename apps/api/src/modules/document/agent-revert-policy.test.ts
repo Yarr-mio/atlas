@@ -92,13 +92,16 @@ const CHANGED: [string, DocumentInverseOp][] = [
   ],
 ];
 
-const mayRevert = (policy: PlanningWritePolicy, op: DocumentInverseOp) => {
+const mayRevert = (
+  policy: PlanningWritePolicy,
+  ...ops: DocumentInverseOp[]
+) => {
   try {
     assertAgentMayRevert({
       userId: 'me',
       docType: 'prd',
       policy,
-      ops: [op],
+      ops,
       authors: [{ userId: 'me', viaGrantId: 'grant' }],
     });
     return true;
@@ -117,5 +120,27 @@ describe('에이전트 되돌리기도 같은 기준으로 추가와 수정을 �
   it.each(CHANGED)('%s 변경은 수정이다', (_name, op) => {
     expect(mayRevert(propose_edits, op)).toBe(false);
     expect(mayRevert(propose_creates, op)).toBe(true);
+  });
+
+  it('처음 정한 시작 화면은 추가, 다른 프레임에서 옮긴 시작 화면은 수정이다 (#518)', () => {
+    const startMoved = (
+      name: string,
+      { from, to }: { from: boolean; to: boolean },
+    ): DocumentInverseOp => {
+      const fields = { type: 'frame', name };
+      return {
+        kind: 'ydoc_item_restore',
+        itemId: ID,
+        previousFields: from ? { ...fields, start: true } : fields,
+        afterFields: to ? { ...fields, start: true } : fields,
+      };
+    };
+    const gained = startMoved('로그인', { from: false, to: true });
+    const lost = startMoved('홈', { from: true, to: false });
+
+    expect(mayRevert(propose_edits, gained)).toBe(true);
+    expect(mayRevert(propose_creates, gained)).toBe(false);
+    expect(mayRevert(propose_edits, lost, gained)).toBe(false);
+    expect(mayRevert(propose_creates, lost, gained)).toBe(true);
   });
 });

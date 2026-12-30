@@ -74,11 +74,14 @@ function patchProposal(id: string, patch: Partial<DocumentProposalItem>) {
   };
 }
 
-function markConflicted(id: string, conflictAnchors: string[] = ['FR-02']) {
+const START_REASON = "시작 화면이 이미 '홈' 프레임으로 정해졌습니다";
+
+function markConflicted(id: string) {
   patchProposal(id, {
     status: 'conflicted',
     conflicted: true,
-    conflictAnchors,
+    conflictAnchors: ['screens:start'],
+    conflictReasons: [START_REASON],
   });
 }
 
@@ -96,8 +99,7 @@ function replyPost(path: string) {
     (id) => path === `${BASE}/${id}/accept`,
   );
   if (conflicting) {
-    // 이미 충돌로 저장된 제안에는 서버가 항목 이름을 주지 않는다
-    markConflicted(conflicting, []);
+    markConflicted(conflicting);
     return {
       status: 409,
       body: { code: ErrorCode.ProposalConflict, detail: CONFLICT_DETAIL },
@@ -184,7 +186,9 @@ describe('에이전트 제안 검토 UI (C14 · C14-1 · C20)', () => {
       .toBeVisible();
     await dialog.getByRole('button', { name: '제안 수락' }).click();
 
-    await expect.element(dialog.getByText('충돌 항목: FR-01')).toBeVisible();
+    await expect
+      .element(dialog.getByText("'FR-01 결제' 항목이 바뀌었습니다"))
+      .toBeVisible();
     await expect.element(dialog.getByText('· FR-01 결제')).toBeVisible();
     await expect.element(dialog.getByText('기존 요구사항')).toBeVisible();
     await expect.element(dialog.getByText('변경된 요구사항')).toBeVisible();
@@ -206,6 +210,7 @@ describe('에이전트 제안 검토 UI (C14 · C14-1 · C20)', () => {
       status: 'open',
       conflicted: false,
       conflictAnchors: [],
+      conflictReasons: [],
       intent: '문구 수정 제안',
     });
     conflictOnAccept = new Set([PROP_OPEN_ID]);
@@ -218,10 +223,15 @@ describe('에이전트 제안 검토 UI (C14 · C14-1 · C20)', () => {
     await accept.click();
 
     await expect
-      .element(
-        dialog.getByText(/제안 이후 대상 항목이 변경되어 수락할 수 없습니다/),
-      )
+      .element(dialog.getByText('제안한 뒤 문서가 바뀌어 수락할 수 없습니다.'))
       .toBeVisible();
+    await expect.element(dialog.getByText(START_REASON)).toBeVisible();
+    await expect
+      .element(dialog.getByText(/지금 문서를 확인하고 제안을 거절하세요/))
+      .toBeVisible();
+    await expect
+      .element(dialog.getByText(/screens:start/))
+      .not.toBeInTheDocument();
     await expect.element(accept).toBeDisabled();
     await expect.element(screen.getByText('충돌 1건')).toBeVisible();
     expect(dialog.getByRole('alert').elements()).toHaveLength(1);
@@ -236,6 +246,7 @@ describe('에이전트 제안 검토 UI (C14 · C14-1 · C20)', () => {
       status: 'open',
       conflicted: false,
       conflictAnchors: [],
+      conflictReasons: [],
       intent: '문구 수정 제안',
     });
     stubApi((call) =>
@@ -261,6 +272,7 @@ describe('에이전트 제안 검토 UI (C14 · C14-1 · C20)', () => {
       status: 'open',
       conflicted: false,
       conflictAnchors: [],
+      conflictReasons: [],
       intent: '문구 수정 제안',
     });
     stubApi((call) => {
@@ -298,7 +310,7 @@ describe('에이전트 제안 검토 UI (C14 · C14-1 · C20)', () => {
     markConflicted(PROP_OPEN_ID);
     await screen.getByRole('button', { name: '제안 검토' }).click();
     await expect
-      .element(screen.getByRole('dialog').getByText('충돌 항목: FR-02'))
+      .element(screen.getByRole('dialog').getByText(START_REASON))
       .toBeVisible();
     await expect.element(screen.getByText('충돌 2건')).toBeVisible();
   });

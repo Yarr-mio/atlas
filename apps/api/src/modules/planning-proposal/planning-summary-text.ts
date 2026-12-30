@@ -27,13 +27,13 @@ export function clipSummary(value: unknown): string | undefined {
 
 const shortId = (id: string) => id.slice(0, SHORT_ID_LEN);
 
-export function itemLabelOf(doc: Y.Doc, id: string): string {
+function itemNameOf(doc: Y.Doc, id: string): string | undefined {
   const fields = snapshotYdocItemFields(doc, id);
-  return (
-    clipSummary(fields.title ?? fields.name ?? fields.text ?? fields.code) ??
-    shortId(id)
-  );
+  return clipSummary(fields.title ?? fields.name ?? fields.text ?? fields.code);
 }
+
+export const itemLabelOf = (doc: Y.Doc, id: string): string =>
+  itemNameOf(doc, id) ?? shortId(id);
 
 interface PolicyRowPlace {
   readonly table: PolicyTableView;
@@ -71,18 +71,25 @@ function rowNameOf({ table, row }: PolicyRowPlace): string | undefined {
     .find((name) => name !== undefined);
 }
 
-/** 다른 항목을 가리키는 칸에 보일 이름 */
-export function refLabelOf(
+/** 항목 이름. 이름이 없거나 못 찾으면 undefined */
+export function refNameOf(
   doc: Y.Doc,
   id: string,
-  findRow: FindPolicyRow,
-): string {
+  findRow: FindPolicyRow = policyRowFinder(doc),
+): string | undefined {
   if (snapshotYdocItemFields(doc, id).type !== PolicyItemType.enum.policy_row) {
-    return itemLabelOf(doc, id);
+    return itemNameOf(doc, id);
   }
   const place = findRow(id);
-  return (place && rowNameOf(place)) ?? shortId(id);
+  return place && rowNameOf(place);
 }
+
+/** 다른 항목을 가리키는 칸에 보일 이름 */
+export const refLabelOf = (
+  doc: Y.Doc,
+  id: string,
+  findRow?: FindPolicyRow,
+): string => refNameOf(doc, id, findRow) ?? shortId(id);
 
 /** 정책 셀의 자리(`행 이름 · 열 이름`)와 지금 글 */
 export function policyCellSummary(

@@ -219,4 +219,30 @@ describe('추가 · 수정 · 삭제는 대상의 이전 상태로 가른다 (#5
       ]),
     ).toEqual([edit, remove]);
   });
+
+  it('시작 화면: 없을 때 정하면 추가, 있는 것을 바꾸면 수정, 해제하면 삭제 (#518)', () => {
+    const doc = newDoc();
+    const frame = (name: string) =>
+      addScreenNode(doc, { type: 'frame', parent: null, rect: RECT, name })!;
+    const [home, login] = [frame('홈'), frame('로그인')];
+    const designate = (frameId: string | null): AnyPlanningOp => ({
+      op: 'set_start_screen',
+      frameId,
+    });
+    const newStart: AnyPlanningOp = {
+      op: 'add_node',
+      type: 'frame',
+      rect: RECT,
+      start: true,
+    };
+    expect(kindsOf(doc, 'screens', [designate(home), newStart])).toEqual([
+      create,
+      create,
+    ]);
+
+    apply(doc, 'screens', [designate(home)]);
+    expect(
+      kindsOf(doc, 'screens', [designate(login), newStart, designate(null)]),
+    ).toEqual([edit, edit, remove]);
+  });
 });

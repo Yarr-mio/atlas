@@ -3,7 +3,6 @@ import {
   type AgentScope,
   DOCUMENT_PROPOSAL_OPEN_LIMIT,
   type DocumentContent,
-  type DocumentProposalOpsPayload,
   DocumentProposalStatus,
   type PlanningAgentEditResult,
   type PlanningKind,
@@ -11,7 +10,6 @@ import {
   type ProjectParam,
   SseOp,
 } from '@polaris/schema';
-import type * as Y from 'yjs';
 import type { Prisma, TenantClient } from '@/infra/prisma/index.ts';
 import { documentProposalChanged } from '@/infra/realtime/index.ts';
 import {
@@ -22,10 +20,11 @@ import {
   type ResolvedPlanningDoc,
   resolvePlanningDoc,
 } from '@/modules/planning-proposal/planning-doc-helpers.ts';
+import type { AnyPlanningOp } from '@/modules/planning-proposal/planning-ops-dispatcher.ts';
 import {
-  type AnyPlanningOp,
-  buildOpsPayload,
-} from '@/modules/planning-proposal/planning-ops-dispatcher.ts';
+  partialProposalTitle,
+  PROPOSAL_NOTICE,
+} from '@/modules/planning-proposal/planning-partial-proposal.ts';
 import {
   PlanningLive,
   PlanningScope,
@@ -37,9 +36,9 @@ import {
   stagePlanningClone,
 } from '@/modules/planning-proposal/planning-stage-clone.ts';
 import {
-  assertSplitUnchanged,
-  partitionPlanningOps,
   PlanningSplitChangedError,
+  splitPlanningWrite,
+  type SplitPayloads,
 } from '@/modules/planning-proposal/planning-write-split.ts';
 import {
   effectivePlanningWritePolicy,
@@ -63,13 +62,6 @@ export interface AgentGrantContext {
 interface PlanningEditRequest {
   input: PlanningEditInput;
   policy: PlanningWritePolicy;
-}
-
-interface SplitPayloads {
-  directPayload: DocumentProposalOpsPayload | null;
-  proposedPayload: DocumentProposalOpsPayload | null;
-  /** 열린 문서로 다시 나눠 결과가 같은지 본다 */
-  assertWritable: (doc: Y.Doc) => void;
 }
 
 /** 쓰는 사이 문서가 계속 바뀔 때 다시 나눠 보는 횟수 */
@@ -156,28 +148,6 @@ export class PlanningAgentWriteService {
     throw planningRevConflict(null);
   }
 
-  /** 이 문서의 지금 상태로 바로 반영분과 제안분을 나눈다 */
-  private splitPayloads(
-    doc: Y.Doc,
-    { input, policy }: PlanningEditRequest,
-  ): SplitPayloads {
-    const { kind, ops } = input;
-    const payload = buildOpsPayload(kind, ops);
-    const split = partitionPlanningOps(doc, policy, payload);
-    const { directOps, proposedOps } = split;
-    return {
-      directPayload:
-        directOps.length > 0 ? buildOpsPayload(kind, directOps) : null,
-      proposedPayload:
-        proposedOps.length > 0 ? buildOpsPayload(kind, proposedOps) : null,
-      assertWritable: (current) =>
-        assertSplitUnchanged(
-          split,
-          partitionPlanningOps(current, policy, payload),
-        ),
-    };
-  }
-
   private async commitAndPersist(
     tenant: TenantClient,
     docInfo: ResolvedPlanningDoc,
@@ -190,12 +160,12 @@ export class PlanningAgentWriteService {
     },
     actor: { userId: string; grant: AgentGrantContext },
   ): Promise<PlanningAgentEditResult> {
-    const { directPayload, assertWritable } = req.payloads;
+    const { directPayload, proposedPayload, assertWritable } = req.payloads;
     const applied = directPayload
       ? await commitDirectPlanningOps(this.runtime.live, {
           docInfo,
           payload: directPayload,
-          proposedPayload: req.staged?.payload ?? null,
+          proposedPayload,
           assertWritable,
           actor: {
             userId: actor.userId,
@@ -211,7 +181,9 @@ export class PlanningAgentWriteService {
           docInfo,
           {
             baseRev: applied?.rev ?? finalStaged.baseRev,
-            intent: req.intent,
+            intent: applied
+              ? partialProposalTitle(req.intent, finalStaged.changes)
+              : req.intent,
             staged: finalStaged,
           },
           actor,
@@ -239,7 +211,7 @@ export class PlanningAgentWriteService {
     );
     try {
       assertPlanningBaseRev(req.input.baseRev, work.rev);
-      const payloads = this.splitPayloads(work.doc, req);
+      const payloads = splitPlanningWrite(work.doc, req.policy, req.input);
       const { directPayload, proposedPayload } = payloads;
       if (proposedPayload) {
         await assertProposalOpenQuota(
@@ -307,6 +279,7 @@ export class PlanningAgentWriteService {
       status: DocumentProposalStatus.parse(row.status),
       opsCount: staged.payload.ops.length,
       changes: staged.changes,
+      notice: PROPOSAL_NOTICE,
     };
   }
 }

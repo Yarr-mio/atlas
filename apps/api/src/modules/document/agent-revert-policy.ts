@@ -67,12 +67,40 @@ function editedFields(op: DocumentInverseOp): FieldChange[] {
   }
 }
 
+type ItemRestore = Extract<
+  DocumentInverseOp,
+  { kind: typeof InverseKind.ItemRestore }
+>;
+
+const wasStart = ({ previousFields }: ItemRestore) =>
+  previousFields.start === true;
+const becameStart = ({ previousFields, afterFields }: ItemRestore) =>
+  previousFields.start !== true && afterFields?.start === true;
+
+/** 시작 화면은 문서에 하나라, 다른 프레임에서 옮겨 왔으면 빈 곳을 채운 것이 아니라 수정이다(#518) */
+function movesStart(
+  op: DocumentInverseOp,
+  ops: readonly DocumentInverseOp[],
+): boolean {
+  return (
+    op.kind === InverseKind.ItemRestore &&
+    becameStart(op) &&
+    ops.some(
+      (other) => other.kind === InverseKind.ItemRestore && wasStart(other),
+    )
+  );
+}
+
 /** 되돌릴 변경이 추가였는지. 새 항목을 더했거나 빈 칸을 채운 것(배지 · 쓰기 정책과 같은 기준) */
-function undoesCreate(op: DocumentInverseOp): boolean {
+function undoesCreate(
+  op: DocumentInverseOp,
+  ops: readonly DocumentInverseOp[],
+): boolean {
   return (
     op.kind === InverseKind.ItemDelete ||
     op.kind === InverseKind.LinkDelete ||
-    changeKindOf(editedFields(op)) === ProposalOpKind.enum.create
+    (changeKindOf(editedFields(op)) === ProposalOpKind.enum.create &&
+      !movesStart(op, ops))
   );
 }
 
@@ -104,7 +132,7 @@ function mayRevert(request: AgentRevertRequest): boolean {
   return (
     isOwn &&
     ops.every((op) =>
-      undoesCreate(op) ? createsGoDirect(policy) : editsGoDirect(policy),
+      undoesCreate(op, ops) ? createsGoDirect(policy) : editsGoDirect(policy),
     )
   );
 }
