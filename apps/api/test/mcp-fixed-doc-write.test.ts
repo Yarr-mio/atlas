@@ -148,8 +148,11 @@ describe('W14-11 ERD · 아키텍처 · 환경 문서 쓰기', () => {
       [{ op: 'add_table', name: 'stale' }],
       { baseRev: rev },
     );
+    const latest = await read(KINDS.erd);
     expect(stale.body.code).toBe('document.rev_conflict');
-    expect((await read(KINDS.erd)).content).not.toContain('stale');
+    expect(latest.content).not.toContain('stale');
+    // 지금 rev를 알려 주면 다시 읽지 않고 그대로 보내 읽지 않은 변경을 덮는다(#457)
+    expect(JSON.stringify(stale.body)).not.toContain(latest.rev);
   });
 
   it('아키텍처의 노드와 설명 글을 고치고 웹 이력에서 되돌린다', async () => {

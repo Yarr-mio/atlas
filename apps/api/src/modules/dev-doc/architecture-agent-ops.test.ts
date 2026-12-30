@@ -1,6 +1,7 @@
 import {
   canonicalJson,
   ensureSchemaVersion,
+  markdownTextOf,
   selectArchitecture,
   selectMarkdown,
 } from '@polaris/doc-model';
@@ -57,6 +58,15 @@ describe('applyArchitectureOps', () => {
     });
     expect(selectArchitecture(doc).arrows[0]?.label).toBe('Prisma');
     expect(selectMarkdown(doc)).toContain('두 프로세스');
+  });
+
+  it('저장된 글에 NUL이 있어도 읽을 때 본 글로 고치고, NUL은 남기지 않는다', () => {
+    const doc = newDoc();
+    markdownTextOf(doc).insert('## 구성 이유\n한'.length, '\0');
+    applyArchitectureOps(doc, [
+      { op: 'str_replace', oldStr: '한 프로세스', newStr: '두 프로세스' },
+    ]);
+    expect(selectMarkdown(doc)).toBe('## 구성 이유\n두 프로세스\n');
   });
 
   it('이름이 같은 노드가 여럿이면 id로 고르게 한다', () => {

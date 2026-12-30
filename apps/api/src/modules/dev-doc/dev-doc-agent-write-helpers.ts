@@ -77,8 +77,8 @@ export function assertBaseRev(
   }
 }
 
-/** Markdown 문서용. 지금 rev를 알려 주면 다시 읽지 않고 그대로 보내 읽지 않은 변경을 덮는다(#457) */
-export function assertMarkdownRev(
+/** read_dev_doc이 rev를 주는 문서용. 지금 rev를 알려 주면 다시 읽지 않고 그대로 보내 읽지 않은 변경을 덮는다(#457) */
+export function assertReadRev(
   expected: string,
   current: string | null,
   message: string = REV_CONFLICT,

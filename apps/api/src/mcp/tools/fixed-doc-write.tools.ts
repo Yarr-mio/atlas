@@ -15,14 +15,17 @@ import type {
   McpToolResult,
 } from '@/mcp/core/mcp-tool.ts';
 import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
-import { fitsWriteLimit, WRITE_TOO_LONG } from '@/mcp/core/write-limits.ts';
+import {
+  fitsWriteLimit,
+  WRITE_HAS_NUL,
+  WRITE_TOO_LONG,
+} from '@/mcp/core/write-limits.ts';
 import {
   FixedDocAgentWriteService,
   type FixedDocEditRequest,
 } from '@/modules/dev-doc/fixed-doc-agent-write.service.ts';
 
 const NUL = '\\u0000';
-const HAS_NUL = '저장할 수 없는 문자(NUL)가 있습니다. 빼고 다시 보내세요.';
 
 /** JSON으로 바꾼 글에서 NUL은 이스케이프돼 보인다. 앞의 역슬래시가 짝수 개여야 진짜 NUL이다 */
 const isStorable = (value: unknown): boolean =>
@@ -43,7 +46,7 @@ function editInput<Op extends z.ZodType>(opSchema: Op) {
       .min(1)
       .max(FIXED_DOC_OPS_MAX)
       .refine(fitsWriteLimit, WRITE_TOO_LONG)
-      .refine(isStorable, HAS_NUL),
+      .refine(isStorable, WRITE_HAS_NUL),
   });
 }
 

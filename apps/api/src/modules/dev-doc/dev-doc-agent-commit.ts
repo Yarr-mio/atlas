@@ -15,8 +15,7 @@ import {
 import type * as Y from 'yjs';
 import { AppError } from '@/common/errors/app-error.ts';
 import {
-  assertBaseRev,
-  assertMarkdownRev,
+  assertReadRev,
   replaceMarkdown,
   VALIDATION_ERROR,
 } from '@/modules/dev-doc/dev-doc-agent-write-helpers.ts';
@@ -165,7 +164,7 @@ export async function commitMarkdownEditToLive(
       if (req.baseRev !== undefined) {
         const revBefore = revInDoc(doc, DEV_DOC_DOCUMENT_TYPE);
         if (!sectionLocked) {
-          assertMarkdownRev(
+          assertReadRev(
             req.baseRev,
             revBefore,
             hasTargetSection(req.op) ? SECTION_LOCK_HINT : undefined,

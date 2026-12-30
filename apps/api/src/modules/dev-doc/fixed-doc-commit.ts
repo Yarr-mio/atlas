@@ -11,7 +11,10 @@ import {
   revInDoc,
   throwValidationError,
 } from '@/modules/dev-doc/dev-doc-agent-commit.ts';
-import { assertBaseRev } from '@/modules/dev-doc/dev-doc-agent-write-helpers.ts';
+import {
+  assertBaseRev,
+  assertReadRev,
+} from '@/modules/dev-doc/dev-doc-agent-write-helpers.ts';
 import type { DevDocScope } from '@/modules/dev-doc/dev-doc-scope.ts';
 import { fillFixedDevDocs } from '@/modules/dev-doc/fixed-dev-docs.ts';
 import type { DocWriteMutex } from '@/modules/document/doc-write-mutex.ts';
@@ -38,6 +41,16 @@ export interface FixedDocMutation<T> {
 }
 
 type Mutate<T> = (doc: Y.Doc) => FixedDocMutation<T>;
+
+/** API 명세만 충돌 응답에 지금 rev를 담는다. 나머지는 read_dev_doc으로 다시 읽어야 새 rev를 얻는다 */
+const ASSERT_REV: Readonly<
+  Record<FixedDevDocKind, (expected: string, current: string | null) => void>
+> = {
+  api_spec: assertBaseRev,
+  erd: assertReadRev,
+  architecture: assertReadRev,
+  environment: assertReadRev,
+};
 
 /** 공통 고정 문서의 구조화 본문. 아직 없으면 빈 문서를 먼저 만든다 */
 async function resolveTarget(
@@ -101,7 +114,7 @@ export async function commitFixedDoc<T extends object>(
       write: (doc) => {
         ensureSchemaVersion(doc);
         if (req.baseRev !== undefined) {
-          assertBaseRev(req.baseRev, revInDoc(doc, req.kind));
+          ASSERT_REV[req.kind](req.baseRev, revInDoc(doc, req.kind));
         }
         const result = mutate(doc);
         payload = result.payload;
