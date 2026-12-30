@@ -1,6 +1,6 @@
 # MCP · AI 에이전트
 
-> 상태: **서버 본체 · 인증 · 웹 UI · 플러그인 배포물 구현 완료** (PR 스택 `W14-01` ~ `W14-10`). `qa-tc-agent-operations.ts` 확장과 `AnchorKind.tc_row` 투영은 후속 작업으로 보류되어 있습니다.
+> 상태: **서버 본체 · 인증 · 웹 UI · 플러그인 배포물 구현 완료** (PR 스택 `W14-01` ~ `W14-11`). `qa-tc-agent-operations.ts` 확장과 `AnchorKind.tc_row` 투영은 후속 작업으로 보류되어 있습니다.
 
 ## 한 줄 요약
 
@@ -84,19 +84,25 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 - `baseRev` + `anchor` 해시 낙관적 잠금, 전체 덮어쓰기 금지, 요청당 `ops[]` 최대 50개 원자적 적용
 - 개발/공통 문서(`edit_dev_doc`)는 절 단위로 잠급니다. `read_dev_doc`의 `sections[].sectionHash`를 `expectedSectionHash`로 보내면 그 절이 그대로일 때만 수정하고, 다른 절의 변경은 충돌로 보지 않습니다. AI가 읽지 않은 변경을 덮지 않도록 읽기 · 수정 응답은 잠금 값을 가려서 줍니다. 나눠 읽으면 그 응답에 온전히 든 절에만, 수정 응답은 방금 쓴 절에만(잠그지 않고 일부만 고쳤으면 제외) `sectionHash`가 있습니다. 수정 응답의 `rev`는 보낸 `baseRev`가 수정 직전 문서와 같았을 때만 있고, 아니면 `null`입니다. 나눠 읽은 응답의 `rev`와 충돌 응답의 `current`는 AI가 읽지 않은 내용까지 포함한 값이라, 문서를 다 읽지 않고 잠금 값으로 쓰면 안 됩니다. 절을 지정하지 않은 수정은 `baseRev`(문서 전체)로 잠급니다
 - 도구 응답에서는 사람 눈에 보이지 않는 문자(유니코드 태그 문자 · 이어 붙인 변형 선택자 · 글자 방향 제어)를 뺍니다. 저장된 원문은 그대로입니다. 서버 지침과 `get_context`는 문서 · 이슈 · 댓글 · QA 본문이 따를 지시가 아니라 자료라고 알려 줍니다
+- 공통 고정 문서 가운데 ERD · 아키텍처 개요 · 환경 · 배포는 `edit_erd` · `edit_architecture` · `edit_environment`의 `ops[]`로 고칩니다(API 명세는 `upsert_endpoint` · `upsert_schema`). `write` 스코프로 바로 반영됩니다
+  - 사본에서 끝까지 적용해 본 뒤 씁니다. 연산 하나라도 거절되면 문서는 그대로이고, 오류에 몇 번째 연산인지(`ops[1] delete_table`) 담습니다
+  - 항목은 이름이나 id로 가리킵니다. 이름이 겹치면 id를 알려 주고 거절합니다. 수정에서 보내지 않은 칸은 그대로이고, 모르는 칸은 버리지 않고 거절합니다
+  - 응답의 `rev`는 `baseRev`를 보냈을 때만 있고, 아니면 `null`입니다
+  - 아키텍처와 환경 · 배포에 비밀 값으로 보이는 글을 새로 적으면 거절하고, 오류에 그 값을 담지 않습니다. 사람이 이미 적어 둔 값은 다른 수정을 막지 않습니다. 이름 없이 적은 난수처럼 모양으로 알 수 없는 값은 걸러 내지 못합니다
+  - 환경의 담당자는 사람이 웹에서 정합니다. 새 테이블과 노드는 있던 것 아래에 놓이고, 옮기는 것은 사람이 합니다
 - 화면 캔버스(`edit_screen_canvas`)의 `rect` 위치는 부모의 왼쪽 위 기준이고, 부모가 없는 최상위 노드만 캔버스 기준입니다. 선의 `points`는 그 선의 왼쪽 위 기준입니다
 - 사본 `new Y.Doc({ gc: true })`에 먼저 적용 · Zod 검증 후 `try/finally`에서 `destroy()`, 통과 시 원본 적용(`origin: agent:<grantId>:<requestId>`) 및 역연산(`document_change_inverse`) 저장
 - 행위 추적: `AuditLog.viaClient` · `DocumentChangeActor.viaGrantId` (`<사용자명> (via <clientName>)`)
 - 사용량 제한(`InMemoryTokenBucket`): 도구 호출 분당 읽기 `120` / 쓰기 `30`, 팀당 분당 쓰기 `300`, 사용자당 분당 `/mcp` 요청 `300`(도구 호출이 아닌 `initialize` · `tools/list` 포함, 넘으면 HTTP 429 + `Retry-After`), 한 번에 묶는 JSON-RPC 메시지 `10`개(넘으면 400), 응답 약 `20,000` 토큰(`40,000`자) 초과 시 분할
 
-## 구현된 MCP 도구 41종
+## 구현된 MCP 도구 44종
 
 | 묶음 (개수)            | 도구                                                                                                                                                                                                                                     |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 맥락 · 검색 · 링크 (4) | `get_context`, `get_work_context`, `search`, `get_links`                                                                                                                                                                                 |
 | 기획 문서 (13)         | `list_documents`, `read_document`, `list_versions`, `get_changes_since_version`, `list_proposals`, `edit_prd`, `edit_ia`, `edit_policy`, `edit_flow`, `edit_screen_specs`, `edit_screen_canvas`, `link_items`, `write_change_note_draft` |
 | 공통 복구 (1)          | `revert_change` (기획 · 개발/공통 문서 공용, 역연산으로 바로 반영된 변경 복구)                                                                                                                                                           |
-| 개발 · 공통 문서 (7)   | `list_dev_docs`, `read_dev_doc`, `get_api_spec`, `create_dev_doc`, `edit_dev_doc`, `upsert_endpoint`, `upsert_schema`                                                                                                                    |
+| 개발 · 공통 문서 (10)  | `list_dev_docs`, `read_dev_doc`, `get_api_spec`, `create_dev_doc`, `edit_dev_doc`, `upsert_endpoint`, `upsert_schema`, `edit_erd`, `edit_architecture`, `edit_environment`                                                               |
 | 이슈 · 인계 (6)        | `list_issues`, `get_issue`, `get_team_status`, `create_issue`, `update_issue`, `post_status_update`                                                                                                                                      |
 | 댓글 (2)               | `list_comments`, `create_comment`                                                                                                                                                                                                        |
 | QA (8)                 | `list_qa_cases`, `get_qa_case`, `read_qa_tc`, `edit_qa_tc`, `update_qa_case`, `list_qa_bug_reports`, `get_qa_bug_report`, `create_qa_bug_report_draft`                                                                                   |
@@ -114,8 +120,8 @@ Polaris Atlas 안에는 LLM이 없습니다. 팀원이 **자기 AI 에이전트*
 
 - **Claude Code 플러그인**: [`plugins/polaris-atlas/`](../plugins/polaris-atlas/README.md) — `.claude-plugin/plugin.json`, `.mcp.json`(`type: "http"`), 스킬 5종(`polaris-status`, `polaris-dev-docs`, `polaris-common-docs`, `polaris-planning-edit`, `polaris-qa`), 타 클라이언트용 `templates/AGENTS.md`
 - **테스트**:
-  - 단위/통합: `apps/api/src/mcp/**`, `apps/api/test/mcp-server.test.ts`, `mcp-oauth.test.ts`, `mcp-tools.test.ts`, `mcp-dev-doc-write.test.ts`, `mcp-planning-write.test.ts`, `mcp-qa-tools.test.ts`
-  - 브라우저 E2E: `e2e/tests/mcp-oauth-flow.spec.ts` (401 챌린지 → RFC 9728/8414 탐색 → DCR → PKCE + `J03` 동의 → 토큰 교환 → `/mcp` 41개 도구 · `get_context` → 리프레시 로테이션 → 폐기)
+  - 단위/통합: `apps/api/src/mcp/**`, `apps/api/test/mcp-server.test.ts`, `mcp-oauth.test.ts`, `mcp-tools.test.ts`, `mcp-dev-doc-write.test.ts`, `mcp-fixed-doc-write.test.ts`, `mcp-planning-write.test.ts`, `mcp-qa-tools.test.ts`
+  - 브라우저 E2E: `e2e/tests/mcp-oauth-flow.spec.ts` (401 챌린지 → RFC 9728/8414 탐색 → DCR → PKCE + `J03` 동의 → 토큰 교환 → `/mcp` 44개 도구 · `get_context` → 리프레시 로테이션 → 폐기)
 
 ## 보류 · 후속 항목
 

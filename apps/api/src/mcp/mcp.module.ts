@@ -14,6 +14,7 @@ import { CommentTools } from '@/mcp/tools/comment.tools.ts';
 import { ContextSearchLinkTools } from '@/mcp/tools/context-search-link.tools.ts';
 import { DevDocReadTools } from '@/mcp/tools/dev-doc-read.tools.ts';
 import { DevDocWriteTools } from '@/mcp/tools/dev-doc-write.tools.ts';
+import { FixedDocWriteTools } from '@/mcp/tools/fixed-doc-write.tools.ts';
 import { GetContextTool } from '@/mcp/tools/get-context.tool.ts';
 import { IssueDetailTool } from '@/mcp/tools/issue-detail.tool.ts';
 import { IssueReadTools } from '@/mcp/tools/issue-read.tools.ts';
@@ -46,6 +47,7 @@ const TOOL_GROUP_CLASSES = [
   DevDocReadTools,
   DevDocWriteTools,
   ApiSpecWriteTools,
+  FixedDocWriteTools,
   IssueReadTools,
   IssueDetailTool,
   IssueWriteTools,
