@@ -9,6 +9,7 @@ export {
   lockDocument,
   lockGitHubPullRequest,
   lockIssues,
+  lockQaBugReport,
   lockQaCase,
   lockUser,
 } from '@/infra/prisma/row-lock.ts';

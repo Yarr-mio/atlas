@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { AgentScope, QA_BUG_VIA_MAX } from '@polaris/schema';
 import { describe, expect, it, vi } from 'vitest';
+import { QaBugStepRunner } from '@/mcp/core/qa-bug-step.ts';
 import {
   STUB_PROJECT,
   STUB_USER_ID,
@@ -35,12 +36,14 @@ function setup(agentName: string | null = AGENT) {
     assigneeOptions: vi.fn().mockResolvedValue([]),
   };
   const checkWrite = vi.fn().mockResolvedValue(null);
+  const guard = stubGuard(checkWrite);
+  const detail = bugs as unknown as QaBugDetailService;
   const tools = new QaBugFlowTools(
-    stubGuard(checkWrite),
-    bugs as unknown as QaBugDetailService,
-    {
+    guard,
+    detail,
+    new QaBugStepRunner(guard, detail, {
       agentName: vi.fn().mockResolvedValue(agentName),
-    } as unknown as AuditService,
+    } as unknown as AuditService),
   );
   return { bugs, checkWrite, tools };
 }

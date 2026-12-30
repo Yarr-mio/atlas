@@ -1,8 +1,7 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   type CreateQaBugInput,
-  ErrorCode,
-  QaBugIntent,
+  type PatchQaBugInput,
   QaBugLinkKind,
   QaBugListFilter,
   type QaBugListQuery,
@@ -12,28 +11,24 @@ import {
   SseOp,
   type UpdateQaBugInput,
 } from '@polaris/schema';
-import { AppError, notFoundError } from '@/common/errors/app-error.ts';
 import { Database, type TenantClient } from '@/infra/prisma/index.ts';
 import { qaBugChanged, RealtimeBus } from '@/infra/realtime/index.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
 import { insertBug } from '@/modules/qa-case/qa-bug-create.ts';
-import { afterSubmit } from '@/modules/qa-case/qa-bug-flow.ts';
+import { flowActor } from '@/modules/qa-case/qa-bug-detail-support.ts';
 import {
-  assertInputKind,
-  assertWritableKind,
-} from '@/modules/qa-case/qa-bug-guard.ts';
+  type DraftWritten,
+  patchDraft,
+  submitDraft,
+  writeDraft,
+} from '@/modules/qa-case/qa-bug-draft.ts';
+import type { FlowActor } from '@/modules/qa-case/qa-bug-flow.ts';
+import { assertInputKind } from '@/modules/qa-case/qa-bug-guard.ts';
 import { inboxChanges } from '@/modules/qa-case/qa-bug-inbox.ts';
 import { BUG_INCLUDE, toQaBugReport } from '@/modules/qa-case/qa-bug-view.ts';
 import type { QaTcWorkbookCache } from '@/modules/qa-case/qa-bug-tc-cache.ts';
 import {
   assertSubmitReady,
-  assigneeFields,
-  commonFields,
-  kindFields,
-  prepareWrite,
-  replaceAttachments,
-  replaceLinks,
-  writeStatus,
   type WriteTx,
 } from '@/modules/qa-case/qa-bug-write.ts';
 import { OPEN_BUG } from '@/modules/qa-case/qa-case-bugs.ts';
@@ -42,11 +37,9 @@ import {
   type WorkspaceActor,
 } from '@/modules/workspace/workspace-access.service.ts';
 
-const BUG_NOT_FOUND = '버그 리포트를 찾을 수 없습니다.';
-const DRAFT_FORBIDDEN = '작성 중인 리포트는 작성자만 고칠 수 있습니다.';
-
-function bugNotFound(): AppError {
-  return notFoundError(BUG_NOT_FOUND);
+interface EditScope {
+  actor: WorkspaceActor;
+  flow: FlowActor;
 }
 
 function listWhere(projectId: string, userId: string, query: QaBugListQuery) {
@@ -166,85 +159,57 @@ export class QaBugService {
     params: QaBugParam,
     input: UpdateQaBugInput,
   ): Promise<QaBugReport> {
-    const actor = await this.access.authorize(params.ws, userId, 'qa.edit');
-    const project = await this.projects.find(actor, params.projectKey);
+    const scope = await this.editScope(userId, params);
     assertSubmitReady(input);
-    const tenant = this.tenant(actor);
-    const written = await tenant.$transaction(async (tx) => {
-      const row = await this.writeDraft(tx, {
-        actor,
-        projectId: project.id,
-        userId,
-        bugId: params.bugId,
-        input,
-      });
-      const recipients =
-        input.intent === QaBugIntent.enum.submit
-          ? await afterSubmit(
-              tx,
-              {
-                workspaceId: actor.workspaceId,
-                userId,
-                projectId: project.id,
-              },
-              row.id,
-            )
-          : [];
-      return { row, recipients };
-    });
-    this.publish(actor, project.id, written.row.id, SseOp.enum.updated);
-    this.publishInbox(actor, written.recipients);
-    return toQaBugReport(tenant, project.id, written.row);
+    return this.saveDraft(scope, (tx, actor) =>
+      writeDraft(tx, actor, params.bugId, input),
+    );
   }
 
-  private async writeDraft(
-    tx: WriteTx,
-    args: {
-      actor: WorkspaceActor;
-      projectId: string;
-      userId: string;
-      bugId: string;
-      input: UpdateQaBugInput;
-    },
-  ) {
-    const current = await tx.qaBugReport.findFirst({
-      where: { id: args.bugId, projectId: args.projectId },
-    });
-    if (!current || current.status !== QaBugStatus.enum.drafting) {
-      throw bugNotFound();
-    }
-    if (current.createdBy !== args.userId) {
-      throw new AppError(
-        ErrorCode.QaBugDraftForbidden,
-        HttpStatus.FORBIDDEN,
-        DRAFT_FORBIDDEN,
-      );
-    }
-    assertWritableKind(current.kind);
-    assertInputKind(args.input.kind);
-    const prepared = await prepareWrite(tx, args.projectId, args.input);
-    await tx.qaBugReport.update({
-      where: { id: current.id },
-      data: {
-        ...commonFields(args.input, current.ownerPart),
-        status: writeStatus(args.input),
-        qaCaseId: args.input.qaCaseId ?? null,
-        qaCaseSeq: prepared.seq,
-        ...assigneeFields(args.input, args.userId, current.assigneeId),
-        ...kindFields(args.input),
-      },
-    });
-    await replaceLinks(tx, args.actor.workspaceId, current.id, prepared.links);
-    await replaceAttachments(
-      tx,
-      args.actor.workspaceId,
-      current.id,
-      args.input.attachments ?? [],
+  /** 보낸 칸만 바꾸는 초안 수정 */
+  async patchDraft(
+    userId: string,
+    params: QaBugParam,
+    patch: PatchQaBugInput,
+  ): Promise<QaBugReport> {
+    return this.saveDraft(await this.editScope(userId, params), (tx, actor) =>
+      patchDraft(tx, actor, params.bugId, patch),
     );
-    return tx.qaBugReport.findFirstOrThrow({
-      where: { id: current.id },
-      include: BUG_INCLUDE,
-    });
+  }
+
+  /** 저장된 초안 그대로 올리기 */
+  async submitDraft(
+    userId: string,
+    params: QaBugParam,
+    via: string,
+  ): Promise<QaBugReport> {
+    return this.saveDraft(
+      await this.editScope(userId, params, via),
+      (tx, actor) => submitDraft(tx, actor, params.bugId),
+    );
+  }
+
+  private async editScope(
+    userId: string,
+    params: QaBugParam,
+    via: string | null = null,
+  ): Promise<EditScope> {
+    const actor = await this.access.authorize(params.ws, userId, 'qa.edit');
+    const project = await this.projects.find(actor, params.projectKey);
+    return { actor, flow: flowActor(actor, userId, project.id, via) };
+  }
+
+  private async saveDraft(
+    { actor, flow }: EditScope,
+    write: (tx: WriteTx, flow: FlowActor) => Promise<DraftWritten>,
+  ): Promise<QaBugReport> {
+    const tenant = this.tenant(actor);
+    const { row, recipients } = await tenant.$transaction((tx) =>
+      write(tx, flow),
+    );
+    this.publish(actor, flow.projectId, row.id, SseOp.enum.updated);
+    this.publishInbox(actor, recipients);
+    return toQaBugReport(tenant, flow.projectId, row);
   }
 
   private async scope(userId: string, ws: string, projectKey: string) {

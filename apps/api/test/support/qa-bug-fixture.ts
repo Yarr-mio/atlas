@@ -7,6 +7,7 @@ import type {
 } from '@polaris/schema';
 import { InboxTargetType } from '@polaris/schema';
 import { expect } from 'vitest';
+import { lockQaBugReport } from '@/infra/prisma/index.ts';
 import { startAuthApp } from './auth-app.ts';
 import { jsonRequest } from './json-request.ts';
 import {
@@ -138,13 +139,13 @@ export class QaBugFixture {
   }
 
   /** 리포트 행을 잠근 동안 요청을 보내 모두 같은 값을 읽게 함 */
-  async whileRowLocked(
+  async whileRowLocked<T = Response>(
     id: string,
-    send: () => Promise<Response>[],
-  ): Promise<Response[]> {
+    send: () => Promise<T>[],
+  ): Promise<T[]> {
     const tenant = this.f.testDb.db.tenant(this.f.workspaceId);
     const { requests } = await tenant.$transaction(async (tx) => {
-      await tx.qaBugReport.update({ where: { id }, data: { urgent: false } });
+      await lockQaBugReport(tx, this.f.workspaceId, id);
       const sent = send();
       await setTimeout(OVERLAP_MS);
       return { requests: sent };

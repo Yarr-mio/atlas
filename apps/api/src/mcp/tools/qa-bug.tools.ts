@@ -77,7 +77,7 @@ export class QaBugTools implements McpToolGroup {
       {
         name: 'create_qa_bug_report_draft',
         title: 'QA 버그 리포트 초안 생성',
-        description: `qa:write 권한으로 버그(bug) · 개선 제안(improvement) 리포트의 초안(drafting)만 생성합니다. 종류별 전용 필드(${QA_BUG_DRAFT_FIELD_GUIDE})는 해당 kind에만 쓸 수 있습니다. 장애는 웹의 장애 리포트 메뉴에서 작성합니다. 초안은 작성자(토큰 주인)만 볼 수 있고, 정식 등록(submit)도 작성자가 웹에서 검토 후 수행합니다.`,
+        description: `qa:write 권한으로 버그(bug) · 개선 제안(improvement) 리포트의 초안(drafting)만 생성합니다. 종류별 전용 필드(${QA_BUG_DRAFT_FIELD_GUIDE})는 해당 kind에만 쓸 수 있습니다. 장애는 웹의 장애 리포트 메뉴에서 작성합니다. 초안은 작성자(토큰 주인)만 볼 수 있고, 정식 등록은 작성자가 확인한 뒤 웹이나 submit_qa_bug_report로 합니다.`,
         inputSchema: CreateQaBugDraftToolInput,
         readOnly: false,
         execute: (principal, args) =>
@@ -165,7 +165,7 @@ export class QaBugTools implements McpToolGroup {
             ]
           : []),
         '담당 개발자라면 start_qa_bug_fix · record_qa_bug_fix · request_qa_bug_repro로 처리하고, 댓글은 create_qa_bug_comment로 남기세요.',
-        '초안의 정식 등록은 작성자가, 담당 지정 · 재검증 · 완료 처리는 QA 담당자와 개발자가 웹에서 수행합니다.',
+        '정식 등록 · 담당 · 심각도 · 보류는 사용자의 확인을 받은 뒤 도구로 처리하고, 재검증과 완료 처리는 웹에서 하도록 안내하세요.',
       ];
       return {
         ok: true,
@@ -212,7 +212,7 @@ export class QaBugTools implements McpToolGroup {
           report: qaBugFor(principal, report),
           guidance: [
             '버그 리포트 초안(drafting)이 생성되었습니다. 이 초안은 작성자(토큰 주인)에게만 보입니다.',
-            '작성자가 웹의 버그 리포트 목록에서 필터를 "상태: 작성 중"으로 바꿔 초안을 열고, 검토한 뒤 정식으로 등록(submit)하도록 안내하세요.',
+            '초안 내용을 사용자에게 보여 주세요. 고칠 때는 update_qa_bug_report_draft, 사용자가 확인한 뒤 올릴 때는 submit_qa_bug_report를 사용하세요. 웹에서는 버그 리포트 목록의 필터를 "상태: 작성 중"으로 바꾸면 초안이 보입니다.',
           ],
         },
       };

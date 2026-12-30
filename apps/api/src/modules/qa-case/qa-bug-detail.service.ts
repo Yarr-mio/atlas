@@ -17,6 +17,7 @@ import {
 import { Database, type TenantClient } from '@/infra/prisma/index.ts';
 import { qaBugChanged, qaCaseChanged } from '@/infra/realtime/index.ts';
 import { ProjectService } from '@/modules/project/project.service.ts';
+import { assigneeOptions } from '@/modules/qa-case/qa-bug-assignees.ts';
 import {
   flowActor,
   QaBugDetailSupport,
@@ -46,11 +47,6 @@ import {
   WorkspaceAccess,
   type WorkspaceActor,
 } from '@/modules/workspace/workspace-access.service.ts';
-
-const FIX_STATUSES = [
-  QaBugStatus.enum.awaiting_fix,
-  QaBugStatus.enum.fixing,
-] as const;
 
 /** 버그 리포트 상세, 지정, 수정, 재검증, 기록 */
 @Injectable()
@@ -98,30 +94,7 @@ export class QaBugDetailService {
     projectKey: string,
   ): Promise<QaBugAssigneeOption[]> {
     const { actor, project } = await this.scope(userId, ws, projectKey);
-    const tenant = this.tenant(actor);
-    const [members, counts] = await Promise.all([
-      tenant.workspaceMember.findMany({
-        include: { user: { select: { id: true, name: true } } },
-        orderBy: { user: { name: 'asc' } },
-      }),
-      tenant.qaBugReport.groupBy({
-        by: ['assigneeId'],
-        where: {
-          projectId: project.id,
-          assigneeId: { not: null },
-          status: { in: [...FIX_STATUSES] },
-        },
-        _count: { _all: true },
-      }),
-    ]);
-    const countOf = new Map(
-      counts.map((row) => [row.assigneeId, row._count._all]),
-    );
-    return members.map((member) => ({
-      userId: member.user.id,
-      name: member.user.name,
-      fixCount: countOf.get(member.user.id) ?? 0,
-    }));
+    return assigneeOptions(this.tenant(actor), project.id);
   }
 
   async assign(
@@ -138,9 +111,13 @@ export class QaBugDetailService {
     userId: string,
     params: QaBugParam,
     input: ReassignQaBugInput,
+    via: string | null = null,
   ): Promise<QaBugDetail> {
-    return this.run(userId, params, (tx, actor) =>
-      reassignBug(tx, actor, params.bugId, input),
+    return this.run(
+      userId,
+      params,
+      (tx, actor) => reassignBug(tx, actor, params.bugId, input),
+      via,
     );
   }
 
@@ -216,15 +193,26 @@ export class QaBugDetailService {
     userId: string,
     params: QaBugParam,
     input: HoldQaBugInput,
+    via: string | null = null,
   ): Promise<QaBugDetail> {
-    return this.run(userId, params, (tx, actor) =>
-      holdBug(tx, actor, params.bugId, input),
+    return this.run(
+      userId,
+      params,
+      (tx, actor) => holdBug(tx, actor, params.bugId, input),
+      via,
     );
   }
 
-  async reopen(userId: string, params: QaBugParam): Promise<QaBugDetail> {
-    return this.run(userId, params, (tx, actor) =>
-      reopenBug(tx, actor, params.bugId),
+  async reopen(
+    userId: string,
+    params: QaBugParam,
+    via: string | null = null,
+  ): Promise<QaBugDetail> {
+    return this.run(
+      userId,
+      params,
+      (tx, actor) => reopenBug(tx, actor, params.bugId),
+      via,
     );
   }
 
@@ -249,12 +237,13 @@ export class QaBugDetailService {
       row: Parameters<typeof toQaBugDetail>[2];
       recipients: string[];
     }>,
+    via: string | null = null,
   ): Promise<QaBugDetail> {
     const actorUser = await this.access.authorize(params.ws, userId, 'qa.edit');
     const project = await this.projects.find(actorUser, params.projectKey);
     const tenant = this.tenant(actorUser);
     const written = await tenant.$transaction((tx) =>
-      write(tx as WriteTx, flowActor(actorUser, userId, project.id)),
+      write(tx as WriteTx, flowActor(actorUser, userId, project.id, via)),
     );
     this.publish(actorUser, {
       projectId: project.id,

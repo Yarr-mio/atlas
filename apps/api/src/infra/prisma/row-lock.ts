@@ -26,6 +26,15 @@ export async function lockQaCase(
   await tx.$queryRaw`SELECT id FROM qa_case WHERE workspace_id = ${workspaceId}::uuid AND id = ${qaCaseId}::uuid FOR UPDATE`;
 }
 
+/** 버그 리포트 행 잠금, 저장된 값을 읽어 채우는 쓰기의 순서 보장 */
+export async function lockQaBugReport(
+  tx: Pick<Prisma.TransactionClient, '$queryRaw'>,
+  workspaceId: string,
+  bugReportId: string,
+): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM qa_bug_report WHERE workspace_id = ${workspaceId}::uuid AND id = ${bugReportId}::uuid FOR UPDATE`;
+}
+
 /** 데이터베이스 서버 시각 */
 export async function databaseNow(
   tx: Pick<Prisma.TransactionClient, '$queryRaw'>,

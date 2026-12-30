@@ -45,6 +45,7 @@ export async function holdBug(
     workspaceId: actor.workspaceId,
     bugReportId: current.id,
     actorId: actor.userId,
+    via: actor.via ?? null,
     body: `보류 · ${QA_BUG_HOLD_REASON_LABEL[input.reason]} · ${input.memo}`,
   });
   const recipients = await notifyQaBug(tx, {
@@ -74,6 +75,7 @@ export async function reopenBug(
     workspaceId: actor.workspaceId,
     bugReportId: current.id,
     actorId: actor.userId,
+    via: actor.via ?? null,
     body: '보류한 리포트를 다시 열었습니다',
   });
   const recipients = current.assigneeId

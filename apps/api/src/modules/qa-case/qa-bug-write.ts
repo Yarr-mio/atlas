@@ -24,6 +24,7 @@ const ASSET_INVALID = '업로드가 확인된 같은 프로젝트 파일만 붙�
 
 export type WriteTx = Pick<
   TenantClient,
+  | '$queryRaw'
   | 'project'
   | 'qaBugReport'
   | 'qaBugReportLink'

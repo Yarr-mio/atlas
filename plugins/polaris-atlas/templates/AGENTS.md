@@ -23,6 +23,7 @@
   - `edit_qa_tc`는 현재 새 시트(`add_sheet`)와 그 시트의 셀(`set_cell`) 초안 추가만 허용됩니다.
   - `update_qa_case`로 `status: 'done'` 완료 처리는 금지됩니다.
   - 담당한 버그는 `list_my_qa_tasks` · `get_qa_bug_report`로 확인하고 `start_qa_bug_fix` · `record_qa_bug_fix` · `request_qa_bug_repro`로 처리하세요. 댓글은 `create_qa_bug_comment`로 남기고, 재검증은 웹에서 합니다.
+  - 버그 초안은 `create_qa_bug_report_draft` · `update_qa_bug_report_draft`로 씁니다. 정식 등록(`submit_qa_bug_report`), 본문 수정(`update_qa_bug_report`), 다시 올리기(`resubmit_qa_bug_report`), 담당(`assign_qa_bug` · `reassign_qa_bug`), 심각도와 담당 파트(`triage_qa_bug`), 보류와 재오픈(`hold_qa_bug` · `reopen_qa_bug`)은 바꿀 내용을 사용자에게 보여 주고 확인을 받은 뒤 호출하세요.
 
 ## 하드 금지선
 

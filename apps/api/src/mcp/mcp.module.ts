@@ -5,6 +5,7 @@ import { McpRequestLimitGuard } from '@/mcp/auth/mcp-request-limit.guard.ts';
 import { MCP_TOOL_GROUPS, type McpToolGroup } from '@/mcp/core/mcp-tool.ts';
 import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
 import { McpWriteAudit } from '@/mcp/core/mcp-write-audit.ts';
+import { QaBugStepRunner } from '@/mcp/core/qa-bug-step.ts';
 import { InMemoryTokenBucket, RATE_LIMITER } from '@/mcp/core/rate-limiter.ts';
 import { McpController } from '@/mcp/mcp.controller.ts';
 import { McpServerFactory } from '@/mcp/mcp.server.ts';
@@ -23,6 +24,8 @@ import { PlanningReadTools } from '@/mcp/tools/planning-read.tools.ts';
 import { PlanningWriteTools } from '@/mcp/tools/planning-write.tools.ts';
 import { PlanningProposalMetaTools } from '@/mcp/tools/planning-proposal-meta.tools.ts';
 import { QaBugFlowTools } from '@/mcp/tools/qa-bug-flow.tools.ts';
+import { QaBugTriageTools } from '@/mcp/tools/qa-bug-triage.tools.ts';
+import { QaBugWriteTools } from '@/mcp/tools/qa-bug-write.tools.ts';
 import { QaBugTools } from '@/mcp/tools/qa-bug.tools.ts';
 import { QaCaseProgressTools } from '@/mcp/tools/qa-case-progress.tools.ts';
 import { QaIncidentTools } from '@/mcp/tools/qa-incident.tools.ts';
@@ -59,6 +62,8 @@ const TOOL_GROUP_CLASSES = [
   QaReadTools,
   QaWriteTools,
   QaBugTools,
+  QaBugWriteTools,
+  QaBugTriageTools,
   QaBugFlowTools,
   QaTaskTools,
   QaCaseProgressTools,
@@ -88,6 +93,7 @@ const TOOL_GROUP_CLASSES = [
     { provide: RATE_LIMITER, useClass: InMemoryTokenBucket },
     McpToolGuard,
     McpWriteAudit,
+    QaBugStepRunner,
     ...TOOL_GROUP_CLASSES,
     {
       provide: MCP_TOOL_GROUPS,

@@ -82,6 +82,7 @@ export async function triageBug(
     workspaceId: actor.workspaceId,
     bugReportId: current.id,
     actorId: actor.userId,
+    via: actor.via ?? null,
     body: recordBody(changes),
     detail: { type: QaBugActivityType.Triage, changes },
   });
