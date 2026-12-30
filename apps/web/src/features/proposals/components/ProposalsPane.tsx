@@ -1,8 +1,8 @@
-import type { DocumentProposalItem } from '@polaris/schema';
+import { type DocumentProposalItem, ErrorCode } from '@polaris/schema';
 import { useState } from 'react';
 import { ProposalChangeList } from '@/features/proposals/components/ProposalChangeList';
-import { useProposalDecision } from '@/features/proposals/hooks/use-proposals';
-import { errorMessageOf } from '@/features/proposals/lib/error-message';
+import type { ProposalDecision } from '@/features/proposals/hooks/use-proposals';
+import { ApiError, errorMessage } from '@/shared/api-client';
 import { Badge, Button } from '@/ui';
 
 /** 이미 해결된 변경일 수도 있어, 다시 요청하기 전에 지금 문서부터 확인하게 한다 */
@@ -87,41 +87,42 @@ function ProposalDetail({
   );
 }
 
-interface ProposalAttempt {
-  error: Error | null;
-  /** 마지막으로 처리한 제안 */
-  variables: DocumentProposalItem | undefined;
-}
-interface ProposalAttempts {
-  accept: ProposalAttempt;
-  reject: ProposalAttempt;
-}
-
 const DECISION_FAILED = '처리에 실패했습니다.';
 
 /** 지금 보는 제안의 실패 문구. 충돌은 ConflictAlert가 알리므로 수락 실패를 겹쳐 쓰지 않는다 */
 function proposalErrorText(
   proposal: DocumentProposalItem,
-  { accept, reject }: ProposalAttempts,
+  { accept, reject }: ProposalDecision,
 ): string | null {
   const attempts = proposal.conflicted ? [reject] : [accept, reject];
   const failed = attempts.find(
     ({ error, variables }) => error !== null && variables?.id === proposal.id,
   );
-  return failed ? errorMessageOf(failed.error, DECISION_FAILED) : null;
+  return failed ? errorMessage(failed.error, DECISION_FAILED) : null;
 }
 
-/** 실패한 제안이 목록에서 빠졌을 때의 문구. 없으면 다른 사람이 먼저 처리한 제안이 성공한 것처럼 보인다 */
+const isConflict = (error: Error | null): boolean =>
+  error instanceof ApiError && error.code === ErrorCode.ProposalConflict;
+
+/**
+ * 실패한 제안이 목록에서 빠졌을 때의 문구. 없으면 다른 사람이 먼저 처리한 제안이 성공한 것처럼 보인다.
+ * 충돌은 뺀다. 거절하라는 안내라서, 이미 처리돼 빠진 제안에는 할 일이 남지 않는다
+ */
 function departedErrorText(
   proposals: readonly DocumentProposalItem[],
-  { accept, reject }: ProposalAttempts,
+  { accept, reject }: ProposalDecision,
 ): string | null {
   const failed = [accept, reject].find(({ error }) => error !== null);
   const target = failed?.variables;
-  if (!failed || !target || proposals.some(({ id }) => id === target.id)) {
+  if (
+    !failed ||
+    !target ||
+    isConflict(failed.error) ||
+    proposals.some(({ id }) => id === target.id)
+  ) {
     return null;
   }
-  return `'${target.intent}' 제안: ${errorMessageOf(failed.error, DECISION_FAILED)}`;
+  return `'${target.intent}' 제안: ${errorMessage(failed.error, DECISION_FAILED)}`;
 }
 
 function ProposalList({
@@ -160,18 +161,30 @@ function ProposalList({
   );
 }
 
-/** 제안 목록과 고른 제안의 변경 · 수락 · 거절(C14-1). 변경 목록만 스크롤되어 제목과 버튼은 늘 보인다 */
+/** 처음 보여 줄 제안. 다른 탭에 갔다 오면 마지막으로 처리한 제안부터 보여 실패 문구를 놓치지 않게 한다 */
+function initialProposalId(
+  proposals: readonly DocumentProposalItem[],
+  { accept, reject }: ProposalDecision,
+): string | null {
+  const attemptedId = (accept.variables ?? reject.variables)?.id;
+  const attempted = proposals.find(({ id }) => id === attemptedId);
+  return (attempted ?? proposals[0])?.id ?? null;
+}
+
+/**
+ * 제안 목록과 고른 제안의 변경 · 수락 · 거절(C14-1). 변경 목록만 스크롤되어 제목과 버튼은 늘 보인다.
+ * decision은 탭을 옮겨도 남도록 창이 들고 있다
+ */
 export function ProposalsPane({
   proposals,
-  documentId,
+  decision,
 }: {
   proposals: readonly DocumentProposalItem[];
-  documentId: string;
+  decision: ProposalDecision;
 }) {
-  const [selectedId, setSelectedId] = useState<string | null>(
-    proposals[0]?.id ?? null,
+  const [selectedId, setSelectedId] = useState<string | null>(() =>
+    initialProposalId(proposals, decision),
   );
-  const decision = useProposalDecision(documentId);
   const selected =
     proposals.find((item) => item.id === selectedId) ?? proposals[0] ?? null;
   const departedError = departedErrorText(proposals, decision);
