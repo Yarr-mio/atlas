@@ -7,7 +7,7 @@ import {
 } from '@polaris/schema';
 import { z } from 'zod';
 
-const BugTarget = {
+export const BugTarget = {
   projectKey: ProjectKey,
   bugId: z.uuid().optional(),
   seq: QaBugSeq.optional(),

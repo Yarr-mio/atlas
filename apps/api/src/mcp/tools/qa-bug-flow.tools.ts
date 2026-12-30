@@ -3,12 +3,7 @@ import {
   CommentQaBugInput,
   FixQaBugInput,
   NeedsReproQaBugInput,
-  type ProjectParam,
-  QA_BUG_VIA_MAX,
-  type QaBugDetail,
-  type QaBugParam,
 } from '@polaris/schema';
-import type { z } from 'zod';
 import type { McpPrincipal } from '@/mcp/core/mcp-principal.ts';
 import type {
   McpToolDefinition,
@@ -23,43 +18,27 @@ import {
   RequestQaBugReproInput,
   StartQaBugFixInput,
 } from '@/mcp/core/qa-bug-flow-schemas.ts';
-import { resolveBugTargetSeq } from '@/mcp/core/qa-format.ts';
-import { readQa, writeQa } from '@/mcp/core/qa-tool-run.ts';
+import { QaBugStepRunner } from '@/mcp/core/qa-bug-step.ts';
+import { readQa } from '@/mcp/core/qa-tool-run.ts';
 import { QaBugDetailService } from '@/modules/qa-case/qa-bug-detail.service.ts';
-import { AuditService } from '@/modules/workspace/audit.service.ts';
 
-const FALLBACK_AGENT_NAME = 'MCP';
-
-type BugTarget = z.infer<typeof StartQaBugFixInput>;
 type ToolResult = Promise<McpToolResult<unknown>>;
-
-interface FlowStep<T extends BugTarget> {
-  schema: z.ZodType<T>;
-  args: unknown;
-  /** 권한과 상태는 웹과 같은 서비스가 확인 */
-  apply: (
-    userId: string,
-    params: QaBugParam,
-    input: T & { via: string },
-  ) => Promise<QaBugDetail>;
-  guidance: string;
-}
 
 /** 담당 후보 조회와 담당 개발자의 버그 처리 MCP 도구 묶음 */
 @Injectable()
 export class QaBugFlowTools implements McpToolGroup {
   private readonly guard: McpToolGuard;
   private readonly bugs: QaBugDetailService;
-  private readonly audits: AuditService;
+  private readonly steps: QaBugStepRunner;
 
   constructor(
     @Inject(McpToolGuard) guard: McpToolGuard,
     @Inject(QaBugDetailService) bugs: QaBugDetailService,
-    @Inject(AuditService) audits: AuditService,
+    @Inject(QaBugStepRunner) steps: QaBugStepRunner,
   ) {
     this.guard = guard;
     this.bugs = bugs;
-    this.audits = audits;
+    this.steps = steps;
   }
 
   definitions(): readonly McpToolDefinition[] {
@@ -68,7 +47,7 @@ export class QaBugFlowTools implements McpToolGroup {
         name: 'list_qa_bug_assignees',
         title: 'QA 버그 담당 후보 조회',
         description:
-          '버그 리포트를 맡을 수 있는 팀원과 각자 지금 맡은 수정 대기 · 수정 중 건수(fixCount)를 조회합니다. 담당 지정은 웹에서 합니다.',
+          '버그 리포트를 맡을 수 있는 팀원과 각자 지금 맡은 수정 대기 · 수정 중 건수(fixCount)를 조회합니다. 담당은 assign_qa_bug · reassign_qa_bug로 정합니다.',
         inputSchema: ListQaBugAssigneesInput,
         readOnly: true,
         execute: (principal, args) => this.runListAssignees(principal, args),
@@ -131,7 +110,7 @@ export class QaBugFlowTools implements McpToolGroup {
   }
 
   runStartFix(principal: McpPrincipal, args: unknown): ToolResult {
-    return this.step(principal, {
+    return this.steps.run(principal, {
       schema: StartQaBugFixInput,
       args,
       apply: (userId, params, { via }) =>
@@ -142,7 +121,7 @@ export class QaBugFlowTools implements McpToolGroup {
   }
 
   runRecordFix(principal: McpPrincipal, args: unknown): ToolResult {
-    return this.step(principal, {
+    return this.steps.run(principal, {
       schema: RecordQaBugFixInput,
       args,
       apply: (userId, params, input) =>
@@ -153,74 +132,23 @@ export class QaBugFlowTools implements McpToolGroup {
   }
 
   runRequestRepro(principal: McpPrincipal, args: unknown): ToolResult {
-    return this.step(principal, {
+    return this.steps.run(principal, {
       schema: RequestQaBugReproInput,
       args,
       apply: (userId, params, input) =>
         this.bugs.needsRepro(userId, params, NeedsReproQaBugInput.parse(input)),
       guidance:
-        '보고한 사람이 웹에서 내용을 보완합니다. 다시 고칠 수 있게 되면 start_qa_bug_fix를 호출하세요.',
+        '보고한 사람이 내용을 보완해 다시 올립니다. 다시 고칠 수 있게 되면 start_qa_bug_fix를 호출하세요.',
     });
   }
 
   runComment(principal: McpPrincipal, args: unknown): ToolResult {
-    return this.step(principal, {
+    return this.steps.run(principal, {
       schema: CreateQaBugCommentInput,
       args,
       apply: (userId, params, input) =>
         this.bugs.comment(userId, params, CommentQaBugInput.parse(input)),
       guidance: '댓글은 get_qa_bug_report의 활동 기록에서 확인하세요.',
     });
-  }
-
-  private step<T extends BugTarget>(
-    principal: McpPrincipal,
-    { schema, args, apply, guidance }: FlowStep<T>,
-  ): ToolResult {
-    const { userId, workspaceId } = principal.actor;
-    return writeQa(this.guard, principal, {
-      schema,
-      args,
-      run: async (input, params) => {
-        const bugId = await this.bugIdOf(userId, params, input);
-        if (bugId === null) {
-          return {
-            ok: false,
-            code: 'agent.invalid_input',
-            message: 'bugId, seq 또는 bugKey(예: BUG-1) 중 하나가 필요합니다.',
-          };
-        }
-        const name = await this.audits.agentName(
-          workspaceId,
-          principal.grantId,
-        );
-        const via = (name ?? FALLBACK_AGENT_NAME).slice(0, QA_BUG_VIA_MAX);
-        const bug = await apply(
-          userId,
-          { ...params, bugId },
-          { ...input, via },
-        );
-        /** 읽기 스코프와 관계없이 다른 사람의 글은 빼고 응답 */
-        const { seq, key, status, fixRound } = bug;
-        return {
-          ok: true,
-          data: { bugId, seq, key, status, fixRound, guidance: [guidance] },
-        };
-      },
-    });
-  }
-
-  private async bugIdOf(
-    userId: string,
-    { ws, projectKey }: ProjectParam,
-    target: BugTarget,
-  ): Promise<string | null> {
-    if (target.bugId) {
-      return target.bugId;
-    }
-    const seq = resolveBugTargetSeq(target);
-    return seq === null
-      ? null
-      : (await this.bugs.getBySeq(userId, ws, projectKey, seq)).id;
   }
 }
