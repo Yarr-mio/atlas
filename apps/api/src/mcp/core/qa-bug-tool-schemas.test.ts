@@ -44,10 +44,22 @@ describe('create_qa_bug_report_draft 입력 스키마', () => {
   );
 
   it('칸 설명에 쓸 수 있는 종류와 줄바꿈 안내가 있다', () => {
-    for (const key of ['deviceInfo', 'repro', 'reproSteps', 'actualResult']) {
+    for (const key of [
+      'deviceInfo',
+      'repro',
+      'reproSteps',
+      'expectedResult',
+      'actualResult',
+    ]) {
       expect(descriptions.get(key)).toContain('kind=bug 전용');
     }
-    for (const key of ['currentUi', 'wantedChange', 'keepImpact']) {
+    for (const key of [
+      'currentUi',
+      'expectedAfter',
+      'wantedChange',
+      'requestReason',
+      'keepImpact',
+    ]) {
       expect(descriptions.get(key)).toContain('kind=improvement 전용');
     }
     expect(descriptions.get('reproSteps')).toContain('실제 줄바꿈');

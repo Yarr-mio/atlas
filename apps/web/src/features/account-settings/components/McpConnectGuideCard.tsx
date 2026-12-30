@@ -1,5 +1,5 @@
 import { Copy } from 'lucide-react';
-import { useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useId, useState } from 'react';
 import { McpClientPanel } from '@/features/account-settings/components/McpClientPanels';
 import {
   COPY_FAILED_MESSAGE,
@@ -12,6 +12,7 @@ import {
   type McpClientKind,
   resolveMcpServerUrl,
 } from '@/features/account-settings/lib/mcp-snippets';
+import { tabForKey } from '@/features/account-settings/lib/tab-keys';
 import { Badge, Button, cx } from '@/ui';
 import { FOCUS_RING } from '@/ui/focus';
 
@@ -45,13 +46,29 @@ function ServerUrlRow({
   );
 }
 
+const tabId = (idPrefix: string, client: McpClientKind) =>
+  `${idPrefix}-${client}`;
+const panelId = (idPrefix: string) => `${idPrefix}-panel`;
+
 function ClientTabs({
+  idPrefix,
   client,
   onSelect,
 }: {
+  idPrefix: string;
   client: McpClientKind;
   onSelect: (next: McpClientKind) => void;
 }) {
+  const handleKeyDown = (event: KeyboardEvent) => {
+    const next = tabForKey(MCP_CLIENTS, client, event);
+    if (next === null) {
+      return;
+    }
+    event.preventDefault();
+    onSelect(next);
+    document.getElementById(tabId(idPrefix, next))?.focus();
+  };
+
   return (
     <div
       role="tablist"
@@ -63,10 +80,14 @@ function ClientTabs({
         return (
           <button
             key={item}
+            id={tabId(idPrefix, item)}
             type="button"
             role="tab"
             aria-selected={active}
+            aria-controls={panelId(idPrefix)}
+            tabIndex={active ? 0 : -1}
             onClick={() => onSelect(item)}
+            onKeyDown={handleKeyDown}
             className={cx(
               'rounded-sm px-3 py-1 text-caption font-medium transition-colors',
               active
@@ -80,6 +101,33 @@ function ClientTabs({
         );
       })}
     </div>
+  );
+}
+
+/** 탭 목록과 고른 탭의 본문. 둘을 서로 잇는 id를 여기서 만든다 */
+function ClientTabbedPanel({
+  client,
+  onSelect,
+  children,
+}: {
+  client: McpClientKind;
+  onSelect: (next: McpClientKind) => void;
+  children: ReactNode;
+}) {
+  const idPrefix = useId();
+  return (
+    <>
+      <ClientTabs idPrefix={idPrefix} client={client} onSelect={onSelect} />
+      <div
+        id={panelId(idPrefix)}
+        role="tabpanel"
+        aria-labelledby={tabId(idPrefix, client)}
+        tabIndex={0}
+        className={cx('rounded-control', FOCUS_RING)}
+      >
+        {children}
+      </div>
+    </>
   );
 }
 
@@ -144,20 +192,21 @@ export function McpConnectGuideCard({
         copied={copiedText === mcpUrl}
         onCopy={() => void handleCopy(mcpUrl)}
       />
-      <ClientTabs
+      <ClientTabbedPanel
         client={client}
         onSelect={(next) => {
           setClient(next);
           setCopiedText(null);
           setCopyFailed(false);
         }}
-      />
-      <McpClientPanel
-        client={client}
-        mcpUrl={mcpUrl}
-        copiedText={copiedText}
-        onCopy={(text) => void handleCopy(text)}
-      />
+      >
+        <McpClientPanel
+          client={client}
+          mcpUrl={mcpUrl}
+          copiedText={copiedText}
+          onCopy={(text) => void handleCopy(text)}
+        />
+      </ClientTabbedPanel>
       {copyFailed && (
         <p role="alert" className="text-caption text-text-danger">
           {COPY_FAILED_MESSAGE}

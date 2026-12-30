@@ -45,8 +45,13 @@ function Hint({ children }: { children: ReactNode }) {
   return <p className="text-caption text-text-tertiary">{children}</p>;
 }
 
+/** 문장 속 명령. 좁은 화면에서는 긴 주소 중간에서도 줄을 바꾼다 */
 function InlineCode({ children }: { children: ReactNode }) {
-  return <code className="font-mono text-text-secondary">{children}</code>;
+  return (
+    <code className="font-mono wrap-anywhere text-text-secondary">
+      {children}
+    </code>
+  );
 }
 
 function ClaudePanel({ mcpUrl, ...copy }: PanelProps) {
