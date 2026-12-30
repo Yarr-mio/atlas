@@ -5,6 +5,7 @@ import {
 } from '@polaris/schema';
 import * as Y from 'yjs';
 import { codeFenceTracker } from './markdown-fence.ts';
+import { markdownH2, markdownHeading } from './markdown-heading.ts';
 
 export {
   diffMarkdownSections,
@@ -14,9 +15,6 @@ export {
 
 /** Markdown 개발 문서 한 버전의 본문(D-1): Y.Doc 하나에 Y.Text 하나, frontmatter 없는 Markdown 원문 */
 export const MARKDOWN_SHARE = 'markdown';
-
-const H2_PATTERN = /^##[ \t]+(.+?)[ \t]*#*[ \t]*$/;
-const HEADING_PATTERN = /^#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$/;
 
 export function markdownTextOf(doc: Y.Doc): Y.Text {
   return doc.getText(MARKDOWN_SHARE);
@@ -32,13 +30,16 @@ interface HeadingLine {
   offset: number;
 }
 
-/** 코드 블록 밖에서 pattern에 맞는 제목 줄들 */
-function headingLines(markdown: string, pattern: RegExp): HeadingLine[] {
+type TitleOf = (line: string) => string | undefined;
+const anyTitle: TitleOf = (line) => markdownHeading(line)?.title;
+
+/** 코드 블록 밖에서 titleOf가 고른 제목 줄들 */
+function headingLines(markdown: string, titleOf: TitleOf): HeadingLine[] {
   const headings: HeadingLine[] = [];
   const inCode = codeFenceTracker();
   let offset = 0;
   for (const line of markdown.split('\n')) {
-    const title = inCode(line) ? undefined : pattern.exec(line)?.[1];
+    const title = inCode(line) ? undefined : titleOf(line);
     if (title !== undefined) {
       headings.push({ title, offset });
     }
@@ -49,12 +50,12 @@ function headingLines(markdown: string, pattern: RegExp): HeadingLine[] {
 
 /** 코드 블록 밖의 H2 제목들 */
 export function markdownH2Titles(markdown: string): string[] {
-  return headingLines(markdown, H2_PATTERN).map((heading) => heading.title);
+  return headingLines(markdown, markdownH2).map((heading) => heading.title);
 }
 
 /** 코드 블록 밖의 모든 제목(아무 수준) */
 export function markdownHeadingTitles(markdown: string): string[] {
-  return headingLines(markdown, HEADING_PATTERN).map(({ title }) => title);
+  return headingLines(markdown, anyTitle).map(({ title }) => title);
 }
 
 /** `[[문서#제목]]`의 제목(아무 수준)이 시작하는 위치. 없으면 null */
@@ -63,9 +64,8 @@ export function markdownHeadingOffset(
   title: string,
 ): number | null {
   return (
-    headingLines(markdown, HEADING_PATTERN).find(
-      (heading) => heading.title === title,
-    )?.offset ?? null
+    headingLines(markdown, anyTitle).find((heading) => heading.title === title)
+      ?.offset ?? null
   );
 }
 
