@@ -63,6 +63,7 @@ import { WorkspaceModule } from '@/modules/workspace/workspace.module.ts';
     QaCaseService,
     QaBugService,
     QaBugDetailService,
+    QaBugKindService,
     QaCompletionService,
     QaIncidentService,
     QaIncidentCollabService,

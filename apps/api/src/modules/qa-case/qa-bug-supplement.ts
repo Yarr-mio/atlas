@@ -108,11 +108,12 @@ export async function supplementBug(
   tx: WriteTx,
   actor: FlowActor,
   bugId: string,
-  input: SupplementQaBugInput,
+  inputOf: (current: QaBugDetailRow) => SupplementQaBugInput,
 ): Promise<{ row: QaBugDetailRow; recipients: string[] }> {
   const current = await loadOpen(tx, actor.projectId, bugId);
   assertActor(actor.userId, current.createdBy);
   assertStatus(current.status, QA_BUG_ASSIGNABLE);
+  const input = inputOf(current);
   if (input.kind !== current.kind) {
     throw kindFixed();
   }
@@ -146,6 +147,7 @@ export async function supplementBug(
     workspaceId: actor.workspaceId,
     bugReportId: current.id,
     actorId: actor.userId,
+    via: actor.via ?? null,
     ...editRecord(current.status, changes),
   });
   const recipients = await notifyEdited(tx, actor, current);
@@ -237,6 +239,7 @@ export async function resubmitBug(
     workspaceId: actor.workspaceId,
     bugReportId: current.id,
     actorId: actor.userId,
+    via: actor.via ?? null,
     body: '보완한 리포트를 다시 올렸습니다',
     detail: { type: QaBugActivityType.Resubmit },
   });
