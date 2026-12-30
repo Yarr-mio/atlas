@@ -4,8 +4,11 @@ import type {
 } from '@polaris/schema';
 import { useState } from 'react';
 import { ProposalsPane } from '@/features/proposals/components/ProposalsPane';
-import { useRevertPlanningChange } from '@/features/proposals/hooks/use-proposals';
-import { errorMessageOf } from '@/features/proposals/lib/error-message';
+import {
+  useProposalDecision,
+  useRevertPlanningChange,
+} from '@/features/proposals/hooks/use-proposals';
+import { errorMessage } from '@/shared/api-client';
 import { Badge, Button, Dialog } from '@/ui';
 
 const ReviewTab = {
@@ -16,12 +19,11 @@ type ReviewTab = (typeof ReviewTab)[keyof typeof ReviewTab];
 
 function ChangesPane({
   changes,
-  documentId,
+  revert,
 }: {
   changes: readonly RevertiblePlanningChangeItem[];
-  documentId: string;
+  revert: ReturnType<typeof useRevertPlanningChange>;
 }) {
-  const revert = useRevertPlanningChange(documentId);
   if (changes.length === 0) {
     return (
       <p className="py-6 text-center text-body-sm text-text-secondary">
@@ -33,7 +35,7 @@ function ChangesPane({
     <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto max-md:flex-none">
       {revert.error && (
         <p role="alert" className="text-body-sm text-text-danger">
-          {errorMessageOf(revert.error, '되돌리기에 실패했습니다.')}
+          {errorMessage(revert.error, '되돌리기에 실패했습니다.')}
         </p>
       )}
       <ul className="flex flex-col gap-2">
@@ -90,6 +92,8 @@ export function ProposalReviewModal({
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<ReviewTab>(initialTab);
+  const decision = useProposalDecision(documentId);
+  const revert = useRevertPlanningChange(documentId);
   return (
     <Dialog
       open
@@ -117,9 +121,9 @@ export function ProposalReviewModal({
           </Button>
         </div>
         {tab === ReviewTab.Proposals ? (
-          <ProposalsPane proposals={proposals} documentId={documentId} />
+          <ProposalsPane proposals={proposals} decision={decision} />
         ) : (
-          <ChangesPane changes={changes} documentId={documentId} />
+          <ChangesPane changes={changes} revert={revert} />
         )}
       </div>
     </Dialog>
