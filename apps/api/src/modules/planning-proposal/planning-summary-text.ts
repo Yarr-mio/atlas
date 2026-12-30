@@ -1,12 +1,22 @@
 import {
   type PolicyRowView,
   type PolicyTableView,
+  readableBlocks,
   selectPolicyTable,
   selectPolicyTableTitles,
 } from '@polaris/doc-model';
-import { PolicyColumnRole, PolicyItemType } from '@polaris/schema';
+import {
+  POLICY_CELL_PREFIX,
+  PolicyColumnRole,
+  PolicyItemType,
+  type PrdNode,
+} from '@polaris/schema';
 import type * as Y from 'yjs';
-import { snapshotYdocItemFields } from '@/modules/document/ydoc-item-snapshot.ts';
+import {
+  isXmlBlocksWrapper,
+  snapshotYdocItemFields,
+  XML_BLOCKS_KEY,
+} from '@/modules/document/ydoc-item-snapshot.ts';
 
 const MAX_SNIPPET_LEN = 120;
 const SHORT_ID_LEN = 8;
@@ -71,17 +81,43 @@ function rowNameOf({ table, row }: PolicyRowPlace): string | undefined {
     .find((name) => name !== undefined);
 }
 
+/** 지워진 행은 표에서 빠져 있어, 남아 있는 칸에서 같은 기준으로 이름을 읽는다 */
+function deletedRowNameOf(
+  doc: Y.Doc,
+  fields: Readonly<Record<string, unknown>>,
+): string | undefined {
+  const cells = Object.entries(fields).flatMap(([key, value]) => {
+    if (!key.startsWith(POLICY_CELL_PREFIX)) {
+      return [];
+    }
+    const columnId = key.slice(POLICY_CELL_PREFIX.length);
+    const { role, pos } = snapshotYdocItemFields(doc, columnId);
+    const text = isXmlBlocksWrapper(value)
+      ? readableBlocks(value[XML_BLOCKS_KEY] as PrdNode[])
+      : value;
+    const isName = role === PolicyColumnRole.enum.name;
+    return [{ isName, pos: String(pos), text: clipSummary(text) }];
+  });
+  return cells
+    .filter(({ text }) => text !== undefined)
+    .sort(
+      (a, b) => Number(b.isName) - Number(a.isName) || (a.pos < b.pos ? -1 : 1),
+    )
+    .at(0)?.text;
+}
+
 /** 항목 이름. 이름이 없거나 못 찾으면 undefined */
 export function refNameOf(
   doc: Y.Doc,
   id: string,
   findRow: FindPolicyRow = policyRowFinder(doc),
 ): string | undefined {
-  if (snapshotYdocItemFields(doc, id).type !== PolicyItemType.enum.policy_row) {
+  const fields = snapshotYdocItemFields(doc, id);
+  if (fields.type !== PolicyItemType.enum.policy_row) {
     return itemNameOf(doc, id);
   }
   const place = findRow(id);
-  return place && rowNameOf(place);
+  return place ? rowNameOf(place) : deletedRowNameOf(doc, fields);
 }
 
 /** 다른 항목을 가리키는 칸에 보일 이름 */

@@ -75,7 +75,7 @@ export class PlanningOpReader {
   private readonly writtenFields = new Map<string, ItemFields>();
   private readonly writtenSections = new Map<string, readonly PrdNode[]>();
 
-  /** refNames: 같은 요청에서 만들어 아직 id가 없는 항목의 ref → 이름 */
+  /** refNames: 같은 요청에서 만들어 아직 id가 없는 항목의 이름(addedNodeNames) */
   constructor(doc: Y.Doc, refNames: ReadonlyMap<string, string> = new Map()) {
     this.doc = doc;
     this.findPolicyRow = policyRowFinder(doc);

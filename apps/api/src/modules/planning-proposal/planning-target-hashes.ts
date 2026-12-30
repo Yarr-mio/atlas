@@ -2,8 +2,6 @@ import {
   canonicalJson,
   prdBodyJson,
   prdSectionBody,
-  selectPolicyTable,
-  selectPolicyTableTitles,
   selectPrdInfo,
   selectPrdSections,
 } from '@polaris/doc-model';
@@ -23,6 +21,10 @@ import {
   currentStartFrameId,
   isTopLevelFrameId,
 } from '@/modules/planning-proposal/planning-ops-screen-closure.ts';
+import {
+  type FindPolicyRow,
+  policyRowFinder,
+} from '@/modules/planning-proposal/planning-summary-text.ts';
 import { contentHash } from '@/modules/projection/content-hash.ts';
 
 const MISSING_SENTINEL = '__MISSING__';
@@ -39,7 +41,11 @@ export const ConflictKeyPrefix = {
 
 type HashEntry = [string, string];
 type HashMap<Op extends { op: string }> = {
-  [K in Op['op']]: (doc: Y.Doc, op: Extract<Op, { op: K }>) => HashEntry[];
+  [K in Op['op']]: (
+    doc: Y.Doc,
+    op: Extract<Op, { op: K }>,
+    findRow: FindPolicyRow,
+  ) => HashEntry[];
 };
 
 function hashValue(value: unknown): string {
@@ -56,21 +62,17 @@ function hashItem(doc: Y.Doc, id: string): HashEntry {
 
 function policyCellSnapshot(
   doc: Y.Doc,
-  rowId: string,
-  columnId: string,
+  { rowId, columnId }: { rowId: string; columnId: string },
+  findRow: FindPolicyRow,
 ): unknown {
   const rowFields = snapshotYdocItemFields(doc, rowId);
   if (Object.keys(rowFields).length === 0) {
     return MISSING_SENTINEL;
   }
-  const deleted = rowFields.deleted === true;
-  for (const { id } of selectPolicyTableTitles(doc)) {
-    const row = selectPolicyTable(doc, id)?.rows.find((r) => r.id === rowId);
-    if (row) {
-      return { deleted, text: row.cells[columnId] ?? '' };
-    }
-  }
-  return { deleted, text: '' };
+  return {
+    deleted: rowFields.deleted === true,
+    text: findRow(rowId)?.row.cells[columnId] ?? '',
+  };
 }
 
 function collectHashes<Op extends { op: string }>(
@@ -78,8 +80,15 @@ function collectHashes<Op extends { op: string }>(
   ops: readonly Op[],
   map: HashMap<Op>,
 ): HashEntry[] {
+  const findRow = policyRowFinder(doc);
   return ops.flatMap((op) =>
-    (map[op.op as Op['op']] as (d: Y.Doc, o: Op) => HashEntry[])(doc, op),
+    (
+      map[op.op as Op['op']] as (
+        d: Y.Doc,
+        o: Op,
+        f: FindPolicyRow,
+      ) => HashEntry[]
+    )(doc, op, findRow),
   );
 }
 
@@ -126,10 +135,10 @@ const POLICY_HASHERS: HashMap<PolicyEditOp> = {
   rename_column: (doc, op) => [hashItem(doc, op.columnId)],
   delete_column: (doc, op) => [hashItem(doc, op.columnId)],
   add_row: none,
-  set_cell: (doc, op) => [
+  set_cell: (doc, op, findRow) => [
     [
       `${ConflictKeyPrefix.PolicyCell}${op.rowId}:${op.columnId}`,
-      hashValue(policyCellSnapshot(doc, op.rowId, op.columnId)),
+      hashValue(policyCellSnapshot(doc, op, findRow)),
     ],
   ],
   delete_row: (doc, op) => [hashItem(doc, op.rowId)],

@@ -8,7 +8,7 @@ import {
   setPrdCell,
   updateScreenNode,
 } from '@polaris/doc-model';
-import { PlanningKind } from '@polaris/schema';
+import { PlanningKind, PolicyColumnRole } from '@polaris/schema';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { describeConflicts } from '@/modules/planning-proposal/planning-conflict-reasons.ts';
@@ -101,7 +101,7 @@ describe('충돌 안내는 내부 이름 대신 사람이 읽는 말이다 (#518
     ['행', (rowId) => ({ op: 'delete_row', rowId })],
     ['표', (_rowId, tableId) => ({ op: 'delete_table', tableId })],
   ])(
-    '정책: %s 삭제로 셀이 없어지면 내부 id 없이 지워졌다고 알려 준다',
+    '정책: %s 삭제로 셀이 없어지면 행 이름과 함께 지워졌다고 알려 준다',
     (_target, deleteOp) => {
       const table = addPolicyTable(doc, { title: '환불', at: { x: 0, y: 0 } });
       const { tableId } = table;
@@ -114,9 +114,30 @@ describe('충돌 안내는 내부 이름 대신 사람이 읽는 말이다 (#518
           [{ op: 'set_cell', rowId, columnId: column.id, value: '7일' }],
           () => apply(PlanningKind.enum.policy, deleteOp(rowId, tableId)),
         ),
-      ).toEqual([`'${column.title}' 셀이 지워졌습니다`]);
+      ).toEqual([`'14일 · ${column.title}' 셀이 지워졌습니다`]);
     },
   );
+
+  it('정책: 먼저 지워진 행도 정책명으로 알려 준다', () => {
+    const { tableId, rowId } = addPolicyTable(doc, {
+      title: '환불',
+      at: { x: 0, y: 0 },
+    });
+    const { columns } = selectPolicyTable(doc, tableId)!;
+    columns.forEach(({ id: columnId, role }) =>
+      setPolicyCell(
+        doc,
+        { rowId: rowId!, columnId },
+        role === PolicyColumnRole.enum.name ? '환불 기한' : '다른 칸',
+      ),
+    );
+    const deleteRow: AnyPlanningOp = { op: 'delete_row', rowId: rowId! };
+    expect(
+      reasonsAfter(PlanningKind.enum.policy, [deleteRow], () =>
+        apply(PlanningKind.enum.policy, deleteRow),
+      ),
+    ).toEqual(["'환불 기한' 항목이 지워졌습니다"]);
+  });
 
   it('시작 화면: 이름 없는 프레임도 내부 id를 보이지 않는다', () => {
     const [unnamed, login] = apply(
