@@ -13,7 +13,7 @@ plugins/polaris-atlas/
 │   ├── polaris-dev-docs/SKILL.md     # 개발 문서 조회 · H2 섹션 수정 · 되돌리기
 │   ├── polaris-common-docs/SKILL.md  # API 명세 · 스키마 upsert · 되돌리기
 │   ├── polaris-planning-edit/SKILL.md# 기획 5종 부분 편집 · 4단 정책 · 제안 · 변경 노트 초안
-│   └── polaris-qa/SKILL.md           # QA 건 · Y.Doc TC 분할 읽기 · 초안 시트 추가
+│   └── polaris-qa/SKILL.md           # QA 건 · Y.Doc TC 분할 읽기 · 초안 시트 추가 · 담당 버그 처리
 └── templates/AGENTS.md               # 타 MCP 클라이언트(Codex · Cursor · Gemini CLI)용 지침 예시
 ```
 
