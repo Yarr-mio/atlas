@@ -72,7 +72,7 @@ export function QaIncidentInfoTable({
         {field.placeholder}
       </span>
     ) : (
-      <QaMentionText view={view} />
+      <QaMentionText view={view} linked />
     );
   };
   return <QaIncidentInfoFrame type={type} renderValue={renderValue} />;

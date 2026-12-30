@@ -11,6 +11,7 @@ const REF_KEYS = [
   'documentId',
   'devDocId',
   'qaCaseId',
+  'bugId',
   'threadId',
   'changeId',
   'endpointId',

@@ -124,15 +124,16 @@ export function sliceBugDetailActivities(
   };
 }
 
-export function sliceBugReports(
-  allItems: readonly QaBugReport[],
+/** 전체 목록을 개수와 응답 크기 상한 안으로 나눈 한 쪽 */
+export function slicePage<T>(
+  allItems: readonly T[],
   offset: number,
   limit: number,
 ) {
   const total = allItems.length;
   const clampedOffset = Math.min(offset, total);
   const endLimit = Math.min(clampedOffset + limit, total);
-  const items: QaBugReport[] = [];
+  const items: T[] = [];
   let usedChars = 0;
   let truncatedBySize = false;
 

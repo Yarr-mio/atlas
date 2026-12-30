@@ -4,6 +4,7 @@ import { fieldPanelPlugin } from '@/editors/incident/lib/field-panel-plugin';
 import { FieldView } from '@/editors/incident/lib/field-view';
 import { incidentHints } from '@/editors/incident/lib/incident-hint';
 import { timeCellPlugin } from '@/editors/incident/lib/time-cell-plugin';
+import { webLinkPlugin } from '@/editors/incident/lib/web-link-plugin';
 import { incidentSchema } from '@/editors/incident/lib/incident-schema';
 import { type ImageTools, prdBodySetup } from '@/editors/prd';
 
@@ -14,7 +15,12 @@ export function incidentBodySetup(tools: () => ImageTools): BlockEditorSetup {
     ...base,
     schema: incidentSchema,
     hintsOf: incidentHints,
-    plugins: [...(base.plugins ?? []), fieldPanelPlugin(), timeCellPlugin()],
+    plugins: [
+      ...(base.plugins ?? []),
+      fieldPanelPlugin(),
+      timeCellPlugin(),
+      webLinkPlugin(),
+    ],
     viewProps: {
       ...base.viewProps,
       nodeViews: {

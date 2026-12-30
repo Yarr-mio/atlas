@@ -181,4 +181,26 @@ describe('장애 리포트 함께 편집', () => {
     await expect.poll(() => tag('A')).toBeUndefined();
     await expect.element(field).toHaveValue('@하늘 ');
   });
+
+  it.each([
+    ['report', SYSTEM],
+    ['retrospective', '회고 일시 / 참석자'],
+  ] as const)(
+    '%s 문서 정보에 쓴 웹 주소는 칸을 벗어나면 링크가 되고 빈 자리를 누르면 고친다',
+    async (type, name) => {
+      const { region } = await openTwo(type);
+      const field = region('A').getByRole('textbox', { name });
+      const link = region('A').getByRole('link', { name: 'https://a.dev/x' });
+      await field.click();
+      await userEvent.keyboard('참고 https://a.dev/x');
+      await expect.element(link).not.toBeInTheDocument();
+      (field.element() as HTMLElement).blur();
+      await expect.element(link).toHaveAttribute('href', 'https://a.dev/x');
+      await expect.element(link).toHaveAttribute('target', '_blank');
+      const { width, height } = field.element().getBoundingClientRect();
+      await field.click({ position: { x: width - 4, y: height / 2 } });
+      await expect.element(field).toHaveFocus();
+      await expect.element(link).not.toBeInTheDocument();
+    },
+  );
 });
