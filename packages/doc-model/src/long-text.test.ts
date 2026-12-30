@@ -17,6 +17,10 @@ describe('한쪽으로 치우친 긴 글도 바로 읽는다', () => {
       () => markdownSections(`## a${GAP}#${GAP}b`),
     ],
     ['닫지 않은 [[', () => parseWikilinks('['.repeat(LENGTH))],
+    [
+      '닫지 않은 백틱',
+      () => parseWikilinks(`a${'`'.repeat(LENGTH)}${'x'.repeat(LENGTH)}`),
+    ],
     ['닫지 않은 주석', () => parseWikilinks('<!--'.repeat(LENGTH / 4))],
     ['글 앞의 빈 줄', () => withoutTrailingBreaks(`${'\n'.repeat(LENGTH)}a`)],
   ])('%s', (_, read) => {

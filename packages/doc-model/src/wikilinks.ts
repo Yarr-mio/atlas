@@ -1,4 +1,5 @@
 import type * as Y from 'yjs';
+import { maskInlineCode } from './inline-code.ts';
 import { markdownTextOf } from './markdown.ts';
 import { codeFenceTracker } from './markdown-fence.ts';
 
@@ -23,7 +24,6 @@ export interface TextEdit {
   readonly insert: string;
 }
 
-const INLINE_CODE = /(`+)[^`\n]*?\1/g;
 const COMMENT_OPEN = '<!--';
 const COMMENT_CLOSE = '-->';
 const LINK_OPEN_MARK = '[[';
@@ -96,9 +96,7 @@ function maskCode(markdown: string): string {
   return maskComments(markdown)
     .split('\n')
     .map((line) =>
-      inCode(line)
-        ? ' '.repeat(line.length)
-        : line.replace(INLINE_CODE, (code) => ' '.repeat(code.length)),
+      inCode(line) ? ' '.repeat(line.length) : maskInlineCode(line),
     )
     .join('\n');
 }

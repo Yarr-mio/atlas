@@ -174,11 +174,12 @@ export function editableMarkdown(doc: Y.Doc): string {
 /** 열린 문서에서 NUL만 지운다. 지운 뒤의 본문은 editableMarkdown과 같다 */
 function removeNul(doc: Y.Doc): void {
   const markdown = selectMarkdown(doc);
-  if (!markdown.includes(NUL)) {
+  const runs = markdown.slice(0, markdown.lastIndexOf(NUL) + 1).match(NUL_RUNS);
+  if (!runs) {
     return;
   }
   // 하나씩 지우면 지울 때마다 자리를 처음부터 다시 찾는다. 한 번에 훑으며 지운다
-  const delta = (markdown.match(NUL_RUNS) ?? []).map((run) =>
+  const delta = runs.map((run) =>
     run.startsWith(NUL) ? { delete: run.length } : { retain: run.length },
   );
   markdownTextOf(doc).applyDelta(delta);
