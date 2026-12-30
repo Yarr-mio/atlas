@@ -41,6 +41,8 @@ export interface FlowActor {
   workspaceId: string;
   userId: string;
   projectId: string;
+  /** 에이전트가 대신 한 처리의 연결 이름 */
+  via?: string | null;
 }
 
 const START_FROM = [
@@ -93,6 +95,7 @@ export async function afterSubmit(
     workspaceId: actor.workspaceId,
     bugReportId: bugId,
     actorId: actor.userId,
+    via: actor.via ?? null,
     body:
       name === null
         ? '리포트를 올렸습니다'
@@ -179,7 +182,7 @@ export async function memberName(
   return member.user.name;
 }
 
-/** 담당 개발자 지정, 웹 전용 */
+/** 담당 개발자 지정 */
 export async function assignBug(
   tx: FlowTx,
   actor: FlowActor,

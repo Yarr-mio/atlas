@@ -24,6 +24,7 @@ export function flowActor(
   actor: WorkspaceActor,
   userId: string,
   projectId: string,
+  via: string | null = null,
 ): FlowActor {
-  return { workspaceId: actor.workspaceId, userId, projectId };
+  return { workspaceId: actor.workspaceId, userId, projectId, via };
 }

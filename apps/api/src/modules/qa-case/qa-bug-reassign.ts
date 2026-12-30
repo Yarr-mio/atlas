@@ -54,6 +54,7 @@ export async function reassignBug(
     workspaceId: actor.workspaceId,
     bugReportId: current.id,
     actorId: actor.userId,
+    via: actor.via ?? null,
     body: `담당 개발자를 바꿨습니다 · ${current.assignee.name} → ${name}`,
   });
   const recipients = await notifyReassigned(tx, actor, {
