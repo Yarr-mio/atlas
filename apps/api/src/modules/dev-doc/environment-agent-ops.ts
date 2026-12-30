@@ -129,17 +129,19 @@ function textsOf(doc: Y.Doc): SecretText[] {
   ];
 }
 
-/** 연산에 적힌 예시. 이름이 비밀인 변수의 예시는 이름과 함께 봐야 비밀인지 안다 */
-function writtenExample(
-  op: EnvironmentEditOp,
-  nameOf: (ref: string) => string,
-): SecretText[] {
+/** 연산에 적힌 예시. 이름이 비밀인 변수의 예시는 지금 이름과 함께 봐야 비밀인지 안다 */
+function writtenExample(doc: Y.Doc, op: EnvironmentEditOp): SecretText[] {
   if (op.op === EnvironmentOp.AddEnvVar) {
     return [exampleTextOf(op.name, op.example ?? '')];
   }
-  return op.op === EnvironmentOp.UpdateEnvVar
-    ? [exampleTextOf(op.name ?? nameOf(op.envVar), op.example ?? '')]
-    : [];
+  if (op.op !== EnvironmentOp.UpdateEnvVar) {
+    return [];
+  }
+  const target = selectEnvironment(doc).envVars.find(
+    ({ id }) => id === op.envVar,
+  );
+  const name = op.name ?? target?.name ?? op.envVar;
+  return [exampleTextOf(name, op.example ?? '')];
 }
 
 /** 환경 · 환경 변수 · 실행 배포 절차 글의 연산을 적용하고 역연산을 돌려준다. 담당은 사람이 정한다 */
@@ -147,14 +149,10 @@ export function applyEnvironmentOps(
   doc: Y.Doc,
   ops: readonly EnvironmentEditOp[],
 ): FixedOpsResult {
-  const { envVars } = selectEnvironment(doc);
-  const nameOf = (ref: string) =>
-    envVars.find(({ id }) => id === ref)?.name ?? ref;
-  const writtenOf = (op: EnvironmentEditOp) => [
-    ...writtenTexts(op),
-    ...writtenExample(op, nameOf),
-  ];
-  return rejectNewSecrets(doc, { ops, textsOf, writtenOf }, () =>
-    runFixedOps(doc, ops, applyOp),
+  return rejectNewSecrets(doc, textsOf, (assertWritten) =>
+    runFixedOps(doc, ops, (run, op) => {
+      assertWritten([...writtenTexts(op), ...writtenExample(doc, op)]);
+      return applyOp(run, op);
+    }),
   );
 }

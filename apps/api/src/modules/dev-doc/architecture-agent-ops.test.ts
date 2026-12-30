@@ -123,6 +123,19 @@ describe('applyArchitectureOps', () => {
     expect(stateOf(doc)).toBe(before);
   });
 
+  it('똑같은 화살표가 너무 많이 겹쳐 있으면 웹에서 지우게 한다', () => {
+    const doc = newDoc();
+    const [{ from, to }] = selectArchitecture(doc).arrows as [Arrow];
+    for (let count = 0; count < 10; count += 1) {
+      addArchitectureArrow(doc, { from, to, label: 'SQL' });
+    }
+    expect(() =>
+      applyArchitectureOps(doc, [
+        { op: 'delete_arrow', from: 'api', to: 'db' },
+      ]),
+    ).toThrow('웹에서');
+  });
+
   it.each([
     ['이미 이은 두 노드', { from: 'api', to: 'db', label: '큐' }],
     ['반대 방향', { from: 'db', to: 'api' }],

@@ -18,12 +18,9 @@ function edit(before: string, contents: readonly string[], after = before) {
   let text = before;
   return rejectNewSecrets(
     new Y.Doc(),
-    {
-      ops: contents.map((content) => ({ op: 'append_section', content })),
-      textsOf: () => [secretTextOf(text)],
-      writtenOf: writtenTexts,
-    },
-    () => {
+    () => [secretTextOf(text)],
+    (assertWritten) => {
+      contents.forEach((content) => assertWritten(writtenTexts({ content })));
       text = after;
       return 'saved';
     },

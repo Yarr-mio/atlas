@@ -149,6 +149,27 @@ describe('applyEnvironmentOps', () => {
     ).toThrow('비밀 값');
   });
 
+  it('같은 요청에서 이름을 바꾼 변수를 id로 가리켜도 새 이름으로 판단한다', () => {
+    const renameAndFill = (from: string, to: string): EnvironmentEditOp[] => {
+      const { id } = selectEnvironment(doc).envVars.find(
+        ({ name }) => name === from,
+      )!;
+      return [
+        { op: 'update_env_var', envVar: id, name: to },
+        { op: 'update_env_var', envVar: id, example: RANDOM },
+        { op: 'update_env_var', envVar: id, example: '' },
+      ];
+    };
+    const doc = newDoc([...BASE, { op: 'add_env_var', name: 'API_SECRET' }]);
+
+    expect(() =>
+      applyEnvironmentOps(doc, renameAndFill('PORT', 'NEW_SECRET')),
+    ).toThrow('ops[1] update_env_var: 비밀 값');
+    expect(
+      applyEnvironmentOps(doc, renameAndFill('API_SECRET', 'BUILD_ID')).items,
+    ).toHaveLength(3);
+  });
+
   it.each<[string, string, EnvironmentEditOp]>([
     [
       '여러 값 가운데 하나만 지우기',

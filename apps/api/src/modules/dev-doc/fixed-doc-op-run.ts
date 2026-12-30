@@ -132,21 +132,15 @@ export function sentCells<T extends object>(cells: T): Partial<T> {
   ) as Partial<T>;
 }
 
-/** 연산 하나를 실행한다. 거절되면 몇 번째 연산인지 메시지 앞에 붙인다 */
-export function atOp<T>(op: { op: string }, index: number, run: () => T): T {
-  try {
-    return run();
-  } catch (error) {
-    if (!(error instanceof AppError)) {
-      throw error;
-    }
-    throw new AppError(
-      error.code,
-      error.status,
-      `ops[${index}] ${op.op}: ${error.message}`,
-      error.extensions,
-    );
-  }
+function atPosition(error: unknown, position: string): unknown {
+  return error instanceof AppError
+    ? new AppError(
+        error.code,
+        error.status,
+        `${position}: ${error.message}`,
+        error.extensions,
+      )
+    : error;
 }
 
 /** 연산을 순서대로 적용한다. 앞선 연산이 만든 항목을 뒤 연산이 이름으로 쓸 수 있다 */
@@ -156,9 +150,13 @@ export function runFixedOps<Op extends { op: string }>(
   apply: (run: FixedOpRun, op: Op, index: number) => string | null,
 ): FixedOpsResult {
   const run: FixedOpRun = { doc, inverseOps: [] };
-  const items = ops.map((op, index) =>
-    atOp(op, index, () => ({ op: op.op, id: apply(run, op, index) })),
-  );
+  const items = ops.map((op, index) => {
+    try {
+      return { op: op.op, id: apply(run, op, index) };
+    } catch (error) {
+      throw atPosition(error, `ops[${index}] ${op.op}`);
+    }
+  });
   return { items, inverseOps: run.inverseOps };
 }
 

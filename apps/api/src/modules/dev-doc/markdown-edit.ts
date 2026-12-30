@@ -140,8 +140,10 @@ function lockedTarget(
 }
 
 /** 절을 읽는 쪽이 줄을 LF로 이어 비교한다. CRLF로 저장하면 바로 되돌려도 바뀐 글로 본다 */
+const withLf = (text: string): string => text.replaceAll('\r\n', '\n');
+
 const contentOf = ({ content = '' }: MarkdownEditOp): string =>
-  content.replaceAll('\r\n', '\n').trimEnd();
+  withLf(content).trimEnd();
 
 function sectionBody(op: MarkdownEditOp): string {
   const content = contentOf(op);
@@ -261,13 +263,14 @@ function replaceString(
     };
   }
   const { section } = lockedTarget(sections, op);
-  const { change, context } = replaceSingle(section.body, before, after);
+  const sectionAfter = withLf(after);
+  const { change, context } = replaceSingle(section.body, before, sectionAfter);
   return {
     change: replaceBody(section, applyChange(section.body, change)),
     inverseOp: {
       kind: 'markdown_replace',
       before,
-      after,
+      after: sectionAfter,
       sectionTitle: op.sectionTitle,
       ...context,
     },

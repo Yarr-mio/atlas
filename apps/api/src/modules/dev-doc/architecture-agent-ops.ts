@@ -53,6 +53,10 @@ const NODE = '노드';
 const ARROW_MISSING = '두 노드를 잇는 화살표를 찾을 수 없습니다.';
 const ARROW_AMBIGUOUS =
   '두 노드를 잇는 화살표가 여러 개입니다. 지금 라벨을 label로 보내 고르세요.';
+/** 겹친 화살표를 한 연산으로 함께 바꾸는 개수. 화살표마다 역연산이 남는다 */
+const SAME_ARROWS_MAX = 10;
+const ARROWS_TOO_MANY =
+  '두 노드 사이에 똑같은 화살표가 너무 많이 겹쳐 있습니다. 웹에서 겹친 것을 지운 뒤 고치세요.';
 const ARROW_EXISTS =
   '두 노드를 잇는 화살표가 이미 있습니다(반대 방향도 셉니다). update_arrow로 라벨을 고치거나, delete_arrow로 지우고 다시 만드세요.';
 const ARROW_LABEL_TAKEN =
@@ -111,6 +115,9 @@ function eachArrow(
   }
   if (arrows.some(({ label }) => label !== first.label)) {
     throw rejectEdit(ARROW_AMBIGUOUS);
+  }
+  if (arrows.length > SAME_ARROWS_MAX) {
+    throw rejectEdit(ARROWS_TOO_MANY);
   }
   arrows.forEach(change);
   return first.id;
@@ -202,7 +209,10 @@ export function applyArchitectureOps(
   ops: readonly ArchitectureEditOp[],
 ): FixedOpsResult {
   const spots = newNodeSpots(doc, ops);
-  return rejectNewSecrets(doc, { ops, textsOf, writtenOf: writtenTexts }, () =>
-    runFixedOps(doc, ops, (run, op) => applyOp(run, op, spots)),
+  return rejectNewSecrets(doc, textsOf, (assertWritten) =>
+    runFixedOps(doc, ops, (run, op) => {
+      assertWritten(writtenTexts(op));
+      return applyOp(run, op, spots);
+    }),
   );
 }

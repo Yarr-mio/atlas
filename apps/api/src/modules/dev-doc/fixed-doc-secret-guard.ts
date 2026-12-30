@@ -1,6 +1,6 @@
 import { type SecretRange, secretRanges } from '@polaris/schema';
 import type * as Y from 'yjs';
-import { atOp, rejectEdit } from '@/modules/dev-doc/fixed-doc-op-run.ts';
+import { rejectEdit } from '@/modules/dev-doc/fixed-doc-op-run.ts';
 
 const SECRET_FOUND =
   '비밀 값으로 보이는 글이 있어 저장하지 않았습니다. 실제 키 · 비밀번호 · 토큰 대신 <YOUR_KEY> 같은 자리 표시를 쓰세요.';
@@ -31,14 +31,6 @@ export function writtenTexts(op: object): SecretText[] {
   );
 }
 
-interface SecretSources<Op> {
-  readonly ops: readonly Op[];
-  /** 문서에서 사람이 글을 적는 칸 */
-  readonly textsOf: (doc: Y.Doc) => readonly SecretText[];
-  /** 연산 하나에 적힌 글 */
-  readonly writtenOf: (op: Op) => readonly SecretText[];
-}
-
 /** 줄바꿈 방식만 다른 글은 같은 값으로 본다 */
 const withoutCr = (text: string): string => text.replaceAll('\r', '');
 
@@ -65,15 +57,15 @@ function cutFinder(texts: readonly string[]): (secret: string) => boolean {
 
 /**
  * AI가 새로 적은 비밀 값이 있으면 거절한다. 사람에게는 화면에서 경고만 한다(AC-CM-07).
- * 사람이 이미 적어 둔 값은 세지 않아 다른 수정을 막지 않는다.
- * - 연산에 적힌 글: 같은 요청에서 지워도 문서 기록과 역연산에 남는다. 글 일부만 적으면 앞뒤가 잘려
- *   있던 값도 비밀로 보이므로, 문서에 이미 있는 글이면 넘긴다
+ * textsOf는 문서에서 사람이 글을 적는 칸이다. 사람이 이미 적어 둔 값은 세지 않아 다른 수정을 막지 않는다.
+ * - 연산에 적힌 글: change가 연산마다 assertWritten으로 본다. 같은 요청에서 지워도 문서 기록과 역연산에 남는다.
+ *   글 일부만 적으면 앞뒤가 잘려 있던 값도 비밀로 보이므로, 문서에 이미 있는 글이면 넘긴다
  * - 고친 문서: 연산에 나눠 적은 값도 걸린다
  */
-export function rejectNewSecrets<Op extends { op: string }, T>(
+export function rejectNewSecrets<T>(
   doc: Y.Doc,
-  { ops, textsOf, writtenOf }: SecretSources<Op>,
-  change: () => T,
+  textsOf: (doc: Y.Doc) => readonly SecretText[],
+  change: (assertWritten: (texts: readonly SecretText[]) => void) => T,
 ): T {
   const before = textsOf(doc);
   const existing = secretsIn(before);
@@ -87,10 +79,7 @@ export function rejectNewSecrets<Op extends { op: string }, T>(
     }
   };
   const isInText = cutFinder(before.map(({ text }) => withoutCr(text)));
-  ops.forEach((op, index) => {
-    atOp(op, index, () => assertKnown(writtenOf(op), isInText));
-  });
-  const result = change();
+  const result = change((texts) => assertKnown(texts, isInText));
   assertKnown(textsOf(doc), cutFinder([...existing]));
   return result;
 }
