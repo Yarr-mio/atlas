@@ -3,7 +3,9 @@ import {
   AgentScope,
   ArchitectureEditOp,
   EnvironmentEditOp,
+  ERD_NEW_COLUMNS_MAX,
   ErdEditOp,
+  fitsNewColumns,
   FIXED_DOC_OPS_MAX,
   ProjectKey,
 } from '@polaris/schema';
@@ -50,14 +52,19 @@ function editInput<Op extends z.ZodType>(opSchema: Op) {
   });
 }
 
-const EditErdInput = editInput(ErdEditOp);
+const TOO_MANY_COLUMNS = `새 테이블의 컬럼은 한 요청에 모두 합쳐 ${ERD_NEW_COLUMNS_MAX}개까지 쓸 수 있습니다. 나누어 보내세요.`;
+
+const EditErdInput = editInput(ErdEditOp).refine(
+  ({ ops }) => fitsNewColumns(ops),
+  { path: ['ops'], message: TOO_MANY_COLUMNS },
+);
 const EditArchitectureInput = editInput(ArchitectureEditOp);
 const EditEnvironmentInput = editInput(EnvironmentEditOp);
 
 const COMMON_RULES =
   'ops는 순서대로 적용되고 하나라도 거절되면 모두 저장하지 않습니다. 앞 연산이 만든 항목을 뒤 연산이 이름으로 쓸 수 있습니다. 수정에서 보내지 않은 칸은 그대로 남습니다. 바로 반영되며 changeId로 revert_change를 부르면 되돌립니다 (write 스코프 필요).';
 const TEXT_RULES =
-  'append_section · replace_section · delete_section은 그 글 안의 H2 제목으로, str_replace는 정확히 한 번 나오는 글로 고칩니다.';
+  'append_section · replace_section · delete_section은 그 글 안의 H2 제목으로, str_replace는 정확히 한 번 나오는 글로 고칩니다. content에는 H2 제목을 넣지 말고, 제목마다 연산을 나누세요.';
 const SECRET_RULE =
   '실제 키 · 비밀번호 · 토큰은 적지 마세요. 비밀 값으로 보이면 거절합니다.';
 
@@ -65,6 +72,7 @@ const ERD_DESCRIPTION = [
   '공통 문서 ERD의 테이블 · 컬럼 · 관계를 추가 · 수정 · 삭제합니다.',
   '먼저 read_dev_doc으로 있는 테이블을 확인하세요. 테이블과 컬럼은 이름이나 id로 가리킵니다. 관계의 foreignKey는 외래키 컬럼, references는 그것이 가리키는 컬럼입니다.',
   '테이블을 지우면 그 컬럼과 관계도 함께 사라집니다. 관련된 테이블은 한 번에 보내세요. 새 테이블은 있던 테이블 아래에 나란히 놓입니다.',
+  `새 테이블의 컬럼은 한 요청에 모두 합쳐 ${ERD_NEW_COLUMNS_MAX}개까지입니다. 더 많으면 나누어 보내세요.`,
   COMMON_RULES,
 ].join(' ');
 

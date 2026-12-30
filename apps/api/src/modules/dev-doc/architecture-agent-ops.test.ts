@@ -1,4 +1,5 @@
 import {
+  addArchitectureArrow,
   canonicalJson,
   ensureSchemaVersion,
   markdownTextOf,
@@ -18,11 +19,19 @@ const BASE: ArchitectureEditOp[] = [
   { op: 'append_section', sectionTitle: '구성 이유', content: '한 프로세스' },
 ];
 
+type Arrow = ReturnType<typeof selectArchitecture>['arrows'][number];
+
 function newDoc(ops: readonly ArchitectureEditOp[] = BASE): Y.Doc {
   const doc = new Y.Doc();
   ensureSchemaVersion(doc);
   applyArchitectureOps(doc, ops);
   return doc;
+}
+
+function newCopy(doc: Y.Doc): Y.Doc {
+  const copy = new Y.Doc();
+  Y.applyUpdate(copy, Y.encodeStateAsUpdate(doc));
+  return copy;
 }
 
 const stateOf = (doc: Y.Doc) =>
@@ -81,17 +90,60 @@ describe('applyArchitectureOps', () => {
   });
 
   it('두 노드 사이에 화살표가 여럿이면 라벨로 고른다', () => {
-    const doc = newDoc([
-      ...BASE,
-      { op: 'add_arrow', from: 'api', to: 'db', label: '큐' },
-    ]);
+    const doc = newDoc();
+    const [{ from, to }] = selectArchitecture(doc).arrows as [Arrow];
+    addArchitectureArrow(doc, { from, to, label: '큐' });
     const ends = { from: 'api', to: 'db' };
 
     expect(() =>
       applyArchitectureOps(doc, [{ op: 'delete_arrow', ...ends }]),
     ).toThrow('label');
+    expect(() =>
+      applyArchitectureOps(doc, [
+        { op: 'update_arrow', ...ends, label: '큐', newLabel: 'SQL' },
+      ]),
+    ).toThrow('이미');
     applyArchitectureOps(doc, [{ op: 'delete_arrow', ...ends, label: '큐' }]);
     expect(selectArchitecture(doc).arrows).toMatchObject([{ label: 'SQL' }]);
+  });
+
+  it.each([
+    ['이미 이은 두 노드', { from: 'api', to: 'db', label: '큐' }],
+    ['반대 방향', { from: 'db', to: 'api' }],
+    ['자기 자신', { from: 'api', to: 'api' }],
+  ])('웹에서 이을 수 없는 화살표는 거절한다: %s', (_, ends) => {
+    expect(() =>
+      applyArchitectureOps(newDoc(), [{ op: 'add_arrow', ...ends }]),
+    ).toThrow(/이미|서로 다른/);
+  });
+
+  it.each<ArchitectureEditOp>([
+    { op: 'append_section', sectionTitle: 'A', content: '가\n## B\n나' },
+    { op: 'replace_section', sectionTitle: '구성 이유', content: '## B' },
+  ])(
+    '한 번에 되돌릴 수 없게 되는 H2 제목은 content에 받지 않는다: $op',
+    (op) => {
+      expect(() => applyArchitectureOps(newDoc(), [op])).toThrow('H2');
+    },
+  );
+
+  it('코드 블록 안의 ##는 제목이 아니다', () => {
+    const content = '```sh\n## 주석\n```';
+    const ops = [
+      { op: 'append_section' as const, sectionTitle: '실행', content },
+    ];
+    expect(applyArchitectureOps(newDoc(), ops).items).toHaveLength(1);
+  });
+
+  it('빈 레포는 웹처럼 없음으로 저장한다', () => {
+    const doc = newDoc();
+    applyArchitectureOps(doc, [
+      { op: 'update_node', node: 'api', repoAlias: '' },
+      { op: 'add_node', name: 'web', repoAlias: ' ' },
+    ]);
+    expect(
+      selectArchitecture(doc).nodes.map(({ repoAlias }) => repoAlias),
+    ).toEqual([null, null, null]);
   });
 
   it('비밀 값으로 보이는 글은 거절하고, 메시지에 그 값을 담지 않는다', () => {
@@ -105,6 +157,19 @@ describe('applyArchitectureOps', () => {
 
     expect(write).toThrow('비밀 값');
     expect(write).not.toThrow(password);
+  });
+
+  it('긴 글을 여러 번 고쳐 역연산이 너무 커지는 요청은 거절하고, 한 번 고치는 것은 받는다', () => {
+    const doc = newDoc();
+    const text = markdownTextOf(doc);
+    text.insert(text.length, '긴 글 '.repeat(200_000));
+    const churn: ArchitectureEditOp[] = Array.from({ length: 5 }, () => [
+      { op: 'append_section' as const, sectionTitle: '임시', content: 'a' },
+      { op: 'delete_section' as const, sectionTitle: '임시' },
+    ]).flat();
+
+    expect(() => applyArchitectureOps(newCopy(doc), churn)).toThrow('나누어');
+    expect(applyArchitectureOps(doc, churn.slice(0, 1)).items).toHaveLength(1);
   });
 
   it('노드 · 화살표 · 설명 글의 변경을 처음과 같게 되돌린다', () => {

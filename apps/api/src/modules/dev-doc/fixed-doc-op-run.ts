@@ -112,10 +112,23 @@ export function pickItem<T extends { id: string; name: string }>(
   return named[0];
 }
 
+/** 비우면 null로 저장하는 칸. 웹의 입력 칸과 같다 */
+const EMPTY_AS_NULL: ReadonlySet<string> = new Set([
+  'defaultValue',
+  'repoAlias',
+]);
+
+const storedCell = (key: string, value: unknown): unknown =>
+  EMPTY_AS_NULL.has(key) && typeof value === 'string' && value.trim() === ''
+    ? null
+    : value;
+
 /** 보내지 않은 칸을 뺀다. undefined를 그대로 넘기면 저장 스키마의 기본값으로 덮인다 */
 export function sentCells<T extends object>(cells: T): Partial<T> {
   return Object.fromEntries(
-    Object.entries(cells).filter(([, value]) => value !== undefined),
+    Object.entries(cells)
+      .filter(([, value]) => value !== undefined)
+      .map(([key, value]) => [key, storedCell(key, value)]),
   ) as Partial<T>;
 }
 

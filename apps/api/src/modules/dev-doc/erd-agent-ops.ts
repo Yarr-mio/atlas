@@ -49,6 +49,8 @@ const TABLE = '테이블';
 const COLUMN = '컬럼';
 const RELATION_EXISTS =
   '두 컬럼을 잇는 관계가 이미 있습니다. update_relation으로 고치세요.';
+const RELATION_REVERSED =
+  '두 컬럼을 반대 방향으로 잇는 관계가 이미 있습니다. 방향을 바꾸려면 delete_relation으로 지우고 다시 만드세요.';
 const RELATION_MISSING =
   '두 컬럼을 잇는 관계를 찾을 수 없습니다. foreignKey와 references의 방향을 확인하세요.';
 const RELATION_TO_SELF = '관계는 서로 다른 컬럼을 이어야 합니다.';
@@ -127,7 +129,8 @@ function addTable(
   const cells = { name, ...sentCells({ comment }) };
   const parent = createItem(run, addErdTable(run.doc, cells, spot));
   for (const column of columns) {
-    createItem(run, addErdColumn(run.doc, { parent, ...column }));
+    const added = { parent, name: column.name, ...sentCells(column) };
+    createItem(run, addErdColumn(run.doc, added));
   }
   return parent;
 }
@@ -139,6 +142,12 @@ function addRelation(run: FixedOpRun, op: OpOf<'add_relation'>): string {
   }
   if (relationsOf(run.doc, op).length > 0) {
     throw rejectEdit(RELATION_EXISTS, HttpStatus.CONFLICT);
+  }
+  const reversed = selectErd(run.doc).relations.some(
+    ({ from, to }) => from === ends.to && to === ends.from,
+  );
+  if (reversed) {
+    throw rejectEdit(RELATION_REVERSED, HttpStatus.CONFLICT);
   }
   const { cardinality, onDelete } = op;
   const cells = { ...ends, ...sentCells({ cardinality, onDelete }) };
@@ -164,7 +173,8 @@ function applyColumnOp(
   if (op.op === ErdOp.AddColumn) {
     const { op: _op, table, ...cells } = op;
     const parent = tableOf(run.doc, table).id;
-    return createItem(run, addErdColumn(run.doc, { parent, ...cells }));
+    const added = { parent, name: op.name, ...sentCells(cells) };
+    return createItem(run, addErdColumn(run.doc, added));
   }
   const id = columnIdOf(run.doc, op);
   if (op.op === ErdOp.DeleteColumn) {

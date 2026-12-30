@@ -15,6 +15,9 @@ import {
 /** 고정 문서 쓰기 도구가 한 번에 받는 연산 수. 기획 문서 도구와 같다 */
 export const FIXED_DOC_OPS_MAX = 50;
 
+/** 요청 하나에서 add_table들이 함께 만드는 컬럼 수의 합. 컬럼마다 이름이 겹치는지 문서 전체를 본다 */
+export const ERD_NEW_COLUMNS_MAX = 200;
+
 /** 이미 있는 항목을 가리키는 값: 이름이나 id */
 const ItemName = z.string().trim().min(1).max(FIXED_DOC_NAME_MAX);
 
@@ -54,7 +57,7 @@ export const ErdEditOp = z.discriminatedUnion('op', [
   op('add_table', {
     name: TableName,
     comment: LongText.optional(),
-    columns: z.array(NewColumn).optional(),
+    columns: z.array(NewColumn).max(ERD_NEW_COLUMNS_MAX).optional(),
   }),
   op('update_table', {
     table: ItemName,
@@ -75,6 +78,14 @@ export const ErdEditOp = z.discriminatedUnion('op', [
   op('delete_relation', relationEnds),
 ]);
 export type ErdEditOp = z.infer<typeof ErdEditOp>;
+
+export function fitsNewColumns(ops: readonly ErdEditOp[]): boolean {
+  const count = ops.reduce(
+    (sum, edit) => sum + ('columns' in edit ? (edit.columns?.length ?? 0) : 0),
+    0,
+  );
+  return count <= ERD_NEW_COLUMNS_MAX;
+}
 
 /** 문서에 딸린 Markdown 글(설명 · 실행 절차)의 부분 수정. edit_dev_doc의 연산과 같은 이름이다 */
 const textOps = [

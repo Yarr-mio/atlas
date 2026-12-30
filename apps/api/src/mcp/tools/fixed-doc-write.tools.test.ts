@@ -64,6 +64,12 @@ const CASES = [
   ['edit_environment', 'editEnvironment', { op: 'add_env_var', name: 'PORT' }],
 ] as const;
 
+const newTable = (name: string, columnCount: number) => ({
+  op: 'add_table',
+  name,
+  columns: Array.from({ length: columnCount }, (_, i) => ({ name: `c${i}` })),
+});
+
 describe('FixedDocWriteTools', () => {
   it.each(CASES)(
     '%s: write 스코프로만 쓰고 토큰의 grantId를 전달한다',
@@ -94,6 +100,8 @@ describe('FixedDocWriteTools', () => {
     ['51개', Array(51).fill({ op: 'add_table', name: 'a' })],
     ['모르는 칸', [{ op: 'add_table', name: 'a', value: 'x' }]],
     ['모르는 연산', [{ op: 'drop_table', table: 'a' }]],
+    ['컬럼이 너무 많은 테이블', [newTable('a', 201)]],
+    ['합쳐서 너무 많은 컬럼', [newTable('a', 101), newTable('b', 100)]],
     ['NUL 문자', [{ op: 'add_table', name: 'a', comment: 'x\u0000y' }]],
     ['쓸 수 없는 이름', [{ op: 'add_table', name: 'User Table' }]],
   ])('edit_erd: %s은(는) 받지 않는다', async (_, ops) => {
@@ -104,6 +112,13 @@ describe('FixedDocWriteTools', () => {
     });
     expect(result.ok).toBe(false);
     expect(writer.editErd).not.toHaveBeenCalled();
+  });
+
+  it('edit_erd: 새 테이블의 컬럼은 합쳐서 200개까지 받는다', async () => {
+    const { writer, call } = setup();
+    const ops = [newTable('a', 100), newTable('b', 100)];
+    await call('edit_erd', ['write'], { projectKey: 'ATLAS', ops });
+    expect(writer.editErd).toHaveBeenCalled();
   });
 
   it('역슬래시로 적은 \\\\u0000 글자는 NUL이 아니다', async () => {

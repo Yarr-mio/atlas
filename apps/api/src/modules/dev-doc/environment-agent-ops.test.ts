@@ -12,6 +12,7 @@ import { applyInverseOps } from '@/modules/document/document-inverse-ops.ts';
 
 /** 가짜 값. 비밀 검사 도구에 걸리지 않게 나눠 적는다 */
 const TOKEN = ['ghp', '16C7e42F292c6912E7710c838347Ae178B4a'].join('_');
+const ACCESS_KEY = ['AKIA', 'Z7QK2M5XW3RTB6NP'].join('');
 const RANDOM = ['wJalrXUtnFEMI', '7K7MDENGbPxRfi'].join('');
 const BASE: EnvironmentEditOp[] = [
   { op: 'add_environment', name: 'prod', url: 'https://atlas.example.com' },
@@ -86,6 +87,8 @@ describe('applyEnvironmentOps', () => {
       '이름이 비밀인 변수의 예시',
       { op: 'add_env_var', name: 'API_SECRET', example: RANDOM },
     ],
+    ['변수 이름', { op: 'add_env_var', name: ACCESS_KEY }],
+    ['환경 이름', { op: 'add_environment', name: TOKEN }],
     ['설명', { op: 'update_env_var', envVar: 'PORT', description: TOKEN }],
     [
       '배포 방법',
@@ -97,6 +100,25 @@ describe('applyEnvironmentOps', () => {
     expect(write).toThrow('비밀 값');
     expect(write).not.toThrow(TOKEN);
     expect(write).not.toThrow(RANDOM);
+  });
+
+  it.each<[string, EnvironmentEditOp[]]>([
+    [
+      '절차 글',
+      [
+        { op: 'append_section', sectionTitle: '임시', content: TOKEN },
+        { op: 'delete_section', sectionTitle: '임시' },
+      ],
+    ],
+    [
+      '이름이 비밀인 변수의 예시',
+      [
+        { op: 'add_env_var', name: 'API_SECRET', example: RANDOM },
+        { op: 'update_env_var', envVar: 'API_SECRET', example: '' },
+      ],
+    ],
+  ])('같은 요청에서 적었다가 지운 비밀 값도 거절한다: %s', (_, ops) => {
+    expect(() => applyEnvironmentOps(newDoc(), ops)).toThrow('비밀 값');
   });
 
   it('사람이 이미 적어 둔 비밀 값 때문에 다른 수정을 막지 않는다', () => {

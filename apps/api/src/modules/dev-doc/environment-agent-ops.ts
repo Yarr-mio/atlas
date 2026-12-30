@@ -6,11 +6,7 @@ import {
   updateEnvironment,
   updateEnvVar,
 } from '@polaris/doc-model';
-import {
-  type EnvironmentEditOp,
-  exampleSecretRanges,
-  secretRanges,
-} from '@polaris/schema';
+import { type EnvironmentEditOp, exampleSecretRanges } from '@polaris/schema';
 import type * as Y from 'yjs';
 import {
   changeItem,
@@ -26,6 +22,8 @@ import {
 import {
   rejectNewSecrets,
   type SecretText,
+  secretTextOf,
+  writtenTexts,
 } from '@/modules/dev-doc/fixed-doc-secret-guard.ts';
 import { applyTextOp } from '@/modules/dev-doc/fixed-doc-text-op.ts';
 
@@ -97,7 +95,8 @@ function applyOp(run: FixedOpRun, op: EnvironmentEditOp): string | null {
       return applyEnvironmentOp(run, op);
     case EnvironmentOp.AddEnvVar: {
       assertNoSecretExample(op);
-      const { op: _op, ...cells } = op;
+      const { op: _op, ...sent } = op;
+      const cells = { name: op.name, ...sentCells(sent) };
       return createItem(run, addEnvVar(run.doc, cells));
     }
     case EnvironmentOp.UpdateEnvVar:
@@ -108,20 +107,38 @@ function applyOp(run: FixedOpRun, op: EnvironmentEditOp): string | null {
   }
 }
 
+const exampleTextOf = (name: string, example: string): SecretText => ({
+  text: example,
+  ranges: exampleSecretRanges(name, example),
+});
+
 function textsOf(doc: Y.Doc): SecretText[] {
   const { environments, envVars } = selectEnvironment(doc);
   const texts = [
-    ...environments.flatMap(({ url, deployMethod }) => [url, deployMethod]),
-    ...envVars.map(({ description }) => description),
+    ...environments.flatMap(({ name, url, deployMethod }) => [
+      name,
+      url,
+      deployMethod,
+    ]),
+    ...envVars.flatMap(({ name, description }) => [name, description]),
     selectMarkdown(doc),
   ];
   return [
-    ...texts.map((text) => ({ text, ranges: secretRanges(text) })),
-    ...envVars.map(({ name, example }) => ({
-      text: example,
-      ranges: exampleSecretRanges(name, example),
-    })),
+    ...texts.map(secretTextOf),
+    ...envVars.map(({ name, example }) => exampleTextOf(name, example)),
   ];
+}
+
+/** 요청에 적힌 예시. 이름이 비밀인 변수의 예시는 이름과 함께 봐야 비밀인지 안다 */
+function writtenExamples(ops: readonly EnvironmentEditOp[]): SecretText[] {
+  return ops.flatMap((op) => {
+    if (op.op === EnvironmentOp.AddEnvVar) {
+      return [exampleTextOf(op.name, op.example ?? '')];
+    }
+    return op.op === EnvironmentOp.UpdateEnvVar
+      ? [exampleTextOf(op.name ?? op.envVar, op.example ?? '')]
+      : [];
+  });
 }
 
 /** 환경 · 환경 변수 · 실행 배포 절차 글의 연산을 적용하고 역연산을 돌려준다. 담당은 사람이 정한다 */
@@ -129,5 +146,8 @@ export function applyEnvironmentOps(
   doc: Y.Doc,
   ops: readonly EnvironmentEditOp[],
 ): FixedOpsResult {
-  return rejectNewSecrets(doc, textsOf, () => runFixedOps(doc, ops, applyOp));
+  const written = [...writtenTexts(ops), ...writtenExamples(ops)];
+  return rejectNewSecrets(doc, { textsOf, written }, () =>
+    runFixedOps(doc, ops, applyOp),
+  );
 }

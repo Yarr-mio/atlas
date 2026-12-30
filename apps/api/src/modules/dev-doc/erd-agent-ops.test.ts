@@ -130,6 +130,15 @@ describe('applyErdOps', () => {
     ['겹치는 이름', { op: 'add_table', name: 'users' }, '이미 있는 이름'],
     ['이미 있는 관계', USERS_AND_ORDERS[3]!, 'update_relation으로 고치세요'],
     [
+      '반대 방향으로 이미 이은 관계',
+      {
+        op: 'add_relation',
+        foreignKey: { table: 'users', column: 'id' },
+        references: { table: 'orders', column: 'user_id' },
+      },
+      '반대 방향',
+    ],
+    [
       '자기 자신을 가리키는 컬럼',
       {
         op: 'add_relation',
@@ -150,6 +159,23 @@ describe('applyErdOps', () => {
   ])('%s은(는) 몇 번째 연산인지와 함께 거절한다', (_, op, message) => {
     const doc = newDoc(USERS_AND_ORDERS);
     expect(() => applyErdOps(doc, [op])).toThrow(message);
+  });
+
+  it('빈 기본값은 웹처럼 없음으로 저장한다', () => {
+    const doc = newDoc([
+      {
+        op: 'add_table',
+        name: 'a',
+        columns: [
+          { name: 'x', defaultValue: '' },
+          { name: 'y', defaultValue: '0' },
+        ],
+      },
+      { op: 'update_column', table: 'a', column: 'y', defaultValue: ' ' },
+    ]);
+    expect(
+      tableOf(doc, 'a').columns.map(({ defaultValue }) => defaultValue),
+    ).toEqual([null, null]);
   });
 
   it('추가 · 수정 · 삭제가 섞인 변경을 역연산으로 처음과 같게 되돌린다', () => {
