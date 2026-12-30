@@ -141,7 +141,7 @@ export class DevDocReadTools implements McpToolGroup {
         name: 'read_dev_doc',
         title: '개발·공통 문서 읽기',
         description:
-          '개발/공통 문서 본문(Markdown 또는 고정 문서 AI용 Markdown), 섹션 목차(sections[].sectionHash 포함), rev를 반환합니다. sectionHash는 edit_dev_doc의 expectedSectionHash로 씁니다. 대용량 문서는 offset/limit으로 분할됩니다. sectionHash는 이번 content에 처음부터 끝까지 든 섹션에만 있으니, 없는 섹션은 limit 없이 sections[].offset을 offset으로 보내 다시 읽으세요. 받은 sectionHash는 rev가 달라져도 그 섹션이 그대로면 쓸 수 있습니다. 그래도 sectionHash가 없는 긴 섹션은 baseRev로 잠그되, 나눠 읽은 rev는 문서 전체를 같은 rev로 읽었을 때만 baseRev로 쓰세요.',
+          '개발/공통 문서 본문(Markdown 또는 고정 문서 AI용 Markdown), 섹션 목차(sections[].sectionHash 포함), rev를 반환합니다. sectionHash는 edit_dev_doc의 expectedSectionHash로 씁니다. 대용량 문서는 offset/limit으로 분할됩니다. sectionHash는 이번 content에 처음부터 끝까지 든 섹션에만 있으니, 없는 섹션은 limit 없이 sections[].offset을 offset으로 보내 다시 읽으세요. 받은 sectionHash는 rev가 달라져도 그 섹션이 그대로면 쓸 수 있습니다. 다시 읽어도 sectionHash가 없는데 새 응답의 sections[].offset이 보낸 offset과 다르면 앞 섹션이 바뀌어 위치가 밀린 것이니, 새 offset으로 다시 읽으세요. 같으면 한 번에 다 읽을 수 없는 긴 섹션입니다. 일부를 고칠 때는 잠금 값 없이 str_replace를 쓰고(oldStr이 정확히 한 번 맞을 때만 수정돼 안전합니다), 통째로 바꿀 때만 baseRev로 잠그세요. 나눠 읽은 rev는 문서 전체를 같은 rev로 읽었을 때만 baseRev로 쓰세요. 첫 H2 앞 머리말(heading: false)에는 sectionHash가 항상 없습니다.',
         inputSchema: ReadDevDocInput,
         readOnly: true,
         execute: (principal, args) => this.runReadDevDoc(principal, args),

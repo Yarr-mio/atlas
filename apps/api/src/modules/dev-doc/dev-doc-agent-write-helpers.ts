@@ -61,17 +61,32 @@ export function currentRevOf(
   }
 }
 
+/** API 명세용. get_api_spec 응답에는 rev가 없어, 충돌 응답이 지금 rev를 함께 준다 */
 export function assertBaseRev(
   expected: string | undefined,
   current: string | null,
-  message: string = REV_CONFLICT,
 ): void {
   if (expected !== undefined && expected !== current) {
     throw new AppError(
       ErrorCode.DocumentRevConflict,
       HttpStatus.CONFLICT,
-      message,
+      REV_CONFLICT,
       { current: { rev: current } },
+    );
+  }
+}
+
+/** Markdown 문서용. 지금 rev를 알려 주면 다시 읽지 않고 그대로 보내 읽지 않은 변경을 덮는다(#457) */
+export function assertMarkdownRev(
+  expected: string,
+  current: string | null,
+  message: string = REV_CONFLICT,
+): void {
+  if (expected !== current) {
+    throw new AppError(
+      ErrorCode.DocumentRevConflict,
+      HttpStatus.CONFLICT,
+      message,
     );
   }
 }

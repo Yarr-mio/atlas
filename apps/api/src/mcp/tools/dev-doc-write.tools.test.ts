@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { McpPrincipal } from '@/mcp/core/mcp-principal.ts';
 import { McpToolGuard } from '@/mcp/core/mcp-tool-guard.ts';
 import { InMemoryTokenBucket } from '@/mcp/core/rate-limiter.ts';
-import { MCP_WRITE_TEXT_MAX } from '@/mcp/core/write-limits.ts';
+import { MCP_WRITE_TEXT_MAX, WRITE_HAS_NUL } from '@/mcp/core/write-limits.ts';
 import { DevDocWriteTools } from '@/mcp/tools/dev-doc-write.tools.ts';
 import type { CommonDevDocService } from '@/modules/dev-doc/common-dev-doc.service.ts';
 import type { DevDocAgentWriteService } from '@/modules/dev-doc/dev-doc-agent-write.service.ts';
@@ -87,6 +87,64 @@ describe('DevDocWriteTools', () => {
     expect(editMarkdown).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['title', { title: '설\0계', markdown: '본문' }],
+    ['branchName', { common: false, category: 'design', branchName: 'a\0b' }],
+    ['markdown', { markdown: '## A\n앞\0뒤' }],
+  ])(
+    'create_dev_doc의 %s에 NUL이 있으면 문서를 만들지 않고 입력 오류로 알린다 (#457)',
+    async (path, args) => {
+      const create = vi.fn();
+      const tools = new DevDocWriteTools(
+        makeGuard(),
+        { create } as unknown as DevDocService,
+        { create } as unknown as CommonDevDocService,
+        {} as DevDocAgentWriteService,
+      );
+      const res = await tools.runCreateDevDoc(principal(['write']), {
+        projectKey: 'ATLAS',
+        title: '문서',
+        common: true,
+        ...args,
+      });
+      expect(res).toMatchObject({
+        ok: false,
+        code: 'agent.invalid_input',
+        details: { issues: [{ path, message: WRITE_HAS_NUL }] },
+      });
+      expect(create).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['sectionTitle', { op: 'append_section', sectionTitle: '개\0요' }],
+    ['content', { op: 'append_section', sectionTitle: 'A', content: '\0' }],
+    ['oldStr', { op: 'str_replace', oldStr: 'a\0', newStr: 'b' }],
+    ['newStr', { op: 'str_replace', oldStr: 'a', newStr: 'b\0' }],
+  ])(
+    'edit_dev_doc의 %s에 NUL이 있으면 입력 오류로 알린다 (#457)',
+    async (path, args) => {
+      const editMarkdown = vi.fn();
+      const tools = new DevDocWriteTools(
+        makeGuard(),
+        {} as DevDocService,
+        {} as CommonDevDocService,
+        { editMarkdown } as unknown as DevDocAgentWriteService,
+      );
+      const res = await tools.runEditDevDoc(principal(['write']), {
+        projectKey: 'ATLAS',
+        devDocId: DEV_DOC_ID,
+        ...args,
+      });
+      expect(res).toMatchObject({
+        ok: false,
+        code: 'agent.invalid_input',
+        details: { issues: [{ path, message: WRITE_HAS_NUL }] },
+      });
+      expect(editMarkdown).not.toHaveBeenCalled();
+    },
+  );
+
   it('공통 문서 생성 후 초기 마크다운을 viaGrantId와 함께 기록한다', async () => {
     const commonCreate = vi.fn().mockResolvedValue({
       id: DEV_DOC_ID,
@@ -147,4 +205,49 @@ describe('DevDocWriteTools', () => {
       code: 'agent.invalid_input',
     });
   });
+
+  it.each([
+    ['replace_section', { content: 'x' }],
+    ['append_section', { content: 'x', appendToExisting: true }],
+    ['delete_section', {}],
+    ['str_replace', { oldStr: 'a', newStr: 'b' }],
+  ])(
+    '%s에 sectionTitle 없이 expectedSectionHash만 보내면 sectionTitle이 필요하다고 알린다 (#457)',
+    async (op, args) => {
+      const res = await editWithHash({ op, ...args });
+      expect(res).toMatchObject({ ok: false, code: 'agent.invalid_input' });
+      expect(res).toHaveProperty(
+        'message',
+        expect.stringContaining('sectionTitle이 필요합니다'),
+      );
+    },
+  );
+
+  it('새 섹션을 추가하면서 expectedSectionHash를 보내면 baseRev로 잠그라고 알린다 (#457)', async () => {
+    const res = await editWithHash({
+      op: 'append_section',
+      sectionTitle: '새 섹션',
+      content: 'x',
+    });
+    expect(res).toMatchObject({ ok: false, code: 'agent.invalid_input' });
+    expect(res).toHaveProperty(
+      'message',
+      expect.stringContaining('baseRev로 잠그세요'),
+    );
+  });
 });
+
+function editWithHash(args: Record<string, unknown>) {
+  const tools = new DevDocWriteTools(
+    makeGuard(),
+    {} as DevDocService,
+    {} as CommonDevDocService,
+    { editMarkdown: vi.fn() } as unknown as DevDocAgentWriteService,
+  );
+  return tools.runEditDevDoc(principal(['write']), {
+    projectKey: 'ATLAS',
+    devDocId: DEV_DOC_ID,
+    expectedSectionHash: 'hash',
+    ...args,
+  });
+}
