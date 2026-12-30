@@ -10,6 +10,7 @@ import {
   ViewPlugin,
   type ViewUpdate,
 } from '@codemirror/view';
+import { markdownH2 } from '@polaris/doc-model';
 import type * as Y from 'yjs';
 import {
   encodeTextRange,
@@ -51,8 +52,6 @@ const refreshCommentRanges = StateEffect.define<null>();
 const RANGE_CLASS = 'cm-comment-range';
 const FOCUSED_CLASS = 'cm-comment-range-focused';
 export const THREAD_ATTRIBUTE = 'data-comment-thread';
-/** 가까운 H2(대상 이름): `## 제목`. `###`부터는 아니다 */
-const H2 = /^##(?!#)\s+(.+?)\s*#*\s*$/;
 
 function decorationsOf(
   { doc, comments }: CommentSource,
@@ -81,9 +80,9 @@ function decorationsOf(
 /** pos 위로 가장 가까운 H2 제목. 없으면 null */
 export function headingAbove(state: EditorState, pos: number): string | null {
   for (let line = state.doc.lineAt(pos).number; line >= 1; line -= 1) {
-    const match = H2.exec(state.doc.line(line).text);
-    if (match?.[1]) {
-      return match[1];
+    const title = markdownH2(state.doc.line(line).text);
+    if (title !== undefined) {
+      return title;
     }
   }
   return null;

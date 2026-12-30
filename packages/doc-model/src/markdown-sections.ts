@@ -4,8 +4,8 @@ import {
   SectionChangeKind,
 } from '@polaris/schema';
 import { codeFenceTracker } from './markdown-fence.ts';
+import { markdownH2 } from './markdown-heading.ts';
 
-const H2_PATTERN = /^##[ \t]+(.+?)[ \t]*#*[ \t]*$/;
 const LINE_BREAK = /\r?\n/;
 
 /** H2 하나에서 다음 H2 앞까지. heading이 false면 첫 H2 앞부분이다 */
@@ -18,7 +18,7 @@ export interface MarkdownSection {
 /** 코드 블록을 지나며 줄마다 H2 제목(아니면 undefined)을 알려 준다 */
 function h2Scanner(): (line: string) => string | undefined {
   const inCode = codeFenceTracker();
-  return (line) => (inCode(line) ? undefined : H2_PATTERN.exec(line)?.[1]);
+  return (line) => (inCode(line) ? undefined : markdownH2(line));
 }
 
 /** 코드 블록 밖 H2로 나눈 절(L2 바뀐 절 단위). 비어 있는 머리말은 넣지 않는다 */
