@@ -84,7 +84,7 @@ export type QaBugDraftKind = z.infer<typeof QaBugDraftKind>;
 const longText = (kind: QaBugDraftKind, label: string) =>
   OptionalText.describe(`kind=${kind} 전용. ${label}. ${LINE_BREAK_NOTE}`);
 
-const BugDraftFields = {
+export const BugDraftFields = {
   deviceInfo: OptionalShort.describe('kind=bug 전용. 기기 정보'),
   repro: QaBugRepro.nullable().optional().describe('kind=bug 전용. 재현 빈도'),
   reproSteps: longText('bug', '재현 절차'),
@@ -92,7 +92,7 @@ const BugDraftFields = {
   actualResult: longText('bug', '실제 결과'),
 };
 
-const ImprovementDraftFields = {
+export const ImprovementDraftFields = {
   currentUi: longText('improvement', '기존 UI · 기능'),
   expectedAfter: longText('improvement', '개선 후 기대 결과'),
   wantedChange: longText('improvement', '개선 원하는 내용'),
@@ -111,6 +111,24 @@ export const QA_BUG_DRAFT_FIELD_GUIDE = [
   `improvement: ${Object.keys(ImprovementDraftFields).join(', ')}`,
 ].join(' / ');
 
+/** 다른 종류의 칸에 값을 넣은 입력 거절 */
+export function rejectOtherKindFields(
+  val: { kind: QaBugDraftKind },
+  ctx: z.RefinementCtx,
+): void {
+  const record = val as Record<string, unknown>;
+  const wrongKey = KIND_FORBIDDEN_KEYS[val.kind].find(
+    (key) => record[key] !== undefined && record[key] !== null,
+  );
+  if (wrongKey !== undefined) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: [wrongKey],
+      message: `${val.kind} 종류에는 ${wrongKey} 필드를 쓸 수 없습니다. 종류별 필드: ${QA_BUG_DRAFT_FIELD_GUIDE}`,
+    });
+  }
+}
+
 /** 초안 전용 생성 입력 스키마: MCP 호환용 단일 ZodObject로 선언하고 intent 및 종류 불일치 필드를 차단한다 */
 export const CreateQaBugDraftToolInput = z
   .strictObject({
@@ -119,19 +137,7 @@ export const CreateQaBugDraftToolInput = z
     ...BugDraftFields,
     ...ImprovementDraftFields,
   })
-  .superRefine((val, ctx) => {
-    const record = val as Record<string, unknown>;
-    const wrongKey = KIND_FORBIDDEN_KEYS[val.kind].find(
-      (key) => record[key] !== undefined && record[key] !== null,
-    );
-    if (wrongKey !== undefined) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: [wrongKey],
-        message: `${val.kind} 종류에는 ${wrongKey} 필드를 쓸 수 없습니다. 종류별 필드: ${QA_BUG_DRAFT_FIELD_GUIDE}`,
-      });
-    }
-  });
+  .superRefine(rejectOtherKindFields);
 export type CreateQaBugDraftToolInput = z.infer<
   typeof CreateQaBugDraftToolInput
 >;
