@@ -183,7 +183,6 @@ describe('read 스코프가 없는 토큰의 문서 쓰기 응답', () => {
     const edit = async (scopes: AgentScope[], args: Record<string, unknown>) =>
       callMcpTool<{
         code?: string;
-        details?: { current: { rev: string } };
         sections: { title?: string; sectionHash?: string }[];
       }>(auth, await tokenWith(scopes), 'edit_dev_doc', {
         projectKey: PROJECT_KEY,
@@ -203,12 +202,10 @@ describe('read 스코프가 없는 토큰의 문서 쓰기 응답', () => {
     expectNoContent(receipt.body);
 
     // 절 전체를 잠그고 앞부분만 고치면, 뒤에 있던 글이 새 절의 제목이 될 수 있다
-    await edit(['write'], replace);
-    const conflict = await edit(['write'], { ...replace, baseRev: 'stale' });
-    expect(conflict.body.code).toBe(ErrorCode.DocumentRevConflict);
+    const written = await edit(['write'], replace);
     const split = await edit(['write'], {
       op: 'str_replace',
-      baseRev: conflict.body.details!.current.rev,
+      expectedSectionHash: written.body.sections[0]!.sectionHash,
       sectionTitle: '할 일',
       oldStr: '## 할 일\n',
       newStr: '## 할 일\n## ',
