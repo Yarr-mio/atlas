@@ -1,5 +1,5 @@
 import { PrdNodeType } from '@polaris/schema';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import {
   clickEnd,
@@ -34,6 +34,10 @@ const TEXT_ITEMS = [
 ];
 const FIELD_ITEMS = ['Status', 'Select', 'Person', 'Date', 'URL'];
 const SYMPTOM = '장애 증상';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 type Opened = Awaited<ReturnType<typeof openIncident>>;
 
@@ -276,5 +280,39 @@ describe('장애 리포트 칸', () => {
       body('summary').filter(({ type }) => type === N.bullet_list);
     await expect.poll(() => textIn(lists())).toBe('이이이끝');
     expect(lists()).toHaveLength(1);
+  });
+});
+
+describe('장애 리포트 본문 링크', () => {
+  const NEW_TAB = ['_blank', 'noopener,noreferrer'];
+
+  it('본문에 쓴 웹 주소를 누르면 새 탭으로 열고 저장 내용은 글 그대로다', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const opened = await openIncident();
+    await clickSymptom(opened);
+    await userEvent.keyboard('로그 https://a.dev/x 확인');
+    const link = opened.screen.getByRole('link', { name: 'https://a.dev/x' });
+    await link.click();
+    expect(open.mock.calls).toEqual([['https://a.dev/x', ...NEW_TAB]]);
+    expect(textIn(opened.body('summary'))).toContain(
+      '로그 https://a.dev/x 확인',
+    );
+  });
+
+  it('URL 칸의 주소는 새 탭으로 열고 이름표를 누르면 고친다', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const opened = await openIncident();
+    await clickSymptom(opened);
+    await userEvent.keyboard('/url{Enter}example.com/a{Enter}');
+    const panel = opened.screen.getByRole('dialog', { name: 'URL 칸 편집' });
+    await expect.element(panel).not.toBeInTheDocument();
+    await opened.screen.getByRole('link', { name: 'example.com/a' }).click();
+    expect(open.mock.calls).toEqual([['https://example.com/a', ...NEW_TAB]]);
+    await expect.element(panel).not.toBeInTheDocument();
+
+    await opened.screen.getByRole('button', { name: /^URL 칸/ }).click();
+    await expect
+      .element(panel.getByRole('textbox', { name: '주소' }))
+      .toHaveValue('example.com/a');
   });
 });

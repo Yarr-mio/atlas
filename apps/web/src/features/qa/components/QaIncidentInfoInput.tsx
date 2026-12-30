@@ -7,6 +7,7 @@ import { QaMentionText } from '@/features/qa/components/QaMentionText';
 import { QaTcMentionList } from '@/features/qa/components/QaTcMentionList';
 import { useQaTcMentionInput } from '@/features/qa/hooks/use-qa-tc-mention-input';
 import { formatIncidentTime } from '@/features/qa/lib/incident-time';
+import { hasWebAddress } from '@/shared/web-text';
 import { cx } from '@/ui';
 
 const EMPTY_HINT = '입력';
@@ -72,13 +73,14 @@ function useInfoInput({
   };
 }
 
-/** 문서 정보 글 입력, `@` 멘션과 숫자만 쳐도 맞춰지는 시각 형식, 편집하지 않을 때는 TC처럼 멘션 태그 표시 */
+/** 문서 정보 글 입력, `@` 멘션과 숫자만 쳐도 맞춰지는 시각 형식, 편집하지 않을 때는 TC처럼 멘션 태그와 웹 링크 표시 */
 export function QaIncidentInfoInput(props: QaIncidentInfoInputProps) {
   const { label, placeholder = EMPTY_HINT } = props.field;
   const anchor = `--incident-info-${useId().replace(NOT_CSS_NAME, '')}`;
   const { ref, input, track, typed, pick } = useInfoInput(props);
   const [editing, setEditing] = useState(false);
-  const showTags = !editing && input.view.mentions.length > 0;
+  const linked = hasWebAddress(input.view.text);
+  const showTags = !editing && (linked || input.view.mentions.length > 0);
   return (
     <div className="relative">
       <input
@@ -111,10 +113,14 @@ export function QaIncidentInfoInput(props: QaIncidentInfoInputProps) {
       {/* 줄 높이가 바뀌면 바로 아래 버튼을 누를 때 빗나가 입력 위에 겹쳐 그림 */}
       {showTags && (
         <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 flex items-center overflow-x-clip whitespace-pre"
+          aria-hidden={!linked}
+          className={cx(
+            'pointer-events-none absolute inset-y-0 left-0 flex items-center overflow-x-clip whitespace-pre',
+            // 주소가 칸을 채워도 눌러서 고칠 자리 확보
+            linked ? 'right-6' : 'right-0',
+          )}
         >
-          <QaMentionText view={input.view} />
+          <QaMentionText view={input.view} linked />
         </div>
       )}
       {input.query && (

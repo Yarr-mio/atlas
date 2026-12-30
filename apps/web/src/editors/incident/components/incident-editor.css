@@ -82,6 +82,13 @@
   padding-block: 10px;
 }
 
+/* 본문에 쓴 웹 주소, TC의 URL 셀과 같은 색 */
+.incident-web-link {
+  color: var(--color-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* 글 사이의 칸, Badge와 같은 크기와 톤 */
 .incident-field {
   display: inline-block;
@@ -129,6 +136,17 @@
 .incident-field[data-tone='danger'] {
   background: var(--color-status-danger-bg);
   color: var(--color-status-danger-fg);
+}
+
+/* 주소가 있는 URL 칸, 이름표는 수정이고 주소는 새 탭으로 열기 */
+.incident-field-edit {
+  margin-right: 6px;
+  padding-right: 6px;
+  border-right: 1px solid currentcolor;
+}
+
+.incident-field .incident-web-link {
+  color: inherit;
 }
 
 /* 고른 사람은 TC 멘션 태그와 같은 아바타와 이름 */

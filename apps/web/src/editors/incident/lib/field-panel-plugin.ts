@@ -13,6 +13,7 @@ import {
 } from 'prosemirror-state';
 import type { EditorProps, EditorView } from 'prosemirror-view';
 import { initialFieldValue } from '@/editors/incident/lib/field-tone';
+import { webLinkAt } from '@/editors/incident/lib/web-link-plugin';
 
 const OPEN_KEY = 'Enter';
 
@@ -45,10 +46,13 @@ function openPanelAt(view: EditorView, pos: number): void {
 
 type ClickOnHandler = NonNullable<EditorProps['handleClickOn']>;
 
-/** 누른 칸의 입력 창 열기, 빠르게 여러 번 눌러도 같음 */
-const openClicked: ClickOnHandler = (...[view, , node, nodePos]) => {
+/** 누른 칸의 입력 창 열기, 빠르게 여러 번 눌러도 같음, 칸 안의 링크는 제외 */
+const openClicked: ClickOnHandler = (...[view, , node, nodePos, event]) => {
   if (node.type.name !== QA_INCIDENT_FIELD_NODE) {
     return false;
+  }
+  if (webLinkAt(event.target) !== null) {
+    return true;
   }
   openPanelAt(view, nodePos);
   return true;
