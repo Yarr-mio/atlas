@@ -14,9 +14,9 @@ import {
   type TeamFixture,
   type UserFixture,
 } from './support/mcp-fixture.ts';
+import { EXPECTED_MCP_TOOLS } from './support/mcp-tool-names.ts';
 import {
   callMcpTool,
-  EXPECTED_MCP_TOOLS,
   type SeededMcpToolsData,
   seedMcpToolsData,
 } from './support/mcp-tools-seed.ts';
