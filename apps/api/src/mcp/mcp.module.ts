@@ -23,6 +23,7 @@ import { PlanningReadTools } from '@/mcp/tools/planning-read.tools.ts';
 import { PlanningWriteTools } from '@/mcp/tools/planning-write.tools.ts';
 import { PlanningProposalMetaTools } from '@/mcp/tools/planning-proposal-meta.tools.ts';
 import { QaBugFlowTools } from '@/mcp/tools/qa-bug-flow.tools.ts';
+import { QaBugTriageTools } from '@/mcp/tools/qa-bug-triage.tools.ts';
 import { QaBugWriteTools } from '@/mcp/tools/qa-bug-write.tools.ts';
 import { QaBugTools } from '@/mcp/tools/qa-bug.tools.ts';
 import { QaCaseProgressTools } from '@/mcp/tools/qa-case-progress.tools.ts';
@@ -60,6 +61,7 @@ const TOOL_GROUP_CLASSES = [
   QaWriteTools,
   QaBugTools,
   QaBugWriteTools,
+  QaBugTriageTools,
   QaBugFlowTools,
   QaTaskTools,
   QaCaseProgressTools,
