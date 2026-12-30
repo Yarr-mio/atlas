@@ -139,8 +139,12 @@ function lockedTarget(
   return target;
 }
 
+/** 절을 읽는 쪽이 줄을 LF로 이어 비교한다. CRLF로 저장하면 바로 되돌려도 바뀐 글로 본다 */
+const contentOf = ({ content = '' }: MarkdownEditOp): string =>
+  content.replaceAll('\r\n', '\n').trimEnd();
+
 function sectionBody(op: MarkdownEditOp): string {
-  const content = (op.content ?? '').trimEnd();
+  const content = contentOf(op);
   const heading = `## ${op.sectionTitle ?? ''}`;
   return content === '' ? heading : `${heading}\n${content}`;
 }
@@ -181,7 +185,7 @@ function appendToSection(
     };
   }
   const { section } = lockedTarget(sections, op);
-  const content = (op.content ?? '').trimEnd();
+  const content = contentOf(op);
   const before = section.body.trimEnd();
   const after = content === '' ? before : `${before}\n${content}`;
   return {

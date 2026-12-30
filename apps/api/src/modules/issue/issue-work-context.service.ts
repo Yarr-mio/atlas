@@ -126,17 +126,22 @@ export class IssueWorkContextService {
     if (!row) {
       throw issueNotFound();
     }
+    const context = await this.load(tenant, {
+      projects: [project],
+      issueIds: [row.id],
+      branchIds: row.branches.map(({ devBranchId }) => devBranchId),
+    });
+    // 찾은 뒤 읽기 전에 지워졌다
+    if (context.issues.length === 0) {
+      throw issueNotFound();
+    }
     return {
       query: {
         branch: input.branch ?? null,
         issueKey: issueKey(project.key, parsed.number),
         projectKey: project.key,
       },
-      ...(await this.load(tenant, {
-        projects: [project],
-        issueIds: [row.id],
-        branchIds: row.branches.map(({ devBranchId }) => devBranchId),
-      })),
+      ...context,
     };
   }
 
@@ -187,9 +192,8 @@ export class IssueWorkContextService {
     tenant: TenantClient,
     { projects, issueIds, branchIds }: LoadTarget,
   ): Promise<Omit<WorkContextResult, 'query'>> {
-    const [{ issues, planningItems }, updates, branchDocs] = await Promise.all([
-      loadWorkContextIssues(tenant, projects, issueIds),
-      loadWorkContextUpdates(tenant, issueIds),
+    const [{ issues, planningItems, updates }, branchDocs] = await Promise.all([
+      this.loadIssues(tenant, projects, issueIds),
       loadWorkContextBranchDocs(tenant, projects, branchIds),
     ]);
     const docItems = await loadDocPlanningItems(
@@ -204,6 +208,20 @@ export class IssueWorkContextService {
       branchDocs,
       linkedPlanningItems: dedupePlanningItems([...planningItems, ...docItems]),
     };
+  }
+
+  /** 기록은 실제로 읽힌 이슈의 것만 읽는다. 그 사이 지워진 이슈의 기록이 남지 않게 한다 */
+  private async loadIssues(
+    tenant: TenantClient,
+    projects: readonly ProjectLite[],
+    issueIds: readonly string[],
+  ) {
+    const loaded = await loadWorkContextIssues(tenant, projects, issueIds);
+    const updates = await loadWorkContextUpdates(
+      tenant,
+      loaded.issues.map(({ issue }) => issue.id),
+    );
+    return { ...loaded, updates };
   }
 
   /** 이어진 이슈가 없으면 브랜치 이름 속 이슈 키로 찾는다 */

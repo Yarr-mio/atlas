@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  CHANGES_PATH,
   CONFLICT_DETAIL,
   decisionPath,
   FakeProposalServer,
@@ -92,6 +93,31 @@ describe('제안 수락 · 거절 처리 중과 실패 문구 (W14-fix15)', () =
       await expect.element(dialog.getByRole('alert')).not.toBeInTheDocument();
     },
   );
+
+  it('목록이 바뀌면 되돌릴 변경을 아직 읽는 중이어도 버튼을 푼다', async () => {
+    const path = decisionPath(PROP_OPEN_ID, 'accept');
+    const gate = createGate();
+    let decided = false;
+    let rereadingChanges = false;
+    stubApi(async (call) => {
+      decided ||= call.path === path;
+      if (decided && call.path === CHANGES_PATH) {
+        rereadingChanges = true;
+        await gate.opened;
+      }
+      return server.reply(call);
+    });
+
+    const dialog = await openReview();
+    const accept = dialog.getByRole('button', { name: '제안 수락' });
+    await accept.click();
+    await expect
+      .element(dialog.getByRole('button', { name: /결제 요구사항 추가/ }))
+      .not.toBeInTheDocument();
+    expect(rereadingChanges).toBe(true);
+    await expect.element(accept).toBeEnabled();
+    gate.open();
+  });
 
   it('충돌로 실패한 제안을 다른 사람이 거절하면 충돌 문구도 사라진다', async () => {
     server.failAcceptWithConflict(PROP_OPEN_ID);

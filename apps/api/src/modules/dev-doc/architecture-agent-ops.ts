@@ -2,6 +2,7 @@ import { HttpStatus } from '@nestjs/common';
 import {
   addArchitectureArrow,
   addArchitectureNode,
+  type ArchitectureArrowView,
   selectArchitecture,
   selectCanvasNodes,
   selectMarkdown,
@@ -87,30 +88,32 @@ const endsOf = (doc: Y.Doc, op: { from: string; to: string }) => ({
 function arrowsOf(
   doc: Y.Doc,
   op: { from: string; to: string; label?: string },
-): string[] {
+): ArchitectureArrowView[] {
   const { from, to } = endsOf(doc, op);
-  return selectArchitecture(doc)
-    .arrows.filter(
-      (arrow) =>
-        arrow.from === from &&
-        arrow.to === to &&
-        (op.label === undefined || arrow.label === op.label),
-    )
-    .map(({ id }) => id);
+  return selectArchitecture(doc).arrows.filter(
+    (arrow) =>
+      arrow.from === from &&
+      arrow.to === to &&
+      (op.label === undefined || arrow.label === op.label),
+  );
 }
 
-function arrowIdOf(
-  doc: Y.Doc,
+/** 고른 화살표를 바꾼다. 방향과 라벨이 모두 같게 겹쳐 있으면 가릴 수 없으므로 함께 바꾼다 */
+function eachArrow(
+  run: FixedOpRun,
   op: OpOf<'update_arrow' | 'delete_arrow'>,
+  change: (arrow: ArchitectureArrowView) => void,
 ): string {
-  const [id, ...others] = arrowsOf(doc, op);
-  if (id === undefined) {
+  const arrows = arrowsOf(run.doc, op);
+  const [first] = arrows;
+  if (!first) {
     throw rejectEdit(ARROW_MISSING);
   }
-  if (others.length > 0) {
+  if (arrows.some(({ label }) => label !== first.label)) {
     throw rejectEdit(ARROW_AMBIGUOUS);
   }
-  return id;
+  arrows.forEach(change);
+  return first.id;
 }
 
 function addArrow(run: FixedOpRun, op: OpOf<'add_arrow'>): string {
@@ -131,14 +134,14 @@ function addArrow(run: FixedOpRun, op: OpOf<'add_arrow'>): string {
 }
 
 function updateArrow(run: FixedOpRun, op: OpOf<'update_arrow'>): string {
-  const id = arrowIdOf(run.doc, op);
   const label = op.newLabel;
-  if (arrowsOf(run.doc, { ...op, label }).some((other) => other !== id)) {
-    throw rejectEdit(ARROW_LABEL_TAKEN, HttpStatus.CONFLICT);
-  }
-  return changeItem(run, id, () =>
-    updateArchitectureArrow(run.doc, id, { label }),
-  );
+  const taken = arrowsOf(run.doc, { ...op, label }).length > 0;
+  return eachArrow(run, op, ({ id, label: current }) => {
+    if (taken && current !== label) {
+      throw rejectEdit(ARROW_LABEL_TAKEN, HttpStatus.CONFLICT);
+    }
+    changeItem(run, id, () => updateArchitectureArrow(run.doc, id, { label }));
+  });
 }
 
 function applyNodeOp(
@@ -176,7 +179,9 @@ function applyOp(
     case ArchitectureOp.UpdateArrow:
       return updateArrow(run, op);
     case ArchitectureOp.DeleteArrow:
-      return removeItem(run, arrowIdOf(doc, op));
+      return eachArrow(run, op, ({ id }) => {
+        removeItem(run, id);
+      });
     default:
       return applyTextOp(run, op);
   }
@@ -197,7 +202,7 @@ export function applyArchitectureOps(
   ops: readonly ArchitectureEditOp[],
 ): FixedOpsResult {
   const spots = newNodeSpots(doc, ops);
-  return rejectNewSecrets(doc, { textsOf, written: writtenTexts(ops) }, () =>
+  return rejectNewSecrets(doc, { ops, textsOf, writtenOf: writtenTexts }, () =>
     runFixedOps(doc, ops, (run, op) => applyOp(run, op, spots)),
   );
 }
