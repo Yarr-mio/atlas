@@ -26,7 +26,7 @@ import {
 } from '@/modules/qa-case/qa-completion-view.ts';
 import { QaTcAccess } from '@/modules/qa-case/qa-tc-access.ts';
 
-/** QA 건 완료 조건 조회와 완료 요청, 확인, 되돌리기, 웹에서만 사용 */
+/** QA 건 완료 조건 조회와 완료 요청, 확인, 되돌리기, MCP는 조회만 사용 */
 @Injectable()
 export class QaCompletionService {
   private readonly access: QaTcAccess;

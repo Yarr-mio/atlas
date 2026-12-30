@@ -92,11 +92,7 @@ export class AuditService {
    */
   async recordAgentWrite(entry: AgentWriteRecord): Promise<void> {
     const client = this.db.tenant(entry.workspaceId);
-    const grant = await client.agentGrant.findFirst({
-      where: { id: entry.grantId },
-      select: { grantType: true, name: true, clientName: true },
-    });
-    const viaClient = grant ? viaNameOf(grant) : null;
+    const viaClient = await this.agentName(entry.workspaceId, entry.grantId);
     await recordAudit(client, {
       workspaceId: entry.workspaceId,
       actorUserId: entry.userId,
@@ -109,6 +105,18 @@ export class AuditService {
         .join(LABEL_SEPARATOR),
       metadata: { tool: entry.tool, grantId: entry.grantId, ...entry.refs },
     });
+  }
+
+  /** 기록에 표시하는 에이전트 이름, 연결이 없으면 null */
+  async agentName(
+    workspaceId: string,
+    grantId: string,
+  ): Promise<string | null> {
+    const grant = await this.db.tenant(workspaceId).agentGrant.findFirst({
+      where: { id: grantId },
+      select: { grantType: true, name: true, clientName: true },
+    });
+    return grant ? viaNameOf(grant) : null;
   }
 
   /** 최신순. 커서 비교는 Prisma cursor(커서 행의 정렬 키를 DB가 읽음)로 한다 */

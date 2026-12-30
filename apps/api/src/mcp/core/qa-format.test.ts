@@ -1,10 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { QaBugDetail, QaBugReport } from '@polaris/schema';
 import { describe, expect, it } from 'vitest';
-import {
-  sliceBugDetailActivities,
-  sliceBugReports,
-} from '@/mcp/core/qa-format.ts';
+import { sliceBugDetailActivities, slicePage } from '@/mcp/core/qa-format.ts';
 
 const USER_ID = randomUUID();
 const NOW = '2026-12-25T00:00:00.000Z';
@@ -55,9 +52,9 @@ const makeReport = (overrides: Partial<QaBugReport> = {}): QaBugReport =>
   }) as QaBugReport;
 
 describe('qa-format bug pagination', () => {
-  it('sliceBugReports는 응답 크기 상한을 넘으면 truncatedBySize를 설정한다', () => {
+  it('slicePage는 응답 크기 상한을 넘으면 truncatedBySize를 설정한다', () => {
     const huge = '가'.repeat(BIG_TEXT_LEN);
-    const page = sliceBugReports(
+    const page = slicePage(
       [
         makeReport({ seq: 2, reproSteps: huge }),
         makeReport({ seq: 1, reproSteps: huge }),
