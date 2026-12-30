@@ -14,6 +14,13 @@ import { applyInverseOps } from '@/modules/document/document-inverse-ops.ts';
 const TOKEN = ['ghp', '16C7e42F292c6912E7710c838347Ae178B4a'].join('_');
 const ACCESS_KEY = ['AKIA', 'Z7QK2M5XW3RTB6NP'].join('');
 const RANDOM = ['wJalrXUtnFEMI', '7K7MDENGbPxRfi'].join('');
+const OTHER_RANDOM = ['q9ZtLx2VbN8s', 'Kd4RwYp7Hc3Jm'].join('');
+const PRIVATE_KEY = [
+  ['-----BEGIN', 'PRIVATE KEY-----'].join(' '),
+  `${RANDOM}${OTHER_RANDOM}`,
+  `${OTHER_RANDOM}${RANDOM}`,
+  ['-----END', 'PRIVATE KEY-----'].join(' '),
+].join('\n');
 const BASE: EnvironmentEditOp[] = [
   { op: 'add_environment', name: 'prod', url: 'https://atlas.example.com' },
   { op: 'add_env_var', name: 'PORT', example: '3000', description: '포트' },
@@ -119,6 +126,74 @@ describe('applyEnvironmentOps', () => {
     ],
   ])('같은 요청에서 적었다가 지운 비밀 값도 거절한다: %s', (_, ops) => {
     expect(() => applyEnvironmentOps(newDoc(), ops)).toThrow('비밀 값');
+  });
+
+  it('비밀 값을 적은 연산이 몇 번째인지 알려 준다', () => {
+    const ops: EnvironmentEditOp[] = [
+      { op: 'add_environment', name: 'dev' },
+      { op: 'update_env_var', envVar: 'PORT', description: TOKEN },
+    ];
+    expect(() => applyEnvironmentOps(newDoc(), ops)).toThrow(
+      'ops[1] update_env_var: 비밀 값',
+    );
+  });
+
+  it('id로 가리킨 비밀 변수의 예시도 적었다가 지우면 거절한다', () => {
+    const doc = newDoc([...BASE, { op: 'add_env_var', name: 'API_SECRET' }]);
+    const { id } = selectEnvironment(doc).envVars.at(-1)!;
+    expect(() =>
+      applyEnvironmentOps(doc, [
+        { op: 'update_env_var', envVar: id, example: RANDOM },
+        { op: 'update_env_var', envVar: id, example: '' },
+      ]),
+    ).toThrow('비밀 값');
+  });
+
+  it('같은 요청에서 이름을 바꾼 변수를 id로 가리켜도 새 이름으로 판단한다', () => {
+    const renameAndFill = (from: string, to: string): EnvironmentEditOp[] => {
+      const { id } = selectEnvironment(doc).envVars.find(
+        ({ name }) => name === from,
+      )!;
+      return [
+        { op: 'update_env_var', envVar: id, name: to },
+        { op: 'update_env_var', envVar: id, example: RANDOM },
+        { op: 'update_env_var', envVar: id, example: '' },
+      ];
+    };
+    const doc = newDoc([...BASE, { op: 'add_env_var', name: 'API_SECRET' }]);
+
+    expect(() =>
+      applyEnvironmentOps(doc, renameAndFill('PORT', 'NEW_SECRET')),
+    ).toThrow('ops[1] update_env_var: 비밀 값');
+    expect(
+      applyEnvironmentOps(doc, renameAndFill('API_SECRET', 'BUILD_ID')).items,
+    ).toHaveLength(3);
+  });
+
+  it.each<[string, string, EnvironmentEditOp]>([
+    [
+      '여러 값 가운데 하나만 지우기',
+      `API_TOKEN=${RANDOM},${OTHER_RANDOM}`,
+      { op: 'str_replace', oldStr: `,${OTHER_RANDOM}`, newStr: '' },
+    ],
+    [
+      '이름 일부만 적어 고치기',
+      `PUBLIC_KEY=${RANDOM} 옛 설명`,
+      {
+        op: 'str_replace',
+        oldStr: `KEY=${RANDOM} 옛 설명`,
+        newStr: `KEY=${RANDOM} 새 설명`,
+      },
+    ],
+    [
+      '줄바꿈만 다른 개인 키를 그대로 두기',
+      `## 키\r\n${PRIVATE_KEY.replaceAll('\n', '\r\n')}\r\n`,
+      { op: 'replace_section', sectionTitle: '키', content: PRIVATE_KEY },
+    ],
+  ])('사람이 적어 둔 비밀 값을 둔 채 고칠 수 있다: %s', (_, text, op) => {
+    const doc = newDoc([]);
+    doc.getText('markdown').insert(0, text);
+    expect(applyEnvironmentOps(doc, [op]).items).toHaveLength(1);
   });
 
   it('사람이 이미 적어 둔 비밀 값 때문에 다른 수정을 막지 않는다', () => {

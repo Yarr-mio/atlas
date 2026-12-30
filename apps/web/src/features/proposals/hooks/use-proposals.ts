@@ -33,11 +33,17 @@ export function useRevertiblePlanningChanges(documentId: string) {
   });
 }
 
-/** 목록을 다시 읽는다. 끝나는 Promise를 onSettled에 돌려주면 그때까지 처리 중으로 남아 버튼이 풀리지 않는다 */
+/**
+ * 목록을 다시 읽는다. 끝나는 Promise를 onSettled에 돌려주면 그때까지 처리 중으로 남아 버튼이 풀리지 않는다.
+ * 되돌릴 변경의 키도 이 키로 시작해, exact가 없으면 그 조회까지 기다린다
+ */
 function useRefetchProposals({ ws, documentId }: ProposalDocRef) {
   const client = useQueryClient();
   return () =>
-    client.invalidateQueries({ queryKey: wsKeys.proposals(ws, documentId) });
+    client.invalidateQueries({
+      queryKey: wsKeys.proposals(ws, documentId),
+      exact: true,
+    });
 }
 
 function useAcceptProposal(documentId: string) {

@@ -129,6 +129,18 @@ describe('markdown-edit', () => {
     ).toBe(false);
   });
 
+  it('절 안의 글을 CRLF로 바꿔 적어도 바로 되돌릴 수 있다', () => {
+    const markdown = '## A\n가\n';
+    const { nextMarkdown, inverseOp } = applyMarkdownEdit(markdown, {
+      op: 'str_replace',
+      sectionTitle: 'A',
+      oldStr: '가',
+      newStr: '나\r\n다',
+    });
+    expect(nextMarkdown).toBe('## A\n나\n다\n');
+    expect(applyMarkdownInverse(nextMarkdown, inverseOp)).toBe(markdown);
+  });
+
   it('append_section · delete_section · str_replace와 역연산이 동작한다', () => {
     const appended = applyMarkdownEdit(SAMPLE, {
       op: 'append_section',

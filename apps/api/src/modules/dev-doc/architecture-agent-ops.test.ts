@@ -107,6 +107,35 @@ describe('applyArchitectureOps', () => {
     expect(selectArchitecture(doc).arrows).toMatchObject([{ label: 'SQL' }]);
   });
 
+  it('방향과 라벨이 모두 같은 화살표가 겹쳐 있으면 함께 고치고 지운다', () => {
+    const doc = newDoc();
+    const [{ from, to }] = selectArchitecture(doc).arrows as [Arrow];
+    addArchitectureArrow(doc, { from, to, label: 'SQL' });
+    const before = stateOf(doc);
+    const ends = { from: 'api', to: 'db' };
+
+    const { inverseOps } = applyArchitectureOps(doc, [
+      { op: 'update_arrow', ...ends, newLabel: 'Prisma' },
+      { op: 'delete_arrow', ...ends },
+    ]);
+    expect(selectArchitecture(doc).arrows).toEqual([]);
+    applyInverseOps(doc, inverseOps);
+    expect(stateOf(doc)).toBe(before);
+  });
+
+  it('똑같은 화살표가 너무 많이 겹쳐 있으면 웹에서 지우게 한다', () => {
+    const doc = newDoc();
+    const [{ from, to }] = selectArchitecture(doc).arrows as [Arrow];
+    for (let count = 0; count < 10; count += 1) {
+      addArchitectureArrow(doc, { from, to, label: 'SQL' });
+    }
+    expect(() =>
+      applyArchitectureOps(doc, [
+        { op: 'delete_arrow', from: 'api', to: 'db' },
+      ]),
+    ).toThrow('웹에서');
+  });
+
   it.each([
     ['이미 이은 두 노드', { from: 'api', to: 'db', label: '큐' }],
     ['반대 방향', { from: 'db', to: 'api' }],
@@ -126,6 +155,18 @@ describe('applyArchitectureOps', () => {
       expect(() => applyArchitectureOps(newDoc(), [op])).toThrow('H2');
     },
   );
+
+  it.each<ArchitectureEditOp>([
+    { op: 'append_section', sectionTitle: '설치', content: '1.\r\n2.\r\n' },
+    { op: 'replace_section', sectionTitle: '구성 이유', content: '1.\r\n2.' },
+  ])('CRLF로 적은 글도 바로 되돌릴 수 있다: $op', (op) => {
+    const doc = newDoc();
+    const before = stateOf(doc);
+    const { inverseOps } = applyArchitectureOps(doc, [op]);
+    expect(selectMarkdown(doc)).toContain('1.\n2.');
+    applyInverseOps(doc, inverseOps);
+    expect(stateOf(doc)).toBe(before);
+  });
 
   it('코드 블록 안의 ##는 제목이 아니다', () => {
     const content = '```sh\n## 주석\n```';

@@ -121,6 +121,17 @@ describe('FixedDocWriteTools', () => {
     expect(writer.editErd).toHaveBeenCalled();
   });
 
+  it('절 제목에는 줄바꿈을 넣을 수 없다', async () => {
+    const { writer, call } = setup();
+    const op = { op: 'append_section', sectionTitle: 'B\n## C', content: '' };
+    const result = await call('edit_environment', ['write'], {
+      projectKey: 'ATLAS',
+      ops: [op],
+    });
+    expect(result.ok).toBe(false);
+    expect(writer.editEnvironment).not.toHaveBeenCalled();
+  });
+
   it('역슬래시로 적은 \\\\u0000 글자는 NUL이 아니다', async () => {
     const { writer, call } = setup();
     const ops = [{ op: 'add_table', name: 'a', comment: '\\\\u0000' }];

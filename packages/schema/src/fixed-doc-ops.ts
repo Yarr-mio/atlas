@@ -87,11 +87,16 @@ export function fitsNewColumns(ops: readonly ErdEditOp[]): boolean {
   return count <= ERD_NEW_COLUMNS_MAX;
 }
 
+const SectionTitle = ItemName.regex(
+  /^[^\r\n]+$/,
+  '제목에는 줄바꿈을 넣을 수 없습니다.',
+);
+
 /** 문서에 딸린 Markdown 글(설명 · 실행 절차)의 부분 수정. edit_dev_doc의 연산과 같은 이름이다 */
 const textOps = [
-  op('append_section', { sectionTitle: ItemName, content: z.string() }),
-  op('replace_section', { sectionTitle: ItemName, content: z.string() }),
-  op('delete_section', { sectionTitle: ItemName }),
+  op('append_section', { sectionTitle: SectionTitle, content: z.string() }),
+  op('replace_section', { sectionTitle: SectionTitle, content: z.string() }),
+  op('delete_section', { sectionTitle: SectionTitle }),
   op('str_replace', { oldStr: z.string().min(1), newStr: z.string() }),
 ] as const;
 export type FixedDocTextOp = z.infer<(typeof textOps)[number]>;
