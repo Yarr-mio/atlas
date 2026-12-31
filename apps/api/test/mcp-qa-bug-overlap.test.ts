@@ -1,4 +1,3 @@
-import { setTimeout } from 'node:timers/promises';
 import { ErrorCode, type QaBugDetail } from '@polaris/schema';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { jsonRequest } from './support/json-request.ts';
@@ -7,8 +6,6 @@ import { CREATED, NOT_FOUND, OK } from './support/qa-case-fixture.ts';
 import { AGENT, QaMcpClient } from './support/qa-mcp-client.ts';
 import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
-/** 뒤에 보낸 요청이 나중에 줄 서도록 두는 간격 */
-const QUEUE_GAP_MS = 150;
 const BODY = {
   kind: 'bug',
   title: '원래 제목',
@@ -49,10 +46,7 @@ function overlapped(
   first: () => Promise<Outcome>,
   second: () => Promise<Outcome>,
 ): Promise<Outcome[]> {
-  return b.whileRowLocked(id, () => [
-    first(),
-    setTimeout(QUEUE_GAP_MS).then(second),
-  ]);
+  return b.overlapInOrder(id, first, second);
 }
 
 function changesOf(bug: QaBugDetail) {

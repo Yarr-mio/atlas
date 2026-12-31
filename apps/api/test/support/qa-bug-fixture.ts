@@ -1,4 +1,3 @@
-import { setTimeout } from 'node:timers/promises';
 import type {
   InboxKind,
   InboxList,
@@ -10,6 +9,7 @@ import { expect } from 'vitest';
 import { lockQaBugReport } from '@/infra/prisma/index.ts';
 import { startAuthApp } from './auth-app.ts';
 import { jsonRequest } from './json-request.ts';
+import { untilLockWaited, untilLockWaiters } from './lock-wait.ts';
 import {
   CREATED,
   OK,
@@ -21,8 +21,6 @@ import { startTestDatabase } from './test-database.ts';
 
 export const FORBIDDEN = 403;
 export const CONFLICT = 409;
-
-const OVERLAP_MS = 500;
 
 const BASE = {
   bug: { kind: 'bug', title: '동의 풀림', severity: 'major' },
@@ -138,7 +136,7 @@ export class QaBugFixture {
     });
   }
 
-  /** 리포트 행을 잠근 동안 요청을 보내 모두 같은 값을 읽게 함 */
+  /** 리포트 행을 잠근 동안 요청을 보내고, 모두 잠금을 기다리면 풀어 실제로 겹치게 함 */
   async whileRowLocked<T = Response>(
     id: string,
     send: () => Promise<T>[],
@@ -147,10 +145,22 @@ export class QaBugFixture {
     const { requests } = await tenant.$transaction(async (tx) => {
       await lockQaBugReport(tx, this.f.workspaceId, id);
       const sent = send();
-      await setTimeout(OVERLAP_MS);
+      await untilLockWaiters(this.f.testDb, sent.length);
       return { requests: sent };
     });
     return Promise.all(requests);
+  }
+
+  /** 앞 요청이 잠금을 기다린 뒤에 다음 요청을 보내, 겹쳐도 보낸 순서대로 쓰게 함 */
+  overlapInOrder<T = Response>(
+    id: string,
+    first: () => Promise<T>,
+    second: () => Promise<T>,
+  ): Promise<T[]> {
+    return this.whileRowLocked(id, () => [
+      first(),
+      untilLockWaited(this.f.testDb).then(second),
+    ]);
   }
 
   async noticeCount(
