@@ -1,4 +1,3 @@
-import { setTimeout } from 'node:timers/promises';
 import { InboxKind, type QaBugDetail } from '@polaris/schema';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -10,8 +9,6 @@ import {
 import { CREATED, NOT_FOUND } from './support/qa-case-fixture.ts';
 import { CONTAINER_TIMEOUT_MS } from './support/timeouts.ts';
 
-/** 뒤에 보낸 요청이 나중에 줄 서도록 두는 간격 */
-const QUEUE_GAP_MS = 100;
 const REQUEST = { reason: 'missing_info', memo: '기기 확인' };
 const FIX = { cause: '원인', action: '조치' };
 const PASS = { result: 'pass', environment: 'stg' };
@@ -150,12 +147,11 @@ describe('올린 리포트의 제목과 본문 수정', () => {
   it('같은 때 다른 팀원이 고친 심각도를 옛 값으로 되돌리지 않는다', async () => {
     const { owner, member } = t.f;
     const bug = await t.assigned('bug');
-    const [triaged, saved] = await t.whileRowLocked(bug.id, () => [
-      t.post(`/${bug.id}/triage`, owner.cookie, { severity: 'critical' }),
-      setTimeout(QUEUE_GAP_MS).then(() =>
-        t.post(`/${bug.id}/supplement`, member.cookie, BODY),
-      ),
-    ]);
+    const [triaged, saved] = await t.overlapInOrder(
+      bug.id,
+      () => t.post(`/${bug.id}/triage`, owner.cookie, { severity: 'critical' }),
+      () => t.post(`/${bug.id}/supplement`, member.cookie, BODY),
+    );
     expect(triaged?.status).toBe(CREATED);
     expect(saved?.status).toBe(CONFLICT);
     const last = await t.detail(bug.id);
